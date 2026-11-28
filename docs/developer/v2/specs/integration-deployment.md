@@ -70,7 +70,9 @@ takes time.
 
 Done on 2026-11-28: eligibility checked against the
 [SignPath Foundation conditions](https://signpath.org/terms) (OSI licence, no proprietary
-component, maintained, already released as a Windows build, GitHub-hosted runners, MFA); the
+component, maintained, already released as a Windows build, GitHub-hosted runners, MFA;
+announce-system-changes and uninstall rules → see "Uninstall and system changes" above, AL5 and
+AM7); the
 "Code signing policy" section (mandatory sentence, roles, privacy statement) added to `README.md`
 with a pointer from the installation page. The maintainer files the form at
 <https://signpath.org/apply> (form fields and response delay are not published).
@@ -104,6 +106,32 @@ Still to do, in order:
    Code signing policy, replace the "build is not code-signed" warning on the installation page,
    and add the Code signing policy pointer to the release notes (`gh release edit` or the release
    workflow), since the conditions ask for it on download/release pages too.
+
+## Uninstall and system changes
+
+The [SignPath Foundation conditions](https://signpath.org/terms) require end-user software to
+announce the system changes it makes and to be uninstallable. Telcontar's rules:
+
+- **Announce.** `tct setup`, `tct install <target>` and `tct models pull` list every change before
+  making it (files and config entries written, registry verbs, scheduled tasks, downloads with
+  sizes) and record each one in the install manifest (user data dir).
+- **Uninstall per target.** `tct uninstall <runtime|explorer>` removes exactly what the manifest says
+  that target added (Phase 32 for runtimes, Phase 38 for Explorer).
+- **Uninstall everything (Phase 38, AM7).** `tct uninstall --all`: stops the daemon; removes every
+  manifest entry (runtime MCP entries and skills, Explorer verbs, scheduled tasks); deletes the
+  keyring entry; then asks whether to remove the local data dir (indexes, caches, models) and the
+  user config — default keep. These are telcontar's own files, so removing them is not a breach of
+  "never delete", which protects the user's documents.
+- **Never touched by uninstall:** the user's documents, every base's `.tct/` folder (including the
+  trash `.tct/bin/`), and the root `README.md` identity sheets. Uninstall prints how to remove a
+  base's memory by hand.
+- **Packages.** Every package format (MSIX, MSI, winget) has an entry in Windows "Apps". Files
+  written outside the package's virtualised locations (runtime config files in the user profile,
+  HKCU verbs) are not removed by Windows: the package's uninstall runs `tct uninstall --all
+  --keep-data` where the format allows it (MSI custom action); for MSIX, which cannot run code at
+  uninstall, the user docs and the app's settings screen tell the user to run "Remove integrations"
+  first.
+- **PyPI installs.** `tct uninstall --all`, then `uv tool uninstall telcontar`.
 
 ## Windows right-click (9.3, Q-18)
 

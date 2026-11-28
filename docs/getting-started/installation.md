@@ -118,6 +118,26 @@ Both accept `--help` and `--version`, which print and exit immediately without l
 
 ---
 
+## Uninstall
+
+telcontar changes nothing in the Windows registry, adds no service, scheduled task or start-up
+entry, and installs nothing outside the places below.
+
+1. Remove the program:
+    - **Windows zip:** delete the unzipped folder.
+    - **uv / PyPI:** run `uv tool uninstall telcontar`.
+2. Remove your settings and logs: delete the folder `%USERPROFILE%\.telcontar\` (Windows) or
+   `~/.telcontar/` (macOS, Linux).
+3. Remove the stored API key: in **Windows Credential Manager** (Windows Credentials), delete the
+   generic credential named `telcontar` (or `llm_api_key@telcontar`); on macOS, delete the `telcontar` item in Keychain Access.
+
+Your documents stay as they are. In each directory you organized, telcontar's memory is the
+`.organizer/` folder and the quarantine folder (`_quarantine/` by default). telcontar never deletes
+them for you: delete `.organizer/` if you no longer want the memory, and review `_quarantine/`
+before you delete anything in it.
+
+---
+
 ## Advanced: developer setup
 
 If you want to contribute or run the full test suite, clone and sync the dev dependencies instead:
