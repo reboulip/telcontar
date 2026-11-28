@@ -1,0 +1,220 @@
+name: POC-7 Windows packaging
+
+# Roadmap AC10 spike (docs/developer/v2/poc/windows-packaging.md). Builds the
+# existing PyInstaller bundle, wraps it into two test-signed MSIX packages and
+# one .mcpb, and uploads the evidence. Releases nothing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "spikes/windows-packaging/**"
+      - ".github/workflows/poc-windows-packaging.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc-windows-packaging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Same build steps as windows-build.yml, copied on purpose: calling that
+  # workflow would also publish a provenance attestation for a spike build and
+  # need write permissions this proof must not have.
+  bundle:
+    name: PyInstaller bundle
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - run: uv sync --group build
+
+      - run: uv run pyinstaller --noconfirm packaging/windows/telcontar.spec
+
+      - run: uv run python packaging/windows/smoke_test.py dist/telcontar
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
+          $name = "telcontar-$version-windows-x64"
+          Move-Item dist/telcontar "dist/$name"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name.zip" | Out-File "dist/$name.zip.sha256" -Encoding ascii
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  msix:
+    name: MSIX (build, sign, best-effort install)
+    needs: bundle
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: bundle
+
+      - name: Verify the bundle checksum
+        id: zip
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem bundle -Filter *.zip)
+          if ($zip.Count -ne 1) { throw "expected one zip, found $($zip.Count)" }
+          $expected = ((Get-Content "$($zip[0].FullName).sha256") -split '\s+')[0]
+          $actual = (Get-FileHash $zip[0].FullName -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw "checksum mismatch: $actual / $expected" }
+          "path=$($zip[0].FullName)" >> $env:GITHUB_OUTPUT
+
+      # Same PyInstaller version as uv.lock.
+      - name: Freeze the probe
+        shell: pwsh
+        run: >
+          uv run --no-project --with pyinstaller==6.22.3 pyinstaller
+          --noconfirm --onedir --console --name verb_probe
+          --distpath "$env:RUNNER_TEMP\probe-dist"
+          --workpath "$env:RUNNER_TEMP\probe-work"
+          --specpath "$env:RUNNER_TEMP\probe-work"
+          spikes\windows-packaging\verb_probe.py
+
+      - name: Build and sign both MSIX variants
+        shell: powershell
+        run: |
+          .\spikes\windows-packaging\build_msix.ps1 `
+            -BundleZip "${{ steps.zip.outputs.path }}" `
+            -ProbeDir "$env:RUNNER_TEMP\probe-dist\verb_probe" `
+            -OutDir "$env:RUNNER_TEMP\msix-out" `
+            -WorkDir "$env:RUNNER_TEMP\msix-work"
+
+      - name: Upload packages (maintainer test kit)
+        uses: actions/upload-artifact@v4
+        with:
+          name: poc7-msix
+          path: ${{ runner.temp }}/msix-out/
+          retention-days: 14
+          if-no-files-found: error
+
+      # Best effort: the runner is an elevated admin session on a server image, so
+      # this cannot prove the standard-user case. Its outcome is recorded below.
+      - name: Install, probe and uninstall (best effort)
+        id: install
+        continue-on-error: true
+        shell: powershell
+        run: |
+          .\spikes\windows-packaging\install_check.ps1 -Phase All `
+            -PackageDir "$env:RUNNER_TEMP\msix-out" `
+            -OutDir "$env:RUNNER_TEMP\install-results"
+          exit $LASTEXITCODE
+
+      - name: Record the install outcome
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+        run: |
+          $dir = "$env:RUNNER_TEMP\install-results"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          "install step outcome: $env:INSTALL_OUTCOME" | Set-Content "$dir\install-step-outcome.txt"
+          $lines = @("### MSIX install on the runner: $env:INSTALL_OUTCOME", "")
+          foreach ($file in Get-ChildItem $dir -Filter *.json | Sort-Object Name) {
+            $r = Get-Content -Raw $file.FullName | ConvertFrom-Json
+            if ($null -ne $r.ok) { $lines += "- $($file.BaseName): ok=$($r.ok) $($r.error)" }
+          }
+          $lines | Add-Content "$dir\install-step-outcome.txt"
+          $lines | Add-Content $env:GITHUB_STEP_SUMMARY
+          Get-Content "$dir\install-step-outcome.txt"
+          if ($env:INSTALL_OUTCOME -ne 'success') {
+            Write-Output "::warning::MSIX install check ended as '$env:INSTALL_OUTCOME' (see artifact poc7-install-results)"
+          }
+
+      - name: Upload install results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: poc7-install-results
+          path: ${{ runner.temp }}/install-results/
+          retention-days: 14
+          if-no-files-found: warn
+
+  mcpb:
+    name: MCPB binary server
+    needs: bundle
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      MCPB: "@anthropic-ai/mcpb@2.1.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: bundle
+
+      - name: Lay out the extension
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem bundle -Filter *.zip)[0]
+          Expand-Archive $zip.FullName "$env:RUNNER_TEMP\extract"
+          $top = @(Get-ChildItem "$env:RUNNER_TEMP\extract" -Directory)[0]
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\ext", "$env:RUNNER_TEMP\mcpb-out" | Out-Null
+          Copy-Item -Recurse $top.FullName "$env:RUNNER_TEMP\ext\server"
+          Copy-Item spikes\windows-packaging\mcpb\manifest.json "$env:RUNNER_TEMP\ext\"
+
+      - name: Validate and pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/mcpb-out"
+          npx --yes "$MCPB" validate "$RUNNER_TEMP/ext/manifest.json" 2>&1 | tee "$out/validate.log"
+          npx --yes "$MCPB" pack "$RUNNER_TEMP/ext" "$out/telcontar-poc.mcpb" 2>&1 | tee "$out/pack.log"
+          (cd "$out" && sha256sum telcontar-poc.mcpb | tee telcontar-poc.mcpb.sha256)
+
+      - name: Unpack and run the MCP handshake
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes "$MCPB" unpack "$RUNNER_TEMP/mcpb-out/telcontar-poc.mcpb" "$RUNNER_TEMP/unpacked"
+          # mcp: same version as uv.lock.
+          uv run --no-project --with mcp==1.28.0 python spikes/windows-packaging/mcpb_check.py \
+            "$RUNNER_TEMP/unpacked" --source "$RUNNER_TEMP/ext/server" \
+            --out "$RUNNER_TEMP/mcpb-out/mcpb-check.json"
+
+      - name: Upload the extension and its evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: poc7-mcpb
+          path: ${{ runner.temp }}/mcpb-out/
+          retention-days: 14
+          if-no-files-found: warn

@@ -79,9 +79,10 @@ with a pointer from the installation page. The maintainer files the form at
 
 Still to do, in order:
 
-1. **AC10 (Phase 28)** — record the application date and outcome in `poc/windows-packaging.md`. On
-   refusal, switch to the Certum Open Source certificate (about €69 the first year, then about €29)
-   and adapt the steps below (signing with a hardware key or cloud HSM instead of SignPath's action).
+1. **AC10 (Phase 28)** — application filed; status: pending. Record the application date and outcome
+   in `poc/windows-packaging.md`. On refusal, switch to the Certum Open Source certificate (about
+   €69 the first year, then about €29) and adapt the steps below (signing with a hardware key or
+   cloud HSM instead of SignPath's action).
 2. **On acceptance** — SignPath provides an organization id, a project slug and a signing policy.
    Create a SignPath API token and store it as a GitHub Actions secret (`SIGNPATH_API_TOKEN`), plus
    `SIGNPATH_ORGANIZATION_ID` as a variable. Keep MFA on for GitHub and SignPath.

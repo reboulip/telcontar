@@ -1,0 +1,17 @@
+{
+  "manifest_version": "0.3",
+  "name": "telcontar-poc",
+  "display_name": "Telcontar POC",
+  "version": "2.0.0",
+  "description": "POC-7: the 1.x PyInstaller bundle as an MCPB binary server. Test only.",
+  "author": { "name": "telcontar maintainers" },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/telcontar-cli.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/telcontar-cli.exe",
+      "args": ["--mcp-server"]
+    }
+  },
+  "compatibility": { "platforms": ["win32"] }
+}

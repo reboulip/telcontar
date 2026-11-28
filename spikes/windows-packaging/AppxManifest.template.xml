@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  POC-7 template. build_msix.ps1 renders it twice:
+    variant A: default MSIX virtualization (the VARIANT-B blocks are removed);
+    variant B: HKCU and AppData write virtualization disabled.
+  Placeholders: @@VARIANT@@ (A or B), @@VERSION@@ (four parts), @@PUBLISHER@@.
+  Do not rename this file to *.manifest: the repository ignores that suffix.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  IgnorableNamespaces="uap uap3 desktop rescap desktop6">
+
+  <Identity Name="TelcontarPoc.@@VARIANT@@" Publisher="@@PUBLISHER@@" Version="@@VERSION@@"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Telcontar POC @@VARIANT@@</DisplayName>
+    <PublisherDisplayName>Telcontar POC test certificate</PublisherDisplayName>
+    <Logo>assets\StoreLogo.png</Logo>
+    <!-- VARIANT-B-BEGIN -->
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- VARIANT-B-END -->
+  </Properties>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0"
+                        MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <!-- VARIANT-B-BEGIN -->
+    <rescap:Capability Name="unvirtualizedResources" />
+    <!-- VARIANT-B-END -->
+  </Capabilities>
+
+  <!-- One execution alias per Application, hence two applications. -->
+  <Applications>
+    <Application Id="Telcontar" Executable="telcontar\telcontar.exe"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Telcontar POC @@VARIANT@@" Description="Telcontar POC-7"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="assets\Square150x150Logo.png"
+                          Square44x44Logo="assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap3:Extension Category="windows.appExecutionAlias"
+                        Executable="telcontar\telcontar-cli.exe"
+                        EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="tct.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+    <Application Id="TctProbe" Executable="probe\verb_probe.exe"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Telcontar POC probe @@VARIANT@@" Description="POC-7 probe"
+                          BackgroundColor="transparent" AppListEntry="none"
+                          Square150x150Logo="assets\Square150x150Logo.png"
+                          Square44x44Logo="assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap3:Extension Category="windows.appExecutionAlias"
+                        Executable="probe\verb_probe.exe"
+                        EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="tct-probe.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>
