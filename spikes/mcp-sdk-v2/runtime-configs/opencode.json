@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "tct-poc": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "uv", "run", "--project", "/ABS/PATH/telcontar/spikes/mcp-sdk-v2",
+        "python", "/ABS/PATH/telcontar/spikes/mcp-sdk-v2/server.py",
+        "--lang", "fr",
+        "--trace", "/ABS/PATH/telcontar/spikes/mcp-sdk-v2/.cache/opencode.jsonl"
+      ]
+    }
+  }
+}

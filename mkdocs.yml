@@ -111,3 +111,7 @@ nav:
       - Migration from 1.x: developer/v2/specs/migration-1x.md
       - Testing & Validation: developer/v2/specs/testing-validation.md
       - Phase 0 Proofs of Concept: developer/v2/specs/poc-plan.md
+    - Proofs of Concept:
+      - POC-2 MCP SDK v2: developer/v2/poc/mcp-sdk-v2.md
+      - POC-6 Daemon IPC: developer/v2/poc/daemon-ipc.md
+      - POC-7 Windows Packaging: developer/v2/poc/windows-packaging.md

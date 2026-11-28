@@ -1,0 +1,4 @@
+# Synthetic corpora: file bytes are their identity, so git must never convert line endings.
+tests/fixtures/corpora/** -text
+benchmarks/corpusgen/** text=auto eol=lf
+benchmarks/corpusgen/assets/** -text

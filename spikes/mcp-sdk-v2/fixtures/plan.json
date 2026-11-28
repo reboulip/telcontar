@@ -1,0 +1,250 @@
+{
+  "plan_id": "plan-sirh-001",
+  "kb": "sirh",
+  "state": "draft",
+  "approval_mode": "always",
+  "confirm_token": "fixture-confirm-token",
+  "summary": {
+    "ops": 6,
+    "by_op": {
+      "move": 3,
+      "rename": 2,
+      "trash": 1
+    },
+    "deviations": 1,
+    "below_threshold": 1
+  },
+  "ops": [
+    {
+      "op_id": "op-1",
+      "op": "move",
+      "doc_id": "doc-001",
+      "path": "Vrac/CCTP_SIRH_v3.docx",
+      "dest_dir": "01 - Cadrage/Cahier des charges",
+      "conformance": "conforms",
+      "confidence": 0.96,
+      "reason": "Cahier des charges",
+      "new_path": "01 - Cadrage/Cahier des charges/CCTP_SIRH_v3.docx"
+    },
+    {
+      "op_id": "op-2",
+      "op": "rename",
+      "doc_id": "doc-002",
+      "path": "Vrac/CR copil (3).docx",
+      "new_name": "2026-03-12_compte-rendu_Comité de pilotage.docx",
+      "conformance": "conforms",
+      "confidence": 0.91,
+      "reason": "Convention de nommage",
+      "new_path": "Vrac/2026-03-12_compte-rendu_Comité de pilotage.docx"
+    },
+    {
+      "op_id": "op-3",
+      "op": "move",
+      "doc_id": "doc-003",
+      "path": "A trier/Planning reprise.xlsx",
+      "dest_dir": "03 - Reprise des données",
+      "conformance": "below_threshold",
+      "confidence": 0.62,
+      "reason": "Classement incertain",
+      "new_path": "03 - Reprise des données/Planning reprise.xlsx"
+    },
+    {
+      "op_id": "op-4",
+      "op": "trash",
+      "doc_id": "doc-004",
+      "path": "Vrac/CCTP_SIRH_v3 - Copie.docx",
+      "conformance": "conforms",
+      "confidence": 1.0,
+      "reason": "Doublon exact non canonique",
+      "new_path": null
+    },
+    {
+      "op_id": "op-5",
+      "op": "move",
+      "doc_id": "doc-005",
+      "path": "Vrac/Compte rendu détaillé de l'atelier de rapprochement des cumuls annuels de paie, des compteurs de congés et des soldes de RTT - version de travail.docx",
+      "dest_dir": "03 - Reprise des données/Comptes rendus/Ateliers de reprise des données historiques de paie et de gestion des temps/Versions intermédiaires soumises à la relecture du comité de pilotage",
+      "conformance": "conforms",
+      "confidence": 0.88,
+      "reason": "Compte rendu d'atelier",
+      "new_path": "03 - Reprise des données/Comptes rendus/Ateliers de reprise des données historiques de paie et de gestion des temps/Versions intermédiaires soumises à la relecture du comité de pilotage/Compte rendu détaillé de l'atelier de rapprochement des cumuls annuels de paie, des compteurs de congés et des soldes de RTT - version de travail.docx"
+    },
+    {
+      "op_id": "op-6",
+      "op": "rename",
+      "doc_id": "doc-006",
+      "path": "Contrats/avenant2.pdf",
+      "new_name": "Avenant n°2 signé.pdf",
+      "conformance": "deviation:naming.pattern",
+      "confidence": 0.83,
+      "reason": "Nom proposé hors convention",
+      "new_path": "Contrats/Avenant n°2 signé.pdf"
+    }
+  ],
+  "checks": {
+    "collisions": [],
+    "long_paths": [
+      "03 - Reprise des données/Comptes rendus/Ateliers de reprise des données historiques de paie et de gestion des temps/Versions intermédiaires soumises à la relecture du comité de pilotage/Compte rendu détaillé de l'atelier de rapprochement des cumuls annuels de paie, des compteurs de congés et des soldes de RTT - version de travail.docx"
+    ],
+    "emptied_dirs": [
+      "A trier"
+    ],
+    "flagged_docs": [
+      "doc-005"
+    ]
+  },
+  "tree": {
+    "before": {
+      "name": "sirh",
+      "type": "dir",
+      "children": [
+        {
+          "name": "01 - Cadrage",
+          "type": "dir",
+          "children": [
+            {
+              "name": "Note de cadrage SIRH.docx",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "A trier",
+          "type": "dir",
+          "children": [
+            {
+              "name": "Planning reprise.xlsx",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "Contrats",
+          "type": "dir",
+          "children": [
+            {
+              "name": "Marché notifié.pdf",
+              "type": "file"
+            },
+            {
+              "name": "avenant2.pdf",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "Vrac",
+          "type": "dir",
+          "children": [
+            {
+              "name": "CCTP_SIRH_v3 - Copie.docx",
+              "type": "file"
+            },
+            {
+              "name": "CCTP_SIRH_v3.docx",
+              "type": "file"
+            },
+            {
+              "name": "CR copil (3).docx",
+              "type": "file"
+            },
+            {
+              "name": "Compte rendu détaillé de l'atelier de rapprochement des cumuls annuels de paie, des compteurs de congés et des soldes de RTT - version de travail.docx",
+              "type": "file"
+            },
+            {
+              "name": "Support formation paie.pptx",
+              "type": "file"
+            }
+          ]
+        }
+      ]
+    },
+    "after": {
+      "name": "sirh",
+      "type": "dir",
+      "children": [
+        {
+          "name": "01 - Cadrage",
+          "type": "dir",
+          "children": [
+            {
+              "name": "Cahier des charges",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "CCTP_SIRH_v3.docx",
+                  "type": "file"
+                }
+              ]
+            },
+            {
+              "name": "Note de cadrage SIRH.docx",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "03 - Reprise des données",
+          "type": "dir",
+          "children": [
+            {
+              "name": "Comptes rendus",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "Ateliers de reprise des données historiques de paie et de gestion des temps",
+                  "type": "dir",
+                  "children": [
+                    {
+                      "name": "Versions intermédiaires soumises à la relecture du comité de pilotage",
+                      "type": "dir",
+                      "children": [
+                        {
+                          "name": "Compte rendu détaillé de l'atelier de rapprochement des cumuls annuels de paie, des compteurs de congés et des soldes de RTT - version de travail.docx",
+                          "type": "file"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Planning reprise.xlsx",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "Contrats",
+          "type": "dir",
+          "children": [
+            {
+              "name": "Avenant n°2 signé.pdf",
+              "type": "file"
+            },
+            {
+              "name": "Marché notifié.pdf",
+              "type": "file"
+            }
+          ]
+        },
+        {
+          "name": "Vrac",
+          "type": "dir",
+          "children": [
+            {
+              "name": "2026-03-12_compte-rendu_Comité de pilotage.docx",
+              "type": "file"
+            },
+            {
+              "name": "Support formation paie.pptx",
+              "type": "file"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

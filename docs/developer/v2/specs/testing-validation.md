@@ -40,9 +40,40 @@ creation dates, sorted zip entries).
 | `household` | personal files (bills, contracts, health, taxes, travel, school) | English | `personal_files` | S 150 · M 2,000 |
 | `labo` | research group bibliography and drafts | German and English | `research_papers` | S 150 · M 2,000 |
 
-S is committed under `tests/fixtures/corpora/` (≈ 10–20 MB budget). M and L are generated on demand
-into a gitignored cache (`benchmarks/.cache/`) by `uv run python -m benchmarks.corpusgen
---corpus sirh --size M`.
+S is committed under `tests/fixtures/corpora/` (≈ 10–20 MB budget; at most 1 MB per file). M and L
+are generated on demand into a gitignored cache. Counts are exact. S is **not** a subset of M or L:
+the sizes share one world and draw their own documents, so a held-out set taken from M never holds
+a document of S.
+
+### Layout and commands
+
+Built so far: the factory and `sirh` (without the planted phenomena, the questions and
+`mutate.py`; `household` and `labo` follow, then the three S corpora are committed).
+
+```text
+<root>/<corpus>-<size>/
+├── ground_truth.json
+├── tree/                  the documents
+└── .corpusgen-complete    written last; generator version, seed, source fingerprint
+```
+
+`<root>` is `tests/fixtures/corpora/` for committed S corpora, otherwise
+`benchmarks/.cache/corpora/` (directory name `<corpus>-<size>-s<seed>`). A corpus is built in a
+temporary directory and renamed into place; a folder without the marker is never replaced, and a
+cached corpus is rebuilt when the generator sources or writer libraries change.
+
+```bash
+uv run python -m benchmarks.corpusgen --corpus sirh --size M [--seed 42] [--jobs 2] [--force]
+#   --out <root>        write to <root>/<corpus>-<size>/
+#   --update-fixtures   rewrite the committed S corpus
+#   --manifest-only     ground truth only, no files; content_id is then not a file hash
+```
+
+In Python: `benchmarks.corpusgen.cache.ensure_corpus(name, size, seed)` and
+`load_ground_truth(path)`. Tests never mutate a generated corpus: they copy it with
+`tests/support/corpora.py::copy_corpus`, which also restores modification times and empty folders
+(git keeps neither). The libraries live in the `corpus` dependency group, included in `dev` and
+`test`. `benchmarks.corpusgen` never imports `telcontar`.
 
 ### Content generation
 
@@ -52,10 +83,26 @@ into a gitignored cache (`benchmarks/.cache/`) by `uv run python -m benchmarks.c
 - Documents are rendered from templates filled from the world model, with paragraph banks per
   language for body text (written once, committed; optionally drafted with an LLM offline, then
   frozen — generation itself never calls a model).
-- Formats: `.docx`, `.pptx`, `.xlsx`, `.pdf`, `.md`, `.txt`, `.eml`, `.msg` (if a writer library is
-  practical; else `.eml` only), `.csv`, images without text (`.png`, for "nothing to extract").
-  Writers: python-docx, python-pptx, openpyxl, a PDF writer (fpdf2 or reportlab), the stdlib e-mail
-  package.
+- Formats: `.docx`, `.pptx`, `.xlsx`, `.pdf`, `.md`, `.txt`, `.eml`, `.csv`, images without text
+  (`.png`, for "nothing to extract"). No `.msg`: no practical writer library.
+  Writers: python-docx, python-pptx, openpyxl, reportlab, the stdlib e-mail and `zlib` modules.
+- One module per corpus (`corpora/<name>.py`) and its frozen text bank (`banks/<name>.toml`).
+  Personal data is fictitious: `.example` domains, reserved phone ranges, mod-97 valid IBANs of a
+  non-existent bank.
+
+### Determinism
+
+Each document draws from its own stream, seeded by `sha256(seed:corpus:key)`. OOXML packages are
+repacked with sorted entries and fixed zip timestamps, and their `docProps` are rewritten; PDFs use
+reportlab's invariant mode with the document's own creation date. Byte identity holds for one
+generator version and one set of library versions on the same zlib build.
+
+### Extraction notes (markitdown 0.1.6, as used by 1.x)
+
+- There is no `.eml` converter: the raw message comes back, so the 8bit body is readable but
+  non-ASCII headers stay RFC 2047 encoded. The 2.x extractor needs its own `.eml` handling.
+- Its charset guess can decode BOM-less UTF-8 French as another code page, so the generator writes
+  `.md`, `.txt` and `.csv` with a byte-order mark. The 2.x extractor should try UTF-8 first.
 
 ### Planted phenomena (each one recorded in the ground truth)
 
@@ -78,22 +125,70 @@ into a gitignored cache (`benchmarks/.cache/`) by `uv run python -m benchmarks.c
 
 ### Ground truth manifest
 
-`<corpus>/ground_truth.json` (schema in `benchmarks/corpusgen/schema.json`):
+`<corpus>/ground_truth.json`, validated against `benchmarks/corpusgen/schema.json` (JSON Schema
+2020-12, no additional properties) and checked for dangling references. A document's key is its
+path relative to `tree/` (POSIX, NFC); a fragment reference is `<path>#<locator>`.
 
 ```json
 {"corpus": "sirh", "size": "S", "seed": 42, "generator_version": "1.0",
- "documents": [{"path": "…", "content_id": "sha256:…", "type": "steering_minutes",
-   "date": "2026-03-14", "title": "…", "authors": ["p:…"], "language": "fr",
-   "category": "governance/steering", "fragments": 12, "value_class": "reference",
-   "sensitivity": null, "pii": [], "expected_failure": null}],
- "relations": [{"kind": "supersedes", "from": "…", "to": "…"}],
- "bundles": [{"id": "b1", "members": ["…"], "canonical": "…"}],
- "contradictions": [{"ku_a": "…", "ku_b": "…", "concept": "c:…"}],
- "knowledge_units": [{"type": "decision", "statement": "…", "fragment": "…#slide=12"}],
- "questions": [{"q": "Qui a validé l'architecture cible du lot 2 ?", "answer": "…",
-                "sources": ["…#slide=12"]}],
- "world": {"theme": "…", "period": ["2025-09", "2026-11"], "main_actors": ["p:…"]}}
+ "profile": "is_it_project", "manifest_only": false,
+ "world": {"theme": "…", "period": ["2025-09-01", "2026-11-20"], "main_actors": ["p:…"],
+   "people": [], "organisations": [], "concepts": [], "events": [], "work_packages": [],
+   "relations": [{"kind": "LEADS", "from": "p:…", "to": "wp:2", "valid_from": "…",
+                  "valid_to": null}],
+   "taxonomy": ["governance/steering"]},
+ "documents": [{"path": "…", "content_id": "sha256:…", "size_bytes": 38211, "format": "docx",
+   "type": "releve_de_decision", "generic_type": "minutes", "template": "copil_minutes",
+   "language": "fr", "category": "governance/steering", "date": "2026-03-12", "title": "…",
+   "authors": ["p:…"], "fs_mtime": "2026-03-14T19:02:00Z",
+   "embedded_metadata": {"title": "…", "author": "…", "created": "…", "modified": "…",
+                         "last_modified_by": "…"},
+   "embedded_metadata_wrong": [], "sensitivity": null,
+   "pii": [{"kind": "email", "value": "…", "fragment": "…#section=1"}],
+   "mentions": [{"entity": "p:…", "kind": "person", "surface": "Mme …",
+                 "fragment": "…#section=1"}],
+   "fragment_list": [{"locator": "section=1", "words": 8, "poor": true,
+                      "merged_into": "section=1.1"}],
+   "fragments": 9, "expected_failure": null, "has_text": true, "value_class": "reference"}],
+ "relations": [{"kind": "supersedes", "from": "<newer path>", "to": "<older path>"}],
+ "bundles": [{"id": "b1", "members": [{"doc": "…", "role": "canonical"},
+                                      {"doc": "…", "role": "superseded"}]}],
+ "contradictions": [{"ku_a": "ku:…", "ku_b": "ku:…", "concept": "c:…"}],
+ "knowledge_units": [{"id": "ku:…", "type": "decision", "statement": "…", "about": ["c:…"],
+   "decided_by": ["p:…"], "date": "…", "validity": "in_force", "fragment": "…#slide=12"}],
+ "questions": [{"q": "…", "answer": "…", "sources": ["…#slide=12"], "superseded_sources": []}],
+ "phenomena_summary": {}, "empty_dirs": [],
+ "plan_check_cases": [{"target": "…", "violations": ["path_too_long"]}]}
 ```
+
+- `type` is a document type id of the profile; `generic_type` is the neutral type of the `generic`
+  profile. `category` is one of `world.taxonomy` (its first segment is the level-1 category).
+- `kind` of a mention: `person`, `organisation`, `date` (the entity is then the ISO date); of a
+  personal datum: `email`, `phone`, `iban`, `person`.
+- `relations.kind`: `duplicate_of`, `near_duplicate_of`, `version_of`, `supersedes`,
+  `complements`, `contradicts`, `reuses_fragment`. Bundle roles: `canonical`, `complementary`,
+  `superseded`, `duplicate`.
+- `expected_failure`: `null`, `encrypted`, `corrupt`. `value_class`: `reference`, `useful`,
+  `contextual`, `no_value`.
+- `fragment_list` holds the native fragments with their body words; `fragments` is the count after
+  poor ones are merged. Facts point at the native locator; `merged_into` gives the fragment that
+  absorbs a poor one.
+
+### Locator grammar
+
+| Locator | Format | Rule in the generator |
+|---|---|---|
+| `slide=N` | pptx | 1-based slide |
+| `page=N` | pdf | 1-based page |
+| `section=N[.M]` | docx, md | dotted ordinal of headings of level 1 and 2 |
+| `sheet=<name>` | xlsx, csv | a CSV's sheet is always `sheet=csv` (no file name in an id) |
+| `sheet=<name>,rows=a-b` | xlsx, csv over 200 rows | blocks of 200 spreadsheet rows, header included |
+| `msg=1` | eml | one message per file |
+| `block=N` | txt | about 1,500 words, cut between paragraphs |
+
+A poor fragment (under 30 words of body text, heading excluded) merges into the next one; a
+trailing poor fragment, which has no next one, merges into the previous one. The generator keeps
+every fragment either under 22 or over 45 words, so a token-based count agrees.
 
 ### Mutation scripts
 

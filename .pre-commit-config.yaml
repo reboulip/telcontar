@@ -1,6 +1,6 @@
-# Vendored third-party assets (font files, license text) should stay
-# byte-identical to upstream — never auto-fixed by hygiene hooks.
-exclude: ^host/web/assets/
+# Vendored third-party assets and synthetic corpus bytes should stay
+# byte-identical — never auto-fixed by hygiene hooks.
+exclude: ^(host/web/assets/|tests/fixtures/corpora/|benchmarks/corpusgen/assets/)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

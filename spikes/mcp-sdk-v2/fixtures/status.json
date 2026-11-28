@@ -1,0 +1,22 @@
+{
+  "kb": "sirh",
+  "root": "/synthetic/sirh",
+  "profile": "is_it_project",
+  "lang": "fr",
+  "documents": {
+    "total": 9,
+    "new": 3,
+    "modified": 1,
+    "moved": 0,
+    "missing": 0
+  },
+  "folders": [
+    "01 - Cadrage",
+    "A trier",
+    "Contrats",
+    "Vrac"
+  ],
+  "jobs_running": 0,
+  "plans_pending": 1,
+  "last_scan": null
+}

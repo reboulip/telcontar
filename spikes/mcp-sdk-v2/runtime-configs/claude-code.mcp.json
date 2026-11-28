@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tct-poc": {
+      "command": "uv",
+      "args": [
+        "run", "--project", "/ABS/PATH/telcontar/spikes/mcp-sdk-v2",
+        "python", "/ABS/PATH/telcontar/spikes/mcp-sdk-v2/server.py",
+        "--lang", "fr",
+        "--trace", "/ABS/PATH/telcontar/spikes/mcp-sdk-v2/.cache/claude-code.jsonl"
+      ]
+    }
+  }
+}

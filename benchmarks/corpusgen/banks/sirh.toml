@@ -1,0 +1,430 @@
+# Frozen text bank of the `sirh` corpus: an HR information system rollout. Everything is
+# fictitious (domains .example, reserved phone ranges). Generation never calls a model.
+
+theme = "Déploiement du SIRH du Groupe Valmère"
+period = ["2025-09-01", "2026-11-20"]
+taxonomy = [
+  "governance/steering", "governance/arbitration", "design/architecture",
+  "design/specifications", "delivery/workshops", "delivery/testing", "procurement/contracts",
+  "procurement/invoices", "communication", "management/planning", "management/budget",
+  "management/risks", "management/forms", "working/notes", "working/correspondence",
+]
+main_actors = ["p:claire_marchand", "p:julien_ferrand", "p:sophie_delmas", "p:marc_aubertin", "p:nadia_belkacem"]
+
+organisations = [
+  { id = "o:valmere", name = "Groupe Valmère", variants = ["Valmère"], kind = "client", domain = "valmere.example" },
+  { id = "o:asterion", name = "Asterion Conseil", variants = ["Asterion"], kind = "supplier", domain = "asterion.example" },
+  { id = "o:novaline", name = "Novaline Software", variants = ["Novaline"], kind = "supplier", domain = "novaline.example" },
+  { id = "o:paxeo", name = "Paxéo Services", variants = ["Paxéo"], kind = "supplier", domain = "paxeo.example" },
+  { id = "o:hexacloud", name = "Hexacloud", variants = [], kind = "supplier", domain = "hexacloud.example" },
+  { id = "o:orsel", name = "Cabinet Orsel", variants = ["Orsel"], kind = "supplier", domain = "orsel.example" },
+  { id = "o:caisse", name = "Caisse sociale régionale", variants = [], kind = "authority", domain = "caisse-sociale.example" },
+]
+
+# [first, last, gender, role, organisation]
+people = [
+  ["Claire", "Marchand", "f", "sponsor", "o:valmere"],
+  ["Julien", "Ferrand", "m", "chef_de_projet", "o:valmere"],
+  ["Sophie", "Delmas", "f", "metier", "o:valmere"],
+  ["Marc", "Aubertin", "m", "chef_de_projet", "o:asterion"],
+  ["Nadia", "Belkacem", "f", "metier", "o:valmere"],
+  ["Thomas", "Guérin", "m", "metier", "o:valmere"],
+  ["Élodie", "Roussel", "f", "metier", "o:valmere"],
+  ["Hugo", "Lacombe", "m", "autre", "o:valmere"],
+  ["Camille", "Vasseur", "f", "autre", "o:valmere"],
+  ["Antoine", "Mercier", "m", "metier", "o:valmere"],
+  ["Léa", "Fontaine", "f", "prestataire", "o:asterion"],
+  ["Romain", "Chevalier", "m", "prestataire", "o:asterion"],
+  ["Inès", "Carpentier", "f", "prestataire", "o:asterion"],
+  ["David", "Okafor", "m", "prestataire", "o:novaline"],
+  ["Sarah", "Whitfield", "f", "prestataire", "o:novaline"],
+  ["Paul", "Renaudin", "m", "prestataire", "o:novaline"],
+  ["Amandine", "Leclerc", "f", "prestataire", "o:paxeo"],
+  ["Olivier", "Brunet", "m", "prestataire", "o:paxeo"],
+  ["Mehdi", "Saïdi", "m", "prestataire", "o:hexacloud"],
+  ["Juliette", "Perrin", "f", "autre", "o:orsel"],
+  ["Gaëlle", "Tanguy", "f", "metier", "o:valmere"],
+  ["Nicolas", "Hébert", "m", "autre", "o:valmere"],
+  ["Pauline", "Meunier", "f", "metier", "o:valmere"],
+  ["Yann", "Le Goff", "m", "autre", "o:valmere"],
+]
+
+concepts = [
+  { id = "c:socle", label = "socle administratif", label_en = "core HR administration", alt_labels = ["dossier salarié"], definition = "le référentiel unique des dossiers salariés et des contrats", definition_en = "the single repository of employee files and contracts" },
+  { id = "c:paie", label = "paie", label_en = "payroll", alt_labels = ["moteur de paie"], definition = "le calcul mensuel des rémunérations et des cotisations", definition_en = "the monthly calculation of salaries and contributions" },
+  { id = "c:dsn", label = "déclaration sociale nominative", label_en = "social declaration filing", alt_labels = ["DSN"], broader = "c:paie", definition = "le flux mensuel de déclaration aux organismes sociaux", definition_en = "the monthly filing sent to social bodies" },
+  { id = "c:temps", label = "gestion des temps", label_en = "time management", alt_labels = ["GTA"], definition = "le suivi des horaires, des plannings et des compteurs", definition_en = "the tracking of working hours, rosters and balances" },
+  { id = "c:absences", label = "gestion des absences", label_en = "leave management", alt_labels = ["congés"], broader = "c:temps", definition = "la demande, la validation et le décompte des congés", definition_en = "the request, approval and counting of leave" },
+  { id = "c:recrutement", label = "recrutement", label_en = "recruitment", alt_labels = ["ATS"], definition = "le suivi des postes ouverts et des candidatures", definition_en = "the tracking of open positions and applications" },
+  { id = "c:integration", label = "parcours d'intégration", label_en = "onboarding journey", alt_labels = ["onboarding"], broader = "c:recrutement", definition = "les étapes d'accueil d'un nouvel arrivant", definition_en = "the steps that welcome a newcomer" },
+  { id = "c:formation", label = "formation", label_en = "training", alt_labels = ["plan de développement des compétences"], definition = "la construction et le suivi du plan de formation", definition_en = "the building and follow-up of the training plan" },
+  { id = "c:entretiens", label = "entretiens annuels", label_en = "annual reviews", alt_labels = ["campagne d'évaluation"], broader = "c:formation", definition = "la campagne d'évaluation et d'objectifs", definition_en = "the appraisal and objective-setting campaign" },
+  { id = "c:sso", label = "authentification unique", label_en = "single sign-on", alt_labels = ["SSO"], definition = "la connexion au SIRH avec le compte d'entreprise", definition_en = "signing in to the HR system with the corporate account" },
+  { id = "c:habilitations", label = "habilitations", label_en = "access rights", alt_labels = ["profils d'accès"], broader = "c:sso", definition = "les profils qui ouvrent les droits dans le SIRH", definition_en = "the profiles that grant rights in the HR system" },
+  { id = "c:compta", label = "interface comptable", label_en = "accounting interface", alt_labels = ["écritures de paie"], definition = "le transfert des écritures de paie vers la comptabilité", definition_en = "the transfer of payroll entries to accounting" },
+  { id = "c:reprise", label = "reprise des données", label_en = "data migration", alt_labels = ["migration"], definition = "le transfert de l'historique depuis les anciens outils", definition_en = "the transfer of history from the legacy tools" },
+  { id = "c:rgpd", label = "protection des données personnelles", label_en = "personal data protection", alt_labels = ["RGPD"], definition = "les règles de conservation et d'accès aux données des salariés", definition_en = "the retention and access rules for employee data" },
+  { id = "c:portail", label = "portail collaborateur", label_en = "employee portal", alt_labels = ["libre-service"], definition = "l'espace en libre-service ouvert aux salariés et aux managers", definition_en = "the self-service area for employees and managers" },
+  { id = "c:decisionnel", label = "reporting social", label_en = "workforce reporting", alt_labels = ["bilan social"], definition = "les indicateurs et les états sur les effectifs", definition_en = "the indicators and reports about the workforce" },
+]
+
+work_packages = [
+  { id = "wp:1", label = "Lot 1 — Socle administratif", lead = "p:sophie_delmas", supplier = "o:asterion", concepts = ["c:socle", "c:sso", "c:habilitations"] },
+  { id = "wp:2", label = "Lot 2 — Paie et déclarations", lead = "p:nadia_belkacem", supplier = "o:paxeo", concepts = ["c:paie", "c:dsn", "c:compta"] },
+  { id = "wp:3", label = "Lot 3 — Temps et activités", lead = "p:thomas_guerin", supplier = "o:novaline", concepts = ["c:temps", "c:absences", "c:portail"] },
+  { id = "wp:4", label = "Lot 4 — Talents", lead = "p:elodie_roussel", supplier = "o:novaline", concepts = ["c:recrutement", "c:integration", "c:formation", "c:entretiens"] },
+  { id = "wp:5", label = "Lot 5 — Données et pilotage", lead = "p:antoine_mercier", supplier = "o:asterion", concepts = ["c:reprise", "c:rgpd", "c:decisionnel"] },
+]
+
+# [date, type, label, concepts]
+milestones = [
+  ["2025-09-16", "milestone", "Lancement du programme SIRH", ["c:socle"]],
+  ["2025-12-11", "decision", "Validation du cadrage général", ["c:socle", "c:paie"]],
+  ["2026-02-19", "delivery", "Livraison du paramétrage initial", ["c:socle"]],
+  ["2026-04-23", "milestone", "Début de la recette du lot 1", ["c:socle", "c:habilitations"]],
+  ["2026-06-02", "milestone", "Mise en production du socle administratif", ["c:socle"]],
+  ["2026-09-08", "delivery", "Premier double calcul de paie", ["c:paie"]],
+  ["2026-11-05", "decision", "Arbitrage sur la bascule de la paie", ["c:paie", "c:dsn"]],
+]
+
+[fr]
+sentences = [
+  "L'équipe projet a présenté l'avancement du volet {concept} à {person}.",
+  "{person} signale un retard sur le paramétrage du module {concept} et propose un plan de rattrapage.",
+  "Les ateliers consacrés au périmètre {concept} se poursuivent avec {org} jusqu'au {date}.",
+  "Une charge complémentaire de {count} jours-hommes est estimée pour le sujet « {concept} ».",
+  "{person} rappelle que la qualité des données sources conditionne la réussite du volet {concept}.",
+  "Le prestataire {org} doit transmettre la documentation technique avant le {date}.",
+  "Les utilisateurs pilotes ont remonté {count} anomalies sur le module {concept}.",
+  "La recette du volet {concept} reste suspendue à la correction des écarts constatés.",
+  "{person} et {person2} se répartissent les actions ouvertes sur le périmètre {concept}.",
+  "Le budget consommé sur ce périmètre atteint {amount} à la date du {date}.",
+  "Un point d'attention concerne la dépendance entre les sujets « {concept} » et « {concept2} ».",
+  "La conduite du changement doit accompagner les gestionnaires qui découvrent le module {concept}.",
+  "{org} confirme la disponibilité de l'environnement de préproduction à partir du {date}.",
+  "Les règles de gestion héritées de l'ancien outil sont revues une à une par {person}.",
+  "Aucune évolution spécifique n'est envisagée avant la stabilisation du volet {concept}.",
+  "La cartographie des flux montre {count} échanges à reconstruire autour du thème « {concept} ».",
+  "{person} demande un chiffrage détaillé de l'option proposée par {org}.",
+  "Les représentants du personnel seront informés de l'évolution du volet {concept} le {date}.",
+  "Le jeu d'essai couvre désormais {count} situations de salariés, dont les cas particuliers.",
+  "La formation des référents au module {concept} est programmée à partir du {date}.",
+  "{person} constate que les temps de réponse du module {concept} restent supérieurs à la cible.",
+  "Le contrat avec {org} prévoit une pénalité de {amount} en cas de dépassement du jalon.",
+  "Les écarts entre les deux calculs sont analysés chaque semaine par {person}.",
+  "Le comité utilisateurs souhaite simplifier l'écran de saisie du module {concept}.",
+  "{person} propose de reporter la reprise de l'historique antérieur à la fin de la recette.",
+  "Les habilitations du périmètre {concept} seront revues avec le délégué à la protection des données.",
+  "Un correctif livré par {org} doit être validé sur l'environnement de test avant le {date}.",
+  "La documentation utilisateur du volet {concept} compte déjà {count} fiches pratiques.",
+  "{person} alerte sur la disponibilité limitée des experts métier pendant la clôture annuelle.",
+  "Le planning détaillé du {wp} a été ajusté après les retours de {person}.",
+  "Les interfaces rattachées au thème « {concept} » sont testées de bout en bout par {org}.",
+  "La hotline mise en place pour le démarrage a traité {count} demandes en une semaine.",
+  "{person} souhaite conserver une solution de repli jusqu'au {date}.",
+  "Les coûts d'hébergement présentés par {org} sont estimés à {amount} par an.",
+  "La revue de qualité des données a mis en évidence {count} doublons dans les matricules.",
+  "Le paramétrage des profils du module {concept} est désormais figé jusqu'à la mise en production.",
+  "{person} transmettra à {person2} la liste des écrans à corriger.",
+  "L'échéance du {date} reste tenable à condition de geler le périmètre du volet {concept}.",
+  "Les managers de proximité demandent des alertes automatiques sur le thème « {concept} ».",
+  "La procédure de secours pour le volet {concept} sera rédigée par {org}.",
+  "{person} souligne que les paramètres conventionnels diffèrent d'un établissement à l'autre.",
+  "Une démonstration du module {concept} a réuni {count} participants le {date}.",
+  "Le suivi hebdomadaire avec {org} est maintenu au même rythme jusqu'à nouvel ordre.",
+  "La reprise manuelle de certains dossiers représente une charge évaluée à {count} journées.",
+  "{person} valide la liste des indicateurs attendus pour le périmètre {concept}.",
+  "Les contrôles automatiques rejettent encore {count} enregistrements à chaque chargement.",
+  "L'archivage des anciens bulletins fera l'objet d'une consultation distincte lancée par {person}.",
+  "La solution cible doit rester compatible avec les outils utilisés par {org}.",
+]
+tails = [
+  "(point suivi par {person}).",
+  "; une nouvelle revue est prévue le {date}.",
+  "dans le cadre du {wp}.",
+  ", sous réserve d'une confirmation écrite fournie par {org}.",
+  "; le sujet sera repris au prochain comité.",
+  ", ce qui reste conforme au planning de référence.",
+  "; {person} prépare les éléments d'arbitrage.",
+  "avant la fin de la période de rodage.",
+  ", avec une attention particulière portée au volet {concept}.",
+  "; aucune réserve n'a été formulée en séance.",
+  ", malgré une capacité réduite pendant les congés.",
+  "; le compte rendu détaillé sera diffusé par {person}.",
+  ", comme convenu lors de la réunion du {date}.",
+  "; l'impact financier reste à préciser.",
+  ", avec les équipes mobilisées par {org}.",
+  "; {count} actions restent ouvertes à ce jour.",
+]
+choices = [
+  "une bascule en deux vagues successives",
+  "le paramétrage standard sans développement spécifique",
+  "l'option B de l'architecture cible",
+  "un double calcul pendant deux mois",
+  "la reprise de trois années d'historique",
+  "un hébergement dédié en France",
+  "le report du démarrage au trimestre suivant",
+  "une interface par fichiers déposés chaque nuit",
+  "une interface par services web",
+  "un déploiement pilote sur deux établissements",
+  "la saisie décentralisée par les managers",
+  "une gestion centralisée par le service du personnel",
+]
+ku_decision = [
+  "Décision validée par {decider} : pour le volet {subject}, le comité retient {choice}.",
+  "Le comité de pilotage acte, sur proposition de {decider}, {choice} pour le périmètre {subject}.",
+  "{decider} arrête la décision suivante pour le sujet « {subject} » : {choice}.",
+]
+ku_definition = ["Définition retenue : « {subject} » désigne {definition}."]
+ku_requirement = [
+  "Exigence : le module {subject} doit restituer le résultat d'une demande en moins de {count} secondes.",
+  "Exigence : toute modification du volet {subject} doit être tracée et conservée {count} mois.",
+  "Exigence : le périmètre {subject} doit permettre la délégation de validation pendant les absences.",
+]
+ku_principle = [
+  "Principe : une donnée du volet {subject} n'est saisie qu'une seule fois, à sa source.",
+  "Principe : le standard de l'éditeur prime sur le développement spécifique pour le périmètre {subject}.",
+]
+ku_architecture_principle = [
+  "Principe d'architecture : les échanges liés au sujet « {subject} » passent par la plateforme d'intégration.",
+  "Principe d'architecture : le référentiel salarié reste la source unique pour le volet {subject}.",
+]
+ku_lesson = [
+  "Retour d'expérience : sur le volet {subject}, les ateliers doivent réunir les gestionnaires avant le paramétrage.",
+  "Retour d'expérience : un jeu d'essai tardif sur le thème « {subject} » coûte environ {count} jours.",
+]
+ku_commitment = [
+  "Engagement : {decider} livrera le dossier du volet {subject} au plus tard le {date}.",
+  "Engagement : {decider} organisera la revue du périmètre {subject} avant le {date}.",
+]
+ku_reference_figure = [
+  "Chiffre de référence : le budget du volet {subject} s'élève à {amount}.",
+  "Chiffre de référence : le périmètre {subject} concerne {count} établissements.",
+]
+ku_risk = [
+  "Risque : l'indisponibilité des experts métier peut retarder le volet {subject} de {count} semaines.",
+  "Risque : la qualité insuffisante des données sources fragilise le périmètre {subject}.",
+]
+
+[fr.labels]
+author = "Rédacteur : {name} — version du {date}"
+attendees = "Participants"
+agenda = "Ordre du jour"
+greeting = "Bonjour {name},"
+closing = "Bien cordialement,"
+phone = "Tél. : {phone}"
+parties = "Entre {client} et {supplier}"
+invoice_ref = "Facture n° {number} du {date}"
+total = "Total hors taxes : {amount}"
+payment = "Règlement par virement sur le compte {iban}"
+billing_contact = "Contact facturation : {name} ({email})"
+requester = "Demandeur : {name}"
+request_contact = "Adresse électronique : {email}. Téléphone : {phone}"
+approver = "Validation hiérarchique : {name}, le {date}"
+statuses = ["Ouvert", "En cours", "Clos", "En attente"]
+levels = ["Faible", "Moyen", "Élevé"]
+filler_words = ["conforme", "à revoir", "livré", "reporté", "validé", "chiffré"]
+
+[fr.sections]
+generic = [
+  "Contexte et objectifs", "Périmètre concerné", "Avancement des travaux", "Points ouverts",
+  "Analyse des écarts", "Planning prévisionnel", "Organisation proposée", "Impacts métier",
+  "Dépendances identifiées", "Budget et charges", "Conduite du changement", "Prochaines étapes",
+  "Qualité des données", "Environnements et accès", "Modalités de recette", "Communication",
+]
+architecture = [
+  "Principes directeurs", "Vue d'ensemble applicative", "Flux et interfaces",
+  "Sécurité et habilitations", "Hébergement", "Exploitation", "Scénarios étudiés",
+  "Trajectoire de migration", "Reprise et archivage", "Contraintes techniques",
+]
+contract = [
+  "Objet du contrat", "Durée et résiliation", "Obligations du prestataire",
+  "Niveaux de service", "Prix et facturation", "Propriété intellectuelle",
+  "Confidentialité et données personnelles", "Responsabilité", "Réversibilité",
+]
+agenda_items = [
+  "Avancement général", "Points d'arbitrage", "Risques majeurs", "Budget", "Planning",
+  "Recette", "Communication", "Décisions attendues",
+]
+
+[fr.titles]
+copil_support = "Support COPIL n°{number} du {date}"
+workshop_support = "Atelier {topic} — {wp}"
+copil_minutes = "Compte rendu du COPIL n°{number} — {topic}"
+arbitration_record = "Relevé d'arbitrage {topic} du {date}"
+architecture_file = "Dossier d'architecture {topic}"
+specification = "Spécifications fonctionnelles {topic}"
+official_draft = "Projet de charte {topic}"
+formal_note = "Note aux équipes — {topic}"
+supplier_contract = "Contrat de prestation {org} — {topic}"
+invoice = "Facture {number} {org}"
+access_form = "Demande d'habilitation — {topic}"
+planning = "Planning détaillé {wp} au {date}"
+budget = "Suivi budgétaire {topic} {date}"
+risk_register = "Registre des risques {topic}"
+anomaly_export = "Export des anomalies {topic} {date}"
+email = "{topic} : point au {date}"
+meeting_notes = "Notes de réunion {topic} {date}"
+screenshot = "Capture écran {number}"
+
+[en]
+sentences = [
+  "The project team reported progress on the {concept} workstream to {person}.",
+  "{person} flags a delay in configuring the {concept} module and suggests a recovery plan.",
+  "Workshops about {concept} continue with {org} until {date}.",
+  "An extra effort of {count} person-days is estimated for the {concept} scope.",
+  "{person} points out that source data quality drives the success of {concept}.",
+  "The supplier {org} must send the technical documentation before {date}.",
+  "Pilot users reported {count} defects in the {concept} module.",
+  "Acceptance testing of {concept} stays on hold until the gaps are fixed.",
+  "{person} and {person2} share the open actions on the {concept} scope.",
+  "Spending on this scope reached {amount} as of {date}.",
+  "One point of attention is the dependency between {concept} and {concept2}.",
+  "{org} confirms that the pre-production environment is available from {date}.",
+  "{person} asks for a detailed estimate of the option proposed by {org}.",
+  "The test data set now covers {count} employee situations, including edge cases.",
+  "Key user training on {concept} is scheduled from {date}.",
+  "{person} observes that response times of the {concept} module remain above target.",
+  "The contract with {org} sets a penalty of {amount} if the milestone slips.",
+  "{person} proposes to postpone the migration of older records.",
+  "A fix delivered by {org} has to be verified on the test platform before {date}.",
+  "The user guide for {concept} already holds {count} how-to sheets.",
+  "{person} warns that business experts are scarce during year-end closing.",
+  "The detailed schedule of {wp} was adjusted after comments from {person}.",
+  "Hosting costs presented by {org} are estimated at {amount} per year.",
+  "A data quality review found {count} duplicate employee numbers.",
+  "{person} wants to keep a fallback option until {date}.",
+  "Line managers ask for automatic alerts about {concept}.",
+  "A demonstration of {concept} gathered {count} attendees on {date}.",
+  "Automated checks still reject {count} records at every load.",
+  "The target solution must remain compatible with the tools used by {org}.",
+  "{person} signs off the list of indicators expected for {concept}.",
+]
+tails = [
+  "(followed up by {person}).",
+  "; another review is planned on {date}.",
+  "as part of {wp}.",
+  ", subject to confirmation by {org}.",
+  "; the topic returns at the next committee.",
+  ", in line with the baseline schedule.",
+  "; {person} will prepare the options.",
+  ", despite reduced capacity during holidays.",
+  ", with particular care for {concept}.",
+  "; {count} actions remain open.",
+  "; the financial impact is still to be refined.",
+]
+choices = [
+  "a two-wave cut-over",
+  "the standard configuration without custom code",
+  "option B of the target architecture",
+  "a two-month parallel payroll run",
+  "a three-year history migration",
+  "a dedicated hosting platform in France",
+  "a nightly file-based interface",
+  "a pilot rollout on two sites",
+]
+ku_decision = [
+  "Decision approved by {decider}: for {subject}, the committee selects {choice}.",
+  "On the proposal of {decider}, the steering committee adopts {choice} for {subject}.",
+]
+ku_definition = ["Agreed definition: {subject} means {definition}."]
+ku_requirement = [
+  "Requirement: the {subject} module must answer a request in under {count} seconds.",
+  "Requirement: every change to {subject} must be logged and kept for {count} months.",
+]
+ku_principle = ["Principle: {subject} data is captured only once, at its source."]
+ku_architecture_principle = ["Architecture principle: {subject} exchanges go through the integration platform."]
+ku_lesson = ["Lesson learned: for {subject}, administrators must join workshops before configuration."]
+ku_commitment = ["Commitment: {decider} will deliver the {subject} file no later than {date}."]
+ku_reference_figure = ["Reference figure: the {subject} budget amounts to {amount}."]
+ku_risk = ["Risk: scarce business experts may delay {subject} by {count} weeks."]
+
+[en.labels]
+author = "Prepared by {name} — version of {date}"
+attendees = "Attendees"
+agenda = "Agenda"
+greeting = "Hello {name},"
+closing = "Kind regards,"
+phone = "Phone: {phone}"
+parties = "Between {client} and {supplier}"
+invoice_ref = "Invoice no. {number} dated {date}"
+total = "Total excluding tax: {amount}"
+payment = "Payment by bank transfer to account {iban}"
+billing_contact = "Billing contact: {name} ({email})"
+requester = "Requested by: {name}"
+request_contact = "E-mail: {email}. Phone: {phone}"
+approver = "Line manager approval: {name}, on {date}"
+statuses = ["Open", "In progress", "Closed", "Waiting"]
+levels = ["Low", "Medium", "High"]
+filler_words = ["compliant", "to review", "delivered", "postponed", "approved", "estimated"]
+
+[en.sections]
+generic = [
+  "Background and goals", "Scope", "Progress", "Open points", "Gap analysis",
+  "Forecast schedule", "Proposed organisation", "Business impact", "Known dependencies",
+  "Budget and effort", "Change management", "Next steps", "Data quality",
+  "Environments and access", "Testing approach", "Communication",
+]
+architecture = [
+  "Guiding principles", "Application overview", "Flows and interfaces", "Security and access",
+  "Hosting", "Operations", "Options considered", "Migration path", "Retention and archiving",
+  "Technical constraints",
+]
+contract = [
+  "Purpose", "Term and termination", "Supplier obligations", "Service levels",
+  "Price and invoicing", "Intellectual property", "Confidentiality and personal data",
+  "Liability", "Reversibility",
+]
+agenda_items = [
+  "Overall progress", "Points to decide", "Major risks", "Budget", "Schedule", "Testing",
+  "Communication", "Expected decisions",
+]
+
+[en.titles]
+copil_support = "Steering committee deck no. {number}, {date}"
+workshop_support = "Workshop {topic} — {wp}"
+copil_minutes = "Steering committee minutes no. {number} — {topic}"
+arbitration_record = "Arbitration record {topic}, {date}"
+architecture_file = "Architecture file {topic}"
+specification = "Functional specification {topic}"
+official_draft = "Draft charter {topic}"
+formal_note = "Notice to teams — {topic}"
+supplier_contract = "Service contract {org} — {topic}"
+invoice = "Invoice {number} {org}"
+access_form = "Access request — {topic}"
+planning = "Detailed schedule {wp} as of {date}"
+budget = "Budget tracking {topic} {date}"
+risk_register = "Risk register {topic}"
+anomaly_export = "Defect export {topic} {date}"
+email = "{topic}: status on {date}"
+meeting_notes = "Meeting notes {topic} {date}"
+screenshot = "Screenshot {number}"
+
+# Column headers of the tabular documents.
+[fr.columns]
+planning = ["Jalon", "Lot", "Responsable", "Échéance", "Statut"]
+budget = ["Poste", "Fournisseur", "Budget", "Engagé", "Commentaire"]
+risk = ["Référence", "Risque", "Niveau", "Porteur", "Échéance"]
+anomaly = ["Identifiant", "Domaine", "Sévérité", "Statut", "Porteur", "Ouverture"]
+invoice = ["Désignation", "Quantité", "Montant"]
+access = ["Domaine", "Profil demandé", "Justification"]
+attendees = ["Nom", "Organisation"]
+
+[en.columns]
+planning = ["Milestone", "Package", "Owner", "Due date", "Status"]
+budget = ["Item", "Supplier", "Budget", "Committed", "Comment"]
+risk = ["Reference", "Risk", "Level", "Owner", "Due date"]
+anomaly = ["Identifier", "Area", "Severity", "Status", "Owner", "Opened"]
+invoice = ["Description", "Quantity", "Amount"]
+access = ["Area", "Requested profile", "Reason"]
+attendees = ["Name", "Organisation"]
+
+[fr.sheets]
+planning = ["Jalons", "Hypothèses"]
+budget = ["Budget", "Commentaires"]
+risk = ["Risques", "Méthode"]
+
+[en.sheets]
+planning = ["Milestones", "Assumptions"]
+budget = ["Budget", "Comments"]
+risk = ["Risks", "Method"]

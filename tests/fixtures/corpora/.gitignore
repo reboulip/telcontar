@@ -1,0 +1,2 @@
+# Committed corpora are test data: keep every file, whatever the root .gitignore says.
+!*
