@@ -228,3 +228,7 @@ __marimo__/
 
 # Packaging specs are source, not build output (see packaging/windows/)
 !packaging/**/*.spec
+
+# telcontar 2.x synthetic corpora (generated M/L sizes) and benchmark reports
+benchmarks/.cache/
+benchmarks/reports/

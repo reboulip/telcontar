@@ -1,0 +1,296 @@
+# Architecture decisions (2.x)
+
+This page records the structural decisions behind telcontar 2.x. Each record gives the context,
+the decision, the options set aside, and the consequences. The question numbers (`Q-nn`) refer to
+the register (section 12) of the
+[French specification](https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q); all 32 questions are
+decided as of 2026-11-28.
+
+Status values: **Accepted** (decided by the product owner), **Conditional** (accepted subject to a
+Phase 0 proof).
+
+---
+
+## Structural decisions
+
+### ADR-01 — One core, three facades (ARCH-01)
+
+**Status:** Accepted.
+**Context.** In 1.x the business orchestration lives in `host/agent.py` (2,564 lines): pre-pass,
+cost gate, analyzer, digest, ORGANIZE loop, `ask_user`, plan-completion guard. A third-party
+runtime that connects to the MCP server sees 45 tools and none of these guarantees.
+**Decision.** A single Python library (`telcontar.core`) holds all logic. The MCP server, the
+`tct` CLI and the local web app are facades with no business logic.
+**Consequences.** Every guarantee (read-once, plan approval, never delete, egress policy) is
+enforced in the core and therefore holds for every client. Facades are thin and are tested
+through contract tests, not by re-testing logic.
+
+### ADR-02 — MCP revision 2026-07-28 via the Python SDK v2 (ARCH-02, ARCH-04, ARCH-06)
+
+**Status:** Accepted (SDK capabilities verified in Phase 0, POC-2).
+**Context.** 1.x uses SDK 1.28, older than the stateless 2026-07-28 revision. That revision
+deprecates sampling, roots and logging, and has no protocol session.
+**Decision.** The server uses the official SDK v2 (`MCPServer`). Every piece of conversational
+state (plan, job, discovery session) is an explicit identifier passed back by the model. No
+sampling, roots or protocol logging; the server logs locally.
+**Consequences.** Server-side state lives in the knowledge base, never in a connection. The SDK
+v2 also serves older clients. Because 1.x pins `mcp<2`, the 1.x code is removed when the SDK is
+bumped (ADR-21).
+
+### ADR-03 — Graceful degradation: tools and prompts are the floor (ARCH-03)
+
+**Status:** Accepted.
+**Context.** Every MCP client supports tools and prompts; support for resources, elicitation,
+MCP Apps, tasks and skills varies by runtime (specification section 8).
+**Decision.** Every journey completes with tools and prompts alone. Resources, elicitation, MCP
+Apps, tasks and skills improve the experience when the client declares them.
+**Consequences.** No logic may live only in an MCP App or only in a skill. Each primitive has a
+documented fallback (see [MCP surface](specs/mcp-surface.md#fallbacks)); plan approval falls
+back to `plan_preview` then `plan_apply` with the host's native confirmation on a destructive
+tool.
+
+### ADR-04 — Short technical tool catalogue; procedures in skills (ARCH-07)
+
+**Status:** Accepted.
+**Decision.** About 25 atomic, technical tools replace the 45 mixed tools of 1.x. Reading goes
+through resources; procedures (the journeys) go through skills and prompts shipped with the
+server. Deterministic skill scripts call the CLI (`tct stats --json`, `tct sample`) instead of
+duplicating code.
+**Consequences.** `propose_*` (10 tools) collapse into one typed `plan_add_ops`. Business macros
+(`write_summary`, `build_graph`, `find_duplicates`) become skills over atomic tools. Undo stays a
+user-only action (CLI, app), never an agent tool.
+
+### ADR-05 — Who reasons: the client runtime, plus local inference; no key on the server (Q-05)
+
+**Status:** Accepted.
+**Context.** Sampling is deprecated, so the server cannot borrow the client's model. Options were
+runtime only, server only (1.x style endpoint), or mixed.
+**Decision.** An LLM is always reached through a **client runtime**, and the key always stays on
+the client side. Two paths: (1) an existing runtime (Claude Code, opencode, Vibe…) which manages
+its own model access; (2) without one, telcontar's **embedded runtime** (Pydantic AI, ADR-15),
+which keeps its key in the OS keyring. The MCP server itself holds no model key. Low-cost bulk
+work (pre-qualification, classification, entities) goes to **local inference** (ADR-14). A
+server-side endpoint, jev included, is set aside for now.
+**Consequences.** Outside an existing runtime (CLI, right-click, app, scheduled tasks) the
+embedded runtime reaches the LLM. Interactive and deep analysis run in the runtime, in batches
+and jobs so they do not saturate its context. Jev (TypeSafe) is parked (Q-13 moot).
+
+### ADR-06 — A local daemon owns the knowledge bases (Q-06, ARCH-05)
+
+**Status:** Accepted.
+**Context.** The graph engine (like SQLite in write mode) accepts one writer per base, and several
+clients may want the same base at once (a runtime, the app, the right-click, a scheduled task).
+**Decision.** An on-demand local daemon (`tct daemon`). The first client starts it; it owns the
+bases and stops after inactivity. `tct mcp` (stdio), the CLI and the app connect to it through a
+local named channel (named pipe on Windows, Unix socket elsewhere). A permanent Windows service
+is rejected (admin rights, heavier cyber review).
+**Consequences.** One writer, durable jobs that survive the client, file watching and the
+embedded runtime in one place. Cost: a process lifecycle to handle (start, idle stop, upgrade,
+crash). See [Daemon & CLI](specs/daemon-cli.md).
+
+### ADR-07 — Text files in `.tct/` are the source of truth (Q-03)
+
+**Status:** Accepted.
+**Context.** Options were SQLite with text exports, text files with derived indexes, or the graph
+engine alone.
+**Decision.** Records, knowledge units, taxonomies and the journal are **text files in `.tct/`**
+(JSONL and YAML). Locally, **SQLite** holds operational state and the full-text index (FTS5);
+**the graph engine** (LadybugDB, ADR-09) holds the graph and vectors. Both are rebuildable from
+`.tct/`.
+**Consequences.** The engines stay replaceable; a colleague who opens the directory rebuilds
+indexes without paying for analysis again. The core must write text records atomically and keep
+them sync-friendly (see [Repository](specs/repository.md)).
+
+### ADR-08 — Hybrid state location; portable mode (Q-04)
+
+**Status:** Accepted.
+**Decision.** Shareable, expensive results travel with the directory in `.tct/` (text). Open
+databases (state.db, graph, caches) stay in a per-user local folder. A `portable` setting in
+`kb.toml` puts local state in `.tct/local/` (excluded from sharing) for non-synced locations (local
+disk, USB key); it is refused on OneDrive, SharePoint, Dropbox and network shares. Costly
+embeddings, if ever shared, travel as closed Parquet files under `records/`, never as an open
+database.
+**Consequences.** No open binary database is ever exposed to sync conflicts; one writer per base
+holds even when colleagues share the folder.
+
+### ADR-09 — LadybugDB as the graph engine, as a rebuildable projection (Q-07, MEC-08)
+
+**Status:** Conditional — go if Phase 0 POC-1 passes; plan B DuckDB + DuckPGQ, with SQLite
+(node/edge tables) as the control in the benchmark.
+**Context.** LadybugDB is the MIT-licensed community fork of Kuzu (embedded property graph,
+Cypher, full-text and vector indexes, graph algorithms). It is young, mostly carried by one
+maintainer, still 0.x (migrations by export/import), and single-writer.
+**Decision.** Use it behind a core **graph access layer** that isolates the engine, with a pinned
+version, as a projection rebuilt from `.tct/records/`.
+**Consequences.** Replacing the engine costs one adapter, not a data migration.
+
+### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
+
+**Status:** Accepted.
+**Decision.** The **trash** is `.tct/bin/`: an approved plan moves discarded files there (each batch
+keeps original paths for exact restore). Only **purge**, a user-only and journaled action, deletes.
+**Quarantine** becomes a marker on a document record (to re-analyse, or awaiting a human decision,
+with a reason); the file does not move. "Never delete" stays absolute for the agent.
+**Why `.tct/bin/`.** One hidden folder at the root, already excluded from scans and indexes, that
+travels with the directory (a colleague can restore). `.bin/` is generic and may already exist;
+`.tct-bin/` adds a second root folder for no gain (on one volume, trashing is a rename either way).
+
+### ADR-11 — Approval by policy (MEC-21, Q-14)
+
+**Status:** Accepted.
+**Decision.** The user approves **principles**, not each operation: target structure (taxonomy),
+decision criteria (trash, quarantine, archive), naming convention, confidence thresholds. Plans
+that conform to the approved, versioned policy run without line-by-line review; deviations, cases
+below threshold and a control sample surface for review. Everything stays journaled and undoable.
+Ventilation may run unattended inside an approved policy.
+**Consequences.** `APPROVAL_MODE` remains and is enforced by the server; `destructive_only` finally
+matches its documentation (read-only and non-destructive ops run freely).
+
+### ADR-12 — Domain profiles in Markdown with YAML front matter (MEC-22, Q-32, Q-23)
+
+**Status:** Accepted.
+**Decision.** A profile is a Markdown file: a schema-validated YAML header (types, roles, fields,
+naming, KU types, capitalisation criteria, expected documents, taxonomy templates) plus free-text
+rules that guide the model. A generic profile is the default; the three 1.x profiles are kept and
+converted; each base may override its profile; the app edits profiles.
+
+### ADR-13 — Graph-first dialogue; semantic search after 2.0 (Q-20)
+
+**Status:** Accepted.
+**Decision.** Dialogue resolves a request to graph nodes (concepts and aliases, actors,
+organisations, events, categories) and navigates relations down to knowledge units, fragments and
+documents. Full-text search (SQLite FTS5) only finds entry points and fills gaps; full text is
+read last. Semantic search is an option after 2.0.
+
+### ADR-14 — Local inference as an optional extra (`telcontar[local]`) (Q-31)
+
+**Status:** Accepted (model choices validated in Phase 0, POC-3).
+**Decision.** Tier 0 (CPU, no LLM: GLiNER2-family entity/PII extraction, zero-shot classifiers,
+multilingual embeddings and a reranker, run by ONNX Runtime, about 1 GB) is optional but
+recommended. Tier 1 (a small local LLM via llama.cpp, Ollama or LM Studio, for extraction and graph
+population) is optional; the roadmap schedules it after 2.0 (scope cut accepted on 2026-11-28 —
+the 2.0 critical path does not need it). Without local inference, the fallback is LLM analysis through the runtime (costlier,
+lighter in dependencies). Routing is a **global, permanent per-task-type setting** (local vs
+runtime), never decided document by document. Weights are downloaded by `tct models pull` after a
+hardware check, with verified hashes and an optional internal mirror; licence and origin are shown,
+with a non-Chinese alternative at each tier.
+
+### ADR-15 — Local web app plus a minimal embedded runtime (Q-15, Q-16)
+
+**Status:** Accepted; the embedded runtime's scope beyond the 2.0 minimum is decided after
+first user feedback.
+**Decision.** App form B: a light local web app served by the daemon, opened in the browser or a
+pywebview window. Its views are also the MCP Apps (one code base). The embedded runtime is built
+on **Pydantic AI** (fast-agent watched as an alternative); its 2.0 scope is bulk analysis,
+ventilation, right-click and scheduled tasks. Full dialogue in the app is decided after 2.0
+feedback. The view toolchain may use a JavaScript build chain (Node a priori); the exact stack is
+chosen by Phase 0 POC-5.
+**Rejected.** Embedding opencode, Goose or Hermes (heavy binaries, moving APIs, code agents with a
+shell to restrain); writing our own agent loop (the 1.x maintenance trap); keeping NiceGUI
+(nothing reusable as MCP Apps).
+
+### ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)
+
+**Status:** Accepted.
+**Decision.** The document stays the unit of identity and action (move, classify, dedupe, trash).
+The fragment, cut along the format's native structure (slide, PDF page, titled Word section, Excel
+sheet, e-mail in a thread), is the unit of knowledge: mentions, entities and KUs attach to it and
+aggregate to the document. Poor fragments (title slide, near-empty page) merge into the next one.
+
+### ADR-17 — Knowledge-unit typology: short common list, extensible per profile (Q-08)
+
+**Status:** Accepted. See [Knowledge model](specs/knowledge-model.md#knowledge-units-mec-11-q-08).
+
+### ADR-18 — Physical classification by default, virtual as an option (Q-09, MEC-14)
+
+**Status:** Accepted.
+**Decision.** Applying a taxonomy moves files by default. Virtual organisation (categories and
+views without moving files) is an option, recommended where a move breaks links (SharePoint).
+
+### ADR-19 — One user per base, locally; remote sources stay a track (Q-22)
+
+**Status:** Accepted.
+**Decision.** No shared multi-user service or SaaS in 2.x. SharePoint and OneDrive are covered by
+their file sync. Remote sources without a file view (a MediaWiki, an EDMS behind its own MCP
+server) are out of scope but must not be closed off: the core keeps a **source interface** (the
+file system is its first implementation), identifiers that do not assume a file path, and plan
+operations described independently of the file system (specification annex C).
+
+### ADR-20 — Signing via SignPath Foundation (Q-17)
+
+**Status:** Accepted for signing; the package format (MSIX first, MSI if IT requires it) is
+confirmed at gate G0 after POC-7.
+**Decision.** Sign Windows builds through SignPath Foundation (free for OSI open source; signed
+from the public repository via GitHub Actions; publisher shown as "SignPath Foundation"; admission
+not guaranteed). Fallback: a Certum Open Source certificate (about €69 the first year). Azure
+Artifact Signing only accepts individuals in the US and Canada, so it only applies if a legal
+entity carries the project. Signing does not bypass SmartScreen reputation building or AppLocker /
+WDAC rules; a stable publisher reduces the latter to one IT rule.
+
+---
+
+## Repository-level decisions (2026-11-28)
+
+### ADR-21 — Branching and code layout during the refonte
+
+**Status:** Accepted.
+**Decision.** `develop` carries 2.x. `maint/1.x` is branched from tag `v1.3.0` for security fixes
+(`v1.3.x` tags). 2.x pre-releases go `develop` → `main` and are tagged there. New code lives in a
+new `telcontar/` package; useful 1.x modules (guards, extraction, egress, credentials) are
+**ported** into the core in Phases 29–30; `host/`, `server/`, `config/`, the NiceGUI app and the
+1.x test suite are deleted in Phase 31, when the MCP SDK v2 replaces `mcp<2`.
+
+### ADR-22 — Validation on synthetic corpora with ground truth
+
+**Status:** Accepted.
+**Decision.** All milestone checks that the specification phrases as "on real corpora" use
+**generated synthetic corpora** with a ground-truth manifest (three domains, three languages, three
+sizes). See [Testing & validation](specs/testing-validation.md).
+**Consequences.** Reproducible, CI-runnable gates. Known weakness: synthetic text under-represents
+real-world mess (scans, odd encodings, real French prose quality); model-quality claims are
+therefore labelled "on synthetic corpora" until a user confirms them on real data.
+
+### ADR-23 — English for repository files
+
+**Status:** Accepted. Roadmap, specs and docs are written in English; requirement and question IDs
+link back to the French specification.
+
+---
+
+## Design decisions made in the detailed specs
+
+These fill gaps the specification leaves open. Written as proposals, they were **accepted by the
+product owner on 2026-11-28**. The sprint planner of the phase named may still amend one if
+implementation shows a problem; record any change here.
+
+| ID | Decision | Spec | Implemented in |
+|---|---|---|---|
+| ADR-24 | Two identifiers: `content_id` = sha256 of the bytes (identity of analysis, as in 1.x) and `doc_id` = a ULID that follows one document's lineage across modifications and moves. Duplicates are several locations sharing one `content_id`. | [Repository](specs/repository.md#identifiers) | Phase 29 |
+| ADR-25 | Record files are append-only JSONL **shards** (256 per record kind, keyed by the id's first two hex digits), last-write-wins per id, compacted atomically; one schema version per line. | [Repository](specs/repository.md#record-files) | Phase 29 |
+| ADR-26 | Local state under `platformdirs` user data dir (`%LOCALAPPDATA%\telcontar\` on Windows), one folder per base id; overridable by `TCT_HOME` for tests. | [Repository](specs/repository.md#local-state) | Phase 29 |
+| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6) |
+| ADR-28 | `analyze` never calls an LLM itself: it runs local-inference stages and returns a worklist of batches that the runtime (existing or embedded) reasons over and writes back with `doc_set_metadata`. | [MCP surface](specs/mcp-surface.md#analysis-contract) | Phase 33 |
+| ADR-29 | Prompt and skill identifiers in English (`discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `ask`, `check`), since English became the default language (Q-25) after the specification listed French ids (`decouvrir`, `plan-classement`, …). Titles stay translated in EN/FR/DE. | [MCP surface](specs/mcp-surface.md#prompts) | Phase 32 |
+| ADR-30 | `APPROVAL_MODE` gains a `policy` value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); `policy_propose` is an MCP tool but approving a policy is user-only. | [Safety & policy](specs/safety-policy.md#approval) | Phase 35 |
+
+---
+
+## Minor decisions from the register
+
+| Q | Decision |
+|---|---|
+| Q-01 | "un README.md et un état de …" reads "état des lieux" (inventory report). |
+| Q-02 | Memory folder named `.tct/` (after the `tct` command); `.tctignore` for exclusions. |
+| Q-11 | Merging documents into a consolidated one: after 2.0. |
+| Q-12 | The base's identity sheet is `README.md` at the directory root, with a maintenance marker. |
+| Q-13 | Jev questions moot while the server-side endpoint is set aside (ADR-05). |
+| Q-18 | Right-click submenu "Telcontar": Open dashboard, Discover this folder, Ventilate new files, Open in my agent. |
+| Q-19 | Officially supported runtimes, covered by CI scenarios: Claude Code, Claude Desktop and Cowork, VS Code, opencode. Hermes: community support. |
+| Q-21 | Notes and syntheses from dialogue live in `.tct/notes/`, exportable. |
+| Q-24 | 2.x migrates a 1.x `.organizer/` on first open. |
+| Q-25 | English, French, German; English by default; language chosen at first start; `kb.toml` may pin it per base. |
+| Q-26 | Sensitivity policy: **not** blocking by default; configurable when wanted (enterprise policy may impose it). |
+| Q-27 | Discovery sample: 10 % of the base, capped at 30 documents per round, configurable. |
+| Q-28 | Four capitalisation dispositions (reference, useful, contextual → archive after extraction, no value → trash); thresholds calibrated on a pilot corpus (synthetic, per ADR-22). |
+| Q-29 | The user resolves contradictions; the justification is recorded. |
+| Q-30 | Native-structure fragments; a title slide or near-empty page attaches to the next fragment. |

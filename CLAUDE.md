@@ -8,6 +8,30 @@ A locally-run, **profile-driven document-intelligence engine**. Given a director
 - A custom Python MCP server exposes guarded file-system tools.
 - A thin custom Python MCP host runs the agent loop and routes to any OpenAI-compatible endpoint (Azure OpenAI, Mammouth, or another compatible provider).
 
+## Telcontar 2.x refonte (in progress since 2026-11-28)
+
+The description above is **1.x** (v1.3.0). `develop` now carries the 2.x refonte, planned as
+ROADMAP Phases 28–38: telcontar becomes a local knowledge-management engine whose main
+product is an MCP server (one core library, three facades — MCP server, `tct` CLI, local web
+app — and a local daemon that owns the bases). Rules while it runs:
+
+- **Read `docs/developer/v2/` before any 2.x work** — `index.md` (overview, phase map),
+  `decisions.md` (ADRs), `architecture.md`, and the detailed `specs/*.md` that each
+  ROADMAP item cites. The French functional spec is the Claude Doc
+  <https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q>; requirement IDs (`ARCH-`, `MEC-`,
+  `UC-`, `APP-`, `INT-`, `DEP-`, `Q-`) come from it.
+- **New code goes in the `telcontar/` package.** `host/`, `server/`, `config/` and the
+  1.x tests are frozen (never extended) and are deleted in Phase 31 (the 1.x code pins
+  `mcp<2`). 1.x fixes go to the `maint/1.x` branch (from tag `v1.3.0`), released as
+  `v1.3.x` tags; 2.x pre-releases (`2.0.0a1`, `2.0.0b1`) go `develop` → `main` as usual.
+- **Validation uses synthetic corpora with ground truth only** (`benchmarks/corpusgen/`,
+  `docs/developer/v2/specs/testing-validation.md`) — no real user corpus is available.
+- **2.x tests isolate user state through `TCT_HOME`** (autouse fixture); the
+  `~/.telcontar` leak rule under "Conventions for Claude" applies the same way to the 2.x
+  user data/config dirs.
+- Sections below that describe tools, outputs, config and structure stay accurate for 1.x
+  until Phase 31; Phase 38 rewrites this file's 1.x sections for 2.0.
+
 ## Communication Style
 
 Write all chat replies to the user in **ASD-STE100 Simplified Technical English**: short sentences, one idea per sentence, active voice, no idioms, no jargon.
@@ -316,6 +340,8 @@ All seven — `feature-forecast`, `sprint-planner`, `doc-keeper`, `/test-select`
 - All items must use `- [ ] X1 · description` format (checkbox + label). Plain `- ` bullets are invisible to dev-pipeline.
 - If an item depends on a later-listed item, note it inline: `(requires: C5)`. dev-pipeline uses this to detect and handle prerequisite inversion — implementing the dependency first and noting the reordering in the commit body.
 - Example: `- [ ] C3 · execute_plan — ... (requires: C5)`
+- **Gates:** an unchecked item tagged `[gate]` (e.g. `- [ ] AC12 · ◆ Gate G0 — … [gate]`, followed by a `> #### ◆ Gate` checklist block) is a user validation point. dev-pipeline never implements or ticks it; since it stays unchecked, its phase stays the active milestone, so no sprint starts the next phase until the user ticks the gate and fills its `**Outcome:**` line.
+- 2.x items (Phases 28–38) cite requirement IDs and the `docs/developer/v2/specs/` page that details them; each phase ends with an acceptance item, then (for some phases) a gate.
 
 ## Concurrent sessions
 
@@ -341,6 +367,12 @@ concurrency risk is lower: they're shared across projects and edited far less of
 `ROADMAP.md`.
 
 ## Roadmap / Future
+
+> These are 1.x-era notes, now superseded by the 2.x plan (ROADMAP Phases 28–38):
+> `destructive_only` conformance → Phase 32 (AG3); semantic search → after-2.0 backlog;
+> reusable MCP server for other hosts → the whole 2.x refonte; memory editor → `memory.md`
+> as a resource plus the app; batch extraction → daemon jobs. Kept for history; do not
+> schedule them on `develop` as 1.x work.
 
 - Relax `APPROVAL_MODE` to `destructive_only` once trusted.
 - Persistent embedding index for semantic search (optional Stack C add-on).

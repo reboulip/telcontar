@@ -92,3 +92,22 @@ nav:
     - Contributing: developer/contributing.md
     - Security Model: developer/security-model.md
     - Internals — Plan Lifecycle: developer/internals/plan-lifecycle.md
+  - Telcontar 2.x:
+    - Overview: developer/v2/index.md
+    - Architecture Decisions: developer/v2/decisions.md
+    - Target Architecture: developer/v2/architecture.md
+    - Specifications:
+      - Repository: developer/v2/specs/repository.md
+      - Document State: developer/v2/specs/document-state.md
+      - Knowledge Model: developer/v2/specs/knowledge-model.md
+      - MCP Surface: developer/v2/specs/mcp-surface.md
+      - Daemon & CLI: developer/v2/specs/daemon-cli.md
+      - Safety & Policy: developer/v2/specs/safety-policy.md
+      - Profiles: developer/v2/specs/profiles.md
+      - Workflows: developer/v2/specs/workflows.md
+      - Local Inference: developer/v2/specs/local-inference.md
+      - App & Embedded Runtime: developer/v2/specs/app-runtime.md
+      - Integration & Deployment: developer/v2/specs/integration-deployment.md
+      - Migration from 1.x: developer/v2/specs/migration-1x.md
+      - Testing & Validation: developer/v2/specs/testing-validation.md
+      - Phase 0 Proofs of Concept: developer/v2/specs/poc-plan.md

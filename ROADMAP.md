@@ -97,6 +97,252 @@ on open work.
 
 - [x] AB1 · Fix the Azure/OpenAI `400 … Function tools with reasoning_effort are not supported` error on recent models (e.g. `gpt-6-luna`) — add a user-configurable `llm_reasoning_effort` setting (`config/settings.py`, default unset = never sent; select in the web Settings view), and in `host/llm.py`'s `_CompletionsProxy.create` retry once with `reasoning_effort="none"` on the tools rejection (or without the parameter when it is unsupported), sticky per client and logged as a `compat` entry. [#74]
 - [x] AB2 · Make a settings change take effect in the live conversation — after "Settings changed — reconnected", the next turn must use the reloaded `Settings` and a rebuilt client: rewrite a superseded `model` kwarg in `host/llm.py`, switch `run_auto_class_cli` to `make_reloading_client`, and stop `save_user_config` leaving a stale plaintext `LLM_API_KEY` behind when the keyring save works. (requires: AB1) [#73]
-- [ ] AB3 · Docs: recommend `uv tool install telcontar` (PyPI) over `uv tool install git+https://…` as the primary install path (`README.md`, `docs/getting-started/installation.md`). [#75]
+- [x] AB3 · Docs: recommend `uv tool install telcontar` (PyPI) over `uv tool install git+https://…` as the primary install path (`README.md`, `docs/getting-started/installation.md`). [#75]
 - [x] AB4a · Add a red/yellow/green folder-status indicator in the web UI tree view (red: no `.organizer`/registry; yellow: managed but files not yet in the registry; green: up to date) via a new read-only `host/web/folderstatus.py` with lazy, cached, per-root status scans and a legend on the landing page. [#76]
 - [x] AB4b · Add a quick "Auto-class" button (landing page, confirm dialog) that brings a yellow folder to green by running the AA2 headless mode as a background web job (`host/autoclass.py` `run_auto_class_for_target` with opt-in `record_in_place`, new `host/web/autoclass_jobs.py`). (requires: AB4a, AB1) [#76]
+
+---
+
+# Telcontar 2.x — the refonte toward 2.0
+
+*(Specification: [Telcontar 2.x — Spécifications initiales](https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q), French, v0.2, all 32 questions decided. Developer pages: [docs/developer/v2/](docs/developer/v2/index.md) — overview, [decisions](docs/developer/v2/decisions.md), [architecture](docs/developer/v2/architecture.md), and the detailed specs in `docs/developer/v2/specs/`. **Sprint planners and forecasters: read the spec pages an item cites before planning it** — they hold the schemas, rules and acceptance criteria the one-line items below only summarise.)*
+
+*Conventions for Phases 28–38:*
+- *Each roadmap phase is one sprint. Spec phases 0–6 map onto Phases 28–38 (see the overview's table). Item text cites requirement IDs (`ARCH-`, `MEC-`, `UC-`, `APP-`, `INT-`, `DEP-`, `Q-`, `ADR-`) and the spec page that details it.*
+- *New code goes in the `telcontar/` package; `host/`, `server/`, `config/` are 1.x — frozen until Phase 31 deletes them (ADR-21). 1.x fixes go to `maint/1.x`, not `develop`.*
+- *Validation uses the synthetic corpora with ground truth only (ADR-22, `docs/developer/v2/specs/testing-validation.md`). Each phase ends with an **acceptance item** that turns the phase's spec criteria into tests.*
+- *◆ Gates are user validation points. Each is an unchecked `[gate]` item at the end of its phase plus a checklist block: `/dev-pipeline` never implements a `[gate]` item, and because it stays unchecked, its phase stays the active milestone — so no sprint starts the next phase until the user ticks the gate and fills its Outcome. A gate may amend later phases' items.*
+- *Design choices ADR-24–30 were accepted on 2026-11-28; a sprint planner may still amend one if implementation shows a problem, and records the change on the decisions page.*
+
+---
+
+## Phase 28 — 2.x foundations and proofs of concept (spec phase 0)
+
+*(Spec: `specs/poc-plan.md`, `specs/testing-validation.md`. Before this sprint, outside it: create `maint/1.x` from tag `v1.3.0`, and the maintainer files the SignPath Foundation application — POC-7 needs its outcome. Spike code goes in `spikes/<poc>/` (never packaged); each POC writes a report page `docs/developer/v2/poc/<poc>.md` and adds it to `mkdocs.yml` nav in the same change.)*
+
+- [ ] AC1 · Scaffold the 2.x package beside 1.x: `telcontar/` with `core/`, `cli/`, `daemon/`, `mcp/`, `web/`, `agent/` sub-packages; a `tct` console script printing the version (Typer); `telcontar` added to the wheel packages and to the ruff/mypy/ty paths; `tests/core/`, `tests/contract/`, `tests/journeys/`, `tests/support/` with a `TCT_HOME` autouse isolation fixture; `spikes/` and `benchmarks/` excluded from the wheel. 1.x keeps working unchanged (ADR-21).
+- [ ] AC2 · Synthetic corpus factory, part 1 — `benchmarks/corpusgen/`: seeded world model, deterministic writers (docx, pptx, xlsx, pdf, md, txt, eml, csv, png), ground-truth manifest + JSON schema, and the `sirh` corpus (French IS/IT project) in sizes S/M/L; S committed under `tests/fixtures/corpora/`, M/L generated into a gitignored cache; byte-identical regeneration test (`specs/testing-validation.md`, ADR-22). (requires: AC1)
+- [ ] AC3 · Synthetic corpus factory, part 2 — the `household` (English) and `labo` (German/English) corpora; all planted phenomena of the spec table (duplicates, near-duplicates, version families, contradictions, poor fragments, reused slides, Office metadata incl. wrong ones, sensitivity labels, PII, protected/corrupt files, long paths, messy trees); questions with answers and source fragments for `sirh`; `mutate.py` seeded mutation sets with expected file-axis states. (requires: AC2)
+- [ ] AC4 · POC-1 graph engine — LadybugDB vs DuckDB + DuckPGQ vs SQLite tables on `sirh` M/L projections, journey query set, install on Windows + Linux wheels, rebuild time, p50/p95, disk size, single-writer behaviour; go/no-go per `specs/poc-plan.md`; report `poc/graph-engine.md` (ADR-09, Q-07). (requires: AC3)
+- [ ] AC5 · POC-2 MCP Python SDK v2 — minimal `MCPServer` with output-schema tool, subscribable resource, translated prompt titles, form elicitation, an MCP App resource, a job-returning long tool, server instructions; driven by SDK v2 and SDK 1.x clients (in a separate venv; 1.x pins `mcp<2`); manual check in Claude Code and opencode by the maintainer; report `poc/mcp-sdk-v2.md` with the SDK's gaps and workarounds (ADR-02). (requires: AC1)
+- [ ] AC6 · POC-3 tier-0 local inference — GLiNER2.5-multi, GLiNER2.5-multi-Decide / GLiClass, EmbeddingGemma 300M / Qwen3-Embedding 0.6B + a reranker via ONNX Runtime on CPU, on the three S/M corpora (fr/en/de): accuracy, calibration, docs/s, peak RAM, size, licence/origin; go thresholds per spec; report `poc/local-inference.md` with chosen model per task and a non-Chinese alternative (ADR-14, Q-31). (requires: AC3)
+- [ ] AC7 · POC-4 embedded runtime — Pydantic AI agent on the POC-2 server via its MCP client: tools, prompts, resources, elicitation callback, key from keyring, one OpenAI-compatible provider + optional local endpoint, streaming; dependency weight; report `poc/embedded-runtime.md`; fall back to evaluating fast-agent if a go criterion fails (ADR-15). (requires: AC5)
+- [ ] AC8 · POC-5 view toolchain — plan-review view built (a) Vite + Preact (Svelte variant optional) single-file and (b) htmx + Alpine.js no-build; each rendered in the ext-apps example host and as a local page through one adapter; report `poc/view-toolchain.md` choosing the stack and the `views/` layout, Node in CI only (Q-16). (requires: AC5)
+- [ ] AC9 · POC-6 daemon IPC — toy daemon: JSON-RPC over Windows named pipe and Unix socket, start lock, idle stop, `KbClient` used by a CLI and a stdio MCP relay, two concurrent writers to SQLite through the daemon; relay latency, access control (Windows check by the maintainer), client-kill behaviour; report `poc/daemon-ipc.md` (ADR-06, ADR-27).
+- [ ] AC10 · POC-7 Windows packaging — CI job wrapping the existing PyInstaller output into an MSIX signed with a self-signed test certificate; maintainer installs it on a Windows VM without admin (PATH, a per-user registry verb, clean uninstall); MCPB `binary` server type check; SignPath application status recorded; report `poc/windows-packaging.md` with the package-format decision (ADR-20, Q-17).
+- [ ] AC11 · Phase 28 acceptance — corpus factory tests green (determinism, schema validity, phenomenon counts per manifest); all seven POC pages present in `mkdocs.yml` nav and `mkdocs build --strict` green; `docs/developer/v2/decisions.md` updated with each POC outcome (ADR status → Accepted or amended); a short "Gate G0 brief" section appended to `docs/developer/v2/index.md` summarising decisions for the user. (requires: AC4, AC5, AC6, AC7, AC8, AC9, AC10)
+- [ ] AC12 · ◆ Gate G0 — decisions recorded: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G0 — decisions recorded
+>
+> - Read the seven POC reports and the G0 brief. Confirm: graph engine (LadybugDB or plan B), SDK v2 workarounds, tier-0 models and whether tier 0 is recommended per task, embedded runtime framework, view stack, IPC design, package format (MSIX-first or MSI).
+> - Confirm or amend ADR-24–30 if a POC informed them.
+> - Amend items of Phases 29–38 if a decision changed them.
+>
+> **Outcome:** *(pending)*
+
+---
+
+## Phase 29 — Repository, scan and document state L0–L1 (spec phase 1, part 1)
+
+*(Spec: `specs/repository.md`, `specs/document-state.md`, `specs/safety-policy.md` (invariants). The CLI does not exist yet: tests drive the core through `InProcessClient`.)*
+
+- [ ] AD1 · Core foundations: `KbClient` interface + `InProcessClient` (ADR-27); local-state paths via `platformdirs` under one root overridable by `TCT_HOME` (ADR-26); user `config.toml` loading; structured error type with stable codes (`specs/mcp-surface.md` error list).
+- [ ] AD2 · Port the 1.x safety primitives into `telcontar.core.safety`, with their tests rewritten against the new API: path confinement (symlink/junction escape refused), no-overwrite collision policy, injection-resistance delimiter (M10), keyring secret store; no import from `server/` or `host/` (ADR-21, `specs/safety-policy.md` invariants 2, 4, 5).
+- [ ] AD3 · `.tct/` repository layer: `kb_init` (kb.toml schema v1, ULID `kb_id`), `.tctignore` via pathspec (`.tct/` and trash always excluded), JSONL shard writer/reader with last-write-wins, tombstones, atomic compaction, truncated-line recovery and sync-conflict-copy merge (ADR-25, `specs/repository.md` record files). Keep identifiers path-free and file access behind a `Source` interface (ADR-19). (requires: AD1)
+- [ ] AD4 · Identifiers and document/content records: `doc_id` (ULID lineage) vs `content_id` (sha256), document and content record schemas with per-field provenance (`specs/document-state.md` provenance), version history on modification (ADR-24). (requires: AD3)
+- [ ] AD5 · SQLite operational state (`state.db`): schema with migrations versioning, inventory tables, FTS5 table created empty, `rebuild` from `.tct/records/` (MEC-02, ADR-07). (requires: AD4)
+- [ ] AD6 · Scanner: walk honouring `.tctignore`, size+mtime short-circuit then sha256, file-axis states new/unchanged/modified/moved/missing/duplicate/ignored, L0 records, scan as a resumable job object (job runner in-process for now) (MEC-03). (requires: AD5)
+- [ ] AD7 · L1 pre-qualification: deterministic deductions from filename, path, Office core properties and PDF info (title, author, dates), recorded with sources `filename`/`path`/`embedded` and confidences; profile-agnostic until Phase 30's profiles (MEC-03, MEC-04). (requires: AD6)
+- [ ] AD8 · Base history (MEC-07 part 1): `.tct/journal/history-YYYY-MM.jsonl` writer/reader, events for init, scan, record changes, migration; query API with paging and `since` (the future `tct log` / `kb_log`). (requires: AD3)
+- [ ] AD9 · Phase 29 acceptance — on the three S corpora and `sirh` M: init → scan → seeded mutations (`mutate.py`) → rescan gives 100 % file-axis accuracy vs expected states; unchanged rescan hashes nothing; deleting `state.db` then rebuild gives identical state; compaction and crash-recovery property tests; `TCT_HOME` isolation check (`specs/document-state.md` acceptance 1–3). (requires: AD6, AD7, AD8)
+
+---
+
+## Phase 30 — CLI, status, reliability, profiles v2, extraction and 1.x migration (spec phase 1, part 2)
+
+*(Spec: `specs/daemon-cli.md` (CLI), `specs/document-state.md`, `specs/profiles.md`, `specs/migration-1x.md`. The 1.x code still exists in this phase: use it to generate the migration fixture before Phase 31 removes it.)*
+
+- [ ] AE1 · Profiles v2 (MEC-22, Q-32, ADR-12): Markdown + YAML front-matter loader, JSON Schema v1, inheritance (`extends`), translated labels, versioning; built-in `generic` (default) plus the three 1.x profiles converted to `telcontar/profiles/*.md`; `tct profile convert <toml>`; per-base `.tct/profile.md`.
+- [ ] AE2 · Reliability (MEC-05): per-field score from source weight × confidence, profile importance, aggregates per folder / type / base; level computation from required fields; `stale` computation from field `basis` (`specs/document-state.md`). (requires: AE1)
+- [ ] AE3 · Text extraction port (whole document): markitdown + extract-msg from 1.x `server/extract.py` into `telcontar.core.extraction`, local text cache keyed by `content_id`, `failed` marker with reason on encrypted/corrupt files; fragments come in Phase 33.
+- [ ] AE4 · `tct` CLI v1 (Typer + Rich, `--json` everywhere, exit codes per spec): `init`, `scan`, `status` (filters `--path --state --type`, deterministic suggestions), `log`, `show <doc>`, `diff <date|id>`, `rebuild --index`, `stats --json`; all through `KbClient` (in-process for now); one JSON schema shared by `status --json` and the future `kb_status` (`specs/daemon-cli.md`, `specs/document-state.md`). (requires: AE2)
+- [ ] AE5 · Root `README.md` identity-sheet renderer with `tct:begin/end` markers, read-back of edits inside markers as `confirmed` / `human`, untouched text outside (MEC-06, Q-12) — data model and renderer only; discovery fills it in Phase 34.
+- [ ] AE6 · 1.x fixture: a script that runs the 1.3 server tools (`record_document`, `propose_quarantine` + `execute_plan`, events, memory) on the `sirh` S corpus without an LLM and commits the resulting `.organizer/` + `_quarantine/` under `tests/fixtures/organizer-1x/` — must land before Phase 31 deletes 1.x.
+- [ ] AE7 · Migration `.organizer/` → `.tct/` (`tct migrate [--dry-run]`, auto-offer on open): mapping table of `specs/migration-1x.md` (records with `migrated_1x` provenance, entities/relations as proposed, events, memory, legacy logs copied, `_quarantine/` → trash via an approval-gated migration plan stored for Phase 32's plan engine — until then `--dry-run` and the record import only), idempotent, resumable, `.organizer/` renamed not deleted (Q-24, MEC-01). (requires: AE1, AE6)
+- [ ] AE8 · Phase 30 acceptance — CLI end-to-end tests on the three S corpora (golden `status`/`log`/`show` outputs, `--json` schema validation); profile round-trip and inheritance tests; migration tests on the 1.x fixture (all records present, idempotent re-run, interrupted re-run); status benchmark report (`benchmarks/`) for gate G1. (requires: AE4, AE5, AE7)
+- [ ] AE9 · ◆ Gate G1 — `tct status` reliable on three synthetic corpora: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G1 — `tct status` reliable on three synthetic corpora
+>
+> - Run `tct init`, `tct scan`, `tct status`, `tct log`, `tct show`, `tct diff` on `sirh`, `household` and `labo` (S), then on a copy after `mutate.py`. Optionally on a folder of your own.
+> - Read `tct migrate --dry-run` on a copy of the 1.x fixture (and optionally on a copy of a real 1.x directory).
+> - Judge readability of the status output and suggestions; amend Phase 31+ if needed.
+>
+> **Outcome:** *(pending)*
+
+---
+
+## Phase 31 — Daemon, MCP SDK v2, 1.x removal and the read surface (spec phase 2, part 1)
+
+*(Spec: `specs/daemon-cli.md`, `specs/mcp-surface.md`. This phase deletes the 1.x code — the `mcp<2` pin blocks SDK v2 — so AF2 runs before AF3.)*
+
+- [ ] AF1 · Daemon (`tct daemon`): on-demand start with start lock, handshake with version/protocol check, per-base writer lock (second daemon gets read-only), idle stop, crash recovery, job runner with checkpoints and resumable jobs, logs without document content; `DaemonClient` over JSON-RPC (named pipe / Unix socket, OS-user ACL); CLI switched to it, `--in-process` kept for tests (ADR-06, ADR-27, ARCH-05).
+- [ ] AF2 · Remove 1.x: delete `host/`, `server/`, `config/`, the 1.x tests, `profiles/*.toml` (converted copies live in `telcontar/profiles/`), NiceGUI/openai/plyer dependencies and the old entry points; `telcontar` becomes an alias of `tct` with a one-line notice; bump `mcp` to SDK v2; mark the 1.x user/developer doc pages with an admonition pointing to `maint/1.x` (full docs rewrite in Phase 38); prune `/test-select` scope references to deleted paths (ADR-21). (requires: AF1)
+- [ ] AF3 · `tct mcp` stdio facade on SDK v2: relays to the daemon, no own state, reconnects after a daemon restart, startup < 1.5 s; server instructions (INT-05, < 400 tokens, en/fr/de); annotations and output schemas on every tool; structured errors with stable codes; explicit state ids (ARCH-02, ARCH-04, ARCH-06). (requires: AF2)
+- [ ] AF4 · Read surface: tools `kb_init`, `kb_scan` (job), `kb_status`, `kb_log`, `doc_list`, `doc_get`, `doc_text` (whole text for now, through the egress log); resources `tct://kb/status` (subscribable), `kb/log`, `doc/{id}`, `doc/{id}/text`, `job/{id}`; pagination (`specs/mcp-surface.md`). (requires: AF3)
+- [ ] AF5 · Jobs over MCP: `job_status`, `job_cancel`, the `task_capable` flag on long tools so they switch to the Tasks extension when the SDK supports it; progress reporting. (requires: AF3)
+- [ ] AF6 · File watching (MEC-17 part): `watchdog` in the daemon, debounced, marks inventory dirty, notifies `kb/status` subscribers, schedules an incremental scan when `auto_scan` is on. (requires: AF4)
+- [ ] AF7 · Phase 31 acceptance — contract suite (SDK v2 client; SDK 1.x client from a separate venv for back-compat): annotations, schemas, pagination, error codes, resource subscription; daemon concurrency tests (two CLIs + one `tct mcp` on one base), client-kill-during-scan, daemon-kill-during-job resume, idle stop; coverage gate (core ≥ 90 %, overall ≥ 85 %) wired into CI (`specs/daemon-cli.md` and `specs/mcp-surface.md` acceptance). (requires: AF4, AF5, AF6)
+
+---
+
+## Phase 32 — Plans, approval, write tools, prompts, skills and runtime install (spec phase 2, part 2)
+
+*(Spec: `specs/safety-policy.md`, `specs/mcp-surface.md`, `specs/integration-deployment.md`, `specs/workflows.md` (health check slice).)*
+
+- [ ] AG1 · Plan model and preview: `plan_create`, `plan_add_ops` with the typed ops (move, rename, mkdir, trash, quarantine, archive, write_file, set_category) referencing `doc_id`s, plan lifecycle states, `plan_preview` diff + checks (collisions, 260/400 path length, pathvalidate names, emptied folders, quarantined/excluded docs) and a `confirm_token` (`specs/safety-policy.md`).
+- [ ] AG2 · Plan execution and recovery: `plan_apply` (destructive annotation, idempotent, continues a partial apply), per-plan undo journal, records re-homed, trash into `.tct/bin/<batch>/` with manifest; user-only CLI `tct undo`, `tct restore`, `tct purge`; CI static check that no deletion API is called outside the purge module (MEC-18, Q-10, ADR-10). (requires: AG1)
+- [ ] AG3 · Approval: `APPROVAL_MODE` enforced server-side (`always`, `destructive_only` matching its doc at last, `never`; `policy` reserved for Phase 35 — ADR-30), approval paths elicitation → two-step fallback with `confirm_token`; declined/cancelled elicitation leaves the plan pending; finish AE7's `_quarantine/` → trash migration plan (ADR-11, ARCH-03). (requires: AG2)
+- [ ] AG4 · Write tools: `doc_set_metadata` (profile validation, provenance required, evidence rule, human fields never overwritten by a model), `doc_set_state` (validate, exclude, stale, quarantine marker), `note_save` (`.tct/notes/`, `memory.md`), resource `tct://kb/memory` (MEC-04, MEC-15, Q-21).
+- [ ] AG5 · Prompts and skills packaging: the seven prompt ids with en/fr/de titles, descriptions and texts (ADR-29), language selection at server start; `skills/` in Agent Skills format with scripts calling `tct … --json`; skill `tct-check` duplicate-cleanup slice (exact duplicates → trash plan for non-canonical copies) as the first end-to-end journey (`specs/workflows.md` health check). (requires: AG3, AG4)
+- [ ] AG6 · `tct install` / `uninstall` / `--list` for Claude Code, Claude Desktop, opencode, VS Code, Hermes, Mistral Vibe Code: merge-preserving config writers with backups, skills export, deny-rule proposals where supported, install manifest for exact uninstall; Claude plugin folder + GitHub marketplace layout (INT-01, INT-02, INT-04). (requires: AG5)
+- [ ] AG7 · Phase 32 acceptance — scripted runtime (`tests/support/scripted_runtime.py`, first version) runs the duplicate-cleanup journey on `sirh` S three ways (elicitation accepted / declined / unsupported → two-step), then `tct undo` restores byte-for-byte; property test apply+undo on random plans; approval-mode matrix; `tct install`/`uninstall` golden-file round trip per runtime; gate G2 checklist written into the gate block (`specs/safety-policy.md`, `specs/mcp-surface.md`, `specs/integration-deployment.md` acceptance). (requires: AG5, AG6)
+- [ ] AG8 · ◆ Gate G2 — one journey end to end in two runtimes: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G2 — one journey end to end in two runtimes
+>
+> - `tct install claude-code` and `tct install opencode`; in each, run the `check` prompt on a copy of `sirh` S: duplicates found, trash plan previewed, approved by elicitation (and once by the two-step path), applied; then `tct undo` from a terminal.
+> - On Windows: check the named pipe refuses another OS user; check `tct install` on the Windows config paths.
+> - Note friction in prompts, instructions and tool descriptions; amend Phases 33+ if needed.
+>
+> **Outcome:** *(pending)*
+
+---
+
+## Phase 33 — Fragments, analysis pipeline, tier-0 local inference, search (spec phase 3, part 1)
+
+*(Spec: `specs/knowledge-model.md` (fragments), `specs/mcp-surface.md` (analysis contract), `specs/local-inference.md`, `specs/safety-policy.md` (egress, sensitivity), `specs/document-state.md` (L2–L3, budget).)*
+
+- [ ] AH1 · Fragmenter per format (pptx slide, pdf page, docx/md/html section, xlsx sheet/row blocks, eml/msg message, text blocks), poor-fragment merge (< 30 tokens → next), fragment ids and text hashes, token counts; `doc_text` by fragment or range, full read never truncated (MEC-19, Q-30, ADR-16).
+- [ ] AH2 · Egress and sensitivity in `doc_text`: egress decision + log per fragment, `allowlist_dirs`, local-only mode; Purview label reading, PII detection (regex now, tier 0 when installed), allow/mask/block per class, default off (DEP-03, MEC-16, Q-26). (requires: AH1)
+- [ ] AH3 · Budget ledger and estimates: token estimation per fragment, bundled price table, per-base cap, estimate returned before bulk work, ledger entries per operation/document (MEC-12, APP-05). (requires: AH1)
+- [ ] AH4 · `telcontar[local]` tier 0: ONNX Runtime inference for the models chosen at G0, `tct models list|pull|verify` with hardware check, hashes, mirror setting, licence/origin display; global per-task routing in user config with fallback to `runtime` when a model is missing (ADR-14, Q-31, `specs/local-inference.md`).
+- [ ] AH5 · `analyze` tool and worklists (ADR-28): local stages per routing, cost estimate and cap check, worklist batches sized for the runtime context, progress tracking for resume, read-once guarantee per `basis`; L2/L3 level transitions and `stale`/`failed` markers. (requires: AH3, AH4)
+- [ ] AH6 · Skill `tct-analyse-document` (skim L2 / full L3) using `analyze` → `doc_text` → `doc_set_metadata`, with the profile schema as a referenced resource; `tct analyze --reproduce-by <producer>` path for re-producing one producer's fields. (requires: AH5)
+- [ ] AH7 · Search: FTS5 index over content records, fragment text (from cache) and notes; BM25 ranking; `search` tool; index maintained incrementally and rebuilt by `tct rebuild --index`. (requires: AH1)
+- [ ] AH8 · Phase 33 acceptance — fragment counts vs manifest on all formats; scripted runtime analyses `sirh` S to L3 and `household` S to L2; re-running analysis on an unchanged corpus sends zero fragments; modifying one slide re-analyses one fragment; local-only mode blocks every fragment; tier-0 benchmark report (accuracy, calibration, docs/s, RAM) on the three corpora (`specs/local-inference.md` acceptance). (requires: AH2, AH6, AH7)
+
+---
+
+## Phase 34 — Knowledge graph, concepts, knowledge units, discovery and dialogue (spec phase 3, part 2)
+
+*(Spec: `specs/knowledge-model.md`, `specs/workflows.md` (UC-DEC, UC-DIA), `specs/repository.md` (identity sheet).)*
+
+- [ ] AI1 · Graph access layer + engine chosen at G0 (pinned version): node/relation schema of the core ontology with relation properties (source, producer, confidence, evidence, validity, status), projection from `.tct/records/graph/` and `ku/`, `rebuild` job, `tct rebuild --graph` (MEC-08, MEC-09, ADR-09).
+- [ ] AI2 · `graph_upsert` and `graph_query`: write path through records then projection; read-only bounded Cypher (write clauses rejected by parsing, row/time/depth limits) returning rows + traversed subgraph + per-source paths (MEC-08, `specs/knowledge-model.md`). (requires: AI1)
+- [ ] AI3 · Concepts and entities: SKOS concepts with lifecycle proposed/validated/merged/rejected, profile domain concept types, glossary resource `tct://kb/glossary`, entity resolution (RapidFuzz candidates + model + human, reversible merges); import of migrated 1.x entities/events (MEC-10, MEC-07 part 2). (requires: AI2)
+- [ ] AI4 · Knowledge units and contradictions: common typology + profile extension, `ku_upsert`, validity, contradiction records with user-only resolution and justification (MEC-11, Q-08, Q-29). (requires: AI2)
+- [ ] AI5 · Discovery journey UC-DEC: prompt `discover`, skill `tct-discover`, resumable discovery session, `tct sample` (10 % capped at 30 per round, reasons recorded), hypotheses with status/confidence/evidence, stop criterion, elicitation for confirmations, identity sheet filled and rendered to `README.md`, resource `tct://kb/readme` (Q-27, MEC-06). (requires: AI3)
+- [ ] AI6 · Dialogue journey UC-DIA: prompt `ask`, skill `tct-dialogue`, graph-first retrieval with FTS entry points, superseded documents never cited as current, sourced answers, persistence via `note_save` and corrections as relations, path-list / Mermaid fallback for the subgraph (ADR-13, Q-20, Q-21). (requires: AI3, AI4)
+- [ ] AI7 · Phase 34 acceptance — graph rebuilt == graph built incrementally; `graph_query` write-rejection fuzz list; scripted discovery on `sirh` M (sheet matches world model, ≤ 30 docs/round, ≤ 3 rounds, resume after daemon restart); scripted dialogue on the `sirh` question set (≥ 90 % correct, ≥ 90 % source match, 0 superseded citations); graph benchmark report (`specs/workflows.md`, `specs/knowledge-model.md` acceptance). (requires: AI5, AI6)
+- [ ] AI8 · ◆ Gate G3 — Alpha 2.0.0a1: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G3 — Alpha 2.0.0a1 (discovery and dialogue end to end)
+>
+> - Run `discover` then `ask` in Claude Code and one other runtime on `sirh` M; read the identity sheet, answers and cited sources; try a correction ("this document is obsolete").
+> - Review the benchmark reports.
+> - If satisfied: `/release` as `2.0.0a1` (develop → main PR, tag, prerelease).
+>
+> **Outcome:** *(pending)*
+
+---
+
+## Phase 35 — Organisation: taxonomy, policy approval, ventilation and review apps (spec phase 4)
+
+*(Spec: `specs/workflows.md` (UC-PDC, UC-VEN), `specs/safety-policy.md` (policy), `specs/app-runtime.md` (shared views), `specs/mcp-surface.md` (MCP Apps). View stack per G0.)*
+
+- [ ] AJ1 · Taxonomy model: versioned YAML in `.tct/taxonomy/` (categories, definitions, inclusion/exclusion, examples, conventions, status draft/validated/applied), profile templates (Q-23), `taxonomy_save`, resource `tct://kb/taxonomy`, placements with confidence, plan-vs-disk gaps; physical by default, virtual via `set_category` (Q-09, MEC-14).
+- [ ] AJ2 · Policy (MEC-21, ADR-11): versioned `.tct/policy/policy-vN.yaml`, `policy_propose` tool, user-only approval (`tct policy show|approve|revoke`, elicitation answered by the user), op-level conformance in `plan_preview`, `APPROVAL_MODE=policy` with control sample (ADR-30). (requires: AJ1)
+- [ ] AJ3 · Taxonomy journey UC-PDC: prompt `taxonomy`, skill `tct-taxonomy`, level-by-level proposal/validation, simulation (distribution, unclassifiable share, path checks), plan generation; elicitation fallback per level. (requires: AJ1)
+- [ ] AJ4 · Ventilation UC-VEN: `placement_suggest` (rules, neighbours, tier-0 hierarchical classifier with beam), LLM stage via `analyze` worklists, human stage batch, calibration on validated documents (`tct ventiler --calibrate`), `tct ventiler` autonomous inside the approved policy with report and undo; prompt `ventilate`, skill `tct-ventilate` (Q-14). (requires: AJ2)
+- [ ] AJ5 · Shared-views infrastructure: `views/` toolchain from POC-5, adapter (ext-apps bridge vs daemon HTTP API), daemon local HTTP server (127.0.0.1, random port, token, `Origin` check, lazy start), `ui://tct/*` resources, local-link fallback in tool results, i18n catalogue for views (APP-02, DEP-02).
+- [ ] AJ6 · Review views: plan review / policy approval (`ui://tct/plan`), taxonomy tree editor with drag and drop and counts (`ui://tct/taxonomy`), batch review (`ui://tct/review`) for ventilation stage 5; component tests in both adapters. (requires: AJ5)
+- [ ] AJ7 · Phase 35 acceptance — taxonomy AMI ≥ 0.8 vs latent categories on the three corpora; simulated distribution == applied; ventilation ≥ 90 % accuracy with calibrated thresholds and ≥ 60 % decided by stages 1–3 with tier 0; policy auto-apply honours thresholds and the control sample; apply + undo byte-for-byte; HTTP token/Origin refusal tests; ventilation benchmark report. (requires: AJ3, AJ4, AJ6)
+
+---
+
+## Phase 36 — Structuring: bundles, capitalisation, derived registers, health check (spec phase 5)
+
+*(Spec: `specs/workflows.md` (UC-BUN, UC-CAP, health check), `specs/knowledge-model.md` (relations, contradictions).)*
+
+- [ ] AK1 · `bundle_candidates` job: exact duplicates, near-duplicates (datasketch MinHash/LSH on fragment text), name families (RapidFuzz), graph communities, optional tier-0 embedding/reranker pre-sort.
+- [ ] AK2 · Bundles UC-BUN: bundle records and `bundle_upsert`, typed document relations with evidence (duplicate, version of, supersedes, complements, contradicts), member roles, bundle sheet, contradiction arbitration by elicitation, actions by plan; resource `tct://bundle/{id}`; prompt `bundles`, skill `tct-bundles`; bundle comparison view `ui://tct/bundle` (Q-11 merge stays out). (requires: AK1)
+- [ ] AK3 · Capitalisation UC-CAP: profile criteria, KU extraction or targeted analysis, value score with justification, four dispositions (Q-28), batch validation in `ui://tct/review`, plan (archive after extraction, trash no-value); prompt `capitalise`, skill `tct-capitalise`.
+- [ ] AK4 · Derived registers on demand: decisions log, glossary, actors directory, chronology — Markdown exports into `.tct/notes/registers/` (or a chosen folder by plan), regenerable; plus on-demand `INDEX.md`/`manifest.json` exports replacing 1.x systematic outputs. (requires: AK2)
+- [ ] AK5 · Health check `tct check` / prompt `check`, full version: superseded docs in reference zones, open contradictions, docs outside plan, long paths, non-conforming names, low-reliability zones, each finding linked to its journey. (requires: AK2)
+- [ ] AK6 · Phase 36 acceptance — bundles: 100 % exact duplicates, pairwise relation F1 ≥ 0.85 at 10 % scripted error, all planted contradictions surfaced; capitalisation agreement ≥ 80 % and no in-force-decision holder proposed for trash; a scripted "beta scenario" runs all six journeys in sequence on `sirh` M; bundles benchmark report. (requires: AK3, AK4, AK5)
+- [ ] AK7 · ◆ Gate G4 — Beta 2.0.0b1: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G4 — Beta 2.0.0b1 (the six journeys complete)
+>
+> - Run the six journeys on `sirh` M and one other corpus in a supported runtime, including taxonomy apply + full undo, ventilation inside a policy, bundles and capitalisation reviews in the views.
+> - Review all benchmark reports; decide the embedded runtime's 2.0 scope is still the minimal one (or widen it).
+> - If satisfied: `/release` as `2.0.0b1`.
+>
+> **Outcome:** *(pending)*
+
+---
+
+## Phase 37 — Local app, embedded runtime and setup wizard (spec phase 6, part 1)
+
+*(Spec: `specs/app-runtime.md`, `specs/integration-deployment.md` (wizard), `specs/profiles.md` (editor).)*
+
+- [ ] AL1 · App shell: `tct app` (browser, or pywebview window where installed), navigation over the seven screens, first-run language choice, en/fr/de catalogues with a CI missing-key check (APP-01, APP-06, Q-25).
+- [ ] AL2 · Remaining screens: known bases and initialisation; dashboard (status, reliability map with d3-hierarchy, suggestions) also as `ui://tct/dashboard`; journal and undo (user-only actions); settings (embedded runtime provider/model, routing, egress, language, profile editor generated from the schema + Markdown body) (APP-01, APP-03–05, MEC-22). (requires: AL1)
+- [ ] AL3 · Embedded runtime (Pydantic AI, or the G0 alternative) in the daemon: restricted to the telcontar server, key in keyring, ported `reasoning_effort` retry, drives the same skills; 2.0 scope = bulk analysis (`tct analyze`), ventilation LLM stage (`tct ventiler`), right-click actions, scheduled tasks; cost estimate and job report (ADR-05, ADR-15).
+- [ ] AL4 · Subgraph view `ui://tct/subgraph` (Cytoscape.js or Sigma.js), read-only v1, opened from dialogue answers, click opens the record/fragment (specification 6.6).
+- [ ] AL5 · Setup wizard `tct setup` + app first screen: language, runtime detection and install with deny rules, model access, optional tier 0 with hardware check and pull, first base with discovery cost estimate, final check; answer-file silent mode (INT-06). (requires: AL3)
+- [ ] AL6 · Phase 37 acceptance — view component tests in both adapters for all views; embedded runtime with a fake provider completes headless ventilation and analysis on `sirh` S with cost reports; wizard idempotency (re-run changes nothing) and answer-file run in CI; language switch covers UI, prompts and instructions (`specs/app-runtime.md` acceptance). (requires: AL2, AL4, AL5)
+
+---
+
+## Phase 38 — Windows integration, enterprise, signed packages and 2.0 docs (spec phase 6, part 2)
+
+*(Spec: `specs/integration-deployment.md`, `specs/safety-policy.md` (enterprise policy, egress). Package format per G0.)*
+
+- [ ] AM1 · Windows right-click option A: HKCU verbs for folders and folder background, submenu "Telcontar" with the four actions (Q-18), `tct install explorer` / `uninstall explorer`.
+- [ ] AM2 · Enterprise policy (DEP-04): machine policy file and `HKLM\Software\Policies\telcontar` keys, precedence machine > user > base, locked values shown as locked in the app and refused in CLI/MCP.
+- [ ] AM3 · Signed Windows build: SignPath (or Certum fallback) signing in the existing release workflow; MSIX (or MSI per G0); winget manifest; MCPB extension for Claude Desktop with `binary` server type (DEP-01, ADR-20, Q-17).
+- [ ] AM4 · Supply chain: CycloneDX SBOM attached to releases, `pip-audit` in CI with an exceptions file, provenance attestations kept for every artifact (DEP-01). (requires: AM3)
+- [ ] AM5 · Validation dossier (DEP-06): extend `docs/developer/security-model.md` to the 2.x trust boundaries, flows, data processed and threat model; mark closed/changed 1.x findings per that page's rules.
+- [ ] AM6 · Documentation for 2.0: rewrite README, getting started, user guide (journeys, runtimes, approval and policy, local inference), MCP tools reference for the 2.x catalogue, profile schema reference v2; move 1.x-only pages out of the nav (they live on `maint/1.x`); `mkdocs build --strict` green.
+- [ ] AM7 · Phase 38 acceptance — release dry run on a `v2.0.0rc1`-style tag in a fork or with publishing disabled (wheel, sdist, signed Windows package, SBOM, attestations); enterprise-policy lock tests; `tct install explorer` round trip; final test-suite pruning review (no redundant unit tests, journey scenarios cover the six journeys, coverage gates held); gate G5 checklist completed in the gate block. (requires: AM1, AM2, AM4, AM5, AM6)
+- [ ] AM8 · ◆ Gate G5 — release 2.0.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G5 — release 2.0.0
+>
+> - On a clean Windows 11 VM: install the signed package without admin; right-click submenu works; `tct setup` completes; Claude Code and one other runtime see the server; an enterprise policy file locks approval mode and egress.
+> - Read the 2.0 docs end to end.
+> - If satisfied: `/release` as `2.0.0`.
+>
+> **Outcome:** *(pending)*
+
+---
+
+## After 2.0 — backlog (not scheduled)
+
+*(From the specification's sections 6.7, 11, annex C and the register. Move an item into a numbered phase to schedule it.)*
+
+- Local inference tier 1 (small local LLM for extraction and graph population via llama.cpp / Ollama / LM Studio) — scope cut from 2.0, see ADR-14.
+- Semantic search (vector index in the graph engine or sqlite-vec), Q-20.
+- Full dialogue in the app through the embedded runtime (app option C), Q-15.
+- Continuous feeding: watched drop box with automatic ventilation and a digest of proposals (MEC-17).
+- Scheduled health check; handover file; expected-documents completeness check; final-archiving preparation; save points (metadata snapshots before/after each structuring operation).
+- Nested bases composing search, graph and dashboards (MEC-20).
+- Merging a bundle into a consolidated document (Q-11).
+- Windows 11 modern context menu (IExplorerCommand + package identity), MSI per machine if not done.
+- Export of metadata into documents (Office custom properties / XMP `tct:` prefix, SharePoint columns) as an approved plan operation.
+- Docling for complex PDFs, tables and OCR.
+- Remote sources through their MCP servers (MediaWiki, EDMS), read-only first — annex C, ADR-19.
+- Jev (TypeSafe) as an optional classifier stage if a server-side endpoint is ever accepted (Q-05, Q-13).
