@@ -15,6 +15,8 @@ If the app does not start, read `%USERPROFILE%\.telcontar\telcontar.log`.
 !!! warning "The build is not code-signed"
     Windows SmartScreen can show "Windows protected your PC" on first launch. Choose **More info**, then **Run anyway**. On a managed PC, application-control policy can block unsigned programs. In that case, use `uv tool install telcontar` below — it needs no `.exe` download.
 
+    Signing through SignPath Foundation is in progress. The README's [Code signing policy](https://github.com/reboulip/telcontar#code-signing-policy) section describes who builds, approves and signs releases.
+
 To check the download, compare the hash and verify where the build came from:
 
 ```powershell

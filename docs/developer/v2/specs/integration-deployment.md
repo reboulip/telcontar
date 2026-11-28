@@ -66,6 +66,45 @@ or locks steps for a silent install.
 SignPath application is a manual step by the maintainer, started in Phase 28 because admission
 takes time.
 
+### SignPath setup checklist (for AC10 and AM3)
+
+Done on 2026-11-28: eligibility checked against the
+[SignPath Foundation conditions](https://signpath.org/terms) (OSI licence, no proprietary
+component, maintained, already released as a Windows build, GitHub-hosted runners, MFA); the
+"Code signing policy" section (mandatory sentence, roles, privacy statement) added to `README.md`
+with a pointer from the installation page. The maintainer files the form at
+<https://signpath.org/apply> (form fields and response delay are not published).
+
+Still to do, in order:
+
+1. **AC10 (Phase 28)** — record the application date and outcome in `poc/windows-packaging.md`. On
+   refusal, switch to the Certum Open Source certificate (about €69 the first year, then about €29)
+   and adapt the steps below (signing with a hardware key or cloud HSM instead of SignPath's action).
+2. **On acceptance** — SignPath provides an organization id, a project slug and a signing policy.
+   Create a SignPath API token and store it as a GitHub Actions secret (`SIGNPATH_API_TOKEN`), plus
+   `SIGNPATH_ORGANIZATION_ID` as a variable. Keep MFA on for GitHub and SignPath.
+3. **AM3 (Phase 38) — workflow.** In `.github/workflows/windows-build.yml`: upload the unsigned
+   build with `actions/upload-artifact` (its default output is a ZIP, so the SignPath artifact
+   configuration's root is `<zip-file>`; or use `archive: false` with `skip-decompress: true`), then
+   call `signpath/github-action-submit-signing-request@v3` with `api-token`, `organization-id`,
+   `project-slug`, `signing-policy-slug`, `github-artifact-id`, `wait-for-completion: true` and an
+   `output-artifact-directory`; attach the signed output to the release instead of the unsigned one.
+   SignPath verifies the origin itself (workflow run, GitHub-hosted runner, artifact stored by the
+   workflow) — reruns and self-hosted runners can be forbidden by its build policies.
+4. **AM3 — artifact configuration.** Authenticode for the `.exe` files (and `.dll` of our own, if
+   any); `.msix` when the MSIX package lands. Set and enforce metadata restrictions (product name =
+   project name, as SignPath's conditions require). Only our binaries are signed; bundled upstream
+   DLLs stay as they are.
+5. **AM3 — approval.** Each signing request is approved manually by the approver (the
+   maintainer) in SignPath, so a release waits for that approval.
+6. **AM3 — MSIX.** The `Publisher` attribute of `AppxManifest.xml` must equal the subject of the
+   SignPath Foundation certificate; take the exact subject string from the first signed artifact.
+   The block-map hash algorithm must be SHA-256.
+7. **After the first signed release** — remove the "Status: in progress" note in the README's
+   Code signing policy, replace the "build is not code-signed" warning on the installation page,
+   and add the Code signing policy pointer to the release notes (`gh release edit` or the release
+   workflow), since the conditions ask for it on download/release pages too.
+
 ## Windows right-click (9.3, Q-18)
 
 Option A for 2.0: classic registry verbs under `HKCU\Software\Classes\Directory\shell` and

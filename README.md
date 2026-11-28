@@ -74,6 +74,21 @@ Contributor setup, including the pre-commit hooks that wire these in, is covered
 - Every destructive operation is journaled. Undo is a manual, user-only action: press **j** in the Organizer screen to open the operations journal, then **u** to revert the most recent operation — the agent itself has no undo tool.
 - Compressing loose quarantine files into a verified ZIP archive (reclaiming space) is staged the same way and remains fully reversible via undo.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+> **Status:** the application to SignPath Foundation is in progress. Until it is accepted, Windows release builds stay unsigned; verify them with the `.sha256` file and the build provenance attestation (see [docs/getting-started/installation.md](docs/getting-started/installation.md)).
+
+Only binaries built from this repository's source, by its GitHub Actions release workflow on GitHub-hosted runners, are signed. No third-party binary is signed under this policy.
+
+Team roles:
+
+- Committers and reviewers: [reboulip](https://github.com/reboulip) (repository owner). Changes from anyone else are reviewed before merge.
+- Approvers: [reboulip](https://github.com/reboulip). Every signing request is approved manually.
+
+Privacy policy: telcontar sends no telemetry and collects no usage data. It transfers document content only to the AI endpoint that the user configures, and it records every such transfer in a local egress log (`.organizer/egress.jsonl`). Its web UI listens on the local machine only. It makes no other network connection.
+
 ## Credits
 
 - The web UI's display typeface is [Cinzel](https://github.com/NDISCOVER/Cinzel), copyright The Cinzel Project Authors, licensed under the [SIL Open Font License 1.1](host/web/assets/fonts/OFL.txt) (vendored at `host/web/assets/fonts/`).
