@@ -232,3 +232,6 @@ __marimo__/
 # telcontar 2.x synthetic corpora (generated M/L sizes) and benchmark reports
 benchmarks/.cache/
 benchmarks/reports/
+
+# JavaScript dependencies (spikes, views)
+node_modules/

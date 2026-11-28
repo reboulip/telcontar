@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 
@@ -40,3 +42,15 @@ def _isolated_user_config_dir(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.setattr(settings_module, "_USER_CONFIG_DIR", tmp_path / ".telcontar")
     monkeypatch.setattr(settings_module, "_USER_CONFIG", tmp_path / ".telcontar" / "config.env")
+
+
+@pytest.fixture
+def tct_home(tmp_path) -> Path:
+    """The 2.x user-state root of the current test (not created on disk)."""
+    return tmp_path / "tct-home"
+
+
+@pytest.fixture(autouse=True)
+def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point TCT_HOME at an ephemeral directory so no 2.x code touches real user state."""
+    monkeypatch.setenv("TCT_HOME", str(tct_home))

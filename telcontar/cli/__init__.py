@@ -1,0 +1,1 @@
+"""The ``tct`` command line."""

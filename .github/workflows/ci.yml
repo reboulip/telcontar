@@ -27,13 +27,19 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Type check (mypy)
-        run: uv run mypy host server config
+        run: uv run mypy host server config telcontar
 
       - name: Test (pytest)
         run: uv run --group test pytest --tb=short -q
 
       - name: Build wheel & sdist
         run: uv build
+
+      - name: Check the wheel ships no spike, benchmark or test files
+        run: |
+          if unzip -Z1 dist/*.whl | grep -E '^(spikes|benchmarks|tests)/'; then
+            echo 'unexpected files in the wheel'; exit 1
+          fi
 
       - name: Upload dist artifacts
         uses: actions/upload-artifact@v4

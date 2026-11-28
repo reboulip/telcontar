@@ -34,7 +34,7 @@ app — and a local daemon that owns the bases). Rules while it runs:
 
 ## Communication Style
 
-Write all chat replies to the user in **ASD-STE100 Simplified Technical English**: short sentences, one idea per sentence, active voice, no idioms, no jargon.
+Write all chat replies to the user **in French**, following the principles of **ASD-STE100 Simplified Technical English** applied to French: short sentences, one idea per sentence, active voice, no idioms, no jargon.
 
 Also follow Zinsser's four principles of quality writing:
 1. **Simplicity** — strip each sentence to its main parts.
@@ -255,7 +255,7 @@ For dev, point `LLM_BASE_URL`/`LLM_API_KEY` at Mammouth. For prod, point them at
 
 **Git remote access — use HTTPS, not SSH:** `origin` is configured as an SSH remote (`git@github.com:...`), but in this container `~/.ssh` is root-owned and unwritable by the `dev` user, so `known_hosts` can never be populated and any SSH `git pull`/`push`/`fetch` fails with "Host key verification failed" — this is not transient, don't waste a round-trip rediscovering it. Use the HTTPS form instead: `git -c url."https://github.com/".insteadOf="git@github.com:" pull/push/fetch`, or just run the one-off command against `https://github.com/<org>/<repo>.git` directly. HTTPS auth goes through `gh`: `gh auth setup-git` registered `gh auth git-credential` as git's credential helper for github.com (global git config, 2026-11-28). If a push fails with "could not read Username", check `gh auth status` — an invalid token needs `gh auth login` (the user runs it: `! gh auth login`), then re-run `gh auth setup-git` if the helper is missing.
 
-**Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy host server config`), ty (fast local type check: `uv run ty check host server config`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
+**Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy host server config telcontar`), ty (fast local type check: `uv run ty check host server config telcontar`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
 
 **Full test suite runtime:** ~104s for 960 tests (measured 2026-08-11 — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
 

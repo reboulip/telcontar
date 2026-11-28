@@ -31,15 +31,15 @@ repos:
         types: [python]
 
       - id: mypy
-        name: mypy (host server config)
-        entry: uv run mypy host server config
+        name: mypy (host server config telcontar)
+        entry: uv run mypy host server config telcontar
         language: system
         types: [python]
         pass_filenames: false
 
       - id: ty
-        name: ty check (host server config)
-        entry: uv run ty check host server config
+        name: ty check (host server config telcontar)
+        entry: uv run ty check host server config telcontar
         language: system
         types: [python]
         pass_filenames: false
