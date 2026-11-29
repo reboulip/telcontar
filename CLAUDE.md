@@ -257,7 +257,7 @@ For dev, point `LLM_BASE_URL`/`LLM_API_KEY` at Mammouth. For prod, point them at
 
 **Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy host server config telcontar`), ty (fast local type check: `uv run ty check host server config telcontar`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
 
-**Full test suite runtime:** ~104s for 960 tests (measured 2026-08-11 — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
+**Full test suite runtime:** ~165-180s for 1388 tests, slow ones deselected (measured 2026-11-29 — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
 
 ## Conventions for Claude / the Agent
 

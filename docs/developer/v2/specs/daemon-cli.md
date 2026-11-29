@@ -5,7 +5,8 @@ Phases 29–30 (in-process `KbClient`, CLI) and 31 (daemon, IPC, `tct mcp`).
 
 ## `KbClient` interface
 
-*Accepted — ADR-27; Phase 0 POC-6 checks it on Windows and Linux.*
+*Accepted — ADR-27; checked on Windows and Linux by
+[POC-6](../poc/daemon-ipc.md), with one open Windows case.*
 
 Every facade calls the core through one interface, `telcontar.core.client.KbClient`: open/close a
 base, run a command, start/poll/cancel a job, subscribe to change events. Two implementations:

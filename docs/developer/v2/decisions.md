@@ -7,7 +7,8 @@ the register (section 12) of the
 decided as of 2026-11-28.
 
 Status values: **Accepted** (decided by the product owner), **Conditional** (accepted subject to a
-Phase 0 proof).
+Phase 0 proof or a pending check), **Amended** (changed after the first decision). A Phase 0 outcome
+marked provisional waits for the user's confirmation at gate G0.
 
 ---
 
@@ -36,6 +37,16 @@ sampling, roots or protocol logging; the server logs locally.
 **Consequences.** Server-side state lives in the knowledge base, never in a connection. The SDK
 v2 also serves older clients. Because 1.x pins `mcp<2`, the 1.x code is removed when the SDK is
 bumped (ADR-21).
+
+**Phase 0 outcome (POC-2, 2026-11-28, provisional):** go with workarounds
+([report](poc/mcp-sdk-v2.md)). `mcp` 2.3.0 covers tools with output schemas, resources and
+subscription, translated prompts, form elicitation and MCP Apps, for 2026-07-28 and 2025-11-25
+clients, including SDK 1.28. It has no Tasks runtime and no Skills extension: telcontar keeps job
+tools and file-installed skills. Approval goes through `Resolve(...)`; older clients need our own
+`resources/subscribe` handler (private SDK API, covered by contract tests); errors are returned as
+`CallToolResult(is_error=True)`; app-only tools are filtered in the server. The SDK is pinned to a
+minor version. Importing it costs about 0.9 s, so the 1.5 s startup budget has little room. The
+Claude Code and opencode checks are pending.
 
 ### ADR-03 — Graceful degradation: tools and prompts are the floor (ARCH-03)
 
@@ -88,6 +99,14 @@ is rejected (admin rights, heavier cyber review).
 embedded runtime in one place. Cost: a process lifecycle to handle (start, idle stop, upgrade,
 crash). See [Daemon & CLI](specs/daemon-cli.md).
 
+**Phase 0 outcome (POC-6, 2026-11-29, provisional):** go with workarounds
+([report](poc/daemon-ipc.md)). The on-demand daemon works on Linux and Windows: one daemon under
+concurrent starts, one SQLite writer for two CLIs and an MCP relay, idle stop, crash recovery.
+Open failure: on Windows the MCP SDK's job object kills a daemon started by `tct mcp` when the host
+exits. Phase 31 must either start the daemon outside the job (a WMI launch survived in CI; not
+tested with endpoint protection or the unsigned packaged build) or accept resume-on-next-start. The
+cross-user pipe check is pending.
+
 ### ADR-07 — Text files in `.tct/` are the source of truth (Q-03)
 
 **Status:** Accepted.
@@ -115,14 +134,25 @@ holds even when colleagues share the folder.
 
 ### ADR-09 — LadybugDB as the graph engine, as a rebuildable projection (Q-07, MEC-08)
 
-**Status:** Conditional — go if Phase 0 POC-1 passes; plan B DuckDB + DuckPGQ, with SQLite
-(node/edge tables) as the control in the benchmark.
+**Status:** Conditional: go with workarounds after POC-1; Accepted once LadybugDB loads on a
+Windows PC without developer tools (gate G0). Plan B: SQLite tables (amended 2026-11-29; the text
+below is the original decision).
 **Context.** LadybugDB is the MIT-licensed community fork of Kuzu (embedded property graph,
 Cypher, full-text and vector indexes, graph algorithms). It is young, mostly carried by one
 maintainer, still 0.x (migrations by export/import), and single-writer.
 **Decision.** Use it behind a core **graph access layer** that isolates the engine, with a pinned
 version, as a projection rebuilt from `.tct/records/`.
 **Consequences.** Replacing the engine costs one adapter, not a data migration.
+
+**Phase 0 outcome (POC-1, 2026-11-29, provisional):** go with workarounds
+([report](poc/graph-engine.md)). `ladybug` pinned to 0.23.0, its `fts` extension vendored and pinned
+by SHA-256. On `sirh` M (Linux, 2 vCPU) the rebuild takes 4 s and the worst journey query p95 is
+57 ms. Algorithms run in `networkx` (the native `algo` extension does not load). Only the daemon
+opens the database. A read-only database is not a security boundary: `graph_query` accepts
+allow-listed Cypher only. On Windows the wheel loads only when `libssl-3-x64.dll` and
+`libcrypto-3-x64.dll` sit beside it, so the package carries OpenSSL 3 and owns its updates.
+**Plan B is now SQLite node and edge tables** (not DuckDB + DuckPGQ): faster on most queries, built
+in and offline, but no Cypher. Upgrades change the pin and rebuild from `.tct/records/`.
 
 ### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
 
@@ -175,6 +205,14 @@ runtime), never decided document by document. Weights are downloaded by `tct mod
 hardware check, with verified hashes and an optional internal mirror; licence and origin are shown,
 with a non-Chinese alternative at each tier.
 
+**Phase 0 outcome (POC-3, 2026-11-29, provisional):** go with workarounds
+([report](poc/local-inference.md)). Tier 0 stays optional and is not preselected. Models: GLiNER2.5
+multi (entities, PII) and GLiNER2.5 multi-Decide (classification), quantised ONNX, both Apache-2.0
+and non-Chinese. Default routing: `entities` and `pii` local as a background job when the extra is
+installed; `prequalify` and `classify` runtime; `pair_presort` lexical (MinHash) with no model. No
+reranker in 2.0. No model reaches 5 documents/s on 2 vCPU. All quality figures are synthetic
+(ADR-22). Keeping entities and PII local despite the speed failure needs confirmation at gate G0.
+
 ### ADR-15 — Local web app plus a minimal embedded runtime (Q-15, Q-16)
 
 **Status:** Accepted; the embedded runtime's scope beyond the 2.0 minimum is decided after
@@ -188,6 +226,22 @@ chosen by Phase 0 POC-5.
 **Rejected.** Embedding opencode, Goose or Hermes (heavy binaries, moving APIs, code agents with a
 shell to restrain); writing our own agent loop (the 1.x maintenance trap); keeping NiceGUI
 (nothing reusable as MCP Apps).
+
+**Phase 0 outcome (POC-4, 2026-11-29, provisional):** go with workarounds
+([report](poc/embedded-runtime.md)). `pydantic-ai-slim[openai,mcp]` 2.77.0 installs with `mcp` 2.3.0
+and covers tools, prompts, resources, subscription, form elicitation, streaming and deferred
+skills, at about 46 MB added to a minimal core. telcontar ports the `reasoning_effort` retry as a
+wrapper model. Skills use the core deferred capability, not `pydantic-ai-skills` (its defaults can
+run scripts and read files). The runtime always registers an elicitation handler, is built from an
+explicit capability list with a test on the exact tool set, and receives its key and endpoint from
+telcontar. A real provider and the Windows keyring are pending. fast-agent was not evaluated.
+
+**Phase 0 outcome (POC-5, 2026-11-29, provisional):** go with workarounds
+([report](poc/view-toolchain.md)). Views are built with Vite and Preact into one self-contained
+HTML page each. Sources in `views/`; built pages committed under `telcontar/web/views/` and
+rebuilt and compared in CI, so Node is needed only to change or test them. The reference MCP Apps
+host does not declare MCP Apps in its client capabilities, so app-only tools cannot be protected by
+that declaration alone. A real MCP Apps client is pending.
 
 ### ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)
 
@@ -238,6 +292,11 @@ Artifact Signing only accepts individuals in the US and Canada, so it only appli
 entity carries the project. Signing does not bypass SmartScreen reputation building or AppLocker /
 WDAC rules; a stable publisher reduces the latter to one IT rule.
 
+**Phase 0 outcome (POC-7, 2026-11-29, provisional):** Windows package format: unsigned per-user MSI
+(WiX), zip kept ([report](poc/windows-packaging.md)). The MSI was not tested in Phase 28. The MCPB
+`binary` server type accepts the PyInstaller build in CI; Claude Desktop is not yet checked. MSIX
+waits for code signing.
+
 ---
 
 ## Repository-level decisions (2026-11-28)
@@ -279,7 +338,7 @@ implementation shows a problem; record any change here.
 | ADR-24 | Two identifiers: `content_id` = sha256 of the bytes (identity of analysis, as in 1.x) and `doc_id` = a ULID that follows one document's lineage across modifications and moves. Duplicates are several locations sharing one `content_id`. | [Repository](specs/repository.md#identifiers) | Phase 29 |
 | ADR-25 | Record files are append-only JSONL **shards** (256 per record kind, keyed by the id's first two hex digits), last-write-wins per id, compacted atomically; one schema version per line. | [Repository](specs/repository.md#record-files) | Phase 29 |
 | ADR-26 | Local state under `platformdirs` user data dir (`%LOCALAPPDATA%\telcontar\` on Windows), one folder per base id; overridable by `TCT_HOME` for tests. | [Repository](specs/repository.md#local-state) | Phase 29 |
-| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6) |
+| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). **Phase 0 (POC-6, provisional):** one JSON object per line, stdlib `asyncio` and `pywin32`; the relay adds 1.2–3.1 ms p95 on CI runners (5.5–7.8 ms on a loaded 2 vCPU host; target < 5 ms); the Unix socket lives under the data directory, not `$XDG_RUNTIME_DIR`. | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6) |
 | ADR-28 | `analyze` never calls an LLM itself: it runs local-inference stages and returns a worklist of batches that the runtime (existing or embedded) reasons over and writes back with `doc_set_metadata`. | [MCP surface](specs/mcp-surface.md#analysis-contract) | Phase 33 |
 | ADR-29 | Prompt and skill identifiers in English (`discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `ask`, `check`), since English became the default language (Q-25) after the specification listed French ids (`decouvrir`, `plan-classement`, …). Titles stay translated in EN/FR/DE. | [MCP surface](specs/mcp-surface.md#prompts) | Phase 32 |
 | ADR-30 | `APPROVAL_MODE` gains a `policy` value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); `policy_propose` is an MCP tool but approving a policy is user-only. | [Safety & policy](specs/safety-policy.md#approval) | Phase 35 |

@@ -17,6 +17,12 @@ All proofs that need data use the synthetic corpora (Phase 28 builds them first)
 | POC-6 | Daemon IPC and lifecycle on Windows and Linux | — | ADR-06, ADR-27 |
 | POC-7 | Windows packaging and signing | — | ADR-20 / Q-17 |
 
+Reports (2026-11-29): [POC-1](../poc/graph-engine.md) · [POC-2](../poc/mcp-sdk-v2.md) ·
+[POC-3](../poc/local-inference.md) · [POC-4](../poc/embedded-runtime.md) ·
+[POC-5](../poc/view-toolchain.md) · [POC-6](../poc/daemon-ipc.md) ·
+[POC-7](../poc/windows-packaging.md). Summary: the
+[Gate G0 brief](../index.md#gate-g0-brief-2026-11-29).
+
 ## POC-1 — Graph engine
 
 **Protocol.** Load the projection of `sirh` M and L (documents, fragments, entities, concepts,

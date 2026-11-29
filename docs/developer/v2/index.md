@@ -97,3 +97,36 @@ other (one integration branch, one sprint at a time) and either order works.
   [Testing & validation](specs/testing-validation.md).
 - Throwaway proof-of-concept code lives under `spikes/` (never packaged); its findings land in
   `docs/developer/v2/poc/` pages.
+
+## Gate G0 brief (2026-11-29)
+
+All seven proofs ran. Every verdict is **provisional** until your checks. Figures come from a
+2 vCPU Linux container, GitHub runners and synthetic corpora (ADR-22).
+
+| Proof | Result | You confirm |
+|---|---|---|
+| [POC-1 graph](poc/graph-engine.md) | LadybugDB works; on Windows it needs two OpenSSL DLLs shipped by us | LadybugDB, or SQLite (faster, no Cypher, no packaging risk) |
+| [POC-2 MCP SDK](poc/mcp-sdk-v2.md) | SDK 2.3.0 works with our own code for a few gaps | the workarounds |
+| [POC-3 local models](poc/local-inference.md) | entities and PII accurate but slow (0.2 docs/s); document type good in German only | tier 0 optional; entities and PII still local |
+| [POC-4 runtime](poc/embedded-runtime.md) | Pydantic AI works (local stub only) | Pydantic AI, without `pydantic-ai-skills` |
+| [POC-5 views](poc/view-toolchain.md) | Vite + Preact | built pages committed to git |
+| [POC-6 daemon](poc/daemon-ipc.md) | works, except: on Windows a daemon started by the MCP relay dies with its host | WMI launch, another escape, or resume at next start |
+| [POC-7 packaging](poc/windows-packaging.md) | unsigned per-user MSI chosen; MSI not tested yet | test the MSI early in Phase 38 or before |
+
+**Safety findings to settle before the write surface (Phases 32, 34, 35):**
+
+- A client without elicitation can apply a plan with the model-visible `confirm_token` (AG3).
+- The reference MCP Apps host declares no MCP Apps: view approval needs its own token (AJ5).
+- A read-only LadybugDB can still read and write files from Cypher: allow-list parser (AI2).
+
+**Found on the way, affects 1.x now:** `lxml` 6.2.0 breaks `.docx` extraction on a fresh install
+(the lock file keeps 6.1.1). A version cap is proposed for 1.x and 2.x.
+
+**Your checks:** listed in the G0 block of `ROADMAP.md`; each report has the exact steps.
+
+**Decisions ADR-24 to ADR-30:** only ADR-27 was informed (confirmed, with details). ADR-30 and the
+approval path should take the first safety finding into account.
+
+**Roadmap changes (proposals, not applied):** each report ends with "Items to amend". The main ones
+are AF1 and AF7 (Windows daemon launch), AG3, AH4, AH5 and the Phase 33 speed and accuracy targets,
+AI1, AI2, AJ5, AJ6, AL3 and AM3.
