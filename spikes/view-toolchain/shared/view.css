@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; }
+body { font: 13px/1.4 system-ui, sans-serif; margin: 12px; }
+h1 { font-size: 16px; margin: 0 0 4px; }
+h2 { font-size: 13px; margin: 12px 0 4px; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+th, td { border-bottom: 1px solid #8884; padding: 3px 6px; text-align: left;
+  overflow-wrap: anywhere; vertical-align: top; }
+th:first-child, td:first-child { width: 32px; }
+th:nth-child(2), td:nth-child(2) { width: 56px; }
+.trees { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.tree { list-style: none; margin: 0; padding: 0; }
+.tree li { overflow-wrap: anywhere; padding: 1px 4px; }
+.tree li[data-kind="dir"] { font-weight: 600; }
+.tree li[draggable="true"] { cursor: grab; }
+.tree li.over { outline: 2px dashed currentColor; }
+.warn { color: #b45309; }
+.actions { display: flex; gap: 8px; margin: 12px 0 4px; }
+button { font: inherit; padding: 4px 14px; }

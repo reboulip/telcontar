@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}' />
+    <title>tct plan review</title>
+    <!-- Before the SDK loads: stops Zod probing for eval, which a strict CSP reports. -->
+    <script>globalThis.__zod_globalConfig = { jitless: true };</script>
+    <style>
+/*inline:css*/
+    </style>
+  </head>
+  <body>
+    <main x-data="planReview">
+      <h1 data-testid="title" x-text="title"></h1>
+      <p data-testid="summary" x-text="summary"></p>
+      <ul class="warn" data-testid="checks">
+        <template x-for="check in checks" :key="check">
+          <li x-text="check"></li>
+        </template>
+      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>In</th>
+            <th>Op</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="op in ops" :key="op.op_id">
+            <tr>
+              <td>
+                <input
+                  type="checkbox"
+                  :aria-label="op.label"
+                  :data-testid="op.testid"
+                  :checked="op.included"
+                  @change="toggle(op.op_id)"
+                />
+              </td>
+              <td x-text="op.op"></td>
+              <td x-text="op.path"></td>
+              <td x-text="op.target"></td>
+              <td :class="op.tone" x-text="op.why"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="trees">
+        <section>
+          <h2>Before</h2>
+          <ul class="tree" data-testid="tree-before">
+            <template x-for="row in beforeRows" :key="row.path">
+              <li :data-path="row.path" :data-kind="row.type" :style="row.indent" x-text="row.name"></li>
+            </template>
+          </ul>
+        </section>
+        <section>
+          <h2>After (drag a file onto a folder)</h2>
+          <ul class="tree" data-testid="tree-after">
+            <template x-for="row in afterRows" :key="row.path">
+              <li
+                :data-path="row.path"
+                :data-kind="row.type"
+                :style="row.indent"
+                :draggable="row.drag"
+                @dragstart="dragStart($event, row)"
+                @dragover="dragOver($event, row)"
+                @dragleave="dragLeave($event)"
+                @drop="drop($event, row)"
+                x-text="row.name"
+              ></li>
+            </template>
+          </ul>
+        </section>
+      </div>
+      <div class="warn" x-show="hasEdits">
+        <ul data-testid="edits">
+          <template x-for="edit in edits" :key="edit">
+            <li x-text="edit"></li>
+          </template>
+        </ul>
+        Approval is blocked: edits are not part of the plan yet.
+        <button data-testid="reset-edits" @click="resetEdits">Reset edits</button>
+      </div>
+      <div class="actions">
+        <button data-testid="approve" data-decision="approve" hx-post="decide" :disabled="approveLocked">
+          Approve
+        </button>
+        <button data-testid="reject" data-decision="reject" hx-post="decide" :disabled="rejectLocked">
+          Reject
+        </button>
+      </div>
+      <p role="status" data-testid="result" id="result">Loading plan...</p>
+    </main>
+<!--inline:scripts-->
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "tct-spike-plan-view",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.0.0",
+    "@modelcontextprotocol/core": "2.0.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "preact": "11.2.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@testing-library/preact": "3.2.6",
+    "happy-dom": "21.0.4",
+    "vite": "8.3.8",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.0"
+  }
+}

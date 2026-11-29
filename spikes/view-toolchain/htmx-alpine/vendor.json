@@ -1,0 +1,20 @@
+{
+  "htmx": {
+    "tarball": "https://registry.npmjs.org/htmx.org/-/htmx.org-2.0.11.tgz",
+    "member": "package/dist/htmx.min.js",
+    "sha256": "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717",
+    "licence": "0BSD"
+  },
+  "alpine-csp": {
+    "tarball": "https://registry.npmjs.org/@alpinejs/csp/-/csp-3.17.5.tgz",
+    "member": "package/dist/cdn.min.js",
+    "sha256": "48c170c92032e527cbae71b8ce75cf1f96ca06fa869a6120ef0fe438d8e92c36",
+    "licence": "MIT"
+  },
+  "ext-apps": {
+    "tarball": "https://registry.npmjs.org/@modelcontextprotocol/ext-apps/-/ext-apps-2.1.0.tgz",
+    "member": "package/dist/src/app-with-deps.js",
+    "sha256": "3658a17c8bd745361ed02aabc5eaacad27c13b2d39cba27c9773900e0a8e727f",
+    "licence": "MIT / Apache-2.0 (transition)"
+  }
+}
