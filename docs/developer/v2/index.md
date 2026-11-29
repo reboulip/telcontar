@@ -6,10 +6,10 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — in preparation (2026-11-28)"
+!!! info "Status — in preparation (2026-11-29)"
     2.x is specified and planned. So far the code is the `telcontar/` package scaffold with
-    `tct --version` (also `tct version [--json]`), the first part of the synthetic corpus
-    factory (`benchmarks/corpusgen/`) and throwaway proofs of concept under `spikes/`.
+    `tct --version` (also `tct version [--json]`), the synthetic corpus factory
+    (`benchmarks/corpusgen/`) and throwaway proofs of concept under `spikes/`.
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
     fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**
     design, not shipped behaviour, unless a page says otherwise.

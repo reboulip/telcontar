@@ -122,34 +122,11 @@ uv run --group test pytest tests/test_plan.py  # single module
 uv run --group test pytest -m slow             # only the `slow` tests
 ```
 
-The full default suite takes about 160 s (1289 tests).
+The full default suite takes about 160-180 s (1388 tests).
 
 `testpaths` is `tests`, so a bare `pytest` never collects code outside it. Tests marked `slow` (medium/large corpus or long scenarios) are deselected by default.
 
 **2.x tests** (for the `telcontar/` package) go in `tests/core/`, `tests/contract/`, `tests/journeys/`, with shared helpers in `tests/support/`. An autouse fixture in `tests/conftest.py` points `TCT_HOME` at a temporary directory for every test, so 2.x code never touches real user state. Throwaway proof-of-concept code lives in `spikes/`, outside the test suite; its rules are in `spikes/README.md`.
-
-### Synthetic corpus factory
-
-`benchmarks/corpusgen/` generates synthetic document corpora with ground truth. Its writer libraries are in the `corpus` dependency group, which the `dev` and `test` groups include. The one corpus so far is `sirh`.
-
-```bash
-uv run python -m benchmarks.corpusgen --corpus sirh --size M
-```
-
-| Flag | Effect |
-|---|---|
-| `--corpus` | Corpus to generate (required) |
-| `--size` | `S` (default, 150 documents), `M` (2,000) or `L` (10,000) |
-| `--seed` | Random seed (default 42) |
-| `--out DIR` | Write to `DIR/<corpus>-<size>/` instead of the cache |
-| `--force` | Rebuild even if up to date |
-| `--jobs N` | Number of rendering processes (default 1) |
-| `--manifest-only` | Ground truth only, no files (so no real hashes) |
-| `--update-fixtures` | Rewrite the S corpus kept under `tests/fixtures/corpora/` (`S` only; not with `--out` or `--manifest-only`) |
-
-Without `--out` or `--update-fixtures`, output goes to `benchmarks/.cache/corpora/<corpus>-<size>-s<seed>/` (gitignored; `--manifest-only` adds a `-manifest` suffix), and is rebuilt when the generator or its writer libraries change. A committed S fixture with the same seed and generator version is returned as it is, unless `--force` or `--manifest-only` is given. Treat a generated corpus as read-only: tests copy it with `copy_corpus` (`tests/support/corpora.py`) before changing it.
-
-The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 
 **Patterns in use:**
 
@@ -160,6 +137,51 @@ The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 - `test_web_ui.py` drives the NiceGUI web UI through a real headless page render, using NiceGUI's `user` test fixture (`nicegui.testing.user_plugin`, enabled via `addopts` in `pyproject.toml`'s `[tool.pytest.ini_options]`, plus `main_file = "host/web/main.py"` marking that module as NiceGUI's testing entry point). This is a narrower, non-Selenium fixture — no extra dependency, since `nicegui.testing` ships inside `nicegui`, already a runtime dependency. Everything the web UI's underlying logic needs to prove (approval/cost future resolution, ledger threading, step open/close, etc.) stays covered NiceGUI-free elsewhere (`test_web_session.py`, `test_host_format.py`, `test_host_paths.py`); this file only asserts that a page renders what the session data says and that a click/interaction wires through to the right session call. The module docstring documents five hard-won gotchas (runpy double-module patching — test seams must live in `host/web/session.py`, never `host/web/main.py`, since the `user` fixture runpy-executes the latter as a second module object; `sys.modules['__main__']` eviction between tests; dialog visibility-after-close; the render-poll-interval-vs-assertion-retry-budget race, addressed by `host.web.session.REFRESH_INTERVAL`; and a `.mark("...")` naming convention) — read it before adding more tests here.
 
 **Convention:** Each test module maps to one source module. When adding a new module, add `tests/test_<module>.py` — `/test-select` picks it up automatically (full-suite-by-default below ~120s, falling back to same-named-file matching above that; no hand-maintained table to update).
+
+### Synthetic corpus factory
+
+`benchmarks/corpusgen/` generates synthetic document corpora with ground truth. Its writer libraries are in the `corpus` dependency group, which the `dev` and `test` groups include.
+
+| Corpus | Sizes |
+|---|---|
+| `sirh` | `S`, `M`, `L` |
+| `household` | `S`, `M` |
+| `labo` | `S`, `M` |
+
+`S` is 150 documents, `M` 2,000 and `L` 10,000.
+
+```bash
+uv run python -m benchmarks.corpusgen --corpus sirh --size M
+```
+
+| Flag | Effect |
+|---|---|
+| `--corpus` | Corpus to generate (required) |
+| `--size` | `S` (default), `M` or `L` |
+| `--seed` | Random seed (default 42) |
+| `--out DIR` | Write to `DIR/<corpus>-<size>/` instead of the cache |
+| `--force` | Rebuild even if up to date |
+| `--jobs N` | Number of rendering processes (default 1) |
+| `--manifest-only` | Ground truth only, no files (so no real hashes) |
+| `--update-fixtures` | Rewrite the committed S corpus (`S` only; not with `--out` or `--manifest-only`) |
+
+A generated corpus is a directory holding `tree/` (the documents) and `ground_truth.json.gz`. The `S` corpus of each of the three is committed under `tests/fixtures/corpora/<corpus>-S/`. A request with the same seed and generator version returns that committed copy as it is, unless `--out`, `--force` or `--manifest-only` is given. Anything else goes to `benchmarks/.cache/corpora/<corpus>-<size>-s<seed>/` (gitignored; `--manifest-only` adds a `-manifest` suffix) and is rebuilt when the generator or its writer libraries change.
+
+After a change to the generator, rewrite each affected committed corpus with `--update-fixtures`: the default suite checks that a fresh generation matches the committed bytes (that check is skipped under zlib-ng).
+
+Treat a generated or committed corpus as read-only. Tests copy it with `copy_corpus` (`tests/support/corpora.py`) before changing it; it also restores the empty folders and modification times that git does not keep.
+
+**Mutations.** `mutate` applies seeded changes (move, rename, modify, delete, copy, add, ignore) to a working copy, and records the state each file must then have:
+
+```bash
+uv run python -m benchmarks.corpusgen.mutate <corpus dir> <work tree>
+```
+
+The work tree is created from the corpus if it does not exist; an existing one must still match the ground truth. Options are `--seed` (default 1), `--set` (`default`, `relocations` or `contents`), `--out` (default `<work tree>.expected_states.json`; an existing file is never replaced) and `--force`, which allows a work tree inside the committed or cached corpora.
+
+**Hostile file names.** Names that a portable tree cannot hold (over-long paths, forbidden characters, reserved names and so on) are never committed. `apply_hostile_overlay(tree, truth)` in `benchmarks/corpusgen/hostile.py` creates them in a working copy, on POSIX only.
+
+The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 
 ---
 

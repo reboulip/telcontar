@@ -58,10 +58,11 @@ Deviations from the [spec](../specs/poc-plan.md):
 |---|---|
 | Application | filed by the maintainer |
 | Application date | not recorded |
-| Outcome | pending (waiting for SignPath Foundation) |
+| Outcome | refused for now: the project is not yet adopted widely enough (2026-11-29) |
 
-On refusal, the fallback is a Certum Open Source certificate (about €69 the first year, then about
-€29), as in the [deployment spec](../specs/integration-deployment.md).
+Windows builds therefore stay unsigned and signing is in the roadmap backlog (ADR-20, amended). The
+Certum certificate that was the fallback is not bought for now. Details are in the
+[deployment spec](../specs/integration-deployment.md).
 
 ## Environment and pinned versions
 

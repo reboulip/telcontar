@@ -78,7 +78,8 @@ component, maintained, already released as a Windows build, GitHub-hosted runner
 announce-system-changes and uninstall rules → see "Uninstall and system changes" above, AL5 and
 AM7); the
 "Code signing policy" section (mandatory sentence, roles, privacy statement) added to `README.md`
-with a pointer from the installation page. The maintainer files the form at
+with a pointer from the installation page; after the refusal (2026-11-29) it was replaced by a short
+"Code signing" note and a "Privacy" section, so a later application restores it. The maintainer files the form at
 <https://signpath.org/apply> (form fields and response delay are not published).
 
 Still to do, in order:
@@ -106,8 +107,7 @@ Still to do, in order:
 6. **AM3 — MSIX.** The `Publisher` attribute of `AppxManifest.xml` must equal the subject of the
    SignPath Foundation certificate; take the exact subject string from the first signed artifact.
    The block-map hash algorithm must be SHA-256.
-7. **After the first signed release** — remove the "Status: in progress" note in the README's
-   Code signing policy, replace the "build is not code-signed" warning on the installation page,
+7. **After the first signed release** — restore the README's Code signing policy section, replace the "build is not code-signed" warning on the installation page,
    and add the Code signing policy pointer to the release notes (`gh release edit` or the release
    workflow), since the conditions ask for it on download/release pages too.
 
