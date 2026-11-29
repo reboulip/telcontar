@@ -24,8 +24,8 @@ For dev, configure your LLM endpoint either by running `telcontar` once (setup w
 | Tool | Purpose | Command |
 |---|---|---|
 | **ruff** | Lint + format | `uv run ruff check .` / `uv run ruff format .` |
-| **mypy** | Type checking (CI gate) | `uv run mypy host server config` |
-| **ty** | Type checking (fast local check) | `uv run ty check host server config` |
+| **mypy** | Type checking (CI gate) | `uv run mypy host server config telcontar` |
+| **ty** | Type checking (fast local check) | `uv run ty check host server config telcontar` |
 | **pytest** | Tests | `uv run --group test pytest` |
 | **pre-commit** | Runs the above on `git commit` | `uv run pre-commit run --all-files` |
 | **mkdocs** | Docs (local preview) | `uv run --group docs mkdocs serve` |
@@ -33,7 +33,7 @@ For dev, configure your LLM endpoint either by running `telcontar` once (setup w
 Run all checks before opening a PR:
 
 ```bash
-uv run ruff check . && uv run ruff format --check . && uv run mypy host server config && uv run ty check host server config && uv run --group test pytest -q
+uv run ruff check . && uv run ruff format --check . && uv run mypy host server config telcontar && uv run ty check host server config telcontar && uv run --group test pytest -q
 ```
 
 ### Windows bundle
@@ -117,9 +117,39 @@ The project ships several Claude Code skills and agents for development workflow
 Tests live in `tests/`. The suite uses `pytest-asyncio` with `asyncio_mode = "auto"` (configured in `pyproject.toml`).
 
 ```bash
-uv run --group test pytest -q                  # full suite
+uv run --group test pytest -q                  # full suite (without `slow` tests)
 uv run --group test pytest tests/test_plan.py  # single module
+uv run --group test pytest -m slow             # only the `slow` tests
 ```
+
+The full default suite takes about 160 s (1289 tests).
+
+`testpaths` is `tests`, so a bare `pytest` never collects code outside it. Tests marked `slow` (medium/large corpus or long scenarios) are deselected by default.
+
+**2.x tests** (for the `telcontar/` package) go in `tests/core/`, `tests/contract/`, `tests/journeys/`, with shared helpers in `tests/support/`. An autouse fixture in `tests/conftest.py` points `TCT_HOME` at a temporary directory for every test, so 2.x code never touches real user state. Throwaway proof-of-concept code lives in `spikes/`, outside the test suite; its rules are in `spikes/README.md`.
+
+### Synthetic corpus factory
+
+`benchmarks/corpusgen/` generates synthetic document corpora with ground truth. Its writer libraries are in the `corpus` dependency group, which the `dev` and `test` groups include. The one corpus so far is `sirh`.
+
+```bash
+uv run python -m benchmarks.corpusgen --corpus sirh --size M
+```
+
+| Flag | Effect |
+|---|---|
+| `--corpus` | Corpus to generate (required) |
+| `--size` | `S` (default, 150 documents), `M` (2,000) or `L` (10,000) |
+| `--seed` | Random seed (default 42) |
+| `--out DIR` | Write to `DIR/<corpus>-<size>/` instead of the cache |
+| `--force` | Rebuild even if up to date |
+| `--jobs N` | Number of rendering processes (default 1) |
+| `--manifest-only` | Ground truth only, no files (so no real hashes) |
+| `--update-fixtures` | Rewrite the S corpus kept under `tests/fixtures/corpora/` (`S` only; not with `--out` or `--manifest-only`) |
+
+Without `--out` or `--update-fixtures`, output goes to `benchmarks/.cache/corpora/<corpus>-<size>-s<seed>/` (gitignored; `--manifest-only` adds a `-manifest` suffix), and is rebuilt when the generator or its writer libraries change. A committed S fixture with the same seed and generator version is returned as it is, unless `--force` or `--manifest-only` is given. Treat a generated corpus as read-only: tests copy it with `copy_corpus` (`tests/support/corpora.py`) before changing it.
+
+The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 
 **Patterns in use:**
 

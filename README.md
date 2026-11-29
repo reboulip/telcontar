@@ -58,8 +58,8 @@ Example: `telcontar --auto-class --target /path/to/organized/dir [--dry-run]`. P
 ```bash
 uv run --group test pytest          # run tests
 uv run ruff check .                 # lint
-uv run mypy host server config      # type check (CI gate)
-uv run ty check host server config  # type check (fast local check)
+uv run mypy host server config telcontar      # type check (CI gate)
+uv run ty check host server config telcontar  # type check (fast local check)
 ```
 
 Contributor setup, including the pre-commit hooks that wire these in, is covered in [docs/developer/contributing.md](docs/developer/contributing.md).
