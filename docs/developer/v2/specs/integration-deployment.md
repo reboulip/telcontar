@@ -56,7 +56,7 @@ or locks steps for a silent install.
 |---|---|---|
 | PyPI via `uv tool install telcontar` (+ `[local]`) | technical users | unchanged, every release |
 | PyInstaller build, unsigned (existing Windows workflow) | base of the packages below | 38 |
-| Zip or per-user MSI (WiX), unsigned — chosen at G0 | enterprise and desktop | 38 |
+| MSI per user (WiX), unsigned, no admin — **first**; zip kept beside it | enterprise and desktop | 38 |
 | MSIX (App Installer / Intune) | enterprise | backlog, with code signing |
 | MSI per machine (WiX) — if IT requires it | enterprise | after 2.0 unless a gate asks for it |
 | winget manifest (if winget accepts the unsigned package) | both | 38 |

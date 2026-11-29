@@ -135,7 +135,7 @@ on open work.
 
 > #### ◆ Gate G0 — decisions recorded
 >
-> - Read the seven POC reports and the G0 brief. Confirm: graph engine (LadybugDB or plan B), SDK v2 workarounds, tier-0 models and whether tier 0 is recommended per task, embedded runtime framework, view stack, IPC design, package format for unsigned builds (zip or per-user MSI; MSIX waits for signing).
+> - Read the seven POC reports and the G0 brief. Confirm: graph engine (LadybugDB or plan B), SDK v2 workarounds, tier-0 models and whether tier 0 is recommended per task, embedded runtime framework, view stack, IPC design, how a daemon started by `tct mcp` survives the MCP host on Windows (POC-6, S9). The package format is already decided (2026-11-29): unsigned per-user MSI; MSIX waits for signing.
 > - Confirm or amend ADR-24–30 if a POC informed them.
 > - Amend items of Phases 29–38 if a decision changed them.
 > - Run the maintainer checks listed as pending in the POC reports (Claude Code and opencode with POC-2; real LLM and Windows keyring with POC-4 (run `keystore.py check` first: 1.x uses the same keyring entry); Windows pipe cross-user refusal, or defer to G2, with POC-6; `.mcpb` in Claude Desktop with POC-7 (its MSIX checks are optional until signing is scheduled); Windows installs and laptop figures with POC-1 and POC-3; with POC-5, a real MCP Apps client renders the plan view and records a decision, and check that it declares MCP Apps) and record each result in its report.
@@ -314,7 +314,7 @@ on open work.
 
 - [ ] AM1 · Windows right-click option A: HKCU verbs for folders and folder background, submenu "Telcontar" with the four actions (Q-18), `tct install explorer` / `uninstall explorer`.
 - [ ] AM2 · Enterprise policy (DEP-04): machine policy file and `HKLM\Software\Policies\telcontar` keys, precedence machine > user > base, locked values shown as locked in the app and refused in CLI/MCP.
-- [ ] AM3 · Unsigned Windows packages in the existing release workflow: the format chosen at G0 (zip, or per-user MSI built with WiX; no MSIX before signing, because an unsigned MSIX with executables needs admin rights); `.sha256` and build provenance attestation for every artifact; installation page and release notes explain the SmartScreen warning and how to verify a download; winget manifest if winget accepts the unsigned package (check first); MCPB extension for Claude Desktop with `binary` server type (DEP-01, ADR-20, Q-17).
+- [ ] AM3 · Unsigned Windows packages in the existing release workflow: a per-user MSI (no admin) built with WiX around the PyInstaller bundle, and the zip kept beside it; no MSIX before signing, because an unsigned MSIX with executables needs admin rights; check the WiX version's licence terms (Open Source Maintenance Fee) before adopting it; keep the bundle small (one copy of the Python archive for the two executables, no 1.x dependencies) and record the MSI size; `.sha256` and build provenance attestation for every artifact; installation page and release notes explain the SmartScreen warning and how to verify a download; winget manifest if winget accepts the unsigned package (check first); MCPB extension for Claude Desktop with `binary` server type (DEP-01, ADR-20, Q-17).
 - [ ] AM4 · Supply chain: CycloneDX SBOM attached to releases, `pip-audit` in CI with an exceptions file, provenance attestations kept for every artifact (DEP-01). (requires: AM3)
 - [ ] AM5 · Validation dossier (DEP-06): extend `docs/developer/security-model.md` to the 2.x trust boundaries, flows, data processed and threat model; mark closed/changed 1.x findings per that page's rules.
 - [ ] AM6 · Documentation for 2.0: rewrite README, getting started, user guide (journeys, runtimes, approval and policy, local inference), MCP tools reference for the 2.x catalogue, profile schema reference v2; move 1.x-only pages out of the nav (they live on `maint/1.x`); `mkdocs build --strict` green.
@@ -324,7 +324,7 @@ on open work.
 
 > #### ◆ Gate G5 — release 2.0.0
 >
-> - On a clean Windows 11 VM: install the unsigned Windows package without admin (a SmartScreen warning is expected); right-click submenu works; `tct setup` completes and lists every system change before making it; Claude Code and one other runtime see the server; an enterprise policy file locks approval mode and egress; uninstall (package uninstall and `tct uninstall --all`) leaves no telcontar entry in runtime configs, HKCU or the user data dir, and leaves the documents and `.tct/` untouched.
+> - On a clean Windows 11 VM: install the unsigned MSI without admin (a SmartScreen warning is expected); right-click submenu works; `tct setup` completes and lists every system change before making it; Claude Code and one other runtime see the server; an enterprise policy file locks approval mode and egress; uninstall (package uninstall and `tct uninstall --all`) leaves no telcontar entry in runtime configs, HKCU or the user data dir, and leaves the documents and `.tct/` untouched.
 > - Read the 2.0 docs end to end.
 > - If satisfied: `/release` as `2.0.0`.
 >

@@ -11,8 +11,8 @@
     SignPath Foundation refused the application for now. Unsigned MSIX packages are for
     testing only, and one with executables needs admin rights
     ([Microsoft Learn](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package)).
-    So **MSIX-first does not apply** to 2.0. The G0 choice is between the zip and a per-user
-    MSI; neither a per-user MSI nor an unsigned winget package was tested here. The MSIX
+    So **MSIX-first does not apply** to 2.0. The maintainer chose an **unsigned per-user MSI**,
+    with the zip kept beside it. Neither an MSI nor an unsigned winget package was tested here. The MSIX
     results below stay useful for the backlog signing item, and the MSIX maintainer checks
     (steps 1 to 11) are optional until then. Step 12 (`.mcpb`) is still wanted at G0.
 
@@ -229,11 +229,10 @@ Sources: Microsoft Learn,
 
 ## Proposed ADR update
 
-ADR-20 was amended on 2026-11-29 (signing deferred). Text to add once gate G0 chooses the
-format:
+ADR-20 was amended on 2026-11-29 (signing deferred). Text to add after the maintainer checks:
 
-> **Phase 0 outcome (POC-7, [date]):** Windows package format for unsigned builds: [zip /
-> per-user MSI (WiX)]. The MCPB `binary` server type accepts the PyInstaller build in CI;
+> **Phase 0 outcome (POC-7, [date]):** Windows package format: unsigned per-user MSI (WiX),
+> zip kept; not tested in Phase 28. The MCPB `binary` server type accepts the PyInstaller build in CI;
 > Claude Desktop [accepts / does not accept] it. MSIX waits for code signing.
 
 ## Items to amend (Phases 29–38)

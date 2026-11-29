@@ -218,8 +218,8 @@ operations described independently of the file system (specification annex C).
 
 ### ADR-20 — Signing via SignPath Foundation (Q-17)
 
-**Status:** Amended on 2026-11-29: signing is deferred to the backlog. The package format for
-unsigned builds is confirmed at gate G0 after POC-7.
+**Status:** Amended on 2026-11-29: signing is deferred to the backlog; Windows ships an
+unsigned MSI.
 
 **Amendment (2026-11-29).** SignPath Foundation refused the application for now, because the
 project is not yet adopted widely enough. Windows artifacts are still produced, but unsigned,
@@ -227,6 +227,8 @@ with a `.sha256` file and a build provenance attestation. No other certificate (
 bought for now. MSIX-first no longer applies: Microsoft supports unsigned MSIX packages for
 testing only, and one with executables needs admin rights
 ([unsigned packages](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package)).
+The maintainer chose an **unsigned MSI** (per user, no admin) around the PyInstaller bundle,
+with the zip kept beside it. POC-7 did not test an MSI; Phase 38 does.
 Apply again when adoption has grown. The text below is the original decision.
 
 **Decision.** Sign Windows builds through SignPath Foundation (free for OSI open source; signed
