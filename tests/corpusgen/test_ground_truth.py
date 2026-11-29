@@ -7,6 +7,7 @@ import hashlib
 import itertools
 import json
 import re
+import tomllib
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -15,17 +16,28 @@ import jsonschema
 import pytest
 
 from benchmarks.corpusgen import groundtruth
-from benchmarks.corpusgen.cache import PACKAGE_DIR
+from benchmarks.corpusgen.cache import PACKAGE_DIR, REPO_ROOT
 from benchmarks.corpusgen.corpora import CORPORA
+from benchmarks.corpusgen.corpora.generic import load_bank
 from benchmarks.corpusgen.corpora.sirh import bank, quotas
 from benchmarks.corpusgen.pipeline import build_plan
 
 FORMATS = {"docx", "pptx", "xlsx", "pdf", "md", "txt", "eml", "csv", "png"}
-
-
-@pytest.fixture(scope="module")
-def plan():
-    return build_plan(CORPORA["sirh"], "S", 42)
+# corpus -> (language -> accepted share of the documents that have a language)
+LANGUAGES = {
+    "sirh": {"fr": (0.80, 0.90), "en": (0.10, 0.20)},
+    "household": {"en": (1.0, 1.0)},
+    "labo": {"de": (0.60, 0.70), "en": (0.30, 0.40)},
+}
+# mean native fragments per document with text; personal files are short
+FRAGMENTS = {"sirh": (7, 10), "household": (5, 8), "labo": (6, 10)}
+# reserved range of the corpus, and the shape any of its phone numbers has
+PHONES = {
+    "sirh": ("01 99 00 ", r"\b0\d(?: \d\d){4}\b"),
+    "household": ("07700 900", r"\b07\d{3} \d{6}\b"),
+    "labo": ("030 23125 ", r"\b030 \d{5} \d{3}\b"),
+}
+IBAN_BANK = {"sirh": "99999", "household": "ZZZZ999999", "labo": "99999999"}
 
 
 def _texts(unit, fmt: str) -> list[str]:
@@ -52,34 +64,46 @@ def test_reference_check_catches_a_dangling_fragment(truth: dict) -> None:
 
 
 @pytest.mark.parametrize(("size", "count"), [("S", 150), ("M", 2000), ("L", 10000)])
-def test_exact_counts(size: str, count: int) -> None:
+def test_sirh_exact_counts(size: str, count: int) -> None:
     assert CORPORA["sirh"].sizes[size] == count
     pairs = quotas(count)
     assert len(pairs) == count
     assert {fmt for _, fmt in pairs} == FORMATS
 
 
-def test_s_content(sirh_s: Path, truth: dict) -> None:
+@pytest.mark.slow
+@pytest.mark.parametrize("name", sorted(CORPORA))
+def test_every_size_plans_its_exact_count(name: str) -> None:
+    for size, count in CORPORA[name].sizes.items():
+        assert len(build_plan(CORPORA[name], size, 42).docs) == count
+
+
+def test_s_content(name: str, corpus_path: Path, truth: dict) -> None:
     documents = truth["documents"]
-    files = [p for p in (sirh_s / "tree").rglob("*") if p.is_file()]
-    assert len(documents) == len(files) == 150
+    files = [p for p in (corpus_path / "tree").rglob("*") if p.is_file()]
+    assert len(documents) == CORPORA[name].sizes["S"] == 150
+    assert len(files) == len(documents) + len(truth["clutter"])
     assert {d["format"] for d in documents} == FORMATS
-    profile = {"communication_formelle", "releve_de_decision", "document_de_travail",
-               "support_copil", "support_reunion", "draft_officiel", "notes", "echanges",
-               "autre"}  # fmt: skip
-    assert {d["type"] for d in documents} == profile
+    profile = REPO_ROOT / "profiles" / f"{truth['profile']}.toml"
+    types = tomllib.loads(profile.read_text(encoding="utf-8"))["document_types"]
+    assert {d["type"] for d in documents} == {t["id"] for t in types}
     languages = Counter(d["language"] for d in documents if d["language"])
-    assert 0.10 <= languages["en"] / sum(languages.values()) <= 0.20
-    mean = sum(len(d["fragment_list"]) for d in documents) / len(documents)
-    assert 7 <= mean <= 9.5
+    assert set(languages) == set(LANGUAGES[name])
+    for language, (low, high) in LANGUAGES[name].items():
+        assert low <= languages[language] / sum(languages.values()) <= high, languages
+    textual = [d for d in documents if d["has_text"]]
+    mean = sum(len(d["fragment_list"]) for d in textual) / len(textual)
+    low, high = FRAGMENTS[name]
+    assert low <= mean <= high, mean
+    assert {d["category"] for d in documents} == set(truth["world"]["taxonomy"])
     assert truth["knowledge_units"]
     assert any(f["poor"] for d in documents for f in d["fragment_list"])
 
 
-def test_files_match_the_manifest_and_stay_small(sirh_s: Path, truth: dict) -> None:
+def test_files_match_the_manifest_and_stay_small(corpus_path: Path, truth: dict) -> None:
     total = 0
-    for document in truth["documents"]:
-        data = (sirh_s / "tree" / document["path"]).read_bytes()
+    for document in (*truth["documents"], *truth["clutter"]):
+        data = (corpus_path / "tree" / document["path"]).read_bytes()
         assert document["content_id"] == "sha256:" + hashlib.sha256(data).hexdigest()
         assert document["size_bytes"] == len(data) <= 1_000_000
         total += len(data)
@@ -126,11 +150,11 @@ def test_every_recorded_pii_value_is_in_the_file_content(plan) -> None:
             assert not [p for p in unit.pii if p.value not in text], doc.path
 
 
-def test_personal_data_is_recorded_and_fictitious(plan) -> None:
+def test_personal_data_is_recorded_and_fictitious(name: str, plan) -> None:
     patterns = {
         "email": r"[\w.+-]+@[\w-]+\.\w+",
-        "phone": r"\b0\d(?: \d\d){4}\b",
-        "iban": r"\bFR\d\d(?: \w{1,4}){6}\b",
+        "phone": PHONES[name][1],
+        "iban": r"\b(?:FR|GB|DE)\d\d(?: \w{1,4}){4,7}\b",
     }
     seen: Counter = Counter()
     for doc in plan.docs:
@@ -145,13 +169,13 @@ def test_personal_data_is_recorded_and_fictitious(plan) -> None:
                     if kind == "email":
                         assert value.endswith(".example")
                     elif kind == "phone":
-                        assert value.startswith("01 99 00 ")
+                        assert value.startswith(PHONES[name][0])
                     else:
                         compact = value.replace(" ", "")
-                        assert compact[4:9] == "99999"
+                        assert compact[4:].startswith(IBAN_BANK[name])
                         digits = "".join(str(int(c, 36)) for c in compact[4:] + compact[:4])
                         assert int(digits) % 97 == 1
-    assert all(seen[kind] for kind in patterns)
+    assert all(seen[kind] for kind in patterns), seen
 
 
 def test_knowledge_units_are_written_verbatim(plan) -> None:
@@ -161,28 +185,40 @@ def test_knowledge_units_are_written_verbatim(plan) -> None:
                 assert ku.statement in unit.paragraphs, (doc.path, ku.id)
 
 
+def shingles(doc) -> set[tuple[str, ...]]:
+    words = re.findall(r"\w+", " ".join(t for u in doc.units for t in _texts(u, doc.format)))
+    return {tuple(words[i : i + 5]) for i in range(len(words) - 4)}
+
+
 def test_unplanted_documents_are_not_near_duplicates(plan, truth: dict) -> None:
-    """Near-duplicates must only be the planted ones (5-gram Jaccard below 0.5 otherwise)."""
+    """Near-duplicates must only be the planted ones (5-gram Jaccard below 0.5 otherwise).
+
+    Exempt: directly related documents, and members of one bundle (a version family).
+    """
     related = {frozenset((r["from"], r["to"])) for r in truth["relations"]}
-    shingles = {}
-    for doc in plan.docs:
-        words = re.findall(r"\w+", " ".join(t for u in doc.units for t in _texts(u, doc.format)))
-        grams = {tuple(words[i : i + 5]) for i in range(len(words) - 4)}
-        if grams:
-            shingles[doc.path] = grams
+    for bundle in truth["bundles"]:
+        members = [m["doc"] for m in bundle["members"]]
+        related |= {frozenset(pair) for pair in itertools.combinations(members, 2)}
+    grams = {doc.path: found for doc in plan.docs if (found := shingles(doc))}
     close = [
         (a, b)
-        for (a, x), (b, y) in itertools.combinations(shingles.items(), 2)
-        if frozenset((a, b)) not in related and len(x & y) >= 0.5 * len(x | y)
+        for (a, x), (b, y) in itertools.combinations(grams.items(), 2)
+        if len(x & y) >= 0.5 * len(x | y) and frozenset((a, b)) not in related
     ]
     assert close == []
 
 
-def test_both_languages_have_the_same_bank_entries() -> None:
+@pytest.mark.parametrize(
+    ("tables", "languages"),
+    [(bank, ("fr", "en")), (lambda: load_bank("labo"), ("de", "en"))],
+    ids=["sirh", "labo"],
+)
+def test_both_languages_have_the_same_bank_entries(tables, languages) -> None:
     def shape(table: dict) -> dict:
         return {k: shape(v) if isinstance(v, dict) else None for k, v in table.items()}
 
-    assert shape(bank()["fr"]) == shape(bank()["en"])
+    first, second = (shape(tables()[language]) for language in languages)
+    assert first == second
 
 
 def test_the_factory_never_imports_the_product() -> None:

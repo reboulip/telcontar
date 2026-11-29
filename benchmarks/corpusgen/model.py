@@ -25,6 +25,7 @@ class Person:
     organisation: str
     email: str
     phone: str
+    extra_variants: tuple[str, ...] = ()  # e.g. the German "Frau X"
 
     @property
     def name(self) -> str:
@@ -39,6 +40,7 @@ class Person:
             f"{fr} {self.last}",
             f"{en} {self.last}",
             f"{self.first[0]}. {self.last}",
+            *self.extra_variants,
         ]
 
 
@@ -249,12 +251,23 @@ class PlanCheckCase:
 
 
 @dataclass
+class ClutterFile:
+    """A file of a messy tree that is not a document (Thumbs.db, an Office lock file, ...)."""
+
+    path: str
+    kind: str  # system_file | lock_file
+    data: bytes
+    fs_mtime: str
+
+
+@dataclass
 class Plan:
     corpus: str
     size: str
     seed: int
     world: World
     docs: list[DocSpec]
+    total: int = 0  # documents the finished corpus must hold
     relations: list[Relation] = field(default_factory=list)
     bundles: list[Bundle] = field(default_factory=list)
     contradictions: list[Contradiction] = field(default_factory=list)
@@ -262,6 +275,8 @@ class Plan:
     empty_dirs: list[str] = field(default_factory=list)
     plan_check_cases: list[PlanCheckCase] = field(default_factory=list)
     phenomena_summary: dict[str, int] = field(default_factory=dict)
+    clutter: list[ClutterFile] = field(default_factory=list)
+    claimed: set[str] = field(default_factory=set)  # keys a phenomenon already works on
 
     def doc(self, key: str) -> DocSpec:
         return next(d for d in self.docs if d.key == key)

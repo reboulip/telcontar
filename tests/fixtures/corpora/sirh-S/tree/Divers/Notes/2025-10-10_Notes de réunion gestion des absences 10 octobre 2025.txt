@@ -1,0 +1,23 @@
+﻿Notes de réunion gestion des absences 10 octobre 2025
+
+Y. Le Goff alerte sur la disponibilité limitée des experts métier pendant la clôture annuelle, ce qui reste conforme au planning de référence. Les règles de gestion héritées de l'ancien outil sont revues une à une par M. Le Goff. Le planning détaillé du lot 5 a été ajusté après les retours de Mme Whitfield.
+
+Les habilitations du périmètre interface comptable seront revues avec le délégué à la protection des données avant la fin de la période de rodage. Nadia Belkacem rappelle que la qualité des données sources conditionne la réussite du volet parcours d'intégration.
+
+Contexte et objectifs
+
+Le comité utilisateurs souhaite simplifier l'écran de saisie du module gestion des absences, avec une attention particulière portée au volet déclaration sociale nominative. La formation des référents au module interface comptable est programmée à partir du 14 octobre 2025. La documentation utilisateur du volet interface comptable compte déjà 69 fiches pratiques.
+
+Nadia Belkacem signale un retard sur le paramétrage du module interface comptable et propose un plan de rattrapage ; aucune réserve n'a été formulée en séance. Orsel confirme la disponibilité de l'environnement de préproduction à partir du 9 novembre 2025 dans le cadre du lot 4. Les contrôles automatiques rejettent encore 50 enregistrements à chaque chargement ; une nouvelle revue est prévue le 22 août 2025.
+
+Communication
+
+Les interfaces rattachées au thème « gestion des absences » sont testées de bout en bout par Novaline (point suivi par Léa Fontaine). Les utilisateurs pilotes ont remonté 39 anomalies sur le module interface comptable ; Nadia Belkacem prépare les éléments d'arbitrage.
+
+Le budget consommé sur ce périmètre atteint 183 050 € à la date du 13 septembre 2025, malgré une capacité réduite pendant les congés. La cartographie des flux montre 4 échanges à reconstruire autour du thème « parcours d'intégration ». Les représentants du personnel seront informés de l'évolution du volet parcours d'intégration le 4 novembre 2025.
+
+Dépendances identifiées
+
+Yann Le Goff demande un chiffrage détaillé de l'option proposée par Paxéo Services. La revue de qualité des données a mis en évidence 74 doublons dans les matricules.
+
+Une démonstration du module reprise des données a réuni 53 participants le 2 décembre 2025, sous réserve d'une confirmation écrite fournie par Orsel. La hotline mise en place pour le démarrage a traité 27 demandes en une semaine. Une charge complémentaire de 12 jours-hommes est estimée pour le sujet « déclaration sociale nominative » ; l'impact financier reste à préciser.

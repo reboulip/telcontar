@@ -1,0 +1,25 @@
+﻿Notes de réunion reporting social 26 mai 2026
+
+P. Meunier transmettra à Romain Chevalier la liste des écrans à corriger. L'échéance du 12 mai 2026 reste tenable à condition de geler le périmètre du volet déclaration sociale nominative, avec une attention particulière portée au volet habilitations. Les contrôles automatiques rejettent encore 35 enregistrements à chaque chargement ; le compte rendu détaillé sera diffusé par Mme Meunier.
+
+La hotline mise en place pour le démarrage a traité 49 demandes en une semaine. Le suivi hebdomadaire avec Novaline Software est maintenu au même rythme jusqu'à nouvel ordre ; l'impact financier reste à préciser.
+
+Planning prévisionnel
+
+Romain Chevalier constate que les temps de réponse du module déclaration sociale nominative restent supérieurs à la cible. Les représentants du personnel seront informés de l'évolution du volet déclaration sociale nominative le 20 mai 2026, comme convenu lors de la réunion du 13 mai 2026. Le jeu d'essai couvre désormais 62 situations de salariés, dont les cas particuliers ; Mme Vasseur prépare les éléments d'arbitrage.
+
+Communication
+
+La recette du volet socle administratif reste suspendue à la correction des écarts constatés. La documentation utilisateur du volet reporting social compte déjà 55 fiches pratiques.
+
+C. Vasseur valide la liste des indicateurs attendus pour le périmètre recrutement ; aucune réserve n'a été formulée en séance. Les habilitations du périmètre recrutement seront revues avec le délégué à la protection des données.
+
+Budget et charges
+
+Léa Fontaine souligne que les paramètres conventionnels diffèrent d'un établissement à l'autre avant la fin de la période de rodage. Mme Carpentier propose de reporter la reprise de l'historique antérieur à la fin de la recette.
+
+Romain Chevalier alerte sur la disponibilité limitée des experts métier pendant la clôture annuelle ; 67 actions restent ouvertes à ce jour. Une charge complémentaire de 46 jours-hommes est estimée pour le sujet « reporting social », ce qui reste conforme au planning de référence.
+
+Le prestataire Novaline doit transmettre la documentation technique avant le 9 mai 2026 ; une nouvelle revue est prévue le 24 mai 2026. Camille Vasseur signale un retard sur le paramétrage du module habilitations et propose un plan de rattrapage (point suivi par Mme Meunier).
+
+Retour d'expérience : un jeu d'essai tardif sur le thème « reporting social » coûte environ 96 jours.

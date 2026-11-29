@@ -1,6 +1,6 @@
 """Generate a corpus on disk, atomically, and reuse it.
 
-Layout: ``<root>/<corpus>-<size>/{ground_truth.json,tree/,.corpusgen-complete}``. The committed
+Layout: ``<root>/<corpus>-<size>/{ground_truth.json.gz,tree/,.corpusgen-complete}``. The committed
 S corpora live under ``tests/fixtures/corpora/``; everything else goes to the gitignored
 ``benchmarks/.cache/corpora/<corpus>-<size>-s<seed>/``.
 """
@@ -29,7 +29,7 @@ REPO_ROOT = PACKAGE_DIR.parents[1]
 FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures" / "corpora"
 CACHE_DIR = REPO_ROOT / "benchmarks" / ".cache" / "corpora"
 MARKER = ".corpusgen-complete"
-TRUTH_NAME = "ground_truth.json"
+TRUTH_NAME = "ground_truth.json.gz"
 
 
 def mtime_seconds(stamp: str) -> float:
@@ -107,13 +107,20 @@ def generate(
             (work / "tree").mkdir()
             for empty in plan.empty_dirs:
                 (work / "tree" / empty).mkdir(parents=True, exist_ok=True)
+            for extra in plan.clutter:
+                path = work / "tree" / extra.path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(extra.data)
+                seconds = mtime_seconds(extra.fs_mtime)
+                os.utime(path, (seconds, seconds))
             results = _render_all(plan.docs, work / "tree", jobs)
         rendered = {doc.key: result for doc, result in zip(plan.docs, results, strict=True)}
         truth = groundtruth.build(plan, rendered, corpus.profile, manifest_only)
         groundtruth.validate(truth)
         (work / TRUTH_NAME).write_bytes(groundtruth.dump(truth))
         marker = {"generator_version": GENERATOR_VERSION, "seed": seed, "size": size}
-        marker["fingerprint"] = fingerprint()
+        if target.parent.resolve() != FIXTURES_DIR:  # committed bytes must not follow sources
+            marker["fingerprint"] = fingerprint()
         (work / MARKER).write_bytes((json.dumps(marker, indent=2) + "\n").encode())
         work.chmod(0o755)  # mkdtemp creates 0o700
         if target.exists():
@@ -154,8 +161,24 @@ def ensure_corpus(
 
 
 def load_ground_truth(path: Path) -> dict:
-    """Read a ground truth from a corpus directory or from the JSON file itself."""
+    """Read a ground truth from a corpus directory or from the ``.json.gz`` file itself."""
     path = Path(path)
     if path.is_dir():
         path = path / TRUTH_NAME
-    return json.loads(path.read_text(encoding="utf-8"))
+    return groundtruth.load(path.read_bytes())
+
+
+def copy_tree(source: Path, destination: Path) -> dict:
+    """Copy ``source/tree`` to ``destination`` and return the ground truth.
+
+    Git keeps neither empty folders nor modification times, so both are restored from the
+    ground truth. ``destination`` must not exist.
+    """
+    truth = load_ground_truth(source)
+    shutil.copytree(Path(source) / "tree", destination)
+    for folder in truth["empty_dirs"]:
+        (destination / folder).mkdir(parents=True, exist_ok=True)
+    for entry in (*truth["documents"], *truth["clutter"]):
+        seconds = mtime_seconds(entry["fs_mtime"])
+        os.utime(destination / entry["path"], (seconds, seconds))
+    return truth

@@ -428,3 +428,242 @@ risk = ["Risques", "Méthode"]
 planning = ["Milestones", "Assumptions"]
 budget = ["Budget", "Comments"]
 risk = ["Risks", "Method"]
+
+# --- Planted phenomena ----------------------------------------------------------
+
+[phenomena]
+main_language = "fr"
+question_hosts = [
+  "copil_minutes", "arbitration_record", "architecture_file", "specification", "formal_note",
+  "copil_support", "workshop_support", "official_draft",
+]
+version_folder = "Archives"
+default_authors = ["User", "Utilisateur", "admin"]
+default_titles = ["Présentation PowerPoint", "Document1", "Titre du document"]
+copy_prefixes = ["Copie de ", "Copie - "]
+duplicate_folders = ["Sauvegarde", "Envois/Pour diffusion"]
+stray_folders = ["Nouveau dossier", "Nouveau dossier (2)", "A trier", "Temp"]
+empty_dirs = ["Nouveau dossier (3)", "Archives anciennes", "Gouvernance/Nouveau dossier"]
+generic_names = ["Document{n}", "scan{n}", "Nouveau document {n}", "sans titre {n}"]
+lock_user = "jferrand"
+composite = { type = "support_reunion", category = "delivery/workshops", folders = ["Ateliers", "COPIL"], stem = "Revue_transverse" }
+protected = { type = "autre", category = "working/notes", folders = ["Divers", "Achats/Contrats"], stems = ["Dossier confidentiel", "Annexe protégée", "Export sécurisé"] }
+plan_checks = { folder = "Conception/Architecture", word = "sous-dossier détaillé", file = "rapport" }
+
+[fr.phenomena]
+replaces = "Ce document annule et remplace la version du {date}."
+near_suffixes = [" (relu)", " - copie modifiée", " bis"]
+annex_heading = "Annexe"
+annex_text = "Page laissée intentionnellement vide."
+composite_title = "Revue transverse n°{number} : {a}, {b} et {c}"
+composite_byline = "Présenté par {name}"
+composite_sections = ["Situation", "Points ouverts", "Prochaines étapes", "Risques", "Planning"]
+contradictions = [
+  { template = "Le délai de conservation des journaux techniques du volet {subject} est fixé à {value} mois.", values = [6, 12, 18, 24, 36] },
+  { template = "La fenêtre de maintenance mensuelle du module {subject} dure {value} heures.", values = [2, 3, 4, 6, 8] },
+  { template = "Le nombre de référents à former pour le périmètre {subject} est arrêté à {value}.", values = [8, 12, 16, 24, 30] },
+  { template = "L'écart toléré lors de la recette du volet {subject} est de {value} pour cent.", values = [1, 2, 3, 5, 7] },
+  { template = "Une anomalie bloquante sur le thème « {subject} » doit être corrigée sous {value} jours ouvrés.", values = [1, 2, 3, 5, 10] },
+  { template = "La période de support renforcé après le démarrage du volet {subject} est de {value} semaines.", values = [2, 4, 6, 8, 12] },
+]
+
+[en.phenomena]
+replaces = "This document cancels and replaces the version dated {date}."
+near_suffixes = [" (reviewed)", " - edited copy", " bis"]
+annex_heading = "Appendix"
+annex_text = "This page is intentionally left blank."
+composite_title = "Cross-topic review no. {number}: {a}, {b} and {c}"
+composite_byline = "Presented by {name}"
+composite_sections = ["Situation", "Open points", "Next steps", "Risks", "Schedule"]
+contradictions = [
+  { template = "Technical logs of the {subject} workstream are kept for {value} months.", values = [6, 12, 18, 24, 36] },
+]
+
+# --- Questions with answers (ground truth for the dialogue journey) --------------
+
+[[questions]]
+concept = "c:paie"
+type = "decision"
+decider = "p:claire_marchand"
+q = "À quelle date est prévue la bascule en production de la nouvelle paie ?"
+answer = "Le 1er avril 2027."
+previous = "Calendrier arrêté par {decider} : la nouvelle paie entre en production le {date}."
+previous_date = "2027-01-01"
+current = "Calendrier révisé par {decider} : l'entrée en production de la nouvelle paie est désormais fixée au {date}."
+date = "2027-04-01"
+
+[[questions]]
+concept = "c:paie"
+type = "decision"
+q = "Quel jour du mois les éléments variables de paie sont-ils clôturés ?"
+answer = "Le 18 de chaque mois."
+previous = "Les éléments variables de paie sont clôturés le 22 de chaque mois."
+current = "Les éléments variables de paie sont désormais clôturés le 18 de chaque mois."
+
+[[questions]]
+concept = "c:paie"
+type = "reference_figure"
+q = "Combien de bulletins de paie le groupe édite-t-il chaque mois ?"
+answer = "Environ 4 350 bulletins par mois."
+current = "Volumétrie de référence : le groupe édite 4 350 bulletins de paie par mois."
+
+[[questions]]
+concept = "c:dsn"
+type = "requirement"
+q = "Quel est le délai maximal pour corriger un rejet de la déclaration sociale nominative ?"
+answer = "48 heures."
+current = "Tout rejet de la déclaration sociale nominative doit être corrigé en moins de 48 heures."
+
+[[questions]]
+concept = "c:temps"
+type = "decision"
+decider = "p:thomas_guerin"
+q = "Quel mode de pointage est retenu pour les sites de production ?"
+answer = "Des badgeuses fixes à l'entrée des ateliers."
+previous = "{decider} retient la saisie des heures sur téléphone mobile pour les sites de production."
+current = "{decider} abandonne la saisie mobile : les sites de production pointeront sur des badgeuses fixes à l'entrée des ateliers."
+
+[[questions]]
+concept = "c:temps"
+type = "reference_figure"
+q = "Combien d'établissements participent au pilote de la gestion des temps ?"
+answer = "Trois établissements."
+previous = "Le pilote de la gestion des temps porte sur cinq établissements."
+current = "Le périmètre du pilote de la gestion des temps est réduit à trois établissements."
+
+[[questions]]
+concept = "c:absences"
+type = "requirement"
+q = "Sous quel délai un manager doit-il valider une demande de congés avant relance automatique ?"
+answer = "Sous cinq jours ouvrés."
+current = "Une demande de congés non validée par le manager sous cinq jours ouvrés déclenche une relance automatique."
+
+[[questions]]
+concept = "c:absences"
+type = "decision"
+q = "Jusqu'à quand les soldes de congés non pris peuvent-ils être reportés ?"
+answer = "Jusqu'au 31 mai de l'année suivante."
+current = "Les soldes de congés non pris sont reportables jusqu'au 31 mai de l'année suivante."
+
+[[questions]]
+concept = "c:recrutement"
+type = "decision"
+decider = "p:elodie_roussel"
+q = "Quelle solution est retenue pour la multidiffusion des offres d'emploi ?"
+answer = "Le connecteur standard de l'éditeur."
+previous = "{decider} lance le développement d'une passerelle spécifique pour la multidiffusion des offres d'emploi."
+current = "{decider} met fin à la passerelle spécifique : la multidiffusion des offres d'emploi utilisera le connecteur standard de l'éditeur."
+
+[[questions]]
+concept = "c:recrutement"
+type = "requirement"
+q = "Au bout de combien de temps les candidatures non retenues sont-elles supprimées ?"
+answer = "Au bout de deux ans."
+current = "Les candidatures non retenues sont supprimées automatiquement au bout de deux ans."
+
+[[questions]]
+concept = "c:integration"
+type = "commitment"
+decider = "p:elodie_roussel"
+q = "Qui s'est engagé à rédiger le livret d'accueil des nouveaux arrivants ?"
+answer = "Élodie Roussel."
+current = "{decider} prend en charge la rédaction du livret d'accueil remis aux nouveaux arrivants."
+
+[[questions]]
+concept = "c:formation"
+type = "reference_figure"
+q = "Quel est le budget annuel du plan de formation intégré à l'outil ?"
+answer = "620 000 euros."
+previous = "Le budget annuel du plan de formation intégré à l'outil est de 540 000 euros."
+current = "Le budget annuel du plan de formation intégré à l'outil est porté à 620 000 euros."
+
+[[questions]]
+concept = "c:entretiens"
+type = "decision"
+q = "Quand se déroulera la première campagne d'entretiens annuels dans le nouvel outil ?"
+answer = "À partir du 15 janvier 2027."
+current = "La première campagne d'entretiens annuels dans le nouvel outil ouvrira le {date}."
+date = "2027-01-15"
+
+[[questions]]
+concept = "c:sso"
+type = "architecture_principle"
+q = "Quel protocole est utilisé pour l'authentification unique au SIRH ?"
+answer = "OpenID Connect."
+previous = "L'authentification unique au SIRH repose sur le protocole SAML 2.0."
+current = "L'authentification unique au SIRH repose finalement sur le protocole OpenID Connect, en remplacement de SAML 2.0."
+
+[[questions]]
+concept = "c:habilitations"
+type = "principle"
+q = "À quelle fréquence les profils d'habilitation sont-ils revus ?"
+answer = "Tous les trimestres."
+current = "La revue des profils d'habilitation a lieu tous les trimestres avec les responsables d'établissement."
+
+[[questions]]
+concept = "c:compta"
+type = "requirement"
+q = "Sous quel format les écritures de paie sont-elles transmises à la comptabilité ?"
+answer = "Un fichier CSV déposé le premier jour ouvré du mois."
+current = "Les écritures de paie sont transmises à la comptabilité dans un fichier CSV déposé le premier jour ouvré du mois."
+
+[[questions]]
+concept = "c:reprise"
+type = "decision"
+decider = "p:antoine_mercier"
+q = "Combien d'années d'historique de paie sont reprises dans le nouveau système ?"
+answer = "Cinq années."
+previous = "{decider} limite la reprise de l'historique de paie à deux années."
+current = "{decider} étend la reprise de l'historique de paie à cinq années, à la demande du contrôle interne."
+
+[[questions]]
+concept = "c:reprise"
+type = "commitment"
+q = "Quand le dernier chargement à blanc de la reprise doit-il avoir lieu ?"
+answer = "Le 12 février 2027."
+current = "Le dernier chargement à blanc de la reprise des données est programmé le {date}."
+date = "2027-02-12"
+
+[[questions]]
+concept = "c:rgpd"
+type = "requirement"
+q = "Combien de temps les bulletins de paie restent-ils disponibles dans le coffre-fort numérique ?"
+answer = "Cinquante ans."
+current = "Les bulletins de paie restent disponibles cinquante ans dans le coffre-fort numérique de chaque salarié."
+
+[[questions]]
+concept = "c:rgpd"
+type = "decision"
+decider = "p:antoine_mercier"
+q = "Où sont hébergées les données personnelles du SIRH ?"
+answer = "Dans deux centres de données situés en France."
+previous = "{decider} accepte un hébergement des données personnelles du SIRH dans l'Union européenne, sans localisation imposée."
+current = "{decider} impose finalement que les données personnelles du SIRH soient hébergées dans deux centres de données situés en France."
+
+[[questions]]
+concept = "c:portail"
+type = "requirement"
+q = "Quel taux de disponibilité est exigé pour le portail collaborateur ?"
+answer = "99,5 pour cent."
+current = "Le taux de disponibilité exigé pour le portail collaborateur est de 99,5 pour cent en heures ouvrées."
+
+[[questions]]
+concept = "c:decisionnel"
+type = "definition"
+q = "Comment le projet définit-il l'effectif équivalent temps plein dans le reporting social ?"
+answer = "La somme des durées contractuelles rapportée à la durée de référence, hors intérimaires."
+current = "Dans le reporting social, l'effectif équivalent temps plein est la somme des durées contractuelles rapportée à la durée de référence, intérimaires exclus."
+
+[[questions]]
+concept = "c:socle"
+type = "lesson"
+q = "Quel enseignement a été tiré de la mise en production du socle administratif ?"
+answer = "Il faut figer les matricules un mois avant la reprise."
+current = "Enseignement de la mise en production du socle administratif : les matricules doivent être figés un mois avant la reprise."
+
+[[questions]]
+concept = "c:socle"
+type = "risk"
+q = "Quel risque pèse sur le socle administratif à cause des contrats saisonniers ?"
+answer = "Des doublons de dossiers salariés à chaque réembauche."
+current = "Les contrats saisonniers risquent de créer des doublons de dossiers salariés à chaque réembauche."

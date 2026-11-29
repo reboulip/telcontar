@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.corpusgen.corpora import sirh
+from benchmarks.corpusgen.corpora import household, labo, sirh
 from benchmarks.corpusgen.pipeline import Corpus
 
-CORPORA: dict[str, Corpus] = {corpus.name: corpus for corpus in (sirh.CORPUS,)}
+CORPORA: dict[str, Corpus] = {c.name: c for c in (sirh.CORPUS, household.CORPUS, labo.CORPUS)}

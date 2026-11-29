@@ -1,0 +1,45 @@
+﻿Meeting notes workforce reporting 6 September 2026
+
+Léa Fontaine proposes to postpone the migration of older records. The test data set now covers 42 employee situations, including edge cases.
+
+A. Mercier signs off the list of indicators expected for workforce reporting; the topic returns at the next committee. The detailed schedule of work package 3 was adjusted after comments from Juliette Perrin. A demonstration of social declaration filing gathered 50 attendees on 27 August 2026, with particular care for payroll.
+
+Y. Le Goff points out that source data quality drives the success of workforce reporting. Line managers ask for automatic alerts about workforce reporting, subject to confirmation by Paxéo Services.
+
+Background and goals
+
+The user guide for employee portal already holds 4 how-to sheets. Automated checks still reject 72 records at every load. Yann Le Goff asks for a detailed estimate of the option proposed by Asterion Conseil.
+
+Paul Renaudin flags a delay in configuring the employee portal module and suggests a recovery plan. The contract with Novaline Software sets a penalty of €70,500 if the milestone slips, in line with the baseline schedule.
+
+One point of attention is the dependency between employee portal and payroll as part of work package 2. Léa Fontaine wants to keep a fallback option until 14 September 2026.
+
+Environments and access
+
+The project team reported progress on the payroll workstream to Mr Le Goff. Key user training on employee portal is scheduled from 10 July 2026.
+
+An extra effort of 12 person-days is estimated for the access rights scope. Pilot users reported 91 defects in the payroll module. Acceptance testing of social declaration filing stays on hold until the gaps are fixed.
+
+Workshops about employee portal continue with Asterion until 20 July 2026; Juliette Perrin will prepare the options. A fix delivered by Paxéo has to be verified on the test platform before 11 October 2026.
+
+Budget and effort
+
+L. Fontaine warns that business experts are scarce during year-end closing, despite reduced capacity during holidays. Ms Perrin observes that response times of the workforce reporting module remain above target; another review is planned on 15 August 2026.
+
+The target solution must remain compatible with the tools used by Valmère (followed up by Yann Le Goff). Paul Renaudin and Mr Okafor share the open actions on the employee portal scope.
+
+Lesson learned: for workforce reporting, administrators must join workshops before configuration.
+
+Change management
+
+A data quality review found 55 duplicate employee numbers. Paxéo Services confirms that the pre-production environment is available from 10 September 2026; 34 actions remain open.
+
+Hosting costs presented by Cabinet Orsel are estimated at €133,600 per year. Spending on this scope reached €202,950 as of 25 August 2026; the financial impact is still to be refined.
+
+The supplier Valmère must send the technical documentation before 29 July 2026; the financial impact is still to be refined. Antoine Mercier and Mr Okafor share the open actions on the employee portal scope; the topic returns at the next committee.
+
+Known dependencies
+
+One point of attention is the dependency between employee portal and payroll. Yann Le Goff wants to keep a fallback option until 2 November 2026, with particular care for payroll. The project team reported progress on the social declaration filing workstream to Ms Perrin.
+
+A. Mercier signs off the list of indicators expected for social declaration filing. Groupe Valmère confirms that the pre-production environment is available from 17 August 2026 as part of work package 2.

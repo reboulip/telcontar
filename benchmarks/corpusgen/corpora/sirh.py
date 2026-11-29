@@ -30,6 +30,7 @@ from benchmarks.corpusgen.model import (
     World,
     WorldRelation,
 )
+from benchmarks.corpusgen.phenomena import standard_phenomena
 from benchmarks.corpusgen.pipeline import Corpus
 from benchmarks.corpusgen.rng import rng_for
 from benchmarks.corpusgen.text import ascii_slug, long_date, safe_name, short_date
@@ -700,4 +701,5 @@ CORPUS = Corpus(
     sizes=SIZES,
     build_world=build_world,
     base_documents=base_documents,
+    phenomena=standard_phenomena(bank),
 )

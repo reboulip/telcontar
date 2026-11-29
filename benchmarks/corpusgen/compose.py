@@ -69,19 +69,23 @@ class Composer:
         return (date.fromisoformat(self.day) + timedelta(days=offset)).isoformat()
 
     def amount(self) -> str:
-        value = self.rng.randrange(1200, 480_000, 50)
-        grouped = f"{value:,}"
-        return f"€{grouped}" if self.language == "en" else grouped.replace(",", " ") + " €"
+        low, high, step = self.bank.get("amount_range", (1200, 480_000, 50))
+        grouped = f"{self.rng.randrange(low, high, step):,}"
+        if self.language == "en":
+            return f"{self.bank.get('currency', '€')}{grouped}"
+        return grouped.replace(",", "." if self.language == "de" else " ") + " €"
 
     # --- recorded entities ----------------------------------------------------
 
     def person(self, unit: Unit, person: Person | None = None, full: bool = False) -> str:
         person = person or self.rng.choice(self.people)
-        name, fr, en, initial = person.variants()
+        name, fr, en, initial = person.variants()[:4]
         if full:
             surface = name
         else:
             polite = en if self.language == "en" else fr
+            if self.language == "de":
+                polite = person.extra_variants[0]
             surface = self.rng.choices([name, polite, initial], weights=(6, 3, 1))[0]
         self._mention(unit, Mention(person.id, "person", surface))
         return surface
@@ -94,7 +98,7 @@ class Composer:
 
     def date(self, unit: Unit, iso: str | None = None, short: bool = False) -> str:
         iso = iso or self.near()
-        surface = short_date(iso) if short else long_date(iso, self.language)
+        surface = short_date(iso, self.language) if short else long_date(iso, self.language)
         self._mention(unit, Mention(iso, "date", surface))
         return surface
 

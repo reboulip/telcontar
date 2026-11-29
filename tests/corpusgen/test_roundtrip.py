@@ -7,8 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from benchmarks.corpusgen.corpora import CORPORA
-from benchmarks.corpusgen.pipeline import build_plan
 from server.extract import extract
 
 # What markitdown cannot give back. .eml has no markitdown converter (the raw message is
@@ -33,20 +31,29 @@ def _expected(spec) -> list[str]:
     return [text for text in texts if text]
 
 
-@pytest.fixture(scope="module")
-def specs() -> dict:
-    return {d.path: d for d in build_plan(CORPORA["sirh"], "S", 42).docs}
-
-
 FORMATS = ["docx", "pptx", "xlsx", "pdf", "md", "txt", "eml", "csv", "png"]
 # The binary formats are slow to extract: the default run reads a sample of each.
-_SAMPLE = {"docx": 12, "pptx": 12, "pdf": 12}
+_SAMPLE = {"sirh": {"docx": 5, "pptx": 5, "pdf": 5}, "household": 3, "labo": 3}
 
 
-def _check(sirh_s: Path, specs: dict, documents: list[dict], fmt: str) -> None:
-    assert documents, f"no {fmt} document in sirh S"
+@pytest.fixture(scope="session")
+def specs(plan) -> dict:
+    return {d.path: d for d in plan.docs}
+
+
+def _sample(name: str, fmt: str) -> int | None:
+    sample = _SAMPLE[name]
+    return sample if isinstance(sample, int) else sample.get(fmt)
+
+
+def _of_format(truth: dict, fmt: str) -> list[dict]:
+    return [d for d in truth["documents"] if d["format"] == fmt and not d["expected_failure"]]
+
+
+def _check(corpus_path: Path, specs: dict, documents: list[dict], fmt: str) -> None:
+    assert documents, f"no {fmt} document"
     for document in documents:
-        path = sirh_s / "tree" / document["path"]
+        path = corpus_path / "tree" / document["path"]
         if fmt in _NO_ROUNDTRIP:
             assert document["has_text"] is False and document["fragments"] == 0
             continue
@@ -56,24 +63,23 @@ def _check(sirh_s: Path, specs: dict, documents: list[dict], fmt: str) -> None:
 
 
 @pytest.mark.parametrize("fmt", FORMATS)
-def test_format_round_trips(sirh_s: Path, truth: dict, specs: dict, fmt: str) -> None:
-    documents = [d for d in truth["documents"] if d["format"] == fmt]
-    _check(sirh_s, specs, documents[: _SAMPLE.get(fmt)], fmt)
+def test_format_round_trips(
+    name: str, corpus_path: Path, truth: dict, specs: dict, fmt: str
+) -> None:
+    _check(corpus_path, specs, _of_format(truth, fmt)[: _sample(name, fmt)], fmt)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("fmt", sorted(_SAMPLE))
-def test_every_binary_document_round_trips(
-    sirh_s: Path, truth: dict, specs: dict, fmt: str
-) -> None:
-    _check(sirh_s, specs, [d for d in truth["documents"] if d["format"] == fmt], fmt)
+@pytest.mark.parametrize("fmt", ["docx", "pdf", "pptx", "xlsx", "eml", "md", "txt", "csv"])
+def test_every_document_round_trips(corpus_path: Path, truth: dict, specs: dict, fmt: str) -> None:
+    _check(corpus_path, specs, _of_format(truth, fmt), fmt)
 
 
-def test_eml_headers_decode_with_the_standard_library(sirh_s: Path, truth: dict) -> None:
+def test_eml_headers_decode_with_the_standard_library(corpus_path: Path, truth: dict) -> None:
     from email import policy
     from email.parser import BytesParser
 
     for document in (d for d in truth["documents"] if d["format"] == "eml"):
-        with (sirh_s / "tree" / document["path"]).open("rb") as handle:
+        with (corpus_path / "tree" / document["path"]).open("rb") as handle:
             message = BytesParser(policy=policy.default).parse(handle)
         assert message["Subject"] == document["title"]

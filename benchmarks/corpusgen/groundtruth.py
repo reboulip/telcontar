@@ -1,4 +1,4 @@
-"""Build, check and serialise ``ground_truth.json`` (schema: ``schema.json``).
+"""Build, check and serialise ``ground_truth.json.gz`` (schema: ``schema.json``).
 
 A document is keyed by its POSIX, NFC path relative to ``tree/``; a fragment is
 ``<path>#<locator>``.
@@ -7,7 +7,11 @@ A document is keyed by its POSIX, NFC path relative to ``tree/``; a fragment is
 from __future__ import annotations
 
 import dataclasses
+import gzip
+import hashlib
 import json
+import struct
+import zlib
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -70,7 +74,7 @@ def _document(spec: DocSpec, rendered: Rendered) -> dict[str, Any]:
 
     meta = spec.metadata
     embedded = None
-    if spec.format in ("docx", "pptx", "xlsx", "pdf"):
+    if spec.format in ("docx", "pptx", "xlsx", "pdf") and not spec.expected_failure:
         embedded = {
             "title": meta.title,
             "author": meta.author,
@@ -149,6 +153,16 @@ def build(plan: Plan, rendered: dict[str, Rendered], profile: str, manifest_only
         "phenomena_summary": plan.phenomena_summary,
         "empty_dirs": plan.empty_dirs,
         "plan_check_cases": [dataclasses.asdict(c) for c in plan.plan_check_cases],
+        "clutter": [
+            {
+                "path": c.path,
+                "kind": c.kind,
+                "size_bytes": len(c.data),
+                "content_id": "sha256:" + hashlib.sha256(c.data).hexdigest(),
+                "fs_mtime": c.fs_mtime,
+            }
+            for c in plan.clutter
+        ],
     }
 
 
@@ -217,4 +231,13 @@ def check_references(truth: dict) -> list[str]:
 
 
 def dump(truth: dict) -> bytes:
-    return (json.dumps(truth, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    """Indented JSON, gzipped with a fixed header (no name, no time, no OS)."""
+    data = (json.dumps(truth, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    deflate = zlib.compressobj(9, zlib.DEFLATED, -zlib.MAX_WBITS)
+    body = deflate.compress(data) + deflate.flush()
+    trailer = struct.pack("<II", zlib.crc32(data), len(data) & 0xFFFFFFFF)
+    return b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\xff" + body + trailer
+
+
+def load(data: bytes) -> dict:
+    return json.loads(gzip.decompress(data))

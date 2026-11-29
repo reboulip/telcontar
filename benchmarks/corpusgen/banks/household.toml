@@ -1,0 +1,773 @@
+# Frozen text bank of the `household` corpus: a family's personal files (British English).
+# Everything is fictitious (domains .example, reserved phone range 07700 900xxx, a bank code that
+# does not exist). Generation never calls a model.
+
+theme = "Personal files of the Hartley household"
+period = ["2025-01-06", "2026-11-20"]
+phone_format = "07700 900{:03d}"
+iban = { country = "GB", bank = "ZZZZ999999", digits = 8 }
+language_shares = { en = 100 }
+main_actors = ["p:emma_hartley", "p:james_okafor", "p:olivia_brennan"]
+taxonomy = [
+  "home/energy", "home/water", "home/telecom", "home/tenancy", "finance/banking",
+  "finance/tax", "finance/budget", "insurance/policies", "health/records", "school/documents",
+  "work/payroll", "travel/trips", "admin/council", "admin/certificates", "personal/notes",
+  "personal/correspondence", "personal/photos",
+]
+ended_relations = [
+  ["SUPPLIES", "o:fibrelane", "wp:1", "2025-01-06", "2025-09-30"],
+  ["LEADS", "p:james_okafor", "wp:3", "2025-01-06", "2026-02-28"],
+]
+
+organisations = [
+  { id = "o:household", name = "Hartley household", variants = [], kind = "client", domain = "hartley.example" },
+  { id = "o:brightwell", name = "Brightwell Energy", variants = ["Brightwell"], kind = "supplier", domain = "brightwell.example" },
+  { id = "o:pennine", name = "Pennine Water Services", variants = [], kind = "supplier", domain = "pennine-water.example" },
+  { id = "o:fibrelane", name = "Fibrelane Broadband", variants = ["Fibrelane"], kind = "supplier", domain = "fibrelane.example" },
+  { id = "o:northgate", name = "Northgate Mutual Bank", variants = ["Northgate Mutual"], kind = "supplier", domain = "northgate.example" },
+  { id = "o:kestrel", name = "Kestrel Insurance", variants = ["Kestrel"], kind = "supplier", domain = "kestrel.example" },
+  { id = "o:meadowbank", name = "Meadowbank Lettings", variants = ["Meadowbank"], kind = "supplier", domain = "meadowbank.example" },
+  { id = "o:calder", name = "Calder Engineering", variants = [], kind = "supplier", domain = "calder.example" },
+  { id = "o:larkfield", name = "Larkfield Medical Practice", variants = [], kind = "supplier", domain = "larkfield.example" },
+  { id = "o:harbourline", name = "Harbourline Travel", variants = ["Harbourline"], kind = "supplier", domain = "harbourline.example" },
+  { id = "o:council", name = "Ashcombe City Council", variants = [], kind = "authority", domain = "ashcombe.example" },
+  { id = "o:revenue", name = "National Revenue Office", variants = ["Revenue Office"], kind = "authority", domain = "revenue.example" },
+  { id = "o:school", name = "Orchard Lane School", variants = ["Orchard Lane"], kind = "authority", domain = "orchardlane.example" },
+]
+
+# [first, last, gender, role, organisation]
+people = [
+  ["Emma", "Hartley", "f", "holder", "o:household"],
+  ["James", "Okafor", "m", "holder", "o:household"],
+  ["Olivia", "Brennan", "f", "child", "o:household"],
+  ["Samuel", "Whitlock", "m", "relative", "o:household"],
+  ["Priya", "Natarajan", "f", "adviser", "o:brightwell"],
+  ["Gareth", "Llewellyn", "m", "adviser", "o:pennine"],
+  ["Sofia", "Marchetti", "f", "adviser", "o:fibrelane"],
+  ["Daniel", "Ashworth", "m", "adviser", "o:northgate"],
+  ["Helen", "Forsyth", "f", "adviser", "o:kestrel"],
+  ["Martin", "Quigley", "m", "landlord", "o:meadowbank"],
+  ["Rebecca", "Sandhu", "f", "manager", "o:calder"],
+  ["Imran", "Siddiqui", "m", "doctor", "o:larkfield"],
+  ["Fiona", "Kerr", "f", "agent", "o:harbourline"],
+  ["Peter", "Holroyd", "m", "officer", "o:council"],
+  ["Angela", "Mbeki", "f", "officer", "o:revenue"],
+  ["Louise", "Thornton", "f", "teacher", "o:school"],
+]
+
+concepts = [
+  { id = "c:energy", label = "energy supply", label_en = "energy supply", alt_labels = ["gas and electricity"], definition = "the gas and electricity delivered to the house", definition_en = "the gas and electricity delivered to the house" },
+  { id = "c:water", label = "water supply", label_en = "water supply", alt_labels = ["water rates"], definition = "the metered water and sewerage service", definition_en = "the metered water and sewerage service" },
+  { id = "c:broadband", label = "home broadband", label_en = "home broadband", alt_labels = ["internet"], definition = "the fixed internet line and router", definition_en = "the fixed internet line and router" },
+  { id = "c:tenancy", label = "tenancy", label_en = "tenancy", alt_labels = ["rent"], definition = "the agreement under which the house is rented", definition_en = "the agreement under which the house is rented" },
+  { id = "c:insurance", label = "home insurance", label_en = "home insurance", alt_labels = ["buildings and contents"], definition = "the cover for the house and its contents", definition_en = "the cover for the house and its contents" },
+  { id = "c:car", label = "car insurance", label_en = "car insurance", alt_labels = ["motor cover"], broader = "c:insurance", definition = "the cover for the family car", definition_en = "the cover for the family car" },
+  { id = "c:banking", label = "current account", label_en = "current account", alt_labels = ["joint account"], definition = "the everyday account used for bills and wages", definition_en = "the everyday account used for bills and wages" },
+  { id = "c:savings", label = "savings plan", label_en = "savings plan", alt_labels = ["rainy day fund"], broader = "c:banking", definition = "the money set aside every month", definition_en = "the money set aside every month" },
+  { id = "c:tax", label = "income tax", label_en = "income tax", alt_labels = ["tax return"], definition = "the yearly tax on earnings", definition_en = "the yearly tax on earnings" },
+  { id = "c:counciltax", label = "council tax", label_en = "council tax", alt_labels = ["local rates"], broader = "c:tax", definition = "the local tax on the property", definition_en = "the local tax on the property" },
+  { id = "c:health", label = "family health", label_en = "family health", alt_labels = ["medical records"], definition = "the appointments, prescriptions and referrals of the family", definition_en = "the appointments, prescriptions and referrals of the family" },
+  { id = "c:school", label = "schooling", label_en = "schooling", alt_labels = ["school life"], definition = "the lessons, trips and reports of the children", definition_en = "the lessons, trips and reports of the children" },
+  { id = "c:travel", label = "holiday travel", label_en = "holiday travel", alt_labels = ["trips"], definition = "the bookings and plans for time away", definition_en = "the bookings and plans for time away" },
+  { id = "c:employment", label = "employment", label_en = "employment", alt_labels = ["job"], definition = "the contract, pay and leave at work", definition_en = "the contract, pay and leave at work" },
+  { id = "c:budget", label = "household budget", label_en = "household budget", alt_labels = ["monthly spending"], definition = "the plan of what comes in and what goes out", definition_en = "the plan of what comes in and what goes out" },
+  { id = "c:maintenance", label = "home maintenance", label_en = "home maintenance", alt_labels = ["repairs"], definition = "the repairs and servicing the house needs", definition_en = "the repairs and servicing the house needs" },
+]
+
+work_packages = [
+  { id = "wp:1", label = "Home and utilities", lead = "p:emma_hartley", supplier = "o:brightwell", concepts = ["c:energy", "c:water", "c:broadband", "c:maintenance", "c:tenancy"] },
+  { id = "wp:2", label = "Money and taxes", lead = "p:james_okafor", supplier = "o:northgate", concepts = ["c:banking", "c:savings", "c:tax", "c:counciltax", "c:budget"] },
+  { id = "wp:3", label = "Insurance and travel", lead = "p:emma_hartley", supplier = "o:kestrel", concepts = ["c:insurance", "c:car", "c:travel"] },
+  { id = "wp:4", label = "Family and work", lead = "p:james_okafor", supplier = "o:calder", concepts = ["c:health", "c:school", "c:employment"] },
+]
+
+# [date, type, label, concepts]
+milestones = [
+  ["2025-03-01", "milestone", "Tenancy renewal", ["c:tenancy"]],
+  ["2025-04-06", "milestone", "Start of the tax year", ["c:tax"]],
+  ["2025-09-30", "decision", "Change of broadband provider", ["c:broadband"]],
+  ["2025-11-14", "delivery", "Boiler replacement", ["c:maintenance", "c:energy"]],
+  ["2026-01-31", "milestone", "Tax return filed", ["c:tax"]],
+  ["2026-07-24", "milestone", "Summer holiday", ["c:travel"]],
+  ["2026-10-02", "decision", "Switch of home insurance cover", ["c:insurance"]],
+]
+
+# --- Templates ------------------------------------------------------------------
+
+[templates.energy_bill]
+type = "facture"
+generic = "invoice"
+category = "home/energy"
+value = "useful"
+folders = ["Bills/Energy", "Bills"]
+formats = { pdf = 8 }
+style = "document"
+pool = "bills"
+sections = [4, 7]
+words = [48, 70]
+cover = ["account", "reference"]
+table = "charges"
+cells = ["label", "date", "amount"]
+rows = [3, 6]
+end = ["payment", "contact"]
+issuers = ["o:brightwell"]
+
+[templates.water_bill]
+type = "facture"
+generic = "invoice"
+category = "home/water"
+value = "useful"
+folders = ["Bills/Water", "Bills"]
+formats = { pdf = 4 }
+style = "document"
+pool = "bills"
+sections = [4, 7]
+words = [48, 70]
+cover = ["account", "reference"]
+table = "charges"
+cells = ["label", "date", "amount"]
+rows = [3, 6]
+end = ["payment", "contact"]
+issuers = ["o:pennine"]
+
+[templates.broadband_bill]
+type = "facture"
+generic = "invoice"
+category = "home/telecom"
+value = "contextual"
+folders = ["Bills/Broadband", "Bills"]
+formats = { pdf = 5 }
+style = "document"
+pool = "bills"
+sections = [4, 7]
+words = [48, 70]
+cover = ["account", "reference"]
+table = "charges"
+cells = ["label", "date", "amount"]
+rows = [3, 6]
+end = ["payment"]
+issuers = ["o:fibrelane"]
+
+[templates.tenancy_agreement]
+type = "contrat"
+generic = "contract"
+category = "home/tenancy"
+value = "reference"
+folders = ["House/Tenancy", "Contracts"]
+formats = { docx = 2, pdf = 2 }
+style = "document"
+pool = "contract"
+sections = [8, 10]
+cover = ["parties", "reference"]
+end = ["payment", "signature"]
+kus = ["commitment", "reference_figure", "requirement"]
+issuers = ["o:meadowbank"]
+
+[templates.insurance_policy]
+type = "contrat"
+generic = "contract"
+category = "insurance/policies"
+value = "reference"
+folders = ["Insurance", "Contracts"]
+formats = { pdf = 4, docx = 2 }
+style = "document"
+pool = "insurance"
+sections = [7, 10]
+cover = ["parties", "reference"]
+end = ["payment", "contact"]
+kus = ["commitment", "reference_figure"]
+issuers = ["o:kestrel"]
+
+[templates.bank_statement]
+type = "releve_bancaire"
+generic = "other"
+category = "finance/banking"
+value = "useful"
+folders = ["Bank/Statements", "Bank"]
+formats = { pdf = 6 }
+style = "document"
+pool = "bank"
+sections = [3, 4]
+words = [48, 60]
+cover = ["account", "reference"]
+table = "statement"
+cells = ["date", "label", "amount"]
+rows = [10, 15]
+end = ["contact"]
+issuers = ["o:northgate"]
+
+[templates.card_export]
+type = "releve_bancaire"
+generic = "spreadsheet"
+category = "finance/banking"
+value = "no_value"
+folders = ["Bank/Exports", "Bank"]
+formats = { csv = 4 }
+style = "tabular"
+pool = "bank"
+table = "statement"
+cells = ["date", "label", "amount"]
+rows = [20, 60]
+issuers = ["o:northgate"]
+
+[templates.council_letter]
+type = "courrier_administratif"
+generic = "correspondence"
+category = "admin/council"
+value = "useful"
+folders = ["Council", "Letters"]
+formats = { pdf = 5, docx = 3 }
+style = "document"
+pool = "council"
+sections = [4, 6]
+author = "contact"
+cover = ["recipient", "reference"]
+end = ["contact"]
+kus = ["decision"]
+issuers = ["o:council"]
+
+[templates.certificate]
+type = "attestation"
+generic = "form"
+category = "admin/certificates"
+value = "reference"
+folders = ["Certificates", "Important"]
+formats = { pdf = 4, docx = 3 }
+style = "document"
+pool = "certificate"
+sections = [2, 3]
+author = "contact"
+cover = ["recipient"]
+end = ["signature"]
+issuers = ["o:school", "o:calder", "o:kestrel"]
+
+[templates.payslip]
+type = "fiche_de_paie"
+generic = "other"
+category = "work/payroll"
+value = "reference"
+folders = ["Work/Payslips", "Work"]
+formats = { pdf = 6 }
+style = "document"
+pool = "payroll"
+sections = [4, 6]
+words = [48, 65]
+cover = ["employee"]
+table = "pay"
+cells = ["label", "amount", "amount"]
+rows = [6, 10]
+end = ["paid_to"]
+issuers = ["o:calder"]
+
+[templates.pay_summary]
+type = "fiche_de_paie"
+generic = "spreadsheet"
+category = "work/payroll"
+value = "useful"
+folders = ["Work/Payslips", "Work"]
+formats = { xlsx = 3 }
+style = "tabular"
+pool = "payroll"
+table = "pay_summary"
+cells = ["date", "label", "amount", "amount"]
+rows = [12, 24]
+end = ["employee"]
+issuers = ["o:calder"]
+
+[templates.tax_notice]
+type = "impot"
+generic = "other"
+category = "finance/tax"
+value = "reference"
+folders = ["Tax", "Important"]
+formats = { pdf = 5 }
+style = "document"
+pool = "tax"
+sections = [4, 6]
+cover = ["recipient", "reference"]
+end = ["contact"]
+kus = ["reference_figure"]
+issuers = ["o:revenue"]
+
+[templates.medical_letter]
+type = "sante"
+generic = "correspondence"
+category = "health/records"
+value = "reference"
+folders = ["Health", "Letters"]
+formats = { pdf = 4, docx = 3 }
+style = "document"
+pool = "health"
+sections = [4, 7]
+author = "contact"
+cover = ["recipient"]
+end = ["contact"]
+kus = ["commitment"]
+issuers = ["o:larkfield"]
+
+[templates.claim_form]
+type = "sante"
+generic = "form"
+category = "health/records"
+value = "useful"
+folders = ["Health/Claims", "Health"]
+formats = { docx = 3 }
+style = "document"
+pool = "health"
+sections = [3, 5]
+author = "holder"
+cover = ["recipient", "account"]
+table = "claim"
+cells = ["date", "label", "amount"]
+rows = [3, 7]
+issuers = ["o:kestrel"]
+
+[templates.household_notes]
+type = "notes"
+generic = "other"
+category = "personal/notes"
+value = "no_value"
+folders = ["Notes", "Misc/Notes"]
+formats = { txt = 4, md = 5 }
+style = "document"
+pool = "notes"
+sections = [4, 9]
+author = "holder"
+kus = ["lesson"]
+ku_share = 0.5
+
+[templates.email_message]
+type = "autre"
+generic = "correspondence"
+category = "personal/correspondence"
+value = "contextual"
+folders = ["Mail", "Letters/Email"]
+formats = { eml = 11 }
+style = "email"
+pool = "email"
+kus = ["commitment"]
+
+[templates.travel_plan]
+type = "autre"
+generic = "report"
+category = "travel/trips"
+value = "contextual"
+folders = ["Holidays", "Travel"]
+formats = { docx = 3, pdf = 2 }
+style = "document"
+pool = "travel"
+sections = [5, 9]
+author = "holder"
+cover = ["prepared"]
+table = "itinerary"
+cells = ["date", "label", "amount"]
+rows = [4, 9]
+kus = ["decision", "commitment"]
+issuers = ["o:harbourline"]
+
+[templates.travel_slides]
+type = "autre"
+generic = "presentation"
+category = "travel/trips"
+value = "contextual"
+folders = ["Holidays", "Presentations"]
+formats = { pptx = 4 }
+style = "document"
+pool = "travel"
+sections = [6, 9]
+author = "holder"
+cover = ["prepared"]
+issuers = ["o:harbourline"]
+
+[templates.school_presentation]
+type = "autre"
+generic = "presentation"
+category = "school/documents"
+value = "contextual"
+folders = ["School", "Presentations"]
+formats = { pptx = 7 }
+style = "document"
+pool = "school"
+sections = [6, 11]
+author = "holder"
+cover = ["prepared"]
+issuers = ["o:school"]
+
+[templates.budget_sheet]
+type = "autre"
+generic = "spreadsheet"
+category = "finance/budget"
+value = "useful"
+folders = ["Money", "Money/Budget"]
+formats = { xlsx = 5 }
+style = "tabular"
+pool = "budget"
+table = "budget"
+cells = ["concept", "amount", "amount", "word"]
+rows = [10, 25]
+
+[templates.photo]
+type = "autre"
+generic = "other"
+category = "personal/photos"
+value = "no_value"
+folders = ["Photos", "Scans"]
+formats = { png = 3 }
+style = "image"
+
+# --- English --------------------------------------------------------------------
+
+[en]
+currency = "£"
+amount_range = [15, 2400, 1]
+sheets = ["Data", "Notes"]
+sentences = [
+  "Please keep this copy with the other papers about {concept}.",
+  "{person} asked for a written summary of the {concept} situation before {date}.",
+  "The last review of {concept} took place on {date} and raised {count} small points.",
+  "A reminder was sent to {person} about the {concept} paperwork.",
+  "We estimate that the next step for {concept} will cost about {amount}.",
+  "{person} and {person2} agreed to look at {concept} again after {date}.",
+  "The figures for {concept} are compared with last year's total of {amount}.",
+  "Any question about {concept} should reach {org} before {date}.",
+  "{person} noted that {count} documents about {concept} are still missing.",
+  "The arrangement for {concept} stays in place until further notice.",
+  "A copy of the correspondence about {concept} was filed on {date}.",
+  "{person} would like to compare two offers for {concept} this spring.",
+  "The monthly amount linked to {concept} is close to {amount}.",
+  "Changes to {concept} must be confirmed in writing by {person}.",
+  "{org} replied within {count} working days about {concept}.",
+  "The family discussed {concept} and decided to wait until {date}.",
+  "{person} keeps the login details for {concept} in the usual place.",
+  "There is a link between {concept} and {concept2} that is worth checking.",
+  "{person} phoned about {concept} and was asked to call back on {date}.",
+  "Nothing unusual was found in the {concept} records this quarter.",
+  "{person} will send {person2} the scanned pages about {concept}.",
+  "The deadline connected with {concept} falls on {date}.",
+  "A small refund of {amount} is expected in relation to {concept}.",
+  "{person} thinks the {concept} costs have risen faster than planned.",
+  "The folder for {concept} now holds {count} separate items.",
+  "{person} prefers paperless notices for anything about {concept}.",
+  "An appointment to talk about {concept} is booked for {date}.",
+  "The old arrangement for {concept} ended without any penalty.",
+]
+tails = [
+  "(noted by {person}).",
+  "; a follow-up is planned on {date}.",
+  ", as agreed with {person}.",
+  "; the total involved is {amount}.",
+  ", which matches what was said earlier.",
+  "; nothing else is needed for now.",
+  ", subject to a written confirmation.",
+  "; {count} items remain to be filed.",
+  ", before the end of the month.",
+  "; {person} will check the details.",
+  ", with the receipts attached.",
+  "; the next update is due on {date}.",
+  ", unless circumstances change.",
+  "; please ignore if already settled.",
+]
+choices = [
+  "the fixed monthly plan",
+  "the annual payment with a small discount",
+  "to keep the current provider for one more year",
+  "the cheaper option without extras",
+  "to pay by direct debit",
+  "a review of the cover every autumn",
+  "to book early and pay the balance later",
+]
+ku_commitment = [
+  "Commitment: {decider} will sort out the {subject} paperwork no later than {date}.",
+  "Commitment: {decider} will contact the provider about {subject} before {date}.",
+]
+ku_reference_figure = [
+  "Reference figure: the yearly amount for {subject} is {amount}.",
+  "Reference figure: the {subject} allowance covers {count} occasions a year.",
+]
+ku_decision = [
+  "Decision recorded by {decider}: for {subject}, the household chooses {choice}.",
+  "After comparing options, {decider} decided on {choice} for {subject}.",
+]
+ku_requirement = [
+  "Requirement: any change to {subject} needs {count} days of written notice.",
+  "Requirement: proof of {subject} must be kept for at least {count} months.",
+]
+ku_lesson = ["Lesson learned: filing the {subject} papers each month saves hours in spring."]
+ku_definition = ["Note: {subject} means {definition}."]
+ku_principle = ["Principle: every {subject} payment is checked against the statement."]
+ku_risk = ["Risk: a missed renewal date could leave {subject} without cover."]
+
+[en.labels]
+author = "Issued by {name} on {date}"
+greeting = "Hi {name},"
+closing = "Speak soon,"
+phone = "Mobile: {phone}"
+statuses = ["Paid", "Due", "Disputed", "Filed"]
+levels = ["Low", "Medium", "High"]
+filler_words = ["checked", "to chase", "settled", "pending", "estimated", "confirmed"]
+
+[en.family]
+bills = [
+  "Your usage this period was {count} units, a little above the seasonal average.",
+  "The standing charge and the unit rate are shown separately on this bill.",
+  "A meter reading submitted on {date} was used to calculate the balance.",
+  "If your direct debit does not cover the amount, the difference is carried forward.",
+  "Estimated charges are marked and will be corrected at the next actual reading.",
+  "The late payment charge of {amount} applies after {date}.",
+  "Compare this total with the same period last year before changing tariff.",
+  "Value added tax is included in every line of this bill.",
+]
+contract = [
+  "The tenant shall pay the rent in advance on the first day of each month.",
+  "The deposit of {amount} is held in a protected scheme for the whole term.",
+  "Either party may end the agreement by giving {count} days of notice.",
+  "The tenant shall keep the garden tidy and report damp or leaks promptly.",
+  "Repairs to the structure and the heating remain the landlord's duty.",
+  "No alteration may be made to the property without written consent.",
+  "An inventory signed on {date} forms part of this agreement.",
+  "Access for inspection requires reasonable notice except in an emergency.",
+]
+insurance = [
+  "The policy covers accidental damage up to a limit of {amount} per claim.",
+  "An excess of {amount} is deducted from every settled claim.",
+  "Items worth more than {amount} must be listed individually on the schedule.",
+  "Cover lapses if the premium is more than {count} days late.",
+  "Theft is covered only when there are signs of forced entry.",
+  "You must tell the insurer about building work before it starts.",
+  "The no claims discount rises after each year without a claim.",
+  "Flood damage is assessed by an independent loss adjuster.",
+]
+bank = [
+  "Transactions are listed in the order in which they cleared.",
+  "The overdraft limit on this account is {amount} until {date}.",
+  "Standing orders are paid on the next working day after a weekend.",
+  "Check each entry and report anything you do not recognise within {count} days.",
+  "Interest is calculated daily and credited once a month.",
+  "Contactless payments appear one or two days after the purchase.",
+  "The closing balance includes pending card payments.",
+  "Foreign purchases carry a small conversion fee.",
+]
+council = [
+  "Your property remains in the same valuation band for the coming year.",
+  "Payments may be spread over {count} monthly instalments.",
+  "A discount applies where only one adult lives at the address.",
+  "Garden waste collections resume on {date}.",
+  "You may appeal against this notice within {count} days of its date.",
+  "The electoral register must be confirmed before {date}.",
+  "Resident parking permits are renewed every twelve months.",
+  "Road works in the area are expected to finish by {date}.",
+]
+certificate = [
+  "This certificate confirms the details held in our records on the date of issue.",
+  "It is issued at the request of the person named and for no other purpose.",
+  "Any alteration to this document makes it invalid.",
+  "The information remains accurate until {date} unless we are told otherwise.",
+  "A third party may verify this certificate by writing to the issuing office.",
+  "Attendance during the period was recorded on {count} occasions.",
+  "No outstanding sum is owed at the date shown.",
+  "A duplicate can be requested for a fee of {amount}.",
+]
+payroll = [
+  "Basic pay is shown before tax and national contributions.",
+  "The pension deduction is matched by the employer up to a set percentage.",
+  "Overtime worked before {date} is paid in this period.",
+  "Annual leave remaining stands at {count} days.",
+  "Your tax code was last changed on {date}.",
+  "Expenses of {amount} are reimbursed separately from salary.",
+  "Cumulative totals run from the start of the tax year.",
+  "Contact the payroll team about any figure that looks wrong.",
+]
+tax = [
+  "This calculation is based on the income reported by your employer.",
+  "The personal allowance has been applied before any rate band.",
+  "An underpayment of {amount} will be collected through your tax code.",
+  "If you disagree, write to us within {count} days.",
+  "Gift aid donations extend the basic rate band.",
+  "Interest is charged on late payments from {date}.",
+  "Keep your records for at least {count} months after the filing date.",
+  "A payment on account is due on {date}.",
+]
+health = [
+  "The patient attended the clinic and reported feeling much better.",
+  "A repeat prescription covers the next {count} weeks.",
+  "Blood pressure and weight were recorded and are within the usual range.",
+  "A referral to the physiotherapy team was made on {date}.",
+  "The vaccination record is now up to date.",
+  "Please bring this letter to the next appointment on {date}.",
+  "Treatment costs of {amount} may be reclaimed from your insurer.",
+  "Seek advice promptly if the symptoms return.",
+]
+notes = [
+  "Remember to take the bins out on the evening before collection.",
+  "The boiler made a strange noise again, so ring the engineer.",
+  "Bought {count} light bulbs and a new filter for the tumble dryer.",
+  "Need to renew the passports well before the summer.",
+  "The spare keys are with the neighbour at number {count}.",
+  "Paint left over from the hallway is in the shed.",
+  "Dentist for the children is booked for {date}.",
+  "Cancel the old streaming subscription this week.",
+]
+email = [
+  "Just a quick note so that this does not get forgotten.",
+  "Could you let me know whether {date} works for you?",
+  "I have attached nothing this time, the details are below.",
+  "Thanks again for sorting things out last week.",
+  "It came to {amount} in the end, slightly less than feared.",
+  "Shall we talk it through over dinner at the weekend?",
+  "I will be home a bit late, so please start without me.",
+  "No rush, but it would be good to close this before {date}.",
+]
+travel = [
+  "The flight leaves early, so book the airport parking in advance.",
+  "The deposit of {amount} secured the apartment for {count} nights.",
+  "Travel insurance documents should be printed and packed.",
+  "Check-in opens at midday and late arrivals must phone ahead.",
+  "The hire car is collected from the terminal on {date}.",
+  "A coastal walk and a boat trip are planned for the second day.",
+  "Currency for small purchases is easier to arrange before leaving.",
+  "The balance has to be settled by {date} to keep the booking.",
+]
+school = [
+  "Our class studied rivers and drew the water cycle in groups.",
+  "The project compares how people travelled a hundred years ago and today.",
+  "We measured shadows at three times of day and plotted the results.",
+  "The museum visit on {date} helped us understand the Roman town.",
+  "Each pupil read at least {count} pages during the reading challenge.",
+  "The experiment showed that salt water freezes at a lower temperature.",
+  "Next term we will grow beans and keep a diary of their height.",
+  "Parents are welcome to the open afternoon on {date}.",
+]
+budget = [
+  "Fixed costs are entered first and the flexible ones afterwards.",
+  "Anything left at the end of the month moves into savings.",
+]
+
+[en.sections]
+bills = [
+  "Your charges", "Meter readings", "Tariff details", "Payment options", "Usage history",
+  "Account messages", "Help with bills",
+]
+contract = [
+  "Term of the agreement", "Rent", "Deposit", "Tenant obligations", "Landlord obligations",
+  "Repairs and maintenance", "Access", "Ending the agreement", "Pets and guests", "Utilities",
+  "Inventory", "Notices",
+]
+insurance = [
+  "What is covered", "What is not covered", "Excess", "Premium", "Making a claim",
+  "Your duties", "Cancellation", "No claims discount", "Valuables", "Complaints",
+  "Renewal",
+]
+bank = ["Account summary", "Transactions", "Fees and interest", "Messages from your bank", "Staying safe"]
+council = [
+  "About this notice", "Amount payable", "Instalments", "Discounts", "Appeals", "Local services",
+]
+certificate = ["Declaration", "Details held", "Validity", "Verification"]
+payroll = ["Payments", "Deductions", "Year to date", "Leave balance", "Pension", "Messages"]
+tax = [
+  "Your income", "Allowances", "Tax due", "Amounts already paid", "What happens next",
+  "How to appeal", "Records to keep",
+]
+health = [
+  "Reason for visit", "Findings", "Treatment", "Follow-up", "Medication", "Advice",
+  "Referral",
+]
+notes = [
+  "To do", "Shopping", "House", "Children", "Car", "Garden", "Money", "Calls to make",
+  "Ideas", "Later",
+]
+travel = [
+  "Overview", "Outbound journey", "Accommodation", "Things to do", "Food and drink",
+  "Packing list", "Costs", "Return journey", "Contacts abroad", "Rainy day options",
+]
+school = [
+  "Our question", "What we already knew", "Method", "Materials", "What we saw", "Results",
+  "What surprised us", "Safety", "Sources", "Next steps", "Thank you", "Glossary",
+]
+
+[en.items]
+bills = ["Standing charge", "Energy used", "Service charge", "Late fee", "Discount", "Adjustment"]
+bank = [
+  "Card payment grocery", "Direct debit utilities", "Salary credit", "Cash withdrawal",
+  "Standing order rent", "Online purchase", "Pharmacy", "Fuel station", "Bus pass",
+]
+payroll = ["Basic pay", "Overtime", "Income tax", "National contribution", "Pension", "Cycle scheme"]
+health = ["Consultation", "Prescription", "Physiotherapy session", "Eye test", "Dental check"]
+travel = ["Flights", "Apartment", "Car hire", "Museum tickets", "Boat trip", "Airport parking"]
+budget = ["Groceries", "Fuel"]
+
+[en.columns]
+charges = ["Description", "Date", "Amount"]
+statement = ["Date", "Description", "Amount"]
+pay = ["Element", "This period", "Year to date"]
+pay_summary = ["Pay date", "Element", "Gross", "Net"]
+claim = ["Date of treatment", "Treatment", "Cost"]
+itinerary = ["Date", "Booking", "Cost"]
+budget = ["Category", "Planned", "Spent", "Comment"]
+
+[en.blocks]
+account = "Account holder: {holder}. Email: {holder_email}. Phone: {holder_phone}."
+reference = "{org} reference {number}, issued on {date}."
+payment = "Please pay {amount} by {later} to account {org_iban}."
+contact = "Your contact at {org} is {contact}, {contact_email}, telephone {contact_phone}."
+parties = "This agreement is made between {org} and {holder}."
+recipient = "To: {holder}"
+signature = "Signed for {org} by {contact} on {date}."
+employee = "Employee: {holder}. Employer: {org}. Pay date: {day}."
+paid_to = "Net pay is credited to the account of {holder} ({holder_email})."
+prepared = "Prepared by {holder} for {member}."
+
+[en.titles]
+energy_bill = "Energy bill {number} {org}"
+water_bill = "Water bill {number} {org}"
+broadband_bill = "Broadband invoice {number} {org}"
+tenancy_agreement = "Tenancy agreement {number}"
+insurance_policy = "Policy schedule {topic} {number}"
+bank_statement = "Bank statement {date}"
+card_export = "Card transactions {number}"
+council_letter = "Council letter about {topic} {day}"
+certificate = "Certificate of {topic} {number}"
+payslip = "Payslip {date}"
+pay_summary = "Pay summary {number}"
+tax_notice = "Tax calculation notice {number}"
+medical_letter = "Clinic letter {date}"
+claim_form = "Health claim form {number}"
+household_notes = "Notes on {topic} {day}"
+email_message = "Re: {topic} before {later}"
+travel_plan = "Trip plan {number}"
+travel_slides = "Holiday ideas {number}"
+school_presentation = "School project on {topic} {number}"
+budget_sheet = "Budget {topic} {number}"
+photo = "Scan {number}"
+
+[en.phenomena]
+replaces = "This document cancels and replaces the version dated {date}."
+near_suffixes = [" (corrected)", " - edited copy", " new"]
+annex_heading = "Appendix"
+annex_text = "This page is intentionally left blank."
+composite_title = "Family review {number}: {a}, {b} and {c}"
+composite_byline = "Presented by {name}"
+composite_sections = ["Where we are", "What changed", "Open points", "Next steps", "Costs"]
+contradictions = [
+  { template = "The notice period that applies to {subject} is {value} days.", values = [14, 21, 28, 30, 60] },
+  { template = "The agreed monthly ceiling for {subject} is {value} pounds.", values = [35, 50, 75, 120, 200] },
+  { template = "Papers about {subject} are to be kept for {value} years.", values = [2, 3, 5, 6, 7] },
+  { template = "The {subject} arrangement renews automatically on day {value} of the month.", values = [1, 5, 12, 18, 25] },
+  { template = "The reference number for {subject} has {value} digits.", values = [6, 8, 9, 10, 12] },
+]
+
+# --- Planted phenomena ----------------------------------------------------------
+
+[phenomena]
+main_language = "en"
+version_folder = "Old versions"
+default_authors = ["User", "Owner", "admin"]
+default_titles = ["Document1", "PowerPoint Presentation", "Untitled"]
+copy_prefixes = ["Copy of ", "Copy - "]
+duplicate_folders = ["Backup", "Sent to others"]
+stray_folders = ["New folder", "New folder (2)", "To sort", "Temp"]
+empty_dirs = ["New folder (3)", "Old stuff", "Bills/New folder"]
+generic_names = ["Document{n}", "scan{n}", "IMG_{n}", "untitled {n}"]
+lock_user = "emma"
+composite = { type = "autre", category = "personal/notes", folders = ["Presentations", "Misc"], stem = "Family_review" }
+protected = { type = "autre", category = "finance/banking", folders = ["Bank", "Important"], stems = ["Locked statement", "Secure export", "Private file"] }
+plan_checks = { folder = "Bills/Energy", word = "very detailed subfolder", file = "report" }

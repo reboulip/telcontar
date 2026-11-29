@@ -1,0 +1,39 @@
+﻿Lesenotizen Frischluftschneise 2024-85282
+
+Verfasst von Niklas Sommerfeld, Stand 14.10.2024
+
+Bezug zu uns
+
+Für den Vergleich zum Thema „Frischluftschneise“ wurden 92 Hitzetage ausgewählt. Birgit Anders empfiehlt, die Grenzen der Aussagen zum Thema „Unsicherheitsabschätzung“ offen zu benennen; die Diskussion wird im Seminar fortgesetzt.
+
+Mira Koslowski dokumentiert die Annahmen zum Thema „Frischluftschneise“ in einer eigenen Datei. Die Auflösung der Daten zum Thema „Verdunstungskühlung“ reicht für Quartiersaussagen aus.
+
+Frau Lindner bittet Stefan Reuter um die Rohdaten zum Thema „Verdunstungskühlung“, was frühere Befunde stützt. Die Ergebnisse zum Thema „Verdunstungskühlung“ werden mit Angaben von Umweltamt Auenfeld verglichen.
+
+Idee
+
+Beim Thema „Oberflächentemperatur“ ist die Streuung zwischen den Standorten erheblich. Die Nachbearbeitung zum Thema „Frischluftschneise“ umfasst noch 38 offene Punkte. Meridian Scientific Press stellt für das Thema „Verdunstungskühlung“ zusätzliche Informationen in Aussicht, allerdings nur für die Sommermonate.
+
+Frage für das Seminar: Wie wurde die Referenz gewählt?; eine erneute Prüfung folgt am 9. Oktober 2024. Am 17. November 2024 stellte Theresa Lindner den Zwischenstand zum Thema „Frischluftschneise“ vor; 69 Punkte sind noch offen.
+
+Bis zum 2. Oktober 2024 soll ein erster Entwurf zum Thema „Sensornetz“ vorliegen; Frau Anders bereitet die Unterlagen vor. Ein Teil der Werte zum Thema „Sensornetz“ musste verworfen werden.
+
+Erkenntnis: Ohne gepflegte Metadaten verliert das Thema „Frischluftschneise“ schnell an Wert.
+
+Rohdaten zum Thema „Datenassimilation“ werden 10 Jahre aufbewahrt.
+
+Methode
+
+Die Literatur zum Thema „Unsicherheitsabschätzung“ kommt zu uneinheitlichen Befunden. Zwischen „Sensornetz“ und „Oberflächentemperatur“ zeigt sich ein deutlicher Zusammenhang.
+
+Für 66 Messpunkte liegen Zeitreihen zum Thema „Unsicherheitsabschätzung“ vor. Die Gutachter erwarten eine klarere Darstellung zum Thema „Frischluftschneise“; der Aufwand dafür ist überschaubar. Die Autoren unterschätzen den Einfluss der Bewässerung.
+
+Der Zeitplan für das Thema „Oberflächentemperatur“ bleibt trotz der Verzögerung haltbar, vorbehaltlich der Rückmeldung von Nordlicht Messtechnik. In 19 Fällen wich der gemessene Wert beim Thema „Sensornetz“ vom erwarteten ab, auch bei trockener Witterung.
+
+Nachlesen
+
+O. Gallagher schlägt vor, die Methode zum Thema „Sensornetz“ an einem zweiten Standort zu prüfen, ohne dass sich das Gesamtbild ändert. Birgit Anders hat die Auswerteskripte zum Thema „Oberflächentemperatur“ am 8. Dezember 2024 überarbeitet. Katharina Vogel prüft, ob sich die Befunde zum Thema „Frischluftschneise“ übertragen lassen.
+
+Die zweite Abbildung unbedingt noch einmal ansehen. Die Auswertung zum Thema „Sensornetz“ wurde von Stefan Reuter am 18. September 2024 fortgesetzt. Gute Übersicht, aber die Methodik ist nur knapp beschrieben; die Details stehen im Laborbuch.
+
+Offen bleibt, wie stark das Thema „Frischluftschneise“ vom Wetter des Sommers abhängt, wie mit Owen Gallagher besprochen. Stefan Reuter weist darauf hin, dass die Datengrundlage zum Thema „Unsicherheitsabschätzung“ noch Lücken hat. Die Förderung deckt für das Thema „Sensornetz“ höchstens 67.580 € ab (zuständig: Theresa Lindner).

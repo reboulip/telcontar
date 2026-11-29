@@ -84,6 +84,7 @@ def test_another_seed_gives_other_content() -> None:
     assert [d.path for d in first.docs] != [d.path for d in second.docs]
 
 
+@pytest.mark.slow
 def test_sizes_do_not_share_documents() -> None:
     small = {describe_only(d).content_id for d in build_plan(CORPORA["sirh"], "S", 42).docs}
     medium = build_plan(CORPORA["sirh"], "M", 42).docs[:300]

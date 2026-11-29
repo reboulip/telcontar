@@ -1,4 +1,5 @@
-"""``.csv`` as a French spreadsheet exports it: ``;`` separated, UTF-8 with a byte-order mark.
+"""``.csv`` as a spreadsheet exports it, UTF-8 with a byte-order mark: ``,`` separated for an
+English document, ``;`` separated otherwise.
 
 A CSV has one unnamed sheet. Its locator is the fixed ``sheet=csv`` so that no fragment id ever
 depends on the file name.
@@ -19,7 +20,8 @@ def locate(spec: DocSpec) -> list[str]:
 
 def write(spec: DocSpec) -> bytes:
     buffer = io.StringIO()
-    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    delimiter = "," if spec.language == "en" else ";"
+    writer = csv.writer(buffer, delimiter=delimiter, lineterminator="\r\n")
     for unit in spec.units:
         writer.writerows(unit.table)
     return buffer.getvalue().encode("utf-8-sig")

@@ -1,0 +1,56 @@
+﻿Identifiant;Domaine;Sévérité;Statut;Porteur;Ouverture
+AN-86289;interface comptable;Élevé;Clos;Yann Le Goff;08/07/2026
+AN-40959;interface comptable;Élevé;En attente;Inès Carpentier;26/07/2026
+AN-12245;protection des données personnelles;Faible;En cours;Léa Fontaine;10/07/2026
+AN-75586;reprise des données;Moyen;En cours;Marc Aubertin;04/06/2026
+AN-2382;paie;Moyen;Ouvert;Juliette Perrin;11/08/2026
+AN-69942;formation;Moyen;En attente;Claire Marchand;02/09/2026
+AN-80945;recrutement;Faible;En cours;Élodie Roussel;20/08/2026
+AN-21226;portail collaborateur;Élevé;Clos;Camille Vasseur;13/06/2026
+AN-17576;authentification unique;Élevé;Clos;Élodie Roussel;23/07/2026
+AN-43980;déclaration sociale nominative;Faible;En attente;Marc Aubertin;16/08/2026
+AN-37271;gestion des absences;Faible;Clos;Inès Carpentier;10/06/2026
+AN-63011;gestion des absences;Élevé;Ouvert;Gaëlle Tanguy;16/07/2026
+AN-43612;interface comptable;Moyen;En attente;Léa Fontaine;05/09/2026
+AN-31679;formation;Moyen;Ouvert;Paul Renaudin;01/07/2026
+AN-15558;parcours d'intégration;Moyen;En cours;Julien Ferrand;14/06/2026
+AN-81741;déclaration sociale nominative;Faible;Ouvert;Yann Le Goff;20/06/2026
+AN-76962;interface comptable;Moyen;Ouvert;Claire Marchand;09/06/2026
+AN-9286;protection des données personnelles;Élevé;Clos;Nadia Belkacem;26/07/2026
+AN-27986;reporting social;Moyen;En cours;Sophie Delmas;31/05/2026
+AN-78899;reporting social;Faible;Clos;Nadia Belkacem;01/09/2026
+AN-69447;protection des données personnelles;Élevé;Clos;Olivier Brunet;17/06/2026
+AN-76310;reprise des données;Moyen;Clos;Sarah Whitfield;03/07/2026
+AN-81106;entretiens annuels;Élevé;Ouvert;Nadia Belkacem;24/07/2026
+AN-43785;entretiens annuels;Élevé;Clos;Thomas Guérin;28/07/2026
+AN-64215;parcours d'intégration;Faible;En cours;Thomas Guérin;18/08/2026
+AN-68297;formation;Élevé;Ouvert;Amandine Leclerc;21/08/2026
+AN-54908;reprise des données;Faible;En cours;Olivier Brunet;24/08/2026
+AN-25437;gestion des temps;Élevé;En cours;Olivier Brunet;10/08/2026
+AN-53418;protection des données personnelles;Élevé;Ouvert;Julien Ferrand;07/06/2026
+AN-16124;protection des données personnelles;Moyen;Ouvert;Hugo Lacombe;02/08/2026
+AN-43620;déclaration sociale nominative;Élevé;En cours;Gaëlle Tanguy;21/07/2026
+AN-93017;reprise des données;Moyen;En cours;Romain Chevalier;13/07/2026
+AN-33657;paie;Élevé;Ouvert;Gaëlle Tanguy;25/05/2026
+AN-34816;interface comptable;Moyen;En attente;Olivier Brunet;15/09/2026
+AN-55985;gestion des absences;Faible;Ouvert;Amandine Leclerc;25/07/2026
+AN-72741;gestion des temps;Élevé;En cours;Claire Marchand;30/08/2026
+AN-64614;reprise des données;Faible;Ouvert;Hugo Lacombe;27/08/2026
+AN-98836;protection des données personnelles;Élevé;Clos;Gaëlle Tanguy;08/08/2026
+AN-1424;reporting social;Élevé;Ouvert;Élodie Roussel;02/09/2026
+AN-42829;gestion des absences;Moyen;En cours;Yann Le Goff;05/07/2026
+AN-76859;déclaration sociale nominative;Élevé;En cours;Paul Renaudin;03/06/2026
+AN-35382;reporting social;Faible;En cours;Sarah Whitfield;20/07/2026
+AN-90850;déclaration sociale nominative;Élevé;Clos;Julien Ferrand;06/06/2026
+AN-10286;recrutement;Élevé;En cours;Amandine Leclerc;06/06/2026
+AN-12348;portail collaborateur;Moyen;Ouvert;Yann Le Goff;07/09/2026
+AN-87094;portail collaborateur;Moyen;Ouvert;Nadia Belkacem;08/08/2026
+AN-57690;portail collaborateur;Élevé;En attente;Olivier Brunet;02/07/2026
+AN-16521;portail collaborateur;Élevé;En attente;Inès Carpentier;07/08/2026
+AN-59126;portail collaborateur;Moyen;Ouvert;Sarah Whitfield;29/06/2026
+AN-78705;reprise des données;Moyen;Clos;Inès Carpentier;08/08/2026
+AN-22593;parcours d'intégration;Faible;Ouvert;Thomas Guérin;04/09/2026
+AN-78206;interface comptable;Moyen;En cours;Camille Vasseur;07/06/2026
+AN-47631;protection des données personnelles;Moyen;Ouvert;Léa Fontaine;04/09/2026
+AN-24509;formation;Faible;Ouvert;Inès Carpentier;28/06/2026
+AN-90440;formation;Élevé;Clos;Marc Aubertin;02/06/2026

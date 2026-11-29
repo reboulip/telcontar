@@ -54,7 +54,7 @@ def build_plan(corpus: Corpus, size: str, seed: int) -> Plan:
     world = corpus.build_world(seed)
     reserved = sum(phenomenon.reserve(total) for phenomenon in corpus.phenomena)
     docs = corpus.base_documents(world, seed, size, total - reserved)
-    plan = Plan(corpus.name, size, seed, world, docs)
+    plan = Plan(corpus.name, size, seed, world, docs, total)
     for phenomenon in corpus.phenomena:
         phenomenon.apply(plan)
     _check_plan(plan, total)
@@ -76,6 +76,10 @@ def _check_plan(plan: Plan, total: int) -> None:
         if doc.path.casefold() in folded:
             raise ValueError(f"two documents share the path {doc.path!r}")
         folded.add(doc.path.casefold())
+    for extra in plan.clutter:
+        if extra.path.casefold() in folded or len(extra.path) > MAX_PATH_CHARS:
+            raise ValueError(f"clutter path is taken or too long: {extra.path!r}")
+        folded.add(extra.path.casefold())
 
 
 @dataclass(frozen=True)
@@ -145,5 +149,7 @@ def describe_only(spec: DocSpec) -> Rendered:
     content = dataclasses.asdict(spec)
     for name in ("key", "path", "copy_of", "fs_mtime", "raw"):
         del content[name]
+    if spec.raw is not None:
+        content["raw"] = hashlib.sha256(spec.raw).hexdigest()
     digest = hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode())
     return _describe(spec, "sha256:" + digest.hexdigest(), 0)

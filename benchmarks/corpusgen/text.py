@@ -35,6 +35,20 @@ MONTHS = {
         "November",
         "December",
     ],
+    "de": [
+        "Januar",
+        "Februar",
+        "März",
+        "April",
+        "Mai",
+        "Juni",
+        "Juli",
+        "August",
+        "September",
+        "Oktober",
+        "November",
+        "Dezember",
+    ],
 }
 
 _FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -43,12 +57,15 @@ _FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 def long_date(iso: str, language: str) -> str:
     day = date.fromisoformat(iso)
     number = "1er" if language == "fr" and day.day == 1 else str(day.day)
+    if language == "de":
+        number += "."
     return f"{number} {MONTHS[language][day.month - 1]} {day.year}"
 
 
-def short_date(iso: str) -> str:
+def short_date(iso: str, language: str = "fr") -> str:
     day = date.fromisoformat(iso)
-    return f"{day.day:02d}/{day.month:02d}/{day.year}"
+    separator = "." if language == "de" else "/"
+    return f"{day.day:02d}{separator}{day.month:02d}{separator}{day.year}"
 
 
 def ascii_slug(text: str) -> str:

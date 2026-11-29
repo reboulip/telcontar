@@ -1,0 +1,19 @@
+﻿Meeting notes core HR administration 24 October 2026
+
+The supplier Asterion must send the technical documentation before 16 October 2026. Ms Leclerc points out that source data quality drives the success of recruitment; the financial impact is still to be refined. Automated checks still reject 23 records at every load; 52 actions remain open.
+
+Marc Aubertin signs off the list of indicators expected for access rights. Marc Aubertin flags a delay in configuring the recruitment module and suggests a recovery plan; David Okafor will prepare the options. Line managers ask for automatic alerts about accounting interface.
+
+Progress
+
+The detailed schedule of work package 3 was adjusted after comments from Amandine Leclerc as part of work package 5. Pauline Meunier and Amandine Leclerc share the open actions on the recruitment scope.
+
+The user guide for accounting interface already holds 90 how-to sheets. Amandine Leclerc wants to keep a fallback option until 19 November 2026.
+
+Data quality
+
+Pilot users reported 53 defects in the accounting interface module, despite reduced capacity during holidays. Spending on this scope reached €349,800 as of 20 November 2026; another review is planned on 11 December 2026.
+
+The contract with Orsel sets a penalty of €422,800 if the milestone slips. The test data set now covers 62 employee situations, including edge cases (followed up by Léa Fontaine).
+
+Lesson learned: for core HR administration, administrators must join workshops before configuration.

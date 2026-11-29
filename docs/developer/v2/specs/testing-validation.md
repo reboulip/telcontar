@@ -40,19 +40,17 @@ creation dates, sorted zip entries).
 | `household` | personal files (bills, contracts, health, taxes, travel, school) | English | `personal_files` | S 150 · M 2,000 |
 | `labo` | research group bibliography and drafts | German and English | `research_papers` | S 150 · M 2,000 |
 
-S is committed under `tests/fixtures/corpora/` (≈ 10–20 MB budget; at most 1 MB per file). M and L
-are generated on demand into a gitignored cache. Counts are exact. S is **not** a subset of M or L:
+S is committed under `tests/fixtures/corpora/` (≈ 10–20 MB budget, about 9 MB today; at most 1 MB
+per file). M and L are generated on demand into a gitignored cache. Counts are exact and cover
+documents only: clutter files (`Thumbs.db`, lock files) come on top. S is **not** a subset of M or L:
 the sizes share one world and draw their own documents, so a held-out set taken from M never holds
 a document of S.
 
 ### Layout and commands
 
-Built so far: the factory and `sirh` (without the planted phenomena, the questions and
-`mutate.py`; `household` and `labo` follow, then the three S corpora are committed).
-
 ```text
 <root>/<corpus>-<size>/
-├── ground_truth.json
+├── ground_truth.json.gz   gzipped JSON: the plain file passes the 1 MB cap
 ├── tree/                  the documents
 └── .corpusgen-complete    written last; generator version, seed, source fingerprint
 ```
@@ -60,7 +58,9 @@ Built so far: the factory and `sirh` (without the planted phenomena, the questio
 `<root>` is `tests/fixtures/corpora/` for committed S corpora, otherwise
 `benchmarks/.cache/corpora/` (directory name `<corpus>-<size>-s<seed>`). A corpus is built in a
 temporary directory and renamed into place; a folder without the marker is never replaced, and a
-cached corpus is rebuilt when the generator sources or writer libraries change.
+cached corpus is rebuilt when the generator sources or writer libraries change. The marker of a
+committed corpus carries no source fingerprint: a test regenerates S and compares the bytes, so a
+change of the generator needs `--update-fixtures` for each corpus.
 
 ```bash
 uv run python -m benchmarks.corpusgen --corpus sirh --size M [--seed 42] [--jobs 2] [--force]
@@ -70,10 +70,12 @@ uv run python -m benchmarks.corpusgen --corpus sirh --size M [--seed 42] [--jobs
 ```
 
 In Python: `benchmarks.corpusgen.cache.ensure_corpus(name, size, seed)` and
-`load_ground_truth(path)`. Tests never mutate a generated corpus: they copy it with
-`tests/support/corpora.py::copy_corpus`, which also restores modification times and empty folders
-(git keeps neither). The libraries live in the `corpus` dependency group, included in `dev` and
-`test`. `benchmarks.corpusgen` never imports `telcontar`.
+`load_ground_truth(path)`. Without the package, the ground truth reads with the standard library:
+`json.load(gzip.open(directory / "ground_truth.json.gz", "rt", encoding="utf-8"))`. Tests never
+mutate a generated corpus: they copy it with `tests/support/corpora.py::copy_corpus`, which also
+restores modification times and empty folders (git keeps neither). The libraries live in the
+`corpus` dependency group, included in `dev` and `test`. `benchmarks.corpusgen` never imports
+`telcontar`.
 
 ### Content generation
 
@@ -87,8 +89,10 @@ In Python: `benchmarks.corpusgen.cache.ensure_corpus(name, size, seed)` and
   (`.png`, for "nothing to extract"). No `.msg`: no practical writer library.
   Writers: python-docx, python-pptx, openpyxl, reportlab, the stdlib e-mail and `zlib` modules.
 - One module per corpus (`corpora/<name>.py`) and its frozen text bank (`banks/<name>.toml`).
-  Personal data is fictitious: `.example` domains, reserved phone ranges, mod-97 valid IBANs of a
-  non-existent bank.
+  `household` and `labo` are data only: world, templates and texts are in the bank and
+  `corpora/generic.py` builds them. `household` is British English; `labo` is about 65 % German
+  and 35 % English. Personal data is fictitious: `.example` domains, reserved phone ranges, mod-97
+  valid IBANs of a non-existent bank.
 
 ### Determinism
 
@@ -103,29 +107,47 @@ generator version and one set of library versions on the same zlib build.
   non-ASCII headers stay RFC 2047 encoded. The 2.x extractor needs its own `.eml` handling.
 - Its charset guess can decode BOM-less UTF-8 French as another code page, so the generator writes
   `.md`, `.txt` and `.csv` with a byte-order mark. The 2.x extractor should try UTF-8 first.
+- Its CSV converter splits on commas only. A `;`-separated file keeps its text but loses every
+  cell after a decimal comma or a thousands separator. The generator therefore writes English CSV
+  files with `,` and keeps commas out of `;`-separated ones. The 2.x extractor must detect the
+  delimiter.
 
 ### Planted phenomena (each one recorded in the ground truth)
 
-| Phenomenon | Exercises |
-|---|---|
-| exact duplicates (same bytes, other folder/name) | file axis, bundles |
-| near-duplicates (minor edits) | MinHash candidates |
-| version families (`v1`, `v2`, `final`, `final2`, dated names) and "cancels and replaces" mentions | supersedes relations |
-| contradicting decisions across documents | contradictions |
-| title slides, near-empty pages | poor-fragment merge |
-| the same slide reused in several decks | fragment reuse |
-| multi-topic decks | composite documents |
-| Office metadata (author, title, created) — sometimes wrong or default ("User") | L1 pre-qualification, provenance weights |
-| Purview-like sensitivity labels (`MSIP_Label_*` properties) | MEC-16 |
-| personal data (names, e-mails, IBAN-like numbers) | PII detection |
-| password-protected / corrupt files | `failed` marker |
-| very long paths (> 260 chars), forbidden characters, reserved names | plan checks |
-| a messy initial tree (flat dumps, "Nouveau dossier (3)", mixed conventions) | taxonomy, ventilation |
-| a hidden 1.x-style `_quarantine/` (fixture variant) | migration |
+`phenomena.py` plants them; `phenomena_summary` counts each one, and a test recomputes every count
+from the rest of the manifest. Counts in an S corpus (M scales most of them by 13):
+
+| Phenomenon | Summary key (S) | Recorded as | Exercises |
+|---|---|---|---|
+| exact duplicates (same bytes, other folder/name) | `exact_duplicate` (6) | `duplicate_of`, bundle | file axis, bundles |
+| near-duplicates (minor edits) | `near_duplicate` (6) | `near_duplicate_of`, bundle | MinHash candidates |
+| version families (`v1`, `final2`, dated names) with "cancels and replaces" sentences, chains of 3–4 | `version_family` (5), `superseded_version` (12) | `version_of`, `supersedes`, bundle; knowledge units on the latest only | supersedes relations |
+| contradicting decisions across documents | `contradiction` (4) | `contradictions`, `contradicts` | contradictions |
+| decisions replaced by a later one, and questions (`sirh` only) | `question` (24), `replaced_decision` (9) | `questions` with `superseded_sources` | dialogue |
+| title slides, near-empty trailing pages | `title_slide`, `trailing_poor_fragment` | `fragment_list[].poor` | poor-fragment merge |
+| the same slide reused in several decks | `fragment_reuse` (4–6) | `reuses_fragment` | fragment reuse |
+| multi-topic decks | `composite_deck` (3) | `template: composite_deck` | composite documents |
+| Office/PDF metadata wrong or default ("User") | `wrong_metadata` (10) | `embedded_metadata_wrong` | L1 pre-qualification, provenance weights |
+| Purview-like labels (`MSIP_Label_*`, OOXML) | `sensitivity_label` (12) | `sensitivity` | MEC-16 |
+| personal data (names, e-mails, phones, IBANs) | `personal_data_document` | `pii` | PII detection |
+| password-protected / corrupt files | `encrypted_file` (3), `corrupt_file` (3) | `expected_failure` | `failed` marker |
+| a messy tree: root dumps, "Nouveau dossier (2)", generic names, empty folders, `Thumbs.db`, `~$` files | `root_level_file` (7), `stray_folder_file` (12), `empty_dir` (3), `clutter_file` (7) | paths, `empty_dirs`, `clutter` | taxonomy, ventilation |
+| very long paths (> 260 and > 400), forbidden characters, reserved names, trailing dot/space, case collision | `plan_check_case` (15) | `plan_check_cases` | plan checks |
+| image files with no text | `text_free_file` | `has_text: false` | "nothing to extract" |
+
+- Password-protected files are frozen assets (`assets/protected/`, built once by
+  `make_protected.py`: encryption is not reproducible). A corpus holds at most six, so M has six.
+- Long, forbidden and reserved names are never committed. `hostile.apply_hostile_overlay(tree,
+  truth)` creates them in a working copy, on POSIX only.
+- Planted facts use sentences of their own. Knowledge units drawn from the ordinary templates are
+  not asserted consistent with one another, so a contradiction detector's precision on them is not
+  measured by `contradictions`.
+- The hidden 1.x-style `_quarantine/` migration variant is not built here; the migration item
+  builds it.
 
 ### Ground truth manifest
 
-`<corpus>/ground_truth.json`, validated against `benchmarks/corpusgen/schema.json` (JSON Schema
+`<corpus>/ground_truth.json.gz`, validated against `benchmarks/corpusgen/schema.json` (JSON Schema
 2020-12, no additional properties) and checked for dangling references. A document's key is its
 path relative to `tree/` (POSIX, NFC); a fragment reference is `<path>#<locator>`.
 
@@ -158,7 +180,9 @@ path relative to `tree/` (POSIX, NFC); a fragment reference is `<path>#<locator>
    "decided_by": ["p:…"], "date": "…", "validity": "in_force", "fragment": "…#slide=12"}],
  "questions": [{"q": "…", "answer": "…", "sources": ["…#slide=12"], "superseded_sources": []}],
  "phenomena_summary": {}, "empty_dirs": [],
- "plan_check_cases": [{"target": "…", "violations": ["path_too_long"]}]}
+ "plan_check_cases": [{"target": "…", "violations": ["path_too_long"]}],
+ "clutter": [{"path": "Notes/Thumbs.db", "kind": "system_file", "size_bytes": 1024,
+              "content_id": "sha256:…", "fs_mtime": "2026-11-20T08:00:00Z"}]}
 ```
 
 - `type` is a document type id of the profile; `generic_type` is the neutral type of the `generic`
@@ -170,6 +194,11 @@ path relative to `tree/` (POSIX, NFC); a fragment reference is `<path>#<locator>
   `superseded`, `duplicate`.
 - `expected_failure`: `null`, `encrypted`, `corrupt`. `value_class`: `reference`, `useful`,
   `contextual`, `no_value`.
+- `clutter.kind`: `system_file`, `lock_file`. Plan-check violations: `path_too_long`,
+  `path_too_long_sharepoint`, `forbidden_character`, `reserved_name`, `trailing_dot_or_space`,
+  `name_collision`.
+- A password-protected or corrupt file has `language`, `date` and `embedded_metadata` null and no
+  fragments.
 - `fragment_list` holds the native fragments with their body words; `fragments` is the count after
   poor ones are merged. Facts point at the native locator; `merged_into` gives the fragment that
   absorbs a poor one.
@@ -192,8 +221,32 @@ every fragment either under 22 or over 45 words, so a token-based count agrees.
 
 ### Mutation scripts
 
-`benchmarks/corpusgen/mutate.py` applies seeded mutation sets (move, rename, modify, delete, copy,
-add new) and writes the expected file-axis states — used by Phase 29–30 acceptance tests.
+`benchmarks/corpusgen/mutate.py` applies a seeded mutation set to a working copy and returns the
+file-axis state each file must then have, for the Phase 29–30 acceptance tests: copy, scan,
+mutate, scan, compare.
+
+```bash
+uv run python -m benchmarks.corpusgen.mutate <corpus dir> <work tree> [--seed 1] [--set default]
+```
+
+In Python: `mutate.apply_mutations(tree, corpus_dir, seed, mutation_set)`, in place, on an
+untouched copy (the product may already have added `.tct/`). It refuses a tree inside the
+committed or cached corpora unless forced. Sets: `default` (move, rename, modify, delete, copy,
+add, one `.tctignore` folder), `relocations`, `contents`.
+
+| Operation | Expected state (ADR-24) |
+|---|---|
+| move, rename | `moved`, with `from` |
+| modify (re-rendered with one change, later mtime) | `modified` |
+| delete | `missing` |
+| copy | the copy is `new`; copy and source are `duplicate` |
+| add | `new` |
+| `.tctignore` entry `/<folder>/` | every file of the folder is `ignored` |
+
+A document is touched once, and only documents with unique content are moved, renamed, modified,
+deleted or copied, so no case is ambiguous. The result holds `base` (corpus, size, seed, ground
+truth hash), `mutation_seed`, `set`, `operations`, `states` (`path`, `state`, `from`, `duplicate`,
+`content_id`) and `not_asserted` (clutter files and `.tctignore`).
 
 ## Scripted runtime
 
