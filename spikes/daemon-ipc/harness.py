@@ -638,6 +638,17 @@ async def s9_detach(home: Path, r: Result) -> None:
     import win32api
     import win32job
 
+    # Informational: the same real SDK host, with the WMI launch.
+    try:
+        host = start_helper("sdk-host", home, TCT_DETACH="wmi")
+        info = await read_json(host)
+        await asyncio.to_thread(host.wait, 60)
+        r.measure("sdk_host_with_wmi_launch_survived", await survived(home, info["pid"]))
+    except Exception:
+        r.measure("sdk_host_with_wmi_launch_survived", traceback.format_exc(limit=3))
+    finally:
+        await stop_daemon(home)
+
     variants = (
         ("job_with_breakaway_ok", True, ""),
         ("job_without_breakaway", False, ""),
@@ -684,12 +695,16 @@ async def s9_detach(home: Path, r: Result) -> None:
 async def s10_sigkill(home: Path, r: Result) -> None:
     endpoint = ep.resolve(home)
     client = DaemonClient(endpoint)
+    restarted = None
+    # The relay session stays open until the jobs are checked: on Windows, closing it can kill the
+    # daemon the relay restarted (S9), which would resume the job a second time.
     async with relay_session(home) as session:
         old = (await tool(session, "daemon_status"))["pid"]
         resumable = await client.job_start(steps=40, step_ms=100)
         fragile = await client.job_start(steps=40, step_ms=100, resumable=False)
         while (await client.job_status(resumable))["done"] < 5:
             await asyncio.sleep(0.05)
+        await client.aclose()
         hard_kill(old)
         r.check("daemon killed", await wait_until(lambda: not pid_alive(old), 5))
         if not WINDOWS:
@@ -697,28 +712,31 @@ async def s10_sigkill(home: Path, r: Result) -> None:
         r.check("stale pid file left behind", daemon_pid(home) == old)
         try:
             elapsed, info = await timed(tool(session, "daemon_status"))
-            r.check("relay reconnects on its next call", info["pid"] != old)
+            restarted = info["pid"]
+            r.check("relay reconnects on its next call", restarted != old)
             r.measure("restart_after_crash_ms", round(elapsed, 1))
         except RuntimeError as exc:
             r.measure("relay_error", str(exc))
             r.check("relay reconnects on its next call", False)
-    await client.aclose()
-    client = DaemonClient(endpoint)
-    async with asyncio.timeout(20):
-        while (job := await client.job_status(resumable))["state"] == "running":
-            await asyncio.sleep(0.1)
-    r.measure("resumable_job", job)
-    r.check(
-        "resumable job finishes from its checkpoint",
-        (job["state"], job["done"], job["resumed"]) == ("done", 40, 1),
-    )
-    job = await client.job_status(fragile)
-    r.measure("non_resumable_job", job)
-    r.check(
-        "non-resumable job marked failed with a reason",
-        job["state"] == "failed" and bool(job["reason"]),
-    )
-    await client.aclose()
+        client = DaemonClient(endpoint)
+        async with asyncio.timeout(20):
+            while (job := await client.job_status(resumable))["state"] == "running":
+                await asyncio.sleep(0.1)
+        r.measure("resumable_job", job)
+        r.check(
+            "resumable job finishes from its checkpoint",
+            (job["state"], job["done"], job["resumed"]) == ("done", 40, 1),
+        )
+        job = await client.job_status(fragile)
+        r.measure("non_resumable_job", job)
+        r.check(
+            "non-resumable job marked failed with a reason",
+            job["state"] == "failed" and bool(job["reason"]),
+        )
+        await client.aclose()
+    r.measure("daemons_started", log_text(home).count(" started pid="))
+    if restarted:  # informational: S9 gives the verdict on this
+        r.measure("restarted_daemon_survives_relay_close", await survived(home, restarted))
 
 
 async def expect_error(awaitable, code: str) -> bool:
