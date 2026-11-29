@@ -1,0 +1,17 @@
+[project]
+name = "tct-spike-embedded-runtime"
+version = "0.0.0"
+description = "POC-4: embedded runtime on Pydantic AI (throwaway)"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-ai-slim[openai,mcp]==2.77.0",
+    "mcp==2.3.0",
+    "keyring",
+    "pydantic-ai-skills==2.1.3",
+]
+
+[dependency-groups]
+dev = ["keyrings.alt"]
+
+[tool.uv]
+package = false
