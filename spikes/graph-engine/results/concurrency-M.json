@@ -1,0 +1,259 @@
+{
+ "size": "M",
+ "seconds_per_phase": 15,
+ "ladybug": {
+  "readers_only": {
+   "reads": {
+    "runs": 9237,
+    "p50_ms": 2.93,
+    "p95_ms": 7.3,
+    "max_ms": 64.17
+   },
+   "errors": 0,
+   "error_samples": []
+  },
+  "readers_with_writer": {
+   "reads": {
+    "runs": 5367,
+    "p50_ms": 3.54,
+    "p95_ms": 13.67,
+    "max_ms": 177.99
+   },
+   "errors": 0,
+   "error_samples": [],
+   "write_batches": {
+    "runs": 401,
+    "p50_ms": 14.25,
+    "p95_ms": 164.85,
+    "max_ms": 441.92
+   },
+   "relation_count_consistent": true
+  },
+  "two_writers_same_process": {
+   "batches_ok": 20,
+   "of": 20,
+   "error_samples": []
+  },
+  "second_process": {
+   "rw": "refused: IO exception: Could not set lock on file : <spike>/.cache/conc/ladybug-M-rw/graph.lbdb (Lock is held by PID 79958) (Error: Resource temporarily unavailable) S",
+   "ro": "opened, sees 121435 relations"
+  },
+  "query_timeout": {
+   "mechanism": "Connection.set_query_timeout",
+   "limit_ms": 200,
+   "outcome": "stopped: RuntimeError",
+   "elapsed_ms": 216
+  },
+  "gil": {
+   "tick_share": 0.97,
+   "queries": 154
+  },
+  "crash": {
+   "rounds": [
+    {
+     "acked_batches": 44,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 94,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 61,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 101,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 83,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 16,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 8,
+     "unacked_relations_found": 50
+    },
+    {
+     "acked_batches": 136,
+     "unacked_relations_found": 0
+    }
+   ],
+   "no_acked_write_lost_and_no_partial_batch": true
+  }
+ },
+ "duckpgq": {
+  "readers_only": {
+   "reads": {
+    "runs": 554,
+    "p50_ms": 18.61,
+    "p95_ms": 223.46,
+    "max_ms": 376.5
+   },
+   "errors": 0,
+   "error_samples": []
+  },
+  "readers_with_writer": {
+   "reads": {
+    "runs": 408,
+    "p50_ms": 26.03,
+    "p95_ms": 319.3,
+    "max_ms": 472.74
+   },
+   "errors": 0,
+   "error_samples": [],
+   "write_batches": {
+    "runs": 359,
+    "p50_ms": 31.89,
+    "p95_ms": 44.94,
+    "max_ms": 73.12
+   },
+   "relation_count_consistent": true
+  },
+  "two_writers_same_process": {
+   "batches_ok": 20,
+   "of": 20,
+   "error_samples": []
+  },
+  "second_process": {
+   "rw": "refused: IO Error: Could not set lock on file \"<spike>/.cache/conc/duckpgq-M-rw/graph.duckdb\": Conflicting lock is held in <home>/.local/share/uv/python/cpython-3.1",
+   "ro": "refused: IO Error: Could not set lock on file \"<spike>/.cache/conc/duckpgq-M-rw/graph.duckdb\": Conflicting lock is held in <home>/.local/share/uv/python/cpython-3.1"
+  },
+  "query_timeout": {
+   "mechanism": "interrupt() from a timer thread",
+   "limit_ms": 200,
+   "outcome": "stopped: InterruptException",
+   "elapsed_ms": 203
+  },
+  "gil": {
+   "tick_share": 0.99,
+   "queries": 20
+  },
+  "crash": {
+   "rounds": [
+    {
+     "acked_batches": 27,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 59,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 40,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 60,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 43,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 8,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 5,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 80,
+     "unacked_relations_found": 50
+    }
+   ],
+   "no_acked_write_lost_and_no_partial_batch": true
+  }
+ },
+ "sqlite": {
+  "readers_only": {
+   "reads": {
+    "runs": 10447,
+    "p50_ms": 0.56,
+    "p95_ms": 14.83,
+    "max_ms": 92.73
+   },
+   "errors": 0,
+   "error_samples": []
+  },
+  "readers_with_writer": {
+   "reads": {
+    "runs": 9351,
+    "p50_ms": 0.8,
+    "p95_ms": 14.5,
+    "max_ms": 49.58
+   },
+   "errors": 0,
+   "error_samples": [],
+   "write_batches": {
+    "runs": 993,
+    "p50_ms": 4.66,
+    "p95_ms": 7.39,
+    "max_ms": 20.72
+   },
+   "relation_count_consistent": true
+  },
+  "two_writers_same_process": {
+   "batches_ok": 20,
+   "of": 20,
+   "error_samples": []
+  },
+  "second_process": {
+   "rw": "opened, sees 151035 relations",
+   "ro": "opened, sees 151035 relations"
+  },
+  "query_timeout": {
+   "mechanism": "interrupt() from a timer thread",
+   "limit_ms": 200,
+   "outcome": "stopped: OperationalError",
+   "elapsed_ms": 202
+  },
+  "gil": {
+   "tick_share": 0.91,
+   "queries": 165
+  },
+  "crash": {
+   "rounds": [
+    {
+     "acked_batches": 202,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 312,
+     "unacked_relations_found": 50
+    },
+    {
+     "acked_batches": 149,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 215,
+     "unacked_relations_found": 50
+    },
+    {
+     "acked_batches": 187,
+     "unacked_relations_found": 50
+    },
+    {
+     "acked_batches": 32,
+     "unacked_relations_found": 50
+    },
+    {
+     "acked_batches": 16,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 275,
+     "unacked_relations_found": 50
+    }
+   ],
+   "no_acked_write_lost_and_no_partial_batch": true
+  }
+ }
+}

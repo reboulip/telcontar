@@ -1,0 +1,88 @@
+{
+ "platform": "linux",
+ "extensions": {
+  "ladybug/libfts.lbug_extension": {
+   "url": "https://extension.ladybugdb.com/v0.23.0/linux_amd64/fts/libfts.lbug_extension",
+   "bytes": 2305528,
+   "sha256": "a877c7c48f8402f0f1120c9d03b1590de5f06eb42ef1fd2a154dd00f3d964b2d"
+  },
+  "ladybug/libalgo.lbug_extension": {
+   "url": "https://extension.ladybugdb.com/v0.23.0/linux_amd64/algo/libalgo.lbug_extension",
+   "bytes": 1309944,
+   "sha256": "40fa014d22803a8a36e2a095e401a02d54f707984e089bb8dfdab4a7caafc0da"
+  },
+  "ladybug/libvector.lbug_extension": {
+   "url": "https://extension.ladybugdb.com/v0.23.0/linux_amd64/vector/libvector.lbug_extension",
+   "bytes": 1164344,
+   "sha256": "98bd6fba57c042295f41560c9a6b551db463e4287d881b7cc6f06f2311b5803b"
+  },
+  "duckdb/duckpgq.duckdb_extension": {
+   "url": "INSTALL (community-extensions.duckdb.org, extensions.duckdb.org)",
+   "bytes": 51514726,
+   "sha256": "4e34cf5a0fd8c0c85ea7dfd4256ec18274fd48b92b69f86b54584e97d9cafe01"
+  },
+  "duckdb/fts.duckdb_extension": {
+   "url": "INSTALL (community-extensions.duckdb.org, extensions.duckdb.org)",
+   "bytes": 15732342,
+   "sha256": "0e6521159130132a231abf69543cd0844bb6ff1e7299c8c8315719faa48c0cf6"
+  }
+ },
+ "checks": {
+  "ladybug: vendored FTS loads, indexes and searches": {
+   "ok": true,
+   "returncode": 0,
+   "output": "[['a']]",
+   "files_written_to_home": []
+  },
+  "ladybug: indexed database without the extension, read": {
+   "ok": true,
+   "returncode": 0,
+   "output": "[[1]]",
+   "files_written_to_home": []
+  },
+  "ladybug: indexed database without the extension, write": {
+   "ok": false,
+   "returncode": 1,
+   "output": "    return py_connection.query(query) |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: Binder exception: Trying to insert into an index on table P but its extension is not loaded.",
+   "files_written_to_home": []
+  },
+  "ladybug: vendored algo extension": {
+   "ok": false,
+   "returncode": 1,
+   "output": "           ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: IO exception: Failed to load library: <spike>/.cache/ext/ladybug/libalgo.lbug_extension which is needed by extension: <spike>/.cache/ext/ladybug/libalgo.lbug_extension. | Error: libnetworkit.so: cannot open shared object file: No such file or directory.",
+   "files_written_to_home": []
+  },
+  "ladybug: INSTALL downloads at run time": {
+   "ok": true,
+   "returncode": 0,
+   "output": "[['Extension: fts installed from the repo: https://extension.ladybugdb.com/.']]",
+   "files_written_to_home": [
+    ".lbdb/extension/0.23.0/linux_amd64/fts/libfts.lbug_extension"
+   ]
+  },
+  "duckdb: shipped extension directory, LOAD by name": {
+   "ok": true,
+   "returncode": 0,
+   "output": "[('a', 'b')]",
+   "files_written_to_home": []
+  },
+  "duckdb: duckpgq file loaded by path": {
+   "ok": false,
+   "returncode": 1,
+   "output": "Traceback (most recent call last): |   File \"<string>\", line 12, in <module> | _duckdb.IOException: IO Error: Extension \"<spike>/.cache/ext/duckdb/v2.0.1/linux_amd64/duckpgq.duckdb_extension\" could not be loaded because its signature is either missing or invalid and unsigned extensions are disabled by configuration (allow_unsigned_extensions)",
+   "files_written_to_home": []
+  },
+  "duckdb: empty extension directory, no download allowed": {
+   "ok": false,
+   "returncode": 1,
+   "output": "_duckdb.IOException: IO Error: Extension \"<spike>/.cache/offline/home7/.duckdb/extensions/v2.0.1/linux_amd64/duckpgq.duckdb_extension\" not found. |  | Candidate extensions: \"ducklake\", \"quack\", \"odbc\", \"uc_catalog\", \"autocomplete\"",
+   "files_written_to_home": []
+  },
+  "sqlite: fts5 built in": {
+   "ok": true,
+   "returncode": 0,
+   "output": "3.53.1 [('la paie des salari\u00e9s',)]",
+   "files_written_to_home": []
+  }
+ }
+}

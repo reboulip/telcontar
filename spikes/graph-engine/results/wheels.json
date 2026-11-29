@@ -1,0 +1,143 @@
+{
+ "resolution": {
+  "x86_64-pc-windows-msvc py3.12": [
+   "duckdb==2.0.1",
+   "ladybug==0.23.0",
+   "networkx==3.7",
+   "numpy==2.5.5",
+   "scipy==1.18.1"
+  ],
+  "x86_64-pc-windows-msvc py3.13": [
+   "duckdb==2.0.1",
+   "ladybug==0.23.0",
+   "networkx==3.7",
+   "numpy==2.5.5",
+   "scipy==1.18.1"
+  ],
+  "x86_64-manylinux_2_28 py3.12": [
+   "duckdb==2.0.1",
+   "ladybug==0.23.0",
+   "networkx==3.7",
+   "numpy==2.5.5",
+   "scipy==1.18.1"
+  ],
+  "x86_64-manylinux_2_28 py3.13": [
+   "duckdb==2.0.1",
+   "ladybug==0.23.0",
+   "networkx==3.7",
+   "numpy==2.5.5",
+   "scipy==1.18.1"
+  ]
+ },
+ "wheels": {
+  "ladybug-0.23.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+   "download_bytes": 10382092,
+   "sha256": "614521c71a06ab7fc62b82c72d3134a27ef0e1bb7cb384b3f9d5d519e8e41538",
+   "unpacked_bytes": 30912545,
+   "native_files": [
+    "ladybug/_lbug.cpython-312-x86_64-linux-gnu.so"
+   ]
+  },
+  "ladybug-0.23.0-cp312-cp312-win_amd64.whl": {
+   "download_bytes": 6001099,
+   "sha256": "eaaa24921a759a117399d62132f14d3c14ef180a145b8e320ff68c109004da4a",
+   "unpacked_bytes": 17216996,
+   "load_time_imports": {
+    "ladybug/_lbug.cp312-win_amd64.pyd": [
+     "python312.dll",
+     "libssl-3-x64.dll",
+     "libcrypto-3-x64.dll",
+     "KERNEL32.dll",
+     "msvcp140-19e7201c25bff372ad918022fb62814a.dll",
+     "WS2_32.dll",
+     "CRYPT32.dll",
+     "VCRUNTIME140_1.dll",
+     "VCRUNTIME140.dll"
+    ]
+   },
+   "native_files": [
+    "ladybug/_lbug.cp312-win_amd64.pyd",
+    "ladybug.libs/msvcp140-19e7201c25bff372ad918022fb62814a.dll"
+   ]
+  },
+  "ladybug-0.23.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+   "download_bytes": 10382175,
+   "sha256": "b34631026ab703a1c7f9291275f2d429a5d53214374b12ff24779daa4f5c6e30"
+  },
+  "ladybug-0.23.0-cp313-cp313-win_amd64.whl": {
+   "download_bytes": 6001129,
+   "sha256": "974ca54c490ceec475f05d98251c04f2348277520b3f1c88ae02b47d9a40761f"
+  },
+  "duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+   "download_bytes": 24944619,
+   "sha256": "39ffeb136abed770a496e5592a464f18a07b1543e7ddb1ff6453215e179f1647",
+   "unpacked_bytes": 70007683,
+   "native_files": [
+    "_duckdb.abi3.so"
+   ]
+  },
+  "duckdb-2.0.1-cp312-abi3-win_amd64.whl": {
+   "download_bytes": 16139439,
+   "sha256": "67a7dab509897ec1f1d46283783edb8fdc005f02fde6e263fb77a8a3bf7f1b85",
+   "unpacked_bytes": 46331111,
+   "load_time_imports": {
+    "_duckdb.pyd": [
+     "python3.dll",
+     "WS2_32.dll",
+     "RstrtMgr.DLL",
+     "KERNEL32.dll"
+    ]
+   },
+   "native_files": [
+    "_duckdb.pyd"
+   ]
+  }
+ },
+ "ladybug_windows_extensions": {
+  "fts": {
+   "bytes": 16609792,
+   "sha256": "f6e06e6bcc32345a286a8cee014a868a3d01bf802579bd4bc744c1eba544c33b",
+   "load_time_imports": [
+    "libssl-3-x64.dll",
+    "libcrypto-3-x64.dll",
+    "KERNEL32.dll",
+    "MSVCP140.dll",
+    "WS2_32.dll",
+    "CRYPT32.dll",
+    "VCRUNTIME140.dll",
+    "VCRUNTIME140_1.dll"
+   ]
+  },
+  "algo": {
+   "bytes": 17112064,
+   "sha256": "a6d7b4b4b684ec830188ba76c74ef1aad15bf5b28aaf4920ebc4eef906650ea7",
+   "load_time_imports": [
+    "arrow.dll",
+    "networkit_state.dll",
+    "libssl-3-x64.dll",
+    "libcrypto-3-x64.dll",
+    "WS2_32.dll",
+    "KERNEL32.dll",
+    "MSVCP140.dll",
+    "VCOMP140.DLL",
+    "CRYPT32.dll",
+    "VCRUNTIME140.dll",
+    "VCRUNTIME140_1.dll"
+   ]
+  },
+  "vector": {
+   "bytes": 16124416,
+   "sha256": "066bd5b9703f3a1733eff6f377e1e884303166c97cd0e12bd4d8b19472025c9e",
+   "load_time_imports": [
+    "libssl-3-x64.dll",
+    "libcrypto-3-x64.dll",
+    "KERNEL32.dll",
+    "MSVCP140.dll",
+    "WS2_32.dll",
+    "CRYPT32.dll",
+    "VCRUNTIME140.dll",
+    "VCRUNTIME140_1.dll"
+   ]
+  }
+ }
+}

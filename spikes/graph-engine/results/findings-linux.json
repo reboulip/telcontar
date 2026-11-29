@@ -1,0 +1,54 @@
+{
+ "csv_dialect": {
+  "written": [
+   "[{\"fragment\": \"frag:1\", \"quote\": null}]",
+   null,
+   "proposed",
+   null
+  ],
+  "escape_only": [
+   "\"[{\"\"fragment\"\": \"\"frag:1\"\"",
+   " \"\"quote\"\": null}]\"",
+   null,
+   "proposed"
+  ],
+  "full_dialect": [
+   "[{\"fragment\": \"frag:1\", \"quote\": null}]",
+   null,
+   "proposed",
+   null
+  ]
+ },
+ "read_only_surface": {
+  "read another file (LOAD FROM)": "allowed",
+  "write a file (COPY TO)": "allowed",
+  "write a directory (EXPORT DATABASE)": "allowed",
+  "load a native library by path (LOAD EXTENSION)": "allowed",
+  "change settings (CALL threads)": "allowed",
+  "two statements in one string": "allowed",
+  "graph write (CREATE)": "refused: Connection exception: Cannot execute write operations in a read-only database!",
+  "schema write (DROP)": "refused: Connection exception: Cannot execute write operations in a read-only database!"
+ },
+ "accents": {
+  "réunion": 1,
+  "reunion": 0,
+  "salariés": 1,
+  "salaries": 0,
+  "décision": 1,
+  "decision": 0
+ },
+ "export_schema_limit": {
+  "one node pair": "allowed",
+  "two pairs": "refused: Binder exception: Export database: rel table R connects multiple node pairs, which is not supported for icebug-disk CSR export yet."
+ },
+ "duckpgq_limits": {
+  "undirected shortest path": "allowed",
+  "edge filter inside the path": "refused: Binder Error: Referenced table \"x\" not found! Candidate tables: \"a\"  LINE 1: ... (g MATCH p = ANY SHORTEST (a:n WHERE a.id = 'a')-[x:e WHERE x.kind = 'x']->{1,3}(b:n) COLUMNS (b.id))         "
+ },
+ "upgrade": {
+  "pinned": "0.23.0 (storage 53)",
+  "0.17.1": "storage 41: opened, 1 row",
+  "0.21.2": "storage 47: opened, 1 row",
+  "0.22.3": "storage 49: opened, 1 row"
+ }
+}
