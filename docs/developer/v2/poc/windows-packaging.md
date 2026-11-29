@@ -7,6 +7,15 @@
     and all written files visible to other programs, and it leaves them behind at uninstall. The go
     criterion (install **without admin**) is **PENDING — maintainer (G0)**.
 
+!!! danger "2026-11-29: builds stay unsigned"
+    SignPath Foundation refused the application for now. Unsigned MSIX packages are for
+    testing only, and one with executables needs admin rights
+    ([Microsoft Learn](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package)).
+    So **MSIX-first does not apply** to 2.0. The G0 choice is between the zip and a per-user
+    MSI; neither a per-user MSI nor an unsigned winget package was tested here. The MSIX
+    results below stay useful for the backlog signing item, and the MSIX maintainer checks
+    (steps 1 to 11) are optional until then. Step 12 (`.mcpb`) is still wanted at G0.
+
 ## Question
 
 Can the existing PyInstaller build be delivered as an MSIX that a user installs without admin
@@ -93,7 +102,7 @@ what the row names; "runner" means the elevated server session.
 | Clean uninstall on a client VM | leftovers listed and accepted | — | PENDING — maintainer (G0) |
 | MCPB `binary` accepts the executable: validate, pack, unpack, handshake | all succeed | all succeeded; 45 tools, none of the required ones missing | PASS |
 | MCPB installs in Claude Desktop | tools listed | — | PENDING — maintainer (G0) |
-| SignPath application | date and outcome recorded | filed, outcome pending, date not recorded | PENDING — maintainer (G0) |
+| SignPath application | date and outcome recorded | refused for now (reported by the maintainer, 2026-11-29); filing date not recorded | PASS (outcome recorded) |
 
 ### What other programs saw (runner)
 
@@ -166,7 +175,7 @@ powershell -ExecutionPolicy Bypass -File C:\poc\install_check.ps1
 | 10 | standard | `ic -Phase Cleanup` | test files and keys are removed | PENDING — maintainer (G0) |
 | 11 | admin, elevated | `ic -Phase UntrustCert` | the test certificate is removed | PENDING — maintainer (G0) |
 | 12 | standard | open `C:\poc-mcpb\telcontar-poc.mcpb` with Claude Desktop, install, then remove it | install succeeds, the server starts, its tools are listed | PENDING — maintainer (G0) |
-| 13 | — | SignPath Foundation mail | record the application date and the outcome above | PENDING — maintainer (G0) |
+| 13 | — | SignPath Foundation mail | record the application date and the outcome above | outcome recorded: refused (2026-11-29); filing date not recorded |
 
 Run one variant at a time: both declare the alias `tct.exe`.
 
@@ -220,22 +229,19 @@ Sources: Microsoft Learn,
 
 ## Proposed ADR update
 
-To apply to ADR-20 once the maintainer checks are done (not before). Proposed text, with the open
-choices in brackets:
+ADR-20 was amended on 2026-11-29 (signing deferred). Text to add once gate G0 chooses the
+format:
 
-> **Phase 0 outcome (POC-7, [date]):** Windows package format: [MSIX first with registry and file
-> system write virtualization disabled / MSI (WiX)]. A standard user [can / cannot] install the
-> test MSIX. With default virtualization, Explorer verbs written by the package are invisible to
-> Windows, so that variant is rejected. The MCPB `binary` server type accepts the PyInstaller build
-> in CI; Claude Desktop [accepts / does not accept] it. SignPath Foundation: application filed,
-> outcome [pending / accepted / refused → Certum Open Source].
+> **Phase 0 outcome (POC-7, [date]):** Windows package format for unsigned builds: [zip /
+> per-user MSI (WiX)]. The MCPB `binary` server type accepts the PyInstaller build in CI;
+> Claude Desktop [accepts / does not accept] it. MSIX waits for code signing.
 
 ## Items to amend (Phases 29–38)
 
 Proposed, to confirm at G0:
 
-- Phase 38, MSIX: declare `unvirtualizedResources` and disable write virtualization (or test the
-  Windows 11 per-key exclusions first).
+- Backlog signing item (MSIX): declare `unvirtualizedResources` and disable write
+  virtualization (or test the Windows 11 per-key exclusions first).
 - Phase 38, uninstall: the settings screen and the user docs must require "Remove integrations"
   before removing the package.
 - Phase 38, MCPB: decide whether to leave the windowed executable and the web UI files out of the

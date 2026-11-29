@@ -106,7 +106,7 @@ that `tct` is on PATH, a per-user registry verb can be added, and uninstall is c
 that the MCPB `binary` server type accepts the PyInstaller executable.
 
 **Go for MSIX-first if** (2) works without admin; **else** plan MSI (WiX) for Phase 38 and keep
-the zip. SignPath refusal → Certum fallback (cost noted). **Output** the package-format decision
+the zip. SignPath refusal → Certum fallback (cost noted). *Outcome 2026-11-29: refused for now; builds stay unsigned and signing is in the backlog (ADR-20).* **Output** the package-format decision
 (closes the open half of Q-17).
 
 ## Exit criterion of Phase 28 (gate G0)

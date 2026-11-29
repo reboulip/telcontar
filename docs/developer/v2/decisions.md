@@ -218,8 +218,17 @@ operations described independently of the file system (specification annex C).
 
 ### ADR-20 — Signing via SignPath Foundation (Q-17)
 
-**Status:** Accepted for signing; the package format (MSIX first, MSI if IT requires it) is
-confirmed at gate G0 after POC-7.
+**Status:** Amended on 2026-11-29: signing is deferred to the backlog. The package format for
+unsigned builds is confirmed at gate G0 after POC-7.
+
+**Amendment (2026-11-29).** SignPath Foundation refused the application for now, because the
+project is not yet adopted widely enough. Windows artifacts are still produced, but unsigned,
+with a `.sha256` file and a build provenance attestation. No other certificate (Certum) is
+bought for now. MSIX-first no longer applies: Microsoft supports unsigned MSIX packages for
+testing only, and one with executables needs admin rights
+([unsigned packages](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package)).
+Apply again when adoption has grown. The text below is the original decision.
+
 **Decision.** Sign Windows builds through SignPath Foundation (free for OSI open source; signed
 from the public repository via GitHub Actions; publisher shown as "SignPath Foundation"; admission
 not guaranteed). Fallback: a Certum Open Source certificate (about €69 the first year). Azure

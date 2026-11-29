@@ -55,18 +55,22 @@ or locks steps for a silent install.
 | Channel | For | Phase |
 |---|---|---|
 | PyPI via `uv tool install telcontar` (+ `[local]`) | technical users | unchanged, every release |
-| Signed PyInstaller build (existing Windows workflow) | base of the packages below | 38 |
-| MSIX (App Installer / Intune, no admin) — **first** | enterprise | 38, if POC-7 is green |
+| PyInstaller build, unsigned (existing Windows workflow) | base of the packages below | 38 |
+| Zip or per-user MSI (WiX), unsigned — chosen at G0 | enterprise and desktop | 38 |
+| MSIX (App Installer / Intune) | enterprise | backlog, with code signing |
 | MSI per machine (WiX) — if IT requires it | enterprise | after 2.0 unless a gate asks for it |
-| winget manifest | both | 38 |
+| winget manifest (if winget accepts the unsigned package) | both | 38 |
 | Internal mirror (Artifactory, Nexus) | enterprise | documentation only |
 | MCPB extension for Claude Desktop (`server.type = binary`) | Desktop users | 38 |
 
-**Signing (ADR-20).** SignPath Foundation from GitHub Actions; Certum Open Source as fallback. The
-SignPath application is a manual step by the maintainer, started in Phase 28 because admission
-takes time.
+**Signing (ADR-20, amended 2026-11-29).** Windows builds ship **unsigned**. SignPath Foundation
+refused the application for now (the project is not yet adopted widely enough); signing is in
+the roadmap backlog. Until then, a download is verified with its `.sha256` file and its build
+provenance attestation, and SmartScreen can warn at first launch.
 
-### SignPath setup checklist (for AC10 and AM3)
+### SignPath setup checklist (backlog)
+
+Kept for a later application. Where the steps below say AM3, read "the backlog signing item".
 
 Done on 2026-11-28: eligibility checked against the
 [SignPath Foundation conditions](https://signpath.org/terms) (OSI licence, no proprietary
@@ -79,10 +83,9 @@ with a pointer from the installation page. The maintainer files the form at
 
 Still to do, in order:
 
-1. **AC10 (Phase 28)** — application filed; status: pending. Record the application date and outcome
-   in `poc/windows-packaging.md`. On refusal, switch to the Certum Open Source certificate (about
-   €69 the first year, then about €29) and adapt the steps below (signing with a hardware key or
-   cloud HSM instead of SignPath's action).
+1. **AC10 (Phase 28)** — done: application filed, then refused for now (recorded 2026-11-29 in
+   `poc/windows-packaging.md`). To resume, apply again when adoption has grown; the steps below
+   apply only if that application is accepted.
 2. **On acceptance** — SignPath provides an organization id, a project slug and a signing policy.
    Create a SignPath API token and store it as a GitHub Actions secret (`SIGNPATH_API_TOKEN`), plus
    `SIGNPATH_ORGANIZATION_ID` as a variable. Keep MFA on for GitHub and SignPath.
@@ -158,6 +161,6 @@ IExplorerCommand + package identity) after 2.0, once MSIX exists.
 
 1. `tct install` then `tct uninstall` for each supported runtime leaves config files byte-identical
    to the original (golden files in tests).
-2. A clean Windows 11 VM (manual, gate G5): the signed package installs without admin, the
+2. A clean Windows 11 VM (manual, gate G5): the unsigned package installs without admin, the
    right-click submenu appears, `tct setup` completes, Claude Code sees the server.
 3. Release CI publishes wheel, sdist, Windows build, SBOM and attestations; `pip-audit` is green.

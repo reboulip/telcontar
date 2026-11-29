@@ -78,7 +78,7 @@ Spec phase              Roadmap phase (sprint)                         Gate (◆
 4 Organisation          35  Taxonomy, policy, ventilation, review apps
 5 Structuring           36  Bundles, capitalisation, registers, check   G4  Beta 2.0.0b1
 6 Delivery              37  Local app, embedded runtime, setup wizard
-                        38  Windows, enterprise, signing, docs          G5  Release 2.0.0
+                        38  Windows, enterprise, packaging, docs         G5  Release 2.0.0
 ```
 
 The specification allows phases 4 and 5 to run in parallel; the roadmap runs them one after the
