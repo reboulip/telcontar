@@ -114,6 +114,7 @@ nav:
     - Proofs of Concept:
       - POC-1 Graph Engine: developer/v2/poc/graph-engine.md
       - POC-2 MCP SDK v2: developer/v2/poc/mcp-sdk-v2.md
+      - POC-3 Local Inference: developer/v2/poc/local-inference.md
       - POC-4 Embedded Runtime: developer/v2/poc/embedded-runtime.md
       - POC-5 View Toolchain: developer/v2/poc/view-toolchain.md
       - POC-6 Daemon IPC: developer/v2/poc/daemon-ipc.md

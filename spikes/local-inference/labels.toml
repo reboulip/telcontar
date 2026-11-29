@@ -1,0 +1,180 @@
+# Zero-shot label wordings. Keys are the ground-truth ids (1.x profile type ids, taxonomy
+# level 1). Variant "short": English names. "desc": English names plus a description given to
+# models that take one. "native": names in the main language of the corpus.
+# The variant is chosen on S (dev) and then frozen for M (held-out).
+
+[sirh.type.short]
+communication_formelle = "official announcement"
+releve_de_decision = "record of decisions"
+document_de_travail = "working document"
+support_copil = "steering committee slides"
+support_reunion = "workshop slides"
+draft_officiel = "draft of an official document"
+notes = "meeting notes"
+echanges = "email"
+autre = "other document"
+
+[sirh.type.desc]
+communication_formelle = ["official announcement", "formal note or announcement sent to stakeholders"]
+releve_de_decision = ["record of decisions", "minutes recording the decisions taken by a committee"]
+document_de_travail = ["working document", "specification, architecture, plan, budget or risk register in progress"]
+support_copil = ["steering committee slides", "presentation shown to the steering committee"]
+support_reunion = ["workshop slides", "presentation for an operational working meeting"]
+draft_officiel = ["draft of an official document", "preparatory version of a document to be made official"]
+notes = ["meeting notes", "informal unstructured notes"]
+echanges = ["email", "email or message thread"]
+autre = ["other document", "invoice, form, contract, export or anything else"]
+
+[sirh.type.native]
+communication_formelle = "communication officielle"
+releve_de_decision = "relevé de décision"
+document_de_travail = "document de travail"
+support_copil = "support de comité de pilotage"
+support_reunion = "support de réunion de travail"
+draft_officiel = "projet de document officiel"
+notes = "notes de réunion"
+echanges = "courriel"
+autre = "autre document"
+
+[sirh.category.short]
+governance = "governance"
+design = "design and specifications"
+delivery = "delivery and testing"
+procurement = "procurement"
+communication = "communication"
+management = "project management"
+working = "working notes and correspondence"
+
+[sirh.category.desc]
+governance = ["governance", "steering committee and arbitration"]
+design = ["design and specifications", "architecture and functional specifications"]
+delivery = ["delivery and testing", "workshops and tests"]
+procurement = ["procurement", "supplier contracts and invoices"]
+communication = ["communication", "announcements to the teams"]
+management = ["project management", "planning, budget, risks and forms"]
+working = ["working notes and correspondence", "notes and emails"]
+
+[sirh.category.native]
+governance = "gouvernance"
+design = "conception et spécifications"
+delivery = "réalisation et tests"
+procurement = "achats"
+communication = "communication"
+management = "pilotage du projet"
+working = "notes et correspondance"
+
+[household.type.short]
+facture = "bill or invoice"
+contrat = "contract"
+releve_bancaire = "bank statement"
+courrier_administratif = "letter from the council or an administration"
+attestation = "certificate"
+fiche_de_paie = "payslip"
+impot = "tax document"
+sante = "health document"
+notes = "personal notes"
+autre = "other document"
+
+[household.type.desc]
+facture = ["bill or invoice", "energy, water, broadband or purchase bill"]
+contrat = ["contract", "insurance policy, tenancy agreement or subscription"]
+releve_bancaire = ["bank statement", "bank account or card statement or export"]
+courrier_administratif = ["administrative letter", "letter from the council or a public body"]
+attestation = ["certificate", "certificate or proof document"]
+fiche_de_paie = ["payslip", "salary slip or pay summary"]
+impot = ["tax document", "tax notice or tax return"]
+sante = ["health document", "medical letter or health claim"]
+notes = ["personal notes", "informal household notes"]
+autre = ["other document", "email, travel plan, school presentation, budget sheet or anything else"]
+
+# The household corpus is English: "native" is the same wording as "short".
+[household.category.short]
+home = "home and utilities"
+finance = "money and tax"
+insurance = "insurance"
+health = "health"
+school = "school"
+work = "work and pay"
+travel = "travel"
+admin = "official administration"
+personal = "personal notes and photos"
+
+[household.category.desc]
+home = ["home and utilities", "energy, water, telecom and tenancy"]
+finance = ["money and tax", "banking, tax and budget"]
+insurance = ["insurance", "insurance policies"]
+health = ["health", "medical records"]
+school = ["school", "school documents"]
+work = ["work and pay", "payroll"]
+travel = ["travel", "trips and holidays"]
+admin = ["official administration", "council letters and certificates"]
+personal = ["personal notes and photos", "notes, correspondence and photos"]
+
+[labo.type.short]
+journal_article = "journal article"
+preprint = "preprint"
+conference_paper = "conference paper"
+review = "literature review"
+thesis = "thesis"
+book_chapter = "book chapter"
+technical_report = "technical report"
+dataset_doc = "dataset description"
+notes = "reading notes"
+autre = "other document"
+
+[labo.type.desc]
+journal_article = ["journal article", "peer reviewed article published in a journal"]
+preprint = ["preprint", "manuscript shared before peer review"]
+conference_paper = ["conference paper", "paper in conference proceedings"]
+review = ["literature review", "survey of a research field"]
+thesis = ["thesis", "doctoral or master thesis"]
+book_chapter = ["book chapter", "chapter of an edited book"]
+technical_report = ["technical report", "project report or working paper"]
+dataset_doc = ["dataset description", "description or export of research data"]
+notes = ["reading notes", "personal notes on a publication"]
+autre = ["other document", "email, invoice, form, talk slides or anything else"]
+
+[labo.type.native]
+journal_article = "Zeitschriftenartikel"
+preprint = "Preprint"
+conference_paper = "Tagungsbeitrag"
+review = "Übersichtsarbeit"
+thesis = "Dissertation"
+book_chapter = "Buchkapitel"
+technical_report = "Projektbericht"
+dataset_doc = "Datensatzbeschreibung"
+notes = "Lesenotizen"
+autre = "sonstiges Dokument"
+
+[labo.category.short]
+publications = "publication"
+theses = "thesis"
+projects = "project administration"
+data = "research data"
+notes = "notes"
+correspondence = "correspondence"
+
+[labo.category.desc]
+publications = ["publication", "article, preprint, conference paper, review or book chapter"]
+theses = ["thesis", "doctoral thesis"]
+projects = ["project administration", "project report, funding, purchase or form"]
+data = ["research data", "dataset description, measurements or figures"]
+notes = ["notes", "reading notes and talks"]
+correspondence = ["correspondence", "email"]
+
+[labo.category.native]
+publications = "Veröffentlichung"
+theses = "Dissertation"
+projects = "Projektverwaltung"
+data = "Forschungsdaten"
+notes = "Notizen"
+correspondence = "Korrespondenz"
+
+[entities]
+# One pass for entity and PII detection: model label -> ground-truth kind.
+person = "person"
+organization = "organisation"
+date = "date"
+"email address" = "email"
+"phone number" = "phone"
+IBAN = "iban"

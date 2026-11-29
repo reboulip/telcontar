@@ -1,0 +1,19 @@
+classify --model gliclass-x-fp32 --corpus household --size S --n 30 --target type --variant short --tokens 256
+classify --model gliclass-x-fp32 --corpus labo --size S --n 30 --target type --variant short --tokens 256
+# dev (S): label wording, 60 documents per corpus
+classify --model gliner25-decide-q8 --corpus sirh --size S --n 60 --target type --variant short --tokens 256
+classify --model gliner25-decide-q8 --corpus household --size S --n 60 --target type --variant short --tokens 256
+classify --model gliner25-decide-q8 --corpus labo --size S --n 60 --target type --variant short --tokens 256
+classify --model gliner25-decide-q8 --corpus sirh --size S --n 60 --target type --variant desc --tokens 256
+classify --model gliner25-decide-q8 --corpus household --size S --n 60 --target type --variant desc --tokens 256
+classify --model gliner25-decide-q8 --corpus labo --size S --n 60 --target type --variant desc --tokens 256
+classify --model gliner25-decide-q8 --corpus sirh --size S --n 60 --target type --variant native --tokens 256
+classify --model gliner25-decide-q8 --corpus labo --size S --n 60 --target type --variant native --tokens 256
+classify --model gliner25-multi-int4 --corpus sirh --size S --n 60 --target type --variant short --tokens 256
+classify --model gliner25-multi-int4 --corpus household --size S --n 60 --target type --variant short --tokens 256
+classify --model gliner25-multi-int4 --corpus labo --size S --n 60 --target type --variant short --tokens 256
+classify --model gliner25-multi-int4 --corpus sirh --size S --n 60 --target type --variant desc --tokens 256
+classify --model gliner25-multi-int4 --corpus household --size S --n 60 --target type --variant desc --tokens 256
+classify --model gliner25-multi-int4 --corpus labo --size S --n 60 --target type --variant desc --tokens 256
+classify --model gliner25-multi-int4 --corpus sirh --size S --n 60 --target type --variant native --tokens 256
+classify --model gliner25-multi-int4 --corpus labo --size S --n 60 --target type --variant native --tokens 256

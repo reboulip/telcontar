@@ -1,0 +1,25 @@
+# NOT MEASURED in the Phase 28 run; run with ./chunks.sh jobs/08-not-measured.txt, then report.py
+classify --model gliner25-decide-q8 --corpus sirh --size M --n 600 --target category --variant short --tokens 256
+classify --model gliner25-decide-q8 --corpus sirh --size S --n 60 --target type --variant short --tokens 128
+classify --model gliner25-decide-q8 --corpus sirh --size S --n 60 --target type --variant short --tokens 512
+embed --model embeddinggemma-q8 --corpus sirh --size S
+embed --model qwen3-embed-int8 --corpus sirh --size S
+embed --model granite-97m-uint8 --corpus sirh --size M --n 600
+rerank --model mmarco-minilm-int8 --corpus sirh --size S --first granite-97m-uint8 --queries 20 --tokens 256
+rerank --model bge-reranker-v2-m3-int8 --corpus sirh --size S --first granite-97m-uint8 --queries 20 --tokens 256
+classify --model gliner25-decide-q8 --corpus household --size M --n 600 --target category --variant short --tokens 256
+classify --model gliner25-decide-q8 --corpus household --size S --n 60 --target type --variant short --tokens 128
+classify --model gliner25-decide-q8 --corpus household --size S --n 60 --target type --variant short --tokens 512
+embed --model embeddinggemma-q8 --corpus household --size S
+embed --model qwen3-embed-int8 --corpus household --size S
+embed --model granite-97m-uint8 --corpus household --size M --n 600
+rerank --model mmarco-minilm-int8 --corpus household --size S --first granite-97m-uint8 --queries 20 --tokens 256
+rerank --model bge-reranker-v2-m3-int8 --corpus household --size S --first granite-97m-uint8 --queries 20 --tokens 256
+classify --model gliner25-decide-q8 --corpus labo --size M --n 600 --target category --variant native --tokens 256
+classify --model gliner25-decide-q8 --corpus labo --size S --n 60 --target type --variant native --tokens 128
+classify --model gliner25-decide-q8 --corpus labo --size S --n 60 --target type --variant native --tokens 512
+embed --model embeddinggemma-q8 --corpus labo --size S
+embed --model qwen3-embed-int8 --corpus labo --size S
+embed --model granite-97m-uint8 --corpus labo --size M --n 600
+rerank --model mmarco-minilm-int8 --corpus labo --size S --first granite-97m-uint8 --queries 20 --tokens 256
+rerank --model bge-reranker-v2-m3-int8 --corpus labo --size S --first granite-97m-uint8 --queries 20 --tokens 256

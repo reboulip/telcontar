@@ -1,0 +1,31 @@
+[
+ {
+  "task": "classify",
+  "model": "gliner25-multi-int4",
+  "reference": "gliner25-multi-fp32",
+  "n": 90,
+  "same_top1": 0.878,
+  "logit_correlation": 0.964,
+  "macro_f1": 0.5,
+  "reference_macro_f1": 0.499
+ },
+ {
+  "task": "entities",
+  "model": "gliner25-multi-int4",
+  "reference": "gliner25-multi-fp32",
+  "n": 32,
+  "agreement_f1": 0.971,
+  "entity_f1": 0.902,
+  "reference_entity_f1": 0.911
+ },
+ {
+  "task": "classify",
+  "model": "gliclass-x-i8",
+  "reference": "gliclass-x-fp32",
+  "n": 90,
+  "same_top1": 0.2,
+  "logit_correlation": 0.29,
+  "macro_f1": 0.111,
+  "reference_macro_f1": 0.356
+ }
+]

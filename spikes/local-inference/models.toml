@@ -1,0 +1,193 @@
+# Verified on the Hugging Face API on 2026-11-29. Ungated repositories, no token.
+
+[[model]]
+key = "gliner25-multi-int4"
+tasks = ["entities", "pii", "classify"]
+repo = "florian-h05/gliner2.5-multi-v1-onnx-int4"
+revision = "53a68d3d001e1de6a4812300d951fb32986a8d9d"
+licence = "apache-2.0"
+publisher = "Fastino (US)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "int4 weight-only"
+provenance = "third-party 4-bit re-quantisation of DanKau/gliner2.5-multi-v1-onnx, itself exported from fastino/gliner2.5-multi-v1"
+files = [
+  { path = "onnx/encoder_int4.onnx", size = 232746135, sha256 = "1e7141e31207c1643c81f2949b9522e73ba682bfb8296762fcf7b838bfc6ab40" },
+  { path = "onnx/boundary.onnx", size = 4923085, sha256 = "131f64aa024ea46a991de880562ffc94c02f8fa7886b8afe03c55d927c9e33e2" },
+  { path = "onnx/classifier.onnx", size = 4731354, sha256 = "128e79e1bedef6f2d3886e04199e31e69650b54a5834dc97fb8a41001bbf91d7" },
+  { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },
+]
+
+[[model]]
+key = "gliner25-multi-fp32"
+tasks = ["entities", "pii", "classify"]
+repo = "DanKau/gliner2.5-multi-v1-onnx"
+revision = "481ad683a5420349c20f7ccc992efd25f9f3b809"
+licence = "apache-2.0"
+publisher = "Fastino (US)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "fp32"
+provenance = "third-party ONNX export of fastino/gliner2.5-multi-v1@aaecfe45; reference for the quantised files"
+files = [
+  { path = "onnx/encoder.onnx", size = 1111055950, sha256 = "ab5f77ea6df6de0c8e5be3038d3bd55bb2dfe28b37dfbd2b1248cf17c6073579" },
+  { path = "onnx/boundary.onnx", size = 4923085, sha256 = "131f64aa024ea46a991de880562ffc94c02f8fa7886b8afe03c55d927c9e33e2" },
+  { path = "onnx/classifier.onnx", size = 4731354, sha256 = "128e79e1bedef6f2d3886e04199e31e69650b54a5834dc97fb8a41001bbf91d7" },
+  { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },
+]
+
+[[model]]
+key = "gliner25-decide-q8"
+tasks = ["classify"]
+repo = "idemio-ug/gliner2.5-multi-decide-onnx"
+revision = "0ba0f069f353c3370990fdbdb86bb400685785f9"
+licence = "apache-2.0"
+publisher = "Fastino (US)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "8-bit weight-only"
+provenance = "third-party export of fastino/GLiNER2.5-multi-Decide, classification path only"
+files = [
+  { path = "onnx/model_q8b.onnx", size = 348835929, sha256 = "c20a3d17b117322cd1f8562f3b38026fa75a85c272a1d19d4bd5ebbe82625634" },
+  { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },
+]
+
+[[model]]
+key = "gliclass-x-i8"
+tasks = ["classify"]
+repo = "cnmoro/gliclass-x-base-onnx"
+revision = "b1506b087836643cc566ca5bfde03ad199f738e8"
+licence = "apache-2.0"
+publisher = "Knowledgator (UA)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "int8 dynamic"
+provenance = "third-party export of knowledgator/gliclass-x-base (licence taken from the base repo; the export card declares none)"
+files = [
+  { path = "model_i8.onnx", size = 340197714, sha256 = "5adff9eb29241088e230a7ec48fb062609afdbda82e91bd77ca798baaa9ecb60" },
+  { path = "tokenizer.json", size = 16336151, sha256 = "66045503a564fa1256eec586325b937ed3c9d2e2bc49c44614fa50123c5b8d95" },
+]
+
+[[model]]
+key = "gliclass-x-fp32"
+tasks = ["classify"]
+repo = "cnmoro/gliclass-x-base-onnx"
+revision = "b1506b087836643cc566ca5bfde03ad199f738e8"
+licence = "apache-2.0"
+publisher = "Knowledgator (UA)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "fp32"
+provenance = "same export, unquantised; fidelity reference"
+files = [
+  { path = "model.onnx", size = 1120697203, sha256 = "14fc153d1cdca47a2186ae0f1b1c73452f332267154cf49622080b5f9468a8d5" },
+  { path = "tokenizer.json", size = 16336151, sha256 = "66045503a564fa1256eec586325b937ed3c9d2e2bc49c44614fa50123c5b8d95" },
+]
+
+[[model]]
+key = "embeddinggemma-q8"
+tasks = ["embed"]
+repo = "onnx-community/embeddinggemma-300m-ONNX"
+revision = "5090578d9565bb06545b4552f76e6bc2c93e4a66"
+licence = "gemma (Gemma Terms of Use, not Apache/MIT/BSD)"
+publisher = "Google (US)"
+base_model = "google/embeddinggemma-300m"
+base_publisher = "Google (US)"
+chinese_origin = false
+quantisation = "int8 (q8)"
+provenance = "onnx-community export; ungated, the original google repo is gated"
+files = [
+  { path = "onnx/model_quantized.onnx", size = 567874, sha256 = "172efde319fe1542dc41f31be6154910b05b78f7a861c265c4600eec906bd6d8" },
+  { path = "onnx/model_quantized.onnx_data", size = 308890624, sha256 = "705626e28e4c23c82ade34566b4197d97f534c12275fa406dfb71e9937d388c0" },
+  { path = "tokenizer.json", size = 20323312, sha256 = "4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47" },
+]
+
+[[model]]
+key = "qwen3-embed-int8"
+tasks = ["embed"]
+repo = "onnx-community/Qwen3-Embedding-0.6B-ONNX"
+revision = "c25a394dd583836952667c12f008335071b3f43d"
+licence = "apache-2.0"
+publisher = "Alibaba Qwen (CN)"
+base_model = "Qwen/Qwen3-0.6B-Base"
+base_publisher = "Alibaba Qwen (CN)"
+chinese_origin = true
+quantisation = "int8"
+provenance = "onnx-community export of Qwen/Qwen3-Embedding-0.6B (licence from the base repo)"
+files = [
+  { path = "onnx/model_int8.onnx", size = 613527539, sha256 = "6d0ea863f78b4a84afa3c7fcba1ec341572b5e28121aef77b7092b1dfdf679c7" },
+  { path = "tokenizer.json", size = 11423705, sha256 = "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a" },
+]
+
+[[model]]
+key = "e5-small-int8"
+tasks = ["embed"]
+repo = "intfloat/multilingual-e5-small"
+revision = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+licence = "mit"
+publisher = "intfloat (Microsoft researchers)"
+base_model = "microsoft/Multilingual-MiniLM-L12-H384"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "int8"
+provenance = "publisher's own ONNX file"
+files = [
+  { path = "onnx/model_qint8_avx512_vnni.onnx", size = 118346824, sha256 = "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88" },
+  { path = "onnx/tokenizer.json", size = 17082730, sha256 = "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39" },
+]
+
+[[model]]
+key = "granite-97m-uint8"
+tasks = ["embed"]
+repo = "ibm-granite/granite-embedding-97m-multilingual-r2"
+revision = "835ad14087e140460703cf0fae09f97d469d65c2"
+licence = "apache-2.0"
+publisher = "IBM (US)"
+base_model = "ibm-granite/granite-embedding-97m-multilingual-r2"
+base_publisher = "IBM (US)"
+chinese_origin = false
+quantisation = "uint8 (AVX2)"
+provenance = "publisher's own ONNX file"
+files = [
+  { path = "onnx/model_quint8_avx2.onnx", size = 98247878, sha256 = "a6022dd8220ea6f6595562a1328ee216f4a94faa55362f2f4747c80f1e78772e" },
+  { path = "tokenizer.json", size = 25301672, sha256 = "4f2842d568e2724370aec203652a42ac783c7937f8347a1a2cc7506d71f1582f" },
+]
+
+[[model]]
+key = "bge-reranker-v2-m3-int8"
+tasks = ["rerank"]
+repo = "onnx-community/bge-reranker-v2-m3-ONNX"
+revision = "6f5ff65298512715a1e669753bc754d2bc8f367b"
+licence = "apache-2.0"
+publisher = "BAAI (CN)"
+base_model = "BAAI/bge-m3"
+base_publisher = "BAAI (CN)"
+chinese_origin = true
+quantisation = "int8"
+provenance = "onnx-community export of BAAI/bge-reranker-v2-m3 (licence from the base repo)"
+files = [
+  { path = "onnx/model_int8.onnx", size = 570727094, sha256 = "912fc1215c2dbff6499700534bd8d31253af01573861abbfc43afd1fab6cce5d" },
+  { path = "tokenizer.json", size = 17082900, sha256 = "8bf8afbfd11306bd872018c53bfdf2e160a56f8edbcf49933324404791c148d3" },
+]
+
+[[model]]
+key = "mmarco-minilm-int8"
+tasks = ["rerank"]
+repo = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+revision = "1427fd652930e4ba29e8149678df786c240d8825"
+licence = "apache-2.0"
+publisher = "sentence-transformers"
+base_model = "nreimers/mMiniLMv2-L12-H384-distilled-from-XLMR-Large (MiniLM, Microsoft)"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "uint8"
+provenance = "publisher's own ONNX file"
+files = [
+  { path = "onnx/model_quint8_avx2.onnx", size = 118620016, sha256 = "6c2513767fb63d008a4377bef7a7a3555433d9436342bb53e35a3a72ffc52d4b" },
+  { path = "tokenizer.json", size = 17082660, sha256 = "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626" },
+]

@@ -1,0 +1,13 @@
+# dev (S): embedders on every unique document, 512 tokens
+embed --model e5-small-int8 --corpus sirh --size S --tokens 512
+embed --model e5-small-int8 --corpus household --size S --tokens 512
+embed --model e5-small-int8 --corpus labo --size S --tokens 512
+embed --model granite-97m-uint8 --corpus sirh --size S --tokens 512
+embed --model granite-97m-uint8 --corpus household --size S --tokens 512
+embed --model granite-97m-uint8 --corpus labo --size S --tokens 512
+embed --model embeddinggemma-q8 --corpus sirh --size S --tokens 512
+embed --model embeddinggemma-q8 --corpus household --size S --tokens 512
+embed --model embeddinggemma-q8 --corpus labo --size S --tokens 512
+embed --model qwen3-embed-int8 --corpus sirh --size S --tokens 512
+embed --model qwen3-embed-int8 --corpus household --size S --tokens 512
+embed --model qwen3-embed-int8 --corpus labo --size S --tokens 512
