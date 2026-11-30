@@ -3147,6 +3147,7 @@ source = { editable = "." }
 dependencies = [
     { name = "extract-msg" },
     { name = "keyring" },
+    { name = "lxml" },
     { name = "markitdown", extra = ["docx", "pdf", "pptx", "xls", "xlsx"] },
     { name = "mcp" },
     { name = "nicegui" },
@@ -3184,6 +3185,7 @@ test = [
 requires-dist = [
     { name = "extract-msg", specifier = ">=0.55.0" },
     { name = "keyring", specifier = ">=24.0" },
+    { name = "lxml", specifier = "!=6.2.0" },
     { name = "markitdown", extras = ["pdf", "docx", "pptx", "xlsx", "xls"], specifier = ">=0.1.6" },
     { name = "mcp", specifier = ">=1.28,<2" },
     { name = "nicegui", specifier = ">=3.15.0" },
