@@ -1,8 +1,8 @@
 name: POC-7 Windows packaging
 
 # Roadmap AC10 spike (docs/developer/v2/poc/windows-packaging.md). Builds the
-# existing PyInstaller bundle, wraps it into two test-signed MSIX packages and
-# one .mcpb, and uploads the evidence. Releases nothing.
+# existing PyInstaller bundle, wraps it into two test-signed MSIX packages,
+# one .mcpb and an unsigned per-user MSI, and uploads the evidence. Releases nothing.
 
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.zip.sha256
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
 
   msix:
@@ -113,7 +113,7 @@ jobs:
         with:
           name: poc7-msix
           path: ${{ runner.temp }}/msix-out/
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
 
       # Best effort: the runner is an elevated admin session on a server image, so
@@ -155,7 +155,7 @@ jobs:
         with:
           name: poc7-install-results
           path: ${{ runner.temp }}/install-results/
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: warn
 
   mcpb:
@@ -216,5 +216,80 @@ jobs:
         with:
           name: poc7-mcpb
           path: ${{ runner.temp }}/mcpb-out/
-          retention-days: 14
+          retention-days: 90
+          if-no-files-found: warn
+
+  msi:
+    name: MSI per user (build, install, upgrade, uninstall)
+    needs: bundle
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # WiX 5: MS-RL, with no maintenance-fee EULA to accept.
+      WIX_VERSION: "5.0.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      # Provides the MCP client used by the smoke test of the installed program.
+      - run: uv sync
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: bundle
+
+      - name: Build two MSI versions
+        shell: pwsh
+        run: |
+          $zip = @(Get-ChildItem bundle -Filter *.zip)[0]
+          Expand-Archive $zip.FullName "$env:RUNNER_TEMP\extract"
+          $app = @(Get-ChildItem "$env:RUNNER_TEMP\extract" -Directory)[0].FullName
+          dotnet tool install --global wix --version $env:WIX_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "wix install failed" }
+          $out = "$env:RUNNER_TEMP\msi-out"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          foreach ($version in "2.0.0", "2.0.1") {
+            $msi = "$out\telcontar-poc-$version-x64.msi"
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            wix build -arch x64 -d Version=$version -d BundleDir=$app `
+              -intermediatefolder "$env:RUNNER_TEMP\wix-$version" -pdbtype none `
+              -o $msi spikes\windows-packaging\msi\telcontar.wxs
+            if ($LASTEXITCODE -ne 0) { throw "wix build $version failed" }
+            $seconds = [math]::Round($watch.Elapsed.TotalSeconds)
+            $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $msi -Leaf)" | Out-File "$msi.sha256" -Encoding ascii
+            "$(Split-Path $msi -Leaf): $([math]::Round((Get-Item $msi).Length / 1MB, 1)) MB, built in $seconds s" |
+              Tee-Object -Append "$out\build.log"
+          }
+          "zip: $([math]::Round($zip.Length / 1MB, 1)) MB" | Tee-Object -Append "$out\build.log"
+
+      - name: Install, check, upgrade and uninstall
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP\msi-out"
+          .\spikes\windows-packaging\msi\msi_check.ps1 `
+            -Msi "$out\telcontar-poc-2.0.0-x64.msi" -MsiNext "$out\telcontar-poc-2.0.1-x64.msi" `
+            -OutDir "$out\results"
+
+      - name: Install as a standard user (best effort)
+        continue-on-error: true
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: |
+          $out = "$env:RUNNER_TEMP\msi-out"
+          .\spikes\windows-packaging\msi\standard_user_check.ps1 `
+            -Msi "$out\telcontar-poc-2.0.0-x64.msi" -OutDir "$out\results"
+
+      - name: Upload the MSI and its evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: poc7-msi
+          path: ${{ runner.temp }}/msi-out/
+          retention-days: 90
           if-no-files-found: warn
