@@ -156,26 +156,40 @@ jobs:
       - name: Build and try the clean-PC kit
         if: ${{ !cancelled() }}
         run: |
-          $kit = "$env:RUNNER_TEMP\poc1-clean-kit"
-          New-Item -ItemType Directory -Force $kit | Out-Null
-          Copy-Item spikes\g0-kit\clean_check.py, spikes\g0-kit\run_clean_check.ps1 $kit
+          # Frozen as the product build does it, with the same Python and PyInstaller.
           $dlls = "$env:ProgramFiles\OpenSSL\bin"
-          Copy-Item "$dlls\libssl-3-x64.dll", "$dlls\libcrypto-3-x64.dll" $kit
-          Copy-Item spikes\graph-engine\.cache\ext\ladybug\libfts.lbug_extension $kit
+          $fts = "$PWD\spikes\graph-engine\.cache\ext\ladybug\libfts.lbug_extension"
+          uv run --no-project --python 3.12 --with pyinstaller==6.22.3 --with ladybug==0.23.0 `
+            pyinstaller --noconfirm --onedir --console --name lbug_check --collect-all ladybug `
+            --add-binary "$dlls\libssl-3-x64.dll;ladybug" `
+            --add-binary "$dlls\libcrypto-3-x64.dll;ladybug" `
+            --add-data "$fts;." `
+            --distpath "$env:RUNNER_TEMP\kit" --workpath "$env:RUNNER_TEMP\kit-work" `
+            --specpath "$env:RUNNER_TEMP\kit-work" spikes\g0-kit\clean_check.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $kit = "$env:RUNNER_TEMP\kit\lbug_check"
           $info = @("Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
             "OpenSSL DLLs copied from $dlls (OpenSSL, Apache-2.0 licence)")
-          Get-ChildItem $kit -Filter *.dll | ForEach-Object {
-            $info += "$($_.Name) $($_.VersionInfo.FileVersion) sha256 $((Get-FileHash $_.FullName).Hash)"
+          foreach ($name in 'libssl-3-x64.dll', 'libcrypto-3-x64.dll') {
+            $file = Get-Item "$dlls\$name"
+            $info += "$name $($file.VersionInfo.FileVersion) sha256 $((Get-FileHash $file).Hash)"
           }
           $info | Set-Content "$kit\ORIGIN.txt"
           Copy-Item -Recurse $kit "$env:RUNNER_TEMP\kit-try"
-          powershell -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\kit-try\run_clean_check.ps1"
+          # No developer tools on the PATH: only what Windows itself provides.
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & "$env:RUNNER_TEMP\kit-try\lbug_check.exe" --no-pause
           exit $LASTEXITCODE
+
+      - name: What a uv-managed Python brings
+        if: ${{ !cancelled() }}
+        run: |
+          uv run --no-project --python 3.12 --python-preference only-managed python -c "import pathlib, sys; print(sorted(p.name for p in pathlib.Path(sys.base_prefix, 'DLLs').glob('lib*.dll')))"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: poc1-clean-kit
-          path: ${{ runner.temp }}/poc1-clean-kit/
+          path: ${{ runner.temp }}/kit/lbug_check/
           retention-days: 90
           if-no-files-found: warn
