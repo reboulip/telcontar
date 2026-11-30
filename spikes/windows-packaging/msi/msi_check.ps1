@@ -64,12 +64,14 @@ try {
     $checks.start_menu_shortcut = Test-Path $shortcut
     $checks.one_uninstall_entry = @(Get-Entry).Count -eq 1
 
-    # Resolve "tct" through the PATH a new terminal would get.
+    # Resolve "tct" through the PATH a new terminal would get, then restore the session's own.
+    $sessionPath = $env:Path
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
         [Environment]::GetEnvironmentVariable('Path', 'User')
     $version = (& tct --version) -join ' '
     $facts.tct_version_output = $version
     $checks.tct_runs_from_path = ($LASTEXITCODE -eq 0) -and ($version -like 'telcontar *')
+    $env:Path = $sessionPath
 
     & uv run python packaging/windows/smoke_test.py $target 2>&1 |
         Tee-Object (Join-Path $OutDir 'smoke-installed.log')

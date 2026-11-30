@@ -434,6 +434,10 @@ async def skill_variants(tmp: Path) -> None:
         offered,
     )
 
+    if sys.platform == "win32":
+        print("SKIP  pydantic-ai-skills checks: the library cannot start on Windows")
+        return
+
     library = tmp / "skills-with-files" / "demo"
     (library / "scripts").mkdir(parents=True)
     (library / "references").mkdir()

@@ -10,6 +10,7 @@ on:
     branches: ["feat/**"]
     paths:
       - "spikes/g0-kit/**"
+      - "spikes/embedded-runtime/**"
       - ".github/workflows/poc-g0-dryrun.yml"
 
 permissions:

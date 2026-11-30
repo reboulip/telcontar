@@ -148,6 +148,7 @@ Commands are in `spikes/embedded-runtime/README.md`.
 | The client declares URL elicitation as well as form, to the same handler. | None here. The runtime must refuse URL requests (not executed). |
 | `include_instructions` is off by default. | Set it to `True`. |
 | `pydantic-ai-skills` defaults (`resources=True`, `scripts=True`) add `read_skill_resource` and `run_skill_script` when a skill ships files. Verified. | Pass both as `False`, or use the core `Capability`. |
+| `pydantic-ai-skills` 2.1.3 does not start on Windows: it builds a `LocalWorkspaceBackend`, which raises `NotImplementedError` outside POSIX (found on a Windows runner, 2026-11-30). | Use the core `Capability(defer_loading=True)`. The spike now does so on Windows. |
 | `MCPToolset` has no subscription method and no protocol `mode` option. | Use `toolset.client` (FastMCP); pass a prebuilt `Client` for `mode="legacy"`. |
 | The stdio transport defaults to `keep_alive=True` and the session start to 5 s (from the source). | `keep_alive=False`, `init_timeout=30`. |
 | Providers read the key and URL from the environment when not given (from the source). | Always pass both; refuse an empty key (DEP-05). |

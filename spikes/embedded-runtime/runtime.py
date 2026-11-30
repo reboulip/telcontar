@@ -186,5 +186,14 @@ def core_skill_capabilities() -> list[Capability]:
     return found
 
 
+def default_skill_capabilities() -> list[Any]:
+    # pydantic-ai-skills builds a POSIX-only workspace and cannot start on Windows.
+    if sys.platform == "win32":
+        return core_skill_capabilities()
+    return [skills_capability()]
+
+
 def build_agent(model: Model, toolset: MCPToolset, capabilities: list[Any] | None = None) -> Agent:
-    return Agent(model, toolsets=[toolset], capabilities=capabilities or [skills_capability()])
+    return Agent(
+        model, toolsets=[toolset], capabilities=capabilities or default_skill_capabilities()
+    )
