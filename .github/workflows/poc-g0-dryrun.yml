@@ -1,0 +1,180 @@
+name: G0 dry run
+
+# Runs on Windows the commands that the gate G0 test book asks the maintainer to run, so that
+# no step of the book fails for a mechanical reason. Also builds the clean-PC kit of POC-1.
+# It does not replace the maintainer checks. Releases nothing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "spikes/g0-kit/**"
+      - ".github/workflows/poc-g0-dryrun.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc-g0-dryrun-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  runtime:
+    name: POC-2, POC-4, POC-5, POC-6 commands
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: POC-4 install and keyring check
+        run: |
+          uv sync --project spikes/mcp-sdk-v2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv sync --project spikes/embedded-runtime
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cd spikes/embedded-runtime
+          .venv\Scripts\python.exe keystore.py check
+
+      - name: POC-4 scripted checks and stub run
+        if: ${{ !cancelled() }}
+        run: |
+          $env:PYDANTIC_AI_NO_BANNER = '1'
+          cd spikes/embedded-runtime
+          .venv\Scripts\python.exe scripted_checks.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .venv\Scripts\python.exe stream_run.py
+          exit $LASTEXITCODE
+
+      - name: POC-2 client configurations and server start
+        if: ${{ !cancelled() }}
+        run: |
+          $root = (Get-Location).Path.Replace('\', '/')
+          foreach ($pair in @(@('claude-code.mcp.json', '.mcp.json'), @('opencode.json', 'opencode.json'))) {
+            $dir = "$env:TEMP\g0-$($pair[0].Split('.')[0])"
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            $text = (Get-Content "spikes\mcp-sdk-v2\runtime-configs\$($pair[0])" -Raw).Replace('/ABS/PATH/telcontar', $root)
+            [IO.File]::WriteAllText("$dir\$($pair[1])", $text)
+            Get-Content "$dir\$($pair[1])" -Raw | ConvertFrom-Json | Out-Null
+          }
+          spikes\mcp-sdk-v2\.venv\Scripts\python.exe spikes\mcp-sdk-v2\drive_v2.py
+          exit $LASTEXITCODE
+
+      - name: POC-5 view build
+        if: ${{ !cancelled() }}
+        run: |
+          cd spikes/view-toolchain/preact
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path dist\index.html)) { throw 'dist/index.html missing' }
+
+      - name: POC-6 daemon and pipe, same user
+        if: ${{ !cancelled() }}
+        run: |
+          uv sync --frozen
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:TCT_HOME = "$env:TEMP\tct-poc6"; $env:TCT_IDLE_TIMEOUT = "600"
+          $out = uv run --no-sync python spikes/daemon-ipc/cli.py daemon start
+          $out
+          $endpoint = ($out | Out-String | ConvertFrom-Json).endpoint
+          if (-not $endpoint) { $endpoint = ($out | Out-String | ConvertFrom-Json).result.endpoint }
+          if (-not $endpoint) { throw 'no endpoint in the output' }
+          $same = powershell -ExecutionPolicy Bypass -File spikes\daemon-ipc\probe_pipe.ps1 -PipeName $endpoint
+          $same
+          if (-not ($same -match '^CONNECTED')) { throw 'the owner could not connect' }
+
+          # The cross-user check itself: a new account that is not an administrator.
+          $secret = ConvertTo-SecureString ('Tc!9' + [guid]::NewGuid().ToString('N').Substring(0, 12)) -AsPlainText -Force
+          New-LocalUser tctother -Password $secret | Out-Null
+          Add-LocalGroupMember -Group Users -Member tctother
+          $credential = New-Object pscredential('.\tctother', $secret)
+          Copy-Item spikes\daemon-ipc\probe_pipe.ps1 C:\Users\Public\
+          $p = Start-Process powershell.exe -Credential $credential -LoadUserProfile -Wait -PassThru `
+            -WorkingDirectory C:\Users\Public -RedirectStandardOutput "$env:TEMP\other.txt" `
+            -ArgumentList "-ExecutionPolicy Bypass -File C:\Users\Public\probe_pipe.ps1 -PipeName $endpoint"
+          $other = Get-Content "$env:TEMP\other.txt" -Raw
+          "other user: exit $($p.ExitCode): $other"
+          "### Cross-user pipe check`n`n- same user: $same`n- other user: $other" | Add-Content $env:GITHUB_STEP_SUMMARY
+          uv run --no-sync python spikes/daemon-ipc/cli.py daemon stop
+          if (-not ($other -match 'UnauthorizedAccessException')) { throw 'the other user was not refused as expected' }
+
+  measures:
+    name: POC-1 and POC-3 commands, clean-PC kit
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: POC-3 models and speed
+        run: |
+          uv sync --project spikes/local-inference -p 3.12
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cd spikes/local-inference
+          $py = ".venv\Scripts\python.exe"
+          & $py fetch.py gliner25-decide-q8 gliner25-multi-int4
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py bench.py speed --model gliner25-decide-q8 --kind classify --tokens 1000 --count 5
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py bench.py speed --model gliner25-decide-q8 --kind classify --tokens 256 --count 10
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py bench.py speed --model gliner25-multi-int4 --kind entities --tokens 1000 --count 5
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py report.py speed
+          exit $LASTEXITCODE
+
+      - name: POC-1 DLLs, extensions, laptop figures
+        if: ${{ !cancelled() }}
+        run: |
+          uv sync --project spikes/graph-engine
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/dll_check.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/offline.py
+          uv run python -m benchmarks.corpusgen --corpus sirh --size M
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($engine in 'ladybug', 'sqlite') {
+            uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine $engine --size M --repeats 3
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: Build and try the clean-PC kit
+        if: ${{ !cancelled() }}
+        run: |
+          $kit = "$env:RUNNER_TEMP\poc1-clean-kit"
+          New-Item -ItemType Directory -Force $kit | Out-Null
+          Copy-Item spikes\g0-kit\clean_check.py, spikes\g0-kit\run_clean_check.ps1 $kit
+          $dlls = "$env:ProgramFiles\OpenSSL\bin"
+          Copy-Item "$dlls\libssl-3-x64.dll", "$dlls\libcrypto-3-x64.dll" $kit
+          Copy-Item spikes\graph-engine\.cache\ext\ladybug\libfts.lbug_extension $kit
+          $info = @("Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "OpenSSL DLLs copied from $dlls (OpenSSL, Apache-2.0 licence)")
+          Get-ChildItem $kit -Filter *.dll | ForEach-Object {
+            $info += "$($_.Name) $($_.VersionInfo.FileVersion) sha256 $((Get-FileHash $_.FullName).Hash)"
+          }
+          $info | Set-Content "$kit\ORIGIN.txt"
+          Copy-Item -Recurse $kit "$env:RUNNER_TEMP\kit-try"
+          powershell -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\kit-try\run_clean_check.ps1"
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: poc1-clean-kit
+          path: ${{ runner.temp }}/poc1-clean-kit/
+          retention-days: 90
+          if-no-files-found: warn

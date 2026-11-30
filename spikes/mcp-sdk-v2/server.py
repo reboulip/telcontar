@@ -216,6 +216,7 @@ def build_server(
         if trace_path is None:
             return
         line = json.dumps({"t": round(time.time(), 3), "event": event, **data}, default=str)
+        trace_path.parent.mkdir(parents=True, exist_ok=True)
         with trace_path.open("a", encoding="utf-8") as handle:
             handle.write(line + "\n")
 
