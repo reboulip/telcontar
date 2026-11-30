@@ -9,7 +9,6 @@ to touch an existing key without ``--force``.
 
 import argparse
 import getpass
-import os
 from pathlib import Path
 
 import keyring
@@ -35,11 +34,13 @@ def delete_api_key() -> None:
 
 
 def use_temp_backend(data_home: Path) -> None:
-    """Tests only: a plaintext file backend under a throwaway XDG_DATA_HOME."""
+    """Tests only: a plaintext file backend under a throwaway folder."""
     from keyrings.alt.file import PlaintextKeyring
 
-    os.environ["XDG_DATA_HOME"] = str(data_home)
-    keyring.set_keyring(PlaintextKeyring())
+    backend = PlaintextKeyring()
+    # Set the file itself: on Windows the default is in the user profile whatever XDG_DATA_HOME says.
+    backend.file_path = str(data_home / "python_keyring" / backend.filename)
+    keyring.set_keyring(backend)
 
 
 def main() -> None:
