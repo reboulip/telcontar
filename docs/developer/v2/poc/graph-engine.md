@@ -217,6 +217,15 @@ evidence. Runner timings on this tiny corpus are not quoted as figures.
 | Windows without developer tools or OpenSSL (a disposable VM): `ladybug` loads once the two DLLs sit beside `_lbug.pyd`; the vendored `fts` extension loads (it also needs `MSVCP140.dll`) | `uv sync --project spikes/graph-engine`; put the two OpenSSL 3 x64 DLLs in `site-packages/ladybug/`; run `dll_check.py`, then `offline.py` | PENDING — maintainer (G0) |
 | Windows laptop figures for `sirh` M | generate the corpus, then `bench.py --engine ladybug --size M --repeats 3` and the same for `sqlite` | PENDING — maintainer (G0) |
 
+### Frozen build on Windows (follow-up, 2026-11-30)
+
+Run [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571). A PyInstaller program with `ladybug` 0.23.0, the two OpenSSL DLLs and the vendored
+`fts` extension ran on the runner with a `PATH` reduced to Windows folders: the engine and full
+text pass, and `libssl-3-x64.dll`, `libcrypto-3-x64.dll` and `MSVCP140.dll` all load **from the
+bundle**. The artifact `poc1-clean-kit` (kept 90 days) is that program, to run on a PC without
+developer tools; the runner itself is not such a PC. A Python managed by `uv` ships both OpenSSL
+DLLs, so the engine also loaded in a `uv` environment without any copy (not checked on a clean PC).
+
 ## Gaps and workarounds (LadybugDB)
 
 1. **Bulk load can corrupt values without an error.** `COPY` with only `ESCAPE` set keeps dialect

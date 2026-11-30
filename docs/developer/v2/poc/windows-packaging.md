@@ -180,6 +180,32 @@ powershell -ExecutionPolicy Bypass -File C:\poc\install_check.ps1
 
 Run one variant at a time: both declare the alias `tct.exe`.
 
+## Unsigned per-user MSI (follow-up, 2026-11-30)
+
+Run [46390979371](https://github.com/reboulip/telcontar/actions/runs/46390979371), job `msi` of the same workflow, Windows Server 2025 runner. The MSI is built with
+WiX 5.0.2 (MS-RL, no maintenance-fee EULA) from `spikes/windows-packaging/msi/telcontar.wxs`.
+It installs to `%LOCALAPPDATA%\Programs\Telcontar`, adds that folder to the user `PATH`, adds a
+Start menu shortcut, and makes `tct.exe` as a copy of the console executable at install time.
+
+| Measure or check | Result |
+|---|---|
+| Size | 132.3 MB (the zip of the same build: 157.8 MB); 336 MB installed, 3,259 files |
+| Longest installed path | 164 characters (runner profile) |
+| Install, upgrade, uninstall | about 14, 25 and 13 s, all exit 0 |
+| Package declares that it needs no elevation | yes |
+| `tct --version` from the new user `PATH`; MCP handshake from the installed program | pass |
+| Upgrade 2.0.0 to 2.0.1 | one entry, one `PATH` entry |
+| Uninstall | no file, folder, shortcut, `PATH` entry or entry left |
+| Standard account, machine as it is | **refused**, 1625 "forbidden by system policy" |
+| Same account, policy `DisableMSI` set to 0 | installed, exit 0, no elevation |
+
+The runner has no `DisableMSI` value in the registry, yet Windows Installer reports
+`DisableMsi is 1`: unmanaged installs by non-administrators are blocked
+([DisableMSI](https://learn.microsoft.com/en-us/windows/win32/msi/disablemsi)). So the package is
+sound and the machine policy decides. A Windows 11 client and a managed PC are **not tested**:
+where the policy is 1 or 2, a standard user cannot install any unsigned per-user MSI and needs the
+zip, or a deployment by IT.
+
 ## Decision logic (package format)
 
 | Observation at G0 | Decision |
@@ -246,6 +272,9 @@ Proposed, to confirm at G0:
   before removing the package.
 - Phase 38, MCPB: decide whether to leave the windowed executable and the web UI files out of the
   extension to reduce its size.
+
+**Added 2026-11-30.** AM3: keep the zip beside the MSI and document the Windows Installer policy
+refusal (1625); choose the WiX version (5.0.2 needs no EULA).
 
 ## Reproduce
 

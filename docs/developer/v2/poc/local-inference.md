@@ -176,7 +176,11 @@ Download size: 0.62 GB for entities and classification; 0.88 GB with embedder an
 
 | Check | How | Status |
 |---|---|---|
-| Docs/s on the maintainer's laptop | `fetch.py gliner25-decide-q8 gliner25-multi-int4`, then `chunks.sh jobs/07-speed.txt` and `report.py speed` | PENDING — maintainer (G0) |
+| Docs/s on the maintainer's laptop | `fetch.py gliner25-decide-q8 gliner25-multi-int4`, then `bench.py speed` for the three tier-0 jobs of `jobs/07-speed.txt` (`chunks.sh` needs Linux) and `report.py speed` | PENDING — maintainer (G0) |
+
+Windows runner figures (4 vCPU class, two runs on 2026-11-30, the last being [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571)), documents per
+second: classification 0.50 and 0.78 at 1,000 tokens, 2.6 and 4.2 at 256 tokens; entities 0.49 and
+0.92 at 1,000 tokens. The benchmark's memory probes were Unix-only until then.
 
 ## Gaps and workarounds
 

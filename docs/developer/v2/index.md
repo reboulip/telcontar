@@ -111,7 +111,7 @@ All seven proofs ran. Every verdict is **provisional** until your checks. Figure
 | [POC-4 runtime](poc/embedded-runtime.md) | Pydantic AI works (local stub only) | Pydantic AI, without `pydantic-ai-skills` |
 | [POC-5 views](poc/view-toolchain.md) | Vite + Preact | built pages committed to git |
 | [POC-6 daemon](poc/daemon-ipc.md) | works, except: on Windows a daemon started by the MCP relay dies with its host | WMI launch, another escape, or resume at next start |
-| [POC-7 packaging](poc/windows-packaging.md) | unsigned per-user MSI chosen; MSI not tested yet | test the MSI early in Phase 38 or before |
+| [POC-7 packaging](poc/windows-packaging.md) | unsigned per-user MSI built and tested in CI (132 MB); a standard user is refused where Windows Installer policy blocks unmanaged installs | MSI with the zip as fallback; WiX version |
 
 **Safety findings to settle before the write surface (Phases 32, 34, 35):**
 
@@ -119,8 +119,8 @@ All seven proofs ran. Every verdict is **provisional** until your checks. Figure
 - The reference MCP Apps host declares no MCP Apps: view approval needs its own token (AJ5).
 - A read-only LadybugDB can still read and write files from Cypher: allow-list parser (AI2).
 
-**Found on the way, affects 1.x now:** `lxml` 6.2.0 breaks `.docx` extraction on a fresh install
-(the lock file keeps 6.1.1). A version cap is proposed for 1.x and 2.x.
+**Found on the way:** `lxml` 6.2.0 broke `.docx` extraction on a fresh install. `lxml` 6.2.1 fixes
+it, and both `develop` and `maint/1.x` now exclude 6.2.0.
 
 **Your checks:** listed in the G0 block of `ROADMAP.md`; each report has the exact steps.
 

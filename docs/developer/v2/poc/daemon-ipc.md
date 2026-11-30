@@ -116,7 +116,10 @@ close; S9 keeps the verdict. In run 46246762551 S10 passes with one resume.
 
 | Check | How | Status |
 |---|---|---|
-| The Windows named pipe refuses another OS user | `spikes/daemon-ipc/README.md`, `probe_pipe.ps1` | PENDING — maintainer (G0) |
+| The Windows named pipe refuses another OS user | `spikes/daemon-ipc/README.md`, `probe_pipe.ps1` | PASS on a Windows Server runner (2026-11-30, see below); accept it or repeat on a client PC at G0 |
+
+Run [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571): the owner of the daemon connected to the pipe; a new local account that is not an
+administrator got `UnauthorizedAccessException` ("Access to the path is denied").
 
 ## Library choice and envelope
 

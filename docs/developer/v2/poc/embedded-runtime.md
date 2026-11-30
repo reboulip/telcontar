@@ -132,7 +132,7 @@ Commands are in `spikes/embedded-runtime/README.md`.
 | Check | How | Status |
 |---|---|---|
 | Windows keyring: backend name, key read back | `keystore.py check`, then a real run | PENDING — maintainer (G0) |
-| Scripted checks on Windows | `scripted_checks.py` | PENDING — maintainer (G0) |
+| Scripted checks on Windows | `scripted_checks.py` | PASS on a runner: 108/108, the `pydantic-ai-skills` checks skipped (run [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571)); keyring still to check on a real desktop |
 | Real provider (Mammouth or Azure): skill run, streaming, approval | `stream_run.py --base-url ... --model ...` | PENDING — maintainer (G0) |
 | Real `reasoning_effort` refusal is recognised | same, with `--reasoning-effort low` on a model that refuses it | PENDING — maintainer (G0) |
 | Local endpoint (optional) | `stream_run.py --base-url http://localhost:11434/v1 ...` | PENDING — maintainer (G0) |
