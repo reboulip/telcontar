@@ -1568,7 +1568,7 @@
 <div class="admonition warning">
 <p class="admonition-title">The build is not code-signed</p>
 <p>Windows SmartScreen can show "Windows protected your PC" on first launch. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. On a managed PC, application-control policy can block unsigned programs. In that case, use <code>uv tool install telcontar</code> below — it needs no <code>.exe</code> download.</p>
-<p>Signing through SignPath Foundation is in progress. The README's <a href="https://github.com/reboulip/telcontar#code-signing-policy">Code signing policy</a> section describes who builds, approves and signs releases.</p>
+<p>Code signing is planned for later. Until then, check the download as shown below.</p>
 </div>
 <p>To check the download, compare the hash and verify where the build came from:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="n">telcontar</span><span class="p">-&lt;</span><span class="n">version</span><span class="p">&gt;</span><span class="n">-windows-x64</span><span class="p">.</span><span class="n">zip</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span>   <span class="c"># must match the .sha256 file</span>
