@@ -27,6 +27,7 @@ def main() -> int:
     ok = {"dlls": step("Windows runtime DLLs", "dll_check.py")}
     ok["offline"] = step("offline and extension checks", "offline.py")
     ok["findings"] = step("engine behaviours", "findings.py")
+    ok["relate"] = step("Relate behaviours", "relate_checks.py")
     for engine in ENGINES:
         ok[engine] = step(
             f"bench {engine} S",

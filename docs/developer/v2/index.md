@@ -105,7 +105,7 @@ All seven proofs ran. Every verdict is **provisional** until your checks. Figure
 
 | Proof | Result | You confirm |
 |---|---|---|
-| [POC-1 graph](poc/graph-engine.md) | LadybugDB works; on Windows it needs two OpenSSL DLLs shipped by us | LadybugDB, or SQLite (faster, no Cypher, no packaging risk) |
+| [POC-1 graph](poc/graph-engine.md) | LadybugDB works; on Windows it needs two OpenSSL DLLs shipped by us. Follow-up 2026-12-03: Relate needs no DLL and contains model queries, but is slower on 3-hop traversals and holds the graph in memory | LadybugDB with Relate as plan B (proposed), Relate, or SQLite (faster, no Cypher) |
 | [POC-2 MCP SDK](poc/mcp-sdk-v2.md) | SDK 2.3.0 works with our own code for a few gaps | the workarounds |
 | [POC-3 local models](poc/local-inference.md) | entities and PII accurate but slow (0.2 docs/s); document type good in German only | tier 0 optional; entities and PII still local |
 | [POC-4 runtime](poc/embedded-runtime.md) | Pydantic AI works (local stub only) | Pydantic AI, without `pydantic-ai-skills` |

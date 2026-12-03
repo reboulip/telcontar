@@ -1,6 +1,6 @@
 name: poc-graph-engine
 
-# POC-1 install smoke: wheels, run-time extensions and the three adapters on Windows and Linux.
+# POC-1 install smoke: wheels, run-time extensions and the four adapters on Windows and Linux.
 
 on:
   workflow_dispatch:
@@ -43,4 +43,4 @@ jobs:
         with:
           name: poc-graph-engine-${{ matrix.os }}-py${{ matrix.python }}
           path: spikes/graph-engine/results/*.json
-          retention-days: 14
+          retention-days: 90

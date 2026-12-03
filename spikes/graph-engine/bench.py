@@ -212,6 +212,13 @@ def export_import(engine: str, db, directory: Path) -> dict:
             _, ms = timed(db.conn.execute, f"EXPORT DATABASE '{target.as_posix()}'")
         elif engine.startswith("duck"):
             _, ms = timed(db.db.execute, f"EXPORT DATABASE '{target.as_posix()}'")
+        elif engine == "relate":
+            # No export statement in the binding: the store (WAL + Parquet) is the dump.
+            def copy() -> None:
+                db._call(db.db.flush)
+                shutil.copytree(db.path, target)
+
+            _, ms = timed(copy)
         else:
             target.mkdir(parents=True)
             _, ms = timed(db.db.execute, f"VACUUM INTO '{(target / 'copy.sqlite').as_posix()}'")
@@ -269,6 +276,7 @@ def environment() -> dict:
         "platform": platform.platform(),
         "python": platform.python_version(),
         "ladybug": version("ladybug"),
+        "relate": version("relate-db"),
         "duckdb": version("duckdb"),
         "networkx": version("networkx"),
         "sqlite": __import__("sqlite3").sqlite_version,
@@ -356,7 +364,9 @@ def main() -> None:
     result["export_import"] = export_import(args.engine, db, directory)
     db.close()
     result["peak_rss_mb"] = peak_rss_mb()
-    adapter = {"ladybug": "ladybug", "sqlite": "sqlite"}.get(args.engine, "duckdb")
+    adapter = {"ladybug": "ladybug", "sqlite": "sqlite", "relate": "relate"}.get(
+        args.engine, "duckdb"
+    )
     source = (HERE / f"adapter_{adapter}.py").read_text(encoding="utf-8").splitlines()
     result["adapter_loc"] = sum(
         1 for line in source if line.strip() and not line.lstrip().startswith("#")

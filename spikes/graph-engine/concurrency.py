@@ -21,7 +21,7 @@ from engines import make
 from projection import CACHE, load_or_build
 
 KEY = ("ABOUT", "Document", "Concept")
-ENGINES = ("ladybug", "duckpgq", "sqlite")
+ENGINES = ("ladybug", "duckpgq", "sqlite", "relate")
 
 
 def base_of(engine: str, size: str) -> Path:
@@ -241,7 +241,14 @@ def crash_test(engine: str, size: str, projection, rounds: int) -> dict:
 
 def timeout_check(engine: str, db) -> dict:
     """Can a runaway read be stopped? ``graph_query`` needs a 2 s bound."""
-    if engine == "ladybug":
+    if engine == "relate":
+        db.set_timeout(0.2)
+        slow = "UNWIND range(1,100000) AS i UNWIND range(1,100000) AS j WITH i*j AS k "
+        slow += "RETURN count(k % 7)"
+        execute = db._rows
+        how = "Database.set_statement_timeout"
+        timer = None
+    elif engine == "ladybug":
         db.conn.set_query_timeout(200)
         slow = "UNWIND range(1,100000) AS i UNWIND range(1,100000) AS j WITH i*j AS k "
         execute = db.conn.execute
@@ -271,6 +278,8 @@ def timeout_check(engine: str, db) -> dict:
     elapsed = round((time.perf_counter() - start) * 1000)
     if engine == "ladybug":
         db.conn.set_query_timeout(0)
+    if engine == "relate":
+        db.set_timeout(None)
     return {"mechanism": how, "limit_ms": 200, "outcome": outcome, "elapsed_ms": elapsed}
 
 
@@ -297,6 +306,44 @@ def gil_check(db, params: dict) -> dict:
     return {"tick_share": round(ticks[0] / (elapsed / 0.0051), 2), "queries": i}
 
 
+def rss_mb() -> float | None:
+    status = Path("/proc/self/status")
+    if not status.exists():
+        return None
+    for line in status.read_text().splitlines():
+        if line.startswith("VmRSS:"):
+            return round(int(line.split()[1]) / 1024, 1)
+    return None
+
+
+def relate_snapshot_reader(directory: Path) -> dict:
+    """Relate only: what a second, read-only handle in the same process costs and sees."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import relate
+
+    out: dict = {"rss_before_mb": rss_mb()}
+    writer = make("relate", directory)
+    writer.open()
+    out["rss_with_writer_mb"] = rss_mb()
+    # The reader lives on its own thread, like a second engine thread in the daemon.
+    with ThreadPoolExecutor(max_workers=1) as thread:
+        start = time.perf_counter()
+        reader = thread.submit(relate.Database, str(writer.path), read_only=True).result()
+        out["reader_open_ms"] = round((time.perf_counter() - start) * 1000)
+        out["rss_with_writer_and_reader_mb"] = rss_mb()
+        before = thread.submit(reader.relationship_count).result()
+        writer._exec(
+            "MATCH (d:Document) WITH d LIMIT 1 MATCH (c:Concept) WITH d, c LIMIT 1 "
+            "CREATE (d)-[:ABOUT {status: 'proposed'}]->(c)"
+        )
+        after = thread.submit(reader.relationship_count).result()
+        thread.submit(reader.close).result()
+    out["reader_sees_later_write"] = after != before
+    writer.close()
+    return out
+
+
 def child(role: str, engine: str, directory: Path, size: str, from_batch: int) -> None:
     db = make(engine, directory)
     if role == "writer":
@@ -319,6 +366,7 @@ def main() -> None:
     parser.add_argument("--size", default="M", choices=("S", "M", "L"))
     parser.add_argument("--seconds", type=float, default=15)
     parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--engines", nargs="+", default=list(ENGINES), choices=ENGINES)
     parser.add_argument("--role", help=argparse.SUPPRESS)
     parser.add_argument("--from-batch", type=int, default=0, help=argparse.SUPPRESS)
     parser.add_argument("rest", nargs="*", help=argparse.SUPPRESS)
@@ -329,7 +377,7 @@ def main() -> None:
 
     projection = load_or_build(args.size)
     result: dict = {"size": args.size, "seconds_per_phase": args.seconds}
-    for engine in ENGINES:
+    for engine in args.engines:
         print(engine, flush=True)
         build_base(engine, args.size, projection)
         directory = fresh_copy(engine, args.size, "rw")
@@ -340,11 +388,14 @@ def main() -> None:
         entry["gil"] = gil_check(db, projection.params)
         db.close()
         entry["crash"] = crash_test(engine, args.size, projection, args.rounds)
+        if engine == "relate":
+            entry["snapshot_reader"] = relate_snapshot_reader(fresh_copy(engine, args.size, "ro"))
         result[engine] = entry
         print(json.dumps(entry, indent=1)[:2500], flush=True)
         shutil.rmtree(CACHE / "conc", ignore_errors=True)
     RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"concurrency-{args.size}.json"
+    suffix = "" if args.engines == list(ENGINES) else "-" + "-".join(args.engines)
+    out = RESULTS / f"concurrency-{args.size}{suffix}.json"
     out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
 
 

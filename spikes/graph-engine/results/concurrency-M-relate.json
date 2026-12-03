@@ -1,0 +1,96 @@
+{
+ "size": "M",
+ "seconds_per_phase": 15,
+ "relate": {
+  "readers_only": {
+   "reads": {
+    "runs": 12384,
+    "p50_ms": 2.34,
+    "p95_ms": 4.76,
+    "max_ms": 18.4
+   },
+   "errors": 0,
+   "error_samples": []
+  },
+  "readers_with_writer": {
+   "reads": {
+    "runs": 6773,
+    "p50_ms": 3.23,
+    "p95_ms": 11.39,
+    "max_ms": 33.06
+   },
+   "errors": 0,
+   "error_samples": [],
+   "write_batches": {
+    "runs": 749,
+    "p50_ms": 9.51,
+    "p95_ms": 14.39,
+    "max_ms": 27.35
+   },
+   "relation_count_consistent": true
+  },
+  "two_writers_same_process": {
+   "batches_ok": 20,
+   "of": 20,
+   "error_samples": []
+  },
+  "second_process": {
+   "rw": "refused: storage locked: <cache>/conc/relate-M-rw/graph/.relate.writer",
+   "ro": "opened, sees 138835 relations"
+  },
+  "query_timeout": {
+   "mechanism": "Database.set_statement_timeout",
+   "limit_ms": 200,
+   "outcome": "stopped: RelateNativeError",
+   "elapsed_ms": 222
+  },
+  "gil": {
+   "tick_share": 0.99,
+   "queries": 54
+  },
+  "crash": {
+   "rounds": [
+    {
+     "acked_batches": 61,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 131,
+     "unacked_relations_found": 50
+    },
+    {
+     "acked_batches": 94,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 151,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 144,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 26,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 12,
+     "unacked_relations_found": 0
+    },
+    {
+     "acked_batches": 187,
+     "unacked_relations_found": 0
+    }
+   ],
+   "no_acked_write_lost_and_no_partial_batch": true
+  },
+  "snapshot_reader": {
+   "rss_before_mb": 287.0,
+   "rss_with_writer_mb": 300.9,
+   "reader_open_ms": 434,
+   "rss_with_writer_and_reader_mb": 363.4,
+   "reader_sees_later_write": false
+  }
+ }
+}

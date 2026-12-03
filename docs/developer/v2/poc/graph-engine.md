@@ -12,6 +12,13 @@
     machine is still to check (maintainer, G0). The SQLite control is faster on most queries and
     has none of these problems; it has no Cypher.
 
+    **Follow-up (2026-12-03): Relate**, the embedded graph engine Neo4j released on 2026-11-11,
+    removes the Windows DLLs, the extensions to vendor and the read-only gap, and folds accents;
+    it loads as installed and frozen on the Windows runner. Its 3-hop neighbourhood p95 on M is
+    346 ms on the Linux host (criterion 300 ms) and 231 ms on the Windows runner; it needs about
+    twice LadybugDB's memory on L, and is three weeks old. Proposed: plan B in place of SQLite, not the
+    primary engine; check again before AI1. See [Follow-up: Relate](#follow-up-relate-2026-12-03).
+
 ## Question
 
 Which embedded engine holds the graph projection: LadybugDB, DuckDB with DuckPGQ, or SQLite node
@@ -215,7 +222,8 @@ evidence. Runner timings on this tiny corpus are not quoted as figures.
 | Check | How | Status |
 |---|---|---|
 | Windows without developer tools or OpenSSL (a disposable VM): `ladybug` loads once the two DLLs sit beside `_lbug.pyd`; the vendored `fts` extension loads (it also needs `MSVCP140.dll`) | `uv sync --project spikes/graph-engine`; put the two OpenSSL 3 x64 DLLs in `site-packages/ladybug/`; run `dll_check.py`, then `offline.py` | PENDING — maintainer (G0) |
-| Windows laptop figures for `sirh` M | generate the corpus, then `bench.py --engine ladybug --size M --repeats 3` and the same for `sqlite` | PENDING — maintainer (G0) |
+| Windows laptop figures for `sirh` M | generate the corpus, then `bench.py --engine ladybug --size M --repeats 3` and the same for `sqlite` and `relate` | PENDING — maintainer (G0) |
+| Windows without developer tools: the frozen Relate check passes and loads no DLL from outside Windows and its own folder | run `relate_check.exe` from the `poc1-clean-kit` artifact (G0 dry run) | PENDING — maintainer (G0) |
 
 ### Frozen build on Windows (follow-up, 2026-11-30)
 
@@ -225,6 +233,164 @@ text pass, and `libssl-3-x64.dll`, `libcrypto-3-x64.dll` and `MSVCP140.dll` all 
 bundle**. The artifact `poc1-clean-kit` (kept 90 days) is that program, to run on a PC without
 developer tools; the runner itself is not such a PC. A Python managed by `uv` ships both OpenSSL
 DLLs, so the engine also loaded in a `uv` environment without any copy (not checked on a clean PC).
+
+## Follow-up: Relate (2026-12-03)
+
+**Question.** Neo4j released [Relate](https://github.com/relatedb/relate) on 2026-11-11: an
+embedded property graph written in Rust, queried with Neo4j Cypher, Apache-2.0, published as a
+Neo4j Labs project. Can it hold the graph projection instead of LadybugDB, and what changes?
+
+### Scope
+
+| | LadybugDB 0.23.0 | Relate 1.5.0 (`relate-db`) |
+|---|---|---|
+| Storage | on disk, columnar; buffer pool, so a graph can exceed memory | **whole graph in memory**; a write-ahead log and Parquet checkpoints on disk |
+| Query language | Kuzu dialect of Cypher (`label(r)`, typed node and relation tables) | Neo4j Cypher 25 and GQL; labels, no schema needed |
+| Full text, vectors | extensions to download and vendor | built in (Lucene-style analyzers, vector index) |
+| Graph algorithms | `algo` extension (does not load) | none |
+| Threads (Python) | several connections per database, reads in parallel | a handle works only on the thread that opened it |
+| Processes | one writer; a read-only process can open | one writer; a read-only process can open |
+| Other surfaces | none | CLI, Bolt, HTTP and MCP server, WebAssembly, Markdown-folder stores, pull and push with Neo4j, an agent skill |
+| Licence; backing | MIT; community fork of Kuzu | Apache-2.0; Neo4j Labs ("no SLAs or guarantees around backwards compatibility and deprecation") |
+| Age | 0.16.0 to 0.23.0 in seven months | public since 2026-11-04; eight PyPI releases from 1.0.0 (2026-11-11) to 1.5.0 (2026-12-01) |
+
+The in-memory model fits ADR-09: the graph is a projection rebuilt from `.tct/records/`. Its cost
+is memory, per open base, in the daemon. The extra surfaces do not serve telcontar. `relate serve
+--mcp` is a generic Cypher endpoint without telcontar's guardrails: never expose it beside our
+MCP server. The Markdown-folder store overlaps `.tct/records/`, which stays the source of truth.
+A pull and push with Neo4j could be an after-2.0 export.
+
+### Protocol
+
+The same projection, queries, harness and host as above (Linux, 2 vCPU). `adapter_relate.py`
+(199 lines) implements the adapter interface. The rebuild sends rows as parameters, 5,000 per
+statement, with durability set to checkpoints only (the store is rebuildable), then checkpoints.
+Each label has a range index on `id`; one full-text index covers the six entry-point labels with
+the `standard-folding` analyzer. Every engine call runs on one engine thread owned by the adapter,
+because a Python handle is thread-affine: this is how the daemon would use it.
+`relate_checks.py` records the behaviours below. CI evidence: run **47104919017**
+(`poc-graph-engine`: smoke on `sirh` S, Windows and Ubuntu, Python 3.12 and 3.13, all green) and
+run **47104918757** (G0 dry run: `sirh` M on the Windows runner, and the frozen `relate_check.exe`
+tried with a `PATH` reduced to Windows folders).
+
+### Results vs go criteria (Relate)
+
+| Criterion | Threshold | Measured | Verdict |
+|---|---|---|---|
+| Wheels resolve for Windows x64 and Linux x64, Python 3.12 and 3.13 | both | one `abi3` wheel per platform (10.9 MB download, 31 MB unpacked) | PASS |
+| Windows x64: engine loads as installed | works | yes, on 3.12 and 3.13, with nothing copied: the module imports only Windows DLLs (`kernel32`, `ntdll`, `bcrypt`, `bcryptprimitives`, `advapi32`) and `python3.dll`; the C runtime is static | PASS |
+| Windows x64: frozen, on a machine without developer tools | works | on the runner, `relate_check.exe` passes (engine, folded full text, store reopened); the only DLL loaded from outside Windows and the bundle is Windows Defender's `MpOav.dll`. The runner is not a clean PC | PASS on the runner; PENDING — maintainer (G0) |
+| Rebuild of M | < 2 min | 10.6 to 12.3 s (3 runs); L 61 s | PASS |
+| Every journey query p95 on M | < 300 ms | Linux host: **346 ms** (3-hop neighbourhood), then full text 108 ms. Windows runner: 231 ms and 55 ms | **FAIL** on the Linux host; borderline |
+| Algorithms natively or by a documented path | either | none native; `networkx` on exported edges (export 0.55 s on M) | PASS (by the path only) |
+| No blocker in the single-writer model under the daemon | none | works on one engine thread; reads queue behind writes (see below) | PASS, with a cost |
+
+Journey queries, p50 / p95 in ms (row agreement with SQLite: no mismatch on M or L):
+
+| Query | LadybugDB M | Relate M | LadybugDB L | Relate L |
+|---|---|---|---|---|
+| Neighbourhood, 2 hops | 12 / 18 | 25 / 48 | 44 / 69 | 95 / 205 |
+| Neighbourhood, 3 hops | 41 / 57 | 286 / **346** | 166 / 229 | 1,402 / **1,739** |
+| Shortest path | 4 / 5 | 1 / 2 | 7 / 11 | 7 / 12 |
+| Superseded chain | 0.7 / 1 | 0.4 / 0.5 | 0.7 / 1 | 0.4 / 0.6 |
+| Full-text entry points | 4 / 8 | 77 / 108 | 8 / 31 | 385 / **523** |
+| Current leads | 0.3 / 0.4 | 0.2 / 0.4 | 0.3 / 0.4 | 0.2 / 0.4 |
+| Current documents of a folder | 0.5 / 1 | 0.6 / 1 | 1 / 2 | 2 / 3 |
+| Document context | 3 / 13 | 1 / 2 | 3 / 4 | 1 / 1 |
+| Who decided | 3 / 5 | 3 / 5 | 9 / 12 | 11 / 15 |
+
+On the Windows runner (G0 dry run, `sirh` M, 3 rebuilds), Relate rebuilds in 5.2 to 6.2 s and
+its p95 is 231 ms for 3 hops, 31 ms for 2 hops, 55 ms for full text; LadybugDB gives 3.0 to 3.2 s,
+45, 16 and 6 ms; SQLite 0.6 s, 72, 6 and 2 ms. No value differs after a rebuild, for the three.
+
+The 3-hop query uses `ANY SHORTEST` paths, the fastest form found: an application-side search
+over Relate took 458 / 627 ms on M. The full-text procedure and the `SEARCH` clause cost the same
+(about 72 ms p50 on M); the time grows with the number of hits.
+
+| | LadybugDB | Relate | SQLite |
+|---|---|---|---|
+| Bulk rebuild M / L | 4.0 s / 12.6 s | 10.9 s / 60.6 s | 0.7 s / 4.3 s |
+| Load of M through upserts, batches of 1,000 | 15.4 s | 12.9 s | 1.2 s |
+| Database size M / L | 50 / 119 MB | 2.8 / 13.7 MB | 22 / 108 MB |
+| Open, fresh process, M / L | 164 / 216 ms | 568 / 2,598 ms (it reads the whole graph) | 1 / 1 ms |
+| Peak memory of a query-only process M / L | 535 / 609 MB | 413 / **1,199 MB** | 92 / 345 MB |
+| Upsert of 50 relations, p50 / p95 (M) | 14 / 23 ms | 5 / 7 ms | 1 / 10 ms |
+| New text searchable | at once | at once | at once |
+
+Concurrency on M (one engine thread; one writer thread and two reader threads submit to it):
+
+| | LadybugDB | Relate | SQLite (WAL) |
+|---|---|---|---|
+| Read p95, readers alone / with the writer | 7 / 14 ms | 5 / 11 ms | 15 / 15 ms |
+| Write batch of 50, p95 / max | 165 / 442 ms | 14 / 27 ms | 7 / 21 ms |
+| Read errors; relation count after | 0; exact | 0; exact | 0; exact |
+| `kill -9` of a writer, 8 rounds | no acknowledged write lost, no partial batch | same | same |
+| Second process, read-write / read-only | refused / allowed | refused / allowed | allowed / allowed |
+| Stop a runaway query (200 ms limit) | 216 ms | `set_statement_timeout`, 222 ms | 202 ms |
+| Other Python threads run during queries | yes | yes | yes |
+
+The read mix is light. A heavy query holds the engine thread for its whole run: a model query
+that hits the 2 s limit blocks the base for 2 s. On Windows (smoke, `sirh` S) the same harness had
+no read error and an exact count; its crash rounds prove nothing, as the writer finished before
+each kill.
+
+### Behaviours (`relate_checks.py`; Linux, and Windows 3.12 and 3.13 with the same results)
+
+| Check | Result |
+|---|---|
+| Read-only handle: `CREATE`, `MERGE`, `SET`, `DELETE`, `FOREACH`, `CALL … IN TRANSACTIONS`, index changes, write procedures | all refused; the graph does not change |
+| `LOAD CSV` from a file or a URL | refused by default, on read-only **and** writable handles (opt-in by environment variable) |
+| Procedures (35 listed) | none reads or writes files, uses the network or loads native code |
+| Two statements in one call | refused at parse time |
+| `EXPLAIN` before a query | returns its plan-time type (`r`, `w`, `rw`, `s`) without running it; `LOAD CSV` and write procedures are `rw` |
+| Still readable | settings (`SHOW SETTINGS`, `dbms.listConfig`), `USE system SHOW DATABASES` |
+| Path bounds | unbounded patterns run (the statement timeout bounds them); explicit bounds above 2,000 hops are refused |
+| Accents, `standard-folding` index | `reunion` finds `Réunion`, `decision` finds `Décision`, `coeur` finds `Cœur`, `reun*` works |
+| Accents, `french` index | no folding: `reunion` misses `Réunion` |
+| Handle used from another thread | refused (`thread-affine`) |
+| Second writable handle, same process or another | refused (`storage locked`) |
+| Read-only handle in the writer's process | opens (434 ms, +62 MB on M) but **does not see writes made after it opened** |
+| Home folder | nothing written (empty `HOME`, `USERPROFILE`, `APPDATA`); the embedded API sends no telemetry (only the CLI does) |
+| Stores written by 1.0.0, 1.2.0 and 1.4.0 | open in 1.5.0 (store format 5); full text still finds |
+| Documentation drift | `Connection.memory_usage()` is documented but missing; `db.checkpoint` is listed but not found |
+
+### What Relate removes, compared with LadybugDB
+
+- Gaps 7 and 8: no OpenSSL DLLs, no `MSVCP140.dll` to ship on Windows; on Linux it needs glibc
+  only. AM3 loses its DLL part.
+- Gap 4: no extension to vendor, hash and load before writes.
+- Gap 3: accent folding is built in. AI6 needs no folded copy.
+- Gap 2: the read-only boundary held for every probe, and `EXPLAIN` classifies a query before it
+  runs. The daemon has one writable handle, so `graph_query` would run on it: accept a query only
+  if `EXPLAIN` says `r`, and keep AI2's allow-list as a second layer.
+- Gap 1: rows travel as parameters; there is no CSV dialect to get wrong.
+- Gap 6, so far: stores from every 1.x release opened.
+- The dialect is Neo4j's, the one most public Cypher examples use.
+
+### Gaps and costs (Relate)
+
+1. **Speed.** The 3-hop neighbourhood fails the criterion on M and takes 1.7 s on L; full text
+   takes 108 ms on M and 523 ms on L. Workarounds: two hops in interactive use; entry points from
+   the FTS5 index of `state.db` (AH7).
+2. **Memory.** The whole graph sits in the daemon's memory for each open base: about 0.4 GB on M,
+   1.2 GB on L. Opening reads it all (2.6 s on L). A size cap exists
+   (`RELATE_LOGICAL_GRAPH_SIZE_LIMIT`); a larger base needs a laptop with more memory.
+3. **One engine thread per base.** Reads queue behind writes and behind each other. A second,
+   read-only handle costs another copy and goes stale.
+4. **Maturity.** Three weeks of public releases; Neo4j Labs gives no SLA and may deprecate the
+   project. Pin exactly, and keep the adapter small.
+5. **Rebuild grows faster than size**: 11 s on M, 61 s on L.
+
+### Verdict and proposal
+
+Relate solves the problems that make LadybugDB conditional (Windows DLLs, extensions, read-only
+gap, accents), and it loads as installed and frozen on the Windows runner. Its 3-hop neighbourhood
+fails the speed criterion on the Linux host and passes narrowly on the Windows runner; it needs
+about twice the memory on L, and has no track record yet. **Proposed:** keep LadybugDB as the provisional engine; make Relate the plan B in
+place of SQLite, because it keeps the Cypher contract of `graph_query`; keep SQLite tables as the
+last resort. The engine is pinned only at AI1 (Phase 34): check both engines again then, with the
+Windows figures (R-10), the clean-PC results (R-11) and Relate's next releases. If LadybugDB fails
+on a clean PC, switch to Relate with the two workarounds of gap 1. A switch costs one adapter.
 
 ## Gaps and workarounds (LadybugDB)
 
@@ -302,11 +468,20 @@ To add to ADR-09 in `decisions.md`:
 Status: Conditional until the check on a Windows machine without developer tools passes, then
 Accepted.
 
+Follow-up (2026-12-03), to add after it:
+
+> **Relate evaluated (2026-12-03):** Relate 1.5.0 (Neo4j Labs, Apache-2.0) loads without extra DLLs,
+> has built-in full text with accent folding, and its read-only handle and `EXPLAIN` contain
+> model-written Cypher. On `sirh` M its 3-hop neighbourhood p95 is 346 ms on the Linux host
+> (criterion 300 ms) and 231 ms on the Windows runner, and it holds the whole graph in memory
+> (1.2 GB for L). **Plan B becomes Relate**, pinned exactly;
+> SQLite tables stay the last resort. Both engines are checked again before AI1 pins one.
+
 ## Items to amend (Phases 29-38)
 
 | Item | Amendment |
 |---|---|
-| AI1 | Pin `ladybug==0.23.0`; vendored, hashed `fts`; bulk load with the full CSV dialect and a value check; rebuild on version change; `networkx` for communities and centrality; only the daemon opens the database; add `DECIDED_BY` to the ontology |
+| AI1 | Pin `ladybug==0.23.0`; vendored, hashed `fts`; bulk load with the full CSV dialect and a value check; rebuild on version change; `networkx` for communities and centrality; only the daemon opens the database; add `DECIDED_BY` to the ontology. Added 2026-12-03: before pinning, run this spike again for LadybugDB and Relate (plan B), on Windows too; with Relate, all graph calls of a base run on one engine thread and `graph_query` passes an `EXPLAIN` check (type `r`) |
 | AI2 | Replace "write clauses rejected by parsing" with an allow-list parser (single statement, reading clauses only); the 50-string fuzz list adds `LOAD`, `COPY`, `EXPORT`, `IMPORT`, `INSTALL`, `LOAD EXTENSION`, `ATTACH`, `CALL` and stacked statements |
 | AI6 | Accent-insensitive entry points: folded text in the graph index, or FTS5 from `state.db` |
 | AI7 | "Rebuilt == incremental" compares property values, including empty versus missing |
@@ -333,6 +508,11 @@ for e in sqlite ladybug duckpgq duckdb_sql; do
 done
 $run/concurrency.py --size M --rounds 8
 $run/report.py
+# Relate follow-up (2026-12-03)
+$run/relate_checks.py
+$run/bench.py --engine relate --size M --repeats 3 --incremental 1000 --algorithms
+$run/bench.py --engine relate --size L
+$run/concurrency.py --size M --rounds 8 --engines relate
 ```
 
 The recorded runs used `--incremental` for every engine except `duckdb_sql` (same database as

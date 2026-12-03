@@ -136,7 +136,8 @@ holds even when colleagues share the folder.
 
 **Status:** Conditional: go with workarounds after POC-1; Accepted once LadybugDB loads on a
 Windows PC without developer tools (gate G0). Plan B: SQLite tables (amended 2026-11-29; the text
-below is the original decision).
+below is the original decision). Proposed 2026-12-03, decided at G0: Relate as plan B, SQLite tables
+last.
 **Context.** LadybugDB is the MIT-licensed community fork of Kuzu (embedded property graph,
 Cypher, full-text and vector indexes, graph algorithms). It is young, mostly carried by one
 maintainer, still 0.x (migrations by export/import), and single-writer.
@@ -153,6 +154,15 @@ allow-listed Cypher only. On Windows the wheel loads only when `libssl-3-x64.dll
 `libcrypto-3-x64.dll` sit beside it, so the package carries OpenSSL 3 and owns its updates.
 **Plan B is now SQLite node and edge tables** (not DuckDB + DuckPGQ): faster on most queries, built
 in and offline, but no Cypher. Upgrades change the pin and rebuild from `.tct/records/`.
+
+**Follow-up (2026-12-03, proposed):** Relate 1.5.0 (Neo4j Labs, Apache-2.0) was measured the same
+way ([report](poc/graph-engine.md#follow-up-relate-2026-12-03)). It loads without extra DLLs, has
+built-in full text with accent folding, and its read-only handle and `EXPLAIN` contain
+model-written Cypher; it loads as installed and frozen on the Windows runner. On `sirh` M its 3-hop
+neighbourhood p95 is 346 ms on the Linux host (criterion 300 ms) and 231 ms on the Windows runner;
+it holds the whole graph in memory (1.2 GB for L); it is three weeks old. Proposed: Relate replaces
+SQLite as plan B, because it keeps the Cypher contract; SQLite tables stay the last resort. Both
+engines are checked again before AI1 pins one.
 
 ### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
 

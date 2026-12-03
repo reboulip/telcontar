@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parent / "results"
-ENGINES = ("ladybug", "duckpgq", "duckdb_sql", "sqlite")
+ENGINES = ("ladybug", "duckpgq", "duckdb_sql", "sqlite", "relate")
 # Full-text ranking differs by design, so its rows are not compared.
 NOT_COMPARED = ("q4_fulltext",)
 

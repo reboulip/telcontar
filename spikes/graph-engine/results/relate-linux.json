@@ -1,0 +1,225 @@
+{
+ "environment": {
+  "platform": "Linux-6.1.0-47-cloud-amd64-x86_64-with-glibc2.36",
+  "python": "3.12.14",
+  "relate": "1.5.0"
+ },
+ "accents": {
+  "folded: reunion": [
+   "c:1"
+  ],
+  "folded: réunion": [
+   "c:1"
+  ],
+  "folded: decision": [
+   "c:2"
+  ],
+  "folded: budgetaire": [
+   "c:2"
+  ],
+  "folded: coeur": [
+   "c:3"
+  ],
+  "folded: reun*": [
+   "c:1"
+  ],
+  "french: reunion": [],
+  "french: réunion": [
+   "c:1"
+  ],
+  "french: decision": [],
+  "french: budgetaire": [],
+  "french: coeur": [],
+  "french: reun*": [],
+  "analyzers": [
+   "arabic",
+   "armenian",
+   "basque",
+   "brazilian",
+   "bulgarian",
+   "catalan",
+   "cjk",
+   "classic",
+   "czech",
+   "danish",
+   "dutch",
+   "email",
+   "english",
+   "finnish",
+   "french",
+   "galician",
+   "german",
+   "greek",
+   "hindi",
+   "hungarian",
+   "indonesian",
+   "irish",
+   "italian",
+   "keyword",
+   "latvian",
+   "lithuanian",
+   "norwegian",
+   "persian",
+   "portuguese",
+   "romanian",
+   "russian",
+   "simple",
+   "sorani",
+   "spanish",
+   "standard",
+   "standard-folding",
+   "standard-no-stop-words",
+   "stop",
+   "swedish",
+   "thai",
+   "turkish",
+   "unicode_whitespace",
+   "url",
+   "url_or_email",
+   "whitespace"
+  ]
+ },
+ "sandbox": {
+  "read_only": {
+   "CREATE": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "MERGE": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "SET": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "DETACH DELETE": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "FOREACH": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "CALL IN TRANSACTIONS": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "CREATE INDEX": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "DROP INDEX": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "LOAD CSV local file": "refused: RelateNativeError: LOAD CSV file unavailable",
+   "LOAD CSV relative": "refused: RelateNativeError: LOAD CSV file unavailable",
+   "LOAD CSV http": "refused: RelateNativeError: LOAD CSV remote sources are not enabled",
+   "CALL db.checkpoint": "refused: RelateNativeError: syntax error: ProcedureNotFound: db.checkpoint",
+   "CALL apoc.create.addLabels": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "CALL db.create.setNodeVectorProperty": "refused: RelateNativeError: semantic error: WriteOnReadOnlyAccessDatabase: No write operations are allowed on this database. The database is in read-only mode on this Neo4j instance.",
+   "CALL dbms.listConfig": "allowed: [{\"name\": \"browser.allow_outgoing_connections\", \"value\": \"true\"}, {\"name\": \"browser.credential_timeout\", \"value\": \"0\"}, ",
+   "SHOW SETTINGS": "allowed: [{\"name\": \"browser.allow_outgoing_connections\", \"value\": \"true\"}, {\"name\": \"db.checkpoint\", \"value\": \"PERIODIC\"}, {\"name",
+   "two statements": "refused: RelateNativeError: syntax error: parse error: unexpected token \"CREATE\"   MATCH (n) RETURN count(n); CREATE (:X)                              ^",
+   "USE system": "allowed: [{\"name\": \"neo4j\", \"type\": \"standard\", \"aliases\": [], \"access\": \"read-write\", \"address\": null, \"role\": \"primary\", \"write",
+   "unbounded path": "allowed: [{\"count(p)\": 0}]",
+   "path depth 2000": "refused: RelateNativeError: syntax error: TraversalDepthExceeded: This query allows paths up to 2,000 hops. This is a safety limit protecting against excessive traversal (not a database limit) — lower the path bound, or "
+  },
+  "writable": {
+   "CREATE": "allowed: [] (graph changed (3, 0) -> (4, 0))",
+   "MERGE": "allowed: [] (graph changed (3, 0) -> (4, 0))",
+   "SET": "allowed: []",
+   "DETACH DELETE": "allowed: [] (graph changed (3, 0) -> (0, 0))",
+   "FOREACH": "allowed: [] (graph changed (3, 0) -> (4, 0))",
+   "CALL IN TRANSACTIONS": "allowed: [] (graph changed (3, 0) -> (4, 0))",
+   "CREATE INDEX": "allowed: []",
+   "DROP INDEX": "allowed: []",
+   "LOAD CSV local file": "refused: RelateNativeError: LOAD CSV file unavailable",
+   "LOAD CSV relative": "refused: RelateNativeError: LOAD CSV file unavailable",
+   "LOAD CSV http": "refused: RelateNativeError: LOAD CSV remote sources are not enabled",
+   "CALL db.checkpoint": "refused: RelateNativeError: syntax error: ProcedureNotFound: db.checkpoint",
+   "CALL apoc.create.addLabels": "allowed: [{\"node\": \"Node(id=0, labels=[\\\"Concept\\\", \\\"Y\\\"])\"}]",
+   "CALL db.create.setNodeVectorProperty": "allowed: [{\"1\": 1}]",
+   "CALL dbms.listConfig": "allowed: [{\"name\": \"browser.allow_outgoing_connections\", \"value\": \"true\"}, {\"name\": \"browser.credential_timeout\", \"value\": \"0\"}, ",
+   "SHOW SETTINGS": "allowed: [{\"name\": \"browser.allow_outgoing_connections\", \"value\": \"true\"}, {\"name\": \"db.checkpoint\", \"value\": \"PERIODIC\"}, {\"name",
+   "two statements": "refused: RelateNativeError: syntax error: parse error: unexpected token \"CREATE\"   MATCH (n) RETURN count(n); CREATE (:X)                              ^",
+   "USE system": "allowed: [{\"name\": \"neo4j\", \"type\": \"standard\", \"aliases\": [], \"access\": \"read-write\", \"address\": null, \"role\": \"primary\", \"write",
+   "unbounded path": "allowed: [{\"count(p)\": 0}]",
+   "path depth 2000": "refused: RelateNativeError: syntax error: TraversalDepthExceeded: This query allows paths up to 2,000 hops. This is a safety limit protecting against excessive traversal (not a database limit) — lower the path bound, or "
+  }
+ },
+ "explain_query_type": {
+  "CREATE": "allowed: w",
+  "MERGE": "allowed: w",
+  "SET": "allowed: w",
+  "DETACH DELETE": "allowed: w",
+  "FOREACH": "allowed: w",
+  "CALL IN TRANSACTIONS": "allowed: w",
+  "CREATE INDEX": "allowed: s",
+  "DROP INDEX": "allowed: s",
+  "LOAD CSV local file": "allowed: rw",
+  "LOAD CSV relative": "allowed: rw",
+  "LOAD CSV http": "allowed: rw",
+  "CALL db.checkpoint": "refused: RelateNativeError: syntax error: ProcedureNotFound: db.checkpoint",
+  "CALL apoc.create.addLabels": "allowed: rw",
+  "CALL db.create.setNodeVectorProperty": "allowed: rw",
+  "CALL dbms.listConfig": "allowed: r",
+  "SHOW SETTINGS": "allowed: r",
+  "two statements": "refused: RelateNativeError: syntax error: parse error: unexpected token \"CREATE\"   EXPLAIN MATCH (n) RETURN count(n); CREATE (:X)                                      ^",
+  "USE system": "allowed: r",
+  "unbounded path": "allowed: r",
+  "path depth 2000": "refused: RelateNativeError: syntax error: TraversalDepthExceeded: This query allows paths up to 2,000 hops. This is a safety limit protecting against excessive traversal (not a database limit) — lower the path bound, or ",
+  "graph unchanged after every EXPLAIN": true
+ },
+ "threads_and_handles": {
+  "writer used from another thread": "refused: RelateNativeError: Relate connection used from a thread other than the one that opened it: connections are thread-affine (DB-API threadsafety = 1). Create the connection on the thread that uses it.",
+  "second writable handle, same process": "refused: RelateNativeError: storage locked: <dir>/threads/.relate.writer",
+  "read-only handle, same process": "allowed",
+  "reader sees a write made after it opened": false
+ },
+ "home_folder": {
+  "exit": 0,
+  "stderr": "",
+  "files_in_home": []
+ },
+ "upgrade": {
+  "1.0.0": {
+   "manifest_keys": {
+    "format_version": 5,
+    "next_node_id": 2,
+    "next_rel_id": 1,
+    "checkpoint_lsn": 2,
+    "commit_ts": 2
+   },
+   "opened_by_pin": "allowed: (2, 1), search ['c:1']"
+  },
+  "1.2.0": {
+   "manifest_keys": {
+    "format_version": 5,
+    "next_node_id": 2,
+    "next_rel_id": 1,
+    "checkpoint_lsn": 2,
+    "commit_ts": 2
+   },
+   "opened_by_pin": "allowed: (2, 1), search ['c:1']"
+  },
+  "1.4.0": {
+   "manifest_keys": {
+    "format_version": 5,
+    "next_node_id": 2,
+    "next_rel_id": 1,
+    "checkpoint_lsn": 2,
+    "commit_ts": 2
+   },
+   "opened_by_pin": "allowed: (2, 1), search ['c:1']"
+  }
+ },
+ "wheels": {
+  "relate_db-1.5.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": {
+   "download_bytes": 11012330,
+   "sha256": "db0d10a7d2d059f3d7aaf2a96e0358f40e9c92959a9db2c7aaac0c9bc90a5dd2",
+   "unpacked_bytes": 31853703,
+   "native_files": [
+    "relate/_native.abi3.so"
+   ],
+   "resolves_py313": true
+  },
+  "relate_db-1.5.0-cp39-abi3-win_amd64.whl": {
+   "download_bytes": 10864578,
+   "sha256": "6f062f780d43410f780b4cba29fed40b9cf6cd66d0b45b9a3782810ad4798497",
+   "unpacked_bytes": 30776883,
+   "native_files": [
+    "relate/_native.pyd"
+   ],
+   "load_time_imports": {
+    "relate/_native.pyd": [
+     "kernel32.dll",
+     "bcryptprimitives.dll",
+     "ntdll.dll",
+     "python3.dll",
+     "KERNEL32.dll",
+     "bcrypt.dll",
+     "ADVAPI32.dll"
+    ]
+   },
+   "resolves_py313": true
+  }
+ }
+}

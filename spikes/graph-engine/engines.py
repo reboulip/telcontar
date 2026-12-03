@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-ENGINES = ("ladybug", "duckpgq", "duckdb_sql", "sqlite")
+ENGINES = ("ladybug", "duckpgq", "duckdb_sql", "sqlite", "relate")
 
 
 def make(engine: str, directory: Path):
@@ -20,4 +20,8 @@ def make(engine: str, directory: Path):
         from adapter_sqlite import SQLiteAdapter
 
         return SQLiteAdapter(directory)
+    if engine == "relate":
+        from adapter_relate import RelateAdapter
+
+        return RelateAdapter(directory)
     raise ValueError(engine)

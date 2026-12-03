@@ -148,7 +148,7 @@ jobs:
           uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/offline.py
           uv run python -m benchmarks.corpusgen --corpus sirh --size M
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($engine in 'ladybug', 'sqlite') {
+          foreach ($engine in 'ladybug', 'sqlite', 'relate') {
             uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine $engine --size M --repeats 3
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
@@ -181,6 +181,24 @@ jobs:
           & "$env:RUNNER_TEMP\kit-try\lbug_check.exe" --no-pause
           exit $LASTEXITCODE
 
+      - name: Build and try the Relate clean-PC kit
+        if: ${{ !cancelled() }}
+        run: |
+          # Same freezing as above; Relate needs no DLL beside its module.
+          uv run --no-project --python 3.12 --with pyinstaller==6.22.3 --with relate-db==1.5.0 `
+            pyinstaller --noconfirm --onedir --console --name relate_check --collect-all relate `
+            --distpath "$env:RUNNER_TEMP\kit" --workpath "$env:RUNNER_TEMP\kit-work-relate" `
+            --specpath "$env:RUNNER_TEMP\kit-work-relate" spikes\g0-kit\relate_check.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $kit = "$env:RUNNER_TEMP\kit\relate_check"
+          "Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" | Set-Content "$kit\ORIGIN.txt"
+          Copy-Item -Recurse $kit "$env:RUNNER_TEMP\kit-try-relate"
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & "$env:RUNNER_TEMP\kit-try-relate\relate_check.exe" --no-pause
+          $code = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP\kit-try-relate\relate-check.json" | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
+
       - name: What a uv-managed Python brings
         if: ${{ !cancelled() }}
         run: |
@@ -190,6 +208,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: poc1-clean-kit
-          path: ${{ runner.temp }}/kit/lbug_check/
+          path: |
+            ${{ runner.temp }}/kit/lbug_check/
+            ${{ runner.temp }}/kit/relate_check/
           retention-days: 90
           if-no-files-found: warn
