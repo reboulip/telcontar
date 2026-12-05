@@ -1,0 +1,189 @@
+name: POC-1 on Windows ARM64
+
+# The gate G0 maintainer laptop is Windows ARM64. PyPI has no win_arm64 wheel for relate-db, so
+# `uv sync` falls back to its sdist and needs a Rust toolchain. This workflow builds that wheel
+# once from the PyPI sdist (hash from uv.lock), runs the R-10 commands natively on ARM64, and
+# freezes relate_check.exe for ARM64 (R-11). The wheel is an artifact for the maintainer's
+# laptop; nothing is published. LadybugDB publishes no extension for win_arm64: its bench is run
+# only to record that gap.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "spikes/graph-engine/**"
+      - "spikes/g0-kit/relate_check.py"
+      - ".github/workflows/poc-win-arm64.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc-win-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: powershell
+
+env:
+  RELATE_SDIST_URL: https://files.pythonhosted.org/packages/a3/d1/e7b91b9e727d3b69726e0bbf74a62a894b79cee0a590f0256a2c89f65b32/relate_db-1.5.0.tar.gz
+  RELATE_SDIST_SHA256: fc3b56d66a0f29540d021ef3c0b6cef8befe10be17f8dd7a9136846622774ab5
+  PYTHONUTF8: "1"
+
+jobs:
+  arm64:
+    name: Relate wheel, R-10 commands, Relate clean-PC kit
+    runs-on: windows-11-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Reuse a wheel built by an earlier run
+        id: wheel
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/relate-wheel
+          key: relate-db-1.5.0-${{ env.RELATE_SDIST_SHA256 }}-win-arm64-v1
+
+      - name: Build relate-db 1.5.0 for win_arm64 from its PyPI sdist
+        if: steps.wheel.outputs.cache-hit != 'true'
+        run: |
+          # The sdist is Rust (maturin, PyO3 abi3). It needs Rust 1.99 or later; ring needs clang
+          # on this target (the runner has LLVM).
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          rustup default stable
+          if (-not (Get-Command clang -ErrorAction SilentlyContinue)) {
+            $env:Path = "$env:ProgramFiles\LLVM\bin;$env:Path"
+          }
+          rustc --version
+          clang --version
+          $out = "$env:RUNNER_TEMP\relate-wheel"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $sdist = "$env:RUNNER_TEMP\relate_db-1.5.0.tar.gz"
+          Invoke-WebRequest -UseBasicParsing -Uri $env:RELATE_SDIST_URL -OutFile $sdist
+          $hash = (Get-FileHash $sdist -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:RELATE_SDIST_SHA256) { throw "sdist sha256 $hash is not the one in uv.lock" }
+          $started = Get-Date
+          uv build --wheel --python 3.12 --out-dir $out $sdist
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
+          $wheel = Get-ChildItem $out -Filter *.whl | Select-Object -First 1
+          @(
+            "Built by: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "From: relate_db-1.5.0.tar.gz from PyPI, sha256 $hash (the hash in spikes/graph-engine/uv.lock)",
+            "Toolchain: $(rustc --version); $(uv --version); build time $minutes min on windows-11-arm",
+            "$($wheel.Name) $($wheel.Length) bytes, sha256 $((Get-FileHash $wheel.FullName -Algorithm SHA256).Hash.ToLower())"
+          ) | Set-Content "$out\ORIGIN.txt"
+
+      - name: Keep the wheel for later runs
+        if: steps.wheel.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/relate-wheel
+          key: ${{ steps.wheel.outputs.cache-primary-key }}
+
+      - name: Install the spike with that wheel
+        run: |
+          Get-Content "$env:RUNNER_TEMP\relate-wheel\ORIGIN.txt"
+          uv sync --project spikes/graph-engine --python 3.12 --locked --no-install-package relate-db
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv pip install --python spikes/graph-engine/.venv --no-index `
+            --find-links "$env:RUNNER_TEMP\relate-wheel" relate-db==1.5.0
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv run --project spikes/graph-engine --no-sync python -c "import importlib.metadata as m, platform, relate; print(platform.machine(), 'relate-db', m.version('relate-db'), relate.__file__)"
+          exit $LASTEXITCODE
+
+      - name: Relate behaviours on ARM64
+        if: ${{ !cancelled() }}
+        run: |
+          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/relate_checks.py --offline
+          exit $LASTEXITCODE
+
+      - name: R-10 commands on ARM64
+        if: ${{ !cancelled() }}
+        run: |
+          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/dll_check.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/offline.py
+          # Only the corpus writers: the root project's 1.x dependencies (onnxruntime 1.20.1,
+          # httptools 0.8.0) have no win_arm64 wheel.
+          uv run --only-group corpus python -m benchmarks.corpusgen --corpus sirh --size M
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($engine in 'sqlite', 'relate') {
+            uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine $engine --size M --repeats 3
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: LadybugDB bench on ARM64 (expected to stop at the missing fts extension)
+        if: ${{ !cancelled() }}
+        run: |
+          # Windows PowerShell stops on the first line a native command writes to stderr when
+          # stderr is redirected and errors stop the script; the traceback is the evidence here.
+          $ErrorActionPreference = 'Continue'
+          $log = "$env:RUNNER_TEMP\ladybug-arm64.txt"
+          $text = uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine ladybug --size M --quick 2>&1 | Out-String
+          $text += "ladybug bench exit code: $LASTEXITCODE"
+          Set-Content -Encoding utf8 $log $text
+          Get-Content $log
+          exit 0
+
+      - name: Build and try the Relate clean-PC kit for ARM64
+        if: ${{ !cancelled() }}
+        run: |
+          # The same freezing as the x64 kit (G0 dry run), with the wheel built above.
+          $wheel = (Get-ChildItem "$env:RUNNER_TEMP\relate-wheel" -Filter *.whl | Select-Object -First 1).FullName
+          uv run --no-project --python 3.12 --with pyinstaller==6.22.3 --with $wheel `
+            pyinstaller --noconfirm --onedir --console --name relate_check --collect-all relate `
+            --distpath "$env:RUNNER_TEMP\kit-arm64" --workpath "$env:RUNNER_TEMP\kit-work-arm64" `
+            --specpath "$env:RUNNER_TEMP\kit-work-arm64" spikes\g0-kit\relate_check.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $kit = "$env:RUNNER_TEMP\kit-arm64\relate_check"
+          @("Run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "Machine: windows-11-arm (ARM64); the wheel:") + (Get-Content "$env:RUNNER_TEMP\relate-wheel\ORIGIN.txt") |
+            Set-Content "$kit\ORIGIN.txt"
+          Copy-Item -Recurse $kit "$env:RUNNER_TEMP\kit-try-arm64"
+          # No developer tools on the PATH: only what Windows itself provides.
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & "$env:RUNNER_TEMP\kit-try-arm64\relate_check.exe" --no-pause
+          $code = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP\kit-try-arm64\relate-check.json" | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
+
+      - name: Gather the ARM64 results
+        if: ${{ !cancelled() }}
+        run: |
+          $dest = "$env:RUNNER_TEMP\results-arm64"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          git ls-files -m -o --exclude-standard spikes/graph-engine/results | ForEach-Object { Copy-Item $_ $dest }
+          Copy-Item "$env:RUNNER_TEMP\ladybug-arm64.txt" $dest -ErrorAction SilentlyContinue
+          Get-ChildItem $dest | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: relate-db-win-arm64
+          path: ${{ runner.temp }}/relate-wheel/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: poc1-clean-kit-arm64
+          path: ${{ runner.temp }}/kit-arm64/relate_check/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: poc1-results-arm64
+          path: ${{ runner.temp }}/results-arm64/
+          retention-days: 90
+          if-no-files-found: warn

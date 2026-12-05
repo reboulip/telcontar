@@ -274,6 +274,7 @@ def cold(engine: str, size: str, directory: Path) -> dict:
 def environment() -> dict:
     return {
         "platform": platform.platform(),
+        "machine": platform.machine(),
         "python": platform.python_version(),
         "ladybug": version("ladybug"),
         "relate": version("relate-db"),

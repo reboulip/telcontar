@@ -1,0 +1,84 @@
+{
+ "platform": "win32",
+ "machine": "ARM64",
+ "extensions": {
+  "ladybug/libfts.lbug_extension": {
+   "url": "https://extension.ladybugdb.com/v0.23.0/win_arm64/fts/libfts.lbug_extension",
+   "missing": "HTTP 404"
+  },
+  "ladybug/libalgo.lbug_extension": {
+   "url": "https://extension.ladybugdb.com/v0.23.0/win_arm64/algo/libalgo.lbug_extension",
+   "missing": "HTTP 404"
+  },
+  "ladybug/libvector.lbug_extension": {
+   "url": "https://extension.ladybugdb.com/v0.23.0/win_arm64/vector/libvector.lbug_extension",
+   "missing": "HTTP 404"
+  },
+  "duckdb/duckpgq.duckdb_extension": {
+   "url": "INSTALL (community-extensions.duckdb.org, extensions.duckdb.org)",
+   "bytes": 42987542,
+   "sha256": "a63bfa1b1fcf575de18cb91df1b4287869096e5ae8adf2ce18dbf70b177e1880"
+  },
+  "duckdb/fts.duckdb_extension": {
+   "url": "INSTALL (community-extensions.duckdb.org, extensions.duckdb.org)",
+   "bytes": 43267094,
+   "sha256": "d73c105eedf9a6b4eb5ae99fbb018cd2b7e98bd65fbcc72e5301ec4b3e72560b"
+  }
+ },
+ "checks": {
+  "ladybug: vendored FTS loads, indexes and searches": {
+   "ok": false,
+   "returncode": 1,
+   "output": "    return py_connection.query(query) |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: Binder exception: The extension D:/a/telcontar/telcontar/spikes/graph-engine/.cache/ext/ladybug/libfts.lbug_extension is neither an official extension, nor does the extension path: 'D:/a/telcontar/telcontar/spikes/graph-engine/.cache/ext/ladybug/libfts.lbug_extension' exist.",
+   "files_written_to_home": []
+  },
+  "ladybug: indexed database without the extension, read": {
+   "ok": false,
+   "returncode": 1,
+   "output": "    return py_connection.query(query) |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: Binder exception: Table P does not exist.",
+   "files_written_to_home": []
+  },
+  "ladybug: indexed database without the extension, write": {
+   "ok": false,
+   "returncode": 1,
+   "output": "    return py_connection.query(query) |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: Binder exception: Table P does not exist.",
+   "files_written_to_home": []
+  },
+  "ladybug: vendored algo extension": {
+   "ok": false,
+   "returncode": 1,
+   "output": "    return py_connection.query(query) |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: Binder exception: The extension D:/a/telcontar/telcontar/spikes/graph-engine/.cache/ext/ladybug/libalgo.lbug_extension is neither an official extension, nor does the extension path: 'D:/a/telcontar/telcontar/spikes/graph-engine/.cache/ext/ladybug/libalgo.lbug_extension' exist.",
+   "files_written_to_home": []
+  },
+  "ladybug: INSTALL downloads at run time": {
+   "ok": false,
+   "returncode": 1,
+   "output": "    return py_connection.query(query) |            ^^^^^^^^^^^^^^^^^^^^^^^^^^ | RuntimeError: IO exception: HTTP Returns: 404, Failed to download extension: \"fts\" from https://extension.ladybugdb.com/v0.23.0/win_arm64/fts/libfts.lbug_extension.",
+   "files_written_to_home": []
+  },
+  "duckdb: shipped extension directory, LOAD by name": {
+   "ok": true,
+   "returncode": 0,
+   "output": "[('a', 'b')]",
+   "files_written_to_home": []
+  },
+  "duckdb: duckpgq file loaded by path": {
+   "ok": false,
+   "returncode": 1,
+   "output": "Traceback (most recent call last): |   File \"<string>\", line 12, in <module> | _duckdb.IOException: IO Error: Extension \"<spike>\\.cache\\ext\\duckdb\\v2.0.1\\windows_arm64\\duckpgq.duckdb_extension\" could not be loaded because its signature is either missing or invalid and unsigned extensions are disabled by configuration (allow_unsigned_extensions)",
+   "files_written_to_home": []
+  },
+  "duckdb: empty extension directory, no download allowed": {
+   "ok": false,
+   "returncode": 1,
+   "output": "_duckdb.IOException: IO Error: Extension \"<spike>\\.cache\\offline\\home7\\.duckdb\\extensions\\v2.0.1\\windows_arm64\\duckpgq.duckdb_extension\" not found. |  | Candidate extensions: \"ducklake\", \"quack\", \"odbc\", \"uc_catalog\", \"autocomplete\"",
+   "files_written_to_home": []
+  },
+  "sqlite: fts5 built in": {
+   "ok": true,
+   "returncode": 0,
+   "output": "3.49.1 [('la paie des salari\u00e9s',)]",
+   "files_written_to_home": []
+  }
+ }
+}

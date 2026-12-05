@@ -164,6 +164,12 @@ it holds the whole graph in memory (1.2 GB for L); it is three weeks old. Propos
 SQLite as plan B, because it keeps the Cypher contract; SQLite tables stay the last resort. Both
 engines are checked again before AI1 pins one.
 
+**Follow-up (2026-12-05, Windows ARM64):** LadybugDB publishes no extension for `win_arm64`, so
+it has no full-text search there. Relate has no `win_arm64` wheel on PyPI; its sdist builds in CI
+and passes natively ([report](poc/graph-engine.md#windows-arm64-2026-12-05)). An x64 build runs on
+ARM64 through Windows emulation. Whether 2.0 ships a native ARM64 build is decision D-14 of the G0
+book; a native build with LadybugDB is not possible today.
+
 ### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
 
 **Status:** Accepted.

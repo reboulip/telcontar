@@ -31,7 +31,13 @@ class LadybugAdapter:
     # --- lifecycle ---
     def _connect(self) -> None:
         self.conn = lb.Connection(self.db)
-        self.conn.execute(f"LOAD EXTENSION '{path_of('ladybug/libfts.lbug_extension').as_posix()}'")
+        fts = path_of("ladybug/libfts.lbug_extension")
+        if not fts.exists():
+            raise RuntimeError(
+                f"{fts.name} is missing: run fetch_extensions.py. LadybugDB publishes no "
+                "extension for Windows ARM64; there, this adapter cannot search."
+            )
+        self.conn.execute(f"LOAD EXTENSION '{fts.as_posix()}'")
 
     def open(self, read_only: bool = False) -> None:
         self.db = lb.Database(

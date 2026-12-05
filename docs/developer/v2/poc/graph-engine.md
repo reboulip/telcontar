@@ -19,6 +19,10 @@
     twice LadybugDB's memory on L, and is three weeks old. Proposed: plan B in place of SQLite, not the
     primary engine; check again before AI1. See [Follow-up: Relate](#follow-up-relate-2026-12-03).
 
+    **Windows ARM64 (2026-12-05):** LadybugDB publishes no extension for `win_arm64`, so it has no
+    full-text search there. Relate has no `win_arm64` wheel on PyPI, but its sdist builds in CI and
+    passes natively. See [Windows ARM64](#windows-arm64-2026-12-05).
+
 ## Question
 
 Which embedded engine holds the graph projection: LadybugDB, DuckDB with DuckPGQ, or SQLite node
@@ -224,6 +228,8 @@ evidence. Runner timings on this tiny corpus are not quoted as figures.
 | Windows without developer tools or OpenSSL (a disposable VM): `ladybug` loads once the two DLLs sit beside `_lbug.pyd`; the vendored `fts` extension loads (it also needs `MSVCP140.dll`) | `uv sync --project spikes/graph-engine`; put the two OpenSSL 3 x64 DLLs in `site-packages/ladybug/`; run `dll_check.py`, then `offline.py` | PENDING — maintainer (G0) |
 | Windows laptop figures for `sirh` M | generate the corpus, then `bench.py --engine ladybug --size M --repeats 3` and the same for `sqlite` and `relate` | PENDING — maintainer (G0) |
 | Windows without developer tools: the frozen Relate check passes and loads no DLL from outside Windows and its own folder | run `relate_check.exe` from the `poc1-clean-kit` artifact (G0 dry run) | PENDING — maintainer (G0) |
+| Windows ARM64 laptop figures for `sirh` M (SQLite and Relate; LadybugDB has no `fts` there) | install the `relate-db-win-arm64` wheel from the ARM64 run, then `bench.py` as above | PENDING — maintainer (G0) |
+| Windows ARM64 without developer tools: the native frozen Relate check passes | run `relate_check.exe` from the `poc1-clean-kit-arm64` artifact (ARM64 run) | PENDING — maintainer (G0) |
 
 ### Frozen build on Windows (follow-up, 2026-11-30)
 
@@ -381,6 +387,44 @@ each kill.
    project. Pin exactly, and keep the adapter small.
 5. **Rebuild grows faster than size**: 11 s on M, 61 s on L.
 
+### Windows ARM64 (2026-12-05)
+
+The maintainer's laptop for gate G0 runs Windows on ARM64, and `uv sync --project
+spikes/graph-engine` fails there. Run
+[47552289772](https://github.com/reboulip/telcontar/actions/runs/47552289772)
+(`poc-win-arm64.yml`, GitHub's `windows-11-arm` runner) checks both engines natively.
+
+| | LadybugDB 0.23.0 | Relate 1.5.0 |
+|---|---|---|
+| `win_arm64` wheel on PyPI | yes; it holds its own OpenSSL and `msvcp140` DLLs (`ladybug.libs/`), so it loads as installed | **no** (only macOS, Linux and Windows x64). The sdist (Rust, maturin) builds in 5.8 min with Rust 1.99 or later and LLVM's `clang` (for `ring`) |
+| Extensions for `win_arm64` | **none**: `fts`, `algo` and `vector` return HTTP 404 for 0.22.0 to 0.23.1; `INSTALL fts` fails the same way. Upstream issue [LadybugDB#560](https://github.com/LadybugDB/ladybug/issues/560) is open | none needed |
+| Full text | **no** | yes, with accents folded |
+| Behaviours (`relate_checks.py --offline`) | — | the same as on Linux: read-only boundary, `EXPLAIN` type, accents, one writable handle |
+| Frozen, `PATH` reduced to Windows folders | not built (no `fts`) | `relate_check.exe` passes its three steps; the only DLL from outside Windows and the bundle is Windows Defender's `MpOav.dll` |
+| `sirh` M, 3 rebuilds | not measured: the adapter stops at the missing `fts` | rebuild 4.3 s; 3-hop neighbourhood p95 **219 ms** (criterion 300 ms); full text 50 ms; no node or relation differs. SQLite on the same runner: 0.6 s, 57 ms, 2 ms |
+
+Result files: `spikes/graph-engine/results/win-arm64/` (with the wheel's `ORIGIN.txt`).
+
+DuckDB 2.0.1 has a `win_arm64` wheel, and its `fts` and `duckpgq` extensions install. SQLite's
+FTS5 is built in.
+
+The root project also blocks on ARM64. The 1.x dependencies `onnxruntime` 1.20.1 (capped by
+`magika` 0.6.3 on Windows) and `httptools` 0.8.0 have no `win_arm64` wheel, so `uv sync` of the
+root project fails. `cryptography` 47.0.0 to 50.0.0 have none either: the lock moved to 51.0.1, so
+the corpus writers install with `uv run --only-group corpus`.
+
+What it means:
+
+- **Native ARM64 rules out LadybugDB** until it publishes extensions: no full-text search.
+- **Relate works natively**, but someone must build its wheel. Until Neo4j publishes one, the
+  release build would compile it from the pinned sdist, as `poc-win-arm64.yml` does (Rust in the
+  release CI, one more job).
+- **An x64 build runs on ARM64 through Windows emulation.** The x64 MSI already passed R-02 on the
+  ARM64 laptop. A 2.0 that ships x64 only still runs there, more slowly.
+
+The R-10 figures on the laptop use the wheel from that run (cahier R-10, ARM64 steps).
+Decision D-14 of the G0 book asks whether 2.0 ships a native ARM64 build.
+
 ### Verdict and proposal
 
 Relate solves the problems that make LadybugDB conditional (Windows DLLs, extensions, read-only
@@ -513,6 +557,7 @@ $run/relate_checks.py
 $run/bench.py --engine relate --size M --repeats 3 --incremental 1000 --algorithms
 $run/bench.py --engine relate --size L
 $run/concurrency.py --size M --rounds 8 --engines relate
+# Windows ARM64 (2026-12-05): .github/workflows/poc-win-arm64.yml on windows-11-arm
 ```
 
 The recorded runs used `--incremental` for every engine except `duckdb_sql` (same database as

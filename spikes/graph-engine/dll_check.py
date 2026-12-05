@@ -1,7 +1,7 @@
 """Windows only: does ``ladybug`` load, and what does it need beside its wheel?
 
-The Windows binary imports ``libssl-3-x64.dll`` and ``libcrypto-3-x64.dll`` at load time and the
-wheel does not hold them. A CI runner has OpenSSL installed, so a pass here does not show that a
+The Windows x64 binary imports ``libssl-3-x64.dll`` and ``libcrypto-3-x64.dll`` at load time and
+the wheel does not hold them. (The ARM64 wheel holds its own OpenSSL DLLs in ``ladybug.libs``.) A CI runner has OpenSSL installed, so a pass here does not show that a
 clean desktop passes: record where the DLLs are. If the engine does not load, copy them beside
 the extension module (what an application bundle would do) and try again.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -48,7 +49,11 @@ def main() -> int:
     if sys.platform != "win32":
         print("not Windows: nothing to check")
         return 0
-    result: dict = {"dll_folders_on_machine": candidates(), "as_installed": loads()}
+    result: dict = {
+        "machine": platform.machine(),
+        "dll_folders_on_machine": candidates(),
+        "as_installed": loads(),
+    }
     result["in_system32"] = any(f.lower().endswith("system32") for f in candidates())
     if not result["as_installed"]["ok"] and result["dll_folders_on_machine"]:
         package = Path(find_spec("ladybug").origin).parent

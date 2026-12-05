@@ -1,0 +1,4 @@
+Built by: https://github.com/reboulip/telcontar/actions/runs/47552289772
+From: relate_db-1.5.0.tar.gz from PyPI, sha256 fc3b56d66a0f29540d021ef3c0b6cef8befe10be17f8dd7a9136846622774ab5 (the hash in spikes/graph-engine/uv.lock)
+Toolchain: rustc 1.100.1 (20ddd0171 2026-11-25); uv 0.13.13 (f213d1e48 2026-12-04 aarch64-pc-windows-msvc); build time 6 min on windows-11-arm
+relate_db-1.5.0-cp39-abi3-win_arm64.whl 9862811 bytes, sha256 d92cd06b375445b788b8d46243789d362b7202c545cf467eade5740fa3368702

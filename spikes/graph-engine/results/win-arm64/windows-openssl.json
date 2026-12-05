@@ -1,0 +1,12 @@
+{
+ "machine": "ARM64",
+ "dll_folders_on_machine": [
+  "C:\\Program Files\\MySQL\\MySQL Server 8.4\\bin",
+  "c:\\tools\\php"
+ ],
+ "as_installed": {
+  "ok": true,
+  "output": "[1]"
+ },
+ "in_system32": false
+}

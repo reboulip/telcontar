@@ -1,0 +1,30 @@
+﻿ladybug M: 21981 nodes, 100385 relations
+uv : Traceback (most recent call last):
+At D:\a\_temp\e13a9409-8a4b-4def-89cd-01034203bf43.ps1:6 char:9
++ $text = uv run --project spikes/graph-engine --no-sync python spikes/ ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\bench.py", line 382, in <module>
+    main()
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\bench.py", line 338, in main
+    result["rebuild"] = rebuild(args.engine, projection, directory, args.repeats)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\bench.py", line 138, in rebuild
+    _, ms = timed(make(engine, directory).create, projection, staging)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\bench.py", line 77, in timed
+    value = call(*args)
+            ^^^^^^^^^^^
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\adapter_ladybug.py", line 91, in create
+    self._schema(projection)
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\adapter_ladybug.py", line 74, in _schema
+    self.open()
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\adapter_ladybug.py", line 50, in open
+    self._connect()
+  File "D:\a\telcontar\telcontar\spikes\graph-engine\adapter_ladybug.py", line 36, in _connect
+    raise RuntimeError(
+RuntimeError: libfts.lbug_extension is missing: run fetch_extensions.py. LadybugDB publishes no extension for Windows 
+ARM64; there, this adapter cannot search.
+ladybug bench exit code: 1

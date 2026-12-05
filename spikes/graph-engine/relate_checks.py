@@ -310,6 +310,7 @@ def main() -> None:
     result: dict = {
         "environment": {
             "platform": platform.platform(),
+            "machine": platform.machine(),
             "python": platform.python_version(),
             "relate": version("relate-db"),
         },
@@ -323,6 +324,8 @@ def main() -> None:
         result["upgrade"] = upgrade(ROOT)
         result["wheels"] = wheels()
     name = "windows" if sys.platform == "win32" else "linux"
+    if platform.machine().lower() in ("arm64", "aarch64"):
+        name += "-arm64"
     out = HERE / "results" / f"relate-{name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
