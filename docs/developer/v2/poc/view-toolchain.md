@@ -67,7 +67,7 @@ The plan sets no thresholds. It asks for a decision on five points.
 | Local server refuses a missing or wrong token, a foreign `Origin` or `Host` | 403 | 403 in all cases; wrong confirm token 409 | PASS |
 | Local page under a policy without `eval` and without external origins | no violation, no request elsewhere | none, for both variants | PASS |
 | Component tests in both adapters, for (a) | pass | 3 of 3 (the same screen test once per adapter, plus the move logic) | PASS |
-| A real MCP Apps client renders the view | renders and decides | not run | PENDING — maintainer (G0) |
+| A real MCP Apps client renders the view | renders and decides | Claude Desktop renders the view; the trace holds `decision` (`path: app`, `decision: approve`) | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
 
 ![Preact view in the ext-apps basic host](img/view-toolchain-preact-host.png)
 
@@ -153,8 +153,8 @@ views:
 
 | Check | How | Status |
 |---|---|---|
-| A real MCP Apps client renders the view and records a decision | runbook in `spikes/view-toolchain/README.md` | PENDING — maintainer (G0) |
-| That client declares MCP Apps in its client capabilities | read the trace file of the same run | PENDING — maintainer (G0) |
+| A real MCP Apps client renders the view and records a decision | runbook in `spikes/view-toolchain/README.md` | PASS (Claude Desktop, G0 acceptance book, 2026-12-02/05) |
+| That client declares MCP Apps in its client capabilities | read the trace file of the same run | PASS: `claude-ai 0.1.0` declares `io.modelcontextprotocol/ui` (`text/html;profile=mcp-app`) on protocol 2025-11-25. It declares **no elicitation**. Claude Code speaks 2026-07-28 and declares elicitation and Tasks but no MCP Apps |
 
 ## Gaps and workarounds
 

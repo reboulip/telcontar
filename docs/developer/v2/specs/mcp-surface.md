@@ -174,3 +174,17 @@ would show an app also returns a local link (`http://127.0.0.1:<port>/ui/<view>/
    elicitation declined (plan stays pending), no elicitation (two-step).
 3. No tool name or description contains "delete", "purge" or "undo" as an action.
 4. Server instructions stay under 400 tokens in all three languages.
+
+## G0 amendments (2026-12-05)
+
+- Error codes: add `plan_not_found`, `job_not_found` and `plan_already_applied`, or map them to
+  listed codes. Argument validation errors carry no code (POC-2).
+- Approval without the form: the acceptance case "no elicitation (two-step)" above becomes "no
+  elicitation: the plan stays pending until approved in `tct` or the local app". The model-visible
+  `confirm_token` never applies a plan (D-03, ADR-30).
+- MCP Apps: Claude Desktop declares `io.modelcontextprotocol/ui` but no elicitation. Protect
+  app-only tools with a per-view decision token and the `visibility` hint, not only with the
+  client's declared capabilities (D-06).
+- Skills are files: the prompt and the server instructions name them, and `tct install` or the
+  setup wizard installs them. Claude Code answers "Unknown skill" when the file is missing; the
+  model then follows the server instructions.

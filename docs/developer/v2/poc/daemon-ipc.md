@@ -6,7 +6,7 @@
     starts, two CLIs and one MCP relay writing together, relay latency, idle stop, crash recovery
     and own-user access control work. **On Windows a daemon started by the MCP relay dies when its
     MCP host exits** (S9 FAIL). With a WMI launch it survived under the real SDK host, but that is
-    not the default and not yet accepted. The cross-user pipe check is PENDING — maintainer (G0).
+    not the default and not yet accepted. The cross-user pipe check on a client machine is deferred to G2 (decision D-07: the GitHub proof is accepted).
 
 ## Question
 
@@ -66,7 +66,7 @@ Ranges cover Python 3.12 and 3.13 in run 46246762551.
 | CLI client killed mid-job (S6) | job continues | PASS: 30/30 | PASS: 30/30 |
 | Idle stop (S7, 1.5 s timeout) | after timeout; never during a job | PASS: 1.66–1.67 s | PASS: 1.58–1.60 s |
 | Access control, own user (S8) | owner only | PASS: 0600 in 0700 | PASS: one ACE (current SID, full access); network path and second first instance refused |
-| Access control, other user (S8) | refused | PASS: refused by file modes, and by `SO_PEERCRED` with modes opened | PENDING — maintainer (G0) |
+| Access control, other user (S8) | refused | PASS: refused by file modes, and by `SO_PEERCRED` with modes opened | ACCEPTED on the CI proof at G0 (D-07); client machine at G2 |
 | Daemon survives its MCP host (S9) | survives | PASS: clean exit and killed host | **FAIL**: dies in both cases |
 | Daemon killed (S10) | clients recover | PASS: restart 87 ms, one resume | PASS: restart 162–176 ms, one resume |
 | Protocol and errors (S11, 12 checks) | stable codes | PASS | PASS |

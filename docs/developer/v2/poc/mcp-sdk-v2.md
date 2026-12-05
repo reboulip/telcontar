@@ -56,11 +56,11 @@ spike venv is 40 MB in total, which is not that figure).
 |---|---|---|---|
 | All features work with the v2 client | all | 137 of 139 checks pass; 2 are one known gap on 2025-11-25 connections (server `extensions` capability not sent) | PASS |
 | 1.x client can call tools, read resources, get prompts | those three | 24 of 24, also subscription and form elicitation | PASS |
-| Claude Code shows the prompt titles | translated title visible | interface not observed | PENDING — maintainer (G0) |
-| Claude Code renders the elicitation form | form visible | interface not observed; headless mode answered `cancel` | PENDING — maintainer (G0) |
+| Claude Code shows the prompt titles | translated title visible | interface not observed in CI; maintainer: shown as expected (Claude Code 2.1.333, Windows) | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
+| Claude Code renders the elicitation form | form visible | headless mode answered `cancel`; maintainer: form shown, decline and accept behave as expected | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
 | Startup to first response, median | < 1.5 s | 1.07 to 1.27 s over four series of 20 runs | PASS |
 | Startup to first response, worst run | < 1.5 s | series maxima 2.40, 1.47, 1.62, 1.80 s on a host shared with other work | FAIL |
-| opencode | manual run | opencode is not installed here | PENDING — maintainer (G0) |
+| opencode | manual run | opencode did not start on the maintainer's laptop | DEFERRED to Phase 32 (G0 book R-05; decision D-03 makes the token path moot) |
 
 Details behind the first row:
 
@@ -101,10 +101,10 @@ The runbook is in `spikes/mcp-sdk-v2/README.md`; configurations are in
 
 | Check | How | Status |
 |---|---|---|
-| Claude Code shows the translated prompt title | `/` menu, server started with `--lang fr` | PENDING — maintainer (G0) |
-| Claude Code renders the elicitation form; decline and accept | `plan_apply` on `plan-sirh-001` | PENDING — maintainer (G0) |
-| Claude Code offers `tct://kb/status` and follows a job | `@` menu, `kb_scan` then `job_status` | PENDING — maintainer (G0) |
-| opencode: tools, prompt, approval path | same steps; verify the config format first | PENDING — maintainer (G0) |
+| Claude Code shows the translated prompt title | `/` menu, server started with `--lang fr` | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
+| Claude Code renders the elicitation form; decline and accept | `plan_apply` on `plan-sirh-001` | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
+| Claude Code offers `tct://kb/status` and follows a job | `@` menu, `kb_scan` then `job_status` | PASS (maintainer, G0 acceptance book, 2026-12-02/05): the scan job finished. The prompt names the skill `tct-check`, which no file installs in the test folder: Claude Code answers "Unknown skill" and the model follows the server instructions instead (skills ship as files, Phase 32) |
+| opencode: tools, prompt, approval path | same steps; verify the config format first | DEFERRED to Phase 32 (opencode did not start) |
 
 ## Gaps and workarounds
 

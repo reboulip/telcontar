@@ -127,6 +127,22 @@ it, and both `develop` and `maint/1.x` now exclude 6.2.0.
 **Decisions ADR-24 to ADR-30:** only ADR-27 was informed (confirmed, with details). ADR-30 and the
 approval path should take the first safety finding into account.
 
-**Roadmap changes (proposals, not applied):** each report ends with "Items to amend". The main ones
+**Roadmap changes (applied 2026-12-05, see G0 outcome below):** each report ends with "Items to amend". The main ones
 are AF1 and AF7 (Windows daemon launch), AG3, AH4, AH5 and the Phase 33 speed and accuracy targets,
 AI1, AI2, AJ5, AJ6, AL3 and AM3.
+
+### G0 outcome (2026-12-05)
+
+The maintainer ran the acceptance book on a Windows ARM64 laptop and decided every subject except
+the verdict itself (D-13, still open). The full table is in
+[decisions](decisions.md#gate-g0-decisions-2026-12-05). In short:
+
+- **Graph engine:** Relate by default, LadybugDB as fallback, behind the graph access layer.
+- **Platforms:** 2.0 ships natively on Windows x64 and ARM64; an unsigned per-user MSI built with
+  WiX 7.0.1, with the zip as fallback.
+- **Approval:** without the form, approval happens outside the model; unattended runs cannot apply a
+  plan until the Phase 35 policy mode.
+- **Models:** tier 0 optional, entities and PII local, classification opt-in; the embedded agent is
+  Pydantic AI without `pydantic-ai-skills`, with Chat Completions and Responses selectable.
+- **Roadmap:** the "Items to amend" of the seven reports are applied to the ROADMAP (25 items) and
+  four specs, tagged **G0 amendment (2026-12-05)**.

@@ -126,3 +126,13 @@ It succeeds 1.x's `events.jsonl`. Migration imports 1.x events as `proposed` eve
 3. On the IS/IT synthetic corpus, the planted contradictions are all detected as `open`
    contradictions after the bundles journey (recall 100 % on planted ones; precision reported).
 4. `graph_query` rejects every write clause in a fuzzed list of 50 Cypher strings.
+
+## G0 amendments (2026-12-05)
+
+- Graph engine (D-01): Relate 1.5.0 is the default, LadybugDB 0.23.0 the fallback, both behind the
+  graph access layer and one contract test suite. SQLite tables stay the last resort.
+- Add the `DECIDED_BY` relation to the core ontology.
+- `graph_query` accepts allow-listed Cypher only (single statement, reading clauses). With
+  Relate it also runs on the read-only handle and passes an `EXPLAIN` check.
+- Entry points are accent-insensitive: Relate folds accents; the LadybugDB fallback needs folded
+  text or FTS5 from `state.db`.
