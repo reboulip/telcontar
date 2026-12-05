@@ -34,6 +34,10 @@ dependencies = [
     "pywebview>=5.4 ; sys_platform == 'win32'",
     "typer>=0.16",
     "lxml!=6.2.0",           # 6.2.0 breaks .docx text extraction (fixed in 6.2.1)
+    "platformdirs>=4.3",     # 2.x local-state root (TCT_HOME override)
+    "pathspec>=0.12",        # 2.x .tctignore (gitignore semantics)
+    "tomlkit>=0.13",         # 2.x kb.toml / config.toml round-trip
+    "pdfminer.six>=20240706",  # 2.x L1 pre-qualification (PDF info), lazy import
 ]
 
 [project.urls]
@@ -63,11 +67,13 @@ dev = [
     "mypy>=2.1",
     "ty>=0.0.70",
     "pre-commit>=4.0",
+    "hypothesis>=6.100",
 ]
 test = [
     { include-group = "corpus" },
     "pytest>=8.0",
     "pytest-asyncio>=0.25",
+    "hypothesis>=6.100",
 ]
 build = [
     "pyinstaller>=6.10",
