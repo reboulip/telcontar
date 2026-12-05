@@ -225,8 +225,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      # WiX 5: MS-RL, with no maintenance-fee EULA to accept.
-      WIX_VERSION: "5.0.2"
+      # WiX 7 (decision D-09, 2026-12-05): the tool is MS-RL; accepting the Open Source
+      # Maintenance Fee EULA ("wix7") is done in this workflow, as the project's owner decided.
+      # The fee applies to organisations above 10,000 USD of yearly revenue.
+      WIX_VERSION: "7.0.1"
     steps:
       - uses: actions/checkout@v4
 
@@ -256,7 +258,7 @@ jobs:
           foreach ($version in "2.0.0", "2.0.1") {
             $msi = "$out\telcontar-poc-$version-x64.msi"
             $watch = [Diagnostics.Stopwatch]::StartNew()
-            wix build -arch x64 -d Version=$version -d BundleDir=$app `
+            wix build -acceptEula wix7 -arch x64 -d Version=$version -d BundleDir=$app `
               -intermediatefolder "$env:RUNNER_TEMP\wix-$version" -pdbtype none `
               -o $msi spikes\windows-packaging\msi\telcontar.wxs
             if ($LASTEXITCODE -ne 0) { throw "wix build $version failed" }

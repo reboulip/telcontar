@@ -3,8 +3,9 @@
 !!! warning "Outcome: Go with workarounds — provisional"
     Entity and PII extraction pass on quality. Type classification passes in German only. No
     model reaches 5 documents/s on 2 vCPU. Tier 0 stays optional; document type routes to
-    `runtime` by default. All quality numbers are **synthetic (ADR-22)**. The throughput check on
-    the maintainer's laptop is pending (gate G0).
+    `runtime` by default. All quality numbers are **synthetic (ADR-22)**. On the maintainer's
+    laptop (Snapdragon X, native ARM64) throughput is in line with the GitHub Windows runner:
+    0.54 docs/s for entities and 0.68 for classification at 1,000 tokens.
 
 ## Question
 
@@ -96,7 +97,7 @@ All values synthetic (ADR-22).
 | Entity throughput, 1,000-token input | ≥ 5 docs/s | 0.20 docs/s | FAIL |
 | Peak RAM, four chosen models loaded and used | ≤ 3 GB | 1.6 GB | PASS |
 | Calibration after temperature scaling (type, M) | ECE ≤ 0.1 | 0.040 / 0.075 / 0.047 | PASS |
-| Throughput on the maintainer's laptop | report | — | PENDING — maintainer (G0) |
+| Throughput on the maintainer's laptop | report | native ARM64: classification 0.68 (1,000 tokens) and 3.9 docs/s (256 tokens), entities 0.54 docs/s; x64 emulated: 0.12, 0.42 and 0.38 | REPORTED (maintainer, G0 book, 2026-12-05) |
 
 ### Document type
 
@@ -176,11 +177,24 @@ Download size: 0.62 GB for entities and classification; 0.88 GB with embedder an
 
 | Check | How | Status |
 |---|---|---|
-| Docs/s on the maintainer's laptop | `fetch.py gliner25-decide-q8 gliner25-multi-int4`, then `bench.py speed` for the three tier-0 jobs of `jobs/07-speed.txt` (`chunks.sh` needs Linux) and `report.py speed` | PENDING — maintainer (G0) |
+| Docs/s on the maintainer's laptop | `fetch.py gliner25-decide-q8 gliner25-multi-int4`, then `bench.py speed` for the three tier-0 jobs of `jobs/07-speed.txt` (`chunks.sh` needs Linux) and `report.py speed` | DONE (maintainer, G0 book, 2026-12-05), see below |
 
 Windows runner figures (4 vCPU class, two runs on 2026-11-30, the last being [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571)), documents per
 second: classification 0.50 and 0.78 at 1,000 tokens, 2.6 and 4.2 at 256 tokens; entities 0.49 and
 0.92 at 1,000 tokens. The benchmark's memory probes were Unix-only until then.
+
+**Maintainer's laptop (2026-12-05).** Snapdragon X X1P64100 (10 cores, 3.4 GHz), 15.6 GB of memory,
+Windows on ARM64. Documents per second, same three jobs as above:
+
+| Python | classification, 1,000 tokens | classification, 256 tokens | entities, 1,000 tokens |
+|---|---|---|---|
+| x64, emulated (the x64 `uv` default) | 0.115 | 0.42 | 0.38 |
+| native ARM64 | **0.68** | **3.9** | **0.54** |
+
+Emulation costs a factor of 6 on classification and 1.4 on entities. Native figures match the
+GitHub runner, so the 2 to 4 hours for 2,000 documents (entities) stay the right order of magnitude. The
+native environment needs `cryptography` 51.0.1: the locked 50.0.2 has no `win_arm64` wheel (the rest
+of the lock resolves to wheels, `onnxruntime` 1.32.0 included).
 
 ## Gaps and workarounds
 

@@ -12,6 +12,41 @@ marked provisional waits for the user's confirmation at gate G0.
 
 ---
 
+## Gate G0 decisions (2026-12-05)
+
+The maintainer answered the G0 acceptance book on 2026-12-02 to 2026-12-05 and **validated the
+gate on 2026-12-05 (D-13: go)**, after the last checks (native ARM64 speed, MSI rebuilt with WiX 7).
+The gate item AC12 and its Outcome line are the maintainer's to tick and fill in `ROADMAP.md`.
+Everything below is recorded as decided; the ADR sections carry the details.
+
+| Book | Subject | Decision |
+|---|---|---|
+| D-01 | Graph engine | **Relate 1.5.0 by default, LadybugDB 0.23.0 as fallback**, both behind the graph access layer with one contract test suite; SQLite tables as last resort. Both are measured again before AI1 pins them. |
+| D-02 | MCP SDK v2 | Accept the workarounds; keep them as a backlog to review at each SDK release. |
+| D-03 | Approval without a form | Approval outside the model, in `tct` or the local app. The model-visible `confirm_token` never applies a plan. |
+| D-04 | Tier 0 | Optional extra; entities and PII local; classification and prequalification through the runtime. The wizard shows hardware check, size, speed, quality, licence and origin so the user decides. |
+| D-05 | Embedded agent | Pydantic AI core, without `pydantic-ai-skills`; revisit if that package is patched and starts on Windows. |
+| D-06 | Views | Vite and Preact, with a decision token of the view's own. |
+| D-07 | Daemon channel | Accept the GitHub proof; a client machine at G2. |
+| D-08 | Daemon survival on Windows | WMI launch, with resume at next start as fallback; prove it on a managed PC in Phase 31. |
+| D-09 | MSI tool | WiX 7.0.1, `wix7` EULA accepted in the workflow (personal, open-source project). |
+| D-10 | MSI refused by policy | MSI, with the zip as fallback and the 1625 refusal documented. |
+| D-11 | ADR-24 to ADR-30 | Confirmed. ADR-28 clarified: without local inference, the client runtime does the analysis; with no client, the embedded runtime does. |
+| D-12 | Items to amend | Applied to the roadmap and specs, with the four points below. |
+| D-13 | Gate G0 verdict | Validated (go), 2026-12-05. |
+| D-14 | Windows ARM64 | 2.0 ships natively on ARM64 as well as x64: Relate there, a `relate-db` wheel built in our release workflow, a Windows ARM64 build. One package per architecture. |
+| Point 1 | Model API | Chat Completions (default) and Responses, selectable per provider. |
+| Point 2 | Model key | One keyring entry per provider, own to 2.x; the 1.x entry is read once to migrate and never modified. |
+| Point 3 | Tier-0 classification | Opt-in, never the default; Phase 33 checks measured floors instead of 5 docs/s. |
+| Point 4 | Unattended approval | Decided in Phase 35 with the policy mode; until then an unattended run cannot apply a plan. |
+
+Findings from the checks that changed other text: Claude Desktop declares MCP Apps but no
+elicitation; Claude Code declares elicitation but no MCP Apps; an x64 `uv` creates an x64 Python on
+Windows ARM64 and the emulation costs a factor of 6 on classification speed
+([report](poc/local-inference.md)); unsigned executables get a Defender scan on first run.
+
+---
+
 ## Structural decisions
 
 ### ADR-01 — One core, three facades (ARCH-01)
@@ -134,7 +169,8 @@ holds even when colleagues share the folder.
 
 ### ADR-09 — LadybugDB as the graph engine, as a rebuildable projection (Q-07, MEC-08)
 
-**Status:** Conditional: go with workarounds after POC-1; Accepted once LadybugDB loads on a
+**Status:** Amended at G0 (2026-12-05): Relate is the default engine, LadybugDB the fallback. Earlier
+status: Conditional: go with workarounds after POC-1; Accepted once LadybugDB loads on a
 Windows PC without developer tools (gate G0). Plan B: SQLite tables (amended 2026-11-29; the text
 below is the original decision). Proposed 2026-12-03, decided at G0: Relate as plan B, SQLite tables
 last.
@@ -169,6 +205,15 @@ it has no full-text search there. Relate has no `win_arm64` wheel on PyPI; its s
 and passes natively ([report](poc/graph-engine.md#windows-arm64-2026-12-05)). An x64 build runs on
 ARM64 through Windows emulation. Whether 2.0 ships a native ARM64 build is decision D-14 of the G0
 book; a native build with LadybugDB is not possible today.
+
+**G0 outcome (2026-12-05):** decided D-01. **Relate 1.5.0 is the default engine and LadybugDB 0.23.0
+the fallback**, both behind the graph access layer with one contract test suite, because Relate
+needs no DLL, folds accents, contains model-written Cypher and runs natively on Windows ARM64, where
+LadybugDB has no full text. On the maintainer's ARM64 laptop, `sirh` M gives a 3-hop p95 of 160 ms
+(criterion 300 ms) and a rebuild of 6 to 10 s. Windows Sandbox confirms both frozen checks. Native ARM64 (D-14)
+needs a `relate-db` wheel built by us from the pinned sdist. The graph stays a projection
+rebuilt from `.tct/records/`, so swapping engines costs an adapter. AI1 pins both and measures
+both again on Windows before it does.
 
 ### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
 
@@ -229,6 +274,13 @@ installed; `prequalify` and `classify` runtime; `pair_presort` lexical (MinHash)
 reranker in 2.0. No model reaches 5 documents/s on 2 vCPU. All quality figures are synthetic
 (ADR-22). Keeping entities and PII local despite the speed failure needs confirmation at gate G0.
 
+**G0 outcome (2026-12-05):** confirmed (D-04). Tier 0 is optional; entities and PII run local as a
+background job. Classification is opt-in and never the default, and Phase 33 checks measured floors
+(entities and PII at least 0.2 docs/s on 2 vCPU) instead of 5 docs/s. The wizard shows hardware
+check, size, speed, quality, licence and origin before any download. The maintainer's Snapdragon X
+laptop measures 0.54 docs/s (entities) natively and a sixth of the classification speed under x64
+emulation, so native ARM64 builds matter.
+
 ### ADR-15 — Local web app plus a minimal embedded runtime (Q-15, Q-16)
 
 **Status:** Accepted; the embedded runtime's scope beyond the 2.0 minimum is decided after
@@ -258,6 +310,14 @@ HTML page each. Sources in `views/`; built pages committed under `telcontar/web/
 rebuilt and compared in CI, so Node is needed only to change or test them. The reference MCP Apps
 host does not declare MCP Apps in its client capabilities, so app-only tools cannot be protected by
 that declaration alone. A real MCP Apps client is pending.
+
+**G0 outcome (2026-12-05):** decisions D-05 and D-06 and four points. Pydantic AI stays, without
+`pydantic-ai-skills` (it does not start on Windows; revisit if patched). A real endpoint ran the
+skill, streaming and approval, and the Windows keyring check passed. Claude Desktop renders the
+view and records a decision, declares MCP Apps and declares no elicitation, so the view carries a
+decision token of its own. The runtime speaks Chat Completions by default and the Responses API
+where the provider selects it. It keeps one keyring entry per provider, own to 2.x; the 1.x entry
+(service `telcontar`, key `llm_api_key`) is read once to migrate and never modified.
 
 ### ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)
 
@@ -312,6 +372,11 @@ WDAC rules; a stable publisher reduces the latter to one IT rule.
 (WiX), zip kept ([report](poc/windows-packaging.md)). The MSI was not tested in Phase 28. The MCPB
 `binary` server type accepts the PyInstaller build in CI; Claude Desktop is not yet checked. MSIX
 waits for code signing.
+
+**G0 outcome (2026-12-05):** unsigned per-user MSI confirmed, zip kept (D-10). The MSI installs,
+updates and uninstalls on the maintainer's laptop; Claude Desktop installs the `.mcpb` (45 tools).
+The tool is WiX 7.0.1 (D-09), built in CI with the `wix7` EULA accepted. A non-administrator account
+on a client machine is not tested; the zip covers it. Windows ARM64 gets its own package (D-14).
 
 ---
 

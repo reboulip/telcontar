@@ -93,3 +93,12 @@ across Phase 28 (POC-4) and Phase 37.
 3. Switching language changes UI, prompts and server instructions; no missing key in the three
    catalogues.
 4. The HTTP server refuses requests without the token and with a foreign `Origin`.
+
+## G0 amendments (2026-12-05)
+
+- Skills load through the core deferred capability of Pydantic AI, not through
+  `pydantic-ai-skills` (D-05). Revisit if that package starts on Windows.
+- Both Chat Completions (default) and the Responses API are available, chosen per provider.
+- The runtime keeps one keyring entry per provider, own to 2.x. The 1.x entry is read once to
+  migrate and never modified.
+- View toolchain: "committed or built in CI" becomes "committed and checked in CI".

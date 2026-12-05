@@ -60,9 +60,9 @@ libraries, token usage or cost, the weight inside the PyInstaller build.
 | The `reasoning_effort` retry can be ported | ported | wrapper model, streamed and not, OpenAI and Azure clients, stub only | PASS (stub) |
 | Dependency weight added to the install | < 60 MB | 46.4 MB, or 56.6 MB with `pydantic-ai-skills` (Linux x64) | PASS |
 | No shell or file tool reachable | none | 8 server tools and `load_capability` only; 6 invented calls rejected | PASS |
-| Key from the OS keyring | OS keyring | code path with a throwaway backend; empty key refused | PENDING — maintainer (G0) |
-| One OpenAI-compatible provider | real provider | stub only | PENDING — maintainer (G0) |
-| Local endpoint (optional) | if available | Ollama not installed | PENDING — maintainer (G0) |
+| Key from the OS keyring | OS keyring | Windows laptop: `keystore.py check` reports `ChainerBackend` and `present`; `scripted_checks.py` 108/108 | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
+| One OpenAI-compatible provider | real provider | `stream_run.py` against a real endpoint: tool calls, `plan_apply` with `approved_by: elicitation`; the book did not record the provider and model | PASS (maintainer, G0 acceptance book, 2026-12-02/05) |
+| Local endpoint (optional) | if available | not run | NOT RUN (optional) |
 | Tokens streamed to stdout | streamed | text arrives in several chunks from the stub | PASS (stub) |
 | A real model follows the two-step skill | — | no model | NOT MEASURED — no key |
 
@@ -131,11 +131,11 @@ Commands are in `spikes/embedded-runtime/README.md`.
 
 | Check | How | Status |
 |---|---|---|
-| Windows keyring: backend name, key read back | `keystore.py check`, then a real run | PENDING — maintainer (G0) |
-| Scripted checks on Windows | `scripted_checks.py` | PASS on a runner: 108/108, the `pydantic-ai-skills` checks skipped (run [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571)); keyring still to check on a real desktop |
-| Real provider (Mammouth or Azure): skill run, streaming, approval | `stream_run.py --base-url ... --model ...` | PENDING — maintainer (G0) |
-| Real `reasoning_effort` refusal is recognised | same, with `--reasoning-effort low` on a model that refuses it | PENDING — maintainer (G0) |
-| Local endpoint (optional) | `stream_run.py --base-url http://localhost:11434/v1 ...` | PENDING — maintainer (G0) |
+| Windows keyring: backend name, key read back | `keystore.py check`, then a real run | PASS (maintainer, G0 acceptance book, 2026-12-02/05): the real run set and deleted its own key |
+| Scripted checks on Windows | `scripted_checks.py` | PASS on a runner: 108/108, the `pydantic-ai-skills` checks skipped (run [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571)); keyring checked on the maintainer's desktop (G0 book) |
+| Real provider (Mammouth or Azure): skill run, streaming, approval | `stream_run.py --base-url ... --model ...` | PASS (maintainer, G0 acceptance book, 2026-12-02/05); `reasoning_effort downgrades: []` |
+| Real `reasoning_effort` refusal is recognised | same, with `--reasoning-effort low` on a model that refuses it | NOT OBSERVED: the real endpoint refused nothing (no downgrade); the stub still covers the ladder |
+| Local endpoint (optional) | `stream_run.py --base-url http://localhost:11434/v1 ...` | NOT RUN (optional) |
 
 ## Gaps and workarounds
 

@@ -96,7 +96,7 @@ cold queries with an empty operating-system cache; vector search.
 | Install and load on Linux x64 | works | 3.12 locally (all runs below); 3.12 and 3.13 in CI | PASS |
 | Windows x64: engine loads as installed | works | **no**, on 3.12 and 3.13: `DLL load failed while importing _lbug` | FAIL |
 | Windows x64: engine loads with the two OpenSSL DLLs beside the module | works | yes, on 3.12 and 3.13 in CI; vendored `fts` loads and searches | PASS (workaround) |
-| Windows x64: the same on a machine without developer tools | works | not run | PENDING — maintainer (G0) |
+| Windows x64: the same on a machine without developer tools | works | Windows Sandbox on the maintainer's ARM64 laptop, x64 kit under emulation: engine and `fts` PASS, the three DLLs load from the bundle | PASS (maintainer, G0 book, 2026-12-05) |
 | Rebuild of M | < 2 min | 3.8 to 4.1 s (3 runs); L 12.6 s | PASS |
 | Every journey query p95 on M | < 300 ms | worst 57 ms (3-hop neighbourhood) | PASS |
 | Algorithms natively or by a documented path | either | native: extension does not load; `networkx` on exported edges works | PASS (by the path only) |
@@ -225,11 +225,23 @@ evidence. Runner timings on this tiny corpus are not quoted as figures.
 
 | Check | How | Status |
 |---|---|---|
-| Windows without developer tools or OpenSSL (a disposable VM): `ladybug` loads once the two DLLs sit beside `_lbug.pyd`; the vendored `fts` extension loads (it also needs `MSVCP140.dll`) | `uv sync --project spikes/graph-engine`; put the two OpenSSL 3 x64 DLLs in `site-packages/ladybug/`; run `dll_check.py`, then `offline.py` | PENDING — maintainer (G0) |
-| Windows laptop figures for `sirh` M | generate the corpus, then `bench.py --engine ladybug --size M --repeats 3` and the same for `sqlite` and `relate` | PENDING — maintainer (G0) |
-| Windows without developer tools: the frozen Relate check passes and loads no DLL from outside Windows and its own folder | run `relate_check.exe` from the `poc1-clean-kit` artifact (G0 dry run) | PENDING — maintainer (G0) |
-| Windows ARM64 laptop figures for `sirh` M (SQLite and Relate; LadybugDB has no `fts` there) | install the `relate-db-win-arm64` wheel from the ARM64 run, then `bench.py` as above | PENDING — maintainer (G0) |
-| Windows ARM64 without developer tools: the native frozen Relate check passes | run `relate_check.exe` from the `poc1-clean-kit-arm64` artifact (ARM64 run) | PENDING — maintainer (G0) |
+| Windows without developer tools or OpenSSL (a disposable VM): `ladybug` loads once the two DLLs sit beside `_lbug.pyd`; the vendored `fts` extension loads (it also needs `MSVCP140.dll`) | `uv sync --project spikes/graph-engine`; put the two OpenSSL 3 x64 DLLs in `site-packages/ladybug/`; run `dll_check.py`, then `offline.py` | DONE with the clean-PC kit instead (next rows): PASS (maintainer, G0 book, 2026-12-05) |
+| Windows laptop figures for `sirh` M | generate the corpus, then `bench.py --engine ladybug --size M --repeats 3` and the same for `sqlite` and `relate` | DONE on ARM64 for SQLite and Relate (below); LadybugDB not measured on the laptop (no `fts` there) |
+| Windows without developer tools: the frozen Relate check passes and loads no DLL from outside Windows and its own folder | run `relate_check.exe` from the `poc1-clean-kit` artifact (G0 dry run) | PASS (maintainer, G0 book, 2026-12-05): three PASS; the only DLL from outside Windows and the bundle is Defender's `MpOav.dll` |
+| Windows ARM64 laptop figures for `sirh` M (SQLite and Relate; LadybugDB has no `fts` there) | install the `relate-db-win-arm64` wheel from the ARM64 run, then `bench.py` as above | DONE (maintainer, G0 book, 2026-12-05), see below |
+| Windows ARM64 without developer tools: the native frozen Relate check passes | run `relate_check.exe` from the `poc1-clean-kit-arm64` artifact (ARM64 run) | REPORTED DONE (maintainer, G0 book, 2026-12-05); the output was not recorded, the CI run passes natively |
+
+**Maintainer's laptop (Snapdragon X, native ARM64, 2026-12-05), `sirh` M**, 21,981 nodes and 100,385
+relations, 0 nodes and 0 relations differing:
+
+| | rebuild (3 runs) | 3-hop p95 | 2-hop p95 | full text p95 |
+|---|---|---|---|---|
+| SQLite | 0.5 to 0.6 s | 128 ms | 12 ms | 3 ms |
+| Relate 1.5.0 | 6.0 to 10.6 s | **160 ms** | 64 ms | 36 ms |
+
+Relate passes the 300 ms criterion with a margin of nearly two on this machine; the 346 ms miss was
+specific to the 2 vCPU Linux host. LadybugDB has no figures here because it has no full text on
+`win_arm64`. Decision at G0: Relate is the default engine and LadybugDB the fallback (D-01).
 
 ### Frozen build on Windows (follow-up, 2026-11-30)
 
@@ -285,7 +297,7 @@ tried with a `PATH` reduced to Windows folders).
 |---|---|---|---|
 | Wheels resolve for Windows x64 and Linux x64, Python 3.12 and 3.13 | both | one `abi3` wheel per platform (10.9 MB download, 31 MB unpacked) | PASS |
 | Windows x64: engine loads as installed | works | yes, on 3.12 and 3.13, with nothing copied: the module imports only Windows DLLs (`kernel32`, `ntdll`, `bcrypt`, `bcryptprimitives`, `advapi32`) and `python3.dll`; the C runtime is static | PASS |
-| Windows x64: frozen, on a machine without developer tools | works | on the runner, `relate_check.exe` passes (engine, folded full text, store reopened); the only DLL loaded from outside Windows and the bundle is Windows Defender's `MpOav.dll`. The runner is not a clean PC | PASS on the runner; PENDING — maintainer (G0) |
+| Windows x64: frozen, on a machine without developer tools | works | on the runner, `relate_check.exe` passes (engine, folded full text, store reopened); the only DLL loaded from outside Windows and the bundle is Windows Defender's `MpOav.dll`. The runner is not a clean PC | PASS on the runner and in Windows Sandbox (maintainer, G0 book, 2026-12-05) |
 | Rebuild of M | < 2 min | 10.6 to 12.3 s (3 runs); L 61 s | PASS |
 | Every journey query p95 on M | < 300 ms | Linux host: **346 ms** (3-hop neighbourhood), then full text 108 ms. Windows runner: 231 ms and 55 ms | **FAIL** on the Linux host; borderline |
 | Algorithms natively or by a documented path | either | none native; `networkx` on exported edges (export 0.55 s on M) | PASS (by the path only) |

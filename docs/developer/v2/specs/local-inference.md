@@ -74,3 +74,13 @@ extract_ku  = "runtime"
 4. A missing model downgrades the task to `runtime` and says so; no crash.
 
 Synthetic text limits these numbers (ADR-22); results are reported as "synthetic".
+
+## G0 amendments (2026-12-05)
+
+- The 5 docs/s target and the per-language classification thresholds are replaced by measured
+  floors: entities and PII at least 0.2 docs/s at 1,000 tokens on 2 vCPU. Classification by tier 0
+  is opt-in and reports its accuracy; the model-routed default stays (D-04, POC-3).
+- The setup wizard shows hardware check, size, measured speed, quality, licence and origin before
+  any model download, so the user decides.
+- Windows ARM64 runs the same models natively (`onnxruntime` 1.32 has a `win_arm64` wheel):
+  0.54 docs/s for entities on a Snapdragon X laptop.
