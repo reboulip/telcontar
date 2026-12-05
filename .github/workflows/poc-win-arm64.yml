@@ -45,7 +45,7 @@ jobs:
 
       - name: Reuse a wheel built by an earlier run
         id: wheel
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/relate-wheel
           key: relate-db-1.5.0-${{ env.RELATE_SDIST_SHA256 }}-win-arm64-v1
@@ -81,6 +81,13 @@ jobs:
             "$($wheel.Name) $($wheel.Length) bytes, sha256 $((Get-FileHash $wheel.FullName -Algorithm SHA256).Hash.ToLower())"
           ) | Set-Content "$out\ORIGIN.txt"
 
+      - name: Keep the wheel for later runs
+        if: steps.wheel.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/relate-wheel
+          key: ${{ steps.wheel.outputs.cache-primary-key }}
+
       - name: Install the spike with that wheel
         run: |
           Get-Content "$env:RUNNER_TEMP\relate-wheel\ORIGIN.txt"
@@ -104,7 +111,9 @@ jobs:
           uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/dll_check.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
           uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/offline.py
-          uv run python -m benchmarks.corpusgen --corpus sirh --size M
+          # Only the corpus writers: the root project's 1.x dependencies (onnxruntime 1.20.1,
+          # httptools 0.8.0) have no win_arm64 wheel.
+          uv run --only-group corpus python -m benchmarks.corpusgen --corpus sirh --size M
           if ($LASTEXITCODE -ne 0) { exit 1 }
           foreach ($engine in 'sqlite', 'relate') {
             uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine $engine --size M --repeats 3
@@ -117,8 +126,11 @@ jobs:
           # Windows PowerShell stops on the first line a native command writes to stderr when
           # stderr is redirected and errors stop the script; the traceback is the evidence here.
           $ErrorActionPreference = 'Continue'
-          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine ladybug --size M --quick 2>&1 | Tee-Object "$env:RUNNER_TEMP\ladybug-arm64.txt"
-          "ladybug bench exit code: $LASTEXITCODE" | Tee-Object -Append "$env:RUNNER_TEMP\ladybug-arm64.txt"
+          $log = "$env:RUNNER_TEMP\ladybug-arm64.txt"
+          $text = uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine ladybug --size M --quick 2>&1 | Out-String
+          $text += "ladybug bench exit code: $LASTEXITCODE"
+          Set-Content -Encoding utf8 $log $text
+          Get-Content $log
           exit 0
 
       - name: Build and try the Relate clean-PC kit for ARM64
