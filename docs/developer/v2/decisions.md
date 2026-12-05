@@ -16,7 +16,7 @@ marked provisional waits for the user's confirmation at gate G0.
 
 The maintainer answered the G0 acceptance book on 2026-12-02 to 2026-12-05 and **validated the
 gate on 2026-12-05 (D-13: go)**, after the last checks (native ARM64 speed, MSI rebuilt with WiX 7).
-The gate item AC12 and its Outcome line are the maintainer's to tick and fill in `ROADMAP.md`.
+AC12 is ticked and its Outcome line written in `ROADMAP.md`, by Claude Code at the maintainer's explicit request.
 Everything below is recorded as decided; the ADR sections carry the details.
 
 | Book | Subject | Decision |
