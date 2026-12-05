@@ -14,7 +14,9 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
-from typing import BinaryIO, cast
+from typing import Annotated, BinaryIO, cast
+
+from pydantic import AfterValidator
 
 from telcontar.core.errors import ErrorCode, TctError
 
@@ -134,3 +136,25 @@ def shard_of(shard_key: str) -> str:
     records evenly over at most 256 files.
     """
     return hashlib.sha256(shard_key.encode("utf-8")).hexdigest()[:2]
+
+
+# -- typed identifiers for records (AD4) --------------------------------------------------------
+
+
+def _check_doc_id(value: str) -> str:
+    if not is_ulid(value):
+        raise ValueError("not a canonical ULID (26 upper-case characters)")
+    return value
+
+
+def _check_content_id(value: str) -> str:
+    if not is_content_id(value):
+        raise ValueError("not a content id (sha256: and 64 lower-case hex digits)")
+    return value
+
+
+DocId = Annotated[str, AfterValidator(_check_doc_id)]
+"""A document's lineage id: a canonical ULID. Strict: lower case is rejected, not normalised."""
+
+ContentId = Annotated[str, AfterValidator(_check_content_id)]
+"""The identity of a file's bytes: ``sha256:`` and 64 lower-case hex digits."""

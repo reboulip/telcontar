@@ -249,3 +249,21 @@ async def test_a_base_can_be_created_opened_and_closed_through_the_client(
     with pytest.raises(TctError) as caught:
         await client.close_kb(created["kb_id"])  # no longer open
     assert caught.value.code == ErrorCode.kb_not_found
+
+
+async def test_the_history_of_a_new_base_is_readable_through_the_client(
+    client: KbClient, tmp_path: Path
+) -> None:
+    folder = tmp_path / "base"
+    folder.mkdir()
+    created = await client.call("kb.init", {"path": str(folder), "name": "Contract"})
+    await client.open_kb(folder)
+    log = await client.call("kb.log", {"kb": created["kb_id"]})
+    assert log["next_cursor"] is None
+    [event] = log["events"]
+    assert event["kind"] == "init" and event["data"]["kb_id"] == created["kb_id"]
+    assert {"v", "id", "at", "by", "actor", "kind", "data", "summary"} <= set(event)
+    assert (await client.call("kb.log", {"kinds": ["scan"]}))["events"] == []
+    with pytest.raises(TctError) as caught:
+        await client.call("kb.log", {"limit": 0})
+    assert caught.value.code == ErrorCode.invalid_argument

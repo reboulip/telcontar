@@ -12,6 +12,10 @@ format; another process holds the writer lock (``kbs/<kb_id>/writer.lock`` in th
 not in the shared folder). A writable open merges sync-conflict copies and repairs torn files.
 It records the root and the open time in ``kbs/<kb_id>/kb.json``.
 
+The history of the base (``base.history``, ``.tct/journal/``) is built here: ``init_base`` records
+an ``init`` event when it creates a base, and a writable ``open_base`` that repaired or merged
+something records one ``repair`` event. A read-only open writes nothing.
+
 ``portable`` bases (local state inside ``.tct/local/``) are not available yet.
 """
 
@@ -31,6 +35,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.ids import is_ulid
 from telcontar.core.locks import FileLock
+from telcontar.core.repository.history import KIND_INIT, KIND_REPAIR, History, HistoryMerge
 from telcontar.core.repository.ignore import IgnoreMatcher
 from telcontar.core.repository.jsonl import write_atomic
 from telcontar.core.repository.kbtoml import (
@@ -69,6 +74,7 @@ class KnowledgeBase:
         settings: KbSettings,
         layout: Layout,
         records: RecordStore,
+        history: History,
         read_only_reason: str | None,
         local_dir: Path,
         home: TctHome,
@@ -82,6 +88,7 @@ class KnowledgeBase:
         self.settings = settings
         self.layout = layout
         self.records = records
+        self.history = history
         self.read_only_reason = read_only_reason
         self.local_dir = local_dir
         self.home = home
@@ -227,7 +234,7 @@ def init_base(
 ) -> InitResult:
     """Create ``.tct/kb.toml`` in an existing folder, or report the base that is already there.
 
-    ``actor`` says who asked; the history event of the creation (AD8) records it.
+    ``actor`` says who asked; the ``init`` event in the history of the new base records it.
     """
     if portable:
         raise TctError(
@@ -257,6 +264,17 @@ def init_base(
     layout.tct.mkdir(exist_ok=True)
     create_kb_toml(layout, settings)
     _hide_on_windows(layout.tct)
+    History(layout, clock=clock, new_id=new_id, by=f"tct/{version}", read_only=False).append(
+        KIND_INIT,
+        actor=actor,
+        summary=f"Base created: {settings.name}",
+        data={
+            "kb_id": settings.kb_id,
+            "name": settings.name,
+            "profile": settings.profile,
+            "schema": settings.schema,
+        },
+    )
     return InitResult(settings.kb_id, root, settings.name, settings.profile, settings.schema, True)
 
 
@@ -298,13 +316,36 @@ def open_base(
     store = RecordStore(
         layout, clock=clock, writer=f"tct/{version}", read_only=reason is not None, new_id=new_id
     )
-    report = store.repair()
+    history = History(
+        layout, clock=clock, new_id=new_id, by=f"tct/{version}", read_only=reason is not None
+    )
+    try:
+        report = store.repair()
+        if reason is None:
+            copies = history.merge_conflict_copies()
+            if not report.is_empty() or copies.merged:
+                history.append(
+                    KIND_REPAIR,
+                    actor=actor,
+                    summary=_repair_summary(report, copies),
+                    data={
+                        **report.to_dict(),
+                        "history_merged": list(copies.merged),
+                        "history_unmerged": list(copies.unmerged),
+                    },
+                )
+    except BaseException:
+        store.close()
+        if lock is not None:
+            lock.release()
+        raise
     _remember(local_dir, settings.kb_id, root, now_iso(clock))
     return KnowledgeBase(
         root=root,
         settings=settings,
         layout=layout,
         records=store,
+        history=history,
         read_only_reason=reason,
         local_dir=local_dir,
         home=home,
@@ -314,6 +355,17 @@ def open_base(
         new_id=new_id,
         version=version,
     )
+
+
+def _repair_summary(report: RepairReport, copies: HistoryMerge) -> str:
+    damaged = len(set(report.truncated) | set(report.corrupt))
+    merged = len(report.merged) + len(copies.merged)
+    parts = []
+    if damaged:
+        parts.append(f"{damaged} damaged record file(s) repaired")
+    if merged:
+        parts.append(f"{merged} sync-conflict copy(ies) merged")
+    return "; ".join(parts) or "base repaired on open"
 
 
 def _remember(local_dir: Path, kb_id: str, root: Path, opened_at: str) -> None:

@@ -56,7 +56,7 @@ def test_nothing_is_written_outside_the_tct_folder(home: TctHome, folder: Path) 
     _init(home, folder)
     after = tree_snapshot(folder)
     assert {k: v for k, v in after.items() if not k.startswith(".tct/")} == before
-    assert set(after) == {*before, ".tct/kb.toml"}
+    assert set(after) == {*before, ".tct/kb.toml", ".tct/journal/history-2026-12.jsonl"}
     assert not (folder / ".tctignore").exists() and not (folder / "README.md").exists()
     assert not home.root.exists()  # init touches no local state either
 
