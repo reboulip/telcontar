@@ -46,10 +46,14 @@ class Engine:
         clock: Clock = utc_now,
         job_store: JobStore | None = None,
         max_workers: int = 8,
+        user_home: Path | None = None,
     ) -> None:
         self.home = home if home is not None else TctHome.from_env()
         self.config = config if config is not None else load_user_config(self.home)
         self.clock = clock
+        # The user's home directory, told by the facade (the CLI), so kb.init can refuse it.
+        # The core never looks it up itself.
+        self.user_home = user_home
         commands.discover()
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="tct-call")
         self._state = threading.Lock()

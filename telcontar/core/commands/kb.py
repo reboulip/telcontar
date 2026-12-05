@@ -1,0 +1,144 @@
+"""``kb.init``, ``kb.open`` and ``kb.close``: create, open and close a base."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict
+
+import telcontar
+from telcontar.core.commands import NoParams, command
+from telcontar.core.context import CallContext
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.ids import new_ulid
+from telcontar.core.jobs import TERMINAL_STATES, JobState
+from telcontar.core.repository.base import (
+    KnowledgeBase,
+    init_base,
+    open_base,
+    resolve_base,
+)
+from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
+
+
+class KbInitParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str
+    name: str | None = None
+    profile: str = DEFAULT_PROFILE
+    portable: bool = False
+
+
+class KbInitResult(BaseModel):
+    kb_id: str
+    root: str
+    name: str
+    profile: str
+    schema_version: int
+    created: bool
+
+
+class KbOpenParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str
+
+
+class KbOpenResult(BaseModel):
+    kb_id: str
+    root: str
+    name: str
+    profile: str
+    schema_version: int
+    read_only: bool
+    read_only_reason: str | None = None
+
+
+class KbCloseResult(BaseModel):
+    kb_id: str
+    closed: bool
+
+
+@command("kb.init", params=KbInitParams, result=KbInitResult, read_only=False, needs_kb=False)
+def kb_init(ctx: CallContext, params: KbInitParams) -> KbInitResult:
+    """Create a base in an existing folder (or report the base already there)."""
+    outcome = init_base(
+        ctx.home,
+        Path(params.path),
+        name=params.name,
+        profile=params.profile,
+        portable=params.portable,
+        clock=ctx.engine.clock,
+        new_id=new_ulid,
+        version=telcontar.__version__,
+        user_home=ctx.engine.user_home,
+        actor=ctx.actor,
+    )
+    return KbInitResult(
+        kb_id=outcome.kb_id,
+        root=os.fspath(outcome.root),
+        name=outcome.name,
+        profile=outcome.profile,
+        schema_version=outcome.schema,
+        created=outcome.created,
+    )
+
+
+def _open_result(handle: KnowledgeBase) -> KbOpenResult:
+    return KbOpenResult(
+        kb_id=handle.kb_id,
+        root=os.fspath(handle.root),
+        name=handle.settings.name,
+        profile=handle.settings.profile,
+        schema_version=handle.settings.schema,
+        read_only=handle.read_only,
+        read_only_reason=handle.read_only_reason,
+    )
+
+
+@command("kb.open", params=KbOpenParams, result=KbOpenResult, read_only=True, needs_kb=False)
+def kb_open(ctx: CallContext, params: KbOpenParams) -> KbOpenResult:
+    """Open the base at (or above) a path, or by its id, and keep it open in the engine."""
+    root = resolve_base(ctx.home, params.path)
+    for handle in ctx.engine.open_kbs():
+        if isinstance(handle, KnowledgeBase) and _same_root(handle.root, root):
+            return _open_result(handle)
+    opened = open_base(
+        ctx.home,
+        root,
+        clock=ctx.engine.clock,
+        new_id=new_ulid,
+        version=telcontar.__version__,
+        actor=ctx.actor,
+    )
+    registered = ctx.engine.register_kb(opened)
+    if registered is not opened:  # another call opened it first
+        opened.close()
+    if not isinstance(registered, KnowledgeBase):
+        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+    return _open_result(registered)
+
+
+@command("kb.close", params=NoParams, result=KbCloseResult, read_only=True, needs_kb=True)
+def kb_close(ctx: CallContext, params: NoParams) -> KbCloseResult:
+    """Close an open base. Refused while one of its jobs is still running."""
+    handle = ctx.kb
+    assert handle is not None
+    with ctx.write_lock():
+        for job in ctx.jobs.jobs(handle.kb_id):
+            if JobState(job["state"]) not in TERMINAL_STATES:
+                raise TctError(
+                    ErrorCode.job_running,
+                    f"job {job['job_id']} is still {job['state']} on this base",
+                    "Wait for it, or cancel it, then close the base.",
+                    {"job_id": job["job_id"]},
+                )
+        ctx.engine.unregister_kb(handle.kb_id)
+        handle.close()
+    return KbCloseResult(kb_id=handle.kb_id, closed=True)
+
+
+def _same_root(left: Path, right: Path) -> bool:
+    return os.path.normcase(os.path.realpath(left)) == os.path.normcase(os.path.realpath(right))

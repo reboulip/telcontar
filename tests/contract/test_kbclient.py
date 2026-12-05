@@ -234,3 +234,18 @@ async def test_closing_the_client_cancels_running_jobs_and_closes_bases(
         job_id = (await local.call("test.start", {"mode": "loop"}))["job_id"]
     assert local.engine.jobs.status(job_id)["state"] == "cancelled"
     assert kb.closed
+
+
+async def test_a_base_can_be_created_opened_and_closed_through_the_client(
+    client: KbClient, tmp_path: Path
+) -> None:
+    folder = tmp_path / "base"
+    folder.mkdir()
+    created = await client.call("kb.init", {"path": str(folder), "name": "Contract"})
+    assert created["created"] is True and created["name"] == "Contract"
+    opened = await client.open_kb(folder)
+    assert opened["kb_id"] == created["kb_id"] and opened["read_only"] is False
+    await client.close_kb(created["kb_id"])
+    with pytest.raises(TctError) as caught:
+        await client.close_kb(created["kb_id"])  # no longer open
+    assert caught.value.code == ErrorCode.kb_not_found

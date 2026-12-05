@@ -7,11 +7,14 @@ contain a path (ADR-19).
 
 from __future__ import annotations
 
+import hashlib
+import io
 import re
 import secrets
 import threading
 import time
 from collections.abc import Callable
+from typing import BinaryIO, cast
 
 from telcontar.core.errors import ErrorCode, TctError
 
@@ -98,3 +101,36 @@ def ulid_timestamp_ms(ulid: str) -> int:
     for char in normalize_ulid(ulid):
         value = (value << 5) | _ALPHABET.index(char)
     return value >> _RANDOM_BITS
+
+
+# -- content ids and shards (AD3) ---------------------------------------------------------------
+
+_CONTENT_ID_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+_HEX_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def is_content_id(value: object) -> bool:
+    """True for ``sha256:`` followed by 64 lower-case hex digits: the identity of a file's bytes."""
+    return isinstance(value, str) and _CONTENT_ID_RE.fullmatch(value) is not None
+
+
+def content_id_from_hex(hex_digest: str) -> str:
+    """``sha256:<hex>`` from a 64-digit hex digest (any case). Raise ``invalid_argument`` otherwise."""
+    digest = hex_digest.strip().lower()
+    if not _HEX_DIGEST_RE.fullmatch(digest):
+        raise TctError(ErrorCode.invalid_argument, "not a SHA-256 hex digest")
+    return f"sha256:{digest}"
+
+
+def hash_stream(stream: BinaryIO) -> str:
+    """The SHA-256 hex digest of everything left in a binary stream (read in blocks)."""
+    return hashlib.file_digest(cast(io.BufferedIOBase, stream), "sha256").hexdigest()
+
+
+def shard_of(shard_key: str) -> str:
+    """The two-hex-digit shard of a record: the first two digits of ``sha256(shard_key)``.
+
+    Ids are not hex (a ULID starts with its timestamp), so the shard comes from a hash: it spreads
+    records evenly over at most 256 files.
+    """
+    return hashlib.sha256(shard_key.encode("utf-8")).hexdigest()[:2]
