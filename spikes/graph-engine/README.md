@@ -42,10 +42,15 @@ the wheel that `.github/workflows/poc-win-arm64.yml` builds from the pinned sdis
 
 ```powershell
 Expand-Archive relate-db-win-arm64.zip spikes\graph-engine\.cache\wheels -Force
-uv sync --project spikes/graph-engine --no-install-package relate-db
+uv python install cpython-3.12-windows-aarch64
+uv sync --project spikes/graph-engine --python cpython-3.12-windows-aarch64 --no-install-package relate-db
 uv pip install --python spikes\graph-engine\.venv --no-index --find-links spikes\graph-engine\.cache\wheels relate-db==1.5.0
 uv run --only-group corpus python -m benchmarks.corpusgen --corpus sirh --size M
 ```
+
+The environment must use an ARM64 Python: an x64 `uv` picks an x64 Python by default, and the
+wheel then fails with "no wheels with a matching platform tag". Delete `spikes\graph-engine\.venv`
+first if it exists.
 
 Run the scripts with `--no-sync`, as above; if a later `uv sync` of the spike tries to build
 `relate-db`, run the `uv sync` and `uv pip install` lines above again. LadybugDB publishes no
