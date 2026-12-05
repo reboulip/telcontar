@@ -1,0 +1,193 @@
+"""The schema of ``state.db`` and the runner that brings a database up to date.
+
+``state.db`` is local state (``<TCT_HOME>/kbs/<kb_id>/state.db``, never in the shared folder). The
+version lives in ``PRAGMA user_version``. A migration is a SQL script; the runner executes each
+missing script in **one** transaction, with the version bump inside it, so a crash or an error
+leaves the previous version and none of the half-built tables. A database with a newer version than
+this code knows is refused (``not_supported``): an older telcontar must not guess at a newer schema.
+
+Migration 1 holds three groups of tables:
+
+* **projection** (rebuildable from ``.tct/records/``, see ``db.py``): ``meta``, ``record_shards``,
+  ``documents``, ``doc_versions``, ``contents``, ``fields``. Every row of ``documents``,
+  ``contents`` and ``fields`` carries ``shard`` (the record file it came from), so a shard replay
+  deletes its own rows by that column and never scans the table.
+* **local-only** (lost with the file, never rebuilt, never part of ``dump_projection``): ``jobs``,
+  ``scan_work``, ``fingerprints``, ``fp_untrusted``. They are created here and filled by the
+  scanner; the columns of ``jobs`` follow ``telcontar.core.jobs.Job.to_record()``.
+* ``search_fts`` (FTS5, created empty): the full-text index, filled by a later phase.
+
+The projection stores the raw inputs of the file-axis state (``ignored``, ``missing_*``,
+``last_change_*``), never a computed ``state`` or ``duplicate``: ``status.py`` derives them.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+
+from telcontar.core.errors import ErrorCode, TctError
+
+MIGRATION_1 = """
+CREATE TABLE meta(
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE record_shards(
+    rel TEXT PRIMARY KEY,
+    size INTEGER NOT NULL,
+    mtime_ns INTEGER NOT NULL
+);
+CREATE TABLE documents(
+    doc_id TEXT PRIMARY KEY,
+    shard TEXT NOT NULL,
+    path TEXT NOT NULL,
+    content_id TEXT NOT NULL,
+    missing_since TEXT,
+    missing_scan TEXT,
+    first_seen_at TEXT,
+    first_seen_scan TEXT,
+    last_change_kind TEXT NOT NULL,
+    last_change_at TEXT,
+    last_change_scan TEXT,
+    last_change_from TEXT,
+    ignored INTEGER NOT NULL DEFAULT 0,
+    excluded INTEGER NOT NULL DEFAULT 0,
+    quarantined INTEGER NOT NULL DEFAULT 0,
+    prequal_producer TEXT,
+    prequal_at TEXT
+);
+CREATE INDEX documents_shard ON documents(shard);
+CREATE INDEX documents_path ON documents(path);
+CREATE INDEX documents_content ON documents(content_id);
+CREATE TABLE doc_versions(
+    doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL,
+    content_id TEXT NOT NULL,
+    until TEXT,
+    scan TEXT,
+    PRIMARY KEY(doc_id, seq)
+);
+CREATE TABLE contents(
+    content_id TEXT PRIMARY KEY,
+    shard TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    failed_reason TEXT,
+    failed_at TEXT,
+    embedded_json TEXT,
+    prequal_producer TEXT,
+    prequal_at TEXT
+);
+CREATE INDEX contents_shard ON contents(shard);
+CREATE TABLE fields(
+    owner_kind TEXT NOT NULL CHECK(owner_kind IN ('doc', 'content')),
+    owner_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    shard TEXT NOT NULL,
+    value_json TEXT NOT NULL,
+    source TEXT NOT NULL,
+    confidence REAL NOT NULL,
+    producer TEXT NOT NULL,
+    at TEXT NOT NULL,
+    basis_content_id TEXT NOT NULL,
+    basis_json TEXT NOT NULL,
+    PRIMARY KEY(owner_kind, owner_id, name)
+);
+CREATE INDEX fields_shard ON fields(shard);
+CREATE TABLE jobs(
+    job_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    kb TEXT,
+    state TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0,
+    total INTEGER,
+    params_json TEXT,
+    checkpoint_json TEXT,
+    result_json TEXT,
+    error_json TEXT,
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    ended_at TEXT
+);
+CREATE INDEX jobs_state ON jobs(state);
+CREATE TABLE scan_work(
+    scan_id TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    path TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    PRIMARY KEY(scan_id, phase, path)
+);
+CREATE TABLE fingerprints(
+    path TEXT PRIMARY KEY,
+    size INTEGER NOT NULL,
+    mtime_ns INTEGER NOT NULL,
+    content_id TEXT,
+    hashed_scan TEXT
+);
+CREATE TABLE fp_untrusted(
+    path TEXT PRIMARY KEY
+);
+CREATE VIRTUAL TABLE search_fts USING fts5(
+    text,
+    kind UNINDEXED,
+    ref UNINDEXED,
+    locator UNINDEXED,
+    tokenize='unicode61 remove_diacritics 2'
+);
+"""
+
+# One script per version, oldest first. A later phase appends a script and never edits an old one.
+MIGRATIONS: tuple[str, ...] = (MIGRATION_1,)
+SCHEMA_VERSION = len(MIGRATIONS)
+
+PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields")
+LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted")
+
+
+def current_version(conn: sqlite3.Connection) -> int:
+    """The schema version stored in the database (0 for a new file)."""
+    return int(conn.execute("PRAGMA user_version").fetchone()[0])
+
+
+def statements(script: str) -> Iterator[str]:
+    """Split a script into complete SQL statements (``executescript`` would commit first)."""
+    buffer = ""
+    for line in script.splitlines(keepends=True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            yield buffer.strip()
+            buffer = ""
+    if buffer.strip():
+        raise ValueError(f"incomplete SQL statement: {buffer.strip()[:60]!r}")
+
+
+def migrate(conn: sqlite3.Connection) -> int:
+    """Bring ``conn`` (autocommit mode, ``isolation_level=None``) to the newest schema.
+
+    Return the version reached. Raise ``TctError(not_supported)`` if the database is newer than
+    this code. Any other failure is the raw ``sqlite3`` error, after a rollback.
+    """
+    wanted = len(MIGRATIONS)
+    version = current_version(conn)
+    if version > wanted:
+        raise TctError(
+            ErrorCode.not_supported,
+            f"the index of this base (state.db) has schema {version}; this telcontar knows {wanted}",
+            "Update telcontar, or move state.db aside: it is rebuilt from .tct/ at the next open.",
+            {"schema": version, "supported": wanted},
+        )
+    for number in range(version + 1, wanted + 1):
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            if current_version(conn) >= number:  # another process migrated while we waited
+                conn.execute("ROLLBACK")
+                continue
+            for statement in statements(MIGRATIONS[number - 1]):
+                conn.execute(statement)
+            conn.execute(f"PRAGMA user_version = {number}")
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+    return wanted

@@ -16,6 +16,10 @@ The history of the base (``base.history``, ``.tct/journal/``) is built here: ``i
 an ``init`` event when it creates a base, and a writable ``open_base`` that repaired or merged
 something records one ``repair`` event. A read-only open writes nothing.
 
+The local index (``base.state``, ``kbs/<kb_id>/state.db``, see ``telcontar.core.state``) is opened
+after the repair and catches up with the records, also on a read-only open. A ``state.db`` with a
+newer schema, or a Python without FTS5, makes the whole open fail with ``not_supported``.
+
 ``portable`` bases (local state inside ``.tct/local/``) are not available yet.
 """
 
@@ -48,10 +52,12 @@ from telcontar.core.repository.kbtoml import (
 from telcontar.core.repository.layout import KB_TOML, TCT_DIR, Layout
 from telcontar.core.repository.store import RecordStore, RepairReport
 from telcontar.core.source import FileSystemSource
+from telcontar.core.state.db import StateDB
 
 logger = logging.getLogger(__name__)
 
 FILE_ATTRIBUTE_HIDDEN = 0x2
+STATE_DB = "state.db"
 
 
 @dataclass(frozen=True)
@@ -75,6 +81,7 @@ class KnowledgeBase:
         layout: Layout,
         records: RecordStore,
         history: History,
+        state: StateDB,
         read_only_reason: str | None,
         local_dir: Path,
         home: TctHome,
@@ -89,6 +96,7 @@ class KnowledgeBase:
         self.layout = layout
         self.records = records
         self.history = history
+        self.state = state
         self.read_only_reason = read_only_reason
         self.local_dir = local_dir
         self.home = home
@@ -120,15 +128,19 @@ class KnowledgeBase:
         return IgnoreMatcher.load(self._root, data_dir=self.home.root)
 
     def close(self) -> None:
-        """Flush the records and release the writer lock. Safe to call twice."""
+        """Flush the records, close the state database and release the writer lock. Safe to call
+        twice."""
         if self._closed:
             return
         self._closed = True
         try:
             self.records.close()
         finally:
-            if self._lock is not None:
-                self._lock.release()
+            try:
+                self.state.close()
+            finally:
+                if self._lock is not None:
+                    self._lock.release()
 
 
 # -- finding a base --------------------------------------------------------------------------------
@@ -334,6 +346,15 @@ def open_base(
                         "history_unmerged": list(copies.unmerged),
                     },
                 )
+        # The local index catches up with the repaired records (also on a read-only open: it is
+        # local state). A newer schema or a Python without FTS5 refuses the whole base.
+        state = StateDB.open(
+            local_dir / STATE_DB,
+            layout=layout,
+            records=store,
+            clock=clock,
+            ignore=lambda: IgnoreMatcher.load(root, data_dir=home.root),
+        )
     except BaseException:
         store.close()
         if lock is not None:
@@ -346,6 +367,7 @@ def open_base(
         layout=layout,
         records=store,
         history=history,
+        state=state,
         read_only_reason=reason,
         local_dir=local_dir,
         home=home,

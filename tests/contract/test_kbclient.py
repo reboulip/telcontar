@@ -267,3 +267,17 @@ async def test_the_history_of_a_new_base_is_readable_through_the_client(
     with pytest.raises(TctError) as caught:
         await client.call("kb.log", {"limit": 0})
     assert caught.value.code == ErrorCode.invalid_argument
+
+
+async def test_the_index_of_a_base_can_be_rebuilt_through_the_client(
+    client: KbClient, tmp_path: Path
+) -> None:
+    folder = tmp_path / "base"
+    folder.mkdir()
+    created = await client.call("kb.init", {"path": str(folder), "name": "Contract"})
+    await client.open_kb(folder)
+    rebuilt = await client.call("kb.rebuild", {"kb": created["kb_id"]})
+    assert rebuilt == {"scope": "index", "shards_replayed": 0, "documents": 0, "contents": 0}
+    with pytest.raises(TctError) as caught:
+        await client.call("kb.rebuild", {"scope": "graph"})
+    assert caught.value.code == ErrorCode.not_supported
