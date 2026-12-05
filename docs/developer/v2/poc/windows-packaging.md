@@ -98,9 +98,9 @@ what the row names; "runner" means the elevated server session.
 | Written files visible to other programs, runner, variant B | all five | five of five | PASS |
 | Uninstall removes package, aliases, program files, package data, runner | all gone | all gone (A and B) | PASS |
 | Install by a standard user | no elevation | MSI installed from a downloaded file on the maintainer's laptop (an administrator account, x64 MSI under ARM64 emulation): SmartScreen warning only, no administrator prompt. A non-administrator account was not tested on a client machine; the maintainer reports an equivalent install working in their company | PARTIAL (maintainer, G0 book R-02, 2026-12-02, WiX 5.0.2); risk accepted, the zip stays the fallback (D-10) |
-| `tct` on PATH for a standard user | answers in a new terminal | `where.exe tct` finds `%LOCALAPPDATA%\Programs\Telcontar\tct.exe`; `tct --version` prints `telcontar 2.0.0.dev0`, but "a little slow" to answer (emulation, first-run scan; timed in the WiX 7 revalidation) | PASS for the administrator account (maintainer, 2026-12-02) |
+| `tct` on PATH for a standard user | answers in a new terminal | `where.exe tct` finds `%LOCALAPPDATA%\Programs\Telcontar\tct.exe`; `tct --version` prints `telcontar 2.0.0.dev0`, but "a little slow" to answer (first-run scan only); 0.42 s on the next two calls (WiX 7 revalidation, 2026-12-05) | PASS for the administrator account (maintainer) |
 | Registry verb in Explorer | shown and runs | — | PENDING — maintainer (G0) |
-| Clean uninstall on a client VM | leftovers listed and accepted | MSI install, update to 2.0.1 and uninstall done on the maintainer's laptop; the output was not recorded | REPORTED DONE (maintainer, 2026-12-02, WiX 5.0.2); repeated with WiX 7.0.1 in the revalidation |
+| Clean uninstall on a client VM | leftovers listed and accepted | MSI install, update to 2.0.1 and uninstall done on the maintainer's laptop; the output was not recorded | REPORTED DONE (maintainer, 2026-12-02, WiX 5.0.2); repeated with WiX 7.0.1 on 2026-12-05, identical |
 | MCPB `binary` accepts the executable: validate, pack, unpack, handshake | all succeed | all succeeded; 45 tools, none of the required ones missing | PASS |
 | MCPB installs in Claude Desktop | tools listed | installed, 45 tools listed, uninstall clean. The install path is awkward (Settings, Desktop app, Extensions, Advanced settings, Install extension): document it | PASS (maintainer, G0 book R-03, 2026-12-02) |
 | SignPath application | date and outcome recorded | refused for now (reported by the maintainer, 2026-11-29); filing date not recorded | PASS (outcome recorded) |
@@ -271,8 +271,10 @@ Run [47568287356](https://github.com/reboulip/telcontar/actions/runs/47568287356
 `feat/msi-wix7`): the 15 checks of `msi_check.ps1` pass as with 5.0.2 (install 18 s, upgrade to
 2.0.1 keeps one entry and `PATH` once, uninstall leaves nothing, `tct` handshake with 45 tools);
 the MSI is 132.5 MB, built in 74 to 80 s. A non-administrator account is still refused with code
-1625 on the runner and installs with `DisableMSI=0`. The maintainer repeats the install, update
-and uninstall on the laptop with these MSIs (G0 book R-02, steps 9 to 14).
+1625 on the runner and installs with `DisableMSI=0`. The maintainer repeated the install, update
+and uninstall on the laptop with these MSIs (G0 book R-02, steps 9 to 14, 2026-12-05): everything
+behaves as with 5.0.2, still with the SmartScreen warning and no administrator prompt. `tct --version`
+is slow on the first call only (Defender's first-run scan) and takes 0.42 s afterwards, under the 1.5 s startup budget.
 
 ## Items to amend (Phases 29–38)
 

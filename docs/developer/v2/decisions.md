@@ -14,9 +14,10 @@ marked provisional waits for the user's confirmation at gate G0.
 
 ## Gate G0 decisions (2026-12-05)
 
-The maintainer answered the G0 acceptance book on 2026-12-02 to 2026-12-05. The verdict itself
-(D-13) is the maintainer's, and stays open until the last checks are done. Everything below is
-recorded as decided; the ADR sections carry the details.
+The maintainer answered the G0 acceptance book on 2026-12-02 to 2026-12-05 and **validated the
+gate on 2026-12-05 (D-13: go)**, after the last checks (native ARM64 speed, MSI rebuilt with WiX 7).
+The gate item AC12 and its Outcome line are the maintainer's to tick and fill in `ROADMAP.md`.
+Everything below is recorded as decided; the ADR sections carry the details.
 
 | Book | Subject | Decision |
 |---|---|---|
@@ -32,6 +33,7 @@ recorded as decided; the ADR sections carry the details.
 | D-10 | MSI refused by policy | MSI, with the zip as fallback and the 1625 refusal documented. |
 | D-11 | ADR-24 to ADR-30 | Confirmed. ADR-28 clarified: without local inference, the client runtime does the analysis; with no client, the embedded runtime does. |
 | D-12 | Items to amend | Applied to the roadmap and specs, with the four points below. |
+| D-13 | Gate G0 verdict | Validated (go), 2026-12-05. |
 | D-14 | Windows ARM64 | 2.0 ships natively on ARM64 as well as x64: Relate there, a `relate-db` wheel built in our release workflow, a Windows ARM64 build. One package per architecture. |
 | Point 1 | Model API | Chat Completions (default) and Responses, selectable per provider. |
 | Point 2 | Model key | One keyring entry per provider, own to 2.x; the 1.x entry is read once to migrate and never modified. |

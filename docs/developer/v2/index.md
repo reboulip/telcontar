@@ -133,8 +133,8 @@ AI1, AI2, AJ5, AJ6, AL3 and AM3.
 
 ### G0 outcome (2026-12-05)
 
-The maintainer ran the acceptance book on a Windows ARM64 laptop and decided every subject except
-the verdict itself (D-13, still open). The full table is in
+The maintainer ran the acceptance book on a Windows ARM64 laptop and decided every subject, and
+validated the gate (D-13: go). The full table is in
 [decisions](decisions.md#gate-g0-decisions-2026-12-05). In short:
 
 - **Graph engine:** Relate by default, LadybugDB as fallback, behind the graph access layer.
