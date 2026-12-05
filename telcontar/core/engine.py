@@ -62,6 +62,9 @@ class Engine:
         self._listeners: list[Listener] = []
         self._loop: asyncio.AbstractEventLoop | None = None
         self._closed = False
+        # The store the runner uses. ``kb.open`` looks at it: a routing store gets the open base's
+        # own job table attached, so jobs survive a restart.
+        self.job_store = job_store
         self.jobs = JobRunner(clock=clock, emit=self.emit, store=job_store, write_lock=self.kb_lock)
 
     # -- open bases ---------------------------------------------------------------------------

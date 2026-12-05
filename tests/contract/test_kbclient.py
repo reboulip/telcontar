@@ -8,6 +8,7 @@ that need the engine skip on a client that has none.
 from __future__ import annotations
 
 import asyncio
+import os
 import threading
 from collections.abc import Iterator
 from contextlib import suppress
@@ -281,3 +282,42 @@ async def test_the_index_of_a_base_can_be_rebuilt_through_the_client(
     with pytest.raises(TctError) as caught:
         await client.call("kb.rebuild", {"scope": "graph"})
     assert caught.value.code == ErrorCode.not_supported
+
+
+async def test_a_base_can_be_scanned_and_its_documents_listed_through_the_client(
+    client: KbClient, tmp_path: Path
+) -> None:
+    folder = tmp_path / "base"
+    folder.mkdir()
+    for number in range(3):
+        target = folder / f"file-{number}.txt"
+        target.write_text(f"content {number}", encoding="utf-8")
+        os.utime(target, (1_500_000_000, 1_500_000_000))  # old: the racy rule does not apply
+    created = await client.call("kb.init", {"path": str(folder), "name": "Contract"})
+    await client.open_kb(folder)
+    kb = created["kb_id"]
+    started = await client.call("kb.scan", {"kb": kb})
+    assert set(started) == {"job_id"}
+    status = await client.job_wait(started["job_id"], timeout=30)
+    assert status["state"] == "succeeded" and status["kind"] == "scan"
+    result = status["result"]
+    assert result["scan_id"] == started["job_id"]
+    assert result["counts"]["new"] == 3 and result["hashed_files"] == 3 and result["errors"] == []
+    listing = await client.call("doc.list", {"kb": kb})
+    assert listing["next_cursor"] is None and len(listing["items"]) == 3
+    assert {item["state"] for item in listing["items"]} == {"new"}
+    assert all(
+        {"doc_id", "path", "content_id", "from", "level"} <= set(i) for i in listing["items"]
+    )
+    page = await client.call("doc.list", {"kb": kb, "limit": 2})
+    assert len(page["items"]) == 2 and page["next_cursor"] == page["items"][-1]["doc_id"]
+    # an unchanged rescan: nothing hashed, and the earlier "new" documents read "unchanged"
+    again = await client.job_wait((await client.call("kb.scan", {"kb": kb}))["job_id"], timeout=30)
+    assert again["result"]["counts"]["unchanged"] == 3 and again["result"]["hashed_files"] == 0
+    states = {i["state"] for i in (await client.call("doc.list", {"kb": kb}))["items"]}
+    assert states == {"unchanged"}
+    log = await client.call("kb.log", {"kb": kb, "kinds": ["scan"]})
+    assert [e["data"]["scan_id"] for e in log["events"]] == [again["job_id"], started["job_id"]]
+    with pytest.raises(TctError) as caught:
+        await client.call("doc.list", {"kb": kb, "limit": 501})
+    assert caught.value.code == ErrorCode.invalid_argument

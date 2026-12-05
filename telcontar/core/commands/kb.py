@@ -20,6 +20,7 @@ from telcontar.core.repository.base import (
     resolve_base,
 )
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
+from telcontar.core.state.jobstore import RoutingJobStore, SqliteJobStore
 
 
 class KbInitParams(BaseModel):
@@ -118,7 +119,29 @@ def kb_open(ctx: CallContext, params: KbOpenParams) -> KbOpenResult:
         opened.close()
     if not isinstance(registered, KnowledgeBase):
         raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+    if registered is opened:
+        _attach_jobs(ctx, opened)
     return _open_result(registered)
+
+
+def _attach_jobs(ctx: CallContext, handle: KnowledgeBase) -> None:
+    """Give a writable base's jobs a durable home and mark the ones a crash left as interrupted.
+
+    Only when the engine routes jobs per base (``RoutingJobStore``): with the default in-memory
+    store there is nothing to attach. A read-only base is left alone: a job running there belongs
+    to the process that holds the writer lock.
+    """
+    router = ctx.engine.job_store
+    if not isinstance(router, RoutingJobStore) or handle.read_only:
+        return
+    router.attach(handle.kb_id, SqliteJobStore(handle.state))
+    try:
+        ctx.jobs.recover()
+    except BaseException:
+        router.detach(handle.kb_id)
+        ctx.engine.unregister_kb(handle.kb_id)
+        handle.close()
+        raise
 
 
 @command("kb.close", params=NoParams, result=KbCloseResult, read_only=True, needs_kb=True)
@@ -136,6 +159,9 @@ def kb_close(ctx: CallContext, params: NoParams) -> KbCloseResult:
                     {"job_id": job["job_id"]},
                 )
         ctx.engine.unregister_kb(handle.kb_id)
+        router = ctx.engine.job_store
+        if isinstance(router, RoutingJobStore):
+            router.detach(handle.kb_id)
         handle.close()
     return KbCloseResult(kb_id=handle.kb_id, closed=True)
 

@@ -276,13 +276,23 @@ class DocumentRepository(_Repository[DocumentRecord]):
 
     # -- lineage ------------------------------------------------------------------------------
 
-    def create(self, path: str, content_id: str, *, scan: str) -> str:
-        """Start the lineage of a file seen for the first time. Return the new ``doc_id``."""
+    def create(self, path: str, content_id: str, *, scan: str, doc_id: str | None = None) -> str:
+        """Start the lineage of a file seen for the first time. Return the new ``doc_id``.
+
+        ``doc_id`` lets a caller choose the id in advance (the scanner stores the ids of the
+        documents it is about to create, so a replay after a crash finds them again). It must be
+        a non-empty string that no live document uses.
+        """
         _check_path(path)
         _check_content_id(content_id)
         _check_scan(scan)
+        if doc_id is not None and (not isinstance(doc_id, str) or not doc_id):
+            raise _bad("a document id must be a non-empty string")
         with self._lock:
-            doc_id = self._new_id()
+            if doc_id is None:
+                doc_id = self._new_id()
+            elif self._store.get(self._kind, doc_id) is not None:
+                raise _bad(f"the document id {doc_id} is already in use")
             at = now_iso(self._clock)
             record = DocumentRecord(
                 path=path,
