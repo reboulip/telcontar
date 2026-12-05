@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -118,7 +119,12 @@ def run(name: str, code: str, home: Path) -> dict:
 
 
 def main() -> None:
-    result: dict = {"platform": sys.platform, "extensions": fetch(), "checks": {}}
+    result: dict = {
+        "platform": sys.platform,
+        "machine": platform.machine(),
+        "extensions": fetch(),
+        "checks": {},
+    }
     shutil.rmtree(ROOT, ignore_errors=True)
     for number, (name, code) in enumerate(CHECKS.items()):
         home = ROOT / f"home{number}"
