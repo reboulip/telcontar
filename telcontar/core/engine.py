@@ -29,7 +29,7 @@ from telcontar.core.context import CallContext, KbHandle, Listener
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.ids import is_ulid
-from telcontar.core.jobs import JobStore, JobRunner
+from telcontar.core.jobs import JobRunner, JobStore
 from telcontar.core.userconfig import UserConfig, load_user_config
 
 logger = logging.getLogger(__name__)

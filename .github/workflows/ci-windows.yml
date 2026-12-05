@@ -1,0 +1,31 @@
+name: CI (Windows)
+
+# The 2.x core has Windows-only code paths (junction escape, case-insensitive names, sharing
+# violations, long paths, cloud-only files). The Linux job in ci.yml cannot exercise them.
+# Scope: the 2.x suites only. Runs on pull requests to main, on pushes to develop, and by hand.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+jobs:
+  core-windows:
+    name: 2.x core tests (windows-latest)
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group dev --group test
+
+      - name: Test the 2.x core and contract suites
+        run: uv run pytest tests/core tests/contract --tb=short -q
