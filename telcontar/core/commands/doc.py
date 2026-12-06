@@ -17,10 +17,18 @@ of the stored path (case-sensitive, ``/`` separated).
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.commands import Page, PageParams, command
 from telcontar.core.context import CallContext
+from telcontar.core.documents import (
+    ContentRepository,
+    DocumentRepository,
+    dump_record,
+    merged_fields,
+)
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.state.status import PREQUAL_PRODUCER as PREQUAL_PRODUCER  # re-exported
@@ -95,3 +103,116 @@ def doc_list(ctx: CallContext, params: DocListParams) -> Page[DocItem]:
             )
         )
     return Page[DocItem](items=items, next_cursor=items[-1].doc_id if more else None)
+
+
+class DocGetParams(BaseModel):
+    """``doc`` is a document id or a base-relative path (``/`` separated)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    doc: str
+
+
+class DocDetail(BaseModel):
+    """One document with everything the records know of it (what ``tct show`` prints).
+
+    ``fields`` is the value a reader sees for each field (strongest source wins) plus its
+    provenance and ``owner`` (``doc`` or ``content``). ``same_content`` lists the other live
+    paths that hold the same bytes.
+    """
+
+    doc_id: str
+    path: str
+    state: FileState
+    duplicate: bool
+    content_id: str
+    from_: str | None = Field(default=None, alias="from")
+    level: Level
+    size: int
+    first_seen: dict[str, Any]
+    last_change: dict[str, Any]
+    missing: dict[str, Any] | None
+    versions: list[dict[str, Any]]
+    locations: list[dict[str, Any]]
+    fields: dict[str, dict[str, Any]]
+    proposals: dict[str, list[dict[str, Any]]]
+    markers: dict[str, Any]
+    embedded: dict[str, Any] | None
+    same_content: list[str]
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+
+@command("doc.get", params=DocGetParams, result=DocDetail, read_only=True)
+def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
+    """Show one document: state, level, history of its content and paths, fields with provenance."""
+    kb = ctx.kb
+    if not isinstance(kb, KnowledgeBase):
+        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+    last = kb.history.last("scan")
+    latest = last.data.get("scan_id") if last is not None else None
+    rows = kb.state.documents_with_state(latest if isinstance(latest, str) else None)
+    row = next((r for r in rows if r["doc_id"] == params.doc.upper()), None)
+    if row is None:
+        matches = [r for r in rows if r["path"] == params.doc]
+        row = next((r for r in matches if r["missing_since"] is None), None) or (
+            matches[-1] if matches else None
+        )
+    if row is None:
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"no document has the id or the path {params.doc!r}",
+            "Give a document id or a path relative to the base, with / separators.",
+        )
+    docs = DocumentRepository(kb.records, clock=ctx.engine.clock)
+    contents = ContentRepository(kb.records, clock=ctx.engine.clock)
+    doc = docs.get(row["doc_id"])
+    content = contents.get(row["content_id"])
+    if doc is None or content is None:
+        raise TctError(ErrorCode.kb_invalid, f"the records of {row['doc_id']} are missing")
+    fields = {}
+    for name, value in merged_fields(doc, content).items():
+        owner = "doc" if doc.fields.get(name) is value else "content"
+        fields[name] = {**dump_record(value), "owner": owner}
+    failed = content.markers.failed
+    proposals = {
+        name: [dump_record(value) for value in values]
+        for source in (doc.proposals, content.proposals)
+        for name, values in source.items()
+    }
+    return DocDetail.model_validate(
+        {
+            "doc_id": row["doc_id"],
+            "path": doc.path,
+            "state": row["state"],
+            "duplicate": bool(row["duplicate"]),
+            "content_id": doc.content_id,
+            "from": row["from"],
+            "level": level(
+                doc_producer=row["prequal_producer"],
+                content_producer=content.prequal.producer if content.prequal else None,
+            ),
+            "size": content.size,
+            "first_seen": dump_record(doc.first_seen),
+            "last_change": dump_record(doc.last_change),
+            "missing": None if doc.missing is None else dump_record(doc.missing),
+            "versions": [dump_record(v) for v in doc.versions],
+            "locations": [dump_record(v) for v in doc.locations],
+            "fields": fields,
+            "proposals": proposals,
+            "markers": {
+                "excluded": doc.markers.excluded,
+                "quarantined": doc.markers.quarantined,
+                "failed": None if failed is None else dump_record(failed),
+            },
+            "embedded": content.embedded,
+            "same_content": sorted(
+                r["path"]
+                for r in rows
+                if r["content_id"] == doc.content_id
+                and r["doc_id"] != row["doc_id"]
+                and r["missing_since"] is None
+                and not r["ignored"]
+            ),
+        }
+    )

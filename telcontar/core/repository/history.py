@@ -470,6 +470,17 @@ class History:
         next_cursor = encode_cursor(page[-1].event.at, page[-1].event.id) if more else None
         return HistoryPage(tuple(entry.event for entry in page), next_cursor)
 
+    def find(self, event_id: str) -> HistoryEvent | None:
+        """The event with this id (upper or lower case), or ``None``."""
+        wanted = event_id.strip().upper()
+        with self._lock:
+            groups = self._groups()
+            for month in sorted(groups, reverse=True):
+                for entry in self._load(groups[month]):
+                    if entry.event.id == wanted:
+                        return entry.event
+        return None
+
     def last(self, kind: str | None = None) -> HistoryEvent | None:
         """The newest event (of ``kind``, if given), or ``None``."""
         if kind is not None:

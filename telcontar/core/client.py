@@ -18,6 +18,7 @@ from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.jobs import TERMINAL_STATES, JobState
+from telcontar.core.state.jobstore import RoutingJobStore
 from telcontar.core.userconfig import UserConfig
 
 _POLL_SECONDS = 0.02
@@ -121,6 +122,15 @@ class InProcessClient:
         traceback: TracebackType | None,
     ) -> None:
         await self.aclose()
+
+
+def connect(*, user_home: Path | None = None) -> InProcessClient:
+    """The client a facade starts from: the core in this process, with durable jobs per base.
+
+    ``user_home`` is the user's home folder, so that ``kb.init`` refuses to make a base of it.
+    Phase 31 makes this return a client of the local daemon; the callers do not change.
+    """
+    return InProcessClient(engine=Engine(job_store=RoutingJobStore(), user_home=user_home))
 
 
 def _json_round_trip(value: dict[str, Any], what: str, code: ErrorCode) -> dict[str, Any]:

@@ -76,3 +76,9 @@ def ensure_private_dir(path: Path) -> Path:
             raise PermissionError(f"{path} is not a directory owned by this user")
         os.chmod(path, 0o700)
     return path
+
+
+def user_home() -> Path:
+    """The user's home folder. A facade passes it to ``Engine(user_home=...)`` so that ``kb.init``
+    refuses to make a base of it. This is the only place the core asks the OS for it."""
+    return Path.home()
