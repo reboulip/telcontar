@@ -19,14 +19,13 @@ def init(
         str | None, typer.Option(help="Name of the base (default: the folder name).")
     ] = None,
     profile: Annotated[str, typer.Option(help="Profile id.")] = "generic",
-    portable: Annotated[bool, typer.Option(help="Keep the local index next to the base.")] = False,
     as_json: JsonOpt = False,
 ) -> None:
     """Create a base in an existing folder, or report the base already there."""
     root = os.path.realpath(directory)
 
     async def work(client: KbClient) -> dict[str, Any]:
-        params: dict[str, Any] = {"path": root, "profile": profile, "portable": portable}
+        params: dict[str, Any] = {"path": root, "profile": profile}
         if name is not None:
             params["name"] = name
         return await client.call("kb.init", params)

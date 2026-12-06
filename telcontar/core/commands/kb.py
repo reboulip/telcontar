@@ -13,6 +13,7 @@ from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import new_ulid
 from telcontar.core.jobs import TERMINAL_STATES, JobState
+from telcontar.core.profiles import builtin_ids
 from telcontar.core.repository.base import (
     KnowledgeBase,
     init_base,
@@ -65,6 +66,13 @@ class KbCloseResult(BaseModel):
 @command("kb.init", params=KbInitParams, result=KbInitResult, read_only=False, needs_kb=False)
 def kb_init(ctx: CallContext, params: KbInitParams) -> KbInitResult:
     """Create a base in an existing folder (or report the base already there)."""
+    known = builtin_ids()
+    if params.profile not in known:  # a local profile is chosen later, in .tct/kb.toml
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"unknown profile {params.profile!r}",
+            f"Built-in profiles: {', '.join(known)}.",
+        )
     outcome = init_base(
         ctx.home,
         Path(params.path),

@@ -14,6 +14,7 @@ from telcontar.core.ids import shard_of
 
 TCT_DIR = ".tct"
 KB_TOML = "kb.toml"
+PROFILE_MD = "profile.md"
 IGNORE_FILE = ".tctignore"
 
 # Kinds stored in 256 shards: ``records/<dir>/<xx>.jsonl``.
@@ -69,6 +70,10 @@ class Layout:
     @property
     def kb_toml(self) -> Path:
         return self.tct / KB_TOML
+
+    @property
+    def profile_md(self) -> Path:
+        return self.tct / PROFILE_MD
 
     @property
     def records(self) -> Path:

@@ -50,6 +50,17 @@ async def test_init_creates_a_base_and_a_second_init_reports_it(
     assert second["created"] is False and second["kb_id"] == first["kb_id"]
 
 
+async def test_init_accepts_a_builtin_profile_and_refuses_any_other(
+    client: InProcessClient, folder: Path
+) -> None:
+    with pytest.raises(TctError) as caught:
+        await client.call("kb.init", {"path": str(folder), "profile": "nope"})
+    assert caught.value.code == ErrorCode.invalid_argument and "generic" in caught.value.hint
+    assert not (folder / ".tct").exists()  # nothing was created
+    made = await client.call("kb.init", {"path": str(folder), "profile": "is_it_project"})
+    assert made["profile"] == "is_it_project"
+
+
 async def test_init_checks_its_arguments(client: InProcessClient, folder: Path) -> None:
     for params in ({}, {"path": str(folder), "surprise": 1}, {"path": str(folder), "kb": "x"}):
         with pytest.raises(TctError) as caught:

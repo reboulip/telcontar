@@ -38,6 +38,7 @@ dependencies = [
     "pathspec>=0.12",        # 2.x .tctignore (gitignore semantics)
     "tomlkit>=0.13",         # 2.x kb.toml / config.toml round-trip
     "pdfminer.six>=20240706",  # 2.x L1 pre-qualification (PDF info), lazy import
+    "pyyaml>=6.0",           # 2.x profiles (Markdown + YAML front matter)
 ]
 
 [project.urls]
@@ -68,6 +69,7 @@ dev = [
     "ty>=0.0.70",
     "pre-commit>=4.0",
     "hypothesis>=6.100",
+    "types-PyYAML>=6.0",
 ]
 test = [
     { include-group = "corpus" },

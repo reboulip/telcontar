@@ -20,6 +20,7 @@ def test_the_well_known_folders(layout: Layout) -> None:
     root = layout.root
     assert layout.tct == root / ".tct"
     assert layout.kb_toml == root / ".tct" / "kb.toml"
+    assert layout.profile_md == root / ".tct" / "profile.md"
     assert layout.records == root / ".tct" / "records"
     assert layout.journal == root / ".tct" / "journal"
     assert layout.bin == root / ".tct" / "bin"

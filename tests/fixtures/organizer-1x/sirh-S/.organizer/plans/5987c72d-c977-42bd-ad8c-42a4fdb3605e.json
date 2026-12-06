@@ -1,0 +1,47 @@
+{
+  "plan_id": "5987c72d-c977-42bd-ad8c-42a4fdb3605e",
+  "state": "done",
+  "ops": [
+    {
+      "op_id": "75e1a4d7-3c92-4e81-b04b-1c04aace6f32",
+      "op_type": "archive_document",
+      "src": "/home/demo/Projet SIRH/COPIL/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v3.pptx",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v3.pptx",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "checksum": "44d67ee47350d7412ef899aa134130a90d46ed40fe100e6433401aca89872398",
+        "reason": "superseded version withdrawn"
+      }
+    },
+    {
+      "op_id": "a591b519-2c09-4eab-a506-edeaac4d0e46",
+      "op_type": "memory_note",
+      "src": "/home/demo/Projet SIRH/.organizer/memory.md",
+      "dst": "",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "note": "Le dossier regroupe les documents du programme SIRH ; les versions v1 \u00e0 v3 sont remplac\u00e9es par la version finale."
+      }
+    },
+    {
+      "op_id": "d347d7e5-4fb3-4ecd-854f-bfdd88689910",
+      "op_type": "memory_note",
+      "src": "/home/demo/Projet SIRH/.organizer/memory.md",
+      "dst": "",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "note": "Les fichiers syst\u00e8me (Thumbs.db, .DS_Store, desktop.ini) et les fichiers verrou ~$ sont du bruit \u00e0 mettre en quarantaine."
+      }
+    }
+  ],
+  "created_at": "2026-12-06T13:50:17.826598+00:00",
+  "updated_at": "2026-12-06T13:50:17.846117+00:00",
+  "rationale": "",
+  "folder_notes": {}
+}

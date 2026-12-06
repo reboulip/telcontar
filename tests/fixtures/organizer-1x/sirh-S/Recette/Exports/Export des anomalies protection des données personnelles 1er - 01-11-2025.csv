@@ -1,0 +1,59 @@
+﻿Identifiant;Domaine;Sévérité;Statut;Porteur;Ouverture
+AN-6465;paie;Faible;Ouvert;David Okafor;21/09/2025
+AN-39652;formation;Moyen;Clos;Thomas Guérin;03/12/2025
+AN-27405;gestion des temps;Élevé;Ouvert;Camille Vasseur;21/10/2025
+AN-26174;gestion des temps;Élevé;En attente;Hugo Lacombe;24/09/2025
+AN-52441;interface comptable;Faible;Clos;Sarah Whitfield;16/09/2025
+AN-53238;portail collaborateur;Élevé;En cours;Olivier Brunet;29/10/2025
+AN-52266;interface comptable;Moyen;En attente;Claire Marchand;30/11/2025
+AN-23457;socle administratif;Faible;En attente;Mehdi Saïdi;29/12/2025
+AN-82007;recrutement;Élevé;En attente;Hugo Lacombe;22/11/2025
+AN-42819;recrutement;Élevé;Ouvert;Hugo Lacombe;29/11/2025
+AN-28267;authentification unique;Élevé;En cours;Olivier Brunet;26/11/2025
+AN-67627;protection des données personnelles;Moyen;Clos;Marc Aubertin;01/12/2025
+AN-71502;entretiens annuels;Faible;En cours;Mehdi Saïdi;14/12/2025
+AN-24961;parcours d'intégration;Faible;En cours;Juliette Perrin;05/09/2025
+AN-82026;habilitations;Moyen;En cours;Romain Chevalier;08/12/2025
+AN-8947;reporting social;Élevé;Clos;David Okafor;06/10/2025
+AN-3580;formation;Élevé;En attente;Pauline Meunier;12/10/2025
+AN-22302;interface comptable;Faible;Clos;Paul Renaudin;25/10/2025
+AN-14454;formation;Élevé;Clos;Paul Renaudin;12/09/2025
+AN-17046;gestion des absences;Faible;Clos;Marc Aubertin;05/10/2025
+AN-5721;paie;Faible;Clos;Yann Le Goff;11/12/2025
+AN-94277;paie;Faible;Ouvert;Amandine Leclerc;18/12/2025
+AN-17138;gestion des absences;Moyen;Ouvert;Inès Carpentier;30/10/2025
+AN-67306;portail collaborateur;Élevé;Clos;Sarah Whitfield;20/09/2025
+AN-60628;recrutement;Élevé;Ouvert;Léa Fontaine;13/10/2025
+AN-7574;gestion des temps;Moyen;Ouvert;Gaëlle Tanguy;05/10/2025
+AN-19609;formation;Moyen;En attente;Nicolas Hébert;06/11/2025
+AN-89670;reprise des données;Moyen;En attente;David Okafor;02/12/2025
+AN-80639;formation;Moyen;En attente;Sophie Delmas;05/10/2025
+AN-68502;gestion des temps;Faible;Ouvert;Thomas Guérin;29/12/2025
+AN-78156;déclaration sociale nominative;Moyen;En cours;Claire Marchand;03/10/2025
+AN-64052;gestion des absences;Élevé;Clos;Yann Le Goff;04/09/2025
+AN-63024;déclaration sociale nominative;Élevé;Clos;Élodie Roussel;18/11/2025
+AN-27799;entretiens annuels;Faible;Clos;Juliette Perrin;15/12/2025
+AN-56696;gestion des temps;Faible;En cours;Marc Aubertin;23/11/2025
+AN-75395;authentification unique;Élevé;En cours;Élodie Roussel;17/09/2025
+AN-31234;reporting social;Faible;Ouvert;Mehdi Saïdi;29/12/2025
+AN-38223;authentification unique;Faible;Ouvert;David Okafor;05/09/2025
+AN-72306;entretiens annuels;Élevé;En cours;Sarah Whitfield;30/11/2025
+AN-39026;protection des données personnelles;Élevé;En attente;Amandine Leclerc;24/12/2025
+AN-97134;socle administratif;Élevé;Ouvert;Pauline Meunier;28/12/2025
+AN-87959;parcours d'intégration;Faible;Clos;Sarah Whitfield;12/10/2025
+AN-76732;reporting social;Élevé;Ouvert;Yann Le Goff;29/11/2025
+AN-28316;habilitations;Moyen;Ouvert;Paul Renaudin;07/12/2025
+AN-20879;recrutement;Faible;En attente;Antoine Mercier;17/09/2025
+AN-53003;protection des données personnelles;Faible;En cours;Élodie Roussel;03/09/2025
+AN-75117;déclaration sociale nominative;Moyen;En cours;Pauline Meunier;10/12/2025
+AN-81510;interface comptable;Faible;Ouvert;Amandine Leclerc;05/11/2025
+AN-30402;gestion des temps;Moyen;En attente;Olivier Brunet;23/11/2025
+AN-47537;gestion des absences;Élevé;En attente;Juliette Perrin;03/09/2025
+AN-9975;authentification unique;Moyen;En cours;Élodie Roussel;06/09/2025
+AN-18096;formation;Faible;En cours;Marc Aubertin;08/10/2025
+AN-47672;formation;Élevé;En attente;Romain Chevalier;22/09/2025
+AN-5813;paie;Faible;En cours;Élodie Roussel;18/11/2025
+AN-91838;reporting social;Élevé;Clos;Léa Fontaine;26/11/2025
+AN-23815;recrutement;Moyen;Ouvert;Paul Renaudin;31/12/2025
+AN-85411;portail collaborateur;Faible;En attente;Olivier Brunet;15/11/2025
+AN-63073;reporting social;Faible;Ouvert;Hugo Lacombe;17/12/2025
