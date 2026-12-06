@@ -1,0 +1,6 @@
+Bank/Exports/Card transactions 2026-73570 - renamed 1.csv  [moved, L1]
+id <ULID>  content sha256:66ba61e6639b7e36cefcd51075fd734845df02741229c2360fea604860425b1e  1234 bytes
+  title: "Card transactions -73570 - renamed 1"  (filename, 0.5, from doc)
+  date: "2026"  (filename, 0.6, from doc)
+  location: Bank/Exports/Card transactions 2026-73570.csv until <TIME>
+  location: Bank/Exports/Card transactions 2026-73570 - renamed 1.csv

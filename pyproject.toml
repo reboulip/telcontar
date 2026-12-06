@@ -94,7 +94,7 @@ packages = ["host", "server", "config", "telcontar"]
 
 [tool.hatch.build.targets.sdist]
 # Spikes, the corpus factory and its fixtures stay in git, never in a distribution.
-exclude = ["/spikes", "/benchmarks", "/tests/fixtures/corpora"]
+exclude = ["/spikes", "/benchmarks", "/tests/fixtures/corpora", "/tests/fixtures/organizer-1x"]
 
 [tool.ruff]
 line-length = 100

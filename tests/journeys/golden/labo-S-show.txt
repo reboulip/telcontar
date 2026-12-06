@@ -1,0 +1,6 @@
+Abbildungen/Lesenotizen städtische Wärmeinsel 2025-37572 - 09.12.2025.md  [moved, L1]
+id <ULID>  content sha256:723fcd7123d2856742f18138b580b9ec9bfebeb53105b7a1595f743276849b8b  2729 bytes
+  title: "Lesenotizen städtische Wärmeinsel -37572"  (filename, 0.5, from doc)
+  date: "2025"  (filename, 0.6, from doc)
+  location: Notizen/Lesenotizen städtische Wärmeinsel 2025-37572 - 09.12.2025.md until <TIME>
+  location: Abbildungen/Lesenotizen städtische Wärmeinsel 2025-37572 - 09.12.2025.md

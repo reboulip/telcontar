@@ -1,0 +1,6 @@
+Base « base » · profile generic · 165 documents tracked
+Files      : 8 new · 5 modified · 10 moved · 5 missing · 18 duplicates
+Knowledge  : L0 0 · L1 153 · L2 0 · L3 0 · L4 0 · 0 stale · 0 failed
+Reliability: 29 % (title 54 % · type 0 % · summary 0 % · date 59 % · author 56 %)
+Suggestion : analyse the 8 new documents
+Suggestion : review the 18 duplicates → tct status --state duplicate
