@@ -31,7 +31,8 @@ FileState = Literal["new", "unchanged", "modified", "moved", "missing", "ignored
 FILE_STATES: tuple[FileState, ...] = ("new", "unchanged", "modified", "moved", "missing", "ignored")
 CHANGE_KINDS: frozenset[str] = frozenset({"new", "modified", "moved"})
 
-Level = Literal["L0", "L1"]
+Level = Literal["L0", "L1", "L2", "L3", "L4"]
+LEVELS: tuple[Level, ...] = ("L0", "L1", "L2", "L3", "L4")
 PREQUAL_PRODUCER = "tct-prequal@1"
 """The producer (and version) of the L1 pre-qualification. A stamp with another producer is out of
 date: the sweep runs again on that record. Bump the number when the rules change."""
@@ -64,8 +65,9 @@ def file_state(
 
 
 def level(*, doc_producer: str | None, content_producer: str | None) -> Level:
-    """The provisional level of a document: ``L1`` when the pre-qualification stamp of its document
-    record and the one of its content record both carry the current producer, else ``L0``."""
+    """The floor of a document's level: ``L1`` when the pre-qualification stamp of its document
+    record and the one of its content record both carry the current producer, else ``L0``.
+    ``knowledge.doc_level`` raises it from the sources of the required fields."""
     if doc_producer == PREQUAL_PRODUCER and content_producer == PREQUAL_PRODUCER:
         return "L1"
     return "L0"

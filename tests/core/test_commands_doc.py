@@ -13,6 +13,7 @@ from telcontar.core.client import InProcessClient
 from telcontar.core.commands.doc import PREQUAL_PRODUCER
 from telcontar.core.documents import ContentRepository, DocumentRepository, Prequal
 from telcontar.core.errors import ErrorCode, TctError
+from tests.support.documents import field
 from tests.support.scan import (
     base_of,
     build_tree,
@@ -234,7 +235,7 @@ async def test_a_document_is_level_one_when_both_its_records_carry_the_stamp(
 
 
 async def test_any_other_level_is_an_invalid_argument(client: InProcessClient, kb: str) -> None:
-    for level in ("L2", "l0", "", "all"):
+    for level in ("L5", "l0", "", "all"):
         with pytest.raises(TctError) as caught:
             await page(client, kb, level=level)
         assert caught.value.code == ErrorCode.invalid_argument
@@ -251,3 +252,33 @@ async def test_a_read_only_base_can_be_listed(
         assert opened["read_only"] is True  # the first client holds the writer lock
         listed = await page(reader, kb)
         assert listed == await page(client, kb)
+
+
+async def put_fields(client: InProcessClient, kb: str, path: str, source: str) -> None:
+    """Give the document at ``path`` every required field of the ``generic`` profile."""
+    handle = base_of(client, kb)
+    row = handle.state.query("SELECT content_id FROM documents WHERE path = ?", (path,))[0]
+    contents = ContentRepository(handle.records, clock=handle.clock)
+    with handle.records.batch():
+        for name in ("title", "type", "summary"):
+            contents.set_field(
+                row["content_id"],
+                name,
+                field("x", source, content=row["content_id"], profile_version=1),
+            )
+    handle.state.catch_up()
+
+
+async def test_the_level_rises_with_the_sources_of_the_required_fields(
+    client: InProcessClient, kb: str
+) -> None:
+    await stamp(client, kb, "docs/file-4.txt", document=True, content=True)
+    await put_fields(client, kb, "docs/file-4.txt", "excerpt")
+    await put_fields(client, kb, "notes/file-3.txt", "human")  # no stamp: the floor is L0
+    levels = {i["path"]: i["level"] for i in (await page(client, kb))["items"]}
+    assert levels["docs/file-4.txt"] == "L2" and levels["notes/file-3.txt"] == "L4"
+    assert [i["path"] for i in (await page(client, kb, level="L4"))["items"]] == [
+        "notes/file-3.txt"
+    ]
+    shown = await client.call("doc.get", {"kb": kb, "doc": "docs/file-4.txt"})
+    assert shown["level"] == "L2"

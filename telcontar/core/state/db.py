@@ -515,6 +515,17 @@ class StateDB:
             rows = [dict(row) for row in conn.execute("SELECT * FROM documents ORDER BY doc_id")]
         return annotate_states(rows, latest_scan)
 
+    def field_rows(self) -> dict[tuple[str, str], dict[str, dict[str, Any]]]:
+        """Every stored field value, as ``{(owner_kind, owner_id): {name: row}}`` (one query).
+
+        ``owner_kind`` is ``doc`` or ``content``; a row has the columns of the ``fields`` table.
+        """
+        owners: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+        with _mapped(), self._snapshot() as conn:
+            for row in conn.execute("SELECT * FROM fields"):
+                owners.setdefault((row["owner_kind"], row["owner_id"]), {})[row["name"]] = dict(row)
+        return owners
+
 
 # -- projecting one record ------------------------------------------------------------------------
 
