@@ -489,7 +489,7 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
 - **One schema.** The result model `KbStatus` is the schema shared by `tct status --json` and the
   future MCP `kb_status`: `KbStatus.model_json_schema()` is the schema, and no JSON file of it is
   committed. `v` is `1`. The result: `kb {id, name, profile}`; `filters {path, state, type}`;
-  `last_scan {scan_id, at, counts}` or null; `jobs [{job_id, kind, state}]` (only `queued`,
+  `last_scan {scan_id, at, counts}` or null; `jobs [{job_id, kind, state, progress {done, total}}]` (`total` may be null; only `queued`,
   `running` and `interrupted` jobs; empty when idle); `documents {tracked, live}`; `files {new,
   unchanged, modified, moved, missing, ignored, duplicate}`; `knowledge {levels {L0..L4}, markers
   {stale, failed, excluded, quarantined}}`; `reliability` (the `Reliability` of
@@ -521,7 +521,8 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
   at the left: `Files` (columns `new`, `unchanged`, `modified`, `moved`, `missing`, `ignored`,
   `duplicate`), `Knowledge` (`L0` to `L4`, `stale`, `failed`, `excluded`, `quarantined`) and
   `Reliability` (`all`, then one column per field that has a measure, as percentages); then one
-  `Job: kind state` line per pending job and one `Suggestion: text → command` line per suggestion
+  `Job: kind state done/total` line per pending job (the `done/total` part appears only when the
+  total is known) and one `Suggestion: text → command` line per suggestion
   (no `→` part when the suggestion has no command). The JSON is unaffected.
 - **`tct duplicates [--kb K] [--json]`** (`telcontar.cli.commands.duplicates`) lists the files with
   identical content, grouped, from the latest scan. It is built in the CLI from `doc.list` pages

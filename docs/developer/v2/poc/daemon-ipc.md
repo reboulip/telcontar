@@ -15,7 +15,7 @@ Does a per-user daemon, reached by JSON-RPC over a named pipe or a Unix socket, 
 
 ## Protocol as run and deviations
 
-`spikes/daemon-ipc/harness.py` runs scenarios S1–S11 against a toy daemon, a toy CLI and a stdio
+[`spikes/daemon-ipc/harness.py`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/daemon-ipc/harness.py) (tag `g0-spikes`; the folder was removed from `develop` in Phase 31) runs scenarios S1–S11 against a toy daemon, a toy CLI and a stdio
 MCP relay. Each scenario uses its own temporary `TCT_HOME`.
 
 Deviations from the spec:
@@ -116,7 +116,7 @@ close; S9 keeps the verdict. In run 46246762551 S10 passes with one resume.
 
 | Check | How | Status |
 |---|---|---|
-| The Windows named pipe refuses another OS user | `spikes/daemon-ipc/README.md`, `probe_pipe.ps1` | PASS on a Windows Server runner (2026-11-30, see below); accept it or repeat on a client PC at G0 |
+| The Windows named pipe refuses another OS user | the spike README at tag `g0-spikes`, and now `scripts/windows/probe_pipe.ps1` | PASS on a Windows Server runner (2026-11-30, see below); accept it or repeat on a client PC at G0 |
 
 Run [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571): the owner of the daemon connected to the pipe; a new local account that is not an
 administrator got `UnauthorizedAccessException` ("Access to the path is denied").
@@ -200,9 +200,10 @@ For ADR-27, append:
 ## Reproduce
 
 ```console
+git checkout g0-spikes
 uv sync --frozen
 uv run --no-sync python spikes/daemon-ipc/harness.py
 ```
 
-Results land in `spikes/daemon-ipc/.cache/results-<platform>.json`; CI uploads one artifact per
+The spike lives only at the tag `g0-spikes` (the code of Phase 31 replaced it). Results land in `spikes/daemon-ipc/.cache/results-<platform>.json`; CI uploads one artifact per
 OS and Python version (14 days).

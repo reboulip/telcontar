@@ -17,6 +17,34 @@ ADR-02–05, ADR-28, ADR-29. Implemented in Phases 31–32, extended by each jou
 
 Every tool takes `kb` (base id or root path; optional when the client has a single open base).
 
+**Facade (`tct mcp`, `telcontar.mcp`) — implemented in Phase 31 (AF3).** The server owns no state:
+it relays each tool call to one core command through one lazy `Relay` to the daemon, created at the
+first tool call or resource read, so `initialize` and `tools/list` never start the daemon. A call that names no `kb`
+uses, in order: the `--kb` option; the base holding the current folder (opened through the daemon);
+the daemon's single-open-base rule. After a daemon restart the default base is reopened once; a
+read is resent by `DaemonClient`, a write is not. The client name of the MCP `clientInfo` becomes
+the actor `mcp:<name>` in the base history. Every tool declares the four annotations
+(`openWorldHint` false) and an output schema, which is the core Pydantic result model; an error is
+an `isError` result whose structured content is `{code, message, hint[, data]}`. Startup:
+the median to the `initialize` answer is 1.4 to 1.6 s on the dev host (the SDK import alone is
+0.95 s), so the 1.5 s budget is missed at the median; see
+[Testing & validation](testing-validation.md#mcp-facade-startup).
+
+**Read surface — implemented in Phase 31 (AF4, AF5).** Nine tools exist: `kb_init`, `kb_scan` (a
+job: it returns the `job_id` at once), `kb_status`, `kb_log`, `doc_list`, `doc_get`, `doc_text`,
+`job_status` and `job_cancel`; the other rows of the catalogue below are later phases. Each has the
+four annotations and, as output schema, the core result model. `kb_init` opens the new base at once.
+`kb` is a base id or an **absolute** root path (the relay opens a path through `kb.open`); without
+`kb` the default-base order above applies. `job_status`, `job_cancel` and `kb_init` never get a
+`kb`. There is no MCP progress notification: a client reads progress with `job_status`
+(`progress {done, total}`). `doc_text` goes to the core command `doc.text` (`{doc}`: a document id
+or a base-relative path; result `{doc_id, content_id, chars, text}`), which is read-only. It raises
+`invalid_argument` when the document is unknown, missing, changed since the scan, or has no text.
+When the actor starts with `mcp:`, the core writes one row to the local-only `egress` table of
+`state.db` (`at`, `actor`, `destination` `runtime_llm`, `doc_id`, `content_id`, `chars`, `decision`
+`allowed`; [migration 2](repository.md#statedb)); the CLI, the app and in-process reads log nothing.
+No policy refuses a call yet: sensitivity, local-only and `allowlist_dirs` come in Phase 33.
+
 ## Tool catalogue (target)
 
 | Tool | Role | Annotations | Job | Phase |
@@ -52,6 +80,20 @@ propose a policy, but approving one is a user action (app, CLI, or an elicitatio
 user).
 
 ## Resources (`tct://`)
+
+*Implemented in Phase 31 (AF4):* `tct://kb/status`, `tct://kb/log`, `tct://doc/{doc}`,
+`tct://doc/{doc}/text` and `tct://job/{job_id}`. All return JSON text for the default base. The two
+`kb` resources are one template, `tct://kb/{view}` (`status` or `log`): the SDK refuses a `Context`
+on a static resource, and the `Context` is how a resource reaches the client name and the listen
+bus. `{doc}` is a document id or a base-relative path.
+
+**Subscriptions.** `tct://kb/status` is subscribable in both protocol eras. The 2026-07-28 era
+(`subscriptions/listen`) is served by the SDK. The 2025-11-25 era (`resources/subscribe`) has no
+public hook in SDK v2, so the facade registers its handlers through the private
+`_lowlevel_server.add_request_handler`; `tests/mcp` fails first if an SDK bump moves it. Both are fed
+by the daemon's `job.state` events (the facade's relay subscribes to the daemon at its first
+connect), by `daemon.reconnected` and by the daemon's `kb.dirty` event, which the file watcher
+emits when it sees a disk change (see [File watching](daemon-cli.md#file-watching-mec-17-part)).
 
 | URI | Content | Phase |
 |---|---|---|
@@ -94,6 +136,9 @@ Short, always sent, translated. Content: call order (`kb_status` first; scan bef
 plan; undo is the user's), id usage (pass `plan_id` / `job_id` / `session_id` back), how to read
 resources when the client lacks resource support (`doc_get`, `kb_status`), and pointers to skills.
 Budget: under 400 tokens.
+
+*Implemented (AF3, `telcontar/mcp/strings.py`):* texts in `en`, `fr` and `de`, chosen with
+`tct mcp --lang`, each at most 1,200 characters (about 400 tokens) and naming only tools that exist.
 
 ## Elicitation
 
@@ -197,6 +242,7 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
 | `path_exists` | A destination is taken (it exists, or a sibling collides with its name), or no free numbered name is left. Nothing is overwritten; `data.path` is the destination. |
 | `config_invalid` | `config.toml` is not valid TOML or fails validation. |
 | `keyring_unavailable` | The OS credential store cannot be used to read or store a secret. There is no plaintext fallback: the call fails closed. |
+| `daemon_unavailable` | `DaemonClient` cannot reach the local daemon (none answers and it cannot be started, or the connection was lost during a write: the write may or may not have run). The hint names `tct daemon --status` and the log path. The CLI exit code is 1. |
 
 - Codes are additive: a code is never renamed or removed. A code can be defined before the
   feature that raises it exists.
@@ -218,6 +264,14 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
    elicitation declined (plan stays pending), no elicitation (two-step).
 3. No tool name or description contains "delete", "purge" or "undo" as an action.
 4. Server instructions stay under 400 tokens in all three languages.
+
+*Checked in Phase 31 for the read surface:* `tests/mcp/test_server.py` runs the SDK v2 client
+(annotations, output schemas, pagination, resources, subscriptions, and the stable error codes with
+their `data`, such as `job_running` naming the job to follow). `tests/mcp/test_sdk_v1_client.py` runs
+an SDK 1.28 client, which lives in its own environment (`tests/mcp/client_v1/`, with its own
+`pyproject.toml` and lock) and checks that it gets the same surface from `tct mcp`. That test is
+`slow`, needs `uv` and the network, and CI runs it with `pytest tests/mcp -m slow`. Criteria 2 and 3
+need later phases; the instructions test checks a length of at most 1,200 characters per language.
 
 ## G0 amendments (2026-12-05)
 

@@ -24,8 +24,8 @@ For dev, configure your LLM endpoint either by running `telcontar` once (setup w
 | Tool | Purpose | Command |
 |---|---|---|
 | **ruff** | Lint + format | `uv run ruff check .` / `uv run ruff format .` |
-| **mypy** | Type checking (CI gate) | `uv run mypy host server config telcontar` |
-| **ty** | Type checking (fast local check) | `uv run ty check host server config telcontar` |
+| **mypy** | Type checking (CI gate) | `uv run mypy telcontar` |
+| **ty** | Type checking (fast local check) | `uv run ty check telcontar` |
 | **pytest** | Tests | `uv run --group test pytest` |
 | **pre-commit** | Runs the above on `git commit` | `uv run pre-commit run --all-files` |
 | **mkdocs** | Docs (local preview) | `uv run --group docs mkdocs serve` |
@@ -33,7 +33,7 @@ For dev, configure your LLM endpoint either by running `telcontar` once (setup w
 Run all checks before opening a PR:
 
 ```bash
-uv run ruff check . && uv run ruff format --check . && uv run mypy host server config telcontar && uv run ty check host server config telcontar && uv run --group test pytest -q
+uv run ruff check . && uv run ruff format --check . && uv run mypy telcontar && uv run ty check telcontar && uv run --group test pytest -q
 ```
 
 ### Windows bundle
@@ -46,7 +46,7 @@ uv run pyinstaller --noconfirm packaging/windows/telcontar.spec
 uv run python packaging/windows/smoke_test.py dist/telcontar
 ```
 
-It is a one-dir build with two executables: `telcontar.exe` (windowed, what users double-click) and `telcontar-cli.exe` (console). A windowed exe has no stdio, so the host starts its MCP server subprocess through the console exe with the hidden `--mcp-server` flag (`host.agent._server_command`). If you add a package that ships data files, loads plugins by name, or is imported dynamically, add it to the `collect` list in the spec — the smoke test catches a missing import only if the server path touches it. Run **Actions → Windows build → Run workflow** to test a branch without tagging.
+It is a one-dir build (the folder is still named `telcontar`) with one console executable, `tct.exe` (entry `telcontar.cli.main:main`). The smoke test runs `tct --version`, `tct init`, `tct scan` and `tct status --json`; the MCP handshake check comes back with `tct mcp`. If you add a package that ships data files, loads plugins by name, or is imported dynamically, add it to the `collect` list in the spec — the smoke test catches a missing import only if those commands touch it. Run **Actions → Windows build → Run workflow** to test a branch without tagging.
 
 ### Pre-commit hooks
 
@@ -59,9 +59,7 @@ so you can review the diff, re-stage, and commit again. mypy and ty run
 project-wide (`pass_filenames: false`) rather than per-changed-file, since
 type checking needs whole-project context. All local (Python) hooks run
 through `uv run`, so they always use the exact tool versions pinned in
-`uv.lock` — never a separately-managed version. Vendored assets
-(`host/web/assets/`) are excluded from the hygiene hooks so they stay
-byte-identical to upstream.
+`uv.lock` — never a separately-managed version.
 
 The full test suite is too slow for a per-commit hook, so it isn't wired
 into pre-commit at all. It still gates every commit through the `/test-select`
@@ -118,27 +116,25 @@ Tests live in `tests/`. The suite uses `pytest-asyncio` with `asyncio_mode = "au
 
 ```bash
 uv run --group test pytest -q                  # full suite (without `slow` tests)
-uv run --group test pytest tests/test_plan.py  # single module
+uv run --group test pytest tests/core/test_scan_crash_points.py  # single module
 uv run --group test pytest -m slow             # only the `slow` tests
+uv run --group test pytest tests/mcp -m slow   # the MCP startup gate and the SDK 1.x client test
+uv run --group test pytest --cov --cov-report= # with coverage, as CI does
+uv run --group test coverage report --fail-under=85
+uv run --group test coverage report --include="telcontar/core/*" --fail-under=90
 ```
 
-The full default suite takes about 160-180 s (1388 tests).
+CI gates coverage at 85 % overall and 90 % for `telcontar/core`. Coverage also counts the daemon and the MCP facade, which run in child processes (`[tool.coverage.run]`: `patch = ["subprocess"]`, `parallel`, `sigterm`); `telcontar/daemon/_win32.py` is omitted. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.28 client from its own environment (`tests/mcp/client_v1/`, with its own `pyproject.toml` and lock) through `uv run --project`, so it needs `uv` and the network. `tests/daemon/test_acceptance.py` holds the daemon acceptance scenarios (S2, S5, S6, S9, S10).
+
+The full default suite takes about 250 s (1681 tests, measured 2026-12-06). The 1.x suite (about 1,230 tests) was deleted with the 1.x code in Phase 31.
 
 `testpaths` is `tests`, so a bare `pytest` never collects code outside it. Tests marked `slow` (medium/large corpus or long scenarios) are deselected by default.
 
-**2.x tests** (for the `telcontar/` package) go in `tests/core/`, `tests/contract/`, `tests/journeys/`, with shared helpers in `tests/support/`. An autouse fixture in `tests/conftest.py` points `TCT_HOME` at a temporary directory for every test, so 2.x code never touches real user state. A Windows job (`.github/workflows/ci-windows.yml`, `windows-latest`) runs `tests/core` and `tests/contract` on pull requests to `main`, on pushes to `develop` and by hand, because the 2.x core has Windows-only code paths that the Linux job cannot exercise. Throwaway proof-of-concept code lives in `spikes/`, outside the test suite; its rules are in `spikes/README.md`. The scanner tests build trees and fake file systems, clouds and crashes with `tests/support/scan.py`: `install` replaces `telcontar.core.commands.scan.HANDLER_FACTORY`, which builds the `scan` job handler, and `CrashAt` raises a `BaseException` at a named durable boundary to simulate a process kill. Its `scan()` and `scan_result()` run without the L1 pre-qualification unless you pass `prequalify=True`; `tests/support/prequal.py` builds docx, xlsx and pptx files, PDFs and `.eml` files from bytes inside the test, so nothing binary is committed.
+**Tests** (for the `telcontar/` package) go in `tests/core/`, `tests/cli/`, `tests/daemon/`, `tests/mcp/`, `tests/contract/`, `tests/journeys/` and `tests/corpusgen/`, with shared helpers in `tests/support/`. An autouse fixture in `tests/conftest.py` points `TCT_HOME` at a temporary directory for every test, so 2.x code never touches real user state, and sets `TCT_IN_PROCESS=1` so that the CLI and `connect()` run the core in the test process instead of starting a daemon. `tests/daemon/` tests the daemon itself: its `daemon_home` fixture (`tests/daemon/conftest.py`) unsets `TCT_IN_PROCESS`, uses a short temporary `TCT_HOME` (a Unix socket path is limited to about 100 bytes, and `tmp_path` can be longer) and kills the daemon in its teardown, so a daemon test must stop the daemon it starts or rely on that fixture. The contract suite in `tests/contract/` runs against both `InProcessClient` and `DaemonClient`; four tests that use test-only commands skip on the daemon. A Windows job (`.github/workflows/ci-windows.yml`, a matrix of `windows-latest` and `windows-11-arm`) runs `tests/core`, `tests/daemon`, `tests/mcp` and `tests/contract`, then a smoke test (`tct --version` and an import of `magika`, `onnxruntime` and `markitdown`), on pull requests to `main`, by hand, and on pushes to `develop` or to a `feat/**` branch that touch the daemon, `telcontar/mcp`, `telcontar/core`, `tests/daemon`, `tests/mcp`, `tests/contract`, `pyproject.toml`, `uv.lock` or the workflow itself, because the 2.x core and the daemon (named pipe, WMI launch, Job Objects) have Windows-only code paths that the Linux job cannot exercise. `tests/daemon/test_windows.py` runs only there; the managed-PC proof of the WMI launch is a manual check at Gate G2. `pywin32` is a direct dependency on Windows. The `[tool.uv] constraint-dependencies` entry `magika<0.6.3` keeps `onnxruntime` installable on Windows ARM64 (D-14); The daemon reads three `[daemon]` keys of `config.toml` at start: `idle_timeout` (seconds, default 900), `watch` (default `true`) and `watch_debounce` (seconds, default 2.0); `tests/daemon/test_watcher.py` covers the file watcher, and a test that must not see the watcher can set `watch = false`. `uv.lock` is also locked for Windows ARM64 (`[tool.uv] required-environments`), so run `uv lock` after a dependency change and commit the result. `tests/mcp/` runs the `tct mcp` facade against a real daemon (its `daemon_home` fixture comes from `tests/daemon/conftest.py`): tools, resources, both subscription eras, the egress row of `doc_text`, an import-hygiene test and a startup-time gate. An SDK bump must keep `tests/mcp` green first, since the 2025-11-25 `resources/subscribe` handler uses a private SDK hook. Throwaway proof-of-concept code lives in `spikes/`, outside the test suite; its rules are in `spikes/README.md`. The scanner tests build trees and fake file systems, clouds and crashes with `tests/support/scan.py`: `install` replaces `telcontar.core.commands.scan.HANDLER_FACTORY`, which builds the `scan` job handler, and `CrashAt` raises a `BaseException` at a named durable boundary to simulate a process kill. Its `scan()` and `scan_result()` run without the L1 pre-qualification unless you pass `prequalify=True`; `tests/support/prequal.py` builds docx, xlsx and pptx files, PDFs and `.eml` files from bytes inside the test, so nothing binary is committed.
 
 **Phase 29 acceptance.** `tests/journeys/test_phase29_acceptance.py` runs one journey per corpus: copy, first scan with the product L1 hook, quiet rescan, seeded mutations (`benchmarks/corpusgen/mutate.py`), rescan, compare every path with the oracle, then set `state.db` aside and rebuild. The three S corpora (`sirh`, `household`, `labo`) are committed under `tests/fixtures/corpora/` and run in the default suite. The `sirh` M journey comes from `benchmarks/.cache` (generated on first use) and is marked `slow`: run it with `uv run --group test pytest -m slow -k phase29` (about 45 s locally). `ci.yml` does not run `-m slow` and no scheduled workflow exists. `tests/journeys/conftest.py` moves HOME, USERPROFILE, the XDG variables and APPDATA/LOCALAPPDATA into a fake home and checks after each journey that nothing named telcontar appears there and that the real `~/.telcontar` and platform data folder are unchanged; there is no session-wide guard. `tests/core/test_scan_crash_points.py` kills a scan at each of 38 durable boundaries, restarts with a new engine and a new `RoutingJobStore`, resumes under the same job id and compares with an uninterrupted run. `tests/core/test_record_store_properties.py` holds the Hypothesis properties of the record store (compaction, a torn tail, an interrupted compaction).
 
-**Patterns in use:**
-
-- Server tool tests (`test_tools_*.py`) use `tmp_path` (pytest fixture) for isolation — no real `.env` needed
-- Host/agent tests (`test_host.py`) mock the MCP `ClientSession` and `AsyncOpenAI` client
-- Registry/journal tests exercise the in-memory classes and file persistence directly
-- `test_e2e_toolchain.py` is a cross-module end-to-end integration suite: no LLM, it drives the real server tool implementations against a seeded fixture directory through the full lifecycle (`list_dir` → `read_file`/`extract_text` → `compute_checksum` → `record_document` → `propose_*` → `review_plan` → `approve_plan` → `execute_plan` with registry reconcile → `undo_last` → `write_index`/`write_summary`), asserting real file-I/O effects. This is an intentional exception to the one-module-per-test convention below.
-- `test_web_ui.py` drives the NiceGUI web UI through a real headless page render, using NiceGUI's `user` test fixture (`nicegui.testing.user_plugin`, enabled via `addopts` in `pyproject.toml`'s `[tool.pytest.ini_options]`, plus `main_file = "host/web/main.py"` marking that module as NiceGUI's testing entry point). This is a narrower, non-Selenium fixture — no extra dependency, since `nicegui.testing` ships inside `nicegui`, already a runtime dependency. Everything the web UI's underlying logic needs to prove (approval/cost future resolution, ledger threading, step open/close, etc.) stays covered NiceGUI-free elsewhere (`test_web_session.py`, `test_host_format.py`, `test_host_paths.py`); this file only asserts that a page renders what the session data says and that a click/interaction wires through to the right session call. The module docstring documents five hard-won gotchas (runpy double-module patching — test seams must live in `host/web/session.py`, never `host/web/main.py`, since the `user` fixture runpy-executes the latter as a second module object; `sys.modules['__main__']` eviction between tests; dialog visibility-after-close; the render-poll-interval-vs-assertion-retry-budget race, addressed by `host.web.session.REFRESH_INTERVAL`; and a `.mark("...")` naming convention) — read it before adding more tests here.
-
-**Convention:** Each test module maps to one source module. When adding a new module, add `tests/test_<module>.py` — `/test-select` picks it up automatically (full-suite-by-default below ~120s, falling back to same-named-file matching above that; no hand-maintained table to update).
+**Convention:** Each test module maps to one source module. When adding a new module, add its test module under the matching `tests/` sub-directory (for example `tests/core/test_<module>.py`) — `/test-select` picks it up automatically (full-suite-by-default below ~120s, falling back to same-named-file matching above that; no hand-maintained table to update).
 
 ### Synthetic corpus factory
 

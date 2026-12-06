@@ -131,7 +131,7 @@ does.*
 *Committed in Phase 30 (`tests/fixtures/organizer-1x/`).* `sirh-S/` is a real 1.x directory state:
 the `Projet SIRH` S-corpus tree as 1.x left it, with `.organizer/` (registry, undo journal, plans,
 events, archive log, egress log, memory, `graph.json`), `_quarantine/`, and the root `INDEX.md`,
-`manifest.json` and `SUMMARY.md`. `generate.py` produced it by driving the frozen 1.3
+`manifest.json` and `SUMMARY.md`. `generate.py` (deleted in Phase 31) produced it by driving the frozen 1.3
 `server.tools` directly (no LLM) on a temporary copy of the corpus; the absolute temporary root is
 rewritten to `/home/demo/Projet SIRH`, so a test that needs a usable copy copies `sirh-S/` and
 rewrites that prefix. Its `README.md` records the corpus (seed, generator version), the 1.x commit
@@ -145,9 +145,9 @@ and the counts.
   that the three `Thumbs.db` files get distinct names. Empty corpus folders are not kept (git cannot
   store them).
 - **Self-contained on purpose.** It is not an overlay on `tests/fixtures/corpora/sirh-S`: that
-  corpus is regenerated whenever its generator changes, and Phase 31 deletes `server/`, so this
-  fixture can never be rebuilt. Phase 31 (AF2) deletes `generate.py`, which imports `server`, and
-  keeps the README.
+  corpus is regenerated whenever its generator changes, and Phase 31 deleted `server/`, so this
+  fixture can never be rebuilt. Phase 31 (AF2) deleted `generate.py`, which imported `server`, and
+  kept the README (to regenerate the fixture, use the tag `g0-spikes`).
 - **Bytes stay as generated.** `.gitattributes` marks the tree `-text` and the pre-commit config
   excludes it, so line endings and checksums are intact; the integrity test
   (`tests/core/test_organizer_1x_fixture.py`) asserts that every active record's checksum equals the
@@ -156,7 +156,7 @@ and the counts.
 ## Acceptance criteria
 
 1. Fixture: a committed 1.x `.organizer/` produced by running the 1.3 tools on the small synthetic
-   corpus (generated once, before Phase 31 deletes the 1.x code). After migration: every 1.x record
+   corpus (generated once, before Phase 31 deleted the 1.x code). After migration: every 1.x record
    is present with `migrated_1x` provenance; `tct status` shows no `new` document that 1.x knew.
 2. Running the migration twice changes nothing the second time.
 3. Interrupting after step 3 and re-running completes correctly.

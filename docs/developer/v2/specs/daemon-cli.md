@@ -13,15 +13,18 @@ base, run a command, start/poll/cancel a job, subscribe to change events. Two im
 
 | Implementation | Used by | Phase |
 |---|---|---|
-| `InProcessClient` | unit and integration tests; the CLI before the daemon exists | 29 |
-| `DaemonClient` | CLI, `tct mcp`, app (via HTTP bridge) once the daemon exists | 31 |
+| `InProcessClient` | unit and integration tests; `tct --in-process` | 29 |
+| `DaemonClient` | CLI (the default), `tct mcp`, app (via HTTP bridge) | 31 |
 
-The CLI has no `--in-process` flag today: it gets its client from `telcontar.cli.app.make_client()`,
-which calls `telcontar.core.client.connect()`, and tests replace that one function. Business code
+The CLI gets its client from `telcontar.cli.app.make_client()`, which calls
+`telcontar.core.client.connect()`; tests replace that one function. The hidden root option
+`--in-process` (or the environment variable `TCT_IN_PROCESS=1`) keeps the core in the CLI process
+instead of using the daemon: the test suite sets it, and the daemon tests unset it. Business code
 never knows which implementation runs.
 
 `KbClient` is a `typing.Protocol`. Results are plain JSON-ready dicts; a failure raises a
-`TctError` (see [Error codes](mcp-surface.md#error-codes)). Only `InProcessClient` exists today.
+`TctError` (see [Error codes](mcp-surface.md#error-codes)). `InProcessClient` and `DaemonClient`
+(`telcontar.daemon.client`) both implement it.
 
 | Member | Purpose |
 |---|---|
@@ -31,11 +34,11 @@ never knows which implementation runs.
 | `job_status(job_id)` | `job.status`: the job record (state, progress, result, error). |
 | `job_cancel(job_id)` | `job.cancel`: ask the job to stop at its next safe point; return its record. |
 | `job_wait(job_id, timeout=None)` | Poll `job_status` until the state is final (`succeeded`, `failed`, `cancelled` or `interrupted`) and return the record. Raise `TimeoutError` after `timeout` seconds. |
-| `subscribe()` | Async iterator of change events: dicts with `type`, `kb` and `at`, plus type-specific keys. The job runner emits `job.state` and `job.progress`. |
-| `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base. |
+| `subscribe()` | Async iterator of change events: dicts with `type`, `kb` and `at`, plus type-specific keys. The job runner emits `job.state` and `job.progress`, both with the job `kind`. |
+| `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base (the engine's `aclose(interrupt=True)` interrupts them instead, so they resume; the daemon uses it). `DaemonClient` only disconnects. |
 | `async with` | `__aenter__` returns the client; `__aexit__` calls `aclose()`. |
 
-Twelve base and document commands exist: `kb.init`, `kb.open` and `kb.close`
+Thirteen base and document commands exist (the thirteenth, `doc.text`, is in the table below): `kb.init`, `kb.open` and `kb.close`
 (`telcontar.core.commands.kb`), `kb.log` (`telcontar.core.commands.history`), `kb.rebuild`
 (`telcontar.core.commands.rebuild`), `kb.scan` (`telcontar.core.commands.scan`), `kb.diff`
 (`telcontar.core.commands.diff`), `kb.stats` (`telcontar.core.commands.stats`), `kb.status`
@@ -52,6 +55,7 @@ and `doc.get` (`telcontar.core.commands.doc`). `open_kb` and `close_kb` wrap `kb
 | `kb.scan` | none | `job_id` |
 | `doc.list` | `state` (a list of file states), `level` (`L0` to `L4`), `path_prefix`, `cursor`, `limit` (1 to 500, default 50); all optional | `items` (each `{doc_id, path, state, duplicate, content_id, from, level}`), `next_cursor` |
 | `doc.get` | `doc`: a document id or a base-relative path with `/` separators | `doc_id`, `path`, `state`, `duplicate`, `content_id`, `from`, `level`, `size`, `first_seen`, `last_change`, `missing`, `versions`, `locations`, `fields`, `proposals`, `markers`, `embedded`, `same_content` |
+| `doc.text` | `doc`: a document id or a base-relative path | `doc_id`, `content_id`, `chars`, `text` (read-only; `invalid_argument` for an unknown or missing document, one changed since the scan, or one with no text; logs an `egress` row for an `mcp:` actor, see [MCP surface](mcp-surface.md#rules-for-every-tool)) |
 | `kb.diff` | `since`: a date, a date-time with a time zone, a history event id or a scan id; `limit` (1 to 5000, default 200) | `since` (the point, as a UTC instant), `new`, `modified`, `moved` (each `{from, to}`), `missing`, `truncated` |
 | `kb.stats` | `depth` (1 to 8, default 1) | `documents`, `by_state`, `duplicates`, `contents`, `size_bytes`, `formats`, `folders` (each `{path, documents}`), `years`, `coverage` |
 | `kb.status` | `path` (a base-relative folder), `state` (a list), `type`; all optional | `v` (1), `kb`, `filters`, `last_scan`, `jobs`, `documents`, `files`, `knowledge`, `reliability`, `suggestions` (see [Document state](document-state.md#tct-status)) |
@@ -108,11 +112,13 @@ builds an `Engine` (the command dispatcher: open-base table, job runner, event f
 `TctHome` and a `UserConfig`; without a `home`, it resolves one from the environment once, at
 construction (see [Local state](repository.md#local-state)).
 
-`connect(*, user_home=None)` (`telcontar.core.client`) is what a facade starts from. It returns an
-`InProcessClient` whose engine uses a `RoutingJobStore` (durable jobs per base) and the given
-`user_home`, so that `kb.init` refuses to make a base of the user's home folder; the CLI passes
-`telcontar.core.home.user_home()`, the one place that calls `Path.home()`. Phase 31 makes
-`connect()` return a daemon client; its callers do not change.
+`connect(*, user_home=None, in_process=False, client="cli")` (`telcontar.core.client`) is what a
+facade starts from. By default it returns a `DaemonClient` for `TctHome.from_env()`; `client` names
+the facade (`cli`, `mcp:<name>`, `app`) and becomes the actor in the history. With `in_process` it
+returns an `InProcessClient` whose engine uses a `RoutingJobStore` (durable jobs per base). Both get
+the given `user_home`, so that `kb.init` refuses to make a base of the user's home folder; the CLI
+passes `telcontar.core.home.user_home()`, the one place that calls `Path.home()`. The module imports
+neither `Engine` nor the state layer at module level (the MCP facade needs a fast start).
 
 **JSON round-trip rule.** `InProcessClient.call` passes its parameters and its result through
 JSON (`json.dumps` with `allow_nan=False`, then `json.loads`), so it behaves like the daemon
@@ -122,28 +128,69 @@ the caller receives is a fresh copy: tuples come back as lists and keys as strin
 
 ## Daemon lifecycle
 
-1. A client resolves the per-user endpoint (named pipe `\\.\pipe\telcontar-<user-hash>` on
-   Windows, `$XDG_RUNTIME_DIR/telcontar/daemon.sock` or `<data dir>/daemon/daemon.sock` elsewhere).
-2. If nothing answers, the client starts `tct daemon --detach` and waits up to 5 s for the
-   handshake. A start lock (`<data dir>/daemon/start.lock`) prevents two clients from starting two
-   daemons.
-3. **Handshake**: client sends its version and protocol version; on a protocol mismatch the daemon
-   finishes running jobs, then exits so the client can start the matching version (upgrade path).
+1. A client resolves the endpoint of its `TctHome` (`telcontar.daemon.endpoint.resolve`), so each
+   home has its own daemon. On Windows it is the named pipe
+   `\\.\pipe\telcontar-<sha(SID)[:16]>-<sha(home.lower())[:8]>`. Elsewhere it is the Unix socket
+   `<home>/daemon/daemon.sock`; if that path is over 100 bytes, it is
+   `/tmp/telcontar-<uid>/<sha256(home)[:16]>.sock`. It is never `$XDG_RUNTIME_DIR`, which not every
+   session sets.
+2. If nothing answers, the client takes the start lock (`<home>/daemon/start.lock`), starts
+   `[python, -m, telcontar, daemon, --home, <root>, --user-home, <path>]` (a frozen build starts
+   `[tct, daemon, ...]`) and waits up to 5 s for the handshake. The lock prevents two clients from
+   starting two daemons. The daemon gets its folders as arguments, never from the environment,
+   because a WMI launch inherits none. On Windows the launch order is: not in a Job Object, a plain
+   detached process; in one, break away from it; if the job forbids that, WMI; if WMI fails, start
+   inside the job (the jobs then resume at the next start, D-08). `daemon.status` reports
+   `in_job_object`.
+3. **Handshake**: the client sends `rpc.hello {protocol, version, client}`. `PROTOCOL` is 1. An
+   older client is refused with `not_supported` (`data` holds `daemon_protocol` and
+   `client_protocol`). A newer client makes the daemon drain: it refuses task-capable calls (such as
+   `kb.scan`) with `not_supported`, then stops once no job runs, so that the client can start the
+   matching version (upgrade path). A different package `version` with the same protocol is only
+   logged. The reply lists `read_only_methods`, taken from the command registry, so that a client
+   never imports the registry.
 4. The daemon opens bases on demand and holds one **writer lock per base** (`state.db` exclusive
-   lock + a lock file in the local folder). A second daemon (another user on a shared folder) gets
-   the base **read-only** with a clear message.
-5. **Idle stop**: no connected client and no running job for `idle_timeout` (default 15 min) → clean
-   shutdown (checkpoint jobs, close bases).
-6. **Crash recovery**: on start, stale pid/lock files are cleared; interrupted resumable jobs
-   restart from their checkpoint; non-resumable ones are marked `failed` with a reason.
-7. Logs: `<data dir>/daemon/daemon.log`, rotated, no document content.
+   lock + a lock file in the local folder). The lock lives in each user's local state, so it
+   guarantees one writer only for the same user; a base shared by several users is outside the
+   model (ADR-19: one user per base).
+5. **Idle stop**: no connected client and no running job for `idle_timeout` (`config.toml`
+   `[daemon] idle_timeout`, in seconds, default 900, a float is allowed; `tct daemon --idle-timeout`
+   overrides it) → clean shutdown (checkpoint jobs, close bases). It never stops while a client is
+   connected or a job runs. `SIGTERM` and `daemon.stop` interrupt the running jobs: each is
+   recorded as `interrupted` with its checkpoint and resumes when its base opens next
+   (`daemon.stop` returns `{stopping, interrupted}`).
+6. **Crash recovery**: the daemon runs its engine with `auto_resume`: when a base opens, its
+   interrupted jobs of a kind in `commands.job.RESUMABLE` (`kb.scan` registers itself) restart
+   from their checkpoint; the others are marked `failed` ("cannot resume"). A second `tct daemon` on
+   the same home exits 0 at once (`daemon.lock`).
+7. Files in `<home>/daemon/`: `daemon.lock` (one daemon per home), `start.lock`, `daemon.pid`
+   (emptied, not deleted, when the daemon stops), `daemon.log` (rotated, 1 MB x 3: method,
+   duration and error code only, never params or results, so no document content) and `daemon.err`.
+   telcontar calls no deletion API (MEC-18): a stale socket is replaced by binding beside it and
+   renaming over it, and a stopped daemon leaves its socket file (connecting to it is refused).
 
 ## IPC protocol
 
-- JSON-RPC 2.0, newline-delimited, over the pipe/socket. Methods mirror core commands
-  (`kb.status`, `kb.scan`, `job.status`, …) plus `events.subscribe` for change notifications.
-- Access control: the OS — pipe DACL for the current user SID; socket file mode `0600` in a `0700`
-  directory. No network port.
+- JSON-RPC 2.0, newline-delimited (NDJSON), over the pipe/socket; a line is at most 16 MiB
+  (`telcontar.daemon.protocol`). Methods mirror core commands (`kb.status`, `kb.scan`,
+  `job.status`, …); the daemon answers four itself: `rpc.hello`, `daemon.status`, `daemon.stop` and
+  `events.subscribe`. Every other method goes to `Engine.call`, with the client name of the hello
+  as the actor (`cli`, `mcp:<name>`, `app`).
+- Errors are `{"code": -32000, "message", "data": TctError.to_dict()}`. Events are notifications
+  with `method: "event"`.
+- Paths that cross IPC must be absolute, because the daemon does not share the client's working
+  folder: the `path` of `kb.init`, `kb.open` and `kb.migrate`, and any `kb` reference that is not a
+  base id; otherwise `invalid_argument`.
+- Access control: the OS, with no network port. On Linux the socket has mode `0600` in a `0700`
+  folder, and `SO_PEERCRED` is checked on both ends. On Windows the pipe has an owner-only DACL,
+  `PIPE_REJECT_REMOTE_CLIENTS` and the first-instance flag, and the client checks that the server
+  process runs as the same user (its process token, not the pipe owner, since an elevated daemon
+  owns its pipe as Administrators); the check fails closed.
+- `DaemonClient` connects lazily. A read-only method is resent once after a lost connection; a
+  write raises `daemon_unavailable` ("may or may not have run"). `subscribe()` gives each iterator
+  its own queue and yields `{"type": "daemon.reconnected", "kb": null}` first after a daemon
+  restart. Facades never call `kb.close` (it would close the base for every client); `aclose()`
+  only disconnects.
 - The local HTTP server (app and MCP Apps only) binds `127.0.0.1` on a random port, requires a
   per-launch token (header or one-time URL token exchanged for a cookie), and checks `Origin`
   (DEP-02). It is started lazily, the first time a view is requested.
@@ -155,20 +202,48 @@ with `DaemonClient`, and maps MCP tools/resources/prompts to daemon methods. It 
 its own; if the daemon restarts, it reconnects transparently on the next call. Startup budget:
 under 1.5 s to first `initialize` response (it must not import heavy modules).
 
+Implemented in Phase 31 (AF3): `tct mcp [--lang en|fr|de] [--kb PATH]`. `cli.main.main()` takes an
+argparse fast path for `mcp` (`telcontar.mcp.run`), and the module-level `app` is built lazily by
+`__getattr__`, so the Typer app and the command modules are not loaded; the Typer `mcp` command
+only keeps `tct --help` honest. Nothing but the protocol goes to stdout. The daemon is contacted at
+the first tool call, not at `initialize`. The default-base rule, the actor name and the startup
+measure are in [MCP surface](mcp-surface.md#rules-for-every-tool). The median startup misses the
+1.5 s budget (1.4 to 1.6 s on the dev host, 0.95 s of it the SDK import).
+
 ## File watching (MEC-17, part)
 
-The daemon watches open bases with `watchdog`, debounced (2 s). A change marks the inventory dirty,
-updates `tct://kb/status` subscribers, and schedules a lightweight incremental scan when the base's
-setting allows it (`auto_scan = true` by default). The drop-box ("à classer" folder ventilated
-automatically) is after 2.0.
+*Implemented in Phase 31 (`telcontar.daemon.watcher`).* The daemon watches open bases with
+`watchfiles` (chosen over `watchdog` on 2026-12-06: it ships win_arm64 wheels and raises no
+read-event noise). One `watchfiles.awatch` task runs per open base. The daemon's 0.2 s tick calls
+`Watchers.sync`, so a base opened later gets its watcher at the next tick. Two `[daemon]` keys of
+`config.toml` control it: `watch` (default `true`) switches it off, and `watch_debounce` (seconds of
+quiet that close a batch, default 2.0).
+
+- `.tct/` is filtered out: a scan writes there, and watching it would be a feedback loop.
+- A batch adds the base to a dirty set (reported as `dirty_kbs` by `daemon.status`) and emits the
+  event `kb.dirty {kb, at, changes, reason}`. `reason` is null, or `watcher_failed: <ExceptionName>`.
+  The MCP facade turns `kb.dirty` into an update of `tct://kb/status`.
+- It then starts `kb.scan` with the actor `daemon`, unless the base's `kb.toml` has a top-level
+  `auto_scan = false` (a missing key means true). With `auto_scan = false` the base stays dirty and
+  no scan starts.
+- A batch that arrives while a scan runs sets a follow-up flag, and one more scan starts when the
+  running one ends. The dirty mark is cleared when a scan that started after the last batch
+  succeeds.
+- Any watcher failure (inotify out of watches, a Windows buffer overflow, a missing folder) is
+  logged, marks the base dirty and starts a scan, and the watcher is started again after 60 s.
+
+Two points differ from the first design: `auto_scan` lives in each base's `kb.toml`, not in a
+user-level setting, and there is no base-level debounce setting (the debounce is the daemon's).
+The real Windows behaviour is exercised only by `ci-windows.yml`; the overflow path is tested with
+an injected failure. The drop-box ("à classer" folder ventilated automatically) is after 2.0.
 
 ## CLI (`tct`)
 
 Typer + Rich; every command has `--json`; exit codes: 0 ok, 1 error, 2 usage, 3 approval needed,
 4 budget exceeded.
 
-Implemented so far (Phase 30): `init`, `scan`, `log`, `show`, `diff`, `rebuild`, `stats`, `version`
-(`tct --version` too), `status`, `duplicates`, `migrate` and `profile convert`. Each
+Implemented so far (Phases 30–31): `init`, `scan`, `log`, `show`, `diff`, `rebuild`, `stats`,
+`version` (`tct --version` too), `status`, `duplicates`, `migrate`, `profile convert` and `daemon`. Each
 command is a module in `telcontar/cli/commands/`, imported automatically: adding a
 command means adding a file. All of them share `telcontar/cli/app.py`, the one Typer `app`.
 
@@ -189,19 +264,19 @@ command means adding a file. All of them share `telcontar/cli/app.py`, the one T
 | Command | Purpose | Phase |
 |---|---|---|
 | `tct init [dir] [--name --profile]` | create a base (`kb.init`); `--profile` defaults to `generic` and must be a built-in id (`invalid_argument` otherwise); there is no `--portable` option while portable bases are refused | 30 |
-| `tct scan` | refresh inventory (`kb.scan`), wait for the job, print its summary; a scan interrupted by a crash is resumed | 30 |
+| `tct scan` | refresh inventory (`kb.scan`), wait for the job, print its summary; a scan interrupted by a crash is resumed; a scan that already runs is joined (via `start_scan`) instead of failing with `job_running` (the MCP `kb_scan` keeps returning `job_running`) | 30, 31 |
 | `tct status [--path P] [--state S]... [--type T]` | git-like state (`kb.status`); `--state` repeats and matches any; `--path` is a cwd-relative or absolute path that the CLI makes base-relative. Human output: a `Base` line, then one-row Rich tables `Files`, `Knowledge` and `Reliability`, then `Job` and `Suggestion` lines. Details: [Document state](document-state.md#tct-status) | 30 |
 | `tct duplicates` | identical files grouped by content, from the latest scan (built from `doc.list` pages; `--json` prints `{groups: [{content_id, paths}], files}`); the `kb.status` duplicates suggestion names it | 30 |
 | `tct log [--since --until --kind --limit --cursor --oldest-first]` | base history (`kb.log`); `--kind` repeats; newest first by default | 30 |
 | `tct show <doc>` | record with provenance (`doc.get`) | 30 |
 | `tct diff <since> [--limit]` | changes since a date, a date-time with a time zone, a history event id or a scan id (`kb.diff`) | 30 |
 | `tct rebuild --index` | rebuild the local index from `.tct/` (`kb.rebuild`); fails with a usage error (exit 2) without `--index`; `--graph` and `--all` come in Phase 34 | 30 (index), 34 (graph) |
-| `tct migrate [dir] [--dry-run] [--profile ID] [--yes/-y]` | migrate a 1.x `.organizer/` (`kb.migrate`), scan right after (`scan` in the result holds the scan counts), then offer the one-time copy of the 1.x model settings and key. A folder with `.organizer/` and no `.tct/` makes `kb.open` and `kb.init` fail with `migration_required` (exit 3); the CLI prints that error and does not prompt yet | 30 |
+| `tct migrate [dir] [--dry-run] [--profile ID] [--yes/-y]` | migrate a 1.x `.organizer/` (`kb.migrate`), scan right after (`scan` in the result holds the scan counts), then offer the one-time copy of the 1.x model settings and key. A folder with `.organizer/` and no `.tct/` makes `kb.open` and `kb.init` fail with `migration_required` (exit 3); the CLI prints that error and does not prompt yet. Its scan joins a scan that already runs, like `tct scan` | 30, 31 |
 | `tct stats [--depth]`, `tct sample` | deterministic helpers for skills (`stats` is `kb.stats`; `sample` is not there yet) | 30, 34 |
 | `tct version` | print the version (same as `tct --version`) | 30 |
 | `tct profile convert <toml> [-o PATH]` | convert a 1.x TOML profile to the Markdown format: stdout by default; `--output` refuses an existing file (`path_exists`) and writes atomically; `--json` prints `{id, version, markdown}`. Reads one file, so it does not go through a `KbClient`: no base, no daemon | 30 |
-| `tct daemon [--detach --stop --status]` | daemon control | 31 |
-| `tct mcp` | stdio MCP server (launched by runtimes) | 31 |
+| `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | without an option, run the daemon in the foreground; `--detach` starts it in the background; `--status` and `--stop` call `daemon.status` and `daemon.stop`, and with `--json` print `{"running": false}` and exit 0 when no daemon runs. Hidden `--home` and `--user-home` carry the folders of a launch | 31 |
+| `tct mcp [--lang en\|fr\|de] [--kb PATH]` | stdio MCP server (launched by runtimes) | 31 |
 | `tct undo [plan_id]`, `tct restore`, `tct purge` | user-only recovery and deletion | 32 |
 | `tct policy show\|approve\|revoke` | user-only policy approval | 35 |
 | `tct install\|uninstall <runtime\|explorer>` | runtime and Explorer integration | 32, 38 |
@@ -212,15 +287,27 @@ command means adding a file. All of them share `telcontar/cli/app.py`, the one T
 | `tct setup` | first-run wizard | 37 |
 | `tct app` | open the local web app | 37 |
 
-`telcontar` stays installed as an alias of `tct` for one major version, printing a one-line notice.
+`telcontar` stays installed as an alias of `tct` for one major version, printing a one-line notice on stderr (`telcontar.cli.main:legacy_main`; the alias goes away in 3.0).
 
 ## Acceptance criteria
 
 1. Two CLI processes and one `tct mcp` on the same base at once: all succeed; writes are
    serialised; no lock error reaches the user.
 2. Killing the client of a running scan does not stop the scan; `tct status` shows its progress.
-3. Killing the daemon during an `analyze` job and restarting it resumes the job (worklist progress
-   kept).
+3. Killing the daemon during a resumable scan job and restarting it resumes the job (checkpoint
+   kept). In Phase 31 the resumable job is the scan; the same check on an `analyze` job is made
+   again in Phase 33.
 4. Idle stop happens after the timeout with no client; never while a job runs.
 5. Windows named pipe and Linux socket refuse a connection from another OS user (manual check on
    Windows at gate G2).
+
+*Checked in Phase 31 (AF7)* by `tests/daemon/test_acceptance.py`, the POC-6 scenarios as contracts:
+criterion 1 is S5 (two real `tct scan` processes and one MCP `kb_scan` on one base: no lock error;
+`job_running` is the stable answer for the second scan); criterion 2 is S6 (a client killed in the
+middle of a scan: the job continues); criterion 3 is S10 (the daemon `SIGKILL`ed mid-scan: the new
+daemon resumes it, and the history holds one scan). The same file holds S2 (five clients that start
+at once get one daemon) and S9 (the daemon outlives the process that started it; the Windows
+kill-on-close Job Object variant is in `tests/daemon/test_windows.py`). Criterion 4 (S7, idle stop)
+is in `test_lifecycle.py`. For criterion 5 (S8), the access checks are in `test_endpoint.py` and
+`test_windows.py`; the other-user part stays a manual check at Gate G2. S1, S3 and S4 stay
+measurements, not contracts.

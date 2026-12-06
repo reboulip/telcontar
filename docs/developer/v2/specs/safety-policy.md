@@ -168,6 +168,10 @@ report and full undo.
 - Closed destination list for the embedded runtime: the configured provider endpoint and the model
   mirror. **Local-only mode**: `doc_text` serves only to the local inference stages and to local
   runtimes declared as local; everything else gets `egress_blocked`.
+- *Implemented so far (Phase 31):* `doc.text` writes one egress row (destination `runtime_llm`,
+  decision `allowed`) for each text it serves to an `mcp:` actor; no policy refuses a call yet
+  (see [MCP surface](mcp-surface.md#rules-for-every-tool) and
+  [`state.db`](repository.md#statedb)).
 - `allowlist_dirs` (from 1.x) restricts which folders' content may leave.
 - No telemetry, ever.
 

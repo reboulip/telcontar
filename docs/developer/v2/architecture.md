@@ -73,8 +73,8 @@ instructions, elicitation, job tools, MCP Apps and skills. See [MCP surface](spe
 
 **CLI (`telcontar.cli`, command `tct`).** Typer + Rich. Human and `--json` output. The only path,
 with the app, to user-only actions: undo, purge, policy approval outside a runtime. Every command
-that works on a base goes through a `KbClient` obtained from `telcontar.core.client.connect()` (in-process until the
-daemon exists in Phase 31); the commands and the output rules are in
+that works on a base goes through a `KbClient` obtained from `telcontar.core.client.connect()` (a `DaemonClient` by
+default; `--in-process` keeps the core in the CLI process); the commands and the output rules are in
 [Daemon & CLI](specs/daemon-cli.md#cli-tct).
 
 **Web app (`telcontar.web`).** Seven screens served by the daemon on `127.0.0.1`; each screen except

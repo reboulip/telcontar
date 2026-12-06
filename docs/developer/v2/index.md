@@ -111,9 +111,9 @@ other (one integration branch, one sprint at a time) and either order works.
 ## Repository conventions during the refonte
 
 - **New code lives in the `telcontar/` package** (`core`, `cli`, `daemon`, `mcp`, `web`, `agent`
-  sub-packages). `host/`, `server/` and `config/` are 1.x code: frozen, never extended, and
-  deleted in Phase 31 when the MCP SDK v2 lands (the 1.x code pins `mcp<2`, so both cannot share
-  one environment).
+  sub-packages). `host/`, `server/` and `config/` were the 1.x code: they were deleted in
+  Phase 31 (2026-12-06) when the MCP SDK v2 landed (the 1.x code pinned `mcp<2`, so both could not
+  share one environment). The `telcontar` command is now an alias of `tct`.
 - **1.x fixes** go to `maint/1.x` (branched from tag `v1.3.0`) and ship as `v1.3.x` tags.
 - **2.x pre-releases** (`2.0.0a1` at gate G3, `2.0.0b1` at G4) go through the normal
   `develop` → `main` PR and are tagged on `main`; CI marks them as prereleases.

@@ -349,7 +349,7 @@ written yet).*
   catches up on a read-only open, because it is local state. `KnowledgeBase.close()` closes it
   after the records and before the writer lock is released.
 - **Schema.** Versioned migrations; the version lives in `PRAGMA user_version`, and script 1 is
-  schema version 1. Scripts are append-only: a later phase adds one and never edits an old one. Each
+  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Scripts are append-only: a later phase adds one and never edits an old one. Each
   missing script runs in one transaction together with its version bump. A `user_version` newer
   than the code knows, or a Python whose `sqlite3` has no FTS5, makes `kb.open` fail with
   `not_supported`. Moving `state.db` aside lets the base open and rebuild the index.
@@ -362,7 +362,10 @@ written yet).*
 - **Local-only tables** (lost when the file is set aside, never rebuilt): `jobs` (the durable job
   store, below), `scan_work` (the fingerprints, change set and pre-allocated document ids of the
   running scan, cleared when it ends), `fingerprints` (the hash cache: path, size, mtime, content
-  id, the scan that hashed it) and `fp_untrusted` (racy paths to hash again). After the file is set
+  id, the scan that hashed it), `fp_untrusted` (racy paths to hash again) and `egress` (one row per
+  text that `doc.text` handed to an MCP runtime: `at`, `actor`, `destination`, `doc_id`,
+  `content_id`, `chars`, `decision`; it is in `LOCAL_TABLES`, never rebuilt, and left out of
+  `dump_projection`). After the file is set
   aside, the next scan hashes every file again and the file-axis states stay identical (see
   [ADR-31](../decisions.md#adr-31-file-axis-state-semantics)). The search table `search_fts`
   (FTS5) is created empty.

@@ -28,13 +28,13 @@ Everything below is recorded as decided; the ADR sections carry the details.
 | D-05 | Embedded agent | Pydantic AI core, without `pydantic-ai-skills`; revisit if that package is patched and starts on Windows. |
 | D-06 | Views | Vite and Preact, with a decision token of the view's own. |
 | D-07 | Daemon channel | Accept the GitHub proof; a client machine at G2. |
-| D-08 | Daemon survival on Windows | WMI launch, with resume at next start as fallback; prove it on a managed PC in Phase 31. |
+| D-08 | Daemon survival on Windows | WMI launch, with resume at next start as fallback; prove it on a managed PC (moved from Phase 31 to Gate G2; the launch is built in Phase 31). |
 | D-09 | MSI tool | WiX 7.0.1, `wix7` EULA accepted in the workflow (personal, open-source project). |
 | D-10 | MSI refused by policy | MSI, with the zip as fallback and the 1625 refusal documented. |
 | D-11 | ADR-24 to ADR-30 | Confirmed. ADR-28 clarified: without local inference, the client runtime does the analysis; with no client, the embedded runtime does. |
 | D-12 | Items to amend | Applied to the roadmap and specs, with the four points below. |
 | D-13 | Gate G0 verdict | Validated (go), 2026-12-05. |
-| D-14 | Windows ARM64 | 2.0 ships natively on ARM64 as well as x64: Relate there, a `relate-db` wheel built in our release workflow, a Windows ARM64 build. One package per architecture. |
+| D-14 | Windows ARM64 | 2.0 ships natively on ARM64 as well as x64: Relate there, a `relate-db` wheel built in our release workflow, a Windows ARM64 build. One package per architecture. **Phase 31 (AF9):** `ci-windows.yml` runs the 2.x suites on `windows-latest` and `windows-11-arm`; `magika<0.6.3` is a uv constraint so that ARM64 gets an `onnxruntime` with a `win_arm64` wheel (magika 0.6.3 pins `onnxruntime<=1.20.1` on win32). The first ARM64 job failed at install because `uv.lock` held an `onnxruntime` without a `win_arm64` wheel; `[tool.uv] required-environments` (Windows ARM64, Python below 3.15) now makes the lock hold onnxruntime 1.32. The ARM64 test result was not known when this was written. |
 | Point 1 | Model API | Chat Completions (default) and Responses, selectable per provider. |
 | Point 2 | Model key | One keyring entry per provider, own to 2.x; the 1.x entry is read once to migrate and never modified. |
 | Point 3 | Tier-0 classification | Opt-in, never the default; Phase 33 checks measured floors instead of 5 docs/s. |
@@ -72,6 +72,13 @@ sampling, roots or protocol logging; the server logs locally.
 **Consequences.** Server-side state lives in the knowledge base, never in a connection. The SDK
 v2 also serves older clients. Because 1.x pins `mcp<2`, the 1.x code is removed when the SDK is
 bumped (ADR-21).
+
+**Phase 31 outcome (2026-12-06):** the SDK is pinned `mcp>=2.3,<2.4` and the 1.x code is removed
+(ADR-21). The read surface (AF4) follows the POC-2 workarounds: the 2026-07-28 `subscriptions/listen`
+is served by the SDK, and the 2025-11-25 `resources/subscribe` handlers are registered through the
+private `_lowlevel_server.add_request_handler` hook, which `tests/mcp` checks first on every SDK
+bump. The `kb` resources are one template, `tct://kb/{view}`, because the SDK injects a `Context`
+only into templates and the facade needs it for the client name and the listen bus.
 
 **Phase 0 outcome (POC-2, 2026-11-28, provisional):** go with workarounds
 ([report](poc/mcp-sdk-v2.md)). `mcp` 2.3.0 covers tools with output schemas, resources and
@@ -141,6 +148,19 @@ Open failure: on Windows the MCP SDK's job object kills a daemon started by `tct
 exits. Phase 31 must either start the daemon outside the job (a WMI launch survived in CI; not
 tested with endpoint protection or the unsigned packaged build) or accept resume-on-next-start. The
 cross-user pipe check is pending.
+
+**Phase 31 outcome (AF1, 2026-12-06):** the daemon is built (`telcontar/daemon/`). The socket lives
+under the data folder (`<home>/daemon/daemon.sock`, with a `/tmp/telcontar-<uid>/` fallback over
+100 bytes), never under `$XDG_RUNTIME_DIR`. On Windows the launch order is: plain detached when not
+in a Job Object, break away, then WMI, then inside the job (the jobs then resume at the next start).
+The WMI path is ported from the POC-6 spike but is not run in the Linux container; the managed-PC
+proof moves to Gate G2 (D-08; `tests/daemon/test_windows.py` runs on `ci-windows.yml`). A stale
+socket is replaced by binding beside it and renaming over it, because telcontar calls no deletion
+API (MEC-18). A cross-user check exists on both platforms (`SO_PEERCRED`, and the process-token
+check on the pipe); the manual check on Windows stays at Gate G2. File watching uses `watchfiles`,
+not `watchdog` (user decision, 2026-12-06: a `win_arm64` wheel in the lock, and no noise from read
+events); the daemon runs one watcher per open base and scans a changed base on its own unless the
+base's `kb.toml` sets `auto_scan = false` (see [Daemon & CLI](specs/daemon-cli.md#file-watching-mec-17-part)).
 
 ### ADR-07 — Text files in `.tct/` are the source of truth (Q-03)
 
@@ -389,7 +409,8 @@ on a client machine is not tested; the zip covers it. Windows ARM64 gets its own
 (`v1.3.x` tags). 2.x pre-releases go `develop` → `main` and are tagged there. New code lives in a
 new `telcontar/` package; useful 1.x modules (guards, extraction, egress, credentials) are
 **ported** into the core in Phases 29–30; `host/`, `server/`, `config/`, the NiceGUI app and the
-1.x test suite are deleted in Phase 31, when the MCP SDK v2 replaces `mcp<2`.
+1.x test suite were deleted in Phase 31 (2026-12-06), when the MCP SDK v2 replaced `mcp<2`
+(`mcp>=2.3,<2.4`). The `telcontar` script stays as an alias of `tct` until 3.0.
 
 ### ADR-22 — Validation on synthetic corpora with ground truth
 
@@ -421,7 +442,7 @@ still amend one if implementation shows a problem; record any change here.
 | ADR-24 | Two identifiers: `content_id` = sha256 of the bytes (identity of analysis, as in 1.x) and `doc_id` = a ULID that follows one document's lineage across modifications and moves. Duplicates are several locations sharing one `content_id`. | [Repository](specs/repository.md#identifiers) | Phase 29 |
 | ADR-25 | Record files are append-only JSONL **shards** (256 per record kind, keyed by the id's first two hex digits), last-write-wins per id, compacted atomically; one schema version per line. **Clarification (2026-12-05, Phase 29):** ids are not hex (a ULID starts with its timestamp, a fragment id holds a locator), so the shard is the first two hex digits of `sha256(shard_key)`. The key is the record id, except for a fragment, which follows its content id. Only `doc`, `content`, `fragment` and `ku` are sharded; the other kinds are one file each. | [Repository](specs/repository.md#record-files) | Phase 29 |
 | ADR-26 | Local state under `platformdirs` user data dir (`%LOCALAPPDATA%\telcontar\` on Windows), one folder per base id; overridable by `TCT_HOME` for tests. | [Repository](specs/repository.md#local-state) | Phase 29 |
-| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). **Phase 0 (POC-6, provisional):** one JSON object per line, stdlib `asyncio` and `pywin32`; the relay adds 1.2–3.1 ms p95 on CI runners (5.5–7.8 ms on a loaded 2 vCPU host; target < 5 ms); the Unix socket lives under the data directory, not `$XDG_RUNTIME_DIR`. | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6), Phase 29 (in-process client), Phase 31 (daemon) |
+| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). **Phase 0 (POC-6, provisional):** one JSON object per line, stdlib `asyncio` and `pywin32`; the relay adds 1.2–3.1 ms p95 on CI runners (5.5–7.8 ms on a loaded 2 vCPU host; target < 5 ms); the Unix socket lives under the data directory, not `$XDG_RUNTIME_DIR`. **Phase 31 (AF1, 2026-12-06):** `DaemonClient` is the default client of the CLI; the wire is NDJSON JSON-RPC 2.0 with protocol version 1 and a 16 MiB line cap; the socket stays under the data folder; a read-only method is resent once after a lost connection, a write raises `daemon_unavailable`. | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6), Phase 29 (in-process client), Phase 31 (daemon) |
 | ADR-28 | `analyze` never calls an LLM itself: it runs local-inference stages and returns a worklist of batches that the runtime (existing or embedded) reasons over and writes back with `doc_set_metadata`. | [MCP surface](specs/mcp-surface.md#analysis-contract) | Phase 33 |
 | ADR-29 | Prompt and skill identifiers in English (`discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `ask`, `check`), since English became the default language (Q-25) after the specification listed French ids (`decouvrir`, `plan-classement`, …). Titles stay translated in EN/FR/DE. | [MCP surface](specs/mcp-surface.md#prompts) | Phase 32 |
 | ADR-30 | `APPROVAL_MODE` gains a `policy` value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); `policy_propose` is an MCP tool but approving a policy is user-only. | [Safety & policy](specs/safety-policy.md#approval) | Phase 35 |
