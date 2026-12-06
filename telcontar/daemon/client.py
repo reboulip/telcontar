@@ -129,6 +129,9 @@ class DaemonClient(ClientBase):
         except (ConnectionError, OSError, TimeoutError):  # the daemon was just stopping
             await self._drop()
             return False
+        except TctError:  # refused (an older client): do not stay half connected
+            await self._drop()
+            raise
         self._read_only = frozenset(self.info.get("read_only_methods") or FALLBACK_READ_ONLY)
         if self._subscribers:
             await self._send("events.subscribe", {})

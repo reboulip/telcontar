@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -57,6 +58,7 @@ class Watchers:
         self._changes: dict[str, int] = {}  # a counter per base: how many batches arrived
         self._scan_started_at: dict[str, int] = {}  # the counter when the running scan started
         self._follow_up: set[str] = set()
+        self._background: set[asyncio.Task[None]] = set()  # a task nobody holds can be collected
         engine.add_listener(self._on_event)
 
     # -- which bases are watched ------------------------------------------------------------
@@ -105,6 +107,11 @@ class Watchers:
         self.engine.notify("kb.dirty", kb_id, changes=count, reason=reason)
         if not auto_scan_enabled(root):
             return
+        if not _holds_files(root):
+            # An unmounted drive or a wiped folder looks like "everything was deleted": a scan
+            # would mark every document missing. The mark stays; a person decides (tct scan).
+            log.warning("no auto scan of %s: its folder is empty or gone", root)
+            return
         await self._scan(kb_id)
 
     async def _scan(self, kb_id: str) -> None:
@@ -128,9 +135,20 @@ class Watchers:
             started = self._scan_started_at.pop(kb_id, None)
             if kb_id in self._follow_up:
                 self._follow_up.discard(kb_id)
-                asyncio.get_running_loop().create_task(self._scan(kb_id))
+                task = asyncio.get_running_loop().create_task(self._scan(kb_id))
+                self._background.add(task)
+                task.add_done_callback(self._background.discard)
             elif state == "succeeded" and started == self._changes.get(kb_id, 0):
                 self.dirty.discard(kb_id)  # nothing changed since this scan began
+
+
+def _holds_files(root: Path) -> bool:
+    """Whether the base folder has anything besides its own ``.tct/``."""
+    try:
+        with os.scandir(root) as entries:
+            return any(entry.name.casefold() != ".tct" for entry in entries)
+    except OSError:
+        return False
 
 
 def _keep(root: Path) -> Callable[[Change, str], bool]:

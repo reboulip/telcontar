@@ -328,3 +328,18 @@ async def test_stable_error_codes_reach_the_client_with_their_data(
         unknown = await client.call_tool("kb_status", {"kb": "01M965EHFXJD00QV0K0WE0G535"})
         assert unknown.is_error and unknown.structured_content["code"] == "kb_not_found"
         await _job_done(client, first.structured_content["job_id"])
+
+
+async def test_a_daemon_restart_keeps_the_base_named_by_dash_dash_kb(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    elsewhere = tmp_path / "elsewhere"  # the host's folder is not the base
+    elsewhere.mkdir()
+    async with Client(server_params(daemon_home, "--kb", str(base), cwd=elsewhere)) as client:
+        assert not (await client.call_tool("kb_status", {})).is_error
+        old = daemon_pid(daemon_home)
+        assert old is not None
+        hard_kill(old)
+        again = await client.call_tool("kb_status", {})
+        assert not again.is_error and again.structured_content["documents"]["tracked"] == 4

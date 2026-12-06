@@ -1,8 +1,8 @@
 """``doc.text``: the extracted text of a document, and the log of what left the machine.
 
 Phase 31 serves the whole text (fragments come in Phase 33). The core decides here, not the
-facade (DEP-03): a call from an MCP runtime (actor ``mcp:<name>``) sends text to a model, so each
-one is written to the ``egress`` table of ``state.db``. The CLI and the app read the text on the
+facade (DEP-03): a call from an MCP runtime (actor ``mcp:<name>``, or any name that is not local) sends
+text to a model, so each one is written to the ``egress`` table of ``state.db``. The CLI and the app read the text on the
 same machine and log nothing. No policy refuses a call yet (``decision`` is always ``allowed``);
 the sensitivity and local-only policies of Phase 33 add the refusals.
 """
@@ -19,7 +19,9 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.text import content_text
 from telcontar.core.repository.base import KnowledgeBase
 
-RUNTIME_ACTOR_PREFIX = "mcp:"
+LOCAL_ACTORS = frozenset({"in-process", "cli", "app", "daemon"})
+"""Actors that read on this machine and send nothing out. Any other name is logged: the name is
+chosen by the client, so the safe default is to log what is not known to be local."""
 
 
 class DocTextParams(BaseModel):
@@ -57,7 +59,7 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
             f"{row['path']} has no text: it changed since the last scan, or it cannot be read",
             "Scan the base again; `tct show` lists the failed marker, if any.",
         )
-    if ctx.actor.startswith(RUNTIME_ACTOR_PREFIX):
+    if ctx.actor not in LOCAL_ACTORS:
         with ctx.write_lock(), kb.state.transaction() as conn:
             conn.execute(
                 "INSERT INTO egress(at, actor, destination, doc_id, content_id, chars, decision) "

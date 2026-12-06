@@ -73,8 +73,11 @@ class Relay:
     def __init__(self, factory: ClientFactory, default_kb: str | None = None) -> None:
         self._factory = factory
         self._client: KbClient | None = None
-        self._default_kb = default_kb
-        self._resolved = default_kb is not None
+        self._where = (
+            default_kb  # ``--kb``: a root path or a base id; none means the current folder
+        )
+        self._kb_id: str | None = None
+        self._tried = False
         self._ctx: Context | None = None  # the latest request: the way to reach a listening client
         self._legacy: dict[int, Any] = {}  # sessions that called ``resources/subscribe``
         self._pump: asyncio.Task[None] | None = None
@@ -97,15 +100,10 @@ class Relay:
         try:
             result = await client.call(method, params)
         except TctError as exc:
-            if (
-                named
-                or method in NO_KB
-                or exc.code != ErrorCode.kb_not_found
-                or not self._default_kb
-            ):
+            if named or method in NO_KB or exc.code != ErrorCode.kb_not_found or not self._kb_id:
                 raise
             # The daemon restarted: it does not know the id it gave us. Open the base again.
-            self._resolved = False
+            self._tried, self._kb_id = False, None
             params["kb"] = await self._base(client)
             result = await client.call(method, params)
         if method == "kb.init":  # a new base is usable at once, without a separate open
@@ -131,15 +129,17 @@ class Relay:
         """The base to use when a call names none: ``--kb``, else the base holding the current
         folder (a host starts its servers in the project folder), else none (the daemon then
         uses the single open base, or says which choices exist)."""
-        if not self._resolved:
-            self._resolved = True
-            try:
-                self._default_kb = (await client.open_kb(str(Path.cwd())))["kb_id"]
-            except TctError:
-                self._default_kb = None
-        if self._default_kb is not None and not is_ulid(self._default_kb.upper()):
-            self._default_kb = await self._reference(client, self._default_kb)  # ``--kb PATH``
-        return self._default_kb
+        if self._kb_id is None and not self._tried:
+            self._tried = True
+            if self._where is not None and is_ulid(self._where.upper()):
+                self._kb_id = self._where
+            else:
+                try:
+                    opened = await client.open_kb(self._where or str(Path.cwd()))
+                    self._kb_id = opened["kb_id"]
+                except TctError:
+                    self._kb_id = None
+        return self._kb_id
 
     # -- subscriptions ----------------------------------------------------------------------
 

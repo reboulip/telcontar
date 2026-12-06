@@ -78,3 +78,14 @@ async def test_a_file_that_changed_since_the_scan_gives_no_text_and_no_log(
         await client.engine.call("doc.text", {"kb": kb, "doc": "notes/plan.txt"}, actor="mcp:test")
     assert caught.value.code == ErrorCode.invalid_argument
     assert egress_rows(client, kb) == []
+
+
+@pytest.mark.parametrize(
+    ("actor", "logged"),
+    [("cli", False), ("app", False), ("mcp:claude", True), ("some-script", True)],
+)
+async def test_only_known_local_actors_escape_the_egress_log(
+    client: InProcessClient, kb: str, actor: str, logged: bool
+) -> None:
+    await client.engine.call("doc.text", {"kb": kb, "doc": "notes/plan.txt"}, actor=actor)
+    assert bool(egress_rows(client, kb)) is logged

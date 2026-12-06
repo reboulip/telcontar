@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import errno
 import os
+import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -215,3 +216,18 @@ async def test_the_daemon_rescans_a_changed_base_without_any_client_asking(
         collector.cancel()
         await asyncio.gather(collector, return_exceptions=True)
         await events.aclose()
+
+
+async def test_an_emptied_folder_is_marked_dirty_but_never_scanned(
+    tct_home: Path, base: Path
+) -> None:
+    """An unmounted drive looks like a wiped folder: a scan would mark every document missing."""
+    async with _watching(tct_home, base) as (client, watchers, recorder, kb):
+        for item in list(base.iterdir()):
+            if item.name != ".tct":
+                shutil.rmtree(item) if item.is_dir() else item.unlink()
+        await settle(DEBOUNCE * 4)
+        assert len(recorder.of("kb.dirty")) >= 1 and kb in watchers.dirty
+        assert recorder.scans("running") == 0  # no auto scan
+        status = await client.call("kb.status", {"kb": kb})
+        assert status["files"].get("missing", 0) == 0  # nothing was recorded as lost

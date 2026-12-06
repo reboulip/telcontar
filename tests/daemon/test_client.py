@@ -121,3 +121,18 @@ async def test_a_subscriber_is_told_when_the_daemon_restarted(daemon_home: TctHo
         assert event["kb"] is None
         assert client.info["pid"] != old  # it reconnected to a new daemon
         await events.aclose()
+
+
+async def test_a_refused_hello_leaves_the_client_disconnected(
+    daemon_home: TctHome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from telcontar.daemon import protocol
+
+    async with DaemonClient(daemon_home) as client:
+        await client.connect()  # starts the daemon
+        await client._drop()
+        monkeypatch.setattr(protocol, "PROTOCOL", 0)  # now this client is older than the daemon
+        with pytest.raises(TctError) as caught:
+            await client.connect()
+        assert caught.value.code == ErrorCode.not_supported
+        assert not client.connected and client._writer is None
