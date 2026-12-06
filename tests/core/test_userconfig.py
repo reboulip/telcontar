@@ -53,3 +53,31 @@ def test_broken_toml_fails_closed(home: TctHome) -> None:
     with pytest.raises(TctError) as caught:
         load_user_config(home)
     assert caught.value.code == ErrorCode.config_invalid
+
+
+def test_update_creates_the_file_and_merges_tables_without_losing_the_rest(home: TctHome) -> None:
+    from telcontar.core.userconfig import update_user_config
+
+    update_user_config(home, {"providers": {"azure": {"base_url": "https://x", "model": "gpt-5"}}})
+    assert load_user_config(home).model_extra == {
+        "providers": {"azure": {"base_url": "https://x", "model": "gpt-5"}}
+    }
+    _write(home, "# mine\nlanguage = 'fr'\n[providers.azure]\nmodel = 'old'\n")
+    update_user_config(home, {"providers": {"mammouth": {"model": "m"}, "azure": {"model": "new"}}})
+    text = home.config_file.read_text(encoding="utf-8")
+    assert "# mine" in text and "language = 'fr'" in text  # comments and keys survive
+    config = load_user_config(home)
+    assert config.language == "fr"
+    assert config.model_extra == {
+        "providers": {"azure": {"model": "new"}, "mammouth": {"model": "m"}}
+    }
+
+
+def test_update_refuses_a_broken_file_and_leaves_it(home: TctHome) -> None:
+    from telcontar.core.userconfig import update_user_config
+
+    _write(home, "this is = not [toml")
+    with pytest.raises(TctError) as caught:
+        update_user_config(home, {"language": "en"})
+    assert caught.value.code == ErrorCode.config_invalid
+    assert home.config_file.read_text(encoding="utf-8") == "this is = not [toml"

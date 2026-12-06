@@ -106,3 +106,22 @@ def test_windows_matching_ignores_case(monkeypatch: pytest.MonkeyPatch) -> None:
     matcher = IgnoreMatcher(["/Archive/"])
     assert matcher.is_ignored("archive/a.txt")
     assert matcher.is_ignored("ARCHIVE/a.txt")
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        ".organizer",
+        ".organizer/registry.json",
+        ".organizer.migrated-20261205/registry.json",
+        ".organizer.migrated-20261205-2",
+        "sub/.organizer/x",
+    ],
+)
+def test_the_1x_state_folders_are_excluded(rel: str) -> None:
+    assert _matcher("!.organizer/", "!.organizer.migrated-*/**").is_ignored(rel)
+
+
+def test_a_folder_that_only_looks_like_the_1x_one_is_scanned() -> None:
+    for rel in (".organizers/x", "my.organizer/x", ".organizer-notes/x"):
+        assert not _matcher().is_ignored(rel)

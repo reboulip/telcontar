@@ -103,4 +103,4 @@ def test_rebuild_must_name_what_it_rebuilds(base: Path) -> None:
 
 def test_every_command_module_is_registered() -> None:
     names = {c.callback.__name__ for c in app.registered_commands if c.callback}
-    assert {"init", "scan", "log", "show", "diff", "rebuild", "stats", "version"} <= names
+    assert {"init", "scan", "log", "show", "diff", "rebuild", "stats", "version", "status"} <= names

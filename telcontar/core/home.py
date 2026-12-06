@@ -78,6 +78,12 @@ def ensure_private_dir(path: Path) -> Path:
     return path
 
 
+def legacy_1x_config_dir() -> Path:
+    """Where telcontar 1.x kept its user settings (``~/.telcontar``). Read only: the migration
+    copies from it and never writes there."""
+    return user_home() / ".telcontar"
+
+
 def user_home() -> Path:
     """The user's home folder. A facade passes it to ``Engine(user_home=...)`` so that ``kb.init``
     refuses to make a base of it. This is the only place the core asks the OS for it."""

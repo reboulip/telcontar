@@ -13,6 +13,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import shard_of
 
 TCT_DIR = ".tct"
+LEGACY_DIR = ".organizer"  # the 1.x state folder (tct migrate)
 KB_TOML = "kb.toml"
 PROFILE_MD = "profile.md"
 IGNORE_FILE = ".tctignore"

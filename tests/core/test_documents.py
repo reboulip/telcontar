@@ -319,14 +319,24 @@ def test_a_record_stored_without_defaults_is_not_rewritten_by_a_no_op(repos: Rep
     assert repos.lines("doc", doc_id) == lines
 
 
-def test_ensure_creates_once_and_never_rewrites(repos: Repos) -> None:
+def test_ensure_creates_once_and_rewrites_only_to_repair_the_size(repos: Repos) -> None:
     first = repos.contents.ensure(A, size=5)
     assert first.size == 5
     repos.clock.advance(minutes=1)
-    again = repos.contents.ensure(A, size=999)  # an existing record is returned as it is
-    assert again.size == 5
+    assert repos.contents.ensure(A, size=5).size == 5  # the same size: nothing is written
     assert len(repos.lines("content", A)) == 1
+    assert repos.contents.ensure(A, size=999).size == 999  # a migrated record learns its size
+    assert repos.contents.get(A).size == 999  # type: ignore[union-attr]
+    assert len(repos.lines("content", A)) == 2
     assert len(list(repos.contents.all())) == 1
+
+
+def test_ensure_keeps_the_fields_when_it_repairs_the_size(repos: Repos) -> None:
+    repos.contents.ensure(A, size=0)
+    repos.contents.set_field(A, "title", field("T", "fulltext", content=A))
+    repos.contents.ensure(A, size=7)
+    record = repos.contents.get(A)
+    assert record is not None and record.size == 7 and "title" in record.fields
 
 
 def test_set_failed_keeps_the_first_time_for_the_same_reason(repos: Repos) -> None:

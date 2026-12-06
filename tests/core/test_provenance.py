@@ -205,7 +205,28 @@ def test_a_model_value_replaces_a_weaker_or_equal_one() -> None:
     assert slot.value() == "strong"
     assert slot.place(field("equal", "fulltext", content=A, producer="other")) is True
     assert slot.value() == "equal"
-    assert slot.proposals == {}
+    assert slot.proposed() == ["weak", "strong"]  # replaced on the same bytes: kept as proposals
+
+
+def test_a_replaced_value_from_other_bytes_is_dropped() -> None:
+    slot = Slot()
+    slot.place(field("old", "fulltext", content=A))
+    assert slot.place(field("new", "fulltext", content=B)) is True
+    assert slot.value() == "new" and slot.proposals == {}
+
+
+def test_a_replaced_value_that_says_the_same_is_not_kept() -> None:
+    slot = Slot()
+    slot.place(field("same", "filename", content=A))
+    slot.place(field("same", "fulltext", content=A))
+    assert slot.value() == "same" and slot.proposals == {}
+
+
+def test_a_migrated_value_a_stronger_reading_replaces_stays_as_a_proposal() -> None:
+    slot = Slot()
+    slot.place(field("1.x title", "migrated_1x", content=A, producer="telcontar-1.x"))
+    slot.place(field("embedded title", "embedded", content=A))
+    assert slot.value() == "embedded title" and slot.proposed() == ["1.x title"]
 
 
 def test_a_human_value_is_never_replaced_by_a_model() -> None:

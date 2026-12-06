@@ -31,7 +31,12 @@ from telcontar.core.documents import (
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.profiles import Profile, load_profile
 from telcontar.core.repository.base import KnowledgeBase
-from telcontar.core.state.knowledge import doc_level, merged_field_rows
+from telcontar.core.state.knowledge import (
+    doc_level,
+    field_score,
+    merged_field_rows,
+    stale_reasons,
+)
 from telcontar.core.state.status import PREQUAL_PRODUCER as PREQUAL_PRODUCER  # re-exported
 from telcontar.core.state.status import FileState, Level, level
 
@@ -132,7 +137,8 @@ class DocDetail(BaseModel):
     """One document with everything the records know of it (what ``tct show`` prints).
 
     ``fields`` is the value a reader sees for each field (strongest source wins) plus its
-    provenance and ``owner`` (``doc`` or ``content``). ``same_content`` lists the other live
+    provenance, ``owner`` (``doc`` or ``content``), ``stale`` (the reasons it is out of date, empty
+    when current) and ``reliability`` (source weight times confidence). ``same_content`` lists the other live
     paths that hold the same bytes.
     """
 
@@ -186,10 +192,20 @@ def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
     if doc is None or content is None:
         raise TctError(ErrorCode.kb_invalid, f"the records of {row['doc_id']} are missing")
     stored = kb.state.field_rows()
+    profile = _profile(kb)
+    seen = merged_field_rows(
+        stored.get(("doc", row["doc_id"]), {}), stored.get(("content", row["content_id"]), {})
+    )
     fields = {}
     for name, value in merged_fields(doc, content).items():
         owner = "doc" if doc.fields.get(name) is value else "content"
-        fields[name] = {**dump_record(value), "owner": owner}
+        reasons = stale_reasons(profile, name, seen[name], row["content_id"])
+        fields[name] = {
+            **dump_record(value),
+            "owner": owner,
+            "stale": reasons,
+            "reliability": round(field_score(seen[name], profile.weights()), 4),
+        }
     failed = content.markers.failed
     proposals = {
         name: [dump_record(value) for value in values]
@@ -209,7 +225,7 @@ def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
                     doc_producer=row["prequal_producer"],
                     content_producer=content.prequal.producer if content.prequal else None,
                 ),
-                _profile(kb).required_fields(),
+                profile.required_fields(),
                 merged_field_rows(
                     stored.get(("doc", row["doc_id"]), {}),
                     stored.get(("content", row["content_id"]), {}),

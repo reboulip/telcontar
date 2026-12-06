@@ -189,8 +189,8 @@ def read_back(existing_text: str, sheet: IdentitySheet) -> IdentitySheet | None:
             continue
         try:
             updated.append(
-                SheetSection(
-                    **{
+                SheetSection.model_validate(
+                    {
                         **section.model_dump(),
                         "text": body,
                         "status": "confirmed",

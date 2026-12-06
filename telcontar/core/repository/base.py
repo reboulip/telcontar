@@ -49,7 +49,7 @@ from telcontar.core.repository.kbtoml import (
     create_kb_toml,
     read_kb_toml,
 )
-from telcontar.core.repository.layout import KB_TOML, TCT_DIR, Layout
+from telcontar.core.repository.layout import KB_TOML, LEGACY_DIR, TCT_DIR, Layout
 from telcontar.core.repository.store import RecordStore, RepairReport
 from telcontar.core.source import FileSystemSource
 from telcontar.core.state.db import StateDB
@@ -157,6 +157,27 @@ def find_base_root(start: Path) -> Path | None:
     return None
 
 
+def find_legacy_root(start: Path) -> Path | None:
+    """The nearest folder, at or above ``start``, that holds a 1.x ``.organizer/`` folder."""
+    here = Path(os.path.abspath(start))
+    if here.is_file():
+        here = here.parent
+    for folder in (here, *here.parents):
+        if (folder / LEGACY_DIR).is_dir():
+            return folder
+    return None
+
+
+def migration_required(root: Path) -> TctError:
+    """The error for a folder that 1.x organised and 2.x has not migrated yet."""
+    return TctError(
+        ErrorCode.migration_required,
+        f"{root} holds a 1.x .organizer folder and no 2.x base",
+        f"Run `tct migrate {root}` (add --dry-run to preview).",
+        data={"path": os.fspath(root)},
+    )
+
+
 def resolve_base(home: TctHome, ref: str) -> Path:
     """The root of the base named by ``ref``: a path, or a base id known to the local state."""
     if is_ulid(ref.upper()):
@@ -175,6 +196,9 @@ def resolve_base(home: TctHome, ref: str) -> Path:
         )
     root = find_base_root(Path(ref))
     if root is None:
+        legacy = find_legacy_root(Path(ref))
+        if legacy is not None:
+            raise migration_required(legacy)
         raise TctError(
             ErrorCode.kb_not_found,
             f"there is no base at or above {ref!r}",

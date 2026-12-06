@@ -7,13 +7,15 @@ the defaults and is never created by a read. A broken file fails closed with ``c
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
+
+import tomlkit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
-from telcontar.core.tomlfile import read_toml
+from telcontar.core.tomlfile import dump_toml_document, load_toml_document, read_toml
 
 Language = Literal["en", "fr", "de"]
 
@@ -25,6 +27,29 @@ class UserConfig(BaseModel):
 
     schema_version: int = Field(default=1, alias="schema", ge=1)
     language: Language | None = None
+
+
+def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:
+    """Merge ``changes`` into ``config.toml`` (tables merge key by key; the other keys, their
+    comments and their order stay) and write it atomically. A broken file fails closed."""
+    path = home.config_file
+    document = (
+        load_toml_document(path, error_code=ErrorCode.config_invalid)
+        if path.is_file()
+        else tomlkit.document()
+    )
+    _merge_into(document, changes)
+    dump_toml_document(path, document)
+
+
+def _merge_into(table: Any, changes: dict[str, Any]) -> None:
+    for key, value in changes.items():
+        if isinstance(value, dict):
+            if key not in table:
+                table[key] = tomlkit.table()
+            _merge_into(table[key], value)
+        else:
+            table[key] = value
 
 
 def load_user_config(home: TctHome) -> UserConfig:

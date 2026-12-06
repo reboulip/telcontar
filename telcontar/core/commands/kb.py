@@ -17,10 +17,12 @@ from telcontar.core.profiles import builtin_ids
 from telcontar.core.repository.base import (
     KnowledgeBase,
     init_base,
+    migration_required,
     open_base,
     resolve_base,
 )
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
+from telcontar.core.repository.layout import LEGACY_DIR, Layout
 from telcontar.core.state.jobstore import RoutingJobStore, SqliteJobStore
 
 
@@ -73,9 +75,12 @@ def kb_init(ctx: CallContext, params: KbInitParams) -> KbInitResult:
             f"unknown profile {params.profile!r}",
             f"Built-in profiles: {', '.join(known)}.",
         )
+    folder = Path(params.path)
+    if (folder / LEGACY_DIR).is_dir() and not Layout(folder).kb_toml.is_file():
+        raise migration_required(folder)  # 1.x state is there: migrate, do not start afresh
     outcome = init_base(
         ctx.home,
-        Path(params.path),
+        folder,
         name=params.name,
         profile=params.profile,
         portable=params.portable,

@@ -414,13 +414,18 @@ class ContentRepository(_Repository[ContentRecord]):
 
     def ensure(self, content_id: str, *, size: int) -> ContentRecord:
         """The record of a content, created (with its ``size``) if it does not exist. An existing
-        record is returned as it is and nothing is written."""
+        record is returned as it is, unless its ``size`` differs: the size is then repaired (a
+        migrated record is created before its file is seen)."""
         _check_content_id(content_id)
         if size < 0:
             raise _bad("a size cannot be negative")
         with self._lock:
             existing = self.get(content_id)
+            if existing is not None and existing.size == size:
+                return existing
             if existing is not None:
+                existing.size = size
+                self._store.upsert(self._kind, content_id, dump_record(existing))
                 return existing
             record = ContentRecord(size=size)
             self._store.upsert(self._kind, content_id, dump_record(record))

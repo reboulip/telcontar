@@ -21,7 +21,7 @@ from pathlib import Path
 
 from pathspec import GitIgnoreSpec
 
-from telcontar.core.repository.layout import IGNORE_FILE, TCT_DIR
+from telcontar.core.repository.layout import IGNORE_FILE, LEGACY_DIR, TCT_DIR
 
 
 class IgnoreMatcher:
@@ -51,6 +51,8 @@ class IgnoreMatcher:
         parts = key.split("/")
         if any(part.casefold() == TCT_DIR for part in parts):
             return True
+        if any(part == LEGACY_DIR or part.startswith(LEGACY_DIR + ".migrated-") for part in parts):
+            return True  # the 1.x state folder, and its renamed copy once migrated
         if key == self._key(IGNORE_FILE):
             return True
         if self._data_dir is not None and (

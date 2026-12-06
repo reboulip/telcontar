@@ -237,7 +237,10 @@ def place_field(
     * Otherwise, if the current source is strictly stronger than the new one and both rest on the
       same ``basis.content_id``: the new value goes to ``proposals``. A value derived from other
       bytes replaces it.
-    * Otherwise the new value replaces the current one.
+    * Otherwise the new value replaces the current one. If both rest on the same
+      ``basis.content_id`` the replaced value is kept in ``proposals`` (a migrated 1.x reading, for
+      instance, is not lost when a scan finds a stronger one); a value derived from other bytes is
+      dropped.
 
     ``proposals[name]`` holds one entry per ``(producer, value)`` and at most ``MAX_PROPOSALS``.
     """
@@ -257,5 +260,7 @@ def place_field(
         if _value_key(new.value) != _value_key(current.value):
             _propose(proposals, name, new)
     else:
+        if current.basis.content_id == new.basis.content_id:
+            _propose(proposals, name, current)
         _adopt(fields, proposals, name, new)
     return before != _snapshot(fields, proposals, name)
