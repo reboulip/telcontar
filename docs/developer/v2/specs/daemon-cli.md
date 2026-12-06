@@ -19,6 +19,67 @@ base, run a command, start/poll/cancel a job, subscribe to change events. Two im
 The CLI keeps a hidden `--in-process` flag for tests and debugging. Business code never knows
 which implementation runs.
 
+`KbClient` is a `typing.Protocol`. Results are plain JSON-ready dicts; a failure raises a
+`TctError` (see [Error codes](mcp-surface.md#error-codes)). Only `InProcessClient` exists today.
+
+| Member | Purpose |
+|---|---|
+| `call(method, params=None)` | Run one core command, named `<object>.<verb>`; return its result dict. |
+| `open_kb(path)` | Shorthand for `call("kb.open", {"path": str(path)})`. |
+| `close_kb(kb)` | Shorthand for `call("kb.close", {"kb": kb})`. |
+| `job_status(job_id)` | `job.status`: the job record (state, progress, result, error). |
+| `job_cancel(job_id)` | `job.cancel`: ask the job to stop at its next safe point; return its record. |
+| `job_wait(job_id, timeout=None)` | Poll `job_status` until the state is final (`succeeded`, `failed`, `cancelled` or `interrupted`) and return the record. Raise `TimeoutError` after `timeout` seconds. |
+| `subscribe()` | Async iterator of change events: dicts with `type`, `kb` and `at`, plus type-specific keys. The job runner emits `job.state` and `job.progress`. |
+| `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base. |
+| `async with` | `__aenter__` returns the client; `__aexit__` calls `aclose()`. |
+
+Seven base and document commands exist: `kb.init`, `kb.open` and `kb.close`
+(`telcontar.core.commands.kb`), `kb.log` (`telcontar.core.commands.history`), `kb.rebuild`
+(`telcontar.core.commands.rebuild`), `kb.scan` (`telcontar.core.commands.scan`) and `doc.list`
+(`telcontar.core.commands.doc`). `open_kb` and `close_kb` wrap `kb.open` and `kb.close`:
+
+| Command | Params | Result |
+|---|---|---|
+| `kb.init` | `path`; `name` (default: the folder name); `profile` (default `generic`); `portable` (default `false`) | `kb_id`, `root`, `name`, `profile`, `schema_version`, `created` |
+| `kb.open` | `path`: a folder inside a base, or a base id | `kb_id`, `root`, `name`, `profile`, `schema_version`, `read_only`, `read_only_reason` |
+| `kb.close` | none: the base is named by the `kb` argument | `kb_id`, `closed` |
+| `kb.log` | `since`, `until`, `kinds` (a list), `limit` (1 to 500, default 50), `cursor`, `order` (`desc` by default, or `asc`); all optional | `events` (each `{v, id, at, by, actor, kind, data, summary}`), `next_cursor` |
+| `kb.rebuild` | `scope`: `index` (default) or `graph` | `scope`, `shards_replayed`, `documents`, `contents` |
+| `kb.scan` | none | `job_id` |
+| `doc.list` | `state` (a list of file states), `level` (`L0` or `L1`), `path_prefix`, `cursor`, `limit` (1 to 500, default 50); all optional | `items` (each `{doc_id, path, state, duplicate, content_id, from, level}`), `next_cursor` |
+
+`kb.init` is a write command that needs no open base. `kb.open`, `kb.close` and `kb.log` are
+read-only commands: the engine does not refuse them on a read-only base. `kb.open` keeps the base
+open in the engine, and returns the handle that is already open when the root is. `kb.close` refuses
+with `job_running` while a job on the base is not final, then closes the base. `kb.log` needs a
+base (the `kb` argument, or the single open base) and lists its history, newest first.
+`kb.rebuild` is a write command that needs a base. It refuses a read-only base with `kb_read_only`
+and a base with a job that is not final with `job_running`; scope `graph` raises `not_supported`
+until Phase 34. `kb.scan` is a write command that needs a base and is task-capable: it returns
+`{job_id}` at once, and the scan summary is the job's result (follow it with `job.status` or
+`job_wait`). A scan that is already running raises `job_running` (`data.job_id`), a read-only base
+raises `kb_read_only`, and an `interrupted` scan job of the base is resumed under the same id. It
+works with the in-memory job store too, where jobs are not durable. `doc.list` is a read-only
+command that needs a base and works on a read-only one; its `cursor` is the `doc_id` of the last
+item of the previous page, and `next_cursor` is null on the last page. Its `level` is `L1` for a
+document that the scan pre-qualified, else `L0` (a provisional rule, see
+[Document state](document-state.md#knowledge-axis)). What the commands do on disk
+is in [Repository](repository.md#creating-and-opening-a-base); the history is under
+[Journal](repository.md#journal), the index under [`state.db`](repository.md#statedb), and the scan
+and `doc.list` under [Document state](document-state.md#file-axis).
+
+`InProcessClient(home=None, config=None, *, engine=None)` runs the core inside the caller. It
+builds an `Engine` (the command dispatcher: open-base table, job runner, event fan-out) from a
+`TctHome` and a `UserConfig`; without a `home`, it resolves one from the environment once, at
+construction (see [Local state](repository.md#local-state)).
+
+**JSON round-trip rule.** `InProcessClient.call` passes its parameters and its result through
+JSON (`json.dumps` with `allow_nan=False`, then `json.loads`), so it behaves like the daemon
+socket: a value that would not cross the socket fails in a test, not in Phase 31. Parameters that
+are not JSON-serialisable raise `invalid_argument`; a result that is not raises `internal`. What
+the caller receives is a fresh copy: tuples come back as lists and keys as strings.
+
 ## Daemon lifecycle
 
 1. A client resolves the per-user endpoint (named pipe `\\.\pipe\telcontar-<user-hash>` on

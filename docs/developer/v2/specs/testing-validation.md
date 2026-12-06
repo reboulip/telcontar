@@ -20,11 +20,15 @@ journey-level tests, high coverage kept.
 | Runtime checks | real runtimes driving the server | manual checklists + scripted opencode / Claude Code headless where possible | at gates |
 
 Targets: core line coverage ≥ 90 %, overall ≥ 85 % (CI gate from Phase 31). Full-suite runtime
-stays under 3 minutes; slow scenarios are marked `@pytest.mark.slow` and run nightly.
+stays under 3 minutes; slow scenarios are marked `@pytest.mark.slow` and run nightly (no scheduled
+workflow exists yet: run them with `pytest -m slow`).
 
 **Test isolation.** Every test runs with `TCT_HOME` pointing to a temporary directory (autouse
-fixture), the 2.x equivalent of `_isolated_user_config_dir`. A CI check fails if a test run
-creates anything under the real user data or config dirs.
+fixture), the 2.x equivalent of `_isolated_user_config_dir`. The journeys (`tests/journeys/`) go
+further: they also move the home directory and the XDG and Windows data folders into a fake home,
+and check after each journey that nothing named telcontar appears there and that the real user data
+folders are unchanged. There is no session-wide CI check yet: a person running the 1.x app at the
+same time would make it fail for a reason that has nothing to do with the tests.
 
 ## Synthetic corpus factory
 

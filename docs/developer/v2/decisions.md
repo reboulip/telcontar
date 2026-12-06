@@ -411,18 +411,116 @@ link back to the French specification.
 ## Design decisions made in the detailed specs
 
 These fill gaps the specification leaves open. Written as proposals, they were **accepted by the
-product owner on 2026-11-28**. The sprint planner of the phase named may still amend one if
-implementation shows a problem; record any change here.
+product owner on 2026-11-28**. ADR-31 and ADR-32 were added during the Phase 29 sprint
+(2026-12-06) and are not covered by that acceptance. The sprint planner of the phase named may
+still amend one if implementation shows a problem; record any change here.
 
 | ID | Decision | Spec | Implemented in |
 |---|---|---|---|
 | ADR-24 | Two identifiers: `content_id` = sha256 of the bytes (identity of analysis, as in 1.x) and `doc_id` = a ULID that follows one document's lineage across modifications and moves. Duplicates are several locations sharing one `content_id`. | [Repository](specs/repository.md#identifiers) | Phase 29 |
-| ADR-25 | Record files are append-only JSONL **shards** (256 per record kind, keyed by the id's first two hex digits), last-write-wins per id, compacted atomically; one schema version per line. | [Repository](specs/repository.md#record-files) | Phase 29 |
+| ADR-25 | Record files are append-only JSONL **shards** (256 per record kind, keyed by the id's first two hex digits), last-write-wins per id, compacted atomically; one schema version per line. **Clarification (2026-12-05, Phase 29):** ids are not hex (a ULID starts with its timestamp, a fragment id holds a locator), so the shard is the first two hex digits of `sha256(shard_key)`. The key is the record id, except for a fragment, which follows its content id. Only `doc`, `content`, `fragment` and `ku` are sharded; the other kinds are one file each. | [Repository](specs/repository.md#record-files) | Phase 29 |
 | ADR-26 | Local state under `platformdirs` user data dir (`%LOCALAPPDATA%\telcontar\` on Windows), one folder per base id; overridable by `TCT_HOME` for tests. | [Repository](specs/repository.md#local-state) | Phase 29 |
-| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). **Phase 0 (POC-6, provisional):** one JSON object per line, stdlib `asyncio` and `pywin32`; the relay adds 1.2–3.1 ms p95 on CI runners (5.5–7.8 ms on a loaded 2 vCPU host; target < 5 ms); the Unix socket lives under the data directory, not `$XDG_RUNTIME_DIR`. | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6) |
+| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). **Phase 0 (POC-6, provisional):** one JSON object per line, stdlib `asyncio` and `pywin32`; the relay adds 1.2–3.1 ms p95 on CI runners (5.5–7.8 ms on a loaded 2 vCPU host; target < 5 ms); the Unix socket lives under the data directory, not `$XDG_RUNTIME_DIR`. | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6), Phase 29 (in-process client), Phase 31 (daemon) |
 | ADR-28 | `analyze` never calls an LLM itself: it runs local-inference stages and returns a worklist of batches that the runtime (existing or embedded) reasons over and writes back with `doc_set_metadata`. | [MCP surface](specs/mcp-surface.md#analysis-contract) | Phase 33 |
 | ADR-29 | Prompt and skill identifiers in English (`discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `ask`, `check`), since English became the default language (Q-25) after the specification listed French ids (`decouvrir`, `plan-classement`, …). Titles stay translated in EN/FR/DE. | [MCP surface](specs/mcp-surface.md#prompts) | Phase 32 |
 | ADR-30 | `APPROVAL_MODE` gains a `policy` value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); `policy_propose` is an MCP tool but approving a policy is user-only. | [Safety & policy](specs/safety-policy.md#approval) | Phase 35 |
+| ADR-31 | File-axis state is **derived from stored facts and never stored**; `new`, `modified` and `moved` are relative to the last completed scan. Added in the Phase 29 sprint (2026-12-06): see [ADR-31](#adr-31-file-axis-state-semantics) below. | [Document state](specs/document-state.md#file-axis) | Phase 29 |
+| ADR-32 | L1 pre-qualification writes **location deductions on the document record and embedded deductions on the content record**, one source per field per document. Added in the Phase 29 sprint (2026-12-06): see [ADR-32](#adr-32-l1-pre-qualification-where-deductions-live) below. | [Document state](specs/document-state.md#knowledge-axis) | Phase 29 |
+
+### ADR-31 — File-axis state semantics
+
+**Status:** Decided in the Phase 29 sprint (item AD6, 2026-12-06) and implemented in
+`telcontar.core.state`. It was added after ADR-24 to ADR-30 were accepted (2026-11-28); like them, a
+later phase may amend it.
+**Context.** The file axis (`new`, `unchanged`, `modified`, `moved`, `missing`, `ignored`, plus the
+`duplicate` flag) is what `kb.scan`, `doc.list` and, later, `tct status` report. It must read the
+same after `state.db` is deleted and rebuilt, and the `counts` of a scan must agree with `doc.list`.
+**Decision.**
+
+1. **Derived, never stored.** The records and `state.db` keep raw facts only: `ignored`, the
+   `missing` stamp and `last_change` (kind and scan). `state` and `duplicate` are computed at every
+   read. Storing a state would put history into `state.db`.
+2. **Relative to the last completed scan.** `new`, `modified` and `moved` show only while
+   `last_change.scan` is the latest completed scan; after the next scan the document reads
+   `unchanged`. A scan is completed when its `scan` history event exists, so a failed or cancelled
+   scan has none.
+3. **Derivation order**, first match wins: `ignored`, `missing`, the change kind of the latest
+   completed scan, `unchanged`. `duplicate` is a separate flag: true for a live document (neither
+   missing nor ignored) whose content is shared by at least two live documents.
+4. **Classification order**, first match wins, a claimed file or document takes no further part:
+   a live document and a file at the same path (exact string, never case-folded) are `unchanged` or,
+   if the content differs, `modified`; a missing document whose own path holds an unclaimed file is
+   `present` (same content) or `modified`; content moves pair the unclaimed files of one content with
+   the unclaimed documents of that content (live ones whose path vanished, and missing ones) in
+   three passes, same file name, then same parent folder, then lexical order, with names compared by
+   NFC and case folding, and each pair is `moved`; a file still unclaimed is `new`; a live document
+   still unclaimed is `missing` (sticky). Documents under an ignored path get no change. A
+   protected path (a folder the walk could not read, a nested base, a link, a file that could not
+   be hashed) never becomes `missing` and never pairs: not seeing a file proves nothing.
+5. **Counts.** The `counts` of a scan are the distribution of the derived states over all documents
+   after the scan, plus the derived `duplicate` total. An unchanged rescan reports `unchanged = N`.
+   The `scan` event stores the same counts.
+
+**Known limits, on purpose.** A swap of two names reads as `modified` twice, not as two moves. An
+old document whose path now holds a different file reads as `modified`, not as a new file. A
+`missing` document whose content reappears anywhere reads as `moved`. All empty files share one
+content id, so they are duplicates of each other. Path equality is exact, so the NFC and NFD
+spellings of one name pair as a move. A `.tctignore` change between a crash and a resume is not
+re-evaluated for the stored change set. A `TctError` in the commit phase fails the job and leaves
+the partial effects: those documents read `unchanged` until the next scan.
+**Consequences.** Deleting `state.db` and reopening the base, or `kb.rebuild`, gives the same states
+and counts, because they come from the records and the history. They also depend on the history:
+without the `scan` event, every change reads `unchanged`. ADR-07's "rebuildable from `.tct/`"
+covers the projection tables only. The local-only tables of `state.db` (`jobs`, `scan_work`,
+`fingerprints`, `fp_untrusted`) are lost when the file is set aside; the next scan then rehashes
+every file, and the states stay identical.
+
+### ADR-32 — L1 pre-qualification: where deductions live
+
+**Status:** Decided in the Phase 29 sprint (item AD7, 2026-12-06) and implemented in
+`telcontar.core.state.prequal`. Like ADR-31, it was added after ADR-24 to ADR-30 were accepted
+(2026-11-28); a later phase may amend it.
+**Context.** L1 records what a file's name, folders and own metadata already tell, with no model.
+A name depends on where the file is, metadata on its bytes, and ADR-24 says copies share bytes but
+not names. The sweep runs at every scan, so it must write nothing when nothing changed, and it must
+not make a field flip between two values from one scan to the next.
+**Decision.**
+
+1. **Placement.** Deductions from the file name (source `filename`) and from the folder names
+   (source `path`) go on the **document** record: each copy keeps its own. Deductions from embedded
+   metadata (source `embedded`) go on the **content** record, shared by every document with the
+   same bytes (the analysis is shared, ADR-24); `content.embedded` keeps the raw dict. The fields
+   are `title`, `author` and `date`, the producer is `tct-prequal@1`, and each `basis` holds the
+   current content id (profile, taxonomy and prompt versions are null: profile-agnostic until
+   Phase 30).
+2. **One source per field per document.** `filename` and `path` weigh the same (0.4) and
+   `place_field` replaces on a tie, so two sources writing one field would flip it at every scan.
+   The file name wins; a folder title or date is only a fallback when the file name gives none.
+3. **Dates** are ISO prefixes (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`). From embedded metadata, the date is
+   the date part (UTC) of `created`. A day-first date in a name (`14.03.2026`) is read only when it
+   is unambiguous.
+4. **Confidence**: `filename` 0.5 for a title and 0.6 for a date; `path` 0.4 and 0.5; `embedded` 0.8
+   for a title, 0.7 for an author, 0.8 for a date. When two sources disagree, the source weights
+   decide (`embedded` 0.8 beats `filename` 0.4).
+5. **Provisional level.** A document is `L1` only when both its document stamp and its content stamp
+   carry `tct-prequal@1`, else `L0`. It is computed in `doc.list` from the projection: no column and
+   no migration. `PREQUAL_PRODUCER` is bumped whenever the rules change, so that every record counts
+   as unstamped and is processed again.
+6. **One idempotent sweep** after the commit phase, replayed after a crash. It never touches
+   `last_change`, `missing` or the file state. An unchanged rescan writes no record line and opens no
+   file.
+
+**Known limits, on purpose.** When a moved document stops matching a name rule, the old deduced
+value stays: no field is ever deleted. A human edit lives on the content record, so every copy
+sees it, and an embedded deduction that arrives after a human value becomes a proposal. An `.eml`
+has no magic number, so it is read by its extension and its headers. Month names in file names are
+not read. The size guard only detects a size change between hashing and reading. A cloud-only
+file whose content is still unstamped is read, and so downloaded, and nothing releases it
+afterwards. Windows, OneDrive and NFC/NFD names are unverified.
+**Consequences.** Measured once during the AD7 sprint, not asserted by a test: a first scan of
+3,000 files took 18.6 s with the hook and 4.8 s without (about 4.6 ms per document), and an
+unchanged rescan took 1.3 s. A reader of a document sees the strongest source of each field
+(`merged_fields`), so an embedded title beats a file-name title.
 
 ---
 

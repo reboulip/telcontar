@@ -11,9 +11,8 @@ ADR-02–05, ADR-28, ADR-29. Implemented in Phases 31–32, extended by each jou
 - Returns **identifiers and resource links** (`tct://…`), never large blobs inline when a resource
   exists. Lists are paginated (`cursor`, `limit`, default 50, max 500).
 - Takes **explicit state ids** (`kb`, `plan_id`, `job_id`, `session_id`): no hidden session state.
-- Errors are structured (`code`, `message`, `hint`) with stable codes: `kb_not_found`,
-  `path_outside_base`, `profile_validation`, `plan_not_approved`, `approval_required`,
-  `budget_exceeded`, `egress_blocked`, `job_running`, `not_supported`.
+- Errors are structured (`code`, `message`, `hint`, optional `data`) with stable codes, listed in
+  [Error codes](#error-codes).
 - Never deletes; there is no delete, purge or undo tool.
 
 Every tool takes `kb` (base id or root path; optional when the client has a single open base).
@@ -110,7 +109,8 @@ cancelled elicitation leaves the plan pending; it never approves.
   extension, the tool returns `job_id` immediately and the client polls `job_status`; when the SDK
   supports Tasks, the flag switches those tools to native tasks without changing journeys.
 - Jobs survive the client (they live in the daemon) and resume after a daemon restart from their
-  last checkpoint when the job type declares it resumable (scan, analyze, rebuild).
+  last checkpoint when the job type declares it resumable (scan, analyze). `kb.rebuild` is a
+  synchronous command, not a job.
 
 ## Analysis contract
 
@@ -165,6 +165,50 @@ would show an app also returns a local link (`http://127.0.0.1:<port>/ui/<view>/
 | MCP Apps | Markdown rendering in the tool result, plus the local app link |
 | Tasks | `job_status` / `job_cancel` polling |
 | Skills over MCP | skills installed as files by `tct install` |
+
+## Error codes
+
+*Implemented in Phase 29 (`telcontar.core.errors`).*
+
+Every failure that crosses a facade boundary is a `TctError`. Its wire shape is
+`{code, message, hint, data?}`: `hint` says what to do next (it may be empty), and `data` is
+present only when the error carries JSON details. `ErrorCode` holds the stable codes:
+
+| Code | Meaning |
+|---|---|
+| `kb_not_found` | No open base matches the `kb` argument, or none was named and zero or several are open. Also `kb.open`: no base at or above the path, or no known base with that id. |
+| `path_outside_base` | Path confinement refuses a path. `data` is `{path, reason}`, see below. |
+| `profile_validation` | A value does not satisfy the active profile. |
+| `plan_not_approved` | A plan was applied before it was approved. |
+| `approval_required` | The action needs an approval the caller cannot give. |
+| `budget_exceeded` | A model-cost budget would be exceeded. |
+| `egress_blocked` | The egress policy refuses to send the content. |
+| `job_running` | An exclusive job of that kind already runs on the base (`kb.scan` while a scan runs); `data.job_id` names it. Also `kb.close` and `kb.rebuild` while a job on the base is not final (same `data.job_id`), and a busy `state.db`: another process is using the base's index (no `data`). |
+| `not_supported` | Unknown method or job kind, or a capability the runtime lacks. Also `kb.open` on a `state.db` of a newer schema or in a Python whose SQLite has no FTS5, `kb.init` with `portable`, and `kb.rebuild` with scope `graph`. |
+| `plan_not_found` | No plan has that id. |
+| `job_not_found` | No job has that id. Also a job of a base that is closed or open read-only here, when this process did not start it: the engine's job store reaches only the writable bases that are open. |
+| `plan_already_applied` | The plan was applied already. |
+| `migration_required` | The directory has `.organizer/` and no `.tct/` (see [Migration from 1.x](migration-1x.md)). |
+| `invalid_argument` | An argument does not validate. For command params, `data.errors` lists `{path, message}` entries. |
+| `internal` | An unexpected failure. The message names the exception type; the traceback goes to the log. Also a `state.db` failure that is not a busy file, and a result that does not match its schema. |
+| `kb_exists` | A base already exists where one was to be created. Nothing raises it today: `kb.init` is idempotent and reports the existing base (`created: false`). |
+| `kb_invalid` | A base file is not valid: `.tct/kb.toml` is not valid TOML, or its `id` is not a ULID, its `schema` not a positive integer, or `name` or `created` not a string. Also a base id that is not a ULID when the local state folder is named, a stored `doc` or `content` record that does not fit its schema (`data` is `{kind, id, errors}`), and a scan that cannot read `.tctignore`. |
+| `kb_read_only` | A write was refused because the base is open read-only. Raised by the engine for a command that is not read-only, and by the record store and the history for any write. |
+| `path_exists` | A destination is taken (it exists, or a sibling collides with its name), or no free numbered name is left. Nothing is overwritten; `data.path` is the destination. |
+| `config_invalid` | `config.toml` is not valid TOML or fails validation. |
+| `keyring_unavailable` | The OS credential store cannot be used to read or store a secret. There is no plaintext fallback: the call fails closed. |
+
+- Codes are additive: a code is never renamed or removed. A code can be defined before the
+  feature that raises it exists.
+- A client that receives a code it does not know keeps it as a plain string
+  (`TctError.from_dict`); a wire error with no code becomes `internal`.
+- `path_outside_base` carries `data.reason`: `outside` (an absolute path outside the base),
+  `dotdot` (a `..` segment), `symlink_escape` (a link or junction leads outside the base),
+  `reserved` (a `.tct` component) or `invalid` (an empty path, a NUL character, the base root
+  itself, or a Windows-only syntax trap). See
+  [Safety & policy](safety-policy.md#ported-primitives-telcontarcoresafety).
+- `invalid_argument` is the core's own validation of command params. The MCP SDK's own
+  argument-validation errors carry no code (see the G0 amendments).
 
 ## Acceptance criteria
 

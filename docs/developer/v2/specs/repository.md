@@ -58,6 +58,38 @@ created_by = "2.0.0"         # telcontar version that created the base
 Unknown keys are preserved on rewrite. A newer `schema` than the running telcontar supports opens
 the base read-only with an explicit message.
 
+*Implemented in Phase 29 (`telcontar.core.repository.kbtoml`).*
+
+- The example above is only an example. `kb.init` writes the keys in that order, with the `[budget]`
+  and `[tct]` tables, and the profile `generic` unless the caller names another. `lang` is written
+  only when it is set. `created_by` is the telcontar version; `created` follows the timestamp rule
+  under [Record files](#record-files).
+- Reading checks that `id` is a valid ULID, `schema` a positive integer, and `name` and `created`
+  strings. A file that is not valid TOML, or that fails one of these checks, raises `kb_invalid`.
+  The other keys have defaults: `profile` `generic`, `portable` `false`, `budget.cap_tokens` `0`,
+  `budget.warn_ratio` `0.8`; a `lang` that is not a string is ignored.
+- `update_kb_toml(path, changes)` rewrites top-level keys through `tomlkit`, atomically: comments,
+  key order and unknown keys survive.
+- A newer `schema` is not an error when reading. The base opens read-only and says why (see
+  [Creating and opening a base](#creating-and-opening-a-base)).
+
+## `.tctignore`
+
+*Implemented in Phase 29 (`telcontar.core.repository.ignore`).*
+
+- Gitignore syntax, matched by `pathspec`'s `GitIgnoreSpec`, which follows git's own rules,
+  re-inclusion edge cases included. The file is `<root>/.tctignore`, UTF-8 (a BOM is accepted); a
+  missing file means no pattern. The matcher is loaded afresh for every scan and never cached. On
+  Windows, patterns and paths compare case-insensitively.
+- Three exclusions are made in code, before any pattern runs, so a line such as `!.tct/` cannot
+  bring them back: any component named `.tct` (in any letter case; this covers the repository, the
+  trash and nested bases), the root `.tctignore` file itself, and telcontar's data folder when it
+  sits inside the base.
+- A folder-only pattern (`/folder/`) matches a directory, because the matcher adds a trailing slash
+  to a directory before it matches. As in git, a file below an ignored folder is ignored, whatever a
+  later pattern says.
+- `kb.init` does not create a `.tctignore`.
+
 ## Identifiers
 
 *Accepted — ADR-24 (implemented in Phase 29).*
@@ -74,6 +106,16 @@ Rules:
 
 - No identifier embeds a file path (ADR-19 keeps the door open for non-file sources). A record
   stores the location separately, as a path **relative to the base root**, POSIX separators.
+- A ULID is 26 upper-case Crockford base32 characters (digits and letters, no `I`, `L`, `O`, `U`):
+  a 48-bit millisecond timestamp, then 80 random bits. `telcontar.core.ids.new_ulid()` is the one
+  source of ULIDs. Ids from one process are strictly increasing, even within one millisecond.
+  Only the canonical upper-case form is valid; `normalize_ulid` upper-cases typed input.
+- A `content_id` is `sha256:` followed by 64 lower-case hex digits (`is_content_id`;
+  `content_id_from_hex` builds one from a digest). `hash_stream` hashes a binary stream in blocks.
+- `DocId` and `ContentId` (`telcontar.core.ids`) are strict Pydantic types for these two ids: a
+  `DocId` is a canonical upper-case ULID (lower case is rejected, not normalised), a `ContentId`
+  is `sha256:` and 64 lower-case hex digits. A value that does not fit fails validation. The record
+  models use `ContentId` for every content id they hold.
 - Duplicates are several locations (`doc_id`s) sharing one `content_id`; the analysis is shared.
 - Matching on rescan: same path + same size + same mtime → unchanged without hashing; otherwise
   hash. Same hash at a new path and the old path gone → moved (same `doc_id`). Same path, new hash
@@ -98,9 +140,13 @@ Rules:
 └── embeddings/              optional, closed Parquet files only (ADR-08)
 ```
 
-`<xx>` = the first two hex characters of a hash of the id (256 shards at most). Rationale: a few
-hundred mid-size files instead of thousands of tiny ones (sync, antivirus, NTFS) or one huge file
-(sync conflicts, full rewrites).
+`<xx>` = the first two hex digits of `sha256(shard_key)` (256 shards at most). Ids are not hex (a
+ULID starts with its timestamp), hence the hash. The shard key is the record id, except for a
+fragment, which follows its content id (the part of the `fragment_id` before `#`): a content and
+its fragments get the same `<xx>`. Four kinds are sharded: `doc`, `content`, `fragment` and `ku`.
+The other kinds (`concept`, `entity`, `relation`, `event`, `bundle`, `placement`) are one file each,
+as the tree shows. Rationale: a few hundred mid-size files instead of thousands of tiny ones (sync,
+antivirus, NTFS) or one huge file (sync conflicts, full rewrites).
 
 Line format — one JSON object per line, UTF-8, `\n`:
 
@@ -109,16 +155,39 @@ Line format — one JSON object per line, UTF-8, `\n`:
  "by": "tct/2.0.0", "data": { … full current state of the object … }}
 ```
 
+- The encoder writes the keys in the order shown (`v`, `op`, `kind`, `id`, `at`, `by`, `data`), with
+  compact separators and non-ASCII characters unescaped; the example is spaced for reading. All of
+  `v`, `op`, `kind`, `id`, `at` and `by` are required. The id lives in the envelope only, not in
+  `data`. An `upsert` carries `data` (an object); a `tombstone` has none.
 - `op` is `upsert` or `tombstone` (logical removal; files are never deleted by a record op).
-- **Last write wins** per `(kind, id)` in file order.
-- **Compaction** rewrites a shard with one line per live id: write `<xx>.jsonl.tmp`, `fsync`,
-  atomic replace. Runs when a shard has more than 2× superseded lines, never while a writer holds
-  it (the daemon is the single writer).
-- **Crash safety**: append is one `write()` of a complete line followed by flush; a truncated last
-  line is ignored and reported on the next open.
+- **Last write wins** per `(kind, id)` in file order. `upsert` writes nothing when its data equals
+  the current state, so a rescan of an unchanged corpus appends no line.
+- **Timestamps** come from `telcontar.core.clock`: UTC, ISO 8601, millisecond precision, `Z` suffix
+  (`2026-12-01T10:00:00.000Z`; the example above is shortened). The parser also accepts second
+  precision and offsets, and rejects a timestamp without a time zone.
+- **Compaction** rewrites a file with one line per `(kind, id)`, sorted by kind then id: write
+  `<name>.jsonl.tmp`, `fsync`, atomic replace (retried when Windows reports a sharing violation).
+  Tombstones are kept, so an old copy that a sync client brings back cannot resurrect a record.
+  After a flush, a file is compacted when it has at least 64 lines (`COMPACT_MIN_LINES`) and more
+  than twice as many lines as ids. A file with newer-format lines is never rewritten, and a
+  read-only store never compacts. Only the writer compacts: the base's `writer.lock` makes it single.
+- **Crash safety**: an append writes the complete lines of a batch in one `write()`, then flushes;
+  `sync()` fsyncs the touched files (at a job checkpoint and at the end). If a file does not end
+  with a newline, a leading newline keeps the new lines off the torn fragment.
+- **Torn and corrupt lines.** A last line without a final newline that does not parse (a torn line),
+  and a line in the middle that does not parse (a corrupt line), are skipped when reading and
+  reported on open. A writable open copies the file to `.tct/bin/<ULID>/` and rewrites it from its
+  valid lines. A read-only open only reports them.
+- **Newer format.** A line whose `v` is above the supported version is skipped when reading. A file
+  that holds one is never compacted, repaired or merged, and the base opens read-only.
 - **Sync conflict copies** (`docs/3f (conflicted copy).jsonl`, `docs/3f-PC-NAME.jsonl`) are detected
-  on open, merged by last-write-wins on `at`, and the copy is moved to `.tct/bin/` — never silently
-  dropped.
+  on open: a sibling file named like the canonical one, then a space, `-`, `.`, `_` or `(`, ending
+  in `.jsonl` (`3f2.jsonl` is another file). A writable open merges the copies with the canonical
+  file per `(kind, id)`: the line with the highest `at` wins, an unparsable `at` loses, and on a tie
+  the canonical file wins, then the earlier copy name. The merged file replaces the canonical one
+  atomically, and each copy is moved to `.tct/bin/<ULID>/` — never silently dropped. A group in
+  which any file has newer-format lines is not merged. A read-only open reports the copies and
+  changes nothing.
 
 Field-level content (provenance, levels) is defined in [Document state](document-state.md); graph
 objects in [Knowledge model](knowledge-model.md).
@@ -137,6 +206,58 @@ The history replaces 1.x's undo journal, archive log and plan files as the user-
 (`tct log`, `tct://kb/log`). Domain history (what the documents tell) is not here: it is Event
 nodes in the graph ([Knowledge model](knowledge-model.md)).
 
+*History implemented in Phase 29 (`telcontar.core.repository.history`; the `undo/` folder is not
+written yet).*
+
+- **Files.** One file per month: `history-YYYY-MM.jsonl`, the month being the UTC month of the
+  event's `at`.
+- **Event line.** One JSON object per line, UTF-8, `\n`, compact separators, keys in this order:
+  `{"v":1,"id":"<ULID>","at":"<UTC ISO, ms>","by":"tct/<version>","actor":"cli","kind":"scan",
+  "data":{…},"summary":"…"}`. `actor` says who asked (`cli`, `mcp:<client>`, `in-process`,
+  `system`); `summary` is one human line; `data` is an object.
+- **Kinds.** A kind is a free string matching `^[a-z][a-z0-9_.]*$`. The known kinds are `init`,
+  `scan`, `records`, `migration` and `repair`; other kinds are accepted and read back unchanged.
+  Only `init`, `scan` and `repair` are emitted so far. `kb.init` appends `init` when it creates a
+  base (`data`: `kb_id`, `name`, `profile`, `schema`; summary `Base created: <name>`). A writable
+  open that repaired or merged something appends one `repair` event. Its `data` is the record repair
+  report (`truncated`, `corrupt`, `merged`, `unmerged`, `newer`: file names relative to
+  `.tct/records/`) plus `history_merged` and `history_unmerged` (relative to `.tct/`). A read-only
+  open writes nothing.
+- **The `scan` event.** A scan appends one when it finishes, with the actor that asked for it. The
+  summary reads `Scan completed: <n> documents, <n> new, <n> modified, <n> moved, <n> missing`
+  (the total counts every tracked document, ignored and missing ones included).
+  `data` is `scan_id` (the job id), `job_id`, `status` (`completed`), `started`, `finished`,
+  `counts` (as in the scan result), `hashed` (`{files, bytes}`) and `records` (`{doc, content}`: the
+  number of record lines the scan planned). It is appended once per `scan_id`: a replay after a
+  crash finds the event and skips it. The newest `scan` event gives the latest completed scan, which
+  the file-axis derivation needs (see [Document state](document-state.md#file-axis)).
+- **Append.** One `write()`, a flush and an `fsync` per event, so an event reported as recorded
+  survives a crash. A file is only ever appended to: history is never rewritten, compacted or
+  repaired. A torn last line stays where it is, and the next append starts on a new line.
+- **Reading.** Reading never writes. It skips lines that do not parse, lines of a newer format (`v`
+  above 1) and lines without a usable `id`, `at` or `kind`. Events are ordered by `(at, id)`, `at`
+  compared as a time. Across colleagues the order is only as good as their clocks.
+- **Sync conflict copies** of a month file (`history-2026-12 (conflicted copy).jsonl`) are read as a
+  union with the canonical file, by event id. A writable open appends the events the canonical file
+  lacks (in `(at, id)` order, original text) and moves the copy to `.tct/bin/<ULID>/` with a
+  `manifest.json` (`reason` `sync-conflict`). A copy that holds newer-format lines is left in
+  place and reported as unmerged. A read-only open merges nothing: queries still see the union in
+  memory.
+- **Query** (`History.query`, behind `kb.log`), newest first by default:
+
+    - `since`: a date (`2026-12-05`, from midnight UTC, inclusive), a date-time with a time zone
+      (inclusive), or an event id (the events after that one, itself excluded; an unknown id
+      raises `invalid_argument`).
+    - `until`: a date (that whole day is included) or a date-time with a time zone (inclusive).
+    - `kinds`: keeps only those kinds; empty or absent keeps all. A malformed kind raises
+      `invalid_argument`.
+    - `limit`: 1 to 500, default 50. `History.query` clamps it; `kb.log` rejects a value outside
+      the range as invalid params.
+    - `cursor`: the opaque `next_cursor` of the previous page (base64url of the last event's
+      `at|id`), used with the same filters; `next_cursor` is null on the last page.
+    - `order`: `desc` (default) or `asc`.
+    - `last(kind=None)` returns the newest event (of that kind), or `None`.
+
 ## Trash (`.tct/bin/`)
 
 - A plan's `trash` op moves the file to `.tct/bin/<batch_id>/<original relative path>`; the batch
@@ -147,6 +268,13 @@ nodes in the graph ([Knowledge model](knowledge-model.md)).
   confirmed, journaled in history. No MCP tool can purge.
 - On a different volume (rare: `.tct/` is in the directory), trashing falls back to copy + verify
   hash + remove source, journaled.
+- The repository layer already writes batches (`telcontar.core.repository.bin`) when it repairs
+  record files at open: a copy of a damaged file, or a merged conflict copy that is moved. A batch
+  is `.tct/bin/<ULID>/<original relative path>`, with a `manifest.json`
+  `{plan_id, at, reason, entries}`. Here `plan_id` is `null`, `reason` is `repair`, and each entry is
+  `{original, content_id, stored, why}` with `content_id` `null` and `why` `repair` or
+  `sync-conflict`. A name that is already taken gets a numbered suffix: nothing in the trash is
+  overwritten.
 
 ## Local state
 
@@ -158,7 +286,8 @@ nodes in the graph ([Knowledge model](knowledge-model.md)).
 │   ├── state.db                      SQLite: operational state, file inventory, FTS5, jobs
 │   ├── graph/                        graph engine files
 │   ├── cache/text/<xx>/<content_id>  extracted text and fragments
-│   └── kb.json                       last known root path(s) of the base, last open time
+│   ├── kb.json                       last known root path(s) of the base, last open time
+│   └── writer.lock                   single-writer lock of the base
 ├── models/                           local inference weights (tct models pull)
 ├── daemon/                           pid, socket name, logs
 └── config.toml                       user settings (language, routing, runtime choice)
@@ -166,12 +295,141 @@ nodes in the graph ([Knowledge model](knowledge-model.md)).
 
 - Resolved with `platformdirs`; the whole root is overridable by `TCT_HOME` (tests must set it —
   see the CLAUDE.md rule on never leaking into real user folders).
+- `telcontar.core.home.TctHome.from_env()` is the only code that reads `TCT_HOME` or calls
+  `platformdirs`; everything else receives a `TctHome` value. `TCT_HOME` is read when `from_env`
+  runs, not at import. An empty or blank value counts as unset. A set value has `~` expanded and is
+  resolved to an absolute path. Unset, the root is
+  `platformdirs.user_data_path("telcontar", appauthor=False, roaming=False)`: no author folder,
+  and the local (not roaming) profile on Windows.
+- `TctHome` exposes the root's children as `config_file` (`config.toml`), `kbs_dir`, `models_dir`
+  and `daemon_dir`, plus `kb_dir(kb_id)`. `kb_dir` accepts only a canonical ULID and raises
+  `kb_invalid` for anything else: the id comes from `.tct/kb.toml`, which a colleague can edit or
+  sync, so it is untrusted and never reaches a path unchecked.
+- Reading creates nothing: neither `from_env` nor the path properties create a directory; a caller
+  creates one when it writes. `ensure_private_dir(path)` creates a `0700` directory and, on POSIX,
+  raises `PermissionError` if the path is a symlink, not a directory, or owned by another user.
+- `config.toml` is read by `load_user_config(home)`. A missing file gives the defaults and is never
+  created by a read. A file that is not valid TOML (a UTF-8 BOM is accepted) or fails validation
+  raises `config_invalid`. The typed keys are `schema` (integer ≥ 1, default 1) and `language`
+  (`en`, `fr` or `de`; unset by default). Other keys and tables are kept as they are, so a newer
+  file still loads.
+- `kbs/<kb_id>/kb.json` is `{kb_id, roots, last_open}`. `roots` lists the known roots of the base,
+  the latest first, one entry per real path; `last_open` is the time of the last open. Every open
+  rewrites it atomically; a failed write is logged and does not fail the open. A base id given to
+  `kb.open` is looked up in `roots`: the first root that still holds `.tct/kb.toml` is used, else
+  `kb_not_found`.
+- `kbs/<kb_id>/writer.lock` is an advisory file lock (`telcontar.core.locks.FileLock`) that the OS
+  releases when the holder dies. A writable open takes it. A second opener does not get it and
+  receives a read-only handle. The lock lives in the local state, not in the shared folder.
 - Portable mode puts `kbs/<kb_id>/` content in `<directory>/.tct/local/` instead. Refused when the
   path is detected as synced or remote: OneDrive / SharePoint (path under a `OneDrive*` root or
   `Files On-Demand` attributes on Windows), Dropbox (`.dropbox` marker in an ancestor), UNC or
-  mapped network drive.
+  mapped network drive. Not available yet: `kb.init` with `portable` raises `not_supported`.
 - Everything here is rebuildable: `tct rebuild [--graph|--index|--all]` reconstructs from `.tct/`
-  without model cost.
+  without model cost. The exception is the local-only tables of `state.db` (see below).
+
+### `state.db`
+
+*Implemented in Phase 29 (`telcontar.core.state`; ADR-07).*
+
+- **Where and when.** `kbs/<kb_id>/state.db` is a SQLite file (WAL mode) in the local state, never in
+  the shared folder. `open_base` opens it after the record repair and the history merge. It also
+  catches up on a read-only open, because it is local state. `KnowledgeBase.close()` closes it
+  after the records and before the writer lock is released.
+- **Schema.** Versioned migrations; the version lives in `PRAGMA user_version`, and script 1 is
+  schema version 1. Scripts are append-only: a later phase adds one and never edits an old one. Each
+  missing script runs in one transaction together with its version bump. A `user_version` newer
+  than the code knows, or a Python whose `sqlite3` has no FTS5, makes `kb.open` fail with
+  `not_supported`. Moving `state.db` aside lets the base open and rebuild the index.
+- **Projection tables** (rebuildable from `.tct/records/`): `documents`, `doc_versions`, `contents`
+  and `fields`, plus `meta` and `record_shards` (the watermark below). Every row of `documents`,
+  `contents` and `fields` carries `shard`, the record file it came from. They hold the raw
+  file-axis inputs (`ignored`, `missing_*`, `last_change_*`) and never a computed `state` or
+  `duplicate` (see [Document state](document-state.md#file-axis)). `meta` keeps
+  `last_catch_up_at` and `last_rebuild_at`.
+- **Local-only tables** (lost when the file is set aside, never rebuilt): `jobs` (the durable job
+  store, below), `scan_work` (the fingerprints, change set and pre-allocated document ids of the
+  running scan, cleared when it ends), `fingerprints` (the hash cache: path, size, mtime, content
+  id, the scan that hashed it) and `fp_untrusted` (racy paths to hash again). After the file is set
+  aside, the next scan hashes every file again and the file-axis states stay identical (see
+  [ADR-31](../decisions.md#adr-31-file-axis-state-semantics)). The search table `search_fts`
+  (FTS5) is created empty.
+- **Jobs.** `SqliteJobStore` keeps the jobs of one base in its `jobs` table. The engine has one job
+  runner for all bases, so it needs a `RoutingJobStore`, which only a facade passes
+  (`Engine(job_store=RoutingJobStore())`): `kb.open` attaches the store of a writable base and
+  marks the jobs that a crash left `queued` or `running` as `interrupted`, and `kb.close` detaches
+  it. A read-only base is not attached: a job running there belongs to the process that holds the
+  writer lock. With the default in-memory store, jobs are not durable. After `kb.close`, a job of
+  that base is not found in the store (`job_not_found`) unless this process started it.
+- **Catch-up.** `record_shards(rel, size, mtime_ns)` stores the stamp each record file had when it
+  was last replayed. At every open, and whenever `catch_up()` is called, each file whose stamp
+  differs is replayed in full: the rows that came from it are deleted (by `shard`) and its live
+  records are inserted again. Last write wins inside a file, a tombstone removes the rows of its
+  id, and a file that vanished loses its rows. The whole catch-up is one transaction. Only the
+  `docs/` and `contents/` shards are projected for now. Records written after the open reach the
+  projection only after `catch_up()`. `ignored` depends on `.tctignore`, which can change without a
+  record write, so it is recomputed for every document at every catch-up.
+- A missing `state.db` means that every file changed, so opening it is a rebuild. The same code
+  serves open, crash recovery and rebuild.
+- **Rebuild.** `StateDB.rebuild()` (the command `kb.rebuild`) clears the projection and replays
+  every record file, in place and in one transaction. The local-only tables are kept, and the file
+  is never replaced or deleted. At open, a file that SQLite reports as corrupt (`CORRUPT` or
+  `NOTADB`) is renamed, with its `-wal` and `-shm` files, to `state.db.corrupt-<UTC stamp>`, and
+  a fresh one is rebuilt. A suffix `-2`, `-3`… keeps an earlier set-aside file from being
+  overwritten, and nothing is deleted.
+- **Errors.** A busy database (another process) becomes `job_running` with the hint "another
+  telcontar process is using this base's index". Any other SQLite failure becomes `internal`. A
+  raw `sqlite3` error never leaves the module.
+- `dump_projection()` returns the four projection tables ordered by primary key. It leaves out
+  `meta`, `record_shards` and the local-only tables. Deleting `state.db` and reopening the base, or
+  calling `rebuild()`, gives an identical dump.
+- `StateDB` offers `open`, `path`, `close`, `catch_up`, `rebuild`, `dump_projection`,
+  `documents_with_state`, `transaction` and `query`. It has one connection behind one lock, shared
+  by command handlers and job threads, so a long rebuild blocks the others.
+
+## Creating and opening a base
+
+*Implemented in Phase 29 (`telcontar.core.repository.base`; commands `kb.init`, `kb.open`,
+`kb.close` in [Daemon & CLI](daemon-cli.md#kbclient-interface)).*
+
+- **`kb.init`** writes only inside `<root>/.tct/`: one `kb.toml`, written atomically, and the first
+  history event (`init`, in `.tct/journal/`). It creates no `.tctignore` and no `README.md`, so the
+  clutter of a raw directory stays visible to the health check. On Windows it sets the hidden
+  attribute on `.tct` (best effort: a failure is only logged).
+- It is idempotent. When `.tct/kb.toml` exists, it reports that base (`created: false`) and
+  rewrites nothing.
+- The folder must exist. The `kb_id` is a new ULID, the name defaults to the folder name, and the
+  profile defaults to `generic`. `portable` raises `not_supported`.
+- It refuses, with `invalid_argument`: a drive or filesystem root; the user's home directory, when
+  the caller says which it is (the facade tells the engine through `Engine(user_home=…)`; the core
+  never looks it up); and telcontar's own data folder, or any folder inside it.
+- **`kb.open`** takes a folder path or a base id. A path is resolved upwards to the nearest folder
+  that holds `.tct/kb.toml`, like git (a file path starts from its folder). An id is looked up in
+  the local state (`kb.json`). With neither, it raises `kb_not_found`. Opening a base that is
+  already open returns the open handle.
+- The base opens **read-only**, with the reason in `read_only_reason`, when one of these holds: its
+  `kb.toml` has a newer `schema`; a record file (or a conflict copy of one) has newer-format lines;
+  another process holds `writer.lock`. A writable open repairs the record files first (torn lines,
+  corrupt lines, conflict copies: see [Record files](#record-files)), merges the conflict copies of
+  the history files, and appends one `repair` event if it did anything (see [Journal](#journal)).
+  Then it opens `state.db` and catches it up (see [`state.db`](#statedb)); a newer `state.db`
+  schema, or a Python without FTS5, makes the open fail with `not_supported`. When the engine has a
+  routing job store, a writable open attaches the base's jobs and marks crash-left jobs
+  `interrupted` (see Jobs under [`state.db`](#statedb)). Every open records the root and the time
+  in `kb.json`.
+- **`kb.close`** refuses with `job_running` while a job on the base is not final. Otherwise it
+  flushes and fsyncs the records, detaches the base's jobs, closes `state.db` and releases
+  `writer.lock`.
+- **`kb.scan`** starts a scan job on the base (see the scan in
+  [Document state](document-state.md#file-axis)) and returns its `job_id` at once. A scan that is
+  already running raises `job_running` (`data.job_id`). A read-only base raises `kb_read_only`. If a
+  scan job of the base is `interrupted`, `kb.scan` resumes that job under the same id instead of
+  starting a new one. It also works with the in-memory job store, where jobs are not durable.
+- **`kb.rebuild`** (`scope` `index`, the default, or `graph`) clears the projection of `state.db`
+  and replays every record file (see [`state.db`](#statedb)). `graph` raises `not_supported` until
+  Phase 34. It refuses a read-only base with `kb_read_only`, and a base with a job that is not
+  final with `job_running` (`data.job_id`). Its result is `{scope, shards_replayed, documents,
+  contents}`; the counts are the totals after the rebuild.
 
 ## Base identity sheet (`README.md`)
 
@@ -189,6 +447,36 @@ key concepts, main actors, reference documents — each section with status `hyp
 User text outside the markers is never touched. Edits inside are parsed back and marked
 `confirmed` with source `human`. If the user deletes the markers, telcontar stops regenerating and
 says so in `tct status`.
+
+## Source interface
+
+*Implemented in Phase 29 (`telcontar.core.source`, ADR-19).*
+
+The core reaches the files of a base through a `Source`, not through the file system directly. The
+`Source` of Phase 29 has `root`, `walk(ignored)`, `open(rel)` and `stat(rel)`. The rest of the
+interface sketched under "Constraints kept for later features" (fingerprint per version, declared
+write capabilities) is not part of it yet. `FileSystemSource` is the only implementation.
+
+- Paths are relative to the base root, POSIX, **exactly as the OS returns them**: nothing is
+  Unicode-normalised on the way in. `open` and `stat` try the given spelling, then its NFC and NFD
+  forms.
+- `walk(ignored)` takes a callback `(rel, is_dir) -> bool`, normally `IgnoreMatcher.is_ignored`. It
+  returns a `WalkReport` of `items` (a `SourceItem`: `rel`, `size`, `mtime_ns`, `offline`),
+  `skipped`, `sub_bases` and `dirs` (the folders visited), each sorted.
+- It never hashes a file and never follows a link: a symlink or a junction is reported as skipped
+  (`link`) and not entered.
+- `.tct` (in any letter case) and every ignored folder are pruned: nothing below them is visited.
+  An ignored file is left out.
+- A folder with its own `.tct/kb.toml` is a nested base: the walk does not enter it, and lists it in
+  `sub_bases` and in `skipped` (`sub_base`).
+- What cannot be read is reported in `skipped` and the walk goes on: `unreadable`, `undecodable` (a
+  name that cannot be encoded as UTF-8, so the JSONL files could not hold it) and `special` (a
+  socket or a device).
+- `offline` is true for a cloud-only file: the Windows file attributes include `OFFLINE`,
+  `RECALL_ON_OPEN` or `RECALL_ON_DATA_ACCESS`. It is always false on POSIX.
+- `open` and `stat` take a path from a record, which is untrusted, so they confine it
+  (`path_outside_base` on a bad path). `walk` paths come from the directory listing and are never
+  resolved, so they are inside the base by construction.
 
 ## Constraints kept for later features
 

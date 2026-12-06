@@ -100,5 +100,6 @@ across Phase 28 (POC-4) and Phase 37.
   `pydantic-ai-skills` (D-05). Revisit if that package starts on Windows.
 - Both Chat Completions (default) and the Responses API are available, chosen per provider.
 - The runtime keeps one keyring entry per provider, own to 2.x. The 1.x entry is read once to
-  migrate and never modified.
+  migrate and never modified. Entry names (service `telcontar.provider.<provider_id>`, username
+  `api_key`) are in [Safety & policy](safety-policy.md#secrets-dep-05).
 - View toolchain: "committed or built in CI" becomes "committed and checked in CI".

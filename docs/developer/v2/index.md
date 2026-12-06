@@ -6,10 +6,24 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — in preparation (2026-11-29)"
-    2.x is specified and planned. So far the code is the `telcontar/` package scaffold with
-    `tct --version` (also `tct version [--json]`), the synthetic corpus factory
-    (`benchmarks/corpusgen/`) and throwaway proofs of concept under `spikes/`.
+!!! info "Status — Phase 29 complete (2026-12-06)"
+    2.x is specified and planned, and Phase 29 (repository, scan and document state L0–L1) is
+    implemented in the core. So far the code is the `telcontar/` package with `tct --version` (also
+    `tct version [--json]`) and the core foundations in `telcontar/core/` (structured errors with
+    stable codes, ULIDs, a UTC clock, the local-state root and `config.toml` loading, a command
+    registry and engine, a job runner, `KbClient` with `InProcessClient`), the safety primitives
+    in `telcontar/core/safety/` (path confinement, no-overwrite collisions, the injection
+    delimiter, the keyring secret store), the repository layer
+    (`kb.init`, `kb.open` and `kb.close`, `.tct/kb.toml`, `.tctignore`, the sharded JSONL record
+    store with compaction and repair, and the `Source` interface), the document and content
+    records with per-field provenance and version history, the base history (`kb.log`), the local
+    index (`state.db`: migrations, a projection of the records with catch-up and rebuild, the
+    file-axis state derivation, `kb.rebuild`), the scanner (`kb.scan` as a resumable job with
+    durable jobs and fingerprints, the classification of changes, `doc.list`, a cloud-file policy),
+    the L1 pre-qualification (deductions from file names, folders and the embedded metadata of
+    Office Open XML, PDF and e-mail files), the Phase 29 acceptance journeys (`tests/journeys/`: the
+    three S corpora in the default suite, the M corpus behind the `slow` mark), the synthetic corpus
+    factory (`benchmarks/corpusgen/`) and throwaway proofs of concept under `spikes/`.
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
     fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**
     design, not shipped behaviour, unless a page says otherwise.
