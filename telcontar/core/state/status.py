@@ -15,6 +15,10 @@ Derivation order, first match wins:
 ``duplicate`` is a separate flag (it combines with the state): true for a live document (neither
 missing nor ignored) when at least two live documents share its ``content_id``. ``from`` is the old
 path of a document whose state is ``moved``.
+
+``level`` is the provisional analysis level of a document (Phase 29): ``L1`` once the L1
+pre-qualification has stamped both the document record and its content record, ``L0`` before.
+The later analysis levels replace this rule; the stamp producer is ``PREQUAL_PRODUCER``.
 """
 
 from __future__ import annotations
@@ -26,6 +30,11 @@ from typing import Any, Literal
 FileState = Literal["new", "unchanged", "modified", "moved", "missing", "ignored"]
 FILE_STATES: tuple[FileState, ...] = ("new", "unchanged", "modified", "moved", "missing", "ignored")
 CHANGE_KINDS: frozenset[str] = frozenset({"new", "modified", "moved"})
+
+Level = Literal["L0", "L1"]
+PREQUAL_PRODUCER = "tct-prequal@1"
+"""The producer (and version) of the L1 pre-qualification. A stamp with another producer is out of
+date: the sweep runs again on that record. Bump the number when the rules change."""
 
 
 def file_state(
@@ -52,6 +61,14 @@ def file_state(
             return "modified"
         return "moved"
     return "unchanged"
+
+
+def level(*, doc_producer: str | None, content_producer: str | None) -> Level:
+    """The provisional level of a document: ``L1`` when the pre-qualification stamp of its document
+    record and the one of its content record both carry the current producer, else ``L0``."""
+    if doc_producer == PREQUAL_PRODUCER and content_producer == PREQUAL_PRODUCER:
+        return "L1"
+    return "L0"
 
 
 def is_live(row: Mapping[str, Any]) -> bool:

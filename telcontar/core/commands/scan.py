@@ -13,6 +13,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import JobHandler, JobState
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.state.cloud import default_cloud_policy
+from telcontar.core.state.prequal import prequalify
 from telcontar.core.state.scan import scan_handler
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ class ScanStarted(BaseModel):
 
 
 def _default_handler(engine: Engine) -> JobHandler:
-    return scan_handler(engine.resolve_kb, default_cloud_policy())
+    return scan_handler(engine.resolve_kb, default_cloud_policy(), prequalify=prequalify)
 
 
 # Builds the handler of the ``scan`` job kind. Tests replace it to inject a crash hook, a fake

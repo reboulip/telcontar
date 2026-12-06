@@ -7,7 +7,7 @@ import os
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -21,12 +21,13 @@ from telcontar.core.home import TctHome
 from telcontar.core.jobs import JobHandler
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.source import FileSystemSource, SkippedPath, SourceItem, WalkReport
-from telcontar.core.state.cloud import CloudPolicy
+from telcontar.core.state.cloud import CloudPolicy, default_cloud_policy
 from telcontar.core.state.jobstore import RoutingJobStore
 from telcontar.core.state.scan import Hook, scan_handler
 from tests.support.clock import FakeClock
 
 LONG_AGO = 1_500_000_000  # mtime of every test file: far from "now", so nothing is racy
+PRODUCT_HANDLER = scan_command.HANDLER_FACTORY  # what ``kb.scan`` uses unless a test replaces it
 
 
 class Crash(BaseException):
@@ -92,15 +93,41 @@ async def start(client: InProcessClient, root: Path) -> str:
     return str(created["kb_id"])
 
 
-async def scan(client: InProcessClient, kb: str, timeout: float = 60) -> dict[str, Any]:
-    """Run one scan to its end and return the job status."""
-    started = await client.call("kb.scan", {"kb": kb})
-    return await client.job_wait(started["job_id"], timeout)
+def _scanner_without_prequalification(engine: Engine) -> JobHandler:
+    return scan_handler(engine.resolve_kb, default_cloud_policy())
 
 
-async def scan_result(client: InProcessClient, kb: str) -> dict[str, Any]:
+@contextmanager
+def _unless_prequalifying(prequalify: bool) -> Iterator[None]:
+    """Run the scanner without its L1 pre-qualification (as it was before AD7), unless
+    ``prequalify`` is true or the test installed its own handler. The tests written before AD7
+    rely on that; the tests of the pre-qualification ask for it."""
+    if prequalify or scan_command.HANDLER_FACTORY is not PRODUCT_HANDLER:
+        yield
+        return
+    scan_command.HANDLER_FACTORY = _scanner_without_prequalification
+    try:
+        yield
+    finally:
+        scan_command.HANDLER_FACTORY = PRODUCT_HANDLER
+
+
+async def scan(
+    client: InProcessClient, kb: str, timeout: float = 60, *, prequalify: bool = False
+) -> dict[str, Any]:
+    """Run one scan to its end and return the job status. By default the scan does not
+    pre-qualify (see ``_unless_prequalifying``); pass ``prequalify=True`` for the product
+    handler."""
+    with _unless_prequalifying(prequalify):
+        started = await client.call("kb.scan", {"kb": kb})
+        return await client.job_wait(started["job_id"], timeout)
+
+
+async def scan_result(
+    client: InProcessClient, kb: str, *, prequalify: bool = False
+) -> dict[str, Any]:
     """Run one scan that must succeed and return its result."""
-    status = await scan(client, kb)
+    status = await scan(client, kb, prequalify=prequalify)
     assert status["state"] == "succeeded", status["error"]
     result: dict[str, Any] = status["result"]
     return result
