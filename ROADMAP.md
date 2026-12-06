@@ -156,7 +156,7 @@ on open work.
 - [x] AD6 · Scanner: walk honouring `.tctignore`, size+mtime short-circuit then sha256, file-axis states new/unchanged/modified/moved/missing/duplicate/ignored, L0 records, scan as a resumable job object (job runner in-process for now) (MEC-03). (requires: AD5)
 - [x] AD7 · L1 pre-qualification: deterministic deductions from filename, path, Office core properties and PDF info (title, author, dates), recorded with sources `filename`/`path`/`embedded` and confidences; profile-agnostic until Phase 30's profiles (MEC-03, MEC-04). (requires: AD6)
 - [x] AD8 · Base history (MEC-07 part 1): `.tct/journal/history-YYYY-MM.jsonl` writer/reader, events for init, scan, record changes, migration; query API with paging and `since` (the future `tct log` / `kb_log`). (requires: AD3)
-- [ ] AD9 · Phase 29 acceptance — on the three S corpora and `sirh` M: init → scan → seeded mutations (`mutate.py`) → rescan gives 100 % file-axis accuracy vs expected states; unchanged rescan hashes nothing; deleting `state.db` then rebuild gives identical state; compaction and crash-recovery property tests; `TCT_HOME` isolation check (`specs/document-state.md` acceptance 1–3). (requires: AD6, AD7, AD8)
+- [x] AD9 · Phase 29 acceptance — on the three S corpora and `sirh` M: init → scan → seeded mutations (`mutate.py`) → rescan gives 100 % file-axis accuracy vs expected states; unchanged rescan hashes nothing; deleting `state.db` then rebuild gives identical state; compaction and crash-recovery property tests; `TCT_HOME` isolation check (`specs/document-state.md` acceptance 1–3). (requires: AD6, AD7, AD8)
 
 ---
 

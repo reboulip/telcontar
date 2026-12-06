@@ -9,8 +9,9 @@ The engine has one ``JobRunner`` for all bases, so it needs one store that knows
 no ``jobs`` of its own to recover: a running job there belongs to the process that holds the
 writer lock) and ``kb.close`` detaches it. A job whose base is not attached (no base at all, or
 a base that was never attached) lives in memory, so such jobs still run, without surviving a
-restart. After ``kb.close`` the jobs of that base are no longer reachable through the store
-(``job_not_found``).
+restart. After ``kb.close`` the store no longer reaches the jobs saved by that base: a job from an
+earlier process gives ``job_not_found``, while a job this process started stays reachable, because
+the runner keeps it in memory.
 
 Both stores are thread-safe: ``StateDB.transaction`` holds its lock. A SQLite error is already a
 ``TctError`` there; a stored job that no longer decodes raises ``internal`` from ``get`` and is
