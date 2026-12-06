@@ -30,7 +30,7 @@ command line (`tct`).
     the three 1.x profiles converted, `tct profile convert`); whole-document text extraction with a
     cache, and the identity sheet renderer (no caller yet); knowledge levels L0–L4, reliability and
     derived staleness (per-field versions, ADR-33); the `tct` CLI (`init`, `scan`, `status`, `log`,
-    `show`, `diff`, `rebuild --index`, `stats`, `migrate`, `profile convert`, `version`); the 1.x
+    `show`, `diff`, `duplicates`, `rebuild --index`, `stats`, `migrate`, `profile convert`, `version`); the 1.x
     migration with a committed 1.x fixture; and the Phase 30 acceptance journeys with golden files
     and the status benchmark (`python -m benchmarks.run status`, 100 % on 790 of 790 paths).
 

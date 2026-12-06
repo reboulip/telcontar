@@ -37,16 +37,34 @@ def base(tmp_path: Path) -> Path:
     return root
 
 
-def test_the_human_output_follows_the_template(base: Path) -> None:
+def _row(lines: list[str], label: str) -> list[str]:
+    """The cells of the row that starts with ``label`` (cells split on 2+ spaces)."""
+    line = next(line for line in lines if line.startswith(label))
+    return line.split()[1:]
+
+
+def test_the_human_output_is_three_tables_and_the_suggestions(base: Path) -> None:
     lines = tct("status", "--kb", str(base)).stdout.splitlines()
-    assert lines[0] == "Base « base » · profile generic · 10 documents tracked"
-    assert lines[1] == "Files      : 2 new · 1 modified · 2 moved · 1 missing · 2 duplicates"
-    assert lines[2].startswith("Knowledge  : L0 0 · L1 9 · L2 0 · L3 0 · L4 0 · 0 stale · 0 failed")
-    assert (
-        lines[3] == "Reliability: 5 % (title 13 % · type 0 % · summary 0 %)"
-    )  # title: filename source
-    assert lines[4] == "Suggestion : analyse the 2 new documents"
-    assert lines[5] == "Suggestion : review the 2 duplicates → tct status --state duplicate"
+    assert lines[0] == "Base « base »  profile generic, 10 documents tracked"
+    header = lines[1].split()
+    assert header == ["new", "unchanged", "modified", "moved", "missing", "ignored", "duplicate"]
+    assert _row(lines, "Files") == ["2", "4", "1", "2", "1", "0", "2"]
+    assert "L0 L1 L2 L3 L4 stale failed excluded quarantined" in " ".join(lines[4].split())
+    assert _row(lines, "Knowledge") == ["0", "9", "0", "0", "0", "0", "0", "0", "0"]
+    assert _row(lines, "Reliability") == [
+        "5",
+        "%",
+        "13",
+        "%",
+        "0",
+        "%",
+        "0",
+        "%",
+    ]  # title: filename
+    assert lines[-2:] == [
+        "Suggestion: analyse the 2 new documents",
+        "Suggestion: review the 2 duplicates → tct duplicates",
+    ]
 
 
 def test_json_is_the_core_result(base: Path) -> None:

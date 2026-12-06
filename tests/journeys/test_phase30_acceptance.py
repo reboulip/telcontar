@@ -119,6 +119,7 @@ def test_the_cli_journey_on_an_s_corpus(name: str, tmp_path: Path) -> None:
     after = as_json("status", *kb)
     valid(KbStatus, after)
     wanted = Counter(entry["state"] for entry in states.values())
+    wanted_duplicates = sum(1 for entry in states.values() if entry["duplicate"])
     for state in ("new", "modified", "moved", "missing"):
         assert after["files"][state] == wanted[state], state
     assert after["last_scan"]["scan_id"] != before["last_scan"]["scan_id"]
@@ -127,6 +128,9 @@ def test_the_cli_journey_on_an_s_corpus(name: str, tmp_path: Path) -> None:
         shown = as_json("show", str(base / path), *kb)
         assert shown["state"] == states[path]["state"], path
         assert shown["content_id"] == states[path]["content_id"], path
+    duplicates = as_json("duplicates", *kb)  # the list agrees with the count of status
+    assert duplicates["files"] == after["files"]["duplicate"] == wanted_duplicates
+    assert sum(len(g["paths"]) for g in duplicates["groups"]) == duplicates["files"]
     for state in ("new", "modified", "moved"):  # the filter and the count agree
         filtered = as_json("status", "--state", state, *kb)
         assert filtered["documents"]["tracked"] == wanted[state]

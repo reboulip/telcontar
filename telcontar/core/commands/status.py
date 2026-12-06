@@ -241,7 +241,7 @@ def _suggestions(files: dict[str, int], stale: int, jobs: list[JobInfo]) -> list
         found.append(
             Suggestion(
                 text=f"review the {files['duplicate']} duplicates",
-                command="tct status --state duplicate",
+                command="tct duplicates",
             )
         )
     return found[:MAX_SUGGESTIONS]

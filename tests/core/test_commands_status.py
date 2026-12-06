@@ -205,7 +205,7 @@ async def test_suggestions_name_only_commands_that_exist(client: InProcessClient
         "analyse the 2 new documents",
         "review the 2 duplicates",
     ]
-    assert [s["command"] for s in suggestions] == [None, "tct status --state duplicate"]
+    assert [s["command"] for s in suggestions] == [None, "tct duplicates"]
     from telcontar.cli.main import app
 
     names = {c.callback.__name__ for c in app.registered_commands if c.callback}

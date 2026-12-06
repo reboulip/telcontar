@@ -5,6 +5,10 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 import typer
+from rich import box
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
 
 from telcontar.cli.app import JsonOpt, KbOpt, app, base_relative, console, open_kb, run
 from telcontar.core.client import KbClient
@@ -12,6 +16,16 @@ from telcontar.core.client import KbClient
 
 def _percent(value: float | None) -> str:
     return "n/a" if value is None else f"{round(value * 100)} %"
+
+
+def _table(out: Console, title: str, cells: dict[str, Any]) -> None:
+    """One row of figures under their names, e.g. the levels L0-L4 side by side."""
+    table = Table("", *cells, box=box.SIMPLE_HEAD, show_edge=False, pad_edge=False)
+    table.columns[0].style = "bold"
+    for column in table.columns[1:]:
+        column.justify = "right"
+    table.add_row(title, *(str(value) for value in cells.values()))
+    out.print(table)
 
 
 @app.command()
@@ -42,31 +56,24 @@ def status(
     def render(result: dict[str, Any]) -> None:
         out = console()
         files, know, rel = result["files"], result["knowledge"], result["reliability"]
+        info = result["kb"]
         out.print(
-            f"Base « {result['kb']['name']} » · profile {result['kb']['profile']} · "
-            f"{result['documents']['tracked']} documents tracked",
-            markup=False,
+            Text.assemble(
+                ("Base « ", "bold"),
+                (info["name"], "bold"),
+                (" »", "bold"),
+                f"  profile {info['profile']}, {result['documents']['tracked']} documents tracked",
+            )
         )
-        out.print(
-            "Files      : "
-            + " · ".join(f"{files[s]} {s}" for s in ("new", "modified", "moved", "missing"))
-            + f" · {files['duplicate']} duplicates",
-            markup=False,
-        )
-        levels = " · ".join(f"{name} {count}" for name, count in know["levels"].items())
-        out.print(
-            f"Knowledge  : {levels} · {know['markers']['stale']} stale · "
-            f"{know['markers']['failed']} failed",
-            markup=False,
-        )
-        fields = " · ".join(
-            f"{n} {_percent(v)}" for n, v in rel["by_field"].items() if v is not None
-        )
-        out.print(f"Reliability: {_percent(rel['base'])} ({fields})", markup=False)
+        file_columns = ("new", "unchanged", "modified", "moved", "missing", "ignored", "duplicate")
+        _table(out, "Files", {name: files[name] for name in file_columns})
+        _table(out, "Knowledge", {**know["levels"], **know["markers"]})
+        fields = {n: _percent(v) for n, v in rel["by_field"].items() if v is not None}
+        _table(out, "Reliability", {"all": _percent(rel["base"]), **fields})
         for job in result["jobs"]:
-            out.print(f"Job        : {job['kind']} {job['state']}", markup=False)
+            out.print(Text(f"Job: {job['kind']} {job['state']}"))
         for item in result["suggestions"]:
             arrow = f" → {item['command']}" if item["command"] else ""
-            out.print(f"Suggestion : {item['text']}{arrow}", markup=False)
+            out.print(Text(f"Suggestion: {item['text']}{arrow}"))
 
     run(as_json, work, render)

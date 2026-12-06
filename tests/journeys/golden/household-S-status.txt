@@ -1,6 +1,12 @@
-Base « base » · profile generic · 165 documents tracked
-Files      : 8 new · 5 modified · 10 moved · 5 missing · 20 duplicates
-Knowledge  : L0 0 · L1 157 · L2 0 · L3 0 · L4 0 · 0 stale · 0 failed
-Reliability: 29 % (title 55 % · type 0 % · summary 0 % · date 59 % · author 56 %)
-Suggestion : analyse the 8 new documents
-Suggestion : review the 20 duplicates → tct status --state duplicate
+Base « base »  profile generic, 165 documents tracked
+        new   unchanged   modified   moved   missing   ignored   duplicate
+──────────────────────────────────────────────────────────────────────────
+Files     8         134          5      10         5         3          20
+            L0    L1   L2   L3   L4   stale   failed   excluded   quarantined
+─────────────────────────────────────────────────────────────────────────────
+Knowledge    0   157    0    0    0       0        0          0             0
+               all   title   type   summary   date   author
+───────────────────────────────────────────────────────────
+Reliability   29 %    55 %    0 %       0 %   59 %     56 %
+Suggestion: analyse the 8 new documents
+Suggestion: review the 20 duplicates → tct duplicates

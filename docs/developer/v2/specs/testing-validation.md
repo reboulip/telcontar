@@ -312,7 +312,9 @@ The human output of `status`, `log --oldest-first` and `show` is compared with g
 `normalise` replaces ULIDs, ISO timestamps, `N ms` durations and the temporary base folder with
 `<ULID>`, `<TIME>`, `<N> ms` and `<BASE>`. The terminal is fixed (`COLUMNS=200`, `NO_COLOR=1`).
 `TCT_UPDATE_GOLDEN=1 pytest tests/journeys -k phase30` rewrites them: review the diff before
-committing. They are Linux output, so these journeys do not run on the Windows CI.
+committing. The `status` goldens were regenerated when the human output became Rich tables, and the
+journey also checks that `tct duplicates` lists as many files as the `duplicate` count of
+`tct status`. They are Linux output, so these journeys do not run on the Windows CI.
 
 ## Gates
 

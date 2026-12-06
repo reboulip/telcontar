@@ -511,15 +511,25 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
 - **Suggestions**, in this order, at most three: a pending interrupted scan job gives "resume the
   interrupted scan" (command `tct scan`); new documents give "analyse the N new documents" (no
   command: there is no `analyze` before Phase 37); stale documents give "reproduce the N out-of-date
-  documents" (no command); duplicates give "review the N duplicates" (command `tct status --state
-  duplicate`). A command is named only when it exists. The "outside plan → ventilate" rule has no
+  documents" (no command); duplicates give "review the N duplicates" (command `tct duplicates`). A
+  command is named only when it exists. The "outside plan → ventilate" rule has no
   data yet (Phase 36), and the `Taxonomy` line of the template above is not printed in Phase 30.
 - **CLI.** `tct status [--path P] [--state S]... [--type T] [--kb K] [--json]`. `--path` takes a
   path relative to the current folder, or an absolute one, and the CLI converts it to base-relative.
-  Human output: the `Base « name » · profile id · N documents tracked` line; `Files      : N new · N
-  modified · N moved · N missing · N duplicates`; `Knowledge  : L0 .. L4 · N stale · N failed`;
-  `Reliability: N % (field N % · …)` (a field with no measure is skipped); one `Job` line per
-  pending job; one `Suggestion : text → command` line per suggestion.
+  The human output is made of Rich tables, not the lines of the illustration above: the line
+  `Base « name »  profile X, N documents tracked`; then three one-row tables, each with its row label
+  at the left: `Files` (columns `new`, `unchanged`, `modified`, `moved`, `missing`, `ignored`,
+  `duplicate`), `Knowledge` (`L0` to `L4`, `stale`, `failed`, `excluded`, `quarantined`) and
+  `Reliability` (`all`, then one column per field that has a measure, as percentages); then one
+  `Job: kind state` line per pending job and one `Suggestion: text → command` line per suggestion
+  (no `→` part when the suggestion has no command). The JSON is unaffected.
+- **`tct duplicates [--kb K] [--json]`** (`telcontar.cli.commands.duplicates`) lists the files with
+  identical content, grouped, from the latest scan. It is built in the CLI from `doc.list` pages
+  (shortcut: it reads every page; a dedicated core query comes with Phase 31). Human output: `N
+  group(s) of identical files, F files (E extra copy/copies)`, then per group `sha256:<12 hex>  K
+  copies` (bold) and the sorted paths indented by two spaces; groups are sorted by size (largest
+  first), then by first path; `no duplicates` if there are none. JSON: `{"groups": [{"content_id",
+  "paths"}], "files": F}`. It is not part of the `KbStatus` schema.
 
 ## Acceptance criteria (used by Phases 29–30 tests)
 

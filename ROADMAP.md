@@ -32,7 +32,7 @@ on open work.
 - [x] AE6 · 1.x fixture: a script that runs the 1.3 server tools (`record_document`, `propose_quarantine` + `execute_plan`, events, memory) on the `sirh` S corpus without an LLM and commits the resulting `.organizer/` + `_quarantine/` under `tests/fixtures/organizer-1x/` — must land before Phase 31 deletes 1.x.
 - [x] AE7 · Migration `.organizer/` → `.tct/` (`tct migrate [--dry-run]`, auto-offer on open): mapping table of `specs/migration-1x.md` (records with `migrated_1x` provenance, entities/relations as proposed, events, memory, legacy logs copied, `_quarantine/` → trash via an approval-gated migration plan stored for Phase 32's plan engine — until then `--dry-run` and the record import only), idempotent, resumable, `.organizer/` renamed not deleted (Q-24, MEC-01). (requires: AE1, AE4a, AE6) **G0 amendment (2026-12-05):** also a one-time, read-only migration of the 1.x model key: copy it to the 2.x per-provider entry when the user confirms, and leave the 1.x entry untouched (G0 point 2).
 - [x] AE8 · Phase 30 acceptance — CLI end-to-end tests on the three S corpora (golden `status`/`log`/`show` outputs, `--json` schema validation); profile round-trip and inheritance tests; migration tests on the 1.x fixture (all records present, idempotent re-run, interrupted re-run); status benchmark report (`benchmarks/`) for gate G1. (requires: AE4b, AE5, AE7)
-- [ ] AE9 · ◆ Gate G1 — `tct status` reliable on three synthetic corpora: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+- [x] AE9 · ◆ Gate G1 — `tct status` reliable on three synthetic corpora: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G1 — `tct status` reliable on three synthetic corpora
 >
@@ -40,7 +40,7 @@ on open work.
 > - Read `tct migrate --dry-run` on a copy of the 1.x fixture (and optionally on a copy of a real 1.x directory).
 > - Judge readability of the status output and suggestions; amend Phase 31+ if needed.
 >
-> **Outcome:** *(pending)*
+> **Outcome:** validated 2026-12-06 by the user after the G1 test book (R-00..R-09 all OK on Windows ARM64, including the optional runs on an own folder and an own 1.x folder; status benchmark 790/790 paths). Reserve D-01 (readability of `tct status`: tables instead of dotted lines, show unchanged/ignored/excluded/quarantined) and the request for a duplicates list (R-07) were fixed on `fix/g1-feedback` (`tct status` tables, `tct duplicates`). D-02..D-05: suggestions and migration shortcuts accepted, 2.x-only ARM64 environment accepted until Phase 31, no change to Phase 31+. *(Ticked and written by Claude on the user's explicit request; the user validates the wording.)*
 
 ---
 

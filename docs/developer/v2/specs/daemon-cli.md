@@ -168,7 +168,7 @@ Typer + Rich; every command has `--json`; exit codes: 0 ok, 1 error, 2 usage, 3 
 4 budget exceeded.
 
 Implemented so far (Phase 30): `init`, `scan`, `log`, `show`, `diff`, `rebuild`, `stats`, `version`
-(`tct --version` too), `status`, `migrate` and `profile convert`. Each
+(`tct --version` too), `status`, `duplicates`, `migrate` and `profile convert`. Each
 command is a module in `telcontar/cli/commands/`, imported automatically: adding a
 command means adding a file. All of them share `telcontar/cli/app.py`, the one Typer `app`.
 
@@ -190,7 +190,8 @@ command means adding a file. All of them share `telcontar/cli/app.py`, the one T
 |---|---|---|
 | `tct init [dir] [--name --profile]` | create a base (`kb.init`); `--profile` defaults to `generic` and must be a built-in id (`invalid_argument` otherwise); there is no `--portable` option while portable bases are refused | 30 |
 | `tct scan` | refresh inventory (`kb.scan`), wait for the job, print its summary; a scan interrupted by a crash is resumed | 30 |
-| `tct status [--path P] [--state S]... [--type T]` | git-like state (`kb.status`); `--state` repeats and matches any; `--path` is a cwd-relative or absolute path that the CLI makes base-relative. Output lines: `Base`, `Files`, `Knowledge`, `Reliability`, then `Job` and `Suggestion` lines. Details: [Document state](document-state.md#tct-status) | 30 |
+| `tct status [--path P] [--state S]... [--type T]` | git-like state (`kb.status`); `--state` repeats and matches any; `--path` is a cwd-relative or absolute path that the CLI makes base-relative. Human output: a `Base` line, then one-row Rich tables `Files`, `Knowledge` and `Reliability`, then `Job` and `Suggestion` lines. Details: [Document state](document-state.md#tct-status) | 30 |
+| `tct duplicates` | identical files grouped by content, from the latest scan (built from `doc.list` pages; `--json` prints `{groups: [{content_id, paths}], files}`); the `kb.status` duplicates suggestion names it | 30 |
 | `tct log [--since --until --kind --limit --cursor --oldest-first]` | base history (`kb.log`); `--kind` repeats; newest first by default | 30 |
 | `tct show <doc>` | record with provenance (`doc.get`) | 30 |
 | `tct diff <since> [--limit]` | changes since a date, a date-time with a time zone, a history event id or a scan id (`kb.diff`) | 30 |
