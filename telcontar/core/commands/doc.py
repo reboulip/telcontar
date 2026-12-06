@@ -164,27 +164,33 @@ class DocDetail(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
 
-@command("doc.get", params=DocGetParams, result=DocDetail, read_only=True)
-def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
-    """Show one document: state, level, history of its content and paths, fields with provenance."""
-    kb = ctx.kb
-    if not isinstance(kb, KnowledgeBase):
-        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+def find_row(kb: KnowledgeBase, ref: str) -> tuple[Any, list[Any]]:
+    """The state row of the document an id or a base-relative path names (and all rows), or an error."""
     last = kb.history.last("scan")
     latest = last.data.get("scan_id") if last is not None else None
     rows = kb.state.documents_with_state(latest if isinstance(latest, str) else None)
-    row = next((r for r in rows if r["doc_id"] == params.doc.upper()), None)
+    row = next((r for r in rows if r["doc_id"] == ref.upper()), None)
     if row is None:
-        matches = [r for r in rows if r["path"] == params.doc]
+        matches = [r for r in rows if r["path"] == ref]
         row = next((r for r in matches if r["missing_since"] is None), None) or (
             matches[-1] if matches else None
         )
     if row is None:
         raise TctError(
             ErrorCode.invalid_argument,
-            f"no document has the id or the path {params.doc!r}",
+            f"no document has the id or the path {ref!r}",
             "Give a document id or a path relative to the base, with / separators.",
         )
+    return row, rows
+
+
+@command("doc.get", params=DocGetParams, result=DocDetail, read_only=True)
+def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
+    """Show one document: state, level, history of its content and paths, fields with provenance."""
+    kb = ctx.kb
+    if not isinstance(kb, KnowledgeBase):
+        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+    row, rows = find_row(kb, params.doc)
     docs = DocumentRepository(kb.records, clock=ctx.engine.clock)
     contents = ContentRepository(kb.records, clock=ctx.engine.clock)
     doc = docs.get(row["doc_id"])

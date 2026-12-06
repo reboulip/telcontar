@@ -136,12 +136,26 @@ CREATE VIRTUAL TABLE search_fts USING fts5(
 );
 """
 
+MIGRATION_2 = """
+-- local-only: what the core handed to a facade that sends text out of the machine (DEP-03)
+CREATE TABLE egress(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    content_id TEXT NOT NULL,
+    chars INTEGER NOT NULL,
+    decision TEXT NOT NULL
+);
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
-MIGRATIONS: tuple[str, ...] = (MIGRATION_1,)
+MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields")
-LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted")
+LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted", "egress")
 
 
 def current_version(conn: sqlite3.Connection) -> int:

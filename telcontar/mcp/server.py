@@ -1,34 +1,70 @@
 """The MCP facade: a stdio server that relays every tool call to the daemon (ARCH-02, ARCH-06).
 
 It owns no state. It starts with nothing heavy imported and no connection: the daemon is
-contacted (and started if needed) by the first tool call, so the host gets its ``initialize``
-answer fast (startup budget, POC-2). A tool is a thin function: it passes its arguments to one
-core command through ``Relay`` and returns the core result as structured content. Its output
-schema is the Pydantic ``result`` model of that command, so the schema cannot drift from the core.
+contacted (and started if needed) by the first tool call or resource read, so the host gets its
+``initialize`` answer fast (startup budget, POC-2). A tool is a thin function: it passes its
+arguments to one core command through ``Relay`` and returns the core result as structured content.
+Its output schema is the Pydantic ``result`` model of that command, so the schema cannot drift from
+the core. A resource is the same call, read by URI, for the default base (see ``Relay``).
+
+Subscriptions (``tct://kb/status``): the 2026-07-28 era (``subscriptions/listen``) is served by the
+SDK; the 2025-11-25 era (``resources/subscribe``) has no public hook in SDK v2, so it is registered
+on the private low-level server (``_lowlevel_server``). ``tests/mcp`` fails first if an SDK bump
+moves it. Both are fed by the daemon's job events.
 
 No ``from __future__ import annotations`` here: the SDK evaluates the annotations of a tool.
 """
 
+import asyncio
 import json
+import sys
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
-from mcp_types import CallToolResult, TextContent, ToolAnnotations
+from mcp_types import (
+    CallToolResult,
+    EmptyResult,
+    SubscribeRequestParams,
+    TextContent,
+    ToolAnnotations,
+    UnsubscribeRequestParams,
+)
 
 from telcontar import __version__
 from telcontar.core.client import KbClient
+from telcontar.core.commands import Page
+from telcontar.core.commands.doc import DocDetail, DocItem
+from telcontar.core.commands.doc_text import DocText
+from telcontar.core.commands.history import LogResult
+from telcontar.core.commands.job import JobInfo
+from telcontar.core.commands.kb import KbInitResult
+from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.ids import is_ulid
 from telcontar.mcp.strings import INSTRUCTIONS
 
 ClientFactory = Callable[[str], Awaitable[KbClient]]
 """Makes the client for an MCP client name (the actor recorded in the base history)."""
 
-READ_ONLY = ToolAnnotations(
-    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
-)
+STATUS_URI = "tct://kb/status"
+LOG_URI = "tct://kb/log"
+
+
+def hints(*, read_only: bool, idempotent: bool, destructive: bool = False) -> ToolAnnotations:
+    return ToolAnnotations(
+        read_only_hint=read_only,
+        destructive_hint=destructive,
+        idempotent_hint=idempotent,
+        open_world_hint=False,
+    )
+
+
+READ_ONLY = hints(read_only=True, idempotent=True)
+WRITE = hints(read_only=False, idempotent=False)
+WRITE_IDEMPOTENT = hints(read_only=False, idempotent=True)
 
 
 class Relay:
@@ -39,32 +75,57 @@ class Relay:
         self._client: KbClient | None = None
         self._default_kb = default_kb
         self._resolved = default_kb is not None
+        self._ctx: Context | None = None  # the latest request: the way to reach a listening client
+        self._legacy: dict[int, Any] = {}  # sessions that called ``resources/subscribe``
+        self._pump: asyncio.Task[None] | None = None
 
     async def call(self, ctx: Context, method: str, params: dict[str, Any]) -> CallToolResult:
-        params = {key: value for key, value in params.items() if value is not None}
         try:
-            client = await self._connect(ctx)
-            named = "kb" in params
-            if not named and (kb := await self._base(client)):
-                params["kb"] = kb
-            try:
-                result = await client.call(method, params)
-            except TctError as exc:
-                if named or exc.code != ErrorCode.kb_not_found or not self._default_kb:
-                    raise
-                # The daemon restarted: it does not know the id it gave us. Open the base again.
-                self._resolved = False
-                params["kb"] = await self._base(client)
-                result = await client.call(method, params)
+            return ok(await self.request(ctx, method, params))
         except TctError as exc:
             return failure(exc)
-        return ok(result)
+
+    async def request(self, ctx: Context, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        """The core result of ``method``, or a ``TctError``."""
+        params = {key: value for key, value in params.items() if value is not None}
+        client = await self._connect(ctx)
+        named = "kb" in params
+        if named:
+            params["kb"] = await self._reference(client, params["kb"])
+        elif method not in NO_KB and (kb := await self._base(client)):
+            params["kb"] = kb
+        try:
+            result = await client.call(method, params)
+        except TctError as exc:
+            if (
+                named
+                or method in NO_KB
+                or exc.code != ErrorCode.kb_not_found
+                or not self._default_kb
+            ):
+                raise
+            # The daemon restarted: it does not know the id it gave us. Open the base again.
+            self._resolved = False
+            params["kb"] = await self._base(client)
+            result = await client.call(method, params)
+        if method == "kb.init":  # a new base is usable at once, without a separate open
+            await client.open_kb(result["root"])
+        return result
 
     async def _connect(self, ctx: Context) -> KbClient:
+        self._ctx = ctx
         if self._client is None:
             info = ctx.session.client_params.client_info if ctx.session.client_params else None
             self._client = await self._factory(info.name if info else "unknown")
+            self._pump = asyncio.create_task(self._pump_events(self._client))
         return self._client
+
+    @staticmethod
+    async def _reference(client: KbClient, kb: Any) -> Any:
+        """A base given by root path is opened (it is a no-op when it already is); an id is kept."""
+        if isinstance(kb, str) and not is_ulid(kb.upper()) and Path(kb).is_absolute():
+            return (await client.open_kb(kb))["kb_id"]
+        return kb
 
     async def _base(self, client: KbClient) -> str | None:
         """The base to use when a call names none: ``--kb``, else the base holding the current
@@ -76,7 +137,45 @@ class Relay:
                 self._default_kb = (await client.open_kb(str(Path.cwd())))["kb_id"]
             except TctError:
                 self._default_kb = None
+        if self._default_kb is not None and not is_ulid(self._default_kb.upper()):
+            self._default_kb = await self._reference(client, self._default_kb)  # ``--kb PATH``
         return self._default_kb
+
+    # -- subscriptions ----------------------------------------------------------------------
+
+    def subscribe(self, session: Any) -> None:
+        self._legacy[id(session._connection)] = session
+
+    def unsubscribe(self, session: Any) -> None:
+        self._legacy.pop(id(session._connection), None)
+
+    async def _pump_events(self, client: KbClient) -> None:
+        """Tell subscribers that the status changed, whenever a job changes state."""
+        try:
+            async for event in client.subscribe():
+                if event.get("type") in ("job.state", "daemon.reconnected"):
+                    await self.updated(STATUS_URI)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # a failed notification must never take the server down
+            print(f"event pump stopped: {exc!r}", file=sys.stderr)
+
+    async def updated(self, uri: str) -> None:
+        if self._ctx is not None:
+            try:
+                await self._ctx.notify_resource_updated(uri)  # 2026-07-28 listen streams
+            except Exception as exc:
+                print(f"listen notification failed: {exc!r}", file=sys.stderr)
+        for key, session in list(self._legacy.items()):  # handshake-era subscribers
+            try:
+                await session.send_resource_updated(uri)
+            except Exception as exc:  # a gone client must not break the job
+                print(f"dropping subscriber: {exc!r}", file=sys.stderr)
+                self._legacy.pop(key, None)
+
+
+NO_KB = {"kb.init", "job.status", "job.cancel"}
+"""Commands that take no base: the relay never adds ``kb`` to them."""
 
 
 def ok(result: dict[str, Any], text: str | None = None) -> CallToolResult:
@@ -100,8 +199,20 @@ def summarise(result: dict[str, Any]) -> str:
     """A short line for clients that show only the text. The facts are in the structured part."""
     if "job_id" in result and "state" in result:
         return f"job {result['job_id']}: {result['state']}"
+    if "job_id" in result:
+        return f"job {result['job_id']} started"
     if "documents" in result and isinstance(result["documents"], dict):
         return f"{result['documents'].get('tracked', 0)} documents tracked"
+    if "items" in result:
+        return f"{len(result['items'])} items" + (
+            " (more: pass next_cursor)" if result.get("next_cursor") else ""
+        )
+    if "events" in result:
+        return f"{len(result['events'])} events" + (
+            " (more: pass next_cursor)" if result.get("next_cursor") else ""
+        )
+    if "chars" in result:
+        return f"{result['chars']} characters of text"
     return "ok"
 
 
@@ -117,6 +228,26 @@ def build_server(
         log_level="WARNING",
     )
 
+    # -- tools: one per core command, same names as the catalogue in specs/mcp-surface.md
+
+    @mcp.tool(title="Create a base", annotations=WRITE_IDEMPOTENT)
+    async def kb_init(
+        ctx: Context,
+        path: str,
+        name: str | None = None,
+        profile: str | None = None,
+    ) -> Annotated[CallToolResult, KbInitResult]:
+        """Create a knowledge base in an existing folder (an absolute path), or report the one there."""
+        return await relay.call(ctx, "kb.init", {"path": path, "name": name, "profile": profile})
+
+    @mcp.tool(title="Scan the base", annotations=WRITE_IDEMPOTENT)
+    async def kb_scan(
+        ctx: Context, kb: str | None = None
+    ) -> Annotated[CallToolResult, ScanStarted]:
+        """Refresh the inventory (new, modified, moved, missing files). Returns a job_id at once:
+        follow it with job_status. A scan that already runs answers job_running with its job_id."""
+        return await relay.call(ctx, "kb.scan", {"kb": kb})
+
     @mcp.tool(title="Base status", annotations=READ_ONLY)
     async def kb_status(
         ctx: Context,
@@ -130,4 +261,119 @@ def build_server(
             ctx, "kb.status", {"kb": kb, "path": path, "state": state or None, "type": type}
         )
 
+    @mcp.tool(title="Base history", annotations=READ_ONLY)
+    async def kb_log(
+        ctx: Context,
+        kb: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        kinds: list[str] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        order: Literal["asc", "desc"] | None = None,
+    ) -> Annotated[CallToolResult, LogResult]:
+        """The base history, newest first, paginated: pass next_cursor back to get the next page."""
+        return await relay.call(
+            ctx,
+            "kb.log",
+            {
+                "kb": kb,
+                "since": since,
+                "until": until,
+                "kinds": kinds,
+                "limit": limit,
+                "cursor": cursor,
+                "order": order,
+            },
+        )
+
+    @mcp.tool(title="List documents", annotations=READ_ONLY)
+    async def doc_list(
+        ctx: Context,
+        kb: str | None = None,
+        state: list[str] | None = None,
+        level: str | None = None,
+        path_prefix: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Annotated[CallToolResult, Page[DocItem]]:
+        """Documents with their state and knowledge level, filtered and paginated."""
+        return await relay.call(
+            ctx,
+            "doc.list",
+            {
+                "kb": kb,
+                "state": state,
+                "level": level,
+                "path_prefix": path_prefix,
+                "limit": limit,
+                "cursor": cursor,
+            },
+        )
+
+    @mcp.tool(title="Get a document", annotations=READ_ONLY)
+    async def doc_get(
+        ctx: Context, doc: str, kb: str | None = None
+    ) -> Annotated[CallToolResult, DocDetail]:
+        """One document by id or base-relative path: state, history and fields with provenance."""
+        return await relay.call(ctx, "doc.get", {"kb": kb, "doc": doc})
+
+    @mcp.tool(title="Read document text", annotations=READ_ONLY)
+    async def doc_text(
+        ctx: Context, doc: str, kb: str | None = None
+    ) -> Annotated[CallToolResult, DocText]:
+        """The whole extracted text of one document. Each call is recorded in the egress log."""
+        return await relay.call(ctx, "doc.text", {"kb": kb, "doc": doc})
+
+    @mcp.tool(title="Job status", annotations=READ_ONLY)
+    async def job_status(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:
+        """State, progress and result of a job. Poll it until the state is not queued or running."""
+        return await relay.call(ctx, "job.status", {"job_id": job_id})
+
+    @mcp.tool(title="Cancel a job", annotations=WRITE_IDEMPOTENT)
+    async def job_cancel(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:
+        """Cancel a running job. A job that already ended is left as it is."""
+        return await relay.call(ctx, "job.cancel", {"job_id": job_id})
+
+    # -- resources: the same calls, read by URI, for the default base
+
+    async def read(ctx: Context, method: str, params: dict[str, Any]) -> str:
+        return json.dumps(await relay.request(ctx, method, params), ensure_ascii=False)
+
+    # One template for both ``tct://kb/status`` and ``tct://kb/log``: the SDK injects a Context only
+    # into templates, and the Context is how a resource reaches the client name and the listen bus.
+    @mcp.resource(
+        "tct://kb/{view}", name="kb", title="Base status or history", mime_type="application/json"
+    )
+    async def kb_resource(view: Literal["status", "log"], ctx: Context) -> str:
+        return await read(ctx, f"kb.{view}", {})
+
+    @mcp.resource("tct://doc/{doc}", name="doc", title="Document", mime_type="application/json")
+    async def doc_resource(doc: str, ctx: Context) -> str:
+        return await read(ctx, "doc.get", {"doc": doc})
+
+    @mcp.resource(
+        "tct://doc/{doc}/text", name="doc-text", title="Document text", mime_type="application/json"
+    )
+    async def doc_text_resource(doc: str, ctx: Context) -> str:
+        return await read(ctx, "doc.text", {"doc": doc})
+
+    @mcp.resource("tct://job/{job_id}", name="job", title="Job", mime_type="application/json")
+    async def job_resource(job_id: str, ctx: Context) -> str:
+        return await read(ctx, "job.status", {"job_id": job_id})
+
+    # -- subscriptions of the 2025-11-25 era (the SDK serves the 2026-07-28 ``listen`` itself)
+
+    async def on_subscribe(ctx: Any, params: SubscribeRequestParams) -> EmptyResult:
+        if str(params.uri) == STATUS_URI:
+            relay.subscribe(ctx.session)
+        return EmptyResult()
+
+    async def on_unsubscribe(ctx: Any, params: UnsubscribeRequestParams) -> EmptyResult:
+        relay.unsubscribe(ctx.session)
+        return EmptyResult()
+
+    low = mcp._lowlevel_server
+    low.add_request_handler("resources/subscribe", SubscribeRequestParams, on_subscribe)
+    low.add_request_handler("resources/unsubscribe", UnsubscribeRequestParams, on_unsubscribe)
     return mcp

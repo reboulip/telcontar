@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+import sqlite3
 import statistics
 import subprocess
 import sys
 import time
+import warnings
 from pathlib import Path
 
+import mcp_types as types
 import pytest
 from mcp import Client
 
@@ -160,3 +165,147 @@ async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
         times.append(time.monotonic() - started)
     assert statistics.median(times) < 2.0, times
     assert max(times) < 3.0, times
+
+
+# -- AF4 / AF5: the read surface, jobs, resources, subscriptions ------------------------------
+
+TOOLS = {
+    "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
+    "job_status", "job_cancel",
+}  # fmt: skip
+
+
+async def _job_done(client: Client, job_id: str) -> dict:
+    for _ in range(300):
+        job = (await client.call_tool("job_status", {"job_id": job_id})).structured_content
+        if job["state"] not in ("queued", "running"):
+            return job
+        await asyncio.sleep(0.1)
+    raise AssertionError(job)
+
+
+async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home: TctHome) -> None:
+    async with Client(server_params(daemon_home)) as client:
+        tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+        assert set(tools) == TOOLS
+        read_only = {name for name, tool in tools.items() if tool.annotations.read_only_hint}
+        assert read_only == {
+            "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status"
+        }  # fmt: skip
+        assert not any(tool.annotations.destructive_hint for tool in tools.values())
+        templates = {
+            t.uri_template for t in (await client.list_resource_templates()).resource_templates
+        }
+        assert templates == {
+            "tct://kb/{view}",
+            "tct://doc/{doc}",
+            "tct://doc/{doc}/text",
+            "tct://job/{job_id}",
+        }
+
+
+async def test_a_base_is_created_scanned_read_and_its_text_is_logged(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = tmp_path / "fresh"
+    build_tree(base, 5)
+    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+        created = (await client.call_tool("kb_init", {"path": str(base)})).structured_content
+        kb = created["kb_id"]
+        started = await client.call_tool("kb_scan", {"kb": kb})
+        assert not started.is_error
+        job = await _job_done(client, started.structured_content["job_id"])
+        assert job["state"] == "succeeded", job
+        again = await client.call_tool("kb_scan", {"kb": str(base)})  # a base by its root path
+        await _job_done(client, again.structured_content["job_id"])
+
+        page = (await client.call_tool("doc_list", {"kb": kb, "limit": 2})).structured_content
+        assert len(page["items"]) == 2 and page["next_cursor"]
+        rest = (
+            await client.call_tool("doc_list", {"kb": kb, "cursor": page["next_cursor"]})
+        ).structured_content
+        assert len(rest["items"]) == 3 and rest["next_cursor"] is None
+        first = page["items"][0]
+        detail = (
+            await client.call_tool("doc_get", {"kb": kb, "doc": first["doc_id"]})
+        ).structured_content
+        assert detail["path"] == first["path"]
+        text = await client.call_tool("doc_text", {"kb": kb, "doc": first["path"]})
+        assert not text.is_error and text.structured_content["chars"] > 0
+        log = (await client.call_tool("kb_log", {"kb": kb, "limit": 1})).structured_content
+        assert len(log["events"]) == 1 and log["next_cursor"]
+
+    with sqlite3.connect(f"file:{daemon_home.kb_dir(kb) / 'state.db'}?mode=ro", uri=True) as db:
+        rows = db.execute("SELECT actor, destination, chars FROM egress").fetchall()
+    assert len(rows) == 1 and rows[0][0].startswith("mcp:") and rows[0][1] == "runtime_llm"
+
+
+async def test_a_running_job_can_be_cancelled_and_an_unknown_one_is_not_found(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = tmp_path / "big"
+    build_tree(base, 5)
+    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+        kb = (await client.call_tool("kb_init", {"path": str(base)})).structured_content["kb_id"]
+        job_id = (await client.call_tool("kb_scan", {"kb": kb})).structured_content["job_id"]
+        cancelled = await client.call_tool("job_cancel", {"job_id": job_id})
+        assert not cancelled.is_error  # idempotent: a job that already ended is left as it is
+        assert (await _job_done(client, job_id))["state"] in ("cancelled", "succeeded")
+        missing = await client.call_tool("job_status", {"job_id": "01M965EHFXJD00QV0K0WE0G535"})
+        assert missing.is_error and missing.structured_content["code"] == "job_not_found"
+
+
+async def test_resources_return_the_same_json_as_the_tools(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        status = json.loads((await client.read_resource("tct://kb/status")).contents[0].text)
+        tool = (await client.call_tool("kb_status", {})).structured_content
+        assert status["documents"] == tool["documents"]
+        log = json.loads((await client.read_resource("tct://kb/log")).contents[0].text)
+        assert log["events"]
+        item = (await client.call_tool("doc_list", {})).structured_content["items"][0]
+        doc = json.loads(
+            (await client.read_resource(f"tct://doc/{item['doc_id']}")).contents[0].text
+        )
+        assert doc["doc_id"] == item["doc_id"]
+        text = json.loads(
+            (await client.read_resource(f"tct://doc/{item['doc_id']}/text")).contents[0].text
+        )
+        assert text["chars"] > 0
+
+
+@pytest.mark.parametrize("mode", ["auto", "legacy"])  # 2026-07-28 listen, 2025-11-25 subscribe
+async def test_a_subscriber_hears_about_a_finished_scan_in_both_protocol_eras(
+    daemon_home: TctHome, tmp_path: Path, mode: str
+) -> None:
+    base = tmp_path / "watched"
+    build_tree(base, 4)
+    updates: asyncio.Queue[str] = asyncio.Queue()
+
+    async def on_message(message: object) -> None:
+        if isinstance(message, types.ResourceUpdatedNotification):
+            await updates.put(str(message.params.uri))
+
+    async with Client(
+        server_params(daemon_home, cwd=tmp_path), mode=mode, message_handler=on_message
+    ) as client:
+        kb = (await client.call_tool("kb_init", {"path": str(base)})).structured_content["kb_id"]
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="resources/")  # deprecated, still served
+            if mode == "legacy":
+                await client.subscribe_resource("tct://kb/status")
+                await _scan_and_wait(client, kb)
+            else:
+                async with client.listen(resource_subscriptions=["tct://kb/status"]) as stream:
+                    await _scan_and_wait(client, kb)
+                    event = await asyncio.wait_for(anext(aiter(stream)), 10)
+                    assert str(event.uri) == "tct://kb/status"
+                return
+        assert await asyncio.wait_for(updates.get(), 10) == "tct://kb/status"
+
+
+async def _scan_and_wait(client: Client, kb: str) -> None:
+    job_id = (await client.call_tool("kb_scan", {"kb": kb})).structured_content["job_id"]
+    await _job_done(client, job_id)

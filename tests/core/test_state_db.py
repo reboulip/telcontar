@@ -21,7 +21,7 @@ from telcontar.core.repository.base import KnowledgeBase, init_base, open_base
 from telcontar.core.repository.kbtoml import update_kb_toml
 from telcontar.core.state import db as db_module
 from telcontar.core.state.db import StateDB
-from telcontar.core.state.migrations import LOCAL_TABLES, PROJECTION_TABLES
+from telcontar.core.state.migrations import LOCAL_TABLES, PROJECTION_TABLES, SCHEMA_VERSION
 from tests.support.clock import FakeClock
 from tests.support.documents import SCAN_1, SCAN_2, Repos, content_id, make_repos
 from tests.support.repository import counter_ids, line, lock_is_free, write_lines
@@ -559,7 +559,7 @@ def test_a_damaged_file_is_set_aside_with_its_bytes_and_a_new_one_is_built(
     assert db.dump_projection() == expected
     stale = Path(str(db_path) + "-wal")
     assert not stale.exists() or stale.read_bytes() != junk_wal
-    assert db.query("PRAGMA user_version")[0][0] == 1
+    assert db.query("PRAGMA user_version")[0][0] == SCHEMA_VERSION
 
 
 def test_set_aside_moves_the_file_and_its_sidecars_together(tmp_path: Path) -> None:
@@ -928,7 +928,7 @@ def test_open_base_creates_state_db_in_the_local_state_and_close_closes_it(
     kb = open_kb(home, base)
     state_path = home.kb_dir(kb.kb_id) / "state.db"
     assert state_path.is_file() and kb.state.path == state_path
-    assert kb.state.query("PRAGMA user_version")[0][0] == 1
+    assert kb.state.query("PRAGMA user_version")[0][0] == SCHEMA_VERSION
     kb.close()
     kb.close()
     with pytest.raises(TctError) as caught:
@@ -1028,7 +1028,7 @@ def test_a_newer_state_db_refuses_the_whole_open_and_releases_the_lock(
     assert caught.value.code == ErrorCode.not_supported
     assert lock_is_free(home.kb_dir(kb_id) / "writer.lock")  # the failed open let go of it
     with sqlite3.connect(state_path) as raw:
-        raw.execute("PRAGMA user_version = 1")
+        raw.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     reopened = open_kb(home, base)  # the file was left alone: moving it back makes the open work
     reopened.close()
 

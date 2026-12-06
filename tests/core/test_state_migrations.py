@@ -16,6 +16,7 @@ from telcontar.core.state import migrations
 from telcontar.core.state.migrations import (
     LOCAL_TABLES,
     MIGRATION_1,
+    MIGRATION_2,
     PROJECTION_TABLES,
     SCHEMA_VERSION,
     current_version,
@@ -49,8 +50,8 @@ def test_a_fresh_database_gets_every_table_and_the_current_version(
     conn: sqlite3.Connection,
 ) -> None:
     assert current_version(conn) == 0
-    assert migrate(conn) == SCHEMA_VERSION == 1
-    assert current_version(conn) == 1
+    assert migrate(conn) == SCHEMA_VERSION == 2
+    assert current_version(conn) == SCHEMA_VERSION
     assert ALL_TABLES <= table_names(conn)
     assert conn.execute("SELECT COUNT(*) FROM search_fts").fetchone()[0] == 0
 
@@ -58,9 +59,9 @@ def test_a_fresh_database_gets_every_table_and_the_current_version(
 def test_migrating_again_changes_nothing(conn: sqlite3.Connection) -> None:
     migrate(conn)
     conn.execute("INSERT INTO meta(key, value) VALUES('kept', 'yes')")
-    assert migrate(conn) == 1
+    assert migrate(conn) == SCHEMA_VERSION
     assert conn.execute("SELECT value FROM meta WHERE key = 'kept'").fetchone()[0] == "yes"
-    assert current_version(conn) == 1
+    assert current_version(conn) == SCHEMA_VERSION
 
 
 def test_a_newer_database_is_refused_and_left_alone(conn: sqlite3.Connection) -> None:
@@ -89,9 +90,11 @@ def test_a_failure_inside_step_one_leaves_version_zero_and_no_table(
 def test_each_step_is_its_own_transaction(
     conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(migrations, "MIGRATIONS", (MIGRATION_1, "CREATE TABLE added_later(x);"))
+    monkeypatch.setattr(
+        migrations, "MIGRATIONS", (MIGRATION_1, MIGRATION_2, "CREATE TABLE added_later(x);")
+    )
     migrate(conn)
-    assert current_version(conn) == 2 and "added_later" in table_names(conn)
+    assert current_version(conn) == 3 and "added_later" in table_names(conn)
 
 
 def test_an_upgrade_runs_only_the_missing_steps(
@@ -99,9 +102,9 @@ def test_an_upgrade_runs_only_the_missing_steps(
 ) -> None:
     migrate(conn)
     conn.execute("INSERT INTO meta(key, value) VALUES('kept', 'yes')")
-    steps = (MIGRATION_1, "CREATE TABLE added_later(x);")
+    steps = (MIGRATION_1, MIGRATION_2, "CREATE TABLE added_later(x);")
     monkeypatch.setattr(migrations, "MIGRATIONS", steps)
-    assert migrate(conn) == 2
+    assert migrate(conn) == 3
     assert conn.execute("SELECT value FROM meta WHERE key = 'kept'").fetchone()[0] == "yes"
     assert "added_later" in table_names(conn)
 
@@ -110,11 +113,11 @@ def test_a_failure_in_a_later_step_keeps_the_earlier_steps(
     conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     migrate(conn)
-    steps = (MIGRATION_1, "CREATE TABLE half(x);\nCREATE TABLE broken(;\n")
+    steps = (MIGRATION_1, MIGRATION_2, "CREATE TABLE half(x);\nCREATE TABLE broken(;\n")
     monkeypatch.setattr(migrations, "MIGRATIONS", steps)
     with pytest.raises(sqlite3.OperationalError):
         migrate(conn)
-    assert current_version(conn) == 1
+    assert current_version(conn) == 2
     assert "half" not in table_names(conn) and ALL_TABLES <= table_names(conn)
 
 
@@ -140,8 +143,8 @@ def test_a_process_that_loses_the_race_skips_the_step_the_winner_did(tmp_path: P
         thread.join(0.2)  # the loser waits for the write lock, with version 0 in its head
         winner.execute("COMMIT")
         thread.join(10)
-        assert outcome == [1]
-        assert current_version(loser) == 1
+        assert outcome == [SCHEMA_VERSION]  # it ran step 2 only
+        assert current_version(loser) == SCHEMA_VERSION
     finally:
         winner.close()
         loser.close()
@@ -230,7 +233,13 @@ def test_the_jobs_table_holds_a_job_record_and_gives_it_back(conn: sqlite3.Conne
 
 def test_the_local_tables_and_projection_tables_are_separate_sets() -> None:
     assert not set(LOCAL_TABLES) & set(PROJECTION_TABLES)
-    assert set(LOCAL_TABLES) == {"jobs", "scan_work", "fingerprints", "fp_untrusted"}
+    assert set(LOCAL_TABLES) == {
+        "jobs",
+        "scan_work",
+        "fingerprints",
+        "fp_untrusted",
+        "egress",
+    }
 
 
 def test_foreign_keys_cascade_a_document_delete_to_its_versions(conn: sqlite3.Connection) -> None:
