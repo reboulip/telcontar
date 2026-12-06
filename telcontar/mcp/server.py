@@ -40,10 +40,12 @@ from telcontar.core.commands.doc_text import DocText
 from telcontar.core.commands.history import LogResult
 from telcontar.core.commands.job import JobInfo
 from telcontar.core.commands.kb import KbInitResult
+from telcontar.core.commands.plan import PlanInfo, PreviewResult
 from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
+from telcontar.core.plans.model import Op
 from telcontar.mcp.strings import INSTRUCTIONS
 
 ClientFactory = Callable[[str], Awaitable[KbClient]]
@@ -324,6 +326,30 @@ def build_server(
     ) -> Annotated[CallToolResult, DocText]:
         """The whole extracted text of one document. Each call is recorded in the egress log."""
         return await relay.call(ctx, "doc.text", {"kb": kb, "doc": doc})
+
+    @mcp.tool(title="Create a plan", annotations=WRITE)
+    async def plan_create(
+        ctx: Context, title: str, kb: str | None = None
+    ) -> Annotated[CallToolResult, PlanInfo]:
+        """Start an empty plan for file changes (move, rename, trash, ...). Nothing changes yet."""
+        return await relay.call(ctx, "plan.create", {"kb": kb, "title": title})
+
+    @mcp.tool(title="Add operations to a plan", annotations=WRITE)
+    async def plan_add_ops(
+        ctx: Context, plan_id: str, ops: list[Op], kb: str | None = None
+    ) -> Annotated[CallToolResult, PlanInfo]:
+        """Add typed operations (move, rename, mkdir, trash, quarantine, archive, write_file,
+        set_category) to a plan. Name a document by doc id. The plan goes back to draft."""
+        wire = [op.model_dump(mode="json", exclude_none=True) for op in ops]
+        return await relay.call(ctx, "plan.add_ops", {"kb": kb, "plan_id": plan_id, "ops": wire})
+
+    @mcp.tool(title="Preview a plan", annotations=WRITE_IDEMPOTENT)
+    async def plan_preview(
+        ctx: Context, plan_id: str, limit: int | None = None, kb: str | None = None
+    ) -> Annotated[CallToolResult, PreviewResult]:
+        """Show what a plan would do and what to check (collisions, long paths, bad names).
+        Returns the confirm_token of this revision. Read the checks before asking for approval."""
+        return await relay.call(ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": limit})
 
     @mcp.tool(title="Job status", annotations=READ_ONLY)
     async def job_status(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:

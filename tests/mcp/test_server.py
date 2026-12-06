@@ -171,7 +171,7 @@ async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
 
 TOOLS = {
     "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
-    "job_status", "job_cancel",
+    "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview",
 }  # fmt: skip
 
 
@@ -343,3 +343,41 @@ async def test_a_daemon_restart_keeps_the_base_named_by_dash_dash_kb(
         hard_kill(old)
         again = await client.call_tool("kb_status", {})
         assert not again.is_error and again.structured_content["documents"]["tracked"] == 4
+
+
+async def test_a_plan_is_built_and_previewed_through_the_tools(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+        for name in ("plan_create", "plan_add_ops", "plan_preview"):
+            assert not tools[name].annotations.read_only_hint
+            assert not tools[name].annotations.destructive_hint
+        created = (await client.call_tool("plan_create", {"title": "tidy"})).structured_content
+        plan_id = created["plan_id"]
+        ops = [
+            {"op": "mkdir", "path": "Archive"},
+            {"op": "move", "path": "docs/file-0.txt", "dest_dir": "Archive"},
+        ]
+        added = await client.call_tool("plan_add_ops", {"plan_id": plan_id, "ops": ops})
+        assert not added.is_error and added.structured_content["op_count"] == 2
+        shown = (await client.call_tool("plan_preview", {"plan_id": plan_id})).structured_content
+        assert shown["ok"] and shown["state"] == "previewed" and shown["confirm_token"]
+        assert [c["to"] for c in shown["changes"]] == ["Archive", "Archive/file-0.txt"]
+        assert (base / "docs/file-0.txt").is_file()  # a preview moves nothing
+
+
+async def test_a_bad_plan_op_comes_back_as_a_structured_error(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        plan_id = (await client.call_tool("plan_create", {"title": "x"})).structured_content[
+            "plan_id"
+        ]
+        bad = {"op": "move", "path": "docs/file-0.txt", "dest_dir": "../elsewhere"}
+        reply = await client.call_tool("plan_add_ops", {"plan_id": plan_id, "ops": [bad]})
+        assert reply.is_error
+        assert reply.structured_content["code"] == "invalid_argument"
+        assert reply.structured_content["data"]["errors"][0]["code"] == "path_outside_base"

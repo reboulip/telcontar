@@ -52,7 +52,7 @@ def is_taken(dest: Path, reserved: Collection[Path] = ()) -> bool:
     return any(collision_key(os.fspath(path)) == key for path in reserved)
 
 
-def _numbered(dest: Path, number: int, *, is_dir: bool) -> Path:
+def numbered(dest: Path, number: int, *, is_dir: bool) -> Path:
     if is_dir:
         return dest.with_name(f"{dest.name} ({number})")
     return dest.with_name(f"{dest.stem} ({number}){dest.suffix}")
@@ -67,7 +67,7 @@ def free_path(dest: Path, *, is_dir: bool = False, reserved: Collection[Path] = 
     if not is_taken(dest, reserved):
         return dest
     for number in range(2, MAX_SUFFIX):
-        candidate = _numbered(dest, number, is_dir=is_dir)
+        candidate = numbered(dest, number, is_dir=is_dir)
         if not is_taken(candidate, reserved):
             return candidate
     raise TctError(
