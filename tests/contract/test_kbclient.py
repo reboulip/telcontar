@@ -124,6 +124,7 @@ async def test_unknown_method_is_not_supported(client: KbClient) -> None:
 
 
 async def test_bad_params_are_an_invalid_argument(client: KbClient) -> None:
+    _engine_of(client)  # test-only commands live in this process
     with pytest.raises(TctError) as caught:
         await client.call("test.echo", {"text": 12})
     assert caught.value.code == ErrorCode.invalid_argument
@@ -132,18 +133,21 @@ async def test_bad_params_are_an_invalid_argument(client: KbClient) -> None:
 async def test_params_that_are_not_json_fail_here_and_not_on_the_socket(
     client: KbClient, tmp_path: Path
 ) -> None:
+    _engine_of(client)
     with pytest.raises(TctError) as caught:
         await client.call("test.echo", {"text": tmp_path})  # a Path is not JSON
     assert caught.value.code == ErrorCode.invalid_argument
 
 
 async def test_a_result_that_is_not_json_is_an_internal_error(client: KbClient) -> None:
+    _engine_of(client)
     with pytest.raises(TctError) as caught:
         await client.call("test.object")
     assert caught.value.code == ErrorCode.internal
 
 
 async def test_a_result_is_a_plain_dict(client: KbClient) -> None:
+    _engine_of(client)
     assert await client.call("test.echo", {"text": "hi"}) == {"value": "hi"}
 
 
@@ -320,4 +324,12 @@ async def test_a_base_can_be_scanned_and_its_documents_listed_through_the_client
     assert [e["data"]["scan_id"] for e in log["events"]] == [again["job_id"], started["job_id"]]
     with pytest.raises(TctError) as caught:
         await client.call("doc.list", {"kb": kb, "limit": 501})
+    assert caught.value.code == ErrorCode.invalid_argument
+
+
+async def test_a_value_that_is_not_json_is_refused_before_it_is_sent(
+    client: KbClient, tmp_path: Path
+) -> None:
+    with pytest.raises(TctError) as caught:
+        await client.call("kb.init", {"path": tmp_path})  # a Path is not JSON
     assert caught.value.code == ErrorCode.invalid_argument

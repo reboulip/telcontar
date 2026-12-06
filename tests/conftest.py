@@ -17,3 +17,5 @@ def tct_home(tmp_path) -> Path:
 def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Point TCT_HOME at an ephemeral directory so no 2.x code touches real user state."""
     monkeypatch.setenv("TCT_HOME", str(tct_home))
+    # The CLI tests run the core in the test process. Tests of the daemon delete this variable.
+    monkeypatch.setenv("TCT_IN_PROCESS", "1")

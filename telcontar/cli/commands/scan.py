@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from telcontar.cli.app import JsonOpt, KbOpt, app, console, open_kb, run
+from telcontar.cli.app import JsonOpt, KbOpt, app, console, open_kb, run, start_scan
 from telcontar.core.client import KbClient
 from telcontar.core.errors import ErrorCode, TctError
 
@@ -15,8 +15,7 @@ def scan(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
 
     async def work(client: KbClient) -> dict[str, Any]:
         opened = await open_kb(client, kb)
-        started = await client.call("kb.scan", {"kb": opened["kb_id"]})
-        status = await client.job_wait(started["job_id"])
+        status = await client.job_wait(await start_scan(client, opened["kb_id"]))
         if status["state"] != "succeeded":
             error = status.get("error") or {}
             raise TctError(

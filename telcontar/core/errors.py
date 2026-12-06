@@ -35,6 +35,7 @@ class ErrorCode(StrEnum):
     path_exists = "path_exists"
     config_invalid = "config_invalid"
     keyring_unavailable = "keyring_unavailable"
+    daemon_unavailable = "daemon_unavailable"
 
 
 class TctError(Exception):

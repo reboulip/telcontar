@@ -28,6 +28,7 @@ PINNED_CODES = {
     "path_exists",
     "config_invalid",
     "keyring_unavailable",
+    "daemon_unavailable",
 }
 
 

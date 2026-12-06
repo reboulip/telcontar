@@ -52,6 +52,9 @@ def _print_version(value: bool) -> None:
         raise typer.Exit()
 
 
+_in_process = False
+
+
 @app.callback()
 def _root(
     show_version: Annotated[
@@ -60,13 +63,24 @@ def _root(
             "--version", callback=_print_version, is_eager=True, help="Show the version and exit."
         ),
     ] = False,
+    in_process: Annotated[
+        bool,
+        typer.Option(
+            "--in-process",
+            envvar="TCT_IN_PROCESS",
+            hidden=True,
+            help="Run the core inside this process, without the daemon (tests, debugging).",
+        ),
+    ] = False,
 ) -> None:
     """Telcontar knowledge-management engine."""
+    global _in_process
+    _in_process = in_process
 
 
 def make_client() -> KbClient:
     """The client of this process. Tests replace this one function to inject a fake clock."""
-    return connect(user_home=user_home())
+    return connect(user_home=user_home(), in_process=_in_process)
 
 
 def console(*, stderr: bool = False) -> Console:
@@ -128,3 +142,16 @@ def base_relative(arg: str, root: str) -> str:
         return Path(os.path.realpath(arg)).relative_to(os.path.realpath(root)).as_posix()
     except ValueError:
         return arg
+
+
+async def start_scan(client: KbClient, kb_id: str) -> str:
+    """Start a scan of the base and return its job id. A scan that already runs (another terminal,
+    or one the daemon resumed after a crash) is joined, not refused: no lock error reaches the user."""
+    try:
+        started = await client.call("kb.scan", {"kb": kb_id})
+    except TctError as exc:
+        running = (exc.data or {}).get("job_id")
+        if exc.code == ErrorCode.job_running and isinstance(running, str):
+            return running
+        raise
+    return str(started["job_id"])

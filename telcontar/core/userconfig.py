@@ -20,6 +20,16 @@ from telcontar.core.tomlfile import dump_toml_document, load_toml_document, read
 Language = Literal["en", "fr", "de"]
 
 
+class DaemonSettings(BaseModel):
+    """``[daemon]`` in ``config.toml``. Read by the daemon itself at start (a launch through WMI
+    inherits no environment), so a setting here reaches it on every OS."""
+
+    model_config = ConfigDict(extra="allow")
+
+    idle_timeout: float = Field(default=900.0, gt=0)
+    """Seconds without a client and without a job before the daemon stops."""
+
+
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""
 
@@ -27,6 +37,7 @@ class UserConfig(BaseModel):
 
     schema_version: int = Field(default=1, alias="schema", ge=1)
     language: Language | None = None
+    daemon: DaemonSettings = Field(default_factory=DaemonSettings)
 
 
 def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:

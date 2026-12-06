@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 
 import typer
 
-from telcontar.cli.app import JsonOpt, app, console, run
+from telcontar.cli.app import JsonOpt, app, console, run, start_scan
 from telcontar.core.client import KbClient
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome, legacy_1x_config_dir
@@ -120,8 +120,7 @@ def migrate(
         if dry_run or result["status"] == "nothing_to_do":
             return result
         opened = await client.open_kb(root)
-        started = await client.call("kb.scan", {"kb": opened["kb_id"]})
-        status = await client.job_wait(started["job_id"])
+        status = await client.job_wait(await start_scan(client, opened["kb_id"]))
         if status["state"] != "succeeded":
             error = status.get("error") or {}
             raise TctError(
