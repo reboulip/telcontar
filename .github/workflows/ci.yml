@@ -27,7 +27,7 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Type check (mypy)
-        run: uv run mypy host server config telcontar
+        run: uv run mypy telcontar
 
       - name: Test (pytest)
         run: uv run --group test pytest --tb=short -q

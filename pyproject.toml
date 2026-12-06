@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "telcontar"
 version = "2.0.0.dev0"
-description = "MCP-based local directory organizer, backend-agnostic (any OpenAI-compatible LLM)"
+description = "Local knowledge-management engine: an MCP server, the tct CLI and a local app over documents you keep on disk"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -20,18 +20,12 @@ classifiers = [
 ]
 
 dependencies = [
-    "mcp>=1.28,<2",          # MCP Python SDK; cap at v2 stable boundary
-    "openai>=2.43",          # OpenAI-compatible SDK (Azure / Mammouth)
+    "mcp>=2.3,<2.4",         # MCP Python SDK v2, pinned to one minor (ADR-02)
     "markitdown[pdf,docx,pptx,xlsx,xls]>=0.1.6",     # text extraction from Office/binary formats (extras for PDF/Office deps)
-    "python-dotenv>=1.2",    # .env loading
     "pydantic>=2.13",        # config + data validation
-    "pydantic-settings>=2.14",  # Pydantic Settings integration
     "rich>=15.0",            # pretty CLI output / plan diffs
-    "plyer>=2.1",            # cross-platform desktop notifications
     "keyring>=24.0",         # OS credential store for the API key
     "extract-msg>=0.55.0",
-    "nicegui>=3.15.0",
-    "pywebview>=5.4 ; sys_platform == 'win32'",
     "typer>=0.16",
     "lxml!=6.2.0",           # 6.2.0 breaks .docx text extraction (fixed in 6.2.1)
     "platformdirs>=4.3",     # 2.x local-state root (TCT_HOME override)
@@ -47,8 +41,7 @@ Repository = "https://github.com/reboulip/telcontar"
 Issues = "https://github.com/reboulip/telcontar/issues"
 
 [project.scripts]
-telcontar        = "host.main:main"
-telcontar-server = "server.main:main"
+telcontar        = "telcontar.cli.main:legacy_main"
 tct              = "telcontar.cli.main:main"
 
 [dependency-groups]
@@ -87,10 +80,7 @@ docs = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["host", "server", "config", "telcontar"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"profiles" = "profiles"
+packages = ["telcontar"]
 
 [tool.hatch.build.targets.sdist]
 # Spikes, the corpus factory and its fixtures stay in git, never in a distribution.
@@ -103,9 +93,8 @@ target-version = "py312"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-addopts = "-p nicegui.testing.user_plugin -m 'not slow'"
+addopts = "-m 'not slow'"
 markers = ["slow: medium/large corpus or long scenarios; run with -m slow"]
-main_file = "host/web/main.py"
 
 [tool.mypy]
 python_version = "3.12"

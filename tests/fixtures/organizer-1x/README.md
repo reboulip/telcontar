@@ -33,7 +33,8 @@ usable copy copies `sirh-S/` and rewrites that prefix.
 
 ## Regenerate
 
-Only possible before Phase 31 deletes `server/`:
+`generate.py` called the 1.x `server.tools` and was deleted with the 1.x code in Phase 31 (AF2).
+To regenerate, check out the tag `g0-spikes` (the last commit before the removal) and run:
 
     uv run python tests/fixtures/organizer-1x/generate.py [output_dir]
 

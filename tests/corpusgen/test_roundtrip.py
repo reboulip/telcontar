@@ -7,11 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from server.extract import extract
+from telcontar.core.extraction.text import extract
 
-# What markitdown cannot give back. .eml has no markitdown converter (the raw message is
-# returned: the 8bit body is readable, non-ASCII headers stay RFC 2047 encoded) and .png has
-# no text at all.
+# What the extractor cannot give back: .png has no text at all.
 _NO_ROUNDTRIP = {"png"}
 
 
@@ -57,7 +55,8 @@ def _check(corpus_path: Path, specs: dict, documents: list[dict], fmt: str) -> N
         if fmt in _NO_ROUNDTRIP:
             assert document["has_text"] is False and document["fragments"] == 0
             continue
-        extracted = _squash(extract(path, 1_000_000))
+        with path.open("rb") as handle:
+            extracted = _squash(extract(handle, path.name))
         missing = [t for t in _expected(specs[document["path"]]) if _squash(t) not in extracted]
         assert not missing, f"{document['path']}: not extracted {missing[:3]}"
 

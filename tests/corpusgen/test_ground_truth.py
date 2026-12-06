@@ -84,7 +84,7 @@ def test_s_content(name: str, corpus_path: Path, truth: dict) -> None:
     assert len(documents) == CORPORA[name].sizes["S"] == 150
     assert len(files) == len(documents) + len(truth["clutter"])
     assert {d["format"] for d in documents} == FORMATS
-    profile = REPO_ROOT / "profiles" / f"{truth['profile']}.toml"
+    profile = REPO_ROOT / "tests" / "fixtures" / "profiles-1x" / f"{truth['profile']}.toml"
     types = tomllib.loads(profile.read_text(encoding="utf-8"))["document_types"]
     assert {d["type"] for d in documents} == {t["id"] for t in types}
     languages = Counter(d["language"] for d in documents if d["language"])

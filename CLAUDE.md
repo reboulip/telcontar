@@ -241,11 +241,11 @@ uv sync --group dev --group test
 # Activate the pre-commit hook (one-time per clone)
 uv run pre-commit install
 
-# Run the MCP server (stdio) — usually launched by the host
-uv run python -m server.main
+# Run the tct CLI (2.x); 1.x server/host live on the maint/1.x branch
+uv run tct --help
 
-# Run the host (agent loop) against a target directory
-uv run python -m host.main --target "C:\path\to\messy\dir"
+# Initialise and scan a folder
+uv run tct init "C:\path\to\folder" && uv run tct scan --kb "C:\path\to\folder"
 
 # Run the test suite
 uv run --group test pytest -q --tb=short
@@ -255,9 +255,9 @@ For dev, point `LLM_BASE_URL`/`LLM_API_KEY` at Mammouth. For prod, point them at
 
 **Git remote access — use HTTPS, not SSH:** `origin` is configured as an SSH remote (`git@github.com:...`), but in this container `~/.ssh` is root-owned and unwritable by the `dev` user, so `known_hosts` can never be populated and any SSH `git pull`/`push`/`fetch` fails with "Host key verification failed" — this is not transient, don't waste a round-trip rediscovering it. Use the HTTPS form instead: `git -c url."https://github.com/".insteadOf="git@github.com:" pull/push/fetch`, or just run the one-off command against `https://github.com/<org>/<repo>.git` directly. HTTPS auth goes through `gh`: `gh auth setup-git` registered `gh auth git-credential` as git's credential helper for github.com (global git config, 2026-11-28). If a push fails with "could not read Username", check `gh auth status` — an invalid token needs `gh auth login` (the user runs it: `! gh auth login`), then re-run `gh auth setup-git` if the helper is missing.
 
-**Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy host server config telcontar`), ty (fast local type check: `uv run ty check host server config telcontar`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
+**Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy telcontar`), ty (fast local type check: `uv run ty check telcontar`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
 
-**Full test suite runtime:** ~165-180s for 1388 tests, slow ones deselected (measured 2026-11-29 — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
+**Full test suite runtime:** ~250s for 1681 tests, slow ones deselected (measured 2026-12-06, after Phase 31 AF2 removed the 1.x tests — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
 
 ## Conventions for Claude / the Agent
 
@@ -268,7 +268,7 @@ For dev, point `LLM_BASE_URL`/`LLM_API_KEY` at Mammouth. For prod, point them at
 - Use pathlib everywhere; keep Windows path handling correct.
 - Journal every destructive op so `undo_last` always works.
 - Prefer idempotent operations; re-running a plan must not double-apply.
-- Any change that reads or writes a path derived from `config.settings._USER_CONFIG_DIR`, or introduces a new `Path.home()`/`os.path.expanduser`-derived path that touches `~/.telcontar/`, must be manually verified not to leak into the real `~/.telcontar/` during a test run (e.g. `ls -la ~/.telcontar/` before/after `pytest`) as part of that change's own test pass. The global `_isolated_user_config_dir` autouse fixture in `tests/conftest.py` only patches `_USER_CONFIG_DIR` — a hardcoded `Path.home()` call that bypasses it (writing/reading `~/.telcontar` directly instead of going through `_USER_CONFIG_DIR`) would leak silently; this class of bug has already happened once, via AgentBridge/QueryBridge session checkpointing before the fixture existed.
+- Any change that introduces a `Path.home()`/`os.path.expanduser`/`platformdirs`-derived path, or a path that touches `~/.telcontar/` or the 2.x user data/config dirs, must be manually verified not to leak into the real user state during a test run (e.g. `ls -la ~/.telcontar/ ~/.local/share/telcontar` before/after `pytest`) as part of that change's own test pass. The global `_isolated_tct_home` autouse fixture in `tests/conftest.py` only sets `TCT_HOME` — a hardcoded `Path.home()` call that bypasses `telcontar.core.home` would leak silently; this class of bug has already happened once in 1.x, via session checkpointing before the isolation fixture existed.
 
 ## Branch Model
 

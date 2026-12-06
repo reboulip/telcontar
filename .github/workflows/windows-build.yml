@@ -32,8 +32,8 @@ jobs:
       - name: Build bundle
         run: uv run pyinstaller --noconfirm packaging/windows/telcontar.spec
 
-      # Gate: the frozen exe must start, report its version, and complete an MCP
-      # handshake with its own server subprocess. A bundle that fails this is
+      # Gate: the frozen exe must start, report its version, and
+      # run a real init and scan. A bundle that fails this is
       # never uploaded.
       - name: Smoke-test bundle
         run: uv run python packaging/windows/smoke_test.py dist/telcontar

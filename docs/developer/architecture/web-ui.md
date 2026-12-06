@@ -1,5 +1,8 @@
 # Architecture — Web UI
 
+!!! warning "Telcontar 1.x"
+    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+
 This page covers the NiceGUI web UI's own foundational design decisions — routing/session model, the persistent nav header, dialogs, sidebar tree, reload-safety, and theming. It is the `host/web/`-specific continuation of the [Architecture](core.md) overview, which covers the MCP host/server components, the core design decisions, and data flow. For the per-module reference, see [Module Reference — Web UI](../modules/web-ui.md).
 
 ---

@@ -39,3 +39,19 @@ def test_module_execution() -> None:
 def test_tct_console_script_is_installed() -> None:
     scripts = {ep.name: ep.value for ep in entry_points(group="console_scripts")}
     assert scripts["tct"] == "telcontar.cli.main:main"
+
+
+def test_telcontar_is_an_alias_of_tct(monkeypatch, capsys) -> None:
+    import pytest
+
+    from telcontar.cli.main import legacy_main
+
+    scripts = {ep.name: ep.value for ep in entry_points(group="console_scripts")}
+    assert scripts["telcontar"] == "telcontar.cli.main:legacy_main"
+    monkeypatch.setattr(sys, "argv", ["telcontar", "--version"])
+    with pytest.raises(SystemExit) as stop:
+        legacy_main()
+    assert stop.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out.strip() == f"tct {__version__}"
+    assert "now 'tct'" in captured.err

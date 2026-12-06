@@ -1,5 +1,8 @@
 # Configuration
 
+!!! warning "Telcontar 1.x"
+    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+
 For most users, first-run configuration is handled entirely by the **setup wizard** that appears the first time you launch `telcontar`. The wizard stores the API key in the OS credential store (Windows Credential Manager / macOS Keychain) and saves non-sensitive settings to `~/.telcontar/config.env`. You can revisit any setting at any time via the **⚙ Settings** button on the startup screen.
 
 The reference below is for **advanced or developer use**: env vars always take priority over both files, and when a project-local `.env` and `~/.telcontar/config.env` both set a key, `~/.telcontar/config.env` wins (it is listed last in the loader's `env_file` tuple, and the later file overrides the earlier). No code changes are required to switch environments — config only.

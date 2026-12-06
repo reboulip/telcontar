@@ -17,3 +17,12 @@ def main() -> None:
         if reconfigure is not None:
             reconfigure(encoding="utf-8")
     app()
+
+
+def legacy_main() -> None:
+    """The ``telcontar`` command, kept as an alias of ``tct`` until 3.0."""
+    print(
+        "telcontar: this command is now 'tct'; the 'telcontar' alias goes away in 3.0.",
+        file=sys.stderr,
+    )
+    main()

@@ -1,5 +1,8 @@
 # Architecture
 
+!!! warning "Telcontar 1.x"
+    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+
 Telcontar is a locally-run AI directory organizer built on the **Model Context Protocol (MCP)**. Two Python processes communicate over stdio: a **host** that runs the agent loop and a **server** that owns all file operations.
 
 This page covers the MCP host/server components, the core design decisions (plan state machine, registry, security guards, agent loop, journals), and data flow. For the NiceGUI web UI's own foundational design (routing/session model, dialogs, sidebar tree, theming, reload-safety), see [Architecture — Web UI](web-ui.md).

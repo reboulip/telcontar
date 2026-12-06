@@ -1,6 +1,9 @@
 # Module Reference — Web UI
 
-Per-file breakdown of `host/web/`, the NiceGUI-based web UI package. This page is the `host/web/`-specific continuation of the [Module Reference](core.md), which covers `config/`, `server/`, and `host/`'s other (non-web) modules. For auto-generated API docs, see the [API Reference](../../reference/api/server.md).
+!!! warning "Telcontar 1.x"
+    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+
+Per-file breakdown of `host/web/`, the NiceGUI-based web UI package. This page is the `host/web/`-specific continuation of the [Module Reference](core.md), which covers `config/`, `server/`, and `host/`'s other (non-web) modules.
 
 ---
 

@@ -1,53 +1,53 @@
-"""Smoke-test a frozen telcontar build: ``python smoke_test.py dist/telcontar``.
+"""Smoke-test a frozen tct build: ``python smoke_test.py dist/telcontar``.
 
-Checks what a unit test cannot: that the bundle starts, reports its version, and
-that its MCP server subprocess (the host's real launch path) completes the MCP
-handshake and lists its tools. Exits non-zero on any failure.
+Checks what a unit test cannot: that the bundle starts, reports its version, and runs a
+real ``init`` and ``scan`` on a small folder. Exits non-zero on any failure. The MCP
+handshake check comes back with ``tct mcp`` (Phase 31, AF3).
 """
 
-import asyncio
+import json
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from mcp import ClientSession
-from mcp.client.stdio import StdioServerParameters, stdio_client
 
-# Tools the host cannot work without — a bundle missing these is broken.
-REQUIRED_TOOLS = {"list_dir", "compute_checksum", "record_document", "execute_plan"}
-
-
-def _exe(bundle: Path, name: str) -> Path:
-    suffix = ".exe" if sys.platform == "win32" else ""
-    exe = bundle / (name + suffix)
-    if not exe.is_file():
-        sys.exit(f"FAIL: {exe} not found")
-    return exe
-
-
-async def _check_server(cli: Path) -> None:
-    params = StdioServerParameters(command=str(cli), args=["--mcp-server"])
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            tools = {t.name for t in (await session.list_tools()).tools}
-    missing = REQUIRED_TOOLS - tools
-    if missing:
-        sys.exit(f"FAIL: MCP server is missing tools: {sorted(missing)}")
-    print(f"ok: MCP handshake, {len(tools)} tools")
+def _run(exe: Path, *args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    out = subprocess.run(
+        [str(exe), *args], capture_output=True, text=True, timeout=180, env=env, check=False
+    )
+    if out.returncode != 0:
+        sys.exit(
+            f"FAIL: tct {' '.join(args)} exited {out.returncode}: {out.stdout!r} {out.stderr!r}"
+        )
+    return out
 
 
 def main() -> None:
     bundle = Path(sys.argv[1]).resolve()
-    _exe(bundle, "telcontar")  # the windowed exe must at least be present
-    cli = _exe(bundle, "telcontar-cli")
+    exe = bundle / ("tct.exe" if sys.platform == "win32" else "tct")
+    if not exe.is_file():
+        sys.exit(f"FAIL: {exe} not found")
 
-    out = subprocess.run([str(cli), "--version"], capture_output=True, text=True, timeout=120)
-    if out.returncode != 0 or not out.stdout.startswith("telcontar "):
-        sys.exit(f"FAIL: --version exited {out.returncode}: {out.stdout!r} {out.stderr!r}")
-    print(f"ok: {out.stdout.strip()}")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        base = root / "base"
+        base.mkdir()
+        (base / "note.txt").write_text("hello from the smoke test\n", encoding="utf-8")
+        env = {**os.environ, "TCT_HOME": str(root / "home")}
 
-    asyncio.run(asyncio.wait_for(_check_server(cli), timeout=180))
+        out = _run(exe, "--version", env=env)
+        if not out.stdout.startswith("tct "):
+            sys.exit(f"FAIL: unexpected --version output {out.stdout!r}")
+        print(f"ok: {out.stdout.strip()}")
+
+        _run(exe, "init", str(base), "--json", env=env)
+        _run(exe, "scan", "--kb", str(base), "--json", env=env)
+        status = json.loads(_run(exe, "status", "--kb", str(base), "--json", env=env).stdout)
+        if not status:
+            sys.exit("FAIL: empty status")
+        print("ok: init, scan and status")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,8 @@
 # How It Works
 
+!!! warning "Telcontar 1.x"
+    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+
 Telcontar is built around two processes that communicate over the **Model Context Protocol (MCP)**:
 
 ```
