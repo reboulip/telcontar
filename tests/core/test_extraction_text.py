@@ -16,6 +16,7 @@ import pytest
 
 from telcontar.core.client import InProcessClient
 from telcontar.core.documents import ContentRepository
+from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction import text as text_module
 from telcontar.core.extraction.text import (
     ExtractionFailed,
@@ -309,3 +310,12 @@ def test_heavy_converters_are_not_imported_with_the_module(module: str) -> None:
         [sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True, timeout=120
     )
     assert done.returncode == 0, done.stderr
+
+
+def test_a_broken_markitdown_install_is_an_error_and_not_a_corrupt_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "markitdown", None)  # makes ``import markitdown`` fail
+    with pytest.raises(TctError) as caught:
+        text_module._parse(io.BytesIO(b"PK"), ".docx")
+    assert caught.value.code == ErrorCode.internal

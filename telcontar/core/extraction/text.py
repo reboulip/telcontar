@@ -164,7 +164,7 @@ def _parse(stream: BinaryIO, suffix: str) -> str:
         if suffix == ".msg":
             return _msg_text(stream)
         return _convert(stream, suffix)
-    except ExtractionFailed:
+    except (ExtractionFailed, TctError):
         raise
     except Exception as exc:
         if suffix == ".pdf" and _holds_encrypt(stream):
@@ -220,8 +220,15 @@ def _convert(stream: BinaryIO, suffix: str) -> str:
     """The only door to markitdown: the text of a PDF, Office or other file. Raise
     ``ExtractionFailed("unsupported")`` when no converter takes the format; let any other error
     through (the caller turns it into ``corrupt`` or ``encrypted``)."""
-    from markitdown import StreamInfo
-    from markitdown._exceptions import MissingDependencyException, UnsupportedFormatException
+    try:
+        from markitdown import StreamInfo
+        from markitdown._exceptions import MissingDependencyException, UnsupportedFormatException
+    except ImportError as exc:  # a broken install must not turn every document into "corrupt"
+        raise TctError(
+            ErrorCode.internal,
+            f"the text extractor cannot be loaded: {exc}",
+            "reinstall telcontar (uv tool install --reinstall telcontar)",
+        ) from exc
 
     try:
         return str(

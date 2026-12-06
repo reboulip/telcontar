@@ -104,3 +104,9 @@ disallow_untyped_defs = true
 
 [tool.ty.environment]
 python-version = "3.12"
+
+[tool.uv]
+# magika 0.6.3 pins onnxruntime<=1.20.1 on win32, and no onnxruntime that old has a win_arm64
+# wheel (D-14). 0.6.1 and 0.6.2 do not pin it, so uv can take onnxruntime>=1.29 on ARM64.
+# Drop this when markitdown allows a magika that lifts the pin.
+constraint-dependencies = ["magika<0.6.3"]

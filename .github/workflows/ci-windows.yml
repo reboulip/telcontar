@@ -3,7 +3,7 @@ name: CI (Windows)
 # The 2.x core has Windows-only code paths (junction escape, case-insensitive names, sharing
 # violations, long paths, cloud-only files), and the daemon uses a named pipe, WMI and job objects.
 # The Linux job in ci.yml cannot exercise them.
-# Scope: the 2.x suites only. Runs on pull requests to main, on pushes to develop, on pushes to a
+# Scope: the 2.x suites only, on x64 and ARM64. Runs on pull requests to main, on pushes to develop, on pushes to a
 # `feat/**` branch that touches code only Windows can check, and by hand.
 
 on:
@@ -16,6 +16,7 @@ on:
       - "telcontar/mcp/**"
       - "telcontar/core/**"
       - "tests/daemon/**"
+      - "tests/mcp/**"
       - "tests/contract/**"
       - "pyproject.toml"
       - "uv.lock"
@@ -24,8 +25,13 @@ on:
 
 jobs:
   core-windows:
-    name: 2.x core, daemon and contract tests (windows-latest)
-    runs-on: windows-latest
+    # x64 and ARM64 (D-14: the maintainer's laptop is ARM64). Both run the same suites.
+    name: 2.x core, daemon and contract tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
 
     steps:
       - uses: actions/checkout@v4
@@ -38,5 +44,10 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev --group test
 
-      - name: Test the 2.x core, daemon and contract suites
-        run: uv run pytest tests/core tests/daemon tests/contract --tb=short -q
+      - name: Test the 2.x core, daemon, MCP and contract suites
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract --tb=short -q
+
+      - name: Smoke test the tct entry point
+        run: |
+          uv run tct --version
+          uv run python -c "import magika, onnxruntime, markitdown; print('extraction stack imports')"
