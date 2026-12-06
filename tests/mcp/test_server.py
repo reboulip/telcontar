@@ -309,3 +309,22 @@ async def test_a_subscriber_hears_about_a_finished_scan_in_both_protocol_eras(
 async def _scan_and_wait(client: Client, kb: str) -> None:
     job_id = (await client.call_tool("kb_scan", {"kb": kb})).structured_content["job_id"]
     await _job_done(client, job_id)
+
+
+async def test_stable_error_codes_reach_the_client_with_their_data(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = tmp_path / "busy"
+    build_tree(base, 1200)
+    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+        kb = (await client.call_tool("kb_init", {"path": str(base)})).structured_content["kb_id"]
+        first = await client.call_tool("kb_scan", {"kb": kb})
+        second = await client.call_tool("kb_scan", {"kb": kb})
+        if second.is_error:  # the first scan still runs: job_running names the job to follow
+            assert second.structured_content["code"] == "job_running"
+            assert second.structured_content["data"]["job_id"] == first.structured_content["job_id"]
+        profile = await client.call_tool("kb_init", {"path": str(tmp_path), "profile": "nope"})
+        assert profile.is_error and profile.structured_content["code"] == "invalid_argument"
+        unknown = await client.call_tool("kb_status", {"kb": "01M965EHFXJD00QV0K0WE0G535"})
+        assert unknown.is_error and unknown.structured_content["code"] == "kb_not_found"
+        await _job_done(client, first.structured_content["job_id"])
