@@ -26,7 +26,7 @@ defaults:
 
 jobs:
   runtime:
-    name: POC-2, POC-4, POC-5, POC-6 commands
+    name: POC-2, POC-4, POC-5 commands
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -81,35 +81,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path dist\index.html)) { throw 'dist/index.html missing' }
 
-      - name: POC-6 daemon and pipe, same user
-        if: ${{ !cancelled() }}
-        run: |
-          uv sync --frozen
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          $env:TCT_HOME = "$env:TEMP\tct-poc6"; $env:TCT_IDLE_TIMEOUT = "600"
-          $out = uv run --no-sync python spikes/daemon-ipc/cli.py daemon start
-          $out
-          $endpoint = ($out | Out-String | ConvertFrom-Json).endpoint
-          if (-not $endpoint) { $endpoint = ($out | Out-String | ConvertFrom-Json).result.endpoint }
-          if (-not $endpoint) { throw 'no endpoint in the output' }
-          $same = powershell -ExecutionPolicy Bypass -File spikes\daemon-ipc\probe_pipe.ps1 -PipeName $endpoint
-          $same
-          if (-not ($same -match '^CONNECTED')) { throw 'the owner could not connect' }
-
-          # The cross-user check itself: a new account that is not an administrator.
-          $secret = ConvertTo-SecureString ('Tc!9' + [guid]::NewGuid().ToString('N').Substring(0, 12)) -AsPlainText -Force
-          New-LocalUser tctother -Password $secret | Out-Null
-          Add-LocalGroupMember -Group Users -Member tctother
-          $credential = New-Object pscredential('.\tctother', $secret)
-          Copy-Item spikes\daemon-ipc\probe_pipe.ps1 C:\Users\Public\
-          $p = Start-Process powershell.exe -Credential $credential -LoadUserProfile -Wait -PassThru `
-            -WorkingDirectory C:\Users\Public -RedirectStandardOutput "$env:TEMP\other.txt" `
-            -ArgumentList "-ExecutionPolicy Bypass -File C:\Users\Public\probe_pipe.ps1 -PipeName $endpoint"
-          $other = Get-Content "$env:TEMP\other.txt" -Raw
-          "other user: exit $($p.ExitCode): $other"
-          "### Cross-user pipe check`n`n- same user: $same`n- other user: $other" | Add-Content $env:GITHUB_STEP_SUMMARY
-          uv run --no-sync python spikes/daemon-ipc/cli.py daemon stop
-          if (-not ($other -match 'UnauthorizedAccessException')) { throw 'the other user was not refused as expected' }
 
   measures:
     name: POC-1 and POC-3 commands, clean-PC kit

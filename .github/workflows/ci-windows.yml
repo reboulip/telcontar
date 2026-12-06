@@ -51,3 +51,30 @@ jobs:
         run: |
           uv run tct --version
           uv run python -c "import magika, onnxruntime, markitdown; print('extraction stack imports')"
+
+      # The cross-user proof of the pipe (S8, other user): the real daemon, a new local account that
+      # is not an administrator. A runner is an admin on a server SKU, so a client PC at Gate G2 repeats it.
+      - name: Cross-user pipe check (the daemon refuses another OS user)
+        if: matrix.os == 'windows-latest'
+        shell: powershell
+        run: |
+          $env:TCT_HOME = "$env:TEMP\tct-xuser"
+          $started = uv run tct daemon --detach --json | Out-String | ConvertFrom-Json
+          $endpoint = $started.endpoint
+          if (-not $endpoint) { throw 'no endpoint in the daemon status' }
+          $same = powershell -ExecutionPolicy Bypass -File scripts\windows\probe_pipe.ps1 -PipeName $endpoint
+          $same
+          if (-not ($same -match '^CONNECTED')) { throw 'the owner could not connect' }
+          $secret = ConvertTo-SecureString ('Tc!9' + [guid]::NewGuid().ToString('N').Substring(0, 12)) -AsPlainText -Force
+          New-LocalUser tctother -Password $secret | Out-Null
+          Add-LocalGroupMember -Group Users -Member tctother
+          $credential = New-Object pscredential('.\tctother', $secret)
+          Copy-Item scripts\windows\probe_pipe.ps1 C:\Users\Public\
+          $p = Start-Process powershell.exe -Credential $credential -LoadUserProfile -Wait -PassThru `
+            -WorkingDirectory C:\Users\Public -RedirectStandardOutput "$env:TEMP\other.txt" `
+            -ArgumentList "-ExecutionPolicy Bypass -File C:\Users\Public\probe_pipe.ps1 -PipeName $endpoint"
+          $other = Get-Content "$env:TEMP\other.txt" -Raw
+          "other user: exit $($p.ExitCode): $other"
+          "### Cross-user pipe check`n`n- same user: $same`n- other user: $other" | Add-Content $env:GITHUB_STEP_SUMMARY
+          uv run tct daemon --stop
+          if (-not ($other -match 'UnauthorizedAccessException')) { throw 'the other user was not refused as expected' }
