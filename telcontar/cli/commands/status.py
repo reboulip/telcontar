@@ -71,7 +71,11 @@ def status(
         fields = {n: _percent(v) for n, v in rel["by_field"].items() if v is not None}
         _table(out, "Reliability", {"all": _percent(rel["base"]), **fields})
         for job in result["jobs"]:
-            out.print(Text(f"Job: {job['kind']} {job['state']}"))
+            progress = job["progress"]
+            shown = (
+                f" {progress['done']}/{progress['total']}" if progress and progress["total"] else ""
+            )
+            out.print(Text(f"Job: {job['kind']} {job['state']}{shown}"))
         for item in result["suggestions"]:
             arrow = f" → {item['command']}" if item["command"] else ""
             out.print(Text(f"Suggestion: {item['text']}{arrow}"))

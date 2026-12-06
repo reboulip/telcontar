@@ -12,6 +12,10 @@ from its last checkpoint under the same ``job_id``.
 Cancellation is cooperative: a thread cannot be killed, so a handler calls
 ``ctx.raise_if_cancelled()`` or ``ctx.checkpoint(...)`` at its own safe points.
 
+A long-lived process (the daemon) stops with ``shutdown(interrupt=True)``: the next safe point raises
+``JobInterrupted``, the job is recorded ``interrupted`` and keeps its checkpoint, so it resumes the
+next time its base opens. That is not a cancel: a cancelled job does not resume.
+
 A handler that raises a ``BaseException`` (not an ``Exception``) is treated as a crash: the job
 stays ``running``. Tests use this to simulate a process kill.
 """
@@ -49,6 +53,14 @@ TERMINAL_STATES = frozenset(
 
 class JobCancelled(Exception):
     """Raised inside a handler by ``raise_if_cancelled`` when the job was cancelled."""
+
+
+class JobInterrupted(BaseException):
+    """Raised at a safe point when the runner shuts down with ``interrupt=True``.
+
+    A ``BaseException``, so that a handler's ``except Exception`` and ``except JobCancelled`` (which
+    clear its work files) do not swallow it: the checkpoint must survive.
+    """
 
 
 @dataclass
@@ -167,6 +179,8 @@ class JobContext:
         return self._cancel.is_set()
 
     def raise_if_cancelled(self) -> None:
+        if self._runner._interrupt.is_set():
+            raise JobInterrupted(self.job_id)
         if self._cancel.is_set():
             raise JobCancelled(self.job_id)
 
@@ -212,6 +226,7 @@ class JobRunner:
         self._jobs: dict[str, Job] = {}
         self._cancels: dict[str, threading.Event] = {}
         self._threads: dict[str, threading.Thread] = {}
+        self._interrupt = threading.Event()
 
     # -- registration and start ---------------------------------------------------------
 
@@ -308,11 +323,28 @@ class JobRunner:
         thread.join(timeout)
         return not thread.is_alive()
 
-    def shutdown(self, timeout: float = 5.0) -> None:
-        """Cancel every job and wait up to ``timeout`` seconds in total for the threads."""
+    def fail(self, job_id: str, code: ErrorCode, message: str, hint: str = "") -> Job:
+        """Record an unfinished job as ``failed`` (for a job that cannot resume)."""
         with self._lock:
-            for event in self._cancels.values():
-                event.set()
+            job = self.get(job_id)
+            if job.state in TERMINAL_STATES and job.state != JobState.interrupted:
+                return job
+            self._jobs.setdefault(job_id, job)
+            self._finish(job, JobState.failed, error=_error_record(TctError(code, message, hint)))
+            return job
+
+    def shutdown(self, timeout: float = 5.0, *, interrupt: bool = False) -> None:
+        """Stop every job and wait up to ``timeout`` seconds in total for the threads.
+
+        By default the jobs are cancelled (they will not resume). With ``interrupt=True`` they stop
+        at their next safe point as ``interrupted``, keep their checkpoint and resume later.
+        """
+        with self._lock:
+            if interrupt:
+                self._interrupt.set()
+            else:
+                for event in self._cancels.values():
+                    event.set()
             threads = list(self._threads.values())
         deadline = threading.Event()
         timer = threading.Timer(timeout, deadline.set)
@@ -367,6 +399,8 @@ class JobRunner:
             result = handler(context)
         except JobCancelled:
             self._finish(job, JobState.cancelled)
+        except JobInterrupted:
+            self._finish(job, JobState.interrupted)
         except TctError as exc:
             self._finish(job, JobState.failed, error=_error_record(exc))
         except Exception as exc:
@@ -418,7 +452,13 @@ class JobRunner:
 
     def _emit_state(self, job: Job) -> None:
         self._send(
-            {"type": "job.state", "kb": job.kb, "job_id": job.job_id, "state": str(job.state)}
+            {
+                "type": "job.state",
+                "kb": job.kb,
+                "job_id": job.job_id,
+                "kind": job.kind,
+                "state": str(job.state),
+            }
         )
 
     def _emit_progress(self, job: Job) -> None:
@@ -427,6 +467,7 @@ class JobRunner:
                 "type": "job.progress",
                 "kb": job.kb,
                 "job_id": job.job_id,
+                "kind": job.kind,
                 "done": job.done,
                 "total": job.total,
             }

@@ -68,10 +68,16 @@ class LastScan(BaseModel):
     counts: dict[str, int]
 
 
+class JobProgress(BaseModel):
+    done: int
+    total: int | None = None
+
+
 class JobInfo(BaseModel):
     job_id: str
     kind: str
     state: str
+    progress: JobProgress | None = None
 
 
 class Documents(BaseModel):
@@ -184,7 +190,12 @@ def kb_status(ctx: CallContext, params: StatusParams) -> KbStatus:
         "quarantined": sum(1 for row in live if row["quarantined"]),
     }
     jobs = [
-        JobInfo(job_id=j["job_id"], kind=j["kind"], state=str(j["state"]))
+        JobInfo(
+            job_id=j["job_id"],
+            kind=j["kind"],
+            state=str(j["state"]),
+            progress=JobProgress(**j["progress"]),
+        )
         for j in ctx.jobs.jobs(kb.settings.kb_id)
         if j["state"] in PENDING_JOBS
     ]

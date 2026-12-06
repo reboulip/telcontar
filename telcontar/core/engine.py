@@ -16,6 +16,7 @@ import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager, nullcontext
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,7 @@ class Engine:
         job_store: JobStore | None = None,
         max_workers: int = 8,
         user_home: Path | None = None,
+        auto_resume: bool = False,
     ) -> None:
         self.home = home if home is not None else TctHome.from_env()
         self.config = config if config is not None else load_user_config(self.home)
@@ -54,6 +56,9 @@ class Engine:
         # The user's home directory, told by the facade (the CLI), so kb.init can refuse it.
         # The core never looks it up itself.
         self.user_home = user_home
+        # A long-lived process (the daemon) resumes the jobs a crash or a stop left interrupted as soon
+        # as their base opens. The CLI in-process keeps them for the next `tct scan`.
+        self.auto_resume = auto_resume
         commands.discover()
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="tct-call")
         self._state = threading.Lock()
@@ -211,12 +216,12 @@ class Engine:
                 "See the log for the traceback.",
             ) from exc
 
-    async def aclose(self) -> None:
-        """Cancel jobs, stop the workers and close every open base."""
+    async def aclose(self, *, interrupt: bool = False) -> None:
+        """Stop jobs (cancel them, or interrupt them so they resume), stop the workers, close bases."""
         if self._closed:
             return
         self._closed = True
-        await asyncio.to_thread(self.jobs.shutdown, 5.0)
+        await asyncio.to_thread(partial(self.jobs.shutdown, 5.0, interrupt=interrupt))
         await asyncio.to_thread(self._executor.shutdown, wait=True, cancel_futures=True)
         for handle in self.open_kbs():
             try:

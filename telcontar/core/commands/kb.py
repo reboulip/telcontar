@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
@@ -9,10 +10,11 @@ from pydantic import BaseModel, ConfigDict
 
 import telcontar
 from telcontar.core.commands import NoParams, command
+from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import new_ulid
-from telcontar.core.jobs import TERMINAL_STATES, JobState
+from telcontar.core.jobs import TERMINAL_STATES, Job, JobState
 from telcontar.core.profiles import builtin_ids
 from telcontar.core.repository.base import (
     KnowledgeBase,
@@ -24,6 +26,8 @@ from telcontar.core.repository.base import (
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
 from telcontar.core.repository.layout import LEGACY_DIR, Layout
 from telcontar.core.state.jobstore import RoutingJobStore, SqliteJobStore
+
+logger = logging.getLogger(__name__)
 
 
 class KbInitParams(BaseModel):
@@ -145,7 +149,9 @@ def _attach_jobs(ctx: CallContext, handle: KnowledgeBase) -> None:
         return
     router.attach(handle.kb_id, SqliteJobStore(handle.state))
     try:
-        ctx.jobs.recover()
+        recovered = ctx.jobs.recover()
+        if ctx.engine.auto_resume:
+            _resume(ctx, handle, recovered)
     except BaseException:
         router.detach(handle.kb_id)
         ctx.engine.unregister_kb(handle.kb_id)
@@ -177,3 +183,24 @@ def kb_close(ctx: CallContext, params: NoParams) -> KbCloseResult:
 
 def _same_root(left: Path, right: Path) -> bool:
     return os.path.normcase(os.path.realpath(left)) == os.path.normcase(os.path.realpath(right))
+
+
+def _resume(ctx: CallContext, handle: KnowledgeBase, recovered: list[Job]) -> None:
+    """Resume the jobs a stop left on this base; fail the ones whose kind cannot resume."""
+    for job in recovered:
+        if job.kb != handle.kb_id or job.state != JobState.interrupted:
+            continue
+        factory = RESUMABLE.get(job.kind)
+        if factory is None:
+            ctx.jobs.fail(
+                job.job_id,
+                ErrorCode.internal,
+                f"the {job.kind} job was interrupted and cannot resume",
+                "Start it again.",
+            )
+            continue
+        try:
+            ctx.jobs.register(job.kind, factory(ctx.engine))
+            ctx.jobs.resume(job.job_id)
+        except TctError:  # for instance a second job of the kind already runs: leave it
+            logger.warning("could not resume job %s (%s)", job.job_id, job.kind, exc_info=True)

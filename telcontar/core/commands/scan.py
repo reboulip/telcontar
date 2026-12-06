@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from telcontar.core.commands import NoParams, command
+from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import JobHandler, JobState
@@ -35,6 +36,9 @@ def _default_handler(engine: Engine) -> JobHandler:
 # Builds the handler of the ``scan`` job kind. Tests replace it to inject a crash hook, a fake
 # source or a fake cloud policy; nothing else does.
 HANDLER_FACTORY: Callable[[Engine], JobHandler] = _default_handler
+
+# The factory is read when called, so a test that replaces ``HANDLER_FACTORY`` also reaches a resume.
+RESUMABLE[KIND] = lambda engine: HANDLER_FACTORY(engine)
 
 
 @command("kb.scan", params=NoParams, result=ScanStarted, read_only=False, task_capable=True)

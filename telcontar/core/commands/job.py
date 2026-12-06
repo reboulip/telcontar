@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
 
 from telcontar.core.commands import command
 from telcontar.core.context import CallContext
+from telcontar.core.jobs import JobHandler
+
+if TYPE_CHECKING:
+    from telcontar.core.engine import Engine
+
+RESUMABLE: dict[str, Callable[[Engine], JobHandler]] = {}
+"""Job kinds that resume on their own when a long-lived engine opens their base, by kind.
+
+A kind registers itself here (``kb.scan`` does). A job of any other kind that a stop left
+interrupted is recorded as failed instead: nothing could finish it.
+"""
 
 
 class JobIdParams(BaseModel):

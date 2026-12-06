@@ -288,3 +288,80 @@ def test_the_record_form_round_trips() -> None:
     )
     assert Job.from_record(job.to_record()) == job
     assert "params" not in job.to_dict() and "checkpoint" not in job.to_dict()
+
+
+def test_job_events_carry_the_kind(fake_clock: FakeClock) -> None:
+    events: list[dict[str, Any]] = []
+    runner = _runner(fake_clock, events)
+
+    def handler(ctx: JobContext) -> None:
+        ctx.progress(1, 2)
+
+    runner.register("demo", handler)
+    _finish(runner, runner.start("demo"))
+    assert {e["kind"] for e in events} == {"demo"}
+    assert any(e["type"] == "job.progress" for e in events)
+
+
+def test_an_interrupting_shutdown_keeps_the_checkpoint_and_the_job_resumes(
+    fake_clock: FakeClock,
+) -> None:
+    store = MemoryJobStore()
+    reached = threading.Event()
+
+    def handler(ctx: JobContext) -> dict[str, Any]:
+        if ctx.resume_state:
+            return {"resumed_from": ctx.resume_state["step"]}
+        ctx.checkpoint({"step": 3}, done=3, total=10)
+        reached.set()
+        while True:
+            ctx.raise_if_cancelled()
+            threading.Event().wait(0.005)
+
+    first = _runner(fake_clock, store=store)
+    first.register("demo", handler)
+    job = first.start("demo", kb="KB1")
+    assert reached.wait(5)
+    first.shutdown(timeout=5, interrupt=True)
+    assert first.status(job.job_id)["state"] == "interrupted"
+
+    second = _runner(fake_clock, store=store)
+    second.register("demo", handler)
+    assert [j.job_id for j in second.recover()] == [job.job_id]
+    second.resume(job.job_id)
+    status = _finish(second, second.get(job.job_id))
+    assert status["state"] == "succeeded"
+    assert status["result"] == {"resumed_from": 3}
+
+
+def test_a_cancelling_shutdown_is_not_resumable(fake_clock: FakeClock) -> None:
+    started = threading.Event()
+
+    def handler(ctx: JobContext) -> None:
+        started.set()
+        while True:
+            ctx.raise_if_cancelled()
+            threading.Event().wait(0.005)
+
+    runner = _runner(fake_clock)
+    runner.register("demo", handler)
+    job = runner.start("demo")
+    assert started.wait(5)
+    runner.shutdown(timeout=5)
+    assert runner.status(job.job_id)["state"] == "cancelled"
+    with pytest.raises(TctError) as caught:
+        runner.resume(job.job_id)
+    assert caught.value.code == ErrorCode.invalid_argument
+
+
+def test_fail_records_an_interrupted_job_as_failed(fake_clock: FakeClock) -> None:
+    store = MemoryJobStore()
+    runner = _runner(fake_clock, store=store)
+    runner.register("demo", lambda ctx: {})
+    job = Job(job_id="J1", kind="demo", kb="KB1", params={}, state=JobState.interrupted)
+    store.save(job)
+    assert [j.job_id for j in runner.recover()] == ["J1"]
+    failed = runner.fail("J1", ErrorCode.internal, "cannot resume", "Start it again.")
+    assert failed.state == JobState.failed
+    assert runner.status("J1")["error"]["message"] == "cannot resume"
+    assert runner.fail("J1", ErrorCode.internal, "again").error["message"] == "cannot resume"
