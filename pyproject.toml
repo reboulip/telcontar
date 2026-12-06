@@ -27,6 +27,7 @@ dependencies = [
     "keyring>=24.0",         # OS credential store for the API key
     "extract-msg>=0.55.0",
     "typer>=0.16",
+    "watchfiles>=1.0",                    # 2.x daemon: file watching (win_arm64 wheels, no read-event noise)
     "pywin32>=311 ; sys_platform == 'win32'",  # 2.x daemon: named pipe DACL, WMI launch, job objects
     "lxml!=6.2.0",           # 6.2.0 breaks .docx text extraction (fixed in 6.2.1)
     "platformdirs>=4.3",     # 2.x local-state root (TCT_HOME override)

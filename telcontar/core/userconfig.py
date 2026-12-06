@@ -29,6 +29,12 @@ class DaemonSettings(BaseModel):
     idle_timeout: float = Field(default=900.0, gt=0)
     """Seconds without a client and without a job before the daemon stops."""
 
+    watch: bool = True
+    """Watch the open bases for file changes (``watchfiles``)."""
+
+    watch_debounce: float = Field(default=2.0, gt=0)
+    """Seconds of quiet that close a burst of file changes into one batch."""
+
 
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""

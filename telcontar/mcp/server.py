@@ -153,7 +153,7 @@ class Relay:
         """Tell subscribers that the status changed, whenever a job changes state."""
         try:
             async for event in client.subscribe():
-                if event.get("type") in ("job.state", "daemon.reconnected"):
+                if event.get("type") in ("job.state", "kb.dirty", "daemon.reconnected"):
                     await self.updated(STATUS_URI)
         except asyncio.CancelledError:
             raise

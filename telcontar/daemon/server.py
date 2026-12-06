@@ -30,6 +30,7 @@ from telcontar.core.locks import FileLock
 from telcontar.core.state.jobstore import RoutingJobStore
 from telcontar.daemon import protocol, transport
 from telcontar.daemon.endpoint import Endpoint, resolve
+from telcontar.daemon.watcher import Watchers
 
 log = logging.getLogger("telcontar.daemon")
 
@@ -62,6 +63,8 @@ class Daemon:
         self.last_activity = time.monotonic()
         self.stopping = asyncio.Event()
         self.draining = False
+        settings = engine.config.daemon
+        self.watchers = Watchers(engine, settings.watch_debounce) if settings.watch else None
 
     # -- introspection ----------------------------------------------------------------------
 
@@ -84,6 +87,7 @@ class Daemon:
             "in_job_object": in_job_object(),
             "clients": len(self.clients),
             "draining": self.draining,
+            "dirty_kbs": sorted(self.watchers.dirty) if self.watchers else [],
         }
 
     # -- connections ------------------------------------------------------------------------
@@ -223,6 +227,8 @@ class Daemon:
         tick = min(0.2, self.idle_timeout / 4)
         while not self.stopping.is_set():
             await asyncio.sleep(tick)
+            if self.watchers is not None:
+                self.watchers.sync()  # a base opened since the last tick gets its watcher
             if self.active_jobs:
                 self.last_activity = time.monotonic()
             elif self.draining:
@@ -251,6 +257,8 @@ class Daemon:
             for writer in list(self.clients):
                 writer.close()
             watcher.cancel()
+            if self.watchers is not None:
+                await self.watchers.aclose()
             # Interrupted jobs keep their checkpoint and resume when their base opens next.
             await self.engine.aclose(interrupt=True)
             self.endpoint.pid_file.write_text(
