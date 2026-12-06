@@ -815,6 +815,6 @@ async def test_a_scan_leaves_the_tree_alone_and_writes_nothing_in_the_real_home(
     kb = await start(client, base)
     started = await client.call("kb.scan", {"kb": kb})
     await client.job_wait(started["job_id"], 60)
-    inside = {str(p.relative_to(base)) for p in iter_files(base)}
+    inside = {p.relative_to(base).as_posix() for p in iter_files(base)}
     assert inside == set(ALL)  # the tree itself is untouched; everything else is under .tct
     assert not (Path.home() / ".telcontar").exists()

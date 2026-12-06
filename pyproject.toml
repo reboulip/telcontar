@@ -110,3 +110,7 @@ python-version = "3.12"
 # wheel (D-14). 0.6.1 and 0.6.2 do not pin it, so uv can take onnxruntime>=1.29 on ARM64.
 # Drop this when markitdown allows a magika that lifts the pin.
 constraint-dependencies = ["magika<0.6.3"]
+# Lock a version that has a wheel for Windows ARM64 too (the lock holds one onnxruntime for all).
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'ARM64' and python_full_version < '3.15'",
+]

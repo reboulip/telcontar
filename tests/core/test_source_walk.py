@@ -176,7 +176,7 @@ def test_open_and_stat_find_a_file_under_either_unicode_spelling(base: Path) -> 
 def test_stat_does_not_follow_a_link(base: Path) -> None:
     _symlink(base / "ln.txt", base / "a.txt")
     info = FileSystemSource(base).stat("ln.txt")
-    assert info.size == len(os.readlink(base / "ln.txt"))
+    assert info.size == os.lstat(base / "ln.txt").st_size  # the link itself (0 on Windows)
 
 
 @pytest.mark.parametrize("name", ["sirh", "household", "labo"])
