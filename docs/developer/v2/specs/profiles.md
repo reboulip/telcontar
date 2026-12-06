@@ -6,9 +6,17 @@ fields.
 
 ## Format
 
-A profile is a Markdown file with a YAML front matter. The header is structured and validated by
-a JSON Schema shipped in the package (`telcontar/core/profiles/schema-v1.json`); the body holds
-free-text rules that guide the model and are injected into skills as references.
+A profile is a Markdown file with a YAML front matter: a `---` line, the YAML header, a `---`
+line, then the Markdown body. The header is structured and validated by the Pydantic model
+`ProfileDoc` (`telcontar/core/profiles/model.py`), which refuses unknown keys; only `schema` (always
+`1`), `id` and `version` are required. The JSON Schema shipped in the package
+(`telcontar/core/profiles/schema-v1.json`) is generated from that model, and a test fails if the two
+drift apart. The body holds free-text rules that guide the model and are injected into skills as
+references. Every key of the example below exists in the model (`label`, `description`, `extends`,
+`document_types`, `roles`, `salient_actor_cap`, `fields`, `source_weights`, `naming`,
+`domain_concept_types`, `ku_types`, `capitalisation`, `expected_documents`, `taxonomy_templates`,
+`synthesis_template`), so later phases read keys that are already valid. A field definition also
+takes a `version` (default 1, see the rules below), a `label` and a `description`.
 
 ```markdown
 ---
@@ -47,25 +55,68 @@ synthesis_template: "…"
 
 | Id | Origin | Notes |
 |---|---|---|
-| `generic` | new | **default**; neutral types (report, minutes, presentation, spreadsheet, correspondence, contract, invoice, form, other); no domain concept types |
-| `is_it_project` | 1.x `is_it_project.toml` | reference case; gets KU types, capitalisation criteria, expected documents, two taxonomy templates |
-| `personal_files` | 1.x `personal_files.toml` | adds a by-life-domain taxonomy template |
-| `research_papers` | 1.x `research_papers.toml` | adds a by-topic template |
+| `generic` | new | **default**; neutral types (report, minutes, presentation, spreadsheet, correspondence, contract, invoice, form, other); roles `author` and `mentioned`; fields `title`, `type` and `summary` required, `date` and `author` optional; no domain concept types |
+| `is_it_project` | 1.x `is_it_project.toml` | reference case; gets `domain_concept_types`, `ku_types` and `capitalisation` (from the example above) |
+| `personal_files` | 1.x `personal_files.toml` | converted, standalone |
+| `research_papers` | 1.x `research_papers.toml` | converted, standalone |
 
-Built-in profiles live in the package (`telcontar/profiles/*.md`). A base uses one by id, or its
-own `.tct/profile.md` (`profile = "local"`), which may `extends:` a built-in one.
+The three converted profiles are standalone (no `extends`), with `en` and `fr` labels per document
+type and `en`, `fr` and `de` labels for the profile. `expected_documents` and `taxonomy_templates`
+are not filled in any built-in profile yet (Phases 34 and 36). The 1.x field `provenance` ("why the
+document is here") is named `purpose` in the built-ins, so it does not clash with per-field
+provenance.
+
+Built-in profiles live in the package (`telcontar/profiles/*.md`, package data; `builtin_ids()`
+lists them). A base uses one by id, or its own `.tct/profile.md` (`profile = "local"`), which may
+`extends:` a built-in one. `kb.init` accepts only a built-in id for its `profile`.
+
+## API
+
+`telcontar.core.profiles`:
+
+- `load_profile(ref, *, root=None)` returns a `Profile` (`extends` applied). `ref` is a built-in id,
+  or `"local"` for `<root>/.tct/profile.md` (`Layout.profile_md`), which needs `root`. An unknown id
+  raises `profile_validation`; `"local"` without a file raises `profile_validation` too.
+- `Profile` is `{doc, body, lineage}` (`lineage` lists the ids, ancestors first). Its helpers are
+  `label(lang)`, `document_type_ids()`, `required_fields()`, `importance(name)` (default 1),
+  `field_version(name)` (an `int`, or `None` if the profile has no such field) and `weights()`
+  (`DEFAULT_WEIGHTS` overridden by `source_weights`).
+- `parse_document(text, name)` validates one file on its own and returns `(ProfileDoc, body, raw
+  header)`. `dump_document(doc, body)` writes it back with default values left out and multi-line
+  text as `|` blocks, so load → dump → load is unchanged.
+- `convert_toml(path)` converts a 1.x profile (see below).
 
 ## Rules
 
-- Validation on load; an invalid profile is refused with the JSON-pointer of each error.
-- `version` increments on every edit; field provenance records the profile version, so a profile
-  change marks affected fields `stale` (only fields whose definition changed).
-- Inheritance: lists merge by `id`; maps merge key by key; `rules` bodies concatenate (parent
-  first).
-- Labels and descriptions are translatable (`{en, fr, de}`); a missing language falls back to
-  English, then to the id.
-- `tct profile convert <file.toml>` converts a 1.x TOML profile; the converter ships with the
-  migration and is tested on the three 1.x profiles.
+- Validation on load; an invalid profile is refused with `profile_validation`. Its `data` is
+  `{profile, errors}`; each error is `{pointer, message}`, the pointer an RFC 6901 JSON pointer into
+  the header, plus `line` and `column` for a YAML syntax error. At most 50 errors are kept, and for
+  a union (a label is a string or a map) only the deepest pointer.
+- Limits: a file is at most 1 MiB; a BOM and CRLF line ends are accepted; YAML anchors and aliases
+  are refused.
+- **Per-field versions (ADR-33).** A stored value's `basis.profile_version` holds the `version` of
+  its field definition (`fields.<f>.version`, default 1), which a person bumps by hand when the
+  *meaning* of the field changes. An importance tweak does not mark values stale. `null` means the
+  producer did not use the profile (pre-qualification), and such a value is never profile-stale. The
+  profile-level `version` is informational only. Stale reasons are derived at read time, never
+  stored: `content`, `profile`, `taxonomy`, `prompt` and `profile_mismatch`.
+- Inheritance (`extends`): a built-in id only, to a depth of 8, with no cycle; a local profile cannot
+  extend `local`. The merge works on the raw header dicts: for scalars the child wins; maps merge key
+  by key; lists of objects with an `id` merge by `id` (parent order first, new ids after); lists of
+  strings are the union (parent first); the bodies concatenate (parent first). `id`, `version` and
+  `extends` stay the child's. The effective profile needs at least one document type. There is no way
+  to remove an inherited item.
+- Labels and descriptions are a plain string (the same in every language) or a `{en, fr, de}` map;
+  a missing language falls back to English, then to the id.
+- `tct profile convert <file.toml>` converts a 1.x TOML profile; it is tested on the three 1.x
+  profiles. The mapping: `name` → `id`; `document_types` as they are (labels stay plain strings);
+  `entities.role_taxonomy` → `roles`; `entities.salient_cap` → `salient_actor_cap`;
+  `extraction.required` → fields required with importance 3; `extraction.optional` → importance 2;
+  `type` is added as required, importance 3; `synthesis.title` and `sections` →
+  `synthesis_template` (a Markdown skeleton); `synthesis.instructions` and `naming.instructions` →
+  body sections `## Synthesis` and `## Naming`; the 1.x field `provenance` → `purpose`. Dropped:
+  `entities.kinds`, `sinks`, `naming.convention` and `synthesis.template`. The converted profile
+  has `version: 1`.
 - The app edits the header through a form generated from the schema and the body as Markdown
   (Phase 37).
 
@@ -74,3 +125,17 @@ own `.tct/profile.md` (`profile = "local"`), which may `extends:` a built-in one
 1. The three converted profiles validate and round-trip (load → dump → load) unchanged.
 2. A base with `extends: is_it_project` and one extra type validates documents of both.
 3. Editing a field definition marks exactly the dependent fields `stale` on a synthetic corpus.
+
+*Executable in Phase 30, in `tests/journeys/test_phase30_acceptance.py`.*
+
+- **Criterion 1**: `test_profile_criterion_1_the_converted_profiles_validate_and_round_trip`. The
+  converted 1.x profiles validate, round-trip and agree with the built-in profiles.
+- **Criterion 2**:
+  `test_profile_criterion_2_a_base_extending_a_builtin_validates_both_sets_of_types`. A base whose
+  local profile has `extends: is_it_project` and one extra type accepts both sets of types; a type
+  outside the merged profile is a `profile_mismatch`.
+- **Criterion 3**:
+  `test_profile_criterion_3_editing_a_field_definition_marks_exactly_its_values_stale`. In a local
+  profile, bumping `fields.summary.version` to 2 marks exactly the migrated `summary` values stale
+  (reason `profile`) and no other field. The values come from the 1.x fixture migration, not from a
+  generated corpus.

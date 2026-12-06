@@ -46,6 +46,113 @@ graph and events parts completed in Phase 34.
 5. Propose the `_quarantine/` → trash plan; apply only on approval.
 6. Rename `.organizer/`; write one history entry summarising counts.
 
+## Implementation (Phase 30)
+
+*Implemented in `telcontar.core.migration` (a pure reader: no write, no import of `server`),
+`telcontar.core.commands.migrate` (`kb.migrate`) and `telcontar.cli.commands.migrate`
+(`tct migrate`). Where this section differs from the table above, this section is what the code
+does.*
+
+- **Command.** `kb.migrate {path, dry_run=false, profile=null}` needs no open base. It returns
+  `{status, kb_id, root, profile, counts, problems, quarantine_plan, quarantine_moves,
+  renamed_to}`; `status` is `preview` (dry run), `migrated`, `resumed` (an interrupted run was
+  finished) or `nothing_to_do`. `counts` has `documents`, `quarantined`, `archived`, `entities`,
+  `relations`, `events`, `archive_entries` and `skipped`. It raises `invalid_argument` for a folder
+  without `.organizer`, for a 2.x base that has no migration marker, and for an unknown profile; and
+  `kb_read_only` if another process holds the base. `tct migrate [dir] [--dry-run] [--profile ID]
+  [--yes/-y] [--json]` calls it, then (unless dry run or `nothing_to_do`) opens the base and runs
+  `kb.scan` (the file axis is reconciled by that scan; the result gets `scan`, its counts), then
+  offers the model key copy (below).
+- **Trigger.** `migration_required` (exit code 3, `data.path`, hint `Run tct migrate <path>`) comes
+  from `kb.open` (also from a sub-folder of the 1.x folder) and from `kb.init` when a folder holds
+  `.organizer/` and no `.tct/`. The CLI prints it as an error: it does not yet ask interactively, as
+  the Trigger section says it should.
+- **Reader.** It reads `registry.json` (keyed by sha256 hex), `events.jsonl`, `archive.jsonl`,
+  `journal.jsonl`, `memory.md` and, as a hint, the root `manifest.json` `target`. An unreadable file
+  is listed in `problems` and the rest is still read. 1.x stored absolute paths, with `/` or `\`
+  (Windows drive and UNC handled, compared without case for Windows paths). The old root is the
+  manifest `target` when at least half of the paths are below it, else the longest shared folder
+  prefix, cut after the last segment equal to the base folder name. A path not below the root is
+  skipped and reported in `problems`, never guessed. Shortcut: when every document sits below one
+  sub-folder, no segment carries the base name and there is no manifest, the prefix is too deep and
+  those paths are reported.
+- **Profile.** `--profile` (a built-in id), else the built-in profile whose document types cover
+  the most registry documents, `generic` on a tie.
+- **Marker and steps.** `.tct/journal/migration-1x.json` is `{v, steps, kb_id, profile, counts,
+  quarantine_plan, quarantine_moves, renamed_to, started}`, with `steps` among `init`, `records`,
+  `logs`, `history`, `rename`. It is written before `init_base`, so a run interrupted inside it
+  resumes. Every step is safe to repeat (natural keys). After `init_base`, `kb.toml` gets
+  `migrated_from = "1.x"`.
+- **Records.** One batch, then a sync. Per registry entry, one content record `sha256:<hex>` (its
+  size from the file if present, else the existing one, else 0; `ensure` repairs a differing size)
+  with the fields `title`, `type`, `summary`, `date`, `author` (the names with role `author`),
+  `purpose` (the 1.x `provenance`, renamed) and `attributes_1x`, each with source `migrated_1x`,
+  producer `telcontar-1.x`, confidence 0.6, `at` = `last_analyzed` and
+  `basis.profile_version = profile.field_version(name)` (`null` for a field the profile lacks). The
+  fields sit on the **content** record. One document record per base-relative path is created with
+  scan id `migrated-1x`, so its state is `unchanged` until the first scan. A registry status
+  `quarantined` sets the `quarantined` marker, which has no reason slot (the table says reason
+  `migrated_1x`). Entities are `person:<casefold name>` or `organisation:<casefold name>`;
+  relations `AUTHOR_OF` or `MENTIONED_IN` are keyed by (type, role, entity, content id); events are
+  `1x-<uuid>` with a `legacy_id`; all with `status: proposed` and `source: migrated_1x`, in
+  `graph/*.jsonl` (Phase 34 projects them). Nothing stored is a stale flag: staleness is derived.
+- **Logs and history.** `journal.jsonl` becomes `.tct/journal/legacy/journal-1x.jsonl`; the egress,
+  tokens and llm-debug logs and `plans/` are copied under `.tct/journal/legacy/`; `memory.md`
+  becomes `.tct/memory.md` verbatim and is never overwritten. One `archived_1x` history event per
+  `archive.jsonl` line (keyed by checksum and `archived_at`), and one `migration` event with the
+  counts and the note that 1.x operations cannot be undone from 2.x (written once).
+- **Rename.** `.organizer` becomes `.organizer.migrated-YYYYMMDD` (`-2`, `-3` if taken), retried 4
+  times with a short pause. If the OS refuses, the rename stays pending: `problems` says so and the
+  next run finishes it (`status` `resumed`).
+- **`_quarantine/` is not moved.** `quarantine_moves` lists each file with its destination
+  `.tct/bin/migrated-1x/<original relative path>` (taken from the 1.x undo journal and archive log,
+  `unknown/<name>` otherwise), and `quarantine_plan` is `pending`. The plan that applies the moves,
+  with approval, is Phase 32.
+- **Root generated files.** `INDEX.md`, `manifest.json` and `SUMMARY.md` are not typed
+  `generated_1x`: the scan records them as new documents (a later health check can type them).
+- **Idempotence.** A second run on a migrated folder returns `nothing_to_do` and changes nothing.
+- **Model settings and key (`tct migrate` only).** The CLI reads `config.env` in the 1.x user
+  folder (`~/.telcontar`, `telcontar.core.home.legacy_1x_config_dir()`): `LLM_BASE_URL`, `LLM_MODEL`,
+  `LLM_API_VERSION`. The provider id comes from the host of the base URL (`azure`, `mammouth`,
+  `openai`, else a slug of the host, else `openai-compatible`). With consent (`--yes`, or an
+  interactive prompt; with `--json` and no `--yes` nothing is copied and the result says `pass
+  --yes to copy it`), it reads the 1.x key from the keyring (read only), stores it under the 2.x
+  provider entry, and writes `[providers.<id>]` (`base_url`, `model`, `api_version` if set, `api =
+  "chat_completions"`) into `config.toml` with `update_user_config` (tables merge; comments and other
+  keys stay). It never overwrites an existing 2.x entry or key, and leaves the 1.x entry and
+  `config.env` untouched; a keyring failure is reported in the result (`model_key.reason`), not
+  raised. The copy lives in the CLI because only `core/safety/keystore.py`, `agent/` and `cli/` may
+  import the keyring.
+- **Ignored folders.** `.organizer` and `.organizer.migrated-*` are always excluded from scans, like
+  `.tct`: no `.tctignore` pattern can re-include them.
+
+## Test fixture
+
+*Committed in Phase 30 (`tests/fixtures/organizer-1x/`).* `sirh-S/` is a real 1.x directory state:
+the `Projet SIRH` S-corpus tree as 1.x left it, with `.organizer/` (registry, undo journal, plans,
+events, archive log, egress log, memory, `graph.json`), `_quarantine/`, and the root `INDEX.md`,
+`manifest.json` and `SUMMARY.md`. `generate.py` produced it by driving the frozen 1.3
+`server.tools` directly (no LLM) on a temporary copy of the corpus; the absolute temporary root is
+rewritten to `/home/demo/Projet SIRH`, so a test that needs a usable copy copies `sirh-S/` and
+rewrites that prefix. Its `README.md` records the corpus (seed, generator version), the 1.x commit
+and the counts.
+
+- **Content.** 136 recorded documents (133 `active`, 2 `quarantined` superseded versions, 1
+  `archived`); 16 files in `_quarantine/` (7 clutter files, 6 exact-duplicate copies that 1.x never
+  recorded because its registry is keyed by checksum, and the 3 quarantined or archived versions); 8
+  documents left in the tree and unrecorded (3 encrypted, 3 corrupt, 2 without text); 22 events, 2
+  memory notes, 1 archive entry, 3 egress entries and 4 plans. The quarantine plans are split so
+  that the three `Thumbs.db` files get distinct names. Empty corpus folders are not kept (git cannot
+  store them).
+- **Self-contained on purpose.** It is not an overlay on `tests/fixtures/corpora/sirh-S`: that
+  corpus is regenerated whenever its generator changes, and Phase 31 deletes `server/`, so this
+  fixture can never be rebuilt. Phase 31 (AF2) deletes `generate.py`, which imports `server`, and
+  keeps the README.
+- **Bytes stay as generated.** `.gitattributes` marks the tree `-text` and the pre-commit config
+  excludes it, so line endings and checksums are intact; the integrity test
+  (`tests/core/test_organizer_1x_fixture.py`) asserts that every active record's checksum equals the
+  hash of its file.
+
 ## Acceptance criteria
 
 1. Fixture: a committed 1.x `.organizer/` produced by running the 1.3 tools on the small synthetic
@@ -54,3 +161,10 @@ graph and events parts completed in Phase 34.
 2. Running the migration twice changes nothing the second time.
 3. Interrupting after step 3 and re-running completes correctly.
 4. No file outside `.tct/` and `.organizer*` changes without an approved plan.
+
+*Phase 30 acceptance tests (`tests/journeys/test_phase30_acceptance.py`, through `tct migrate`, on
+the fixture above; the rest is pinned by `tests/core/test_commands_migrate.py`).* A run interrupted
+after the `logs` step and then resumed gives the same `tct status` as a clean run (apart from ids
+and times); a second run is `nothing_to_do` (criteria 2 and 3). After the scan, the 24 documents
+that 1.x did not know are `new`, no `new` document is one that 1.x knew, and no path under
+`.organizer*` is listed (criterion 1).

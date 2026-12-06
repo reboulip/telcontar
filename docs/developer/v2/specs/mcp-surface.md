@@ -178,7 +178,7 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
 |---|---|
 | `kb_not_found` | No open base matches the `kb` argument, or none was named and zero or several are open. Also `kb.open`: no base at or above the path, or no known base with that id. |
 | `path_outside_base` | Path confinement refuses a path. `data` is `{path, reason}`, see below. |
-| `profile_validation` | A value does not satisfy the active profile. |
+| `profile_validation` | A value does not satisfy the active profile, or a profile file is invalid or missing (an unknown id, no `.tct/profile.md` for `local`). For a profile file, `data` is `{profile, errors}` and each error is `{pointer, message}`: an RFC 6901 pointer into the header, plus `line` and `column` for a YAML syntax error (at most 50 errors). |
 | `plan_not_approved` | A plan was applied before it was approved. |
 | `approval_required` | The action needs an approval the caller cannot give. |
 | `budget_exceeded` | A model-cost budget would be exceeded. |
@@ -188,7 +188,7 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
 | `plan_not_found` | No plan has that id. |
 | `job_not_found` | No job has that id. Also a job of a base that is closed or open read-only here, when this process did not start it: the engine's job store reaches only the writable bases that are open. |
 | `plan_already_applied` | The plan was applied already. |
-| `migration_required` | The directory has `.organizer/` and no `.tct/` (see [Migration from 1.x](migration-1x.md)). |
+| `migration_required` | The directory has `.organizer/` and no `.tct/` (see [Migration from 1.x](migration-1x.md)). Raised by `kb.open` (also from a sub-folder of that directory) and `kb.init`; `data.path` is the 1.x folder and the hint names `tct migrate`. |
 | `invalid_argument` | An argument does not validate. For command params, `data.errors` lists `{path, message}` entries. |
 | `internal` | An unexpected failure. The message names the exception type; the traceback goes to the log. Also a `state.db` failure that is not a busy file, and a result that does not match its schema. |
 | `kb_exists` | A base already exists where one was to be created. Nothing raises it today: `kb.init` is idempotent and reports the existing base (`created: false`). |

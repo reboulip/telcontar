@@ -412,7 +412,8 @@ link back to the French specification.
 
 These fill gaps the specification leaves open. Written as proposals, they were **accepted by the
 product owner on 2026-11-28**. ADR-31 and ADR-32 were added during the Phase 29 sprint
-(2026-12-06) and are not covered by that acceptance. The sprint planner of the phase named may
+(2026-12-06) and are not covered by that acceptance; ADR-33 was added during the Phase 30 sprint
+(2026-12-06), at the product owner's decision. The sprint planner of the phase named may
 still amend one if implementation shows a problem; record any change here.
 
 | ID | Decision | Spec | Implemented in |
@@ -426,6 +427,7 @@ still amend one if implementation shows a problem; record any change here.
 | ADR-30 | `APPROVAL_MODE` gains a `policy` value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); `policy_propose` is an MCP tool but approving a policy is user-only. | [Safety & policy](specs/safety-policy.md#approval) | Phase 35 |
 | ADR-31 | File-axis state is **derived from stored facts and never stored**; `new`, `modified` and `moved` are relative to the last completed scan. Added in the Phase 29 sprint (2026-12-06): see [ADR-31](#adr-31-file-axis-state-semantics) below. | [Document state](specs/document-state.md#file-axis) | Phase 29 |
 | ADR-32 | L1 pre-qualification writes **location deductions on the document record and embedded deductions on the content record**, one source per field per document. Added in the Phase 29 sprint (2026-12-06): see [ADR-32](#adr-32-l1-pre-qualification-where-deductions-live) below. | [Document state](specs/document-state.md#knowledge-axis) | Phase 29 |
+| ADR-33 | A stored value's `basis.profile_version` holds the **version of the field's definition** in the profile (`fields.<f>.version`), not the profile's own version. Added in the Phase 30 sprint (2026-12-06): see [ADR-33](#adr-33-profile-versions-are-per-field) below. | [Profiles](specs/profiles.md#rules) | Phase 30 |
 
 ### ADR-31 — File-axis state semantics
 
@@ -521,6 +523,30 @@ afterwards. Windows, OneDrive and NFC/NFD names are unverified.
 3,000 files took 18.6 s with the hook and 4.8 s without (about 4.6 ms per document), and an
 unchanged rescan took 1.3 s. A reader of a document sees the strongest source of each field
 (`merged_fields`), so an embedded title beats a file-name title.
+
+### ADR-33 — Profile versions are per field
+
+**Status:** Decided by the product owner in the Phase 30 sprint (item AE1, 2026-12-06) and
+implemented in `telcontar.core.profiles`. A later phase may amend it.
+**Context.** The profile spec said a profile change marks affected fields `stale`, but only those
+whose definition changed. A single profile-level version cannot say which fields changed, and
+bumping it for a harmless edit (an importance tweak) would mark every stored value stale.
+**Decision.**
+
+1. **The basis holds the field's version.** `basis.profile_version` of a stored value is the
+   `version` of that field's definition (`fields.<f>.version`, an integer, default 1). A person bumps
+   it by hand when the *meaning* of the field changes. Changing an importance does not mark values
+   stale.
+2. **`null` means the profile was not used.** A producer that did not use the profile (the L1
+   pre-qualification, ADR-32) stores `null`, and such a value is never profile-stale.
+3. **The profile-level `version` is informational.** Nothing compares it with a stored value.
+   `Profile.field_version(name)` returns the field's version, or `None` when the profile has no such
+   field (a value stored under it is then stale).
+4. **Stale reasons are derived at read time, never stored:** `content`, `profile`, `taxonomy`,
+   `prompt` and `profile_mismatch`.
+
+**Consequences.** Editing a profile never rewrites stored values. The cost is manual: a meaning
+change that nobody versions leaves old values looking current.
 
 ---
 

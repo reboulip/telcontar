@@ -6,9 +6,10 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — Phase 29 complete (2026-12-06)"
-    2.x is specified and planned, and Phase 29 (repository, scan and document state L0–L1) is
-    implemented in the core. So far the code is the `telcontar/` package with `tct --version` (also
+!!! info "Status — Phase 30 complete except gate G1 (2026-12-06)"
+    2.x is specified and planned, and Phases 29 (repository, scan and document state L0–L1) and 30
+    (below) are implemented. Gate G1 (`tct status` reliable on three corpora, AE9) waits for the
+    user. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
     `tct version [--json]`) and the core foundations in `telcontar/core/` (structured errors with
     stable codes, ULIDs, a UTC clock, the local-state root and `config.toml` loading, a command
     registry and engine, a job runner, `KbClient` with `InProcessClient`), the safety primitives
@@ -24,6 +25,15 @@ command line (`tct`).
     Office Open XML, PDF and e-mail files), the Phase 29 acceptance journeys (`tests/journeys/`: the
     three S corpora in the default suite, the M corpus behind the `slow` mark), the synthetic corpus
     factory (`benchmarks/corpusgen/`) and throwaway proofs of concept under `spikes/`.
+
+    Phase 30 adds: profiles v2 (Markdown with a YAML header, inheritance, the generic default and
+    the three 1.x profiles converted, `tct profile convert`); whole-document text extraction with a
+    cache, and the identity sheet renderer (no caller yet); knowledge levels L0–L4, reliability and
+    derived staleness (per-field versions, ADR-33); the `tct` CLI (`init`, `scan`, `status`, `log`,
+    `show`, `diff`, `rebuild --index`, `stats`, `migrate`, `profile convert`, `version`); the 1.x
+    migration with a committed 1.x fixture; and the Phase 30 acceptance journeys with golden files
+    and the status benchmark (`python -m benchmarks.run status`, 100 % on 790 of 790 paths).
+
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
     fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**
     design, not shipped behaviour, unless a page says otherwise.

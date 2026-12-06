@@ -50,6 +50,11 @@ documents only: clutter files (`Thumbs.db`, lock files) come on top. S is **not*
 the sizes share one world and draw their own documents, so a held-out set taken from M never holds
 a document of S.
 
+A second committed fixture, `tests/fixtures/organizer-1x/sirh-S/`, is a real 1.x directory state
+(tree, `.organizer/`, `_quarantine/`) for the migration tests. It is not a corpus: it is generated
+once by the frozen 1.3 tools and never regenerated (see
+[Migration from 1.x](migration-1x.md#test-fixture)).
+
 ### Layout and commands
 
 ```text
@@ -268,12 +273,46 @@ committed under `docs/developer/v2/poc/` or attached to the gate's roadmap note:
 | Benchmark | Metrics |
 |---|---|
 | scan | time cold / warm per size; hashes computed |
-| status | file-axis accuracy after mutations |
+| status | file-axis accuracy after mutations (`benchmarks/status.py`, see below) |
 | graph | rebuild time, query p50/p95 for the journey query set, disk size |
 | tier 0 | accuracy and calibration per task and language; docs/s; peak RAM |
 | ventilation | accuracy and decided share per stage; cost per stage |
 | bundles | pairwise relation precision / recall / F1 |
 | dialogue | answer correctness, source match, superseded-citation count |
+
+### Status benchmark (Phase 30)
+
+`uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name; `status` is
+the only one so far) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
+`contents` mutation sets, and `household` S and `labo` S with `default`, it copies the corpus,
+initialises and scans the base, applies the seeded mutations, scans again, and compares every path
+(its `state` and `duplicate` flag, from `doc.list`) with the mutation oracle. It also records the
+`files` counts of `kb.status`. The report goes to `benchmarks/reports/status-<date>.md` (gitignored)
+and the exit code is 1 below 100 %. Result at the end of Phase 30: 790 of 790 paths, 100 %. It
+imports the helpers of `tests/support`, so it runs from a source checkout only.
+
+The oracle helpers (`sha`, `walk_files`, `make_nothing_racy`, `clutter_never_shares_bytes`,
+`assert_the_oracle_hides_no_document`, `compare_with_the_oracle`, `assert_counts_are_the_listing`,
+`hashed`) live in `tests/support/oracle.py`. The Phase 29 journey and this benchmark share them.
+
+### Phase 30 journeys and golden files
+
+`tests/journeys/test_phase30_acceptance.py` drives the real Typer app on copies of the three S
+corpora: `init`, `scan`, `status`, a mutation set, `scan`, `status`, `show`, `log` and
+`rebuild --index`. Every `--json` output is validated against the JSON Schema of its core result
+model (`KbStatus`, `StatsResult`, `DiffResult`); the file axis is compared with the oracle; and the
+`status` JSON is the same before and after `rebuild --index` and holds no absolute path. The same
+file holds the profile acceptance tests ([Profiles](profiles.md#acceptance-criteria)) and the 1.x
+migration through the CLI (an interrupted and resumed run equals a clean run, a second run is
+`nothing_to_do`, nothing under `.organizer*` is listed, the 24 documents that 1.x did not know are
+`new` after the scan).
+
+The human output of `status`, `log --oldest-first` and `show` is compared with golden files
+(`tests/journeys/golden/<corpus>-S-<command>.txt`, nine files). `tests/journeys/golden.py`
+`normalise` replaces ULIDs, ISO timestamps, `N ms` durations and the temporary base folder with
+`<ULID>`, `<TIME>`, `<N> ms` and `<BASE>`. The terminal is fixed (`COLUMNS=200`, `NO_COLOR=1`).
+`TCT_UPDATE_GOLDEN=1 pytest tests/journeys -k phase30` rewrites them: review the diff before
+committing. They are Linux output, so these journeys do not run on the Windows CI.
 
 ## Gates
 
@@ -282,7 +321,7 @@ Gates are user validation points (◆ in `ROADMAP.md`); a sprint never crosses o
 | Gate | After | The user checks | Evidence produced by the sprints |
 |---|---|---|---|
 | G0 Decisions recorded | Phase 28 | POC reports; confirms graph engine, view stack, tier-0 models, IPC design, package format | `docs/developer/v2/poc/*.md`, decisions page updated |
-| G1 `tct status` reliable on three corpora | Phase 30 | runs `tct init/scan/status/log/show` on the three S corpora and one own folder (optional); reads migration output on the 1.x fixture | status benchmark report: 100 % file-axis accuracy after mutations |
+| G1 `tct status` reliable on three corpora | Phase 30 | runs `tct init/scan/status/log/show` on the three S corpora and one own folder (optional); reads migration output on the 1.x fixture | status benchmark report: 100 % file-axis accuracy after mutations (790 of 790 paths at the end of Phase 30; see [Status benchmark](#status-benchmark-phase-30)) |
 | G2 One journey end to end in two runtimes | Phase 32 | runs the duplicate-cleanup journey in Claude Code and opencode on `sirh` S: elicitation, fallback, undo via CLI; Windows pipe check | contract suite green; scripted journey green; checklist |
 | G3 Alpha 2.0.0a1 | Phase 34 | discovery + dialogue in Claude Code and one other runtime on `sirh` M; reads answers and sources | dialogue + discovery benchmarks; `/release` of 2.0.0a1 |
 | G4 Beta 2.0.0b1 | Phase 36 | all six journeys; taxonomy apply + undo; bundles and capitalisation reviews | all journey benchmarks; `/release` of 2.0.0b1 |

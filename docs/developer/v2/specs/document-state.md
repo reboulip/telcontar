@@ -91,12 +91,15 @@ recorded in [ADR-31](../decisions.md#adr-31-file-axis-state-semantics)).*
   it is counted in `errors`. The Windows behaviour is not verified against a real OneDrive folder.
 - **`doc.list`** lists the documents with `state`, `duplicate`, `from` and `level`, derived on every
   call, so it always agrees with the `counts` of the last scan. It filters by `state` (any of),
-  `level` and `path_prefix` (a case-sensitive plain prefix), and pages by keyset on `doc_id`. It
-  works on a read-only base. `level` is provisional (the analysis phases refine it): `L1` only when
-  the document record and its content record both carry the pre-qualification stamp of the
-  producer `tct-prequal@1`, else `L0`. It is computed from the projection, with no column of its
-  own. A document scanned before the pre-qualification existed is `L0` until the next scan
-  pre-qualifies it.
+  `level` (`L0` to `L4`; any other value raises `invalid_argument`) and `path_prefix` (a
+  case-sensitive plain prefix), and pages by keyset on `doc_id`. It works on a read-only base.
+  `level` is derived on every call, with no column of its own: the floor is `L1` only when the
+  document record and its content record both carry the pre-qualification stamp of the producer
+  `tct-prequal@1`, else `L0`; it is then raised from the sources of the profile's required fields
+  (see [Level rules](#knowledge-axis) below). The `level` filter compares this derived value. A
+  document scanned before the pre-qualification existed is `L0` until the next scan pre-qualifies
+  it. `doc.list` loads the profile of the base (`load_profile(kb.settings.profile, root=kb.root)`)
+  and reads all the stored fields with one query (`StateDB.field_rows()`).
 
 ### Knowledge axis
 
@@ -126,7 +129,45 @@ Level rules:
   profile). L4 needs every required field confirmed by a human; partial human validation is shown
   per field, not as a level.
 - `stale` is computed per field from `(content_id, profile_version, taxonomy_version,
-  prompt_version)` recorded in each field's provenance.
+  prompt_version)` recorded in each field's provenance. `profile_version` is the version of the
+  field's definition in the profile, not the profile's own version, and `null` means the producer
+  did not use the profile ([ADR-33](../decisions.md#adr-33-profile-versions-are-per-field)).
+
+*Level, staleness and reliability implemented in Phase 30 (`telcontar.core.state.knowledge`).*
+The module is a set of pure functions over the rows of the `fields` table
+(`StateDB.field_rows()` returns `{(owner_kind, owner_id): {name: row}}` in one query). Nothing is
+stored: levels, scores and stale flags are derived on every read. It is not imported by
+`telcontar.core.state` (that would be an import cycle with the profile package).
+
+- **Levels `L0` to `L4`** (`status.Level`, `status.LEVELS`). `status.level()` stays the floor: `L1`
+  if both pre-qualification stamps carry the current producer, else `L0`. `SOURCE_LEVEL` gives the
+  level a source stands for:
+
+    | Source | Level |
+    |---|---|
+    | `filename`, `path`, `embedded` | `L1` |
+    | `excerpt`, `local_classifier`, `migrated_1x` | `L2` |
+    | `fulltext`, `local_llm` | `L3` |
+    | `human` | `L4` |
+
+- **`doc_level(floor, required, merged)`.** When every required field of the profile has a value
+  (the merged value a reader sees), the level is the higher of the floor and the **weakest** source
+  level among those fields. If a required field has no value, or the profile has no required field,
+  the level is the floor. A stale value still counts, and a level never goes below the floor.
+- **`merged_field_rows(doc_rows, content_rows)`** picks the row a reader sees for each field by the
+  same rule as `documents.merged_fields`: the strongest source by default weight, a tie to the newest
+  `at`, then the content record. A test checks that the two agree.
+- **`doc.get`** gives its `level` by the same rule.
+- **Stale reasons.** `stale_reasons(profile, name, row, content_id)` returns the reasons in the
+  order `content`, `profile`, `taxonomy`, `prompt`, `profile_mismatch` (empty means current). The
+  current basis comes from `current_basis(profile, name, content_id)`: the content id,
+  `profile.field_version(name)` as the profile version, and `null` taxonomy and prompt versions (they
+  do not exist before Phases 34 and 36). `content`: the stored `basis.content_id` differs. `profile`:
+  the stored profile version is not `null` and differs from the field's current version (a value
+  under a field that the profile dropped is stale). `taxonomy` and `prompt`: plain inequality with the
+  current value. `profile_mismatch`: the value of `type` is not one of the profile's document type
+  ids. A stored `null` profile version is a producer that does not use the profile (the L1
+  pre-qualification): never profile-stale.
 
 *L1 pre-qualification implemented in Phase 29 (`telcontar.core.state.prequal` and
 `telcontar.core.extraction.embedded`; the placement is recorded in
@@ -152,7 +193,9 @@ Level rules:
   the size caps gives no facts, and the content is stamped all the same.
 - **Where a deduction lives.** Three field names exist at this level: `title`, `author` and `date`.
   The producer is `tct-prequal@1`. Each value's `basis` holds the current `content_id`; the profile,
-  taxonomy and prompt versions are null, because this level is profile-agnostic until Phase 30.
+  taxonomy and prompt versions are null, because this level is profile-agnostic: it never reads the
+  profile, so its `null` profile version means "profile not used", which ADR-33 never counts as
+  profile-stale (Phase 30 keeps it that way).
 
 | Deduced from | Source | Stored on | Why |
 |---|---|---|---|
@@ -198,9 +241,9 @@ Level rules:
   `Document<n>`, `Dokument<n>`, `Untitled<n>`, `Unbenannt<n>`, `Sans titre<n>`,
   `Presentation<n>` (also `Présentation`, `Präsentation`) and `Microsoft Word|Excel|PowerPoint - …`.
   The raw `content.embedded` keeps what the file says.
-- **Level.** The provisional level of a document is `L1` only when both its document record and its
-  content record carry a stamp of the current producer, else `L0` (`status.level`; `doc.list`
-  shows it). Bump `PREQUAL_PRODUCER` whenever the rules change: every record then counts as
+- **Level.** The pre-qualification level of a document (the floor of its level) is `L1` only when
+  both its document record and its content record carry a stamp of the current producer, else `L0`
+  (`status.level`; `doc.list` raises it from the sources of the required fields). Bump `PREQUAL_PRODUCER` whenever the rules change: every record then counts as
   unstamped and is processed again.
 - **Zero-write rescan.** A rescan that changed nothing writes no record line, opens no file, and
   reports `prequalified = 0` and `embedded_reads = 0`. `prequalified` counts the documents on which
@@ -262,7 +305,11 @@ Every metadata field stores a value **and** its provenance:
     - Otherwise, when the current source is strictly stronger than the new one and both have the
       same `basis.content_id`: the new value goes to `proposals` (unless it equals the current
       value). A value derived from other bytes replaces the current one.
-    - In every other case the new value replaces the current one.
+    - In every other case the new value replaces the current one. If the replaced value and the
+      new one rest on the same `basis.content_id`, the replaced value is kept in `proposals` (a
+      migrated 1.x reading is not lost when a scan finds a stronger one; a proposal that says the
+      same as the adopted value is dropped). A replaced value derived from other bytes is still
+      dropped. The value a reader sees still follows the source weights (MEC-05).
 - `proposals[field]` holds one entry per `(producer, value)` and at most 5, the newest kept. A
   proposal that repeats an existing one, `at` aside, changes nothing; one that differs in anything
   else replaces it as the newest entry. When a value is adopted, a proposal that says the same is
@@ -272,7 +319,10 @@ Every metadata field stores a value **and** its provenance:
   content record.
 - **Staleness is computed, never stored.** `is_stale(field, current_basis)` is true when any of the
   four `basis` keys differs from the current basis. The comparison is plain inequality, `null`
-  included: a field made without a prompt version is stale once a prompt version exists.
+  included: a field made without a prompt version is stale once a prompt version exists. The
+  ADR-33 rule that a `null` profile version is never profile-stale is not in `is_stale` (it stays a
+  plain comparison): it is applied by `stale_reasons` in `telcontar.core.state.knowledge`, which is
+  what a status reads (see [Level rules](#knowledge-axis)).
 
 ## Document and content records (ADR-24)
 
@@ -319,8 +369,31 @@ Two records describe a file. They are the `data` of the `doc` and `content` reco
     - `set_field`, `set_marker` and `set_prequal` change the fields (through `place_field`), the
       `excluded` / `quarantined` markers and the pre-qualification stamp.
 - `ContentRepository` has `ensure(content_id, size)` (creates the record, or returns the existing
-  one untouched), `set_field`, `set_failed(content_id, reason)` (`None` clears the marker; the same
+  one untouched; if the existing `size` differs, it is repaired with one extra record line, because a
+  migrated record is created before its file is seen), `set_field`, `set_failed(content_id, reason)` (`None` clears the marker; the same
   reason twice keeps the first `at`), `set_embedded` and `set_prequal`.
+- **The `failed` marker and text extraction** (Phase 30, `telcontar.core.extraction.text`; library
+  only, no product code calls it yet, so a scan never sets the marker and `failed` stays 0 in the
+  status). `extract(stream, name, max_bytes=200_000_000, timeout=30.0)` returns the whole text of a
+  file or raises `ExtractionFailed` with one stable reason, with no path and no content in it:
+  `encrypted`, `corrupt`, `too_large`, `suspicious_archive`, `timeout` or `unsupported`.
+  `content_text(kb, content_id, lock, retry=False)` is the cached entry point (cache layout under
+  [Repository](repository.md#local-state)). The marker `failed: {reason, at}` is set for every reason
+  but `timeout`, and a successful retry clears it. A content that carries the marker is not tried
+  again unless `retry` is true. The marker write happens under `lock` (for example
+  `ctx.write_lock()`), and is skipped on a read-only base. A file that no longer hashes to the
+  content id (changed since the scan), and a transient I/O error, give `None` without a marker. An
+  empty text (scans, images) is cached and is not a failure.
+- **Routing and checks.** `.txt`, `.md` and `.csv` are decoded as UTF-8 (a BOM is accepted, bad
+  bytes are replaced); `.eml` uses the standard library (the `From`, `To`, `Cc`, `Bcc`, `Date` and
+  `Subject` headers and the plain body; attachments are not read); `.msg` uses `extract_msg`; every
+  other format goes through markitdown, behind the single function `_convert`. The heavy imports
+  are lazy (markitdown pulls onnxruntime, which blocks Windows ARM64, see ROADMAP AF9). An OOXML
+  suffix over an OLE container (magic `D0CF11E0A1B11AE1`) is `encrypted`; an OOXML suffix over bytes
+  that are neither OLE nor ZIP, or a broken ZIP, is `corrupt`; a ZIP entry of 10 MB or more with a
+  compression ratio above 100 is `suspicious_archive`; a PDF whose conversion failed is `encrypted`
+  if it contains `/Encrypt`, else `corrupt`. The timeout runs the parse in a daemon thread and joins
+  it: a hung parse keeps running after the timeout (a documented shortcut).
 - `index_by_path()` gives `{path: doc_id}` for every document, missing ones included (a present
   document wins over a missing one on the same path). `index_by_content()` gives
   `{content_id: [doc_id…]}` for the documents that are not missing.
@@ -357,6 +430,26 @@ R(S) = \frac{\sum_{d \in S} \sum_{f} i(f) \, r(d,f)}{\sum_{d \in S} \sum_{f} i(f
 
 Shown in `tct status`, per folder in the dashboard map, and in `tct://kb/status`.
 
+*Implemented in Phase 30 (`telcontar.core.state.knowledge`); no command exposes it yet (`tct status`
+comes with AE4b).*
+
+- `field_score(row, weights)` is `r(d,f)`: the weight of the value's source times its confidence.
+  `weights` is `profile.weights()`, the default weights overridden by the profile's
+  `source_weights`. The choice of the value itself (`merged_field_rows`) still uses the default
+  weights.
+- `aggregate(items)` is the importance-weighted mean of `(importance, score)` pairs, rounded to 4
+  decimals, and `None` when the importances sum to 0.
+- `reliability(profile, [(path, merged_rows)])` returns a `Reliability`: `base`; `by_field` (in the
+  profile's declaration order); `by_type`, a list of `Bucket{key, value, documents}` sorted by type,
+  with the bucket for documents with no type (`key` null) last; and `by_folder`, a list of `Bucket`
+  sorted by path. Values are fractions from 0 to 1 (a display turns them into percentages), or
+  `None` when there is nothing to measure.
+- Only the fields the profile declares count, each with its `importance` (default 1). A required
+  field with no value scores 0 and still counts in the denominator; a missing optional field counts
+  for nothing. A stale value still counts.
+- A folder bucket counts every document below the folder (a document is in all its ancestor
+  folders); the base root has no entry.
+
 ## Budget (MEC-12)
 
 - A ledger (`state.db` table, summarised into history) of tokens spent per operation and per
@@ -385,8 +478,48 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
 - `--json` returns the same data as `kb_status` (one schema, versioned).
 - Suggestions are deterministic rules (new → analyse; stale → reproduce; duplicates → bundles
   journey; outside plan → ventilate), at most three, ordered by expected value.
-- Related commands: `tct log`, `tct show <doc>`, `tct diff <date|history-id>` (what changed in
-  records and on disk since that point, from history).
+- Related commands: `tct log`, `tct show <doc>`, `tct diff <date|history-id|scan-id>` (which
+  documents are new, modified, moved or missing since that point; `kb.diff` reads the projection, not
+  the history, so a document changed twice shows only its last change; see
+  [Daemon & CLI](daemon-cli.md#kbclient-interface)).
+
+*Implemented in Phase 30 (AE4b): `kb.status` (`telcontar.core.commands.status`) and `tct status`
+(`telcontar.cli.commands.status`).*
+
+- **One schema.** The result model `KbStatus` is the schema shared by `tct status --json` and the
+  future MCP `kb_status`: `KbStatus.model_json_schema()` is the schema, and no JSON file of it is
+  committed. `v` is `1`. The result: `kb {id, name, profile}`; `filters {path, state, type}`;
+  `last_scan {scan_id, at, counts}` or null; `jobs [{job_id, kind, state}]` (only `queued`,
+  `running` and `interrupted` jobs; empty when idle); `documents {tracked, live}`; `files {new,
+  unchanged, modified, moved, missing, ignored, duplicate}`; `knowledge {levels {L0..L4}, markers
+  {stale, failed, excluded, quarantined}}`; `reliability` (the `Reliability` of
+  [Reliability](#reliability-mec-05): `base`, `by_field`, `by_type`, `by_folder`); and `suggestions
+  [{text, command}]`. It holds no absolute path and no timestamp of the run, so it is identical after
+  `tct rebuild` (criterion 3).
+- **What counts.** `documents.tracked` is the filtered documents and `live` the live ones (neither
+  missing nor ignored). `files` counts every filtered document, ignored ones included; the levels,
+  markers and reliability count only live documents. The `stale` marker is a document with at least
+  one merged field whose `stale_reasons` is not empty; `failed` is a content record that carries the
+  `failed` marker.
+- **Filters** (all combine with AND). `path` is a base-relative folder: the folder itself or
+  anything below it (`docs` does not match `docs2/`); a trailing `/` is dropped, empty means no
+  filter, an absolute path or a `..` segment raises `invalid_argument`. `state` takes any of `new`,
+  `unchanged`, `modified`, `moved`, `missing`, `ignored`, `duplicate`, `L0` to `L4`, `stale`,
+  `failed`, `excluded`, `quarantined` (anything else raises `invalid_argument`, and the hint lists
+  them); several values match if any of them matches. `type` is exact on the merged `type` field: a
+  document with no type never matches.
+- **Suggestions**, in this order, at most three: a pending interrupted scan job gives "resume the
+  interrupted scan" (command `tct scan`); new documents give "analyse the N new documents" (no
+  command: there is no `analyze` before Phase 37); stale documents give "reproduce the N out-of-date
+  documents" (no command); duplicates give "review the N duplicates" (command `tct status --state
+  duplicate`). A command is named only when it exists. The "outside plan → ventilate" rule has no
+  data yet (Phase 36), and the `Taxonomy` line of the template above is not printed in Phase 30.
+- **CLI.** `tct status [--path P] [--state S]... [--type T] [--kb K] [--json]`. `--path` takes a
+  path relative to the current folder, or an absolute one, and the CLI converts it to base-relative.
+  Human output: the `Base « name » · profile id · N documents tracked` line; `Files      : N new · N
+  modified · N moved · N missing · N duplicates`; `Knowledge  : L0 .. L4 · N stale · N failed`;
+  `Reliability: N % (field N % · …)` (a field with no measure is skipped); one `Job` line per
+  pending job; one `Suggestion : text → command` line per suggestion.
 
 ## Acceptance criteria (used by Phases 29–30 tests)
 
@@ -411,7 +544,11 @@ journey on `sirh` M with the `default` set is behind `pytest.mark.slow`.
   file, writes zero record lines and appends exactly one `scan` event. The "10,000 files in under
   10 s" half has no test. It was measured once during the sprint, at about 1.0 s for 10,000 small
   files, without the L1 hook.
-- **Criterion 3** is covered with `doc.list` and `dump_projection()`, since `tct status --json`
-  does not exist yet: with `state.db` set aside (and its `-wal` and `-shm` files), reopening the
-  base and `kb.rebuild` give the same projection and the same listing.
-- **Criterion 4** has no test: neither `kb_status` nor `tct status` exists yet.
+- **Criterion 3** was covered in Phase 29 with `doc.list` and `dump_projection()`, before `kb.status`
+  existed: with `state.db` set aside (and its `-wal` and `-shm` files), reopening the base and
+  `kb.rebuild` give the same projection and the same listing. Phase 30 adds
+  `tests/core/test_commands_status.py`, which checks that the `kb.status` result is the same after
+  a rebuild (the result holds no absolute path).
+- **Criterion 4**: `kb.status` exists (Phase 30, AE4b), and its result model `KbStatus` is the
+  schema; the same test file validates a result against `KbStatus.model_json_schema()`. There is
+  no `kb_status` MCP tool yet (Phase 31 onwards).

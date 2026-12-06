@@ -185,6 +185,8 @@ The work tree is created from the corpus if it does not exist; an existing one m
 
 The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 
+**Status benchmark and golden files.** `uv run python -m benchmarks.run status` checks the file axis against the mutation oracle on the S corpora and writes `benchmarks/reports/status-<date>.md` (gitignored); it exits 1 below 100 %, and runs from a source checkout only because it imports `tests/support`. The human output of the Phase 30 CLI journeys is compared with `tests/journeys/golden/*.txt`; after a deliberate output change, run `TCT_UPDATE_GOLDEN=1 uv run pytest tests/journeys -k phase30` and review the diff before committing. The goldens are Linux output, so those journeys do not run on the Windows CI.
+
 ---
 
 ## ROADMAP conventions

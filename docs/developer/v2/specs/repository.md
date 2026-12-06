@@ -81,10 +81,11 @@ the base read-only with an explicit message.
   re-inclusion edge cases included. The file is `<root>/.tctignore`, UTF-8 (a BOM is accepted); a
   missing file means no pattern. The matcher is loaded afresh for every scan and never cached. On
   Windows, patterns and paths compare case-insensitively.
-- Three exclusions are made in code, before any pattern runs, so a line such as `!.tct/` cannot
+- Four exclusions are made in code, before any pattern runs, so a line such as `!.tct/` cannot
   bring them back: any component named `.tct` (in any letter case; this covers the repository, the
-  trash and nested bases), the root `.tctignore` file itself, and telcontar's data folder when it
-  sits inside the base.
+  trash and nested bases), the root `.tctignore` file itself, telcontar's data folder when it
+  sits inside the base, and the 1.x state folder, any component named `.organizer` or starting with
+  `.organizer.migrated-` (the renamed copy once [migrated](migration-1x.md#implementation-phase-30)).
 - A folder-only pattern (`/folder/`) matches a directory, because the matcher adds a trailing slash
   to a directory before it matches. As in git, a file below an ignored folder is ignored, whatever a
   later pattern says.
@@ -217,7 +218,8 @@ written yet).*
   `system`); `summary` is one human line; `data` is an object.
 - **Kinds.** A kind is a free string matching `^[a-z][a-z0-9_.]*$`. The known kinds are `init`,
   `scan`, `records`, `migration` and `repair`; other kinds are accepted and read back unchanged.
-  Only `init`, `scan` and `repair` are emitted so far. `kb.init` appends `init` when it creates a
+  Only `init`, `scan`, `repair`, `migration` and `archived_1x` are emitted so far (the last two by
+  `kb.migrate`, see [Migration from 1.x](migration-1x.md#implementation-phase-30)). `kb.init` appends `init` when it creates a
   base (`data`: `kb_id`, `name`, `profile`, `schema`; summary `Base created: <name>`). A writable
   open that repaired or merged something appends one `repair` event. Its `data` is the record repair
   report (`truncated`, `corrupt`, `merged`, `unmerged`, `newer`: file names relative to
@@ -285,7 +287,7 @@ written yet).*
 ├── kbs/<kb_id>/
 │   ├── state.db                      SQLite: operational state, file inventory, FTS5, jobs
 │   ├── graph/                        graph engine files
-│   ├── cache/text/<xx>/<content_id>  extracted text and fragments
+│   ├── cache/text/<xx>/<hex>.txt     extracted text (and, later, fragments)
 │   ├── kb.json                       last known root path(s) of the base, last open time
 │   └── writer.lock                   single-writer lock of the base
 ├── models/                           local inference weights (tct models pull)
@@ -293,6 +295,16 @@ written yet).*
 └── config.toml                       user settings (language, routing, runtime choice)
 ```
 
+- **Text cache** (`telcontar.core.extraction.text`, Phase 30). The whole extracted text of a content
+  goes to `cache/text/<hex[:2]>/<hex>.txt` under the base's local folder (`kb.local_dir`), where
+  `<hex>` is the hex digest without the `sha256:` prefix (a `:` is illegal in a Windows file name).
+  It is written atomically and never pruned. A file is hashed again before its text is cached, so a
+  file that changed since the scan neither poisons the cache nor sets a marker. An empty text (a
+  scan, an image) is cached and is not a failure. When extraction fails for a permanent reason
+  (`encrypted`, `corrupt`, `too_large`, `suspicious_archive`, `unsupported`), the content record
+  gets its `failed` marker with that reason (see
+  [Document state](document-state.md#knowledge-axis)); `timeout` sets no marker. No product code
+  calls it yet.
 - Resolved with `platformdirs`; the whole root is overridable by `TCT_HOME` (tests must set it —
   see the CLAUDE.md rule on never leaking into real user folders).
 - `telcontar.core.home.TctHome.from_env()` is the only code that reads `TCT_HOME` or calls
@@ -398,15 +410,18 @@ written yet).*
   clutter of a raw directory stays visible to the health check. On Windows it sets the hidden
   attribute on `.tct` (best effort: a failure is only logged).
 - It is idempotent. When `.tct/kb.toml` exists, it reports that base (`created: false`) and
-  rewrites nothing.
+  rewrites nothing. A folder that holds `.organizer/` and no `.tct/kb.toml` raises
+  `migration_required`: the 1.x state is migrated, not started afresh.
 - The folder must exist. The `kb_id` is a new ULID, the name defaults to the folder name, and the
-  profile defaults to `generic`. `portable` raises `not_supported`.
+  profile defaults to `generic`, and must be a built-in profile id (`invalid_argument`, with the ids
+  in the hint). `portable` raises `not_supported`.
 - It refuses, with `invalid_argument`: a drive or filesystem root; the user's home directory, when
   the caller says which it is (the facade tells the engine through `Engine(user_home=…)`; the core
   never looks it up); and telcontar's own data folder, or any folder inside it.
 - **`kb.open`** takes a folder path or a base id. A path is resolved upwards to the nearest folder
   that holds `.tct/kb.toml`, like git (a file path starts from its folder). An id is looked up in
-  the local state (`kb.json`). With neither, it raises `kb_not_found`. Opening a base that is
+  the local state (`kb.json`). With neither, it raises `kb_not_found`, unless the path is inside a
+  folder that holds `.organizer/` and no `.tct/`: that raises `migration_required`. Opening a base that is
   already open returns the open handle.
 - The base opens **read-only**, with the reason in `read_only_reason`, when one of these holds: its
   `kb.toml` has a newer `schema`; a record file (or a conflict copy of one) has newer-format lines;
@@ -448,6 +463,33 @@ key concepts, main actors, reference documents — each section with status `hyp
 User text outside the markers is never touched. Edits inside are parsed back and marked
 `confirmed` with source `human`. If the user deletes the markers, telcontar stops regenerating and
 says so in `tct status`.
+
+*Model and renderer implemented in Phase 30 (`telcontar.core.identity`); no persistence and no
+caller yet: Phase 34 decides where the sheet is stored, and whether rewriting an existing root
+README needs a plan.*
+
+- **Sections.** `SECTION_NAMES` holds the ten slugs, in rendering order: `theme_domain`, `purpose`,
+  `audience`, `scope`, `organisation`, `naming`, `profile`, `key_concepts`, `main_actors`,
+  `reference_documents`. A `SheetSection` is `{name, text, status, source, producer, at}` (`status`
+  is `hypothesis` or `confirmed`); it rejects an unknown name and a text that contains `tct:begin`,
+  `tct:end` or `tct:section`. An `IdentitySheet` rejects a duplicate name.
+- **Block.** `render_block(sheet, newline="\n")` writes `BEGIN_MARKER`, then for each section the
+  anchor `<!-- tct:section NAME -->`, its text and a blank line, then `END_MARKER` (`<!-- tct:end -->`).
+  A line counts as the begin marker when it starts with `<!-- tct:begin`, so a reworded marker still
+  counts.
+- **Merge.** `merge_readme(existing_text, sheet)` replaces the block and keeps the text outside the
+  markers byte for byte (a leading BOM too). The block takes the line ending of the begin line. It
+  returns `None` when the markers are missing, duplicated or out of order: the caller must then
+  not touch the file. With `existing_text=None` the result is the block and one final newline.
+- **Read-back.** `read_back(existing_text, sheet)` returns the sheet with the person's edits: a
+  section whose body differs from the rendered one becomes `confirmed`, source and producer `human`,
+  with the person's text (`at` is left to the caller, which stamps the time). A section whose anchor
+  is missing is unchanged, and a line that is not an anchor belongs to the section above. A damaged
+  block (a duplicate anchor, an unknown anchor, any other line that mentions `tct:section`, or an
+  edit that holds a reserved string) gives `None`: it never guesses.
+- **Files.** `read_readme(path)` returns `None` for a missing file and for a file that is not UTF-8,
+  so a caller must not read `None` as "safe to create" (check `path.exists()` first). `write_readme`
+  is atomic.
 
 ## Source interface
 
