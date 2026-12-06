@@ -1,8 +1,9 @@
 """Durable jobs: a ``JobStore`` on the ``jobs`` table of one base's ``state.db``, and a router.
 
 ``SqliteJobStore`` keeps every job of one base in ``state.db`` (local state, never in the shared
-folder). A job a dead process left ``queued`` or ``running`` comes back from ``load_unfinished``,
-and the runner's ``recover()`` marks it ``interrupted`` so ``kb.scan`` can resume it.
+folder). A job a dead process left ``queued``, ``running`` or ``interrupted`` comes back from
+``load_unfinished``, and the runner's ``recover()`` marks it ``interrupted`` (if it is not yet) so
+``kb.scan`` can resume it, however many times the base was opened since the crash.
 
 The engine has one ``JobRunner`` for all bases, so it needs one store that knows them all:
 ``RoutingJobStore``. ``kb.open`` attaches the store of a **writable** base (a read-only base has
@@ -79,7 +80,7 @@ class SqliteJobStore:
 
     def load_unfinished(self) -> list[Job]:
         rows = self._state.query(
-            f"SELECT {_COLUMNS} FROM jobs WHERE state IN ('queued', 'running') "
+            f"SELECT {_COLUMNS} FROM jobs WHERE state IN ('queued', 'running', 'interrupted') "
             "ORDER BY created_at, job_id"
         )
         jobs = []

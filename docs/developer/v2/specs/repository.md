@@ -357,8 +357,9 @@ written yet).*
 - **Jobs.** `SqliteJobStore` keeps the jobs of one base in its `jobs` table. The engine has one job
   runner for all bases, so it needs a `RoutingJobStore`, which only a facade passes
   (`Engine(job_store=RoutingJobStore())`): `kb.open` attaches the store of a writable base and
-  marks the jobs that a crash left `queued` or `running` as `interrupted`, and `kb.close` detaches
-  it. A read-only base is not attached: a job running there belongs to the process that holds the
+  marks the jobs that a crash left `queued` or `running` as `interrupted` (an `interrupted` job stays
+  loadable, so a scan is still resumed after several opens), and `kb.close` detaches it.
+  A read-only base is not attached: a job running there belongs to the process that holds the
   writer lock. With the default in-memory store, jobs are not durable. After `kb.close`, a job of
   that base is not found in the store (`job_not_found`) unless this process started it.
 - **Catch-up.** `record_shards(rel, size, mtime_ns)` stores the stamp each record file had when it
@@ -415,8 +416,8 @@ written yet).*
   Then it opens `state.db` and catches it up (see [`state.db`](#statedb)); a newer `state.db`
   schema, or a Python without FTS5, makes the open fail with `not_supported`. When the engine has a
   routing job store, a writable open attaches the base's jobs and marks crash-left jobs
-  `interrupted` (see Jobs under [`state.db`](#statedb)). Every open records the root and the time
-  in `kb.json`.
+  `interrupted` (see Jobs under [`state.db`](#statedb)). Opens of the same base are serialised: the
+  second one finds the first one's handle. Every open records the root and the time in `kb.json`.
 - **`kb.close`** refuses with `job_running` while a job on the base is not final. Otherwise it
   flushes and fsyncs the records, detaches the base's jobs, closes `state.db` and releases
   `writer.lock`.

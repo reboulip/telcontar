@@ -184,7 +184,7 @@ _GENERIC_NAME = re.compile(
         document|doc|docs|dokument|untitled|unbenannt|sans[ ]titre|sans[ ]nom|nouveau[ ]document|
         new[ ]document|neues[ ]dokument|file|fichier|datei|attachment|anhang|download|export|
         capture|temp|tmp|test|presentation|présentation|präsentation|new|nouveau|neu|copy|copie|
-        kopie|noname|no[ ]name)(?:\s*\d+)*""",
+        kopie|noname|no[ ]name)(?:\s*\d)*""",  # not (\s*\d+)*: that backtracks exponentially
     re.VERBOSE,
 )
 _GENERIC_PREFIX = re.compile(

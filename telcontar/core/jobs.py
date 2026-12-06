@@ -117,7 +117,7 @@ class JobStore(Protocol):
     def get(self, job_id: str) -> Job | None: ...
 
     def load_unfinished(self) -> list[Job]:
-        """Jobs left ``queued`` or ``running`` by a process that is gone."""
+        """Jobs a process that is gone left ``queued``, ``running`` or ``interrupted``."""
         ...
 
 
@@ -140,7 +140,7 @@ class MemoryJobStore:
     def load_unfinished(self) -> list[Job]:
         with self._lock:
             records = list(self._records.values())
-        unfinished = {JobState.queued, JobState.running}
+        unfinished = {JobState.queued, JobState.running, JobState.interrupted}
         return [Job.from_record(r) for r in records if JobState(r["state"]) in unfinished]
 
 
@@ -262,10 +262,11 @@ class JobRunner:
             for job in self._store.load_unfinished():
                 if job.job_id in self._jobs:
                     continue
-                job.state = JobState.interrupted
                 self._jobs[job.job_id] = job
-                self._store.save(job)
-                self._emit_state(job)
+                if job.state != JobState.interrupted:  # an earlier open already recorded it
+                    job.state = JobState.interrupted
+                    self._store.save(job)
+                    self._emit_state(job)
                 recovered.append(job)
         return recovered
 

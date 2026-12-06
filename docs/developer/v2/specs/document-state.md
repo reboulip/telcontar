@@ -185,7 +185,9 @@ Level rules:
   logs file content. The format comes from the first bytes: `PK\x03\x04` is Office Open XML (it
   reads `docProps/core.xml` only, when the member's declared size is at most 1 MiB; XML with a
   DOCTYPE or ENTITY is refused), and `%PDF-` within the first KiB is a PDF (`pdfminer.six`, loaded
-  on first use, for a file of at most 50 MiB). An `.eml` has no magic number: it is read when its
+  on first use, for a file of at most 50 MiB; every Flate stream is capped at 8 MiB once decoded, and a
+  bad, truncated or larger stream ends the read with no facts, so pdfminer's repair of damaged
+  streams is off). An `.eml` has no magic number: it is read when its
   name ends in `.eml` and its headers give at least one of `Subject`, `From` and `Date`. Dates are
   normalised to `YYYY-MM-DDTHH:MM:SSZ` (UTC), a date that does not parse is dropped, and text is a
   single line, stripped of control characters and cut at 500 characters.

@@ -317,9 +317,12 @@ class RecordStore:
         with self._lock:
             pending, self._pending = self._pending, {}
             for path, lines in pending.items():
-                append_lines(path, lines)
                 shard = self._cache.get(path)
-                if shard is not None:
+                stale = shard is not None and shard.stamp != _stamp(path)
+                append_lines(path, lines)
+                if stale:  # a sync client changed the file: re-read it, never compact from memory
+                    self._cache.pop(path, None)
+                elif shard is not None:
                     shard.stamp = _stamp(path)
             if self._auto_compact and not self._read_only:
                 for path in pending:
@@ -429,6 +432,9 @@ class RecordStore:
         reads = [read_shard(path) for path in files]
         if any(read.newer_version for read in reads):
             return False  # never merge what this version cannot fully read
+        if canonical.is_file() and (reads[0].truncated_tail or reads[0].corrupt_lines):
+            # Keep the damaged original, as the repair of a lone file does.
+            aside(canonical, "repair", move=False)
         winners: dict[tuple[str, str], Record] = {}
         for read in reads:  # canonical first: it wins a tie
             last_in_file: dict[tuple[str, str], Record] = {}

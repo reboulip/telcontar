@@ -71,26 +71,27 @@ def test_saving_again_replaces_the_job(store: SqliteJobStore) -> None:
     loaded = store.get(job.job_id)
     assert loaded is not None and loaded.state == JobState.interrupted
     assert (loaded.done, loaded.checkpoint) == (5, {"phase": "commit"})
-    assert [j.job_id for j in store.load_unfinished()] == []
+    assert [j.job_id for j in store.load_unfinished()] == [job.job_id]
 
 
 def test_an_unknown_job_is_none(store: SqliteJobStore) -> None:
     assert store.get(new_ulid()) is None
 
 
-def test_load_unfinished_returns_only_queued_and_running_jobs_oldest_first(
+def test_load_unfinished_returns_only_queued_running_and_interrupted_jobs_oldest_first(
     store: SqliteJobStore,
 ) -> None:
     wanted = [
         make_job(state=JobState.queued, created_at="2026-12-05T09:00:01.000Z"),
         make_job(state=JobState.running, created_at="2026-12-05T09:00:02.000Z"),
+        make_job(state=JobState.interrupted, created_at="2026-12-05T09:00:03.000Z"),
     ]
     for job in (
+        wanted[2],
         wanted[1],
         make_job(state=JobState.succeeded),
         make_job(state=JobState.failed),
         make_job(state=JobState.cancelled),
-        make_job(state=JobState.interrupted),
         wanted[0],
     ):
         store.save(job)

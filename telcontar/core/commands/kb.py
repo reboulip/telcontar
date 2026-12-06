@@ -103,25 +103,21 @@ def _open_result(handle: KnowledgeBase) -> KbOpenResult:
 def kb_open(ctx: CallContext, params: KbOpenParams) -> KbOpenResult:
     """Open the base at (or above) a path, or by its id, and keep it open in the engine."""
     root = resolve_base(ctx.home, params.path)
-    for handle in ctx.engine.open_kbs():
-        if isinstance(handle, KnowledgeBase) and _same_root(handle.root, root):
-            return _open_result(handle)
-    opened = open_base(
-        ctx.home,
-        root,
-        clock=ctx.engine.clock,
-        new_id=new_ulid,
-        version=telcontar.__version__,
-        actor=ctx.actor,
-    )
-    registered = ctx.engine.register_kb(opened)
-    if registered is not opened:  # another call opened it first
-        opened.close()
-    if not isinstance(registered, KnowledgeBase):
-        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
-    if registered is opened:
+    with ctx.engine.open_lock:  # a second open of the same base finds the first one's handle
+        for handle in ctx.engine.open_kbs():
+            if isinstance(handle, KnowledgeBase) and _same_root(handle.root, root):
+                return _open_result(handle)
+        opened = open_base(
+            ctx.home,
+            root,
+            clock=ctx.engine.clock,
+            new_id=new_ulid,
+            version=telcontar.__version__,
+            actor=ctx.actor,
+        )
+        ctx.engine.register_kb(opened)
         _attach_jobs(ctx, opened)
-    return _open_result(registered)
+    return _open_result(opened)
 
 
 def _attach_jobs(ctx: CallContext, handle: KnowledgeBase) -> None:

@@ -37,10 +37,12 @@ import os
 import re
 import unicodedata
 import zipfile
+import zlib
 from datetime import UTC, datetime, timedelta
 from email.parser import HeaderParser
 from email.policy import default as default_policy
 from email.utils import parsedate_to_datetime
+from types import SimpleNamespace
 from typing import Any, BinaryIO
 from xml.etree import ElementTree
 
@@ -53,6 +55,7 @@ Embedded = dict[str, str | None]
 
 MAX_OOXML_MEMBER = 1024 * 1024
 MAX_PDF_BYTES = 50 * 1024 * 1024
+MAX_FLATE_OUT = 8 * 1024 * 1024
 MAX_EML_HEADER_BYTES = 256 * 1024
 MAX_TEXT_CHARS = 500
 
@@ -230,14 +233,37 @@ def _read_ooxml(stream: BinaryIO) -> Embedded | None:
 # -- PDF ---------------------------------------------------------------------------------------------
 
 
+def _bounded_decompress(data: bytes) -> bytes:
+    """``zlib.decompress`` with an output cap. A bad, truncated or oversized stream raises
+    ``ValueError``, not ``zlib.error``, so pdfminer skips its byte-by-byte repair (quadratic)."""
+    flate = zlib.decompressobj()
+    try:
+        out = flate.decompress(data, MAX_FLATE_OUT + 1)
+    except zlib.error as exc:
+        raise ValueError("bad flate stream") from exc
+    if len(out) > MAX_FLATE_OUT or not flate.eof:
+        raise ValueError("flate stream too large or truncated")
+    return out
+
+
+_BOUNDED_ZLIB = SimpleNamespace(
+    decompress=_bounded_decompress, decompressobj=zlib.decompressobj, error=zlib.error
+)
+
+
 def _read_pdf(stream: BinaryIO, size: int) -> Embedded | None:
     if size > MAX_PDF_BYTES:
         return None
-    from pdfminer.pdfdocument import PDFDocument  # lazy: start-up budget
+    from pdfminer import pdftypes  # lazy: start-up budget
+    from pdfminer.pdfdocument import PDFDocument
     from pdfminer.pdfparser import PDFParser
     from pdfminer.pdftypes import resolve1
     from pdfminer.utils import decode_text
 
+    # pdfminer has no output limit: a few KB of Flate can decode to gigabytes. Swap the module's
+    # ``zlib`` for the bounded one (process-wide on purpose: a later text extraction is capped too).
+    # shortcut: relies on pdftypes calling ``zlib.decompress`` by that name; the tests notice.
+    vars(pdftypes)["zlib"] = _BOUNDED_ZLIB
     document = PDFDocument(PDFParser(stream))
 
     def text_of(key: str) -> str | None:

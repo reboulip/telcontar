@@ -57,6 +57,7 @@ class Engine:
         commands.discover()
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="tct-call")
         self._state = threading.Lock()
+        self.open_lock = threading.Lock()  # serialises ``kb.open``: check, open, register
         self._kbs: dict[str, KbHandle] = {}
         self._kb_locks: dict[str, threading.RLock] = {}
         self._listeners: list[Listener] = []
