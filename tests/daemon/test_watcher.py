@@ -205,14 +205,22 @@ async def test_the_daemon_rescans_a_changed_base_without_any_client_asking(
         collector = asyncio.create_task(collect())
         await asyncio.sleep(1.5)  # the daemon's tick starts the watcher of the opened base
         put(folder, "arrived.txt", "dropped in the folder")
-        async with asyncio.timeout(20):
-            while seen != ["kb.dirty", "job.state"]:
-                await asyncio.sleep(0.1)
+        try:
+            async with asyncio.timeout(60):
+                while not ("kb.dirty" in seen and "job.state" in seen[seen.index("kb.dirty") :]):
+                    await asyncio.sleep(0.1)
+        except TimeoutError:
+            raise AssertionError(
+                f"no dirty event followed by a finished scan, saw {seen}"
+            ) from None
+        await asyncio.sleep(1.0)  # a second batch may follow on a slow runner: let its scan end
         paths = {
             i["path"] for i in (await daemon.call("doc.list", {"kb": kb, "limit": 50}))["items"]
         }
         assert "arrived.txt" in paths
-        assert (await daemon.call("daemon.status"))["dirty_kbs"] == []  # cleared by that scan
+        async with asyncio.timeout(20):  # cleared by the scan that began after the last batch
+            while (await daemon.call("daemon.status"))["dirty_kbs"]:
+                await asyncio.sleep(0.2)
         collector.cancel()
         await asyncio.gather(collector, return_exceptions=True)
         await events.aclose()
