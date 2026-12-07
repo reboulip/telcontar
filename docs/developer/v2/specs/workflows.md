@@ -178,6 +178,35 @@ Phase 32 ships the **duplicate-cleanup** slice (exact duplicates → trash plan 
 copies, canonical = oldest path in the most populated folder, or user choice). It is the first
 end-to-end journey and the subject of gate G2.
 
+*Implemented in Phase 32 (AG5): `kb.duplicates`, the MCP tool `kb_duplicates`, `tct duplicates`,
+the prompt `check` and the skill `tct-check`* (see [MCP surface](mcp-surface.md#prompts)).
+
+- **The journey.** `kb_status`, then `kb_scan` if the base is stale, then `kb_duplicates`, then
+  `plan_create`, `plan_add_ops` (one `trash` op per non-canonical copy, with the reason
+  `exact_duplicate_non_canonical`) and `plan_preview`. The user then approves the plan (in a form,
+  or with `tct plan approve`) and `plan_apply` runs it. Nothing is deleted: the copies go to
+  `.tct/bin/<plan_id>/`, and `tct undo` restores them.
+- **`kb.duplicates`** is read-only. It looks at the live documents of the latest scan (a trashed or
+  missing document is in no group) whose content id is shared. A group is `{content_id, canonical
+  {doc_id, path}, copies [{doc_id, path}], paths}`, with `paths` all the paths sorted. The result is
+  `{groups, files, extra}`: `extra` is the number of copies beyond the canonical ones. Groups are
+  sorted by size (largest first), then by first path.
+- **The canonical copy as built.** The spec text above ("oldest path in the most populated
+  folder") is not what the code does literally: it is the first of the group under this order, a
+  pure function of the scan:
+    1. the folder with the most documents (every document that is not missing, in the same folder
+       as the copy);
+    2. then the lowest `mtime_ns` (the oldest file, from the fingerprints of the local index; a
+       file with no fingerprint sorts last);
+    3. then the shortest path;
+    4. then the path compared without case;
+    5. then the raw path.
+
+  The user can still choose another copy, because a plan only trashes what a person approved.
+- **CLI.** `tct duplicates [--json]` calls `kb.duplicates`. The JSON is the core result (it gained
+  `canonical`, `copies` and `extra`; `paths` stays), and the human output prints "(keep)" after the
+  canonical path of each group.
+
 ## After 2.0 (from specification 6.7 and 11)
 
 Continuous feeding (watched drop box, automatic ventilation, digest of proposals), scheduled health

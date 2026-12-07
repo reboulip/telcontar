@@ -38,12 +38,17 @@ never knows which implementation runs.
 | `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base (the engine's `aclose(interrupt=True)` interrupts them instead, so they resume; the daemon uses it). `DaemonClient` only disconnects. |
 | `async with` | `__aenter__` returns the client; `__aexit__` calls `aclose()`. |
 
-Thirteen base and document commands exist (the thirteenth, `doc.text`, is in the table below): `kb.init`, `kb.open` and `kb.close`
-(`telcontar.core.commands.kb`), `kb.log` (`telcontar.core.commands.history`), `kb.rebuild`
-(`telcontar.core.commands.rebuild`), `kb.scan` (`telcontar.core.commands.scan`), `kb.diff`
-(`telcontar.core.commands.diff`), `kb.stats` (`telcontar.core.commands.stats`), `kb.status`
-(`telcontar.core.commands.status`), `kb.migrate` (`telcontar.core.commands.migrate`), and `doc.list`
-and `doc.get` (`telcontar.core.commands.doc`). `open_kb` and `close_kb` wrap `kb.open` and `kb.close`:
+Thirty core commands exist (Phase 32, AG5), all in the table below. The daemon also answers
+`rpc.hello`, `daemon.status` and `daemon.stop` itself. The commands are modules of
+`telcontar/core/commands/`: `kb.init`, `kb.open` and `kb.close` are in `kb.py`, `kb.log` in `history.py`, `kb.rebuild` in
+`rebuild.py`, `kb.scan` in `scan.py`, `kb.diff` in `diff.py`, `kb.stats` in `stats.py`, `kb.status` in
+`status.py`, `kb.migrate` in `migrate.py`, `kb.duplicates` in `duplicates.py`, `kb.memory` and
+`note.save` in `notes.py`, `doc.list` and `doc.get` in `doc.py`, `doc.text` in `doc_text.py`,
+`doc.set_metadata` and `doc.set_state` in `doc_write.py`, `job.status` and `job.cancel` in `job.py`,
+`plan.create`, `plan.add_ops` and `plan.preview` in `plan.py`, `plan.apply`, `plan.undo` and
+`plan.approve` in `plan_apply.py`, `plan.migrate_quarantine` in `migrate_plan.py`, and `trash.list`,
+`trash.restore` and `trash.purge` in `trash.py`. `open_kb` and `close_kb` wrap `kb.open` and
+`kb.close`:
 
 | Command | Params | Result |
 |---|---|---|
@@ -56,6 +61,23 @@ and `doc.get` (`telcontar.core.commands.doc`). `open_kb` and `close_kb` wrap `kb
 | `doc.list` | `state` (a list of file states), `level` (`L0` to `L4`), `path_prefix`, `cursor`, `limit` (1 to 500, default 50); all optional | `items` (each `{doc_id, path, state, duplicate, content_id, from, level}`), `next_cursor` |
 | `doc.get` | `doc`: a document id or a base-relative path with `/` separators | `doc_id`, `path`, `state`, `duplicate`, `content_id`, `from`, `level`, `size`, `first_seen`, `last_change`, `missing`, `versions`, `locations`, `fields`, `proposals`, `markers`, `embedded`, `same_content` |
 | `doc.text` | `doc`: a document id or a base-relative path | `doc_id`, `content_id`, `chars`, `text` (read-only; `invalid_argument` for an unknown or missing document, one changed since the scan, or one with no text; logs an `egress` row for an `mcp:` actor, see [MCP surface](mcp-surface.md#rules-for-every-tool)) |
+| `doc.set_metadata` | `doc`: an id or a path of a live document; `fields`: a map of field name to `{value, source, confidence?, evidence, producer?}`; `via` (`elicitation`, set by the MCP facade only) | `doc_id`, `fields` (each `{field, changed}`). Write command; a field outside the profile raises `invalid_argument` with `data.errors` and nothing is written; a `human` source needs a person or a form. See [Document state](document-state.md#provenance-per-field-mec-04) |
+| `doc.set_state` | `doc`; `state` (`exclude`, `quarantine`, `include`, `release` or `validate`); `reason`; `via` | `doc_id`, `state`, `changed`. Write command; `include`, `release` and `validate` raise trust, see [Safety and policy](safety-policy.md#trust-rule) |
+| `note.save` | `kind` (`note` or `memory`); `text`; `name` (a note only) | `kind`, `path`, `chars`. Write command; see [Repository](repository.md#notes-and-memory-tctnotes-tctmemorymd) |
+| `kb.memory` | none | `text`, `chars` (read-only: the content of `.tct/memory.md`) |
+| `kb.duplicates` | none | `groups` (each `{content_id, canonical {doc_id, path}, copies [{doc_id, path}], paths}`), `files`, `extra` (read-only; see [Workflows](workflows.md#health-check-tct-check-prompt-check-phase-32-partial-phase-36-full)) |
+| `job.status` | `job_id`; needs no base argument | the job record: state, progress, result, error (read-only) |
+| `job.cancel` | `job_id`; needs no base argument | the job record (write; the job stops at its next safe point) |
+| `plan.create` | `title` (1 to 200 characters) | `plan_id`, `title`, `state`, `revision`, `op_count` (write) |
+| `plan.add_ops` | `plan_id`; `ops` (1 to 1,000 typed ops) | the same as `plan.create` (write; one bad op rejects the whole call with `data.errors`) |
+| `plan.preview` | `plan_id`; `limit` (1 to 5,000, default 200) | `plan_id`, `revision`, `state`, `confirm_token`, `ok`, `counts`, `changes`, `checks`, `truncated`, `approval` (write: it stores the state and the token) |
+| `plan.apply` | `plan_id`; `confirm_token` | `plan_id`, `job_id`, `state` (write, task-capable: the plan runs as a job of kind `plan_apply`) |
+| `plan.approve` | `plan_id`; `confirm_token`; `via` (`elicitation`, set by the MCP facade only) | `plan_id`, `state`, `approved_by`, `via` (write; a person, or the facade after a form) |
+| `plan.undo` | `plan_id` (default: the last applied plan) | `plan_id`, `state`, `counts` (`reverted`, `kept`) (write, user-only) |
+| `plan.migrate_quarantine` | none | the same as `plan.create` (write, user-only) |
+| `trash.list` | `older_than_days` (optional) | `batches` (each `{batch, at, reason, plan_id, entries}`) (read-only) |
+| `trash.restore` | `batch`; `path` (optional) | `batch`, `restored` (each `{original, to}`), `skipped` (write, user-only) |
+| `trash.purge` | `batches` (1 to 1,000 names) | `purged`, `files` (write, user-only) |
 | `kb.diff` | `since`: a date, a date-time with a time zone, a history event id or a scan id; `limit` (1 to 5000, default 200) | `since` (the point, as a UTC instant), `new`, `modified`, `moved` (each `{from, to}`), `missing`, `truncated` |
 | `kb.stats` | `depth` (1 to 8, default 1) | `documents`, `by_state`, `duplicates`, `contents`, `size_bytes`, `formats`, `folders` (each `{path, documents}`), `years`, `coverage` |
 | `kb.status` | `path` (a base-relative folder), `state` (a list), `type`; all optional | `v` (1), `kb`, `filters`, `last_scan`, `jobs`, `documents`, `files`, `knowledge`, `reliability`, `suggestions` (see [Document state](document-state.md#tct-status)) |
@@ -202,7 +224,9 @@ with `DaemonClient`, and maps MCP tools/resources/prompts to daemon methods. It 
 its own; if the daemon restarts, it reconnects transparently on the next call. Startup budget:
 under 1.5 s to first `initialize` response (it must not import heavy modules).
 
-Implemented in Phase 31 (AF3): `tct mcp [--lang en|fr|de] [--kb PATH]`. `cli.main.main()` takes an
+Implemented in Phase 31 (AF3): `tct mcp [--lang en|fr|de] [--kb PATH]` (since Phase 32 `--lang` has
+no default: `telcontar.mcp.run.resolve_language` picks `--lang`, else `lang` in the base's
+`.tct/kb.toml`, else `language` in the user's `config.toml`, else `en`). `cli.main.main()` takes an
 argparse fast path for `mcp` (`telcontar.mcp.run`), and the module-level `app` is built lazily by
 `__getattr__`, so the Typer app and the command modules are not loaded; the Typer `mcp` command
 only keeps `tct --help` honest. Nothing but the protocol goes to stdout. The daemon is contacted at
@@ -242,8 +266,10 @@ an injected failure. The drop-box ("à classer" folder ventilated automatically)
 Typer + Rich; every command has `--json`; exit codes: 0 ok, 1 error, 2 usage, 3 approval needed,
 4 budget exceeded.
 
-Implemented so far (Phases 30–31): `init`, `scan`, `log`, `show`, `diff`, `rebuild`, `stats`,
-`version` (`tct --version` too), `status`, `duplicates`, `migrate`, `profile convert` and `daemon`. Each
+Implemented so far (Phases 30–32): `init`, `scan`, `log`, `show`, `diff`, `rebuild`, `stats`,
+`version` (`tct --version` too), `status`, `duplicates`, `migrate`, `profile convert`, `daemon`, `mcp`,
+`undo`, `restore`, `purge`, `plan` (`preview`, `approve`, `apply`, `quarantine-1x`), `install` and
+`uninstall`. Each
 command is a module in `telcontar/cli/commands/`, imported automatically: adding a
 command means adding a file. All of them share `telcontar/cli/app.py`, the one Typer `app`.
 
@@ -266,7 +292,7 @@ command means adding a file. All of them share `telcontar/cli/app.py`, the one T
 | `tct init [dir] [--name --profile]` | create a base (`kb.init`); `--profile` defaults to `generic` and must be a built-in id (`invalid_argument` otherwise); there is no `--portable` option while portable bases are refused | 30 |
 | `tct scan` | refresh inventory (`kb.scan`), wait for the job, print its summary; a scan interrupted by a crash is resumed; a scan that already runs is joined (via `start_scan`) instead of failing with `job_running` (the MCP `kb_scan` keeps returning `job_running`) | 30, 31 |
 | `tct status [--path P] [--state S]... [--type T]` | git-like state (`kb.status`); `--state` repeats and matches any; `--path` is a cwd-relative or absolute path that the CLI makes base-relative. Human output: a `Base` line, then one-row Rich tables `Files`, `Knowledge` and `Reliability`, then `Job` and `Suggestion` lines. Details: [Document state](document-state.md#tct-status) | 30 |
-| `tct duplicates` | identical files grouped by content, from the latest scan (built from `doc.list` pages; `--json` prints `{groups: [{content_id, paths}], files}`); the `kb.status` duplicates suggestion names it | 30 |
+| `tct duplicates` | identical files grouped by content, from the latest scan (`kb.duplicates` since Phase 32; before, built from `doc.list` pages); `--json` prints the core result `{groups: [{content_id, canonical, copies, paths}], files, extra}`; the human output prints "(keep)" after the canonical path of each group; the `kb.status` duplicates suggestion names it | 30, 32 |
 | `tct log [--since --until --kind --limit --cursor --oldest-first]` | base history (`kb.log`); `--kind` repeats; newest first by default | 30 |
 | `tct show <doc>` | record with provenance (`doc.get`) | 30 |
 | `tct diff <since> [--limit]` | changes since a date, a date-time with a time zone, a history event id or a scan id (`kb.diff`) | 30 |
@@ -276,10 +302,13 @@ command means adding a file. All of them share `telcontar/cli/app.py`, the one T
 | `tct version` | print the version (same as `tct --version`) | 30 |
 | `tct profile convert <toml> [-o PATH]` | convert a 1.x TOML profile to the Markdown format: stdout by default; `--output` refuses an existing file (`path_exists`) and writes atomically; `--json` prints `{id, version, markdown}`. Reads one file, so it does not go through a `KbClient`: no base, no daemon | 30 |
 | `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | without an option, run the daemon in the foreground; `--detach` starts it in the background; `--status` and `--stop` call `daemon.status` and `daemon.stop`, and with `--json` print `{"running": false}` and exit 0 when no daemon runs. Hidden `--home` and `--user-home` carry the folders of a launch | 31 |
-| `tct mcp [--lang en\|fr\|de] [--kb PATH]` | stdio MCP server (launched by runtimes) | 31 |
-| `tct undo [plan_id]`, `tct restore`, `tct purge` | user-only recovery and deletion | 32 |
+| `tct mcp [--lang en\|fr\|de] [--kb PATH]` | stdio MCP server (launched by runtimes); `--lang` is optional and has no default: the language is `--lang`, else the base's `kb.toml lang`, else the user's `config.toml language`, else `en` (see [MCP surface](mcp-surface.md#prompts)) | 31, 32 |
+| `tct plan preview\|approve\|apply <plan_id>`, `tct plan quarantine-1x` | the plan commands. `preview` prints the changes, the checks, and whether approval is required (`plan.preview`). `approve` needs a person at a terminal (stdin and stderr are TTYs): it prints the preview on stderr, asks "Approve this plan?" (default no) and calls `plan.approve`; there is no `--yes` or `--force`, and without a terminal it fails with `approval_required` (exit 3); declining fails with `plan_not_approved`. `apply` previews, applies an approved plan (`plan.apply`) and waits for the job; exit 3 when the plan is not approved. `quarantine-1x` drafts the plan that moves the 1.x `_quarantine/` files into the trash (`plan.migrate_quarantine`, user-only; see [Migration from 1.x](migration-1x.md#implementation-phase-30)). Details: [Safety and policy](safety-policy.md#approval) | 32 |
+| `tct undo [plan_id]` | take back the last applied plan, or the one named (`plan.undo`; the default is the last plan with a `plan.applied` event); files go back, nothing is deleted; prints `plan <id> undone: N reverted, M left as they are`. Details: [Safety and policy](safety-policy.md#plan-lifecycle). User-only | 32 |
+| `tct restore [batch] [--path P] [--list]` | put the files of a trash batch back (`trash.restore`; a taken name gets a suffix); `--list` lists the batches (`trash.list`); with neither a batch nor `--list` it is a usage error (exit 2). User-only | 32 |
+| `tct purge [batches...] [--older-than-days N] [--list] [--yes]` | delete trash batches for good (`trash.purge`), the only deletion in the product; names batches, or takes those older than N days; `--list` lists only; asks for confirmation unless `--yes`; usage error (exit 2) with no batch, no `--older-than-days` and no `--list`. User-only | 32 |
 | `tct policy show\|approve\|revoke` | user-only policy approval | 35 |
-| `tct install\|uninstall <runtime\|explorer>` | runtime and Explorer integration | 32, 38 |
+| `tct install <runtime>... [--dry-run] [--json]`, `tct install --list [--json]`, `tct uninstall <runtime>... [--json]` | connect telcontar to `claude-code`, `claude-desktop`, `opencode`, `vscode`, `hermes` or `vibe`, or take it back; `--list` prints, for each runtime, whether it is `found` and whether it is `installed`. User scope only. They do not call the daemon (no `KbClient`): they read and write the runtime's files and `TCT_HOME/install/`. A runtime name that is unknown, or none without `--list`, is a usage error (exit 2). Details: [Runtime integration](integration-deployment.md#tct-install-runtime-int-01-int-04). `explorer` comes in Phase 38 | 32, 38 |
 | `tct analyze [--new --stale --depth]` | analysis via the embedded runtime | 37 |
 | `tct ventiler` | autonomous ventilation inside the approved policy | 35 (CLI), 37 (with embedded runtime) |
 | `tct check` | health check | 36 |

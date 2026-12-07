@@ -65,7 +65,9 @@ spike venv is 40 MB in total, which is not that figure).
 Details behind the first row:
 
 - Elicitation accept applies the plan. Decline, cancel and `approve=false` leave it pending.
-- A client without elicitation gets `approval_required`, then succeeds with `confirm_token`.
+- A client without elicitation gets `approval_required`, then succeeds with `confirm_token`. (The
+  POC result. Phase 32 changed it: the token alone never approves, see
+  [Safety and policy](../specs/safety-policy.md#approval).)
 - Subscription works with `subscriptions/listen` (2026-07-28) and with `resources/subscribe`
   (2025-11-25, our own handler).
 - The streamable HTTP app answers a CORS preflight from `http://localhost:8080`. It rejects a

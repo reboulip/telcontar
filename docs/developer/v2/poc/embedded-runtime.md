@@ -144,7 +144,7 @@ Commands are in `spikes/embedded-runtime/README.md`.
 | No `reasoning_effort` retry in Pydantic AI. | `WrapperModel` around `request` and `request_stream`. |
 | Client-side refusal of tools with reasoning for some model names. | Profile override above. |
 | `MCPToolset` defaults to `tool_error_behavior='retry'`: repeated server errors abort the run (`UnexpectedModelBehavior`). A refused plan would count. | `tool_error_behavior='failed'`. |
-| **Without an elicitation handler, the server falls back to two steps, and the caller approves with a `confirm_token` the model can read.** | The runtime must always register a handler; a headless one declines. With a handler, the token alone is refused. |
+| **Without an elicitation handler, the server falls back to two steps, and the caller approves with a `confirm_token` the model can read.** (POC result. Settled in Phase 32: the real server never approves on the token alone, it answers `approval_required`.) | The runtime must always register a handler; a headless one declines. With a handler, the token alone is refused. |
 | The client declares URL elicitation as well as form, to the same handler. | None here. The runtime must refuse URL requests (not executed). |
 | `include_instructions` is off by default. | Set it to `True`. |
 | `pydantic-ai-skills` defaults (`resources=True`, `scripts=True`) add `read_skill_resource` and `run_skill_script` when a skill ships files. Verified. | Pass both as `False`, or use the core `Capability`. |
@@ -194,7 +194,8 @@ Proposals only; AC11 and gate G0 decide.
 - AL3 and AL5: decide whether 2.x reuses the 1.x keyring entry, and whether there is one entry per
   provider.
 - AG3: the two-step `confirm_token` path lets a client without elicitation approve by itself.
-  Decide which clients may use it.
+  Settled in Phase 32 (AG3): no client may. Without a form, `plan_apply` answers
+  `approval_required`, and the user approves with `tct plan approve`.
 - Spec [app and embedded runtime](../specs/app-runtime.md): replace "skills through
   `pydantic-ai-skills`" with the core deferred capability.
 - AL6: the fake provider of the acceptance test can start from this stub.

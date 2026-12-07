@@ -29,6 +29,7 @@ Q-03, Q-04, Q-12, Q-21, ADR-07, ADR-08, ADR-24–26. Implemented in Phases 29–
     │   └── taxonomy-v<N>.yaml
     ├── records/           records and knowledge units (JSONL shards)
     ├── notes/             notes and syntheses from dialogue (Q-21), Markdown
+    ├── plans/             one plan per file: <plan_id>.json (see Safety spec)
     ├── journal/           base history and undo journal (JSONL)
     ├── bin/               trash: <batch-id>/<original relative path> (MEC-18)
     └── local/             only in portable mode; never shared
@@ -68,6 +69,10 @@ the base read-only with an explicit message.
   strings. A file that is not valid TOML, or that fails one of these checks, raises `kb_invalid`.
   The other keys have defaults: `profile` `generic`, `portable` `false`, `budget.cap_tokens` `0`,
   `budget.warn_ratio` `0.8`; a `lang` that is not a string is ignored.
+- `approval_mode` (optional top-level string; Phase 32) asks for a stricter plan approval mode for
+  this base: it can never lower the mode set in the user's `config.toml`, and an unknown value
+  counts as `always`. A value that is not a string is ignored. See
+  [Safety and policy](safety-policy.md#approval).
 - `update_kb_toml(path, changes)` rewrites top-level keys through `tomlkit`, atomically: comments,
   key order and unknown keys survive.
 - A newer `schema` is not an error when reading. The base opens read-only and says why (see
@@ -207,8 +212,11 @@ The history replaces 1.x's undo journal, archive log and plan files as the user-
 (`tct log`, `tct://kb/log`). Domain history (what the documents tell) is not here: it is Event
 nodes in the graph ([Knowledge model](knowledge-model.md)).
 
-*History implemented in Phase 29 (`telcontar.core.repository.history`; the `undo/` folder is not
-written yet).*
+*History implemented in Phase 29 (`telcontar.core.repository.history`). The `undo/` folder is
+written since Phase 32 (AG2) by `plan.apply`: one line per step of a plan, `{v, at, seq, step,
+op, ...}` with `step` `begin`, `done`, `skipped` or `failed`, and `reverted` or `revert_skipped`
+when `plan.undo` runs. It is appended and `fsync`ed, and a torn last line is skipped on read. See
+[Safety and policy](safety-policy.md#plan-lifecycle).*
 
 - **Files.** One file per month: `history-YYYY-MM.jsonl`, the month being the UTC month of the
   event's `at`.
@@ -218,7 +226,9 @@ written yet).*
   `system`); `summary` is one human line; `data` is an object.
 - **Kinds.** A kind is a free string matching `^[a-z][a-z0-9_.]*$`. The known kinds are `init`,
   `scan`, `records`, `migration` and `repair`; other kinds are accepted and read back unchanged.
-  Only `init`, `scan`, `repair`, `migration` and `archived_1x` are emitted so far (the last two by
+  Only `init`, `scan`, `repair`, `migration`, `archived_1x`, `plan.applied`, `plan.undone`,
+  `plan.approved`, `trash.restored`, `trash.purged`, `doc.metadata`, `doc.state`, `note.saved` and
+  `memory.added` are emitted so far (`migration` and `archived_1x` by
   `kb.migrate`, see [Migration from 1.x](migration-1x.md#implementation-phase-30)). `kb.init` appends `init` when it creates a
   base (`data`: `kb_id`, `name`, `profile`, `schema`; summary `Base created: <name>`). A writable
   open that repaired or merged something appends one `repair` event. Its `data` is the record repair
@@ -278,6 +288,52 @@ written yet).*
   `sync-conflict`. A name that is already taken gets a numbered suffix: nothing in the trash is
   overwritten.
 
+*Plan trash, restore and purge implemented in Phase 32 (AG2; `plan.apply`, `trash.list`,
+`trash.restore` and `trash.purge`, see [Safety and policy](safety-policy.md#plan-lifecycle)).*
+
+- **Plan batch.** The batch name is the `plan_id`, except for the plan of the 1.x `_quarantine/`
+  migration: its core-only `batch` field is `migrated-1x`, so its files land in
+  `.tct/bin/migrated-1x/_quarantine/<path>` (not under the 1.x origin path; the origin is in each
+  entry's `why`, see [Migration from 1.x](migration-1x.md#implementation-phase-30)). The manifest is `{plan_id, at, reason: "plan",
+  entries}`, and each entry is `{original, stored, content_id, why, doc_id, doc_paths}`: `why` is
+  the `reason` of the `trash` op, `content_id` and `doc_id` are null for a folder, and `doc_paths`
+  maps each document under the entry to its old path. A trashed document gets the `trashed` marker.
+  `plan.undo` also writes a batch (`reason` `undo`, a new ULID) for the folders and files of the
+  plan that it sets aside.
+- **Restore.** `tct restore [batch] [--path P] [--list]` calls `trash.restore {batch, path}` (or
+  `trash.list`). It moves each entry back to `original`, with a numbered name if that is taken,
+  skips any entry under `.tct/`, clears `trashed` and appends `trash.restored`. `skipped` counts
+  the entries not restored. It is user-only.
+- **Purge.** `tct purge [batches...] [--older-than-days N] [--list] [--yes]` calls `trash.list`,
+  then `trash.purge {batches}`. With no batch named, it takes every batch that `--older-than-days`
+  selects. The CLI asks for confirmation unless `--yes`. `trash.purge` removes whole batches
+  through `telcontar/core/repository/purge.py` (the batch name must be one plain folder name, and a
+  link is never followed), and appends `trash.purged`. It is user-only: the core refuses any actor
+  that is not `cli`, `app` or `in-process` with `approval_required`.
+- **Different volume.** Not implemented: a move to another volume raises `not_supported` (the
+  copy, verify and remove fallback above would be a deletion, and only the purge module deletes).
+
+## Notes and memory (`.tct/notes/`, `.tct/memory.md`)
+
+*Implemented in Phase 32 (AG4, `telcontar.core.commands.notes`).* The core command
+`note.save {kind, text, name?}` (the MCP tool `note_save`) writes both. Neither is a record: both
+are plain Markdown files that a colleague can edit by hand.
+
+- **`kind` `note`** creates a **new** file `.tct/notes/<name>.md`. The name is a plain one: a
+  letter or digit first, then letters, digits, spaces, dots, dashes and underscores, at most 100
+  characters, no folder, no `..`, no trailing dot or space; a `.md` suffix is dropped before the
+  check. The default name is `note-<date>` (the UTC date). A taken name gets a numbered suffix
+  (`plan (2).md`): nothing is overwritten. The text is at most 256 KiB. A plan's `write_file` can
+  also create files under `.tct/notes/`, which is the only part of `.tct/` it may write.
+- **`kind` `memory`** appends an entry to `.tct/memory.md`: a blank line, `## <date> · <actor>`,
+  then the text. An entry is at most 4,000 characters, and the file at most 256 KiB (a full file
+  raises `invalid_argument` and asks the user to tidy it by hand). The file is only appended to,
+  with `fsync`; no command rewrites or removes an entry.
+- **Result and history.** The result is `{kind, path, chars}`. The history gets `note.saved`
+  (`data`: `path`, `chars`) or `memory.added` (`data`: `chars`).
+- **`kb.memory`** is read-only and returns `{text, chars}` for `.tct/memory.md` (empty text when the
+  file does not exist). The MCP resource `tct://kb/memory` serves it.
+
 ## Local state
 
 *Accepted — ADR-26 (implemented in Phase 29).*
@@ -323,8 +379,11 @@ written yet).*
 - `config.toml` is read by `load_user_config(home)`. A missing file gives the defaults and is never
   created by a read. A file that is not valid TOML (a UTF-8 BOM is accepted) or fails validation
   raises `config_invalid`. The typed keys are `schema` (integer ≥ 1, default 1) and `language`
-  (`en`, `fr` or `de`; unset by default). Other keys and tables are kept as they are, so a newer
-  file still loads.
+  (`en`, `fr` or `de`; unset by default), plus the `[daemon]` table (`idle_timeout`, `watch`,
+  `watch_debounce`) and, since Phase 32, `[approval]` with `mode` (`always`, `destructive_only`,
+  `never` or `policy`; default `always`; an invalid value raises `config_invalid`). The approval
+  mode is read from this file only: no environment variable and no tool argument sets it. Other keys
+  and tables are kept as they are, so a newer file still loads.
 - `kbs/<kb_id>/kb.json` is `{kb_id, roots, last_open}`. `roots` lists the known roots of the base,
   the latest first, one entry per real path; `last_open` is the time of the last open. Every open
   rewrites it atomically; a failed write is logged and does not fail the open. A base id given to
@@ -349,7 +408,7 @@ written yet).*
   catches up on a read-only open, because it is local state. `KnowledgeBase.close()` closes it
   after the records and before the writer lock is released.
 - **Schema.** Versioned migrations; the version lives in `PRAGMA user_version`, and script 1 is
-  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Scripts are append-only: a later phase adds one and never edits an old one. Each
+  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Script 3 (Phase 32, `SCHEMA_VERSION` 3) adds the `documents.trashed` column. Scripts are append-only: a later phase adds one and never edits an old one. Each
   missing script runs in one transaction together with its version bump. A `user_version` newer
   than the code knows, or a Python whose `sqlite3` has no FTS5, makes `kb.open` fail with
   `not_supported`. Moving `state.db` aside lets the base open and rebuild the index.

@@ -119,6 +119,13 @@ Markers, at any level:
 | `failed` | extraction or analysis impossible (encrypted, corrupt, DLP-blocked), with a reason | successful retry |
 | `excluded` | the user excludes the document from analysis | user re-includes |
 | `quarantined` | to re-analyse, or awaiting a human decision, with a reason; the file stays in place | user decision |
+| `trashed` | a plan's `trash` op moved the file into `.tct/bin/` | restore (`tct restore`) or undo of the plan |
+
+*`trashed` implemented in Phase 32 (AG2), as a document marker beside `excluded` and
+`quarantined`. It amends ADR-31: a trashed file is gone from its path, so its file-axis state stays
+`missing` (no new file state), and the `trashed` marker tells a trashed document from one that
+simply vanished. `doc.list --state` takes file-axis states only, so it has no `trashed` filter;
+`tct status --state trashed` does.*
 
 Each level costs more than the previous one: only documents that justify it go up. A change
 destroys nothing; it flags what to review (`stale`).
@@ -324,6 +331,42 @@ Every metadata field stores a value **and** its provenance:
   plain comparison): it is applied by `stale_reasons` in `telcontar.core.state.knowledge`, which is
   what a status reads (see [Level rules](#knowledge-axis)).
 
+*Writes implemented in Phase 32 (AG4, `telcontar.core.commands.doc_write`).* The core commands
+`doc.set_metadata` and `doc.set_state` are the only commands that write a field or a trust marker.
+They work on a live document: `doc` is an id or a path, and a missing (so a trashed) document is
+refused with `invalid_argument`.
+
+- **`doc.set_metadata {doc, fields, via?}`.** `fields` is a map from a field name to `{value,
+  source, confidence?, evidence[{fragment, quote}], producer?}` (1 to 50 fields, at most 10 pieces of
+  evidence each).
+    - Every field name must be in the profile of the base (`profile.doc.fields`). Otherwise the
+      call raises `invalid_argument` with `data.errors`, a list of `{field, message}`, and **nothing
+      is written**.
+    - A caller may give the sources `excerpt`, `fulltext`, `local_classifier`, `local_llm` and
+      `human`. The others (`filename`, `path`, `embedded`, `migrated_1x`) are deduced by the core.
+    - A non-human value needs a `confidence` from 0 to 1 and a `producer` (the model and skill that
+      read it). A `human` value gets confidence 1.0 and the actor as producer.
+    - A value from `excerpt` or `fulltext` needs evidence when the profile field has
+      `evidence_required`.
+    - The core computes `basis`: the `content_id` of the document and the version of the field's
+      definition in the profile (`prompt_version` stays null).
+    - The values go to the **content record** through `ContentRepository.set_field`, so the
+      placing rules above apply: a model never overwrites a human value, it becomes a proposal.
+    - The result is `{doc_id, fields: [{field, changed}]}`, and the history gets a `doc.metadata`
+      event (`data`: `doc_id`, `fields` mapping each name to its source, `via`).
+- **`doc.set_state {doc, state, reason?, via?}`.** `state` is one of:
+    - `exclude` and `quarantine` set the `excluded` and `quarantined` markers. They lower trust
+      and any actor may do them.
+    - `include` and `release` clear those markers, and `validate` is the user vouching for the
+      document: each current non-human field value of the document is rewritten as a `human` value
+      with the same value (confidence 1.0, the actor as producer), which is what takes a field to
+      `L4`. These three raise trust.
+    - `stale` is not offered (it is computed, never stored).
+    - The result is `{doc_id, state, changed}`, and the history gets a `doc.state` event (`data`:
+      `doc_id`, `state`, `reason`, `via`).
+- **Trust rule.** A model may lower trust and may not raise it. See
+  [Safety and policy](safety-policy.md#trust-rule).
+
 ## Document and content records (ADR-24)
 
 *Implemented in Phase 29 (`telcontar.core.documents`).*
@@ -335,7 +378,7 @@ Two records describe a file. They are the `data` of the `doc` and `content` reco
   across moves and modifications. Its keys: `path` (current, base-relative, `/`), `content_id`,
   `first_seen` (`{at, scan}`), `last_change` (`{kind, at, scan, from}`: `kind` is `new`, `modified`
   or `moved`, and `from` is the old path of a move, else null), `missing` (`{at, scan}` or null),
-  `versions`, `locations`, `fields`, `proposals`, `markers` (`excluded`, `quarantined`) and
+  `versions`, `locations`, `fields`, `proposals`, `markers` (`excluded`, `quarantined`, `trashed`) and
   `prequal` (`{producer, at}` or null).
 - A **content record** is keyed by `content_id` and holds what is known about a file's bytes. Its
   keys: `size`, `fields`, `proposals`, `markers` (`failed`: `{reason, at}` or null), `embedded` (the
@@ -367,7 +410,9 @@ Two records describe a file. They are the `data` of the `doc` and `content` reco
     - `mark_missing(doc_id, scan)` is sticky: a document already missing keeps its first `missing`
       stamp. `mark_present` clears `missing` and leaves `last_change` alone.
     - `set_field`, `set_marker` and `set_prequal` change the fields (through `place_field`), the
-      `excluded` / `quarantined` markers and the pre-qualification stamp.
+      `excluded` / `quarantined` / `trashed` markers and the pre-qualification stamp. The
+      `trashed` marker is in the projection too: column `documents.trashed`, added by state
+      migration 3 (`SCHEMA_VERSION` 3).
 - `ContentRepository` has `ensure(content_id, size)` (creates the record, or returns the existing
   one untouched; if the existing `size` differs, it is repaired with one extra record line, because a
   migrated record is created before its file is seen), `set_field`, `set_failed(content_id, reason)` (`None` clears the marker; the same
@@ -492,7 +537,7 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
   `last_scan {scan_id, at, counts}` or null; `jobs [{job_id, kind, state, progress {done, total}}]` (`total` may be null; only `queued`,
   `running` and `interrupted` jobs; empty when idle); `documents {tracked, live}`; `files {new,
   unchanged, modified, moved, missing, ignored, duplicate}`; `knowledge {levels {L0..L4}, markers
-  {stale, failed, excluded, quarantined}}`; `reliability` (the `Reliability` of
+  {stale, failed, excluded, quarantined, trashed}}`; `reliability` (the `Reliability` of
   [Reliability](#reliability-mec-05): `base`, `by_field`, `by_type`, `by_folder`); and `suggestions
   [{text, command}]`. It holds no absolute path and no timestamp of the run, so it is identical after
   `tct rebuild` (criterion 3).
@@ -500,16 +545,17 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
   missing nor ignored). `files` counts every filtered document, ignored ones included; the levels,
   markers and reliability count only live documents. The `stale` marker is a document with at least
   one merged field whose `stale_reasons` is not empty; `failed` is a content record that carries the
-  `failed` marker.
+  `failed` marker. The one exception is `trashed` (Phase 32, AG2): a trashed document is missing, so
+  it is not live, and `trashed` counts the filtered documents that carry the marker, live or not.
 - **Filters** (all combine with AND). `path` is a base-relative folder: the folder itself or
   anything below it (`docs` does not match `docs2/`); a trailing `/` is dropped, empty means no
   filter, an absolute path or a `..` segment raises `invalid_argument`. `state` takes any of `new`,
   `unchanged`, `modified`, `moved`, `missing`, `ignored`, `duplicate`, `L0` to `L4`, `stale`,
-  `failed`, `excluded`, `quarantined` (anything else raises `invalid_argument`, and the hint lists
-  them); several values match if any of them matches. `type` is exact on the merged `type` field: a
+  `failed`, `excluded`, `quarantined`, `trashed` (anything else raises `invalid_argument`, and the
+  hint lists them); several values match if any of them matches. `type` is exact on the merged `type` field: a
   document with no type never matches.
-- **Suggestions**, in this order, at most three: a pending interrupted scan job gives "resume the
-  interrupted scan" (command `tct scan`); new documents give "analyse the N new documents" (no
+- **Suggestions**, in this order, at most three: a pending interrupted job of kind `scan` gives
+  "resume the interrupted scan" (command `tct scan`; an interrupted `plan_apply` job does not); new documents give "analyse the N new documents" (no
   command: there is no `analyze` before Phase 37); stale documents give "reproduce the N out-of-date
   documents" (no command); duplicates give "review the N duplicates" (command `tct duplicates`). A
   command is named only when it exists. The "outside plan → ventilate" rule has no
@@ -519,7 +565,7 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
   The human output is made of Rich tables, not the lines of the illustration above: the line
   `Base « name »  profile X, N documents tracked`; then three one-row tables, each with its row label
   at the left: `Files` (columns `new`, `unchanged`, `modified`, `moved`, `missing`, `ignored`,
-  `duplicate`), `Knowledge` (`L0` to `L4`, `stale`, `failed`, `excluded`, `quarantined`) and
+  `duplicate`), `Knowledge` (`L0` to `L4`, `stale`, `failed`, `excluded`, `quarantined`, `trashed`) and
   `Reliability` (`all`, then one column per field that has a measure, as percentages); then one
   `Job: kind state done/total` line per pending job (the `done/total` part appears only when the
   total is known) and one `Suggestion: text → command` line per suggestion

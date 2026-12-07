@@ -53,16 +53,17 @@ No policy refuses a call yet: sensitivity, local-only and `allowlist_dirs` come 
 | `kb_scan` | Refresh inventory: new, modified, moved, missing | write, idempotent | yes | 31 |
 | `kb_status` | Git-like state, filters by folder / state | read-only | — | 31 |
 | `kb_log` | Base history, paginated | read-only | — | 31 |
+| `kb_duplicates` | Groups of identical files from the latest scan, each with the copy to keep (`kb_duplicates(kb?)`; an addition to the specification's catalogue, see below) | read-only | — | 32 |
 | `doc_list` | Filtered list: state, level, type, folder, period | read-only | — | 31 |
 | `doc_get` | Document record with per-field provenance | read-only | — | 31 |
 | `doc_text` | Extracted text by fragment or range; applies egress + sensitivity policy | read-only | — | 31 (whole text), 33 (fragments) |
-| `doc_set_metadata` | Write profile-validated fields with source, confidence, evidence | write, idempotent | — | 32 |
-| `doc_set_state` | Validate, exclude, mark stale, quarantine marker | write | — | 32 |
-| `note_save` | Save a note, synthesis or durable instruction (`.tct/notes/`, `memory.md`) | write | — | 32 |
+| `doc_set_metadata` | Write profile-validated fields with source, confidence, evidence. `doc_set_metadata(doc, fields, kb?)`; a `human` value asks the user in a form (see [Elicitation](#elicitation)) | write, idempotent | — | 32 |
+| `doc_set_state` | Validate, exclude, mark stale, quarantine marker. `doc_set_state(doc, state, reason?, kb?)` with `state` `exclude`, `quarantine` (a model may), `include`, `release`, `validate` (a form); `stale` is not offered | write, idempotent | — | 32 |
+| `note_save` | Save a note, synthesis or durable instruction (`.tct/notes/`, `memory.md`). `note_save(kind, text, name?, kb?)` with `kind` `note` or `memory` | write | — | 32 |
 | `plan_create` | Open an operation plan | write | — | 32 |
 | `plan_add_ops` | Add typed ops (see [Safety & policy](safety-policy.md#operations)) | write | — | 32 |
-| `plan_preview` | Before/after diff and checks | read-only | — | 32 |
-| `plan_apply` | Execute after approval; journal | **destructive** | yes | 32 |
+| `plan_preview` | Before/after diff and checks | write, idempotent (it stores the state and the `confirm_token`) | — | 32 |
+| `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no MCP tool | **destructive** | yes | 32 |
 | `job_status`, `job_cancel` | Track long work while the Tasks extension is missing | read-only / write | — | 31 |
 | `analyze` | Run local stages on a batch at a depth; return the worklist | write | yes | 33 |
 | `search` | Full-text over records, KUs, fragment text (FTS5, BM25) | read-only | — | 33 |
@@ -75,9 +76,13 @@ No policy refuses a call yet: sensitivity, local-only and `allowlist_dirs` come 
 | `bundle_candidates` | Candidate groups: duplicates, versions, neighbours | read-only | yes | 36 |
 | `bundle_upsert` | Create/update a bundle, member roles, relations | write, idempotent | — | 36 |
 
-26 tools at 2.0 (the specification's "about 25"). `policy_propose` is an addition to the specification's catalogue: the agent may
+27 tools at 2.0 (the specification's "about 25"). `policy_propose` is an addition to the specification's catalogue: the agent may
 propose a policy, but approving one is a user action (app, CLI, or an elicitation answered by the
-user).
+user). `kb_duplicates` is the other addition (Phase 32, AG5): it backs the duplicate-cleanup
+journey. It calls the core command `kb.duplicates`, which has no argument and is read-only. The
+result is `{groups, files, extra}`; a group is `{content_id, canonical {doc_id, path}, copies
+[{doc_id, path}], paths}`, and `extra` counts the copies beyond the canonical ones (what a cleanup
+would trash). See [Workflows](workflows.md#health-check-tct-check-prompt-check-phase-32-partial-phase-36-full).
 
 ## Resources (`tct://`)
 
@@ -86,6 +91,10 @@ user).
 `kb` resources are one template, `tct://kb/{view}` (`status` or `log`): the SDK refuses a `Context`
 on a static resource, and the `Context` is how a resource reaches the client name and the listen
 bus. `{doc}` is a document id or a base-relative path.
+
+*`tct://kb/memory` implemented in Phase 32 (AG4):* the third view of the `tct://kb/{view}` template
+(`status`, `log` or `memory`). It returns JSON `{text, chars}`, the content of `.tct/memory.md`
+(empty when the file does not exist); it is the core command `kb.memory`, which is read-only.
 
 **Subscriptions.** `tct://kb/status` is subscribable in both protocol eras. The 2026-07-28 era
 (`subscriptions/listen`) is served by the SDK. The 2025-11-25 era (`resources/subscribe`) has no
@@ -129,6 +138,33 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
 - Each prompt embeds the base sheet and status, then points to its skill. Optional argument:
   free-text instructions.
 
+*Implemented in Phase 32 (AG5, `telcontar/mcp/prompts.py`).* All seven ids have an English,
+French and German title and description (tested), but only `check` is registered on the server
+(`ENABLED`): `list_prompts` returns just it. The other six wait for their skills (Phases 34 to 36).
+
+- **`check`** has the optional argument `instructions` (free text, added to the prompt as "Extra
+  instructions"). Its text, in the three languages, says: follow the skill `tct-check` if it is
+  installed; otherwise `kb_status`, then `kb_scan` if needed, then `kb_duplicates`, then
+  `plan_create` and `plan_add_ops` (one `trash` op per non-canonical copy, with the reason
+  `exact_duplicate_non_canonical`), then `plan_preview`; tell the user, then `plan_apply` (the user
+  approves in a form or at the terminal). It tells the model never to say a file is removed, since
+  it goes to the trash.
+- **Status line.** The text carries "Base now: N documents, M duplicates", read from `kb.status`
+  when the prompt is requested; the line is left out if the base cannot be reached. The base
+  sheet that the bullet above promises is not embedded yet (`tct://kb/readme` is Phase 34): the
+  status line is all of the context.
+- **Language as built** (`telcontar.mcp.run.resolve_language`): `--lang` if given, else `lang` in
+  the `.tct/kb.toml` of the base (looked up from `--kb`, or from the current folder, upward), else
+  `language` in the user's `config.toml`, else `en`. A value that is not `en`, `fr` or `de` is
+  skipped, and the next source is tried. The files are read with `tomllib` only, to keep the
+  startup budget. `tct mcp --lang` has no default. The language drives the server instructions, the
+  approval, state and metadata forms, and the prompt texts.
+- **Skill `tct-check`** is the file `telcontar/plugin/skills/tct-check/SKILL.md` (Agent Skills
+  format: front matter with `name` and `description`). It has no `scripts/` folder: it uses the MCP
+  tools, or `tct duplicates --json`. A test checks that it names only tools that exist. It ships
+  inside the package; `tct install` (AG6) copies it to the runtimes that have a documented skills
+  folder (see [Runtime integration](integration-deployment.md#tct-install-runtime-int-01-int-04)).
+
 ## Server instructions (INT-05)
 
 Short, always sent, translated. Content: call order (`kb_status` first; scan before analysis;
@@ -139,6 +175,12 @@ Budget: under 400 tokens.
 
 *Implemented (AF3, `telcontar/mcp/strings.py`):* texts in `en`, `fr` and `de`, chosen with
 `tct mcp --lang`, each at most 1,200 characters (about 400 tokens) and naming only tools that exist.
+Since Phase 32 each text has one line on plans: "Plans: plan_create, plan_add_ops, plan_preview
+(changes and checks), then plan_apply once the user approved." (translated). A "Writes:" line
+follows it: `doc_set_metadata` always with source, confidence and evidence; a model may exclude or
+quarantine with `doc_set_state`, and the user decides the rest; durable instructions go through
+`note_save` with kind `memory`. The whole texts are now 819 (`en`), 927 (`fr`) and 919 (`de`)
+characters, under the 1,200 limit.
 
 ## Elicitation
 
@@ -146,6 +188,31 @@ Used for: plan approval when no policy covers it, hypothesis confirmation (disco
 contradiction arbitration, policy approval. Form schemas are flat (the common subset clients
 render). URL-mode elicitation points to the local app view for rich reviews. A declined or
 cancelled elicitation leaves the plan pending; it never approves.
+
+*Implemented in Phase 32 (AG3) for plan approval only: the form of `plan_apply`.* The form is a
+hidden `Resolve(...)` parameter, so the input schema of `plan_apply` is unchanged. A client
+declaring form elicitation (a bare `elicitation: {}` counts; a URL-only client does not) gets a flat
+form with one boolean, `approve`, when the plan is `previewed`, needs approval and has no error in
+its preview. The text comes from the plan id, the revision, the op counts per kind and the error
+and warning counts, never from model text (`APPROVAL_QUESTION`, `en`/`fr`/`de`). Accept with
+`approve` true: `plan.approve` (the facade passes `via` `elicitation`, which is in no tool schema),
+then `plan.apply`. Decline, cancel, or accept with `approve` false: `plan_not_approved` with
+`data.reason` `declined`, `cancelled` or `refused`. A client without form support gets
+`approval_required` from `plan.apply`; the `confirm_token` alone never approves. Details and the
+known limit: [Safety and policy](safety-policy.md#approval).
+
+*Forms for writes that raise trust, implemented in Phase 32 (AG4).* `doc_set_state` and
+`doc_set_metadata` have a hidden `Resolve(...)` parameter too, so their input schemas are unchanged.
+The form is one boolean, `confirm`. `doc_set_state` asks only for `include`, `release` and
+`validate`; `doc_set_metadata` asks only when a field has the source `human`. Neither asks a client
+without form support (the core then answers `approval_required`). The form text is the document
+reference and, for metadata, the `field = value` pairs of the human fields, each cleaned to one
+printable line (values cut at 80 characters, the document at 200). It is not model prose, but
+model-supplied values are shown on purpose, so the user sees what they vouch for
+(`STATE_QUESTION` and `METADATA_QUESTION`, `en`/`fr`/`de`). Accepting with `confirm` true sends
+`via` `elicitation` to the core, which no tool input carries. Decline, cancel, or accept with
+`confirm` false: `approval_required` with `data.reason` `declined`, `cancelled` or `refused`;
+nothing changes. The rule behind this is in [Safety and policy](safety-policy.md#trust-rule).
 
 ## Jobs and tasks
 
@@ -206,7 +273,7 @@ would show an app also returns a local link (`http://127.0.0.1:<port>/ui/<view>/
 |---|---|
 | Resources | read tools (`kb_status`, `doc_get`, `doc_text`) return the same data; resource links in results |
 | Prompts | the same guidance is in server instructions and skills |
-| Elicitation | two-step: `plan_preview`, then `plan_apply` — annotated destructive, so the host asks for confirmation |
+| Elicitation | `plan_apply` answers `approval_required` and the user approves outside the model (`tct plan approve`, the app); `plan_apply` is annotated destructive, so the host may still ask for its own confirmation. The `confirm_token` alone never approves a plan. A write that raises trust (`doc_set_state` include, release, validate; `doc_set_metadata` with a `human` value) answers `approval_required` |
 | MCP Apps | Markdown rendering in the tool result, plus the local app link |
 | Tasks | `job_status` / `job_cancel` polling |
 | Skills over MCP | skills installed as files by `tct install` |
@@ -224,8 +291,8 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
 | `kb_not_found` | No open base matches the `kb` argument, or none was named and zero or several are open. Also `kb.open`: no base at or above the path, or no known base with that id. |
 | `path_outside_base` | Path confinement refuses a path. `data` is `{path, reason}`, see below. |
 | `profile_validation` | A value does not satisfy the active profile, or a profile file is invalid or missing (an unknown id, no `.tct/profile.md` for `local`). For a profile file, `data` is `{profile, errors}` and each error is `{pointer, message}`: an RFC 6901 pointer into the header, plus `line` and `column` for a YAML syntax error (at most 50 errors). |
-| `plan_not_approved` | A plan was applied before it was approved. |
-| `approval_required` | The action needs an approval the caller cannot give. |
+| `plan_not_approved` | A plan was applied before it was approved. `data.reason` is `not_previewed`, `stale_preview`, `has_errors`, `declined`, `cancelled` or `refused`. |
+| `approval_required` | The action needs an approval the caller cannot give. For a plan, `data` is `{plan_id, mode, reason: "person_needed"}`; undo, restore and purge also raise it for a non-user actor (`data.actor`). |
 | `budget_exceeded` | A model-cost budget would be exceeded. |
 | `egress_blocked` | The egress policy refuses to send the content. |
 | `job_running` | An exclusive job of that kind already runs on the base (`kb.scan` while a scan runs); `data.job_id` names it. Also `kb.close` and `kb.rebuild` while a job on the base is not final (same `data.job_id`), and a busy `state.db`: another process is using the base's index (no `data`). |

@@ -31,10 +31,74 @@ the [client matrix](https://modelcontextprotocol.io/extensions/client-matrix) at
   goes through it; a runtime shell can still delete.
 - `tct install --list` detects installed runtimes.
 
+*Implemented in Phase 32 (AG6, `telcontar/install/`: `runtimes.py`, `manage.py`, `uninstall.py`;
+the CLI is `telcontar/cli/commands/install.py`).*
+
+- **Commands.** `tct install <runtime>... [--dry-run] [--json]`, `tct install --list [--json]` and
+  `tct uninstall <runtime>... [--json]`. The runtime ids are `claude-code`, `claude-desktop`,
+  `opencode`, `vscode`, `hermes` and `vibe`. User scope only, no project scope. They do not use the
+  daemon. `--list` gives `{runtime, label, found, installed}` for each runtime (`found`: a known
+  folder exists, or the program is on `PATH`; `installed`: the manifest has an entry). `--dry-run`
+  lists the changes ("would ...") and writes nothing. Every change is listed.
+- **What it writes.** Only the `telcontar` entry (`command` `tct`, `args` `["mcp"]`), and skills.
+  Before it changes an existing config file, it copies it to
+  `TCT_HOME/install/backups/<runtime>-<UTC stamp>.bak`.
+
+  | Runtime | Config file | Entry |
+  |---|---|---|
+  | Claude Code | `~/.claude.json` | `mcpServers.telcontar` = `{type: stdio, command, args}` |
+  | Claude Desktop | `claude_desktop_config.json` in `Claude` under the app-data folder (macOS `~/Library/Application Support`, Windows `%APPDATA%`, Linux `~/.config`) | `mcpServers.telcontar` = `{command, args}` |
+  | opencode | `~/.config/opencode/opencode.json` (`$XDG_CONFIG_HOME` honoured) | `mcp.telcontar` = `{type: local, command: [tct, mcp], enabled: true}` |
+  | VS Code | `Code/User/mcp.json` under the app-data folder | `servers.telcontar` = `{type: stdio, command, args}` |
+  | Hermes Agent | `~/.hermes/config.yaml` | a marked text block with a `mcp_servers:` mapping |
+  | Mistral Vibe | `~/.vibe/config.toml` | a marked text block with `[[mcp_servers]]` (`name`, `transport = "stdio"`, `command`, `args`) |
+
+- **JSON files.** A JSON config is parsed again and written with a 2-space indent; the other keys
+  are kept. It is **not comment-preserving**: a file with comments, or that is not plain JSON, is
+  left alone and the entry is printed to paste. (This is narrower than the bullet above, which
+  hoped to preserve comments.)
+- **Text files** (Hermes, Vibe). The block is bracketed by `# >>> telcontar (tct install) >>>` and
+  `# <<< telcontar <<<`. A Hermes file that already has a `mcp_servers:` key is not edited: the
+  entry is printed.
+- **Skills.** The skills of the package (`telcontar/plugin/skills/*/SKILL.md`, today `tct-check`)
+  are copied to `~/.claude/skills`, `~/.config/opencode/skills` and `~/.hermes/skills`. Claude
+  Desktop and VS Code get none, and Vibe none either (its skills folder is not documented). A
+  skill file that exists and differs is never overwritten; it is reported.
+- **Manifest.** `TCT_HOME/install/manifest.json` keeps, for each runtime, the config path, the
+  backup path, whether `tct` created the file, the SHA-256 of the file after the install, the
+  format, and the skill files with their hashes. A second `tct install` changes nothing: no new
+  backup, and the manifest bytes stay the same.
+- **Uninstall** (`telcontar/install/uninstall.py`, the second module allowed to delete, after
+  `core/repository/purge.py`). If the config file is unchanged since the install (same hash), the
+  backup is restored byte for byte, or the file is removed when `tct` created it. If it was edited
+  since, only the `telcontar` entry (JSON) or the marked block (text) is removed. A skill file is
+  removed only when its hash still matches (an empty skill folder goes with it). Then the manifest
+  entry is dropped. A runtime that is not in the manifest answers "nothing recorded".
+- **Deny rules** are **printed, not written**, with where to put them: for Claude Code,
+  `Bash(rm:*)` and the same for `rmdir`, `del`, `erase`, `Remove-Item` and `shred`, under
+  `permissions.deny` in `~/.claude/settings.json`; for opencode, `bash` permission patterns
+  (`rm *` and so on) in `opencode.json`. The spec word is "proposes", and that is what is built.
+  The other runtimes have none.
+- **Home.** The install environment takes the user's home from `core.home.user_home()`, the one
+  caller of `Path.home()` that is allowed.
+- **Not verified.** The formats come from the vendors' documentation read on 2026-12-07; no runtime
+  was run. The first real install on each runtime has to confirm them (gate G2 checklist). Known
+  doubts: opencode v2 documents a `mcp.servers` table (the v1 shape is used); VS Code's newer docs
+  prefer `mcpServers` in a portable file; the Linux path of Claude Desktop is undocumented; a
+  running Claude Code rewrites `~/.claude.json`, so install while it is closed.
+- **Not built:** `tct install explorer` (Phase 38), `tct uninstall --all` (Phase 38, AM7), the
+  setup wizard (Phase 37).
+
 ## Claude plugin (INT-02)
 
 A plugin folder (MCP server entry + skills + slash commands from the prompts), published in a
 GitHub marketplace repository, reusable by companies in a private marketplace.
+
+*Implemented in Phase 32 (AG6):* the plugin folder is `telcontar/plugin/`: `.claude-plugin/plugin.json`,
+`.mcp.json` (the `telcontar` server, `tct mcp`) and `skills/tct-check/`. The marketplace file is
+`.claude-plugin/marketplace.json` at the repository root, with the plugin source `./telcontar/plugin`.
+There are no slash commands yet. Not verified in a real Claude Code: the place of `.mcp.json` in the
+plugin comes from convention, and the documentation search did not confirm it.
 
 ## Setup wizard (INT-06, Phase 37)
 

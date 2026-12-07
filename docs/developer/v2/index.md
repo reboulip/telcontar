@@ -6,10 +6,9 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — Phase 30 complete except gate G1 (2026-12-06)"
+!!! info "Status — Phase 32 in progress (2026-12-07)"
     2.x is specified and planned, and Phases 29 (repository, scan and document state L0–L1) and 30
-    (below) are implemented. Gate G1 (`tct status` reliable on three corpora, AE9) waits for the
-    user. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
+    (below) are implemented. Gate G1 (`tct status` reliable on three corpora, AE9) is ticked. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
     `tct version [--json]`) and the core foundations in `telcontar/core/` (structured errors with
     stable codes, ULIDs, a UTC clock, the local-state root and `config.toml` loading, a command
     registry and engine, a job runner, `KbClient` with `InProcessClient`), the safety primitives
@@ -33,6 +32,16 @@ command line (`tct`).
     `show`, `diff`, `duplicates`, `rebuild --index`, `stats`, `migrate`, `profile convert`, `version`); the 1.x
     migration with a committed 1.x fixture; and the Phase 30 acceptance journeys with golden files
     and the status benchmark (`python -m benchmarks.run status`, 100 % on 790 of 790 paths).
+
+    Phase 31 added the local daemon, the MCP facade (`tct mcp`, the read tools and resources),
+    file watching and the Phase 31 acceptance. Phase 32 (items AG1 to AG6 so far) adds plans: the
+    plan model, preview and checks, `plan.apply` with its undo journal, `plan.undo`, the trash
+    commands (`tct undo`, `tct restore`, `tct purge`), the approval modes, `plan.approve` and the
+    approval form of `plan_apply`, and `tct plan`; and the write tools `doc_set_metadata`,
+    `doc_set_state` and `note_save` with the `tct://kb/memory` resource and the trust rule; and the
+    duplicate-cleanup journey (`kb.duplicates`, `kb_duplicates`, the prompt `check` and the skill
+    `tct-check`); and `tct install` / `tct uninstall` for six runtimes, with the Claude plugin and
+    marketplace files (their formats are not verified on a real runtime yet).
 
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
     fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**
@@ -139,7 +148,10 @@ All seven proofs ran. Every verdict is **provisional** until your checks. Figure
 
 **Safety findings to settle before the write surface (Phases 32, 34, 35):**
 
-- A client without elicitation can apply a plan with the model-visible `confirm_token` (AG3).
+- A client without elicitation could apply a plan with the model-visible `confirm_token` in the
+  POC. **Settled in Phase 32 (AG3):** the `confirm_token` alone never approves a plan. Without a
+  form, `plan_apply` answers `approval_required` and the user approves outside the model (`tct plan
+  approve`); see [Safety and policy](specs/safety-policy.md#approval).
 - The reference MCP Apps host declares no MCP Apps: view approval needs its own token (AJ5).
 - A read-only LadybugDB can still read and write files from Cypher: allow-list parser (AI2).
 

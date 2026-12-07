@@ -483,6 +483,12 @@ same after `state.db` is deleted and rebuilt, and the `counts` of a scan must ag
 5. **Counts.** The `counts` of a scan are the distribution of the derived states over all documents
    after the scan, plus the derived `duplicate` total. An unchanged rescan reports `unchanged = N`.
    The `scan` event stores the same counts.
+6. **A trashed file is `missing` (amended in Phase 32, AG2).** A plan's `trash` op moves the file
+   into `.tct/bin/`, so it is gone from its path and the derivation reads it `missing`. No file
+   state is added. The document record carries the `trashed` marker (set by the plan, cleared by a
+   restore or an undo), which tells a trashed document from one that simply vanished. The marker is
+   a knowledge-axis marker, so `doc.list --state` (file-axis states) has no `trashed` filter;
+   `kb.status` counts it and `tct status --state trashed` filters on it.
 
 **Known limits, on purpose.** A swap of two names reads as `modified` twice, not as two moves. An
 old document whose path now holds a different file reads as `modified`, not as a new file. A

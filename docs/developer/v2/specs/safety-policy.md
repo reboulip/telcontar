@@ -33,6 +33,8 @@ executor of Phase 32 does the act.
   10 000 is free. A folder takes the number after its whole name (`v1.2 (2)`). A file takes it
   before its last extension (`a.tar (2).gz`).
 - The policies are `suffix`, `skip` (the operation is skipped) and `fail` (`path_exists`).
+- `numbered(path, n, is_dir=...)` builds the numbered name. It is public since Phase 32 (AG1)
+  because the plan preview uses it to show the real destination name.
 
 **Path confinement (invariant 4)** — `confinement.py`
 
@@ -96,6 +98,33 @@ Ops reference documents by `doc_id` when known, so a plan stays valid if the use
 between preview and apply (the core re-resolves the current path). Ops are described
 independently of the file system (ADR-19); the file-system executor is the only one in 2.0.
 
+*Implemented in Phase 32 (AG1, `telcontar.core.plans.model`).* Ops are a union discriminated on
+`op`; an unknown field is refused. What the code accepts today:
+
+| Op | Fields (all strings unless noted) |
+|---|---|
+| `move` | `doc` or `path` (exactly one), `dest_dir`, `on_collision` |
+| `rename` | `doc` or `path`, `new_name` (a bare name, at most 255 characters), `on_collision` |
+| `mkdir` | `path` |
+| `trash` | `doc` or `path`, `reason` (optional, at most 500 characters) |
+| `quarantine` | `doc`, `reason` (at most 500 characters) |
+| `archive` | `doc` or `path`, `dest` (the folder to move into), `on_collision` |
+| `write_file` | `path`, `content` (at most 1 MiB in UTF-8), `mode` (only `create_only`) |
+| `set_category` | `doc`, `category` (1 to 200 characters) |
+
+- `on_collision` is `suffix` (the default), `skip` or `fail`. `trash`, `quarantine`, `write_file`
+  and `set_category` have no such field.
+- A `path` names the tree **after the earlier ops of the plan**; a `doc` follows the document
+  wherever the earlier ops put it. `move`, `rename`, `trash` and `archive` accept a folder as
+  well as a file.
+- `write_file` may write under `.tct/notes/` only (the one exception to invariant 4); any other
+  `.tct` path is refused.
+- A call to `plan_add_ops` carries 1 to 1,000 ops, and a plan holds at most 10,000. One bad op
+  rejects the whole call with `invalid_argument` and `data.errors`, a list of
+  `{index, code, message}`; no op is added. The errors caught at that point are paths that escape
+  the base (`confine`), a `new_name` that is not bare, and an empty `mkdir` path. Collisions and
+  missing sources are the preview's work.
+
 ## Plan lifecycle
 
 `draft` → `previewed` → `approved` → `applying` → `applied` | `partially_applied` | `failed`;
@@ -113,6 +142,141 @@ independently of the file system (ADR-19); the file-system executor is the only 
 `plan_apply` executes in order, journals each op to `.tct/journal/undo/<plan_id>.jsonl` before
 the next, re-homes records (paths change, ids do not), and is **idempotent**: re-running an
 applied plan does nothing; re-running a partially applied plan continues.
+
+*Implemented in Phase 32 (AG1): the plan file, `plan.create`, `plan.add_ops` and `plan.preview`;
+(AG2): `plan.apply`, `plan.undo`, the trash batches of a plan and the trash commands; (AG3): the
+approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approval](#approval).*
+
+- **Plan file.** One plan is one JSON file, `.tct/plans/<plan_id>.json`, written atomically
+  (`v: 1`; a file with a higher `v` raises `not_supported`). It holds `plan_id` (a ULID), `title`,
+  `state`, `revision`, `created_at`, `created_by`, `updated_at`, `ops`, `confirm_token`,
+  `approval`, `apply` and `batch`. `batch` is core-only (no tool can set it): the name of the
+  trash batch folder, used instead of the plan id (`plan.batch or plan.plan_id`). Only the
+  1.x `_quarantine/` migration plan sets it.
+- **States.** `draft`, `previewed`, `approved`, `applying`, `applied`, `partially_applied`,
+  `failed`, `undone` and `abandoned`. `undone` follows `applied` or `partially_applied`, and only
+  `plan.undo` reaches it. `abandoned` is in the model, and no command reaches it.
+- **Editing.** Only `draft`, `previewed` and `approved` plans take new ops (else
+  `plan_already_applied`). `plan.add_ops` bumps `revision`, clears the `confirm_token` and the
+  approval, and returns the plan to `draft`: what a person approves is the exact revision they
+  saw.
+- **Commands.** `plan.create {title}` returns `{plan_id, title, state, revision, op_count}`, and
+  so does `plan.add_ops {plan_id, ops}`. `plan.preview {plan_id, limit}` takes `limit` from 1 to
+  5,000 (default 200). All three are write commands; the MCP tools `plan_create`,
+  `plan_add_ops` and `plan_preview` call them. `plan.preview` writes because it stores the state
+  `previewed` and the token.
+- **Preview.** `plan.preview` simulates the ops in order over the documents of the projection
+  and the real folders. It touches no file. It returns `{plan_id, revision, state,
+  confirm_token, ok, counts, changes, checks, truncated, approval}`:
+    - `ok` is true when no check has level `error`;
+    - `approval` is `{mode, required}`: the effective [approval mode](#approval) and whether this
+      plan needs a person's approval under it;
+    - `counts` is `{ops (a count per op name), suffixed, skipped, errors, warnings}`;
+    - `changes` has one entry per op: `{seq, op, doc_id, from, to, outcome, reason, docs, bytes}`.
+      `outcome` is `ok`, `suffixed` (the name was taken: `to` is the numbered name), `skipped` or
+      `failed`. `docs` counts the documents under a folder; `bytes` is the size of a
+      `write_file`. A `trash` shows `to` as `.tct/bin/<batch>/<path>`, the batch being the plan id
+      (or `plan.batch`);
+    - `checks` are `{code, level, seq, path, detail}`;
+    - `changes` and `checks` are each cut to `limit`, and `truncated` says so.
+- **Checks.**
+
+  | Code | Level |
+  |---|---|
+  | `name_collision` | warning when the name is made unique or the op is skipped; error for `on_collision=fail`, and always an error for `write_file` |
+  | `path_too_long` | warning: over 260 characters on disk (the trash path of a `trash` is checked too); error when a name the plan creates is too long for `pathvalidate` |
+  | `path_too_long_sharepoint` | warning: over 400 characters in the base |
+  | `forbidden_character`, `reserved_name` | error, on every OS, for each name the plan creates (`pathvalidate`, platform `universal`) |
+  | `trailing_dot_or_space` | error, on every OS, for each name the plan creates |
+  | `emptied_folder` | warning: no document stays in a folder the plan leaves |
+  | `marked_document` | warning: the op touches a `quarantined` or `excluded` document |
+  | `source_missing` | error: no live document has the id, or nothing is at the path |
+  | `invalid_target` | error: for example a folder moved into itself, or a name that is a file |
+
+  The codes match the `plan_check_cases` ground truth of `benchmarks/corpusgen/`. The policy
+  conformance checks (`conforms`, `deviation:<rule>`, `below_threshold`) are not implemented.
+- **`confirm_token`.** `secrets.token_urlsafe(16)`, issued the first time a revision is
+  previewed and the same on every later preview of that revision. It proves which preview a
+  caller saw. It never approves a plan (D-03): `Plan.approve(token, by, via, at)` is the only
+  `previewed` to `approved` transition, and it checks the token. `plan.approve` and `plan.apply`
+  call it (see [Approval](#approval)).
+- **`plan.apply {plan_id, confirm_token?}`** (`telcontar.core.commands.plan_apply`, a task-capable
+  write command; the MCP tool `plan_apply(plan_id, confirm_token?, kb?)`). It returns
+  `{plan_id, job_id, state}` and runs the plan as a job of kind `plan_apply`. The approval check
+  comes first, and a refusal is an error, not a failed job (`plans/approval.py::ensure_approved`):
+    - `draft` raises `plan_not_approved` with `data.reason` `not_previewed`;
+    - `previewed` and the mode requires approval for this plan: `approval_required` (`data`:
+      `plan_id`, `mode`, `reason` `person_needed`; the hint names `tct plan approve <plan_id>` or
+      the app);
+    - `previewed` and the mode requires none: the call needs the current `confirm_token` (else
+      `plan_not_approved` with `stale_preview`), records an automatic approval (`by`
+      `mode:<mode>`, `via` `mode`) and goes on;
+    - `approved` needs the current `confirm_token`, else `plan_not_approved` with `stale_preview`.
+      The token is checked again here so a plan that changed after approval cannot run;
+    - `applied` is a no-op that returns the job of the first run;
+    - `applying`, `partially_applied` and `failed` skip the check: the call continues or retries
+      the plan. An interrupted `plan_apply` job is resumed instead of starting a new one;
+    - `undone` and `abandoned` raise `plan_already_applied`.
+  It raises `job_running` while a `scan` or another `plan_apply` job runs. `plan_apply` is the
+  only MCP tool annotated destructive (`destructiveHint` true, also idempotent).
+- **Execution** (`telcontar.core.plans.apply`). The job holds the base write lock for the whole
+  run, so a scan cannot walk while files move. Per op, in order: append `begin` to
+  `.tct/journal/undo/<plan_id>.jsonl` (flushed and `fsync`ed); act on the disk
+  (`plans/fsops.py`); re-home the records; append `done`, `skipped` or `failed`.
+    - `fsops` never overwrites and never deletes. A move is `renameat2(RENAME_NOREPLACE)` on
+      Linux (a check then `os.rename` where the call is missing) and `os.rename` on Windows. A move
+      to another volume raises `not_supported`, because the copy-and-delete it needs is a deletion.
+      `write_file` creates with `open(..., "xb")`. Collisions and confinement are checked again at
+      apply time.
+    - `on_collision` `suffix` (the default) numbers the name (`name (2).ext`); `skip` skips the
+      op; `fail` fails it.
+    - Records are re-homed with `record_move` (a folder move re-homes every document under it);
+      `trash` uses `mark_missing` and the `trashed` marker; `quarantine` sets the marker (the file
+      stays in place); `set_category` upserts a `placement` record `{category, by}` (`by` is the
+      plan id). Fingerprint rows are not moved: the next scan rehashes the moved files.
+    - `trash` refuses a file whose content changed since the last scan (`content_changed`).
+    - After a crash, a `begin` with no end is settled from the disk: target there and source gone
+      means `done`; source there and target missing means the op runs again; anything else is
+      `failed` with `crash_unknown`. A failed op is retried by the next `plan.apply`.
+    - The job result is `{plan_id, state, counts {done, skipped, failed}, changes}`. A change is
+      `{seq, op, outcome, doc_id, from, to, reason, detail?}`, where `outcome` is `done`,
+      `skipped` or `failed` (unlike the preview's `ok`). A failed op carries a `reason` such as
+      `name_collision`, `source_missing`, `content_changed`, `invalid_target`, `os_error` or
+      `not_supported`.
+    - The final plan state is `applied` (nothing failed), `partially_applied` (some failed, some
+      done) or `failed` (all failed). The base history gets one `plan.applied` event (`data`:
+      `plan_id`, `counts`, `state`).
+- **Trash batch of a plan.** A trashed file goes to `.tct/bin/<batch>/<original path>` (the batch
+  is the plan id, or `plan.batch`), with a numbered name if that is taken, and the batch
+  `manifest.json` is rewritten from the journal: `reason` `plan`, `plan_id`, `at` and `entries`, each `{original, stored, content_id, why,
+  doc_id, doc_paths}` (`why` is the op `reason`; `doc_paths` maps each document under a trashed
+  folder to its old path). A trashed document gets the `trashed` marker; its file-axis state stays
+  `missing` (see [Document state](document-state.md#document-and-content-records-adr-24)).
+- **`plan.undo {plan_id?}`** and `tct undo [plan_id]` are user-only (`CallContext.require_user`:
+  actors `cli`, `app` and `in-process`; the actor of an MCP call is always `mcp:<client>`, which
+  gets `approval_required`). With no id it takes the last plan with a `plan.applied` event
+  (`plan_not_found` if none). Only an `applied` or `partially_applied` plan can be undone
+  (`invalid_argument` otherwise). It reverts the `done` journal steps, newest first:
+    - `move`, `rename`, `archive`: the file goes back; a taken name gets a suffix, nothing is
+      overwritten. A step whose file is gone is kept (`kept`);
+    - `trash`: the file returns from `.tct/bin/<plan_id>/`, and the `trashed` marker is cleared;
+    - `quarantine` and `set_category`: the marker or the placement returns to its previous value;
+    - `mkdir` and `write_file`: what the plan created is set aside into a new trash batch of
+      reason `undo`, only if the folder is still empty and the file was not edited since. Nothing is
+      deleted.
+  Records are re-homed with the same lineage operations as apply, so `locations` and `last_change`
+  grow and history is never rewritten. Each step appends `reverted` or `revert_skipped` to the
+  journal. The result is `{plan_id, state, counts {reverted, kept}}`; the plan becomes `undone`
+  and the history gets a `plan.undone` event.
+- **Trash commands** (`telcontar.core.commands.trash`). `trash.list {older_than_days?}` is
+  read-only and lists the batches oldest first (`{batch, at, reason, plan_id, entries}`).
+  `trash.restore {batch, path?}` and `trash.purge {batches}` are user-only. Restore moves each
+  entry back to its original path (a taken name gets a suffix), re-homes the documents, clears
+  `trashed`, skips the entries under `.tct/` (repair and sync-conflict batches never go back onto
+  record files) and appends `trash.restored`. Purge deletes whole batches and appends
+  `trash.purged`; it lives in `telcontar/core/repository/purge.py`, the one module allowed to
+  delete in the core (`telcontar/install/uninstall.py` is the other, see below) (the batch name must be one plain folder name). No MCP tool exists for undo, restore or
+  purge.
 
 ## Approval
 
@@ -138,6 +302,75 @@ The mode is set per base in `kb.toml` or per user; an enterprise policy can impo
 4. **Two-step fallback**: `plan_preview` then `plan_apply` with the host's native confirmation
    (destructive annotation). In `always` mode without elicitation, `plan_apply` additionally
    requires `confirm_token` from the preview result, so a model cannot skip the preview.
+
+*Implemented in Phase 32 (AG3): `telcontar/core/approval.py`, `plan.approve`, the form of
+`plan_apply`, and `tct plan`. Paths 2 and 3 (elicitation and the CLI) exist; the local app (path 3)
+and the policy (path 1) do not.*
+
+- **Mode.** `effective_mode(config, kb)` reads `[approval] mode` of the user's `config.toml`
+  (`always`, `destructive_only`, `never` or `policy`; the default is `always`). The `kb.toml`
+  top-level `approval_mode` can only make the mode **stricter** (strictness: `always` and `policy`
+  highest, then `destructive_only`, then `never`); an unknown value counts as `always`. No
+  environment variable and no tool argument is read, so a base shared by a colleague cannot switch
+  the protection off. `policy` behaves as `always` until Phase 35.
+- **Which plans need approval.** `needs_approval(mode, plan)`: `always` needs it for every plan;
+  `destructive_only` needs it only when the plan has a `move`, `rename`, `archive`, `trash` or
+  `quarantine` op (a plan of `mkdir`, `write_file` and `set_category` alone runs without it);
+  `never` needs none, for any caller. `plan.preview` reports the answer as `approval {mode,
+  required}`.
+- **`plan.approve {plan_id, confirm_token, via?}`** (a write command) is the only
+  `previewed` to `approved` transition. It returns `{plan_id, state, approved_by, via}`, stores
+  `approval` `{by, via, at, revision}` in the plan file and appends a `plan.approved` event to the
+  base history (`data`: `plan_id`, `by`, `via`, `at`, `revision`). Every approval writes that event,
+  including the automatic one of `plan.apply` (`by` `mode:<mode>`, `via` `mode`).
+    - An actor `cli`, `app` or `in-process` (a person) approves with its own actor as `via`.
+    - An `mcp:*` actor is refused with `approval_required` (`reason` `person_needed`) unless `via`
+      is `elicitation`. Only the MCP facade sets it, after the user accepted the form; it is not in
+      the input schema of any tool.
+    - A previewed plan whose preview has an error check cannot be approved
+      (`plan_not_approved`, `reason` `has_errors`).
+    - Approving an `approved` plan with the current token is a no-op.
+    - There is no MCP tool to approve.
+- **Elicitation form (`plan_apply`).** The tool input schema is unchanged: the form is a hidden
+  `Resolve(...)` parameter. The facade asks only when the client declares form elicitation, the
+  preview state is `previewed`, approval is required and the preview has no error. The text of the
+  form is built from the plan id, the revision, the op counts per kind and the error and warning
+  counts (`APPROVAL_QUESTION` in `mcp/strings.py`, in `en`, `fr` and `de`), never from text a
+  model wrote. The form has one boolean, `approve`.
+    - Accept with `approve` true: the facade reads the preview again, calls `plan.approve` with
+      `via` `elicitation`, then `plan.apply`.
+    - Decline, cancel, or accept with `approve` false: `plan_not_approved` with `data.reason`
+      `declined`, `cancelled` or `refused`; the plan stays pending.
+    - The client has no form support: `plan.apply` answers `approval_required`. The two-step
+      fallback of path 4 is **not** what the code does: the `confirm_token` alone never approves a
+      plan (D-03).
+    - Known limit (a shortcut in the code): a plan edited between the form and the approval is
+      not detected, because the preview is read again after the answer.
+- **CLI** (`tct plan`, `telcontar.cli.commands.plan`). `tct plan approve <plan_id>` needs a person
+  at a terminal (stdin and stderr are TTYs). It prints the preview on stderr and asks "Approve this
+  plan?" (the default is no). It has no `--yes` or `--force` flag. Without a terminal it fails with
+  `approval_required` (exit 3). `tct plan apply <plan_id>` applies an approved plan and waits for the
+  job (exit 3 if the plan is not approved). `tct plan preview <plan_id>` shows the changes, the
+  checks and whether approval is required.
+
+### Trust rule
+
+*Implemented in Phase 32 (AG4, `CallContext.require_user_or_form` in `telcontar.core.context`,
+used by `doc.set_metadata` and `doc.set_state`).* A model may **lower** trust; it may not **raise**
+it. Lowering is open to every actor: writing a field value it read (`excerpt`, `fulltext`,
+`local_classifier`, `local_llm`), and `doc.set_state` with `exclude` or `quarantine`. Raising needs
+a person: writing a `human` value, and `doc.set_state` with `include`, `release` or `validate`.
+
+- A human actor (`cli`, `app`, `in-process`) may do everything.
+- An `mcp:*` actor may raise trust only with `via` `elicitation`. The MCP facade sets it after the
+  user accepted a form, and it is in no tool input schema (see
+  [MCP surface](mcp-surface.md#elicitation)).
+- Anything else gets `approval_required` (`data`: `actor`, `reason` `person_needed`). A non-human
+  actor that does not start with `mcp:` and passes `via` `elicitation` is refused too.
+- There is no `tct mark` command: until the app of Phase 37, a person's way to include, release or
+  validate is a form, or code (`in-process`).
+- A human value is never overwritten by a model, whatever the actor of the later write: the model
+  value goes to `proposals` ([Document state](document-state.md#provenance-per-field-mec-04)).
 
 ## Policy (MEC-21)
 
@@ -223,7 +456,9 @@ The MCP server and the daemon's core never read it.
    byte-for-byte (paths and hashes) and the records.
 2. No code path outside `tct purge` calls a file deletion API (static check in CI: grep for
    `unlink`, `rmtree`, `remove`, `os.rmdir` outside an allowlisted module). Phase 29 already ships
-   it as an AST test over `telcontar/`, `tests/core/test_no_delete.py`; its allow-list is empty
-   until `tct purge` exists.
+   it as an AST test over `telcontar/`, `tests/core/test_no_delete.py`. Since Phase 32 (AG2) its
+   allow-list is `core/repository/purge.py` and, since Phase 32 (AG6), `install/uninstall.py` (it
+   removes the config entries, marked blocks and skill files that `tct install` wrote, and nothing
+   else), and the test also bans `shutil.move`.
 3. Each approval mode's behaviour matches the table, over a scripted matrix of op types.
 4. In local-only mode, a scripted runtime cannot obtain any fragment text (`egress_blocked`).

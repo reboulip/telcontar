@@ -23,7 +23,7 @@ graph and events parts completed in Phase 34.
 | `status: archived` | record kept, file-axis from rescan | archive entries give the archive location |
 | `type` not in the 2.x profile | kept, flagged | `type` field marked `stale` with reason `profile_mismatch` |
 | `entities` (`{name, role, kind}`) | Person/Organisation entities + `AUTHOR_OF` / `MENTIONED_IN` relations, `status: proposed` | Phase 34 projects them into the graph; Phase 30 stores them in `graph/entities.jsonl` / `relations.jsonl` |
-| `_quarantine/` (QUARANTINE_DIR) and its contents | `.tct/bin/migrated-1x/<original relative path>` | moved by a **migration plan** shown to the user (preview, approval, journaled, undoable); original paths taken from the undo journal where known |
+| `_quarantine/` (QUARANTINE_DIR) and its contents | `.tct/bin/migrated-1x/<original relative path>` | moved by a **migration plan** shown to the user (preview, approval, journaled, undoable); original paths taken from the undo journal where known. As built (Phase 32): the files land in `.tct/bin/migrated-1x/_quarantine/<path>`, and the original path is kept in each op's reason and the manifest `why` (see [Implementation](#implementation-phase-30)) |
 | `.organizer/journal.jsonl` (undo) | `.tct/journal/legacy/journal-1x.jsonl` (copied) + one history entry | 1.x ops are not undoable from 2.x; the history says so |
 | `.organizer/plans/` | `.tct/journal/legacy/plans/` (copied) | reference only |
 | `.organizer/archive.jsonl` | history entries (`kind: archived_1x`) | |
@@ -106,8 +106,20 @@ does.*
   next run finishes it (`status` `resumed`).
 - **`_quarantine/` is not moved.** `quarantine_moves` lists each file with its destination
   `.tct/bin/migrated-1x/<original relative path>` (taken from the 1.x undo journal and archive log,
-  `unknown/<name>` otherwise), and `quarantine_plan` is `pending`. The plan that applies the moves,
-  with approval, is Phase 32.
+  `unknown/<name>` otherwise), and `quarantine_plan` is `pending`.
+- **The `_quarantine/` plan** (Phase 32, AG3). The core command `plan.migrate_quarantine` (CLI
+  `tct plan quarantine-1x`; user-only, `approval_required` for an `mcp:*` actor) reads
+  `quarantine_moves` from `.tct/journal/migration-1x.json` and drafts a plan with one plain `trash`
+  op for each file that is still in place, with the reason `1.x quarantine; was: <original
+  path>` (cut to 500 characters). It raises `invalid_argument` when the marker lists no file, when
+  every file is already gone, or when there are more than 10,000 files. The plan has the core-only
+  field `batch` set to `migrated-1x` (no tool can set it), so the trash batch folder is
+  `.tct/bin/migrated-1x/` and a file lands in `.tct/bin/migrated-1x/_quarantine/<path>`. The
+  destination written in `quarantine_moves` (`.tct/bin/migrated-1x/<original relative path>`) is
+  therefore not used: the original path is only in the op reason and the manifest `why`. The plan
+  is then previewed, approved (a person is needed unless the mode is `never`: it is a plan of
+  `trash` ops) and applied like any other, and `tct undo` works. Nothing writes the marker back:
+  `quarantine_plan` stays `pending`.
 - **Root generated files.** `INDEX.md`, `manifest.json` and `SUMMARY.md` are not typed
   `generated_1x`: the scan records them as new documents (a later health check can type them).
 - **Idempotence.** A second run on a migrated folder returns `nothing_to_do` and changes nothing.
