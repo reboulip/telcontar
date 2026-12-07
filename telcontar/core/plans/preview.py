@@ -342,7 +342,7 @@ class _Run:
         if not (target := self._resolve(op)):
             return
         self._marked(target)
-        bin_rel = f".tct/bin/{self.plan.plan_id}/{target.rel}"
+        bin_rel = f".tct/bin/{self.plan.batch_name}/{target.rel}"
         self._lengths(bin_rel, absolute=self.root / bin_rel)
         for doc_id in target.doc_ids:
             self.by_path.pop(self.path_of.pop(doc_id), None)

@@ -12,6 +12,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.clock import to_iso
+from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
@@ -64,6 +65,14 @@ class PlanInfo(BaseModel):
     op_count: int
 
 
+class ApprovalInfo(BaseModel):
+    """How this plan gets approved: ``required`` says whether a person must approve it (``mode``
+    is the effective approval mode)."""
+
+    mode: str
+    required: bool
+
+
 class PreviewResult(BaseModel):
     """``changes`` and ``checks`` are capped at ``limit``; ``truncated`` says so."""
 
@@ -78,6 +87,7 @@ class PreviewResult(BaseModel):
     changes: list[Change]
     checks: list[Check]
     truncated: bool
+    approval: ApprovalInfo
 
 
 def _info(plan: Plan) -> PlanInfo:
@@ -156,6 +166,7 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
     kb = _kb(ctx)
     store = PlanStore(kb.layout)
     plan = store.get(params.plan_id)
+    mode = effective_mode(ctx.config, kb)
     before = (plan.state, plan.confirm_token)
     plan.mark_previewed(at=to_iso(ctx.now()))
     simulation = simulate(kb, plan)
@@ -172,4 +183,5 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
         changes=simulation.changes[:cap],
         checks=simulation.checks[:cap],
         truncated=len(simulation.changes) > cap or len(simulation.checks) > cap,
+        approval=ApprovalInfo(mode=mode, required=needs_approval(mode, plan)),
     )

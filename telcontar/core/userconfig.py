@@ -36,6 +36,18 @@ class DaemonSettings(BaseModel):
     """Seconds of quiet that close a burst of file changes into one batch."""
 
 
+ApprovalMode = Literal["always", "destructive_only", "never", "policy"]
+
+
+class ApprovalSettings(BaseModel):
+    """``[approval]`` in ``config.toml``: when a plan needs a person's approval (``core/approval.py``).
+    Read from this file only: no environment variable and no tool argument can change it."""
+
+    model_config = ConfigDict(extra="allow")
+
+    mode: ApprovalMode = "always"
+
+
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""
 
@@ -44,6 +56,7 @@ class UserConfig(BaseModel):
     schema_version: int = Field(default=1, alias="schema", ge=1)
     language: Language | None = None
     daemon: DaemonSettings = Field(default_factory=DaemonSettings)
+    approval: ApprovalSettings = Field(default_factory=ApprovalSettings)
 
 
 def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:

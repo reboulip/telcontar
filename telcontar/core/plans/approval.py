@@ -2,6 +2,8 @@
 
 ``confirm_token`` is not approval (D-03). It proves which preview the caller saw, and it is also
 required here, so a plan that changed after it was approved cannot run under an old approval.
+Who may approve is decided elsewhere: ``plan.approve`` (a person, or the facade after an
+elicitation form the person answered) and the mode (``core/approval.py``).
 """
 
 from __future__ import annotations
@@ -13,10 +15,14 @@ CONTINUE = frozenset({PlanState.applying, PlanState.partially_applied, PlanState
 """States a person approved already: calling apply again continues or retries the plan."""
 
 
-def ensure_approved(plan: Plan, token: str | None) -> None:
-    """Raise unless ``plan`` may be applied (or is already applied: that is a no-op)."""
+def ensure_approved(plan: Plan, token: str | None, *, mode: str, required: bool) -> bool:
+    """Raise unless ``plan`` may be applied now.
+
+    Returns ``True`` when the plan is only previewed and the mode needs no approval for it: the
+    caller then records an automatic approval (``by`` ``mode:<mode>``) before it applies.
+    """
     if plan.state is PlanState.applied or plan.state in CONTINUE:
-        return
+        return False
     if plan.state in (PlanState.undone, PlanState.abandoned):
         raise TctError(
             ErrorCode.plan_already_applied,
@@ -24,13 +30,18 @@ def ensure_approved(plan: Plan, token: str | None) -> None:
             "Create a new plan.",
             {"plan_id": plan.plan_id, "state": plan.state.value},
         )
-    if plan.state is PlanState.approved:
-        if not plan.token_is(token):
-            raise _refused(plan, "stale_preview", "Pass the confirm_token of the last preview.")
-        return
-    reason = "not_previewed" if plan.state is PlanState.draft else "not_approved"
-    hint = "Preview the plan first." if reason == "not_previewed" else "The user must approve it."
-    raise _refused(plan, reason, hint)
+    if plan.state is PlanState.draft:
+        raise _refused(plan, "not_previewed", "Preview the plan first.")
+    if plan.state is PlanState.previewed and required:
+        raise TctError(
+            ErrorCode.approval_required,
+            f"plan {plan.plan_id} needs the user's approval (mode {mode})",
+            "Ask the user to approve it: `tct plan approve <plan_id>` in a terminal, or in the app.",
+            {"plan_id": plan.plan_id, "mode": mode, "reason": "person_needed"},
+        )
+    if not plan.token_is(token):
+        raise _refused(plan, "stale_preview", "Pass the confirm_token of the last preview.")
+    return plan.state is PlanState.previewed
 
 
 def _refused(plan: Plan, reason: str, hint: str) -> TctError:

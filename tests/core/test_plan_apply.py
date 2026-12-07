@@ -13,6 +13,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from tests.support.plans import (
     apply_plan,
     approve,
+    approve_despite_errors,
     approved_and_applied,
     doc_id,
     make_plan,
@@ -155,7 +156,7 @@ async def test_skip_and_fail_collision_policies(client: InProcessClient, kb: str
             {"op": "move", "path": "docs/file-2.txt", "dest_dir": "Out", "on_collision": "fail"},
         ],
     )
-    job = await apply_plan(client, kb, plan_id, await approve(client, kb, plan_id))
+    job = await apply_plan(client, kb, plan_id, await approve_despite_errors(client, kb, plan_id))
     steps = [c["outcome"] for c in job["result"]["changes"]]
     assert steps == ["skipped", "failed"] and job["result"]["state"] == "failed"
     assert (base / "docs/file-0.txt").is_file() and (base / "docs/file-2.txt").is_file()
@@ -174,8 +175,8 @@ async def test_apply_needs_an_approved_plan_and_the_current_token(
         await client.call(
             "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": shown["confirm_token"]}
         )
-    assert previewed.value.code == ErrorCode.plan_not_approved
-    assert previewed.value.data["reason"] == "not_approved"
+    assert previewed.value.code == ErrorCode.approval_required
+    assert previewed.value.data["reason"] == "person_needed"
     token = await approve(client, kb, plan_id)
     with pytest.raises(TctError) as stale:
         await client.call("plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": "old"})
@@ -210,7 +211,7 @@ async def test_a_failed_operation_leaves_a_partial_plan_that_continues_when_retr
             {"op": "move", "path": "docs/missing.txt", "dest_dir": "Out"},
         ],
     )
-    token = await approve(client, kb, plan_id)
+    token = await approve_despite_errors(client, kb, plan_id)
     job = await apply_plan(client, kb, plan_id, token)
     assert job["result"]["state"] == "partially_applied"
     assert job["result"]["counts"] == {"done": 1, "skipped": 0, "failed": 1}

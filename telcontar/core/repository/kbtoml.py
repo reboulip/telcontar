@@ -38,6 +38,8 @@ class KbSettings:
     cap_tokens: int = 0
     warn_ratio: float = 0.8
     created_by: str = ""
+    approval_mode: str | None = None
+    """Only ever makes approval stricter than the user setting (see ``core/approval.py``)."""
 
 
 def _invalid(path: Path, why: str) -> TctError:
@@ -74,6 +76,7 @@ def read_kb_toml(path: Path) -> KbSettings:
         cap_tokens=_as_int(budget.get("cap_tokens"), 0),
         warn_ratio=_as_float(budget.get("warn_ratio"), 0.8),
         created_by=str(tct.get("created_by", "")),
+        approval_mode=data["approval_mode"] if isinstance(data.get("approval_mode"), str) else None,
     )
 
 

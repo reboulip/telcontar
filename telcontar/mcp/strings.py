@@ -43,3 +43,10 @@ INSTRUCTIONS = {
         "Ohne Ressourcen-Unterstützung kb_status statt tct://kb/status verwenden."
     ),
 }
+
+APPROVAL_QUESTION = {
+    "en": "Apply plan {plan_id} (revision {revision})? {ops}. Errors: {errors}, warnings: {warnings}.",
+    "fr": "Appliquer le plan {plan_id} (révision {revision}) ? {ops}. Erreurs : {errors}, avertissements : {warnings}.",
+    "de": "Plan {plan_id} (Revision {revision}) anwenden? {ops}. Fehler: {errors}, Warnungen: {warnings}.",
+}
+"""The approval form. Built only from the plan id and counts, never from text a model wrote."""

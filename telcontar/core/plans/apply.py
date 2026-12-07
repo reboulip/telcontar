@@ -174,7 +174,7 @@ class _Run:
         self.journal = Journal(kb.layout, plan.plan_id, kb.clock)
         self.docs = DocumentRepository(kb.records, clock=kb.clock)
         self.tree = Tree(self.docs)
-        self.batch = kb.layout.bin / plan.plan_id
+        self.batch = kb.layout.bin / plan.batch_name
 
     # -- the run ----------------------------------------------------------------------------
 
@@ -234,7 +234,7 @@ class _Run:
         entries = [
             {
                 "original": line["from"],
-                "stored": line["to"].removeprefix(f".tct/bin/{self.plan.plan_id}/"),
+                "stored": line["to"].removeprefix(f".tct/bin/{self.plan.batch_name}/"),
                 "content_id": line.get("content_id"),
                 "why": line.get("reason", ""),
                 "doc_id": (line.get("doc_ids") or [None])[0] if line.get("kind") == "doc" else None,
@@ -459,13 +459,13 @@ class _Run:
             "content_id": content,
             "reason": op.reason,
         }
-        self._begin(seq, op, **info, **{"from": src}, to=shown, batch=self.plan.plan_id)
+        self._begin(seq, op, **info, **{"from": src}, to=shown, batch=self.plan.batch_name)
         fsops.make_dirs(stored.parent, self.kb.layout.tct)
         self.point(f"act:{seq}")
         fsops.move_no_clobber(absolute, stored)
         self.tree.trashed(ids, self.plan.plan_id)
         return self._end(
-            seq, "done", op, **info, **{"from": src}, to=shown, batch=self.plan.plan_id
+            seq, "done", op, **info, **{"from": src}, to=shown, batch=self.plan.batch_name
         )
 
     def _quarantine(self, seq: int, op: Any) -> dict[str, Any]:

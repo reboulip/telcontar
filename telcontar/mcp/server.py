@@ -22,7 +22,10 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+from mcp.server.elicitation import ElicitationResult
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.resolve import Elicit, Resolve
+from pydantic import BaseModel, Field
 from mcp_types import (
     CallToolResult,
     EmptyResult,
@@ -47,7 +50,7 @@ from telcontar.core.commands.status import KbStatus
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
-from telcontar.mcp.strings import INSTRUCTIONS
+from telcontar.mcp.strings import APPROVAL_QUESTION, INSTRUCTIONS
 
 ClientFactory = Callable[[str], Awaitable[KbClient]]
 """Makes the client for an MCP client name (the actor recorded in the base history)."""
@@ -69,6 +72,18 @@ READ_ONLY = hints(read_only=True, idempotent=True)
 WRITE = hints(read_only=False, idempotent=False)
 WRITE_IDEMPOTENT = hints(read_only=False, idempotent=True)
 DESTRUCTIVE_IDEMPOTENT = hints(read_only=False, idempotent=True, destructive=True)
+
+
+class Approval(BaseModel):
+    """The approval form, as a client shows it."""
+
+    approve: bool = Field(title="Approve", description="Apply this plan")
+
+
+def supports_form(capabilities: Any) -> bool:
+    """A bare ``elicitation: {}`` means form support; a client that only does URLs does not."""
+    elicitation = capabilities.elicitation if capabilities else None
+    return elicitation is not None and (elicitation.form is not None or elicitation.url is None)
 
 
 class Relay:
@@ -355,13 +370,74 @@ def build_server(
         Returns the confirm_token of this revision. Read the checks before asking for approval."""
         return await relay.call(ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": limit})
 
+    async def ask_approval(
+        plan_id: str, ctx: Context, kb: str | None = None
+    ) -> Elicit[Approval] | None:
+        """Ask the user, only for a previewed plan that needs approval and a client with forms.
+        The text is built from the plan id and the counts of the preview, never from model text."""
+        if not supports_form(ctx.client_capabilities):
+            return None
+        try:
+            shown = await relay.request(
+                ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": 1}
+            )
+        except TctError:
+            return None  # the tool body reports it
+        if shown["state"] != "previewed" or not shown["approval"]["required"] or not shown["ok"]:
+            return None
+        counts = shown["counts"]
+        ops = ", ".join(f"{name} {n}" for name, n in counts["ops"].items())
+        question = APPROVAL_QUESTION[lang].format(
+            plan_id=plan_id,
+            revision=shown["revision"],
+            ops=ops,
+            errors=counts["errors"],
+            warnings=counts["warnings"],
+        )
+        return Elicit(question, Approval)
+
     @mcp.tool(title="Apply a plan", annotations=DESTRUCTIVE_IDEMPOTENT)
     async def plan_apply(
-        ctx: Context, plan_id: str, confirm_token: str | None = None, kb: str | None = None
+        ctx: Context,
+        plan_id: str,
+        approval: Annotated[ElicitationResult[Approval], Resolve(ask_approval)],
+        confirm_token: str | None = None,
+        kb: str | None = None,
     ) -> Annotated[CallToolResult, ApplyStarted]:
-        """Apply a plan the user approved: files move, nothing is deleted. Pass the confirm_token of
-        the last preview. Returns a job_id: follow it with job_status. A plan not approved answers
+        """Apply a plan the user approved: files are moved, never erased. The user is asked to
+        approve it if needed. Pass the confirm_token of the last preview. Returns a job_id: follow
+        it with job_status. Without the user's approval it answers approval_required or
         plan_not_approved. Calling it again on an applied plan changes nothing."""
+        action = approval.action
+        data = getattr(approval, "data", None)  # None with "accept": the form was not asked
+        if action != "accept" or (data is not None and not data.approve):
+            reason = {"accept": "refused", "decline": "declined", "cancel": "cancelled"}[action]
+            return failure(
+                TctError(
+                    ErrorCode.plan_not_approved,
+                    f"the user did not approve plan {plan_id} ({reason}); it stays pending",
+                    "Do not ask again unless the user does.",
+                    {"plan_id": plan_id, "reason": reason},
+                )
+            )
+        if data is not None:
+            try:  # shortcut: the preview is read again, so a plan edited during the form is not caught
+                shown = await relay.request(
+                    ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": 1}
+                )
+                confirm_token = shown["confirm_token"]
+                await relay.request(
+                    ctx,
+                    "plan.approve",
+                    {
+                        "kb": kb,
+                        "plan_id": plan_id,
+                        "confirm_token": confirm_token,
+                        "via": "elicitation",
+                    },
+                )
+            except TctError as exc:
+                return failure(exc)
         return await relay.call(
             ctx, "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": confirm_token}
         )

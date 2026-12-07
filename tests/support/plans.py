@@ -35,18 +35,14 @@ def stored(client: InProcessClient, kb: str, plan_id: str) -> Any:
 
 
 async def approve(client: InProcessClient, kb: str, plan_id: str) -> str:
-    """Preview and approve a plan the way a person does (until AG3's `tct plan approve`).
+    """Preview and approve a plan the way a person does (``plan.approve``, actor in-process).
 
     Returns the confirm_token of the approved revision.
     """
-    from telcontar.core.plans.model import PlanStore
-
     shown = await preview(client, kb, plan_id)
-    store = PlanStore(base_of(client, kb).layout)
-    plan = store.get(plan_id)
-    plan.approve(shown["confirm_token"], by="cli", via="cli", at="2026-12-06T00:00:00.000Z")
-    store.save(plan)
-    return str(shown["confirm_token"])
+    token = str(shown["confirm_token"])
+    await client.call("plan.approve", {"kb": kb, "plan_id": plan_id, "confirm_token": token})
+    return token
 
 
 async def apply_plan(
@@ -68,3 +64,19 @@ async def approved_and_applied(
     job = await apply_plan(client, kb, plan_id, token)
     assert job["state"] == "succeeded", job
     return plan_id, job["result"]
+
+
+async def approve_despite_errors(client: InProcessClient, kb: str, plan_id: str) -> str:
+    """Approve in the store, skipping the refusal of a plan whose preview has errors.
+
+    It stands for a plan that was fine when approved and went wrong after (a file moved, a name
+    taken): apply must then report each failed operation and stay safe.
+    """
+    from telcontar.core.plans.model import PlanStore
+
+    shown = await preview(client, kb, plan_id)
+    store = PlanStore(base_of(client, kb).layout)
+    plan = store.get(plan_id)
+    plan.approve(shown["confirm_token"], by="cli", via="cli", at="2026-12-07T00:00:00.000Z")
+    store.save(plan)
+    return str(shown["confirm_token"])

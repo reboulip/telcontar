@@ -9,18 +9,21 @@ person only: the AI facade has no such tool and the core refuses any other actor
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
+from telcontar.core.clock import to_iso
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import JobHandler, JobState
 from telcontar.core.plans.apply import KIND, apply_handler
 from telcontar.core.plans.approval import ensure_approved
-from telcontar.core.plans.model import PlanState, PlanStore
+from telcontar.core.plans.model import Plan, PlanState, PlanStore
+from telcontar.core.plans.preview import simulate
 from telcontar.core.plans.undo import undo_plan
 from telcontar.core.repository.base import KnowledgeBase
 
@@ -70,8 +73,16 @@ class ApplyStarted(BaseModel):
 def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
     """Apply an approved plan: move, rename, trash... Returns a job id; idempotent."""
     kb = _kb(ctx)
-    plan = PlanStore(kb.layout).get(params.plan_id)
-    ensure_approved(plan, params.confirm_token)
+    store = PlanStore(kb.layout)
+    plan = store.get(params.plan_id)
+    mode = effective_mode(ctx.config, kb)
+    if ensure_approved(
+        plan, params.confirm_token, mode=mode, required=needs_approval(mode, plan)
+    ):  # the mode needs no approval for this plan: record that, so the history says why it ran
+        by = f"mode:{mode}"
+        plan.approve(params.confirm_token, by=by, via="mode", at=to_iso(ctx.now()))
+        store.save(plan)
+        _record_approval(kb, plan, ctx.actor)
     if plan.state is PlanState.applied:
         return ApplyStarted(
             plan_id=plan.plan_id, job_id=(plan.apply or {}).get("job_id"), state=plan.state
@@ -129,3 +140,67 @@ def plan_undo(ctx: CallContext, params: PlanUndoParams) -> dict[str, Any]:
             raise TctError(ErrorCode.plan_not_found, "no plan was applied in this base")
         plan_id = str(last.data["plan_id"])
     return undo_plan(kb, plan_id, ctx.actor)
+
+
+def _record_approval(kb: KnowledgeBase, plan: Plan, actor: str) -> None:
+    """The history line of an approval (by a person, an elicitation form, or the mode)."""
+    approval = plan.approval or {}
+    kb.history.append(
+        "plan.approved",
+        actor=actor,
+        summary=f"plan {plan.plan_id} approved by {approval.get('by')} via {approval.get('via')}",
+        data={"plan_id": plan.plan_id, **approval},
+    )
+
+
+class PlanApproveParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plan_id: str
+    confirm_token: str
+    via: Literal["elicitation"] | None = Field(
+        default=None,
+        description="Set by the MCP facade after the user answered the approval form. "
+        "It is not a tool argument.",
+    )
+
+
+class Approved(BaseModel):
+    plan_id: str
+    state: PlanState
+    approved_by: str
+    via: str
+
+
+@command("plan.approve", params=PlanApproveParams, result=Approved, read_only=False)
+def plan_approve(ctx: CallContext, params: PlanApproveParams) -> Approved:
+    """Approve a previewed plan. Only a person: the user at a terminal or in the app, or the MCP
+    facade after the user accepted the approval form. A model cannot approve its own plan."""
+    kb = _kb(ctx)
+    if ctx.actor.startswith("mcp:"):
+        if params.via != "elicitation":
+            raise TctError(
+                ErrorCode.approval_required,
+                f"plan {params.plan_id} must be approved by the user, not by {ctx.actor}",
+                "Ask the user to run `tct plan approve <plan_id>` in a terminal, or to use the app.",
+                {"plan_id": params.plan_id, "reason": "person_needed"},
+            )
+        via = "elicitation"
+    else:
+        ctx.require_user("approve")
+        via = ctx.actor
+    store = PlanStore(kb.layout)
+    plan = store.get(params.plan_id)
+    if plan.state is PlanState.previewed and not simulate(kb, plan).ok:
+        raise TctError(
+            ErrorCode.plan_not_approved,
+            f"plan {plan.plan_id} has errors: it cannot be approved",
+            "Read the checks of the preview and fix the plan.",
+            {"plan_id": plan.plan_id, "reason": "has_errors"},
+        )
+    before = plan.state
+    plan.approve(params.confirm_token, by=ctx.actor, via=via, at=to_iso(ctx.now()))
+    if before is PlanState.previewed:
+        store.save(plan)
+        _record_approval(kb, plan, ctx.actor)
+    return Approved(plan_id=plan.plan_id, state=plan.state, approved_by=ctx.actor, via=via)

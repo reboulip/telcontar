@@ -154,6 +154,13 @@ class Plan(BaseModel):
     confirm_token: str | None = None
     approval: dict[str, Any] | None = None
     apply: dict[str, Any] | None = None
+    batch: str | None = None
+    """Core only (never set through the tools): the trash batch folder, instead of the plan id.
+    The 1.x ``_quarantine/`` migration plan uses the fixed batch ``migrated-1x``."""
+
+    @property
+    def batch_name(self) -> str:
+        return self.batch or self.plan_id
 
     def edit(self, ops: list[Any], *, at: str) -> None:
         """Add operations. The plan goes back to ``draft`` with a new revision."""
