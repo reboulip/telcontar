@@ -76,6 +76,21 @@ class CallContext:
                 {"actor": self.actor},
             )
 
+    def require_user_or_form(self, what: str, via: str | None) -> str:
+        """For a write that raises trust (a human value, a validation): a person may do it, and so
+        may the MCP facade after the user answered a form (``via="elicitation"``, which no tool
+        input carries). Returns who answered: ``user`` or ``elicitation``."""
+        if self.human:
+            return "user"
+        if self.actor.startswith("mcp:") and via == "elicitation":
+            return "elicitation"
+        raise TctError(
+            ErrorCode.approval_required,
+            f"{what} raises trust: only the user can do it, not {self.actor}",
+            "Ask the user to confirm in the form, or to do it in `tct` or the app.",
+            {"actor": self.actor, "reason": "person_needed"},
+        )
+
     def now(self) -> datetime:
         return self.engine.clock()
 

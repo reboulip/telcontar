@@ -40,8 +40,16 @@ from telcontar.core.client import KbClient
 from telcontar.core.commands import Page
 from telcontar.core.commands.doc import DocDetail, DocItem
 from telcontar.core.commands.doc_text import DocText
+from telcontar.core.commands.doc_write import (
+    RAISING,
+    FieldInput,
+    SetMetadataResult,
+    SetStateResult,
+    State,
+)
 from telcontar.core.commands.history import LogResult
 from telcontar.core.commands.job import JobInfo
+from telcontar.core.commands.notes import NoteSaved
 from telcontar.core.commands.kb import KbInitResult
 from telcontar.core.commands.plan import PlanInfo, PreviewResult
 from telcontar.core.commands.plan_apply import ApplyStarted
@@ -50,7 +58,12 @@ from telcontar.core.commands.status import KbStatus
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
-from telcontar.mcp.strings import APPROVAL_QUESTION, INSTRUCTIONS
+from telcontar.mcp.strings import (
+    APPROVAL_QUESTION,
+    INSTRUCTIONS,
+    METADATA_QUESTION,
+    STATE_QUESTION,
+)
 
 ClientFactory = Callable[[str], Awaitable[KbClient]]
 """Makes the client for an MCP client name (the actor recorded in the base history)."""
@@ -78,6 +91,39 @@ class Approval(BaseModel):
     """The approval form, as a client shows it."""
 
     approve: bool = Field(title="Approve", description="Apply this plan")
+
+
+class Confirm(BaseModel):
+    """A yes or no form: the user allows (or not) a write that raises trust."""
+
+    confirm: bool = Field(title="Confirm", description="Yes, I allow it")
+
+
+def plain(text: Any, limit: int = 200) -> str:
+    """A value shown in a form: one line, no control characters, cut at ``limit``."""
+    line = "".join(c if c.isprintable() else " " for c in str(text))
+    line = " ".join(line.split())
+    return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
+def not_allowed(answer: Any, what: str) -> CallToolResult | None:
+    """The refusal for a form the user did not accept, or ``None`` when they did (or none was asked)."""
+    data = getattr(answer, "data", None)  # ``None`` with "accept": no form was asked
+    if answer.action == "accept" and (data is None or data.confirm):
+        return None
+    reason = {"accept": "refused", "decline": "declined", "cancel": "cancelled"}[answer.action]
+    return failure(
+        TctError(
+            ErrorCode.approval_required,
+            f"the user did not allow {what} ({reason})",
+            "Do not ask again unless the user does.",
+            {"reason": reason},
+        )
+    )
+
+
+def asked(answer: Any) -> bool:
+    return getattr(answer, "data", None) is not None
 
 
 def supports_form(capabilities: Any) -> bool:
@@ -202,6 +248,14 @@ def ok(result: dict[str, Any], text: str | None = None) -> CallToolResult:
         content=[TextContent(type="text", text=text or summarise(result))],
         structured_content=result,
     )
+
+
+def _source_of(field: Any) -> Any:
+    return field.get("source") if isinstance(field, dict) else getattr(field, "source", None)
+
+
+def _value_of(field: Any) -> Any:
+    return field.get("value") if isinstance(field, dict) else getattr(field, "value", None)
 
 
 def failure(error: TctError) -> CallToolResult:
@@ -442,6 +496,90 @@ def build_server(
             ctx, "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": confirm_token}
         )
 
+    # -- writes on documents and notes
+
+    async def ask_state(doc: str, state: str, ctx: Context) -> Elicit[Confirm] | None:
+        """A form only for a state that raises trust, and only for a client that shows forms."""
+        if state not in RAISING or not supports_form(ctx.client_capabilities):
+            return None
+        return Elicit(STATE_QUESTION[lang].format(doc=plain(doc), state=state), Confirm)
+
+    @mcp.tool(title="Set a document state", annotations=WRITE_IDEMPOTENT)
+    async def doc_set_state(
+        ctx: Context,
+        doc: str,
+        state: State,
+        confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_state)],
+        reason: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, SetStateResult]:
+        """Mark a document `exclude` or `quarantine` (you may). `include`, `release` and `validate`
+        raise trust: the user is asked in a form; without a form they are refused. The reason is
+        kept in the history."""
+        if (refusal := not_allowed(confirmation, f"{state} of {plain(doc, 80)}")) is not None:
+            return refusal
+        return await relay.call(
+            ctx,
+            "doc.set_state",
+            {
+                "kb": kb,
+                "doc": doc,
+                "state": state,
+                "reason": reason,
+                "via": "elicitation" if asked(confirmation) else None,
+            },
+        )
+
+    async def ask_metadata(
+        doc: str, fields: dict[str, Any], ctx: Context
+    ) -> Elicit[Confirm] | None:
+        """A form only when a value is written as `human`, and only for a client with forms."""
+        human = {n: f for n, f in fields.items() if _source_of(f) == "human"}
+        if not human or not supports_form(ctx.client_capabilities):
+            return None
+        values = "; ".join(f"{plain(n, 40)} = {plain(_value_of(f), 80)}" for n, f in human.items())
+        return Elicit(METADATA_QUESTION[lang].format(doc=plain(doc), values=values), Confirm)
+
+    @mcp.tool(title="Write document fields", annotations=WRITE_IDEMPOTENT)
+    async def doc_set_metadata(
+        ctx: Context,
+        doc: str,
+        fields: dict[str, FieldInput],
+        confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_metadata)],
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, SetMetadataResult]:
+        """Write fields of a document, each with its source, a confidence from 0 to 1, a producer
+        (the model and skill that read it) and evidence (a fragment and a quote) where the profile
+        asks for it. A value you read is never written over one the user wrote. Source `human` is for
+        the user: it needs their answer in a form."""
+        if (refusal := not_allowed(confirmation, f"the values on {plain(doc, 80)}")) is not None:
+            return refusal
+        wire = {n: f.model_dump(mode="json", exclude_none=True) for n, f in fields.items()}
+        return await relay.call(
+            ctx,
+            "doc.set_metadata",
+            {
+                "kb": kb,
+                "doc": doc,
+                "fields": wire,
+                "via": "elicitation" if asked(confirmation) else None,
+            },
+        )
+
+    @mcp.tool(title="Save a note", annotations=WRITE)
+    async def note_save(
+        ctx: Context,
+        kind: Literal["note", "memory"],
+        text: str,
+        name: str | None = None,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, NoteSaved]:
+        """Save a note (a new file in `.tct/notes/`, never overwritten) or add a durable instruction
+        or decision to the base memory (`.tct/memory.md`, read it at tct://kb/memory)."""
+        return await relay.call(
+            ctx, "note.save", {"kb": kb, "kind": kind, "text": text, "name": name}
+        )
+
     @mcp.tool(title="Job status", annotations=READ_ONLY)
     async def job_status(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:
         """State, progress and result of a job. Poll it until the state is not queued or running."""
@@ -462,7 +600,7 @@ def build_server(
     @mcp.resource(
         "tct://kb/{view}", name="kb", title="Base status or history", mime_type="application/json"
     )
-    async def kb_resource(view: Literal["status", "log"], ctx: Context) -> str:
+    async def kb_resource(view: Literal["status", "log", "memory"], ctx: Context) -> str:
         return await read(ctx, f"kb.{view}", {})
 
     @mcp.resource("tct://doc/{doc}", name="doc", title="Document", mime_type="application/json")
