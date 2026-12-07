@@ -50,8 +50,8 @@ async def test_an_accepted_form_approves_and_applies(daemon_home: TctHome, tmp_p
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
     async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
-        plan_id, _ = await previewed(client)
-        reply = await client.call_tool("plan_apply", {"plan_id": plan_id})
+        plan_id, token = await previewed(client)
+        reply = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
         assert not reply.is_error, reply.structured_content
         job = await _job_done(client, reply.structured_content["job_id"])
         assert job["state"] == "succeeded" and job["result"]["state"] == "applied"
@@ -82,13 +82,30 @@ async def test_a_form_that_is_not_accepted_leaves_the_plan_pending(
         server_params(daemon_home, cwd=base), elicitation_callback=Form(reply)
     ) as client:
         plan_id, token = await previewed(client)
-        answer = await client.call_tool("plan_apply", {"plan_id": plan_id})
+        answer = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
         assert answer.is_error and answer.structured_content["code"] == "plan_not_approved"
         assert answer.structured_content["data"]["reason"] == reason
         # the token the model holds does not approve it either
         again = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
         assert again.is_error
         assert (base / "docs/file-0.txt").is_file() and not (base / "Archive").exists()
+
+
+@pytest.mark.parametrize("given", [None, "stale-token"])
+async def test_the_form_is_asked_only_for_the_revision_the_model_saw(
+    daemon_home: TctHome, tmp_path: Path, given: str | None
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    form = Form(accept())
+    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+        plan_id, token = await previewed(client)
+        args = {"plan_id": plan_id} | ({"confirm_token": given} if given else {})
+        reply = await client.call_tool("plan_apply", args)
+        assert reply.is_error and reply.structured_content["code"] == "approval_required"
+        assert form.questions == [] and (base / "docs/file-0.txt").is_file()
+        # the plan is still approvable with the real token
+        ok = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
+        assert not ok.is_error and len(form.questions) == 1
 
 
 async def test_without_a_form_the_token_alone_never_applies(

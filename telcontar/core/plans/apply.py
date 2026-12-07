@@ -80,7 +80,14 @@ class Journal:
 
 
 def rel_path(root: Path, rel: str) -> Path:
-    return root.joinpath(*rel.split("/"))
+    """``root`` plus a base-relative path that came from a plan, a journal or a trash manifest.
+    Those files can be edited or synced from elsewhere, so a path that climbs out is refused."""
+    parts = rel.split("/")
+    if not rel or rel.startswith("/") or ".." in parts or ":" in parts[0] or "" in parts:
+        raise TctError(
+            ErrorCode.path_outside_base, f"{rel!r} is not a path inside the base", "Check the file."
+        )
+    return root.joinpath(*parts)
 
 
 def parent_of(rel: str) -> str:
@@ -135,6 +142,11 @@ class Tree:
         self.by_path[path] = doc_id
 
 
+RUNNABLE = frozenset(
+    {PlanState.approved, PlanState.applying, PlanState.partially_applied, PlanState.failed}
+)
+
+
 def apply_handler(lookup: Callable[[str | None], Any], hook: Hook | None = None) -> JobHandler:
     """The job handler of kind ``plan_apply``. ``hook(point)`` is called at ``begin:<seq>``,
     ``act:<seq>`` and ``done:<seq>``; a test raises from it to simulate a crash."""
@@ -144,8 +156,14 @@ def apply_handler(lookup: Callable[[str | None], Any], hook: Hook | None = None)
         if not isinstance(kb, KnowledgeBase):
             raise TctError(ErrorCode.internal, "an open base has an unexpected type")
         store = PlanStore(kb.layout)
-        plan = store.get(str(ctx.params["plan_id"]))
         with ctx.write_lock():
+            # read the plan under the lock: an edit made after the approval cancels it
+            plan = store.get(str(ctx.params["plan_id"]))
+            if plan.state is PlanState.applied:
+                return {"plan_id": plan.plan_id, "state": plan.state.value}
+            approved = plan.approval is not None and plan.approval.get("revision") == plan.revision
+            if not approved or plan.state not in RUNNABLE:
+                raise plan._not_approved("not_approved", "Preview and approve the plan again.")
             run = _Run(kb, store, plan, str(ctx.params.get("actor", "system")), ctx, hook)
             return run.run()
 

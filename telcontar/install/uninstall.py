@@ -16,13 +16,14 @@ from telcontar.core.home import TctHome
 from telcontar.install.manage import (
     BEGIN,
     END,
+    SKILLS_SOURCE,
     Result,
     read_manifest,
     sha,
     write_atomic,
     manifest_path,
 )
-from telcontar.install.runtimes import RUNTIMES, SERVER_NAME
+from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv
 
 
 def _drop_block(raw: str) -> str:
@@ -42,39 +43,55 @@ def _drop_json_entry(raw: str, container: tuple[str, ...]) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def uninstall(runtime_id: str, home: TctHome) -> Result:
+def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
     result = Result(runtime_id)
     manifest = read_manifest(home)
     record: dict[str, Any] | None = manifest.get(runtime_id)
     if not record:
         result.notes.append("nothing recorded: telcontar was not installed here by tct")
         return result
-    if record.get("config"):
-        config = Path(record["config"])
+    runtime = RUNTIMES[runtime_id]
+    # The manifest is a file on disk: nothing it names is trusted. Only the paths this runtime
+    # uses on this machine, and backups under our own folder, are ever touched.
+    if record.get("config") == str(runtime.config(env)) and isinstance(record.get("after"), str):
+        config = runtime.config(env)
         current = config.read_bytes() if config.exists() else None
-        backup = Path(record["backup"]) if record.get("backup") else None
+        backup = Path(str(record["backup"])) if record.get("backup") else None
+        if backup is not None and not backup.resolve().is_relative_to(
+            (home.root / "install" / "backups").resolve()
+        ):
+            backup = None
         if current is None:
             result.notes.append(f"{config} is gone already")
         elif sha(current) == record["after"] and backup is not None and backup.exists():
             write_atomic(config, backup.read_bytes())
             result.changes.append(f"restore {config} from its backup")
-        elif sha(current) == record["after"] and record.get("created"):
+        elif sha(current) == record["after"] and record.get("created") is True:
             config.unlink()
             result.changes.append(f"remove {config}, which tct created")
         else:
             try:
                 raw = current.decode("utf-8")
                 if record.get("fmt") == "json":
-                    new = _drop_json_entry(raw, RUNTIMES[runtime_id].container)
+                    new = _drop_json_entry(raw, runtime.container)
                 else:
                     new = _drop_block(raw)
                 if new != raw:
                     write_atomic(config, new.encode("utf-8"))
                     result.changes.append(f"remove the {SERVER_NAME} entry from {config}")
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError, AttributeError):
                 result.notes.append(f"{config} changed and the entry was not found: left alone")
-    for name, digest in record.get("skills", {}).items():
+    elif record.get("config"):
+        result.notes.append("the recorded config path is not this runtime's: left alone")
+    allowed = set()
+    if runtime.skills is not None and SKILLS_SOURCE.is_dir():
+        allowed = {runtime.skills(env) / d.name / "SKILL.md" for d in SKILLS_SOURCE.iterdir()}
+    skills = record.get("skills")
+    for name, digest in (skills if isinstance(skills, dict) else {}).items():
         path = Path(name)
+        if path not in allowed:
+            result.notes.append(f"{path} is not a telcontar skill of this runtime: left alone")
+            continue
         if not path.exists():
             continue
         if sha(path.read_bytes()) != digest:

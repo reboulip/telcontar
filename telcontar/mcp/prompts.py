@@ -132,7 +132,7 @@ BODY = {
         "1. Call kb_status. If files are new or changed, run kb_scan and wait with job_status.\n"
         "2. Call kb_duplicates: each group names the copy to keep (canonical) and the copies.\n"
         "3. Create a plan with plan_create, add one trash operation per non-canonical copy with "
-        "plan_add_ops (reason exact_duplicate_non_canonical), then plan_preview. Read the checks.\n"
+        "plan_add_ops (reason exact_duplicate_non_canonical; at most 10000 per plan), then plan_preview. Read the checks.\n"
         "4. Tell the user what the plan does and ask them to apply it with plan_apply: they "
         "approve in a form or in the terminal. Never say a file was removed: it goes to the trash "
         "and the user can undo it."

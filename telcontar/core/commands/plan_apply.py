@@ -97,10 +97,12 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
                 "Wait for it, or cancel it.",
                 {"job_id": other["job_id"]},
             )
-    interrupted = sorted(
+    interrupted = sorted(  # only this plan's own job: another plan's is not ours to resume
         job["job_id"]
         for job in jobs
-        if job["kind"] == KIND and job["state"] == JobState.interrupted
+        if job["kind"] == KIND
+        and job["state"] == JobState.interrupted
+        and ctx.jobs.get(job["job_id"]).params.get("plan_id") == plan.plan_id
     )
     if interrupted:
         started = ctx.jobs.resume(interrupted[-1])
@@ -135,10 +137,17 @@ def plan_undo(ctx: CallContext, params: PlanUndoParams) -> dict[str, Any]:
     kb = _kb(ctx)
     plan_id = params.plan_id
     if plan_id is None:
-        last = kb.history.last("plan.applied")
-        if last is None:
-            raise TctError(ErrorCode.plan_not_found, "no plan was applied in this base")
-        plan_id = str(last.data["plan_id"])
+        store = PlanStore(kb.layout)
+        undoable = {PlanState.applied, PlanState.partially_applied}
+        for event in kb.history.query(kinds=["plan.applied"], limit=100).events:  # newest first
+            try:
+                if store.get(str(event.data["plan_id"])).state in undoable:
+                    plan_id = str(event.data["plan_id"])
+                    break
+            except TctError:
+                continue  # the plan file is gone: look further back
+        if plan_id is None:
+            raise TctError(ErrorCode.plan_not_found, "no applied plan is left to undo in this base")
     return undo_plan(kb, plan_id, ctx.actor)
 
 

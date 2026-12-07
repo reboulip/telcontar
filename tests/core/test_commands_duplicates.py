@@ -73,3 +73,27 @@ async def test_a_trashed_copy_is_no_longer_a_duplicate(
         client, kb, [{"op": "trash", "doc": group["copies"][0]["doc_id"], "reason": "dup"}]
     )
     assert (await client.call("kb.duplicates", {"kb": kb}))["groups"] == []
+
+
+async def test_a_copy_the_user_set_aside_is_never_the_one_to_keep(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    from tests.support.plans import doc_id
+
+    base = tmp_path / "base"
+    build_tree(base, 4)
+    put(base, "docs/same.txt", "twin")  # docs/ is the fuller folder: it would win otherwise
+    put(base, "notes/same.txt", "twin")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    await client.call(
+        "doc.set_state",
+        {
+            "kb": kb,
+            "doc": await doc_id(client, kb, "docs/same.txt"),
+            "state": "exclude",
+            "reason": "x",
+        },
+    )
+    group = (await client.call("kb.duplicates", {"kb": kb}))["groups"][0]
+    assert group["canonical"]["path"] == "notes/same.txt"

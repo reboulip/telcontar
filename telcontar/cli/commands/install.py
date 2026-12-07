@@ -88,7 +88,8 @@ def uninstall(
     if unknown:
         raise typer.BadParameter(f"unknown runtime {unknown[0]!r}", param_hint="RUNTIME")
     home = TctHome.from_env()
-    results = [uninstall_runtime(name, home) for name in runtimes]
+    env = InstallEnv.from_os()
+    results = [uninstall_runtime(name, home, env) for name in runtimes]
     if as_json:
         typer.echo(json.dumps({"results": [asdict(r) for r in results]}, indent=2))
         return

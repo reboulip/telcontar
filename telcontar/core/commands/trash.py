@@ -127,11 +127,16 @@ def trash_restore(ctx: CallContext, params: TrashRestoreParams) -> TrashRestoreR
     skipped = 0
     for entry in entries:
         original = str(entry.get("original", ""))
-        if original.startswith(".tct/") or (params.path and params.path != original):
+        if original.casefold().startswith(".tct/") or (params.path and params.path != original):
             skipped += 1  # repair and sync-conflict batches never go back onto record files
             continue
-        there = folder / str(entry.get("stored", ""))
-        if not original or not os.path.lexists(there):
+        stored = str(entry.get("stored", ""))
+        parts = stored.replace("\\", "/").split("/")
+        if not original or not stored or stored.startswith("/") or ".." in parts or ":" in parts[0]:
+            skipped += 1  # a manifest that points outside its batch is not followed
+            continue
+        there = folder / stored
+        if not os.path.lexists(there):
             skipped += 1
             continue
         want = rel_path(kb.root, original)

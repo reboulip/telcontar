@@ -34,7 +34,8 @@ Use this skill when the user asks to tidy a folder of documents, to find duplica
    {"op": "trash", "doc": "<doc_id of the copy>", "reason": "exact_duplicate_non_canonical"}
    ```
 
-   Send the operations in batches of at most 500.
+   Send the operations in batches of at most 500. A plan holds at most 10,000 operations: for more
+   copies, make several plans, one after the other.
 5. Call `plan_preview`. Read `checks` and `counts`. If `ok` is false, fix the plan or tell the
    user what is wrong. Do not apply a plan with errors.
 6. Tell the user what the plan does. Then call `plan_apply` with the `plan_id` and the

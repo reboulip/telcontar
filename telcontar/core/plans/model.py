@@ -36,8 +36,6 @@ MAX_OPS_PER_CALL = 1_000
 MAX_OPS_PER_PLAN = 10_000
 MAX_FILE_BYTES = 1024 * 1024
 NOTES_PREFIX = ".tct/notes/"
-DESTRUCTIVE_OPS = frozenset({"move", "rename", "trash", "archive"})
-"""Operations that change where a person's file is: ``destructive_only`` asks about these."""
 
 Collision = Literal["suffix", "skip", "fail"]
 

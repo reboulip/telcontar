@@ -13,10 +13,13 @@ import hashlib
 import json
 import os
 import shutil
+import tomllib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from telcontar.core.home import TctHome, ensure_private_dir
 from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv, Runtime
@@ -59,9 +62,16 @@ def read_manifest(home: TctHome) -> dict[str, Any]:
 
 
 def write_atomic(path: Path, data: bytes) -> None:
+    """Replace ``path`` with ``data`` through a temporary file. Follows a symlink (a dotfile
+    manager's link keeps working) and keeps the file's permissions (``~/.claude.json`` is 0600)."""
+    path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tct-tmp")
-    tmp.write_bytes(data)
+    tmp.write_bytes(
+        data
+    )  # shortcut: a failed write leaves `.tct-tmp` (no delete outside uninstall)
+    if path.exists():
+        shutil.copymode(path, tmp)
     os.replace(tmp, path)
 
 
@@ -108,14 +118,23 @@ def _json_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, st
 
 def _text_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, str]:
     if BEGIN in raw:
-        return raw, ""
+        return (raw, "") if END in raw else (None, "a telcontar block is cut short")
     if runtime.fmt == "yaml_hermes" and any(
-        line.startswith("mcp_servers:") for line in raw.splitlines()
+        line.lstrip("\"'").startswith("mcp_servers") and not line.startswith((" ", "#"))
+        for line in raw.splitlines()
     ):
         return None, "it already has an mcp_servers section (YAML is not edited)"
     if raw and not raw.endswith("\n"):
         raw += "\n"
-    return raw + ("\n" if raw else "") + entry_text(runtime, command), ""
+    new = raw + ("\n" if raw else "") + entry_text(runtime, command)
+    try:
+        if runtime.fmt == "toml_vibe":
+            tomllib.loads(new)
+        else:
+            yaml.safe_load(new)
+    except (tomllib.TOMLDecodeError, yaml.YAMLError):
+        return None, "adding the entry would make the file invalid (an mcp_servers value exists?)"
+    return new, ""
 
 
 def _skills(runtime: Runtime, env: InstallEnv) -> list[tuple[Path, bytes]]:
@@ -143,7 +162,12 @@ def install(
     manifest = read_manifest(home)
     record: dict[str, Any] = manifest.get(runtime_id, {})
     config = runtime.config(env)
-    raw = config.read_text(encoding="utf-8") if config.exists() else ""
+    try:
+        raw = config.read_bytes().decode("utf-8") if config.exists() else ""
+    except (OSError, UnicodeDecodeError):
+        result.notes.append(f"{config} could not be read as UTF-8 text: left alone")
+        result.snippet = entry_text(runtime, command)
+        return result
     edit = _json_edit if runtime.fmt == "json" else _text_edit
     new, why = edit(runtime, raw, command)
     if new is None:
@@ -153,24 +177,38 @@ def install(
         result.changes.append(f"write the {SERVER_NAME} server entry in {config}")
         if not dry_run:
             backup = None
-            if config.exists():
+            first = record.get("config") != str(config)  # a later install keeps the first backup
+            if config.exists() and first:
                 stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
                 backup = home.root / "install" / "backups" / f"{runtime_id}-{stamp}.bak"
                 ensure_private_dir(backup.parent)
                 shutil.copy2(config, backup)
             write_atomic(config, new.encode("utf-8"))
-            record.update(
-                config=str(config),
-                backup=str(backup) if backup else None,
-                created=backup is None,
-                after=sha(new.encode("utf-8")),
-                fmt=runtime.fmt,
-            )
+            if record.get("config") == str(config):
+                # installed before: the first backup (or the created flag) still tells what the
+                # file was before telcontar, so only the hash after our write moves on
+                record["after"] = sha(new.encode("utf-8"))
+            else:
+                record.update(
+                    config=str(config),
+                    backup=str(backup) if backup else None,
+                    created=backup is None,
+                    after=sha(new.encode("utf-8")),
+                    fmt=runtime.fmt,
+                )
     skills = record.setdefault("skills", {})
     for path, payload in _skills(runtime, env):
         if path.exists():
-            if path.read_bytes() != payload:
+            current = path.read_bytes()
+            if current == payload:
+                continue
+            if skills.get(str(path)) != sha(current):
                 result.notes.append(f"{path} exists and differs: left alone")
+                continue
+            result.changes.append(f"update the skill {path}")  # ours, unedited: a newer version
+            if not dry_run:
+                write_atomic(path, payload)
+                skills[str(path)] = sha(payload)
             continue
         result.changes.append(f"copy the skill to {path}")
         if not dry_run:

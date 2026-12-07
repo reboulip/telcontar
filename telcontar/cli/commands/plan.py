@@ -42,6 +42,8 @@ def _render_preview(shown: dict[str, Any], *, stderr: bool = False) -> None:
         out.print(f"  {change['op']:<12} {change['outcome']:<8} {arrow}", markup=False)
     for check in shown["checks"]:
         out.print(f"  [{check['level']}] {check['code']}: {check['path']}", markup=False)
+    if shown.get("truncated"):
+        out.print("  ... the list above is cut: the plan holds more operations than shown")
     out.print(
         f"errors: {counts['errors']}, warnings: {counts['warnings']}; "
         f"approval {'required' if shown['approval']['required'] else 'not required'} "

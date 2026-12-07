@@ -64,7 +64,7 @@ class ScriptedRuntime:
         preview = await self.data("plan_preview", {"plan_id": plan_id})
         return Journey(plan_id, preview["confirm_token"], copies, preview, groups=groups)
 
-    async def apply(self, journey: Journey, *, with_token: bool = False) -> Journey:
+    async def apply(self, journey: Journey, *, with_token: bool = True) -> Journey:
         """Step 6: ``plan_apply`` and, when it starts a job, follow it."""
         arguments = {"plan_id": journey.plan_id}
         if with_token:

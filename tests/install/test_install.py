@@ -91,7 +91,7 @@ def test_uninstall_restores_the_original_bytes(env: InstallEnv, tct: TctHome) ->
     config.write_text(original, encoding="utf-8")
     install("claude-code", tct, env)
     assert config.read_text(encoding="utf-8") != original
-    uninstall("claude-code", tct)
+    uninstall("claude-code", tct, env)
     assert config.read_text(encoding="utf-8") == original
     assert skills is not None and not (skills / "tct-check").exists()
     assert "claude-code" not in json.loads(manifest_path(tct).read_text(encoding="utf-8"))
@@ -101,7 +101,7 @@ def test_uninstall_removes_a_file_it_created(env: InstallEnv, tct: TctHome) -> N
     config, _ = paths("vscode", env)
     install("vscode", tct, env)
     assert config.exists()
-    uninstall("vscode", tct)
+    uninstall("vscode", tct, env)
     assert not config.exists()
 
 
@@ -113,7 +113,7 @@ def test_uninstall_after_the_user_edited_the_file_removes_only_the_entry(
     data = json.loads(config.read_text(encoding="utf-8"))
     data["added_later"] = True
     config.write_text(json.dumps(data), encoding="utf-8")
-    result = uninstall("claude-desktop", tct)
+    result = uninstall("claude-desktop", tct, env)
     left = json.loads(config.read_text(encoding="utf-8"))
     assert left == {"mcpServers": {}, "added_later": True} and result.changes
 
@@ -137,7 +137,7 @@ def test_an_edited_skill_is_never_overwritten(env: InstallEnv, tct: TctHome) -> 
     result = install("claude-code", tct, env)
     assert (skills / SKILL).read_text(encoding="utf-8") == "mine"
     assert any("left alone" in note for note in result.notes)
-    uninstall("claude-code", tct)
+    uninstall("claude-code", tct, env)
     assert (skills / SKILL).read_text(encoding="utf-8") == "mine"  # not ours: not removed
 
 
@@ -154,7 +154,7 @@ def test_vibe_gets_a_marked_toml_block_and_loses_it(env: InstallEnv, tct: TctHom
     ]
     assert BEGIN in config.read_text(encoding="utf-8") and END in config.read_text(encoding="utf-8")
     config.write_text(config.read_text(encoding="utf-8") + "extra = 1\n", encoding="utf-8")
-    uninstall("vibe", tct)
+    uninstall("vibe", tct, env)
     assert config.read_text(encoding="utf-8") == 'model = "x"\nextra = 1\n'
 
 
@@ -203,3 +203,77 @@ def test_the_plugin_and_marketplace_files_agree() -> None:
     server = json.loads((plugin / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
     assert server["telcontar"] == {"command": "tct", "args": ["mcp"]}
     assert (plugin / "skills/tct-check/SKILL.md").is_file()
+
+
+def test_a_second_install_after_an_edit_still_restores_the_first_backup(
+    env: InstallEnv, tct: TctHome
+) -> None:
+    config, _ = paths("claude-code", env)
+    original = '{"keep": 1}\n'
+    config.write_text(original, encoding="utf-8")
+    install("claude-code", tct, env)
+    data = json.loads(config.read_text(encoding="utf-8"))
+    data["mcpServers"]["telcontar"]["env"] = {"X": "1"}  # the user customised our entry
+    config.write_text(json.dumps(data), encoding="utf-8")
+    install("claude-code", tct, env)  # puts our entry back: a second backup is taken
+    config.write_bytes(config.read_bytes())  # unchanged since the second install
+    uninstall("claude-code", tct, env)
+    assert "telcontar" not in config.read_text(encoding="utf-8")
+    assert json.loads(config.read_text(encoding="utf-8"))["keep"] == 1
+
+
+def test_uninstall_does_not_touch_paths_a_tampered_manifest_names(
+    env: InstallEnv, tct: TctHome, tmp_path: Path
+) -> None:
+    from telcontar.install.manage import read_manifest, sha, write_atomic
+
+    install("claude-code", tct, env)
+    victim = tmp_path / "important.txt"
+    victim.write_text("keep me", encoding="utf-8")
+    manifest = read_manifest(tct)
+    manifest["claude-code"]["skills"][str(victim)] = sha(victim.read_bytes())
+    other = tmp_path / "other.json"
+    other.write_text("{}", encoding="utf-8")
+    manifest["claude-code"]["config"] = str(other)
+    manifest["claude-code"]["created"] = True
+    manifest["claude-code"]["after"] = sha(other.read_bytes())
+    write_atomic(manifest_path(tct), json.dumps(manifest).encode("utf-8"))
+    uninstall("claude-code", tct, env)
+    assert victim.read_text(encoding="utf-8") == "keep me" and other.exists()
+
+
+def test_the_written_file_keeps_its_mode_and_a_symlink_keeps_working(
+    env: InstallEnv, tct: TctHome, tmp_path: Path
+) -> None:
+    import os
+    import stat
+    import sys
+
+    if sys.platform == "win32":
+        pytest.skip("POSIX modes and links")
+    config, _ = paths("claude-code", env)
+    real = tmp_path / "dotfiles" / "claude.json"
+    real.parent.mkdir()
+    real.write_text("{}", encoding="utf-8")
+    os.chmod(real, 0o600)
+    config.symlink_to(real)
+    install("claude-code", tct, env)
+    assert config.is_symlink() and "telcontar" in real.read_text(encoding="utf-8")
+    assert stat.S_IMODE(real.stat().st_mode) == 0o600
+
+
+def test_toml_that_the_block_would_break_is_not_edited(env: InstallEnv, tct: TctHome) -> None:
+    config, _ = paths("vibe", env)
+    config.parent.mkdir(parents=True)
+    text = 'mcp_servers = [{ name = "x", command = "y" }]\n'
+    config.write_text(text, encoding="utf-8")
+    result = install("vibe", tct, env)
+    assert config.read_text(encoding="utf-8") == text and result.snippet
+
+
+def test_a_file_that_is_not_utf8_is_left_alone(env: InstallEnv, tct: TctHome) -> None:
+    config, _ = paths("opencode", env)
+    config.parent.mkdir(parents=True)
+    config.write_bytes(b"\xff\xfe{}")
+    result = install("opencode", tct, env)
+    assert config.read_bytes() == b"\xff\xfe{}" and result.notes

@@ -1,7 +1,7 @@
 """``kb.duplicates``: groups of identical files (same bytes) and the copy to keep in each.
 
 Exact duplicates only (the same content id), among the live documents of the latest scan. The
-canonical copy is the one in the most populated folder; ties go to the oldest file (lowest
+canonical copy is one the user has not set aside (excluded, quarantined), then the one in the most populated folder; ties go to the oldest file (lowest
 ``mtime_ns``), then the shortest path, then the path compared without case, then the raw path.
 That rule is a pure function of the scan, so the same base always gives the same answer. The user
 can still choose another copy: a plan only trashes what a person approved.
@@ -67,6 +67,9 @@ def kb_duplicates(ctx: CallContext, params: DuplicatesParams) -> DuplicatesResul
     for content_id, members in by_content.items():
         members.sort(
             key=lambda r: (
+                bool(
+                    r["excluded"] or r["quarantined"]
+                ),  # a copy the user set aside is not the one to keep
                 -population[dirname(r["path"])],
                 mtimes.get(r["path"], 1 << 62),
                 len(r["path"]),

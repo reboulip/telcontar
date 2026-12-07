@@ -427,10 +427,11 @@ def build_server(
         return await relay.call(ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": limit})
 
     async def ask_approval(
-        plan_id: str, ctx: Context, kb: str | None = None
+        plan_id: str, ctx: Context, confirm_token: str | None = None, kb: str | None = None
     ) -> Elicit[Approval] | None:
-        """Ask the user, only for a previewed plan that needs approval and a client with forms.
-        The text is built from the plan id and the counts of the preview, never from model text."""
+        """Ask the user, only for a previewed plan that needs approval, a client with forms and a
+        ``confirm_token`` that matches the revision shown. The text is built from the plan id and
+        the counts of the preview, never from model text."""
         if not supports_form(ctx.client_capabilities):
             return None
         try:
@@ -441,6 +442,8 @@ def build_server(
             return None  # the tool body reports it
         if shown["state"] != "previewed" or not shown["approval"]["required"] or not shown["ok"]:
             return None
+        if confirm_token != shown["confirm_token"]:
+            return None  # the model did not see this revision: the core answers stale_preview
         counts = shown["counts"]
         ops = ", ".join(f"{name} {n}" for name, n in counts["ops"].items())
         question = APPROVAL_QUESTION[lang].format(
@@ -477,11 +480,7 @@ def build_server(
                 )
             )
         if data is not None:
-            try:  # shortcut: the preview is read again, so a plan edited during the form is not caught
-                shown = await relay.request(
-                    ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": 1}
-                )
-                confirm_token = shown["confirm_token"]
+            try:  # the user saw the revision of this token; a plan edited since gives stale_preview
                 await relay.request(
                     ctx,
                     "plan.approve",

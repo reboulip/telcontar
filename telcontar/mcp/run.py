@@ -23,12 +23,15 @@ def resolve_language(lang: str | None, kb: str | None) -> str:
 
     if lang is not None:
         return lang
-    start = Path(kb) if kb is not None and Path(kb).exists() else Path.cwd()
-    for folder in (start, *start.parents):
-        if (toml := folder / ".tct" / "kb.toml").is_file():
-            if found := read(toml, "lang"):
-                return found
-            break
+    try:  # a deleted working folder or an unreadable parent must not stop the server at start
+        start = Path(kb) if kb is not None and Path(kb).exists() else Path.cwd()
+        for folder in (start, *start.parents):
+            if (toml := folder / ".tct" / "kb.toml").is_file():
+                if found := read(toml, "lang"):
+                    return found
+                break
+    except OSError:
+        pass
     return read(TctHome.from_env().config_file, "language") or "en"
 
 
