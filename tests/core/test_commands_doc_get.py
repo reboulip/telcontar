@@ -66,6 +66,7 @@ async def test_a_copy_lists_the_other_paths_with_the_same_content(
     assert copy["size"] > 0 and copy["markers"] == {
         "excluded": False,
         "quarantined": False,
+        "trashed": False,
         "failed": None,
     }
 

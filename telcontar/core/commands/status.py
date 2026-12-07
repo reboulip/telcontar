@@ -34,7 +34,7 @@ from telcontar.core.state.knowledge import (
 )
 from telcontar.core.state.status import FILE_STATES, LEVELS, is_live, level
 
-MARKERS = ("stale", "failed", "excluded", "quarantined")
+MARKERS = ("stale", "failed", "excluded", "quarantined", "trashed")
 STATES = (*FILE_STATES, "duplicate", *LEVELS, *MARKERS)
 """The values ``state`` accepts: a file state, ``duplicate``, a level, or a marker."""
 
@@ -188,6 +188,7 @@ def kb_status(ctx: CallContext, params: StatusParams) -> KbStatus:
         "failed": sum(1 for row in live if row["failed"]),
         "excluded": sum(1 for row in live if row["excluded"]),
         "quarantined": sum(1 for row in live if row["quarantined"]),
+        "trashed": sum(1 for row in tracked if row["trashed"]),  # a trashed file is gone, not live
     }
     jobs = [
         JobInfo(
@@ -225,7 +226,7 @@ def _matches(row: dict[str, Any], wanted: str) -> bool:
         return bool(row["duplicate"])
     if wanted in LEVELS:
         return bool(row["level"] == wanted)
-    return bool(row[wanted])  # stale, failed, excluded, quarantined
+    return bool(row[wanted])  # stale, failed, excluded, quarantined, trashed
 
 
 def _last_scan(event: Any) -> LastScan | None:
@@ -242,7 +243,7 @@ def _last_scan(event: Any) -> LastScan | None:
 def _suggestions(files: dict[str, int], stale: int, jobs: list[JobInfo]) -> list[Suggestion]:
     """At most three, in order of expected value. A command is named only if it exists."""
     found = []
-    if any(job.state == JobState.interrupted for job in jobs):
+    if any(job.state == JobState.interrupted and job.kind == "scan" for job in jobs):
         found.append(Suggestion(text="resume the interrupted scan", command="tct scan"))
     if files["new"]:
         found.append(Suggestion(text=f"analyse the {files['new']} new documents", command=None))

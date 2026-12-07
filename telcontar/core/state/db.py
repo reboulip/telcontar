@@ -450,8 +450,8 @@ class StateDB:
         conn.executemany(
             "INSERT INTO documents(doc_id, shard, path, content_id, missing_since, missing_scan, "
             "first_seen_at, first_seen_scan, last_change_kind, last_change_at, last_change_scan, "
-            "last_change_from, ignored, excluded, quarantined, prequal_producer, prequal_at) "
-            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)",
+            "last_change_from, ignored, excluded, quarantined, trashed, prequal_producer, prequal_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)",
             doc_rows,
         )
         conn.executemany(
@@ -550,6 +550,7 @@ def _doc_row(doc_id: str, shard: str, data: dict[str, Any]) -> tuple[Any, ...]:
         _text(last.get("from")),
         _flag(markers.get("excluded")),
         _flag(markers.get("quarantined")),
+        _flag(markers.get("trashed")),
         _text(prequal.get("producer")),
         _text(prequal.get("at")),
     )

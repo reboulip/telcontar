@@ -248,6 +248,7 @@ def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
             "markers": {
                 "excluded": doc.markers.excluded,
                 "quarantined": doc.markers.quarantined,
+                "trashed": doc.markers.trashed,
                 "failed": None if failed is None else dump_record(failed),
             },
             "embedded": content.embedded,

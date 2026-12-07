@@ -41,6 +41,7 @@ from telcontar.core.commands.history import LogResult
 from telcontar.core.commands.job import JobInfo
 from telcontar.core.commands.kb import KbInitResult
 from telcontar.core.commands.plan import PlanInfo, PreviewResult
+from telcontar.core.commands.plan_apply import ApplyStarted
 from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.errors import ErrorCode, TctError
@@ -67,6 +68,7 @@ def hints(*, read_only: bool, idempotent: bool, destructive: bool = False) -> To
 READ_ONLY = hints(read_only=True, idempotent=True)
 WRITE = hints(read_only=False, idempotent=False)
 WRITE_IDEMPOTENT = hints(read_only=False, idempotent=True)
+DESTRUCTIVE_IDEMPOTENT = hints(read_only=False, idempotent=True, destructive=True)
 
 
 class Relay:
@@ -199,6 +201,8 @@ def failure(error: TctError) -> CallToolResult:
 
 def summarise(result: dict[str, Any]) -> str:
     """A short line for clients that show only the text. The facts are in the structured part."""
+    if "plan_id" in result and "job_id" in result:
+        return f"plan {result['plan_id']}: {result['state']}, job {result['job_id']}"
     if "job_id" in result and "state" in result:
         return f"job {result['job_id']}: {result['state']}"
     if "job_id" in result:
@@ -350,6 +354,17 @@ def build_server(
         """Show what a plan would do and what to check (collisions, long paths, bad names).
         Returns the confirm_token of this revision. Read the checks before asking for approval."""
         return await relay.call(ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": limit})
+
+    @mcp.tool(title="Apply a plan", annotations=DESTRUCTIVE_IDEMPOTENT)
+    async def plan_apply(
+        ctx: Context, plan_id: str, confirm_token: str | None = None, kb: str | None = None
+    ) -> Annotated[CallToolResult, ApplyStarted]:
+        """Apply a plan the user approved: files move, nothing is deleted. Pass the confirm_token of
+        the last preview. Returns a job_id: follow it with job_status. A plan not approved answers
+        plan_not_approved. Calling it again on an applied plan changes nothing."""
+        return await relay.call(
+            ctx, "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": confirm_token}
+        )
 
     @mcp.tool(title="Job status", annotations=READ_ONLY)
     async def job_status(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:

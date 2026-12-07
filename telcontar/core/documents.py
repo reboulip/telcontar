@@ -48,7 +48,7 @@ from telcontar.core.repository.store import RecordKind, RecordStore
 
 M = TypeVar("M", bound=BaseModel)
 
-DOC_MARKERS = ("excluded", "quarantined")
+DOC_MARKERS = ("excluded", "quarantined", "trashed")
 
 
 # -- models --------------------------------------------------------------------------------------
@@ -105,6 +105,7 @@ class Failure(StoredModel):
 class DocMarkers(StoredModel):
     excluded: bool = False
     quarantined: bool = False
+    trashed: bool = False  # a plan moved the file to the trash (``plan.undo`` clears it)
 
 
 class ContentMarkers(StoredModel):
@@ -379,7 +380,7 @@ class DocumentRepository(_Repository[DocumentRecord]):
         return self._update(doc_id, apply, what="document")
 
     def set_marker(self, doc_id: str, name: str, value: bool) -> bool:
-        """Set the ``excluded`` or ``quarantined`` marker."""
+        """Set the ``excluded``, ``quarantined`` or ``trashed`` marker."""
         if name not in DOC_MARKERS:
             raise _bad(f"unknown document marker {name!r}", "Markers: " + ", ".join(DOC_MARKERS))
 

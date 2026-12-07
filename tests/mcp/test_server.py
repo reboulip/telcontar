@@ -171,7 +171,7 @@ async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
 
 TOOLS = {
     "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
-    "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview",
+    "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview", "plan_apply",
 }  # fmt: skip
 
 
@@ -192,7 +192,10 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
         assert read_only == {
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status"
         }  # fmt: skip
-        assert not any(tool.annotations.destructive_hint for tool in tools.values())
+        destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
+        assert destructive == {
+            "plan_apply"
+        }  # the only tool that changes files, and only an approved plan
         templates = {
             t.uri_template for t in (await client.list_resource_templates()).resource_templates
         }

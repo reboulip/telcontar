@@ -17,6 +17,7 @@ from telcontar.core.state.migrations import (
     LOCAL_TABLES,
     MIGRATION_1,
     MIGRATION_2,
+    MIGRATION_3,
     PROJECTION_TABLES,
     SCHEMA_VERSION,
     current_version,
@@ -50,7 +51,7 @@ def test_a_fresh_database_gets_every_table_and_the_current_version(
     conn: sqlite3.Connection,
 ) -> None:
     assert current_version(conn) == 0
-    assert migrate(conn) == SCHEMA_VERSION == 2
+    assert migrate(conn) == SCHEMA_VERSION == 3
     assert current_version(conn) == SCHEMA_VERSION
     assert ALL_TABLES <= table_names(conn)
     assert conn.execute("SELECT COUNT(*) FROM search_fts").fetchone()[0] == 0
@@ -91,10 +92,12 @@ def test_each_step_is_its_own_transaction(
     conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        migrations, "MIGRATIONS", (MIGRATION_1, MIGRATION_2, "CREATE TABLE added_later(x);")
+        migrations,
+        "MIGRATIONS",
+        (MIGRATION_1, MIGRATION_2, MIGRATION_3, "CREATE TABLE added_later(x);"),
     )
     migrate(conn)
-    assert current_version(conn) == 3 and "added_later" in table_names(conn)
+    assert current_version(conn) == 4 and "added_later" in table_names(conn)
 
 
 def test_an_upgrade_runs_only_the_missing_steps(
@@ -102,9 +105,9 @@ def test_an_upgrade_runs_only_the_missing_steps(
 ) -> None:
     migrate(conn)
     conn.execute("INSERT INTO meta(key, value) VALUES('kept', 'yes')")
-    steps = (MIGRATION_1, MIGRATION_2, "CREATE TABLE added_later(x);")
+    steps = (MIGRATION_1, MIGRATION_2, MIGRATION_3, "CREATE TABLE added_later(x);")
     monkeypatch.setattr(migrations, "MIGRATIONS", steps)
-    assert migrate(conn) == 3
+    assert migrate(conn) == 4
     assert conn.execute("SELECT value FROM meta WHERE key = 'kept'").fetchone()[0] == "yes"
     assert "added_later" in table_names(conn)
 
@@ -113,11 +116,16 @@ def test_a_failure_in_a_later_step_keeps_the_earlier_steps(
     conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     migrate(conn)
-    steps = (MIGRATION_1, MIGRATION_2, "CREATE TABLE half(x);\nCREATE TABLE broken(;\n")
+    steps = (
+        MIGRATION_1,
+        MIGRATION_2,
+        MIGRATION_3,
+        "CREATE TABLE half(x);\nCREATE TABLE broken(;\n",
+    )
     monkeypatch.setattr(migrations, "MIGRATIONS", steps)
     with pytest.raises(sqlite3.OperationalError):
         migrate(conn)
-    assert current_version(conn) == 2
+    assert current_version(conn) == 3
     assert "half" not in table_names(conn) and ALL_TABLES <= table_names(conn)
 
 

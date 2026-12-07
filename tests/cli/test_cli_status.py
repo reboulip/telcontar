@@ -49,8 +49,8 @@ def test_the_human_output_is_three_tables_and_the_suggestions(base: Path) -> Non
     header = lines[1].split()
     assert header == ["new", "unchanged", "modified", "moved", "missing", "ignored", "duplicate"]
     assert _row(lines, "Files") == ["2", "4", "1", "2", "1", "0", "2"]
-    assert "L0 L1 L2 L3 L4 stale failed excluded quarantined" in " ".join(lines[4].split())
-    assert _row(lines, "Knowledge") == ["0", "9", "0", "0", "0", "0", "0", "0", "0"]
+    assert "L0 L1 L2 L3 L4 stale failed exclud… quaran… trashed" in " ".join(lines[4].split())
+    assert _row(lines, "Knowl") == ["0", "9", "0", "0", "0", "0", "0", "0", "0", "0"]
     assert _row(lines, "Reliability") == [
         "5",
         "%",

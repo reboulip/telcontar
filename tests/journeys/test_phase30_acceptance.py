@@ -107,7 +107,7 @@ def test_the_cli_journey_on_an_s_corpus(name: str, tmp_path: Path) -> None:
     assert before["documents"] == {"tracked": tracked, "live": tracked}
     assert before["files"]["new"] == tracked and before["knowledge"]["levels"]["L1"] == tracked
     assert before["knowledge"]["markers"] == {
-        "stale": 0, "failed": 0, "excluded": 0, "quarantined": 0,
+        "stale": 0, "failed": 0, "excluded": 0, "quarantined": 0, "trashed": 0,
     }  # fmt: skip
     assert before["last_scan"]["counts"]["new"] == tracked and before["jobs"] == []
 

@@ -2,7 +2,7 @@
 
 No code under ``telcontar/`` may call a deletion API. Clutter goes to the trash folder, repairs
 copy first, and rewrites go through a temporary file and ``os.replace``. The allow-list is
-empty today; Phase 32 gives the purge module (``tct purge``, user-only) its own entry.
+only the purge module (``tct purge``, user-only) deletes.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from pathlib import Path
 import telcontar
 
 PACKAGE_DIR = Path(telcontar.__file__).parent
-ALLOWED: frozenset[str] = frozenset()  # module paths relative to telcontar/ (none yet)
+ALLOWED: frozenset[str] = frozenset({"core/repository/purge.py"})  # relative to telcontar/
 
 OS_DELETERS = {"remove", "unlink", "rmdir", "removedirs"}
-SHUTIL_DELETERS = {"rmtree"}
+SHUTIL_DELETERS = {"rmtree", "move"}  # move copies, then removes the source across volumes
 ANY_RECEIVER_DELETERS = {"unlink", "rmdir"}  # Path.unlink / Path.rmdir, whatever the receiver
 
 
@@ -60,6 +60,8 @@ def test_the_detector_catches_every_form() -> None:
         "import os\nos.rmdir(p)": "os.rmdir",
         "import os\nos.removedirs(p)": "os.removedirs",
         "import shutil\nshutil.rmtree(p)": "shutil.rmtree",
+        "import shutil\nshutil.move(a, b)": "shutil.move",
+        "from shutil import move": "from shutil import move",
         "from pathlib import Path\nPath(p).unlink()": ".unlink",
         "p.rmdir()": ".rmdir",
         "from os import remove": "from os import remove",

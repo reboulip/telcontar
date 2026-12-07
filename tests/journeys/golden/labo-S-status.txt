@@ -2,9 +2,9 @@ Base « base »  profile generic, 165 documents tracked
         new   unchanged   modified   moved   missing   ignored   duplicate
 ──────────────────────────────────────────────────────────────────────────
 Files     8         135          5      10         5         2          20
-            L0    L1   L2   L3   L4   stale   failed   excluded   quarantined
-─────────────────────────────────────────────────────────────────────────────
-Knowledge    0   158    0    0    0       0        0          0             0
+            L0    L1   L2   L3   L4   stale   failed   excluded   quarantined   trashed
+───────────────────────────────────────────────────────────────────────────────────────
+Knowledge    0   158    0    0    0       0        0          0             0         0
                all   title   type   summary   date   author
 ───────────────────────────────────────────────────────────
 Reliability   27 %    50 %    0 %       0 %   54 %     56 %

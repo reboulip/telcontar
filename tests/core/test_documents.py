@@ -67,7 +67,7 @@ def test_create_writes_the_documented_shape(repos: Repos) -> None:
         "locations": [{"path": "notes/a.txt", "until": None, "scan": None}],
         "fields": {},
         "proposals": {},
-        "markers": {"excluded": False, "quarantined": False},
+        "markers": {"excluded": False, "quarantined": False, "trashed": False},
         "prequal": None,
     }
 
@@ -376,9 +376,17 @@ def test_markers_are_set_and_cleared(repos: Repos) -> None:
     doc_id = repos.docs.create("a.txt", A, scan=SCAN_1)
     assert repos.docs.set_marker(doc_id, "excluded", True) is True
     assert repos.docs.set_marker(doc_id, "quarantined", True) is True
-    assert doc_data(repos, doc_id)["markers"] == {"excluded": True, "quarantined": True}
+    assert doc_data(repos, doc_id)["markers"] == {
+        "excluded": True,
+        "quarantined": True,
+        "trashed": False,
+    }
     assert repos.docs.set_marker(doc_id, "excluded", False) is True
-    assert doc_data(repos, doc_id)["markers"] == {"excluded": False, "quarantined": True}
+    assert doc_data(repos, doc_id)["markers"] == {
+        "excluded": False,
+        "quarantined": True,
+        "trashed": False,
+    }
 
 
 # -- fields ----------------------------------------------------------------------------------------

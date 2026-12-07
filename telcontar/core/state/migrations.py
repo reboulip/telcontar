@@ -150,8 +150,13 @@ CREATE TABLE egress(
 );
 """
 
+MIGRATION_3 = """
+-- projection: a document whose file a plan moved to the trash (marker ``trashed``)
+ALTER TABLE documents ADD COLUMN trashed INTEGER NOT NULL DEFAULT 0;
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
-MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2)
+MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2, MIGRATION_3)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields")

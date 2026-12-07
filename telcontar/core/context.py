@@ -9,6 +9,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
+from telcontar.core.errors import ErrorCode, TctError
+
 if TYPE_CHECKING:
     from telcontar.core.engine import Engine
     from telcontar.core.home import TctHome
@@ -29,6 +31,12 @@ class KbHandle(Protocol):
     def read_only(self) -> bool: ...
 
     def close(self) -> None: ...
+
+
+USER_ACTORS = frozenset({"cli", "app", "in-process"})
+"""Actors that stand for a person at the keyboard. The facade of an AI runtime always names its
+actor ``mcp:<client>``, so a model cannot pass for one of these. A command that only a person may
+run (undo, restore, purge) checks ``CallContext.human``."""
 
 
 @dataclass(frozen=True)
@@ -53,6 +61,20 @@ class CallContext:
     @property
     def jobs(self) -> JobRunner:
         return self.engine.jobs
+
+    @property
+    def human(self) -> bool:
+        return self.actor in USER_ACTORS
+
+    def require_user(self, what: str) -> None:
+        """Refuse an actor that is not a person (defence in depth: the AI facade has no such tool)."""
+        if not self.human:
+            raise TctError(
+                ErrorCode.approval_required,
+                f"{what} is for the user: it is not available to {self.actor}",
+                "Ask the user to run it in a terminal (tct) or in the app.",
+                {"actor": self.actor},
+            )
 
     def now(self) -> datetime:
         return self.engine.clock()

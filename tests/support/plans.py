@@ -32,3 +32,39 @@ def stored(client: InProcessClient, kb: str, plan_id: str) -> Any:
     from telcontar.core.plans.model import PlanStore
 
     return PlanStore(base_of(client, kb).layout).get(plan_id)
+
+
+async def approve(client: InProcessClient, kb: str, plan_id: str) -> str:
+    """Preview and approve a plan the way a person does (until AG3's `tct plan approve`).
+
+    Returns the confirm_token of the approved revision.
+    """
+    from telcontar.core.plans.model import PlanStore
+
+    shown = await preview(client, kb, plan_id)
+    store = PlanStore(base_of(client, kb).layout)
+    plan = store.get(plan_id)
+    plan.approve(shown["confirm_token"], by="cli", via="cli", at="2026-12-06T00:00:00.000Z")
+    store.save(plan)
+    return str(shown["confirm_token"])
+
+
+async def apply_plan(
+    client: InProcessClient, kb: str, plan_id: str, token: str | None = None, *, timeout: float = 60
+) -> dict[str, Any]:
+    """``plan.apply`` and wait: return the job status (its ``result`` is the apply summary)."""
+    started = await client.call(
+        "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": token}
+    )
+    return await client.job_wait(started["job_id"], timeout)
+
+
+async def approved_and_applied(
+    client: InProcessClient, kb: str, ops: list[dict[str, Any]]
+) -> tuple[str, dict[str, Any]]:
+    """Make a plan, approve it and apply it. Return ``(plan_id, job result)``."""
+    plan_id = await make_plan(client, kb, ops)
+    token = await approve(client, kb, plan_id)
+    job = await apply_plan(client, kb, plan_id, token)
+    assert job["state"] == "succeeded", job
+    return plan_id, job["result"]

@@ -83,6 +83,7 @@ async def test_the_status_of_a_scanned_base(client: InProcessClient, kb: str) ->
         "failed": 0,
         "excluded": 0,
         "quarantined": 0,
+        "trashed": 0,
     }
     assert result["filters"] == {"path": None, "state": [], "type": None}
 
