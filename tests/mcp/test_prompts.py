@@ -1,0 +1,87 @@
+"""Prompts, skills and the language of the server (AG5)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+from mcp import Client
+
+from telcontar.core.home import TctHome
+from telcontar.core.userconfig import update_user_config
+from telcontar.mcp import prompts
+from telcontar.mcp.run import LANGUAGES, resolve_language
+from telcontar.mcp.strings import INSTRUCTIONS
+from tests.mcp.conftest import server_params
+from tests.mcp.test_server import TOOLS, _scanned_base
+
+IDS = {"discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise", "check"}
+
+
+def test_the_seven_prompts_are_written_in_three_languages() -> None:
+    assert set(prompts.PROMPTS) == IDS
+    for prompt_id, definition in prompts.PROMPTS.items():
+        assert re.fullmatch(r"[a-z]+", prompt_id) and definition.skill.startswith("tct-")
+        assert set(definition.text) == set(LANGUAGES)
+        for text in definition.text.values():
+            assert text.title and text.description
+    assert prompts.ENABLED == {"check"}  # the others wait for their skill
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_check_prompt_names_only_tools_that_exist(lang: str) -> None:
+    text = prompts.prompt_text("check", lang, "STATUS", "extra")
+    named = set(re.findall(r"\b(?:kb|doc|plan|job|note)_[a-z_]+\b", text))
+    assert named and named <= TOOLS, named - TOOLS
+    assert "STATUS" in text and "extra" in text and "tct-check" in text
+
+
+def test_the_skill_is_a_file_that_names_only_tools_that_exist() -> None:
+    skill = Path(prompts.__file__).parents[1] / "plugin/skills/tct-check/SKILL.md"
+    text = skill.read_text(encoding="utf-8")
+    front = text.split("---")[1]
+    assert "name: tct-check" in front and "description:" in front
+    named = set(re.findall(r"`((?:kb|doc|plan|job|note)_[a-z_]+)`", text))
+    named -= {"plan_id", "plan_not_approved"}  # a parameter and an error code, not tools
+    assert named and named <= TOOLS, named - TOOLS
+    assert "tct duplicates --json" in text and "confirm_token" in text
+
+
+def test_the_language_comes_from_the_option_then_the_base_then_the_user(
+    tct_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = tmp_path / "base"
+    (base / ".tct").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert resolve_language(None, str(base)) == "en"
+    update_user_config(TctHome(tct_home), {"language": "de"})
+    assert resolve_language(None, str(base)) == "de"
+    (base / ".tct/kb.toml").write_text('lang = "fr"\n', encoding="utf-8")
+    assert resolve_language(None, str(base)) == "fr"
+    assert resolve_language("en", str(base)) == "en"
+    (base / ".tct/kb.toml").write_text('lang = "xx"\n', encoding="utf-8")  # unknown: next source
+    assert resolve_language(None, str(base)) == "de"
+
+
+async def test_only_check_is_listed_and_it_embeds_the_status(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        listed = (await client.list_prompts()).prompts
+        assert [p.name for p in listed] == ["check"] and listed[0].title == "Health check"
+        got = await client.get_prompt("check", {"instructions": "be brief"})
+        text = got.messages[0].content.text
+        assert "kb_duplicates" in text and "4 documents" in text and "be brief" in text
+
+
+async def test_the_server_speaks_the_language_of_the_user_setting(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    update_user_config(daemon_home, {"language": "fr"})
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        assert client.instructions == INSTRUCTIONS["fr"]
+        listed = (await client.list_prompts()).prompts
+        assert listed[0].title == "Bilan de santé"

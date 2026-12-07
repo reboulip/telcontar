@@ -7,8 +7,6 @@ from typing import Any
 from telcontar.cli.app import JsonOpt, KbOpt, app, console, open_kb, run
 from telcontar.core.client import KbClient
 
-PAGE = 500
-
 
 def _plural(count: int, one: str, many: str | None = None) -> str:
     return one if count == 1 else many or one + "s"
@@ -20,23 +18,7 @@ def duplicates(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
 
     async def work(client: KbClient) -> dict[str, Any]:
         opened = await open_kb(client, kb)
-        groups: dict[str, list[str]] = {}
-        cursor = None
-        while True:  # shortcut: reads every page of doc.list; a dedicated query comes with Phase 31
-            page = await client.call(
-                "doc.list", {"kb": opened["kb_id"], "limit": PAGE, "cursor": cursor}
-            )
-            for item in page["items"]:
-                if item["duplicate"]:
-                    groups.setdefault(item["content_id"], []).append(item["path"])
-            cursor = page["next_cursor"]
-            if cursor is None:
-                break
-        ordered = sorted(groups.items(), key=lambda g: (-len(g[1]), sorted(g[1])[0]))
-        return {
-            "groups": [{"content_id": cid, "paths": sorted(paths)} for cid, paths in ordered],
-            "files": sum(len(paths) for paths in groups.values()),
-        }
+        return await client.call("kb.duplicates", {"kb": opened["kb_id"]})
 
     def render(result: dict[str, Any]) -> None:
         out = console()
@@ -57,6 +39,7 @@ def duplicates(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
                 style="bold",
             )
             for path in group["paths"]:
-                out.print(f"  {path}", markup=False)
+                keep = "  (keep)" if path == group["canonical"]["path"] else ""
+                out.print(f"  {path}{keep}", markup=False)
 
     run(as_json, work, render)

@@ -36,7 +36,7 @@ def base(tmp_path: Path) -> Path:
 
 
 def test_no_duplicates_in_a_fresh_tree_says_so(base: Path) -> None:
-    assert as_json("duplicates", "--kb", str(base)) == {"groups": [], "files": 0}
+    assert as_json("duplicates", "--kb", str(base)) == {"groups": [], "files": 0, "extra": 0}
     assert tct("duplicates", "--kb", str(base)).stdout.strip() == "no duplicates"
 
 

@@ -18,8 +18,11 @@ from telcontar.cli.app import app
 @app.command()
 def mcp(
     lang: Annotated[
-        str, typer.Option(help="Language of the server instructions: en, fr or de.")
-    ] = "en",
+        str | None,
+        typer.Option(
+            help="Language of the server texts: en, fr or de (default: the base, the user setting, en)."
+        ),
+    ] = None,
     kb: Annotated[
         str | None,
         typer.Option(help="Base used when a call names none (default: the current folder's base)."),
@@ -28,6 +31,6 @@ def mcp(
     """Run the MCP server on stdio."""
     from telcontar.mcp.run import LANGUAGES, run
 
-    if lang not in LANGUAGES:
+    if lang is not None and lang not in LANGUAGES:
         raise typer.BadParameter(f"choose one of {', '.join(LANGUAGES)}", param_hint="--lang")
     run(lang, kb)

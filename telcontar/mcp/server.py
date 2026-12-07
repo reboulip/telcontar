@@ -40,6 +40,7 @@ from telcontar.core.client import KbClient
 from telcontar.core.commands import Page
 from telcontar.core.commands.doc import DocDetail, DocItem
 from telcontar.core.commands.doc_text import DocText
+from telcontar.core.commands.duplicates import DuplicatesResult
 from telcontar.core.commands.doc_write import (
     RAISING,
     FieldInput,
@@ -58,6 +59,7 @@ from telcontar.core.commands.status import KbStatus
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
+from telcontar.mcp.prompts import ENABLED, PROMPTS, STATUS, prompt_text
 from telcontar.mcp.strings import (
     APPROVAL_QUESTION,
     INSTRUCTIONS,
@@ -495,6 +497,34 @@ def build_server(
         return await relay.call(
             ctx, "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": confirm_token}
         )
+
+    @mcp.tool(title="Find duplicates", annotations=READ_ONLY)
+    async def kb_duplicates(
+        ctx: Context, kb: str | None = None
+    ) -> Annotated[CallToolResult, DuplicatesResult]:
+        """Groups of identical files (same bytes) from the latest scan. Each group names the copy to
+        keep (`canonical`) and the other copies, which a cleanup plan can send to the trash."""
+        return await relay.call(ctx, "kb.duplicates", {"kb": kb})
+
+    # -- prompts: only those of a shipped journey
+
+    def register_prompt(prompt_id: str) -> None:
+        text = PROMPTS[prompt_id].text[lang]
+
+        @mcp.prompt(name=prompt_id, title=text.title, description=text.description)
+        async def prompt(ctx: Context, instructions: str = "") -> str:
+            status = None
+            try:  # the status line is a convenience: a base that cannot be reached is not an error
+                shown = await relay.request(ctx, "kb.status", {})
+                status = STATUS[lang].format(
+                    tracked=shown["documents"]["tracked"], duplicates=shown["files"]["duplicate"]
+                )
+            except (TctError, KeyError):
+                pass
+            return prompt_text(prompt_id, lang, status, instructions)
+
+    for prompt_id in sorted(ENABLED):
+        register_prompt(prompt_id)
 
     # -- writes on documents and notes
 
