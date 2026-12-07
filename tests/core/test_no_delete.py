@@ -2,7 +2,7 @@
 
 No code under ``telcontar/`` may call a deletion API. Clutter goes to the trash folder, repairs
 copy first, and rewrites go through a temporary file and ``os.replace``. The allow-list is
-only the purge module (``tct purge``, user-only) deletes.
+the purge module (``tct purge``) and the uninstall module (telcontar's own files in a runtime) delete.
 """
 
 from __future__ import annotations
@@ -13,7 +13,9 @@ from pathlib import Path
 import telcontar
 
 PACKAGE_DIR = Path(telcontar.__file__).parent
-ALLOWED: frozenset[str] = frozenset({"core/repository/purge.py"})  # relative to telcontar/
+ALLOWED: frozenset[str] = frozenset(
+    {"core/repository/purge.py", "install/uninstall.py"}
+)  # relative to telcontar/
 
 OS_DELETERS = {"remove", "unlink", "rmdir", "removedirs"}
 SHUTIL_DELETERS = {"rmtree", "move"}  # move copies, then removes the source across volumes

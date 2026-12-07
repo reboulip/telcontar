@@ -1,0 +1,11 @@
+{
+  "name": "telcontar",
+  "owner": { "name": "telcontar" },
+  "plugins": [
+    {
+      "name": "telcontar",
+      "source": "./telcontar/plugin",
+      "description": "Local knowledge-management engine: MCP server and skills for tidying and understanding a folder of documents. Nothing is ever deleted."
+    }
+  ]
+}

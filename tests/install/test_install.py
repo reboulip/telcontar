@@ -1,0 +1,205 @@
+"""``tct install`` / ``tct uninstall``: formats, merge, backup, idempotence, exact undo (AG6)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from telcontar.cli.main import app
+from telcontar.core.home import TctHome
+from telcontar.install.manage import BEGIN, END, install, manifest_path
+from telcontar.install.runtimes import RUNTIMES, InstallEnv
+from telcontar.install.uninstall import uninstall
+
+SKILL = "tct-check/SKILL.md"
+
+
+@pytest.fixture
+def env(tmp_path: Path) -> InstallEnv:
+    home = tmp_path / "home"
+    home.mkdir()
+    return InstallEnv(home, "linux")
+
+
+@pytest.fixture
+def tct(tct_home: Path) -> TctHome:
+    return TctHome(tct_home)
+
+
+def paths(runtime_id: str, env: InstallEnv) -> tuple[Path, Path | None]:
+    runtime = RUNTIMES[runtime_id]
+    skills = runtime.skills(env) if runtime.skills else None
+    return runtime.config(env), skills
+
+
+@pytest.mark.parametrize(
+    ("runtime_id", "container", "expected"),
+    [
+        ("claude-code", ("mcpServers",), {"type": "stdio", "command": "tct", "args": ["mcp"]}),
+        ("claude-desktop", ("mcpServers",), {"command": "tct", "args": ["mcp"]}),
+        ("opencode", ("mcp",), {"type": "local", "command": ["tct", "mcp"], "enabled": True}),
+        ("vscode", ("servers",), {"type": "stdio", "command": "tct", "args": ["mcp"]}),
+    ],
+)
+def test_json_runtimes_get_their_own_entry_shape(
+    runtime_id: str, container: tuple[str, ...], expected: dict, env: InstallEnv, tct: TctHome
+) -> None:
+    install(runtime_id, tct, env)
+    config, skills = paths(runtime_id, env)
+    node = json.loads(config.read_text(encoding="utf-8"))
+    for key in container:
+        node = node[key]
+    assert node["telcontar"] == expected
+    assert (skills is not None) == (runtime_id in {"claude-code", "opencode"})
+    if skills:
+        assert (skills / SKILL).read_text(encoding="utf-8").startswith("---\nname: tct-check")
+
+
+def test_merge_keeps_other_keys_and_makes_a_backup(env: InstallEnv, tct: TctHome) -> None:
+    config, _ = paths("claude-code", env)
+    original = json.dumps({"theme": "dark", "mcpServers": {"other": {"command": "x"}}}, indent=4)
+    config.write_text(original, encoding="utf-8")
+    install("claude-code", tct, env)
+    data = json.loads(config.read_text(encoding="utf-8"))
+    assert data["theme"] == "dark" and set(data["mcpServers"]) == {"other", "telcontar"}
+    backups = list((tct.root / "install" / "backups").glob("claude-code-*.bak"))
+    assert [b.read_text(encoding="utf-8") for b in backups] == [original]
+
+
+def test_a_second_install_changes_nothing(env: InstallEnv, tct: TctHome) -> None:
+    install("opencode", tct, env)
+    config, _ = paths("opencode", env)
+    before, manifest = config.read_bytes(), manifest_path(tct).read_bytes()
+    again = install("opencode", tct, env)
+    assert again.unchanged and config.read_bytes() == before
+    assert manifest_path(tct).read_bytes() == manifest
+    assert len(list((tct.root / "install" / "backups").glob("*"))) == 0  # created, never backed up
+
+
+def test_dry_run_writes_nothing(env: InstallEnv, tct: TctHome) -> None:
+    result = install("claude-code", tct, env, dry_run=True)
+    assert result.changes and not paths("claude-code", env)[0].exists()
+    assert not tct.root.joinpath("install").exists()
+
+
+def test_uninstall_restores_the_original_bytes(env: InstallEnv, tct: TctHome) -> None:
+    config, skills = paths("claude-code", env)
+    original = '{ "mcpServers": {"other": {"command": "x"}},\n  "keep":   1 }\n'
+    config.write_text(original, encoding="utf-8")
+    install("claude-code", tct, env)
+    assert config.read_text(encoding="utf-8") != original
+    uninstall("claude-code", tct)
+    assert config.read_text(encoding="utf-8") == original
+    assert skills is not None and not (skills / "tct-check").exists()
+    assert "claude-code" not in json.loads(manifest_path(tct).read_text(encoding="utf-8"))
+
+
+def test_uninstall_removes_a_file_it_created(env: InstallEnv, tct: TctHome) -> None:
+    config, _ = paths("vscode", env)
+    install("vscode", tct, env)
+    assert config.exists()
+    uninstall("vscode", tct)
+    assert not config.exists()
+
+
+def test_uninstall_after_the_user_edited_the_file_removes_only_the_entry(
+    env: InstallEnv, tct: TctHome
+) -> None:
+    config, _ = paths("claude-desktop", env)
+    install("claude-desktop", tct, env)
+    data = json.loads(config.read_text(encoding="utf-8"))
+    data["added_later"] = True
+    config.write_text(json.dumps(data), encoding="utf-8")
+    result = uninstall("claude-desktop", tct)
+    left = json.loads(config.read_text(encoding="utf-8"))
+    assert left == {"mcpServers": {}, "added_later": True} and result.changes
+
+
+def test_a_file_with_comments_is_not_edited(env: InstallEnv, tct: TctHome) -> None:
+    config, _ = paths("vscode", env)
+    config.parent.mkdir(parents=True)
+    text = '{\n  // my servers\n  "servers": {}\n}\n'
+    config.write_text(text, encoding="utf-8")
+    result = install("vscode", tct, env)
+    assert config.read_text(encoding="utf-8") == text
+    assert result.snippet and '"telcontar"' in result.snippet and result.notes
+    assert not manifest_path(tct).exists()
+
+
+def test_an_edited_skill_is_never_overwritten(env: InstallEnv, tct: TctHome) -> None:
+    _, skills = paths("claude-code", env)
+    assert skills is not None
+    (skills / "tct-check").mkdir(parents=True)
+    (skills / SKILL).write_text("mine", encoding="utf-8")
+    result = install("claude-code", tct, env)
+    assert (skills / SKILL).read_text(encoding="utf-8") == "mine"
+    assert any("left alone" in note for note in result.notes)
+    uninstall("claude-code", tct)
+    assert (skills / SKILL).read_text(encoding="utf-8") == "mine"  # not ours: not removed
+
+
+def test_vibe_gets_a_marked_toml_block_and_loses_it(env: InstallEnv, tct: TctHome) -> None:
+    import tomllib
+
+    config, _ = paths("vibe", env)
+    config.parent.mkdir(parents=True)
+    config.write_text('model = "x"\n', encoding="utf-8")
+    install("vibe", tct, env)
+    data = tomllib.loads(config.read_text(encoding="utf-8"))
+    assert data["mcp_servers"] == [
+        {"name": "telcontar", "transport": "stdio", "command": "tct", "args": ["mcp"]}
+    ]
+    assert BEGIN in config.read_text(encoding="utf-8") and END in config.read_text(encoding="utf-8")
+    config.write_text(config.read_text(encoding="utf-8") + "extra = 1\n", encoding="utf-8")
+    uninstall("vibe", tct)
+    assert config.read_text(encoding="utf-8") == 'model = "x"\nextra = 1\n'
+
+
+def test_hermes_block_is_added_unless_the_section_exists(env: InstallEnv, tct: TctHome) -> None:
+    config, skills = paths("hermes", env)
+    config.parent.mkdir(parents=True)
+    config.write_text("model: x\nmcp_servers:\n  a:\n    command: y\n", encoding="utf-8")
+    result = install("hermes", tct, env)
+    assert result.snippet and "mcp_servers:" in result.snippet
+    assert "telcontar" not in config.read_text(encoding="utf-8")
+    assert skills is not None and (skills / SKILL).exists()  # the skill is still copied
+    config.write_text("model: x\n", encoding="utf-8")
+    install("hermes", tct, env)
+    assert "    command: tct" in config.read_text(encoding="utf-8")
+
+
+def test_the_cli_lists_installs_and_uninstalls_in_a_fake_home(
+    tmp_path: Path, tct_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = tmp_path / "fakehome"
+    (fake / ".claude").mkdir(parents=True)
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(fake))
+    monkeypatch.setenv("APPDATA", str(fake / "AppData"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(fake / ".config"))
+    runner = CliRunner()
+    listed = json.loads(runner.invoke(app, ["install", "--list", "--json"]).stdout)["runtimes"]
+    assert {r["runtime"]: r["found"] for r in listed}["claude-code"] is True
+    out = runner.invoke(app, ["install", "claude-code"])
+    flat = " ".join(out.output.split())
+    assert out.exit_code == 0 and "deny rules" in flat and "Bash(rm:*)" in flat
+    assert "mcpServers" in (fake / ".claude.json").read_text(encoding="utf-8")
+    assert "already set up" in runner.invoke(app, ["install", "claude-code"]).output
+    assert runner.invoke(app, ["install", "nope"]).exit_code == 2
+    assert runner.invoke(app, ["uninstall", "claude-code"]).exit_code == 0
+    assert not (fake / ".claude.json").exists()
+
+
+def test_the_plugin_and_marketplace_files_agree() -> None:
+    root = Path(__file__).parents[2]
+    market = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+    entry = market["plugins"][0]
+    plugin = root / entry["source"]
+    manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    assert market["name"] and market["owner"]["name"] and manifest["name"] == entry["name"]
+    server = json.loads((plugin / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+    assert server["telcontar"] == {"command": "tct", "args": ["mcp"]}
+    assert (plugin / "skills/tct-check/SKILL.md").is_file()

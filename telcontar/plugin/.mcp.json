@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "telcontar": { "command": "tct", "args": ["mcp"] }
+  }
+}

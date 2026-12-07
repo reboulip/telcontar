@@ -1,0 +1,193 @@
+"""Install telcontar into a runtime: the MCP entry, the skills, a backup and a manifest.
+
+Every change is listed first (``plan``) and written second (``install``). The manifest
+(``TCT_HOME/install/manifest.json``) records, per runtime, what was written and the hash of the
+file afterwards, so ``uninstall`` can undo exactly that and refuse to touch a file the user
+edited since. A second install changes nothing. Nothing is ever overwritten silently: an existing
+skill file that differs is left alone and reported.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from telcontar.core.home import TctHome, ensure_private_dir
+from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv, Runtime
+
+BEGIN = "# >>> telcontar (tct install) >>>"
+END = "# <<< telcontar <<<"
+SKILLS_SOURCE = Path(__file__).parents[1] / "plugin" / "skills"
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+@dataclass
+class Result:
+    runtime: str
+    changes: list[str] = field(default_factory=list)
+    """What was (or, in a plan, would be) written, one line each."""
+    notes: list[str] = field(default_factory=list)
+    """What was left alone and why, and what the user can do instead."""
+    snippet: str | None = None
+    """An entry to paste by hand when the file could not be edited safely."""
+    deny: list[str] = field(default_factory=list)
+
+    @property
+    def unchanged(self) -> bool:
+        return not self.changes
+
+
+def manifest_path(home: TctHome) -> Path:
+    return home.root / "install" / "manifest.json"
+
+
+def read_manifest(home: TctHome) -> dict[str, Any]:
+    try:
+        data = json.loads(manifest_path(home).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tct-tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def entry_text(runtime: Runtime, command: str) -> str:
+    """The server entry as the runtime's file would hold it (for a plan, a snippet, a block)."""
+    if runtime.fmt == "toml_vibe":
+        return (
+            f'{BEGIN}\n[[mcp_servers]]\nname = "{SERVER_NAME}"\ntransport = "stdio"\n'
+            f'command = "{command}"\nargs = ["mcp"]\n{END}\n'
+        )
+    if runtime.fmt == "yaml_hermes":
+        return (
+            f"{BEGIN}\nmcp_servers:\n  {SERVER_NAME}:\n    command: {command}\n"
+            f"    args: [mcp]\n{END}\n"
+        )
+    assert runtime.entry is not None
+    nested: dict[str, Any] = {SERVER_NAME: runtime.entry(command)}
+    for key in reversed(runtime.container):
+        nested = {key: nested}
+    return json.dumps(nested, indent=2)
+
+
+def _json_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, str]:
+    """The new file text, or ``None`` and the reason it cannot be edited safely."""
+    assert runtime.entry is not None
+    try:
+        data = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        return None, "it is not plain JSON (comments?), so it was not edited"
+    if not isinstance(data, dict):
+        return None, "it is not a JSON object"
+    node = data
+    for key in runtime.container:
+        child = node.setdefault(key, {})
+        if not isinstance(child, dict):
+            return None, f"{key!r} is not an object"
+        node = child
+    entry = runtime.entry(command)
+    if node.get(SERVER_NAME) == entry:
+        return raw, ""
+    node[SERVER_NAME] = entry
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n", ""
+
+
+def _text_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, str]:
+    if BEGIN in raw:
+        return raw, ""
+    if runtime.fmt == "yaml_hermes" and any(
+        line.startswith("mcp_servers:") for line in raw.splitlines()
+    ):
+        return None, "it already has an mcp_servers section (YAML is not edited)"
+    if raw and not raw.endswith("\n"):
+        raw += "\n"
+    return raw + ("\n" if raw else "") + entry_text(runtime, command), ""
+
+
+def _skills(runtime: Runtime, env: InstallEnv) -> list[tuple[Path, bytes]]:
+    if runtime.skills is None or not SKILLS_SOURCE.is_dir():
+        return []
+    target = runtime.skills(env)
+    return [
+        (target / folder.name / "SKILL.md", (folder / "SKILL.md").read_bytes())
+        for folder in sorted(SKILLS_SOURCE.iterdir())
+        if (folder / "SKILL.md").is_file()
+    ]
+
+
+def install(
+    runtime_id: str,
+    home: TctHome,
+    env: InstallEnv,
+    *,
+    command: str = "tct",
+    dry_run: bool = False,
+) -> Result:
+    """Write the entry and the skills for one runtime (or only describe it with ``dry_run``)."""
+    runtime = RUNTIMES[runtime_id]
+    result = Result(runtime_id, deny=list(runtime.deny))
+    manifest = read_manifest(home)
+    record: dict[str, Any] = manifest.get(runtime_id, {})
+    config = runtime.config(env)
+    raw = config.read_text(encoding="utf-8") if config.exists() else ""
+    edit = _json_edit if runtime.fmt == "json" else _text_edit
+    new, why = edit(runtime, raw, command)
+    if new is None:
+        result.snippet = entry_text(runtime, command)
+        result.notes.append(f"{config} left alone: {why}. Add the entry below by hand.")
+    elif new != raw:
+        result.changes.append(f"write the {SERVER_NAME} server entry in {config}")
+        if not dry_run:
+            backup = None
+            if config.exists():
+                stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+                backup = home.root / "install" / "backups" / f"{runtime_id}-{stamp}.bak"
+                ensure_private_dir(backup.parent)
+                shutil.copy2(config, backup)
+            write_atomic(config, new.encode("utf-8"))
+            record.update(
+                config=str(config),
+                backup=str(backup) if backup else None,
+                created=backup is None,
+                after=sha(new.encode("utf-8")),
+                fmt=runtime.fmt,
+            )
+    skills = record.setdefault("skills", {})
+    for path, payload in _skills(runtime, env):
+        if path.exists():
+            if path.read_bytes() != payload:
+                result.notes.append(f"{path} exists and differs: left alone")
+            continue
+        result.changes.append(f"copy the skill to {path}")
+        if not dry_run:
+            write_atomic(path, payload)
+            skills[str(path)] = sha(payload)
+    if not dry_run and (result.changes or runtime_id in manifest):
+        manifest[runtime_id] = record
+        write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
+    return result
+
+
+def detect(env: InstallEnv) -> dict[str, bool]:
+    return {rid: runtime.detected(env) for rid, runtime in RUNTIMES.items()}
+
+
+def installed(home: TctHome) -> dict[str, dict[str, Any]]:
+    return {rid: data for rid, data in read_manifest(home).items() if isinstance(data, dict)}
+
+
+__all__ = ["Result", "detect", "install", "installed"]

@@ -1,0 +1,5 @@
+{
+  "name": "telcontar",
+  "description": "MCP server and skills for telcontar, a local knowledge-management engine. Needs the `tct` command on PATH (uv tool install telcontar).",
+  "author": { "name": "telcontar" }
+}
