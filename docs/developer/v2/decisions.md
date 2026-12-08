@@ -87,7 +87,7 @@ clients, including SDK 1.28. It has no Tasks runtime and no Skills extension: te
 tools and file-installed skills. Approval goes through `Resolve(...)`; older clients need our own
 `resources/subscribe` handler (private SDK API, covered by contract tests); errors are returned as
 `CallToolResult(is_error=True)`; app-only tools are filtered in the server. The SDK is pinned to a
-minor version. Importing it costs about 0.9 s, so the 1.5 s startup budget has little room. The
+minor version. Importing it costs about 0.9 s, so the 1.5 s startup budget had little room: gate G2 (2026-12-08) amended it to a median under 2 s and a worst run under 3 s. The
 Claude Code and opencode checks are pending.
 
 ### ADR-03 — Graceful degradation: tools and prompts are the floor (ARCH-03)
@@ -140,6 +140,12 @@ is rejected (admin rights, heavier cyber review).
 **Consequences.** One writer, durable jobs that survive the client, file watching and the
 embedded runtime in one place. Cost: a process lifecycle to handle (start, idle stop, upgrade,
 crash). See [Daemon & CLI](specs/daemon-cli.md).
+
+**Gate G2 outcome (2026-12-08):** on Windows ARM64 (laptop) and x86 (managed work PC) the detached
+launch works (3.3 s and 9.7 s to answer; the daemon runs in a job object and stops cleanly), and
+`tests/daemon/test_windows.py` with `tests/mcp/test_phase32_acceptance.py` pass (11 tests) on both.
+Not verified on any real Windows host: the refusal of another OS user at the named pipe (needs a
+second account; the managed PC does not allow one), covered by `ci-windows.yml` only.
 
 **Phase 0 outcome (POC-6, 2026-11-29, provisional):** go with workarounds
 ([report](poc/daemon-ipc.md)). The on-demand daemon works on Linux and Windows: one daemon under

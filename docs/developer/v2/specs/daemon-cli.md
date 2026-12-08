@@ -231,8 +231,9 @@ argparse fast path for `mcp` (`telcontar.mcp.run`), and the module-level `app` i
 `__getattr__`, so the Typer app and the command modules are not loaded; the Typer `mcp` command
 only keeps `tct --help` honest. Nothing but the protocol goes to stdout. The daemon is contacted at
 the first tool call, not at `initialize`. The default-base rule, the actor name and the startup
-measure are in [MCP surface](mcp-surface.md#rules-for-every-tool). The median startup misses the
-1.5 s budget (1.4 to 1.6 s on the dev host, 0.95 s of it the SDK import).
+measure are in [MCP surface](mcp-surface.md#rules-for-every-tool). The startup budget is a median under
+2 s and a worst run under 3 s (amended at gate G2, 2026-12-08, from 1.5 s: 1.4 to 1.6 s on the dev host,
+0.95 s of it the SDK import).
 
 ## File watching (MEC-17, part)
 

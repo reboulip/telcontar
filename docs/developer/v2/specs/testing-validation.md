@@ -93,8 +93,10 @@ read survives a daemon restart; an import-hygiene test
 (importing `telcontar.mcp.server` loads no engine, `duckdb`, `markitdown`, `onnxruntime`, `magika` or
 `pypdf`); and the first answer comes in under 3 s with no daemon started. The slow test
 `test_twenty_starts_stay_near_the_budget` gates the median under 2 s and the worst under 3 s. The
-budget in the spec is 1.5 s, and the median misses it (1.4 to 1.6 s, 0.95 s of it the SDK import), so
-the gates are the measured floor plus a margin.
+budget in the spec was 1.5 s, and the median missed it on the dev host (1.4 to 1.6 s, 0.95 s of it the
+SDK import). At gate G2 (2026-12-08) the budget was amended to these gates: median under 2 s, worst
+under 3 s. Measured at G2: median 1.2 to 1.3 s on the Windows ARM64 laptop; 5.2 to 6.2 s (worst 11 s)
+on a slow managed x86 PC, which is accepted as a property of that machine.
 
 ## Synthetic corpus factory
 

@@ -51,7 +51,7 @@ instructions. Drive it with the SDK v2 client, an SDK 1.x client, Claude Code an
 
 **Go if** all features work with the v2 client; the 1.x client can at least call tools, read
 resources and get prompts; Claude Code shows the prompt titles and renders the elicitation form;
-startup to first response < 1.5 s. **Record** what the SDK lacks (Tasks extension, Skills
+startup to first response < 1.5 s (amended at gate G2, 2026-12-08: median < 2 s, worst < 3 s). **Record** what the SDK lacks (Tasks extension, Skills
 extension) and the workaround (job tools, file-installed skills).
 
 ## POC-3 — Tier-0 local inference

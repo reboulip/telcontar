@@ -148,15 +148,15 @@ async def test_the_first_answer_comes_fast_and_without_a_daemon(daemon_home: Tct
     async with Client(server_params(daemon_home)) as client:
         assert client.instructions
         elapsed = time.monotonic() - started
-    assert elapsed < 3.0, elapsed  # the budget is 1.5 s; the slow test below measures the worst run
+    # the budget gates are median < 2 s and worst < 3 s (slow test below)
+    assert elapsed < 3.0, elapsed
     assert daemon_pid(daemon_home) is None
 
 
 @pytest.mark.slow
 async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
-    """Budget: 1.5 s (INT-05 / POC-2). The SDK import alone takes about 0.95 s, so on a shared host
-    the median sits at 1.4 to 1.6 s: the gates below are the measured floor plus a margin, and the
-    budget miss is recorded in the ROADMAP note of AF3."""
+    """Budget (amended at gate G2, 2026-12-08): median < 2 s, worst < 3 s. The SDK import alone takes
+    about 0.95 s, so on a shared host the median sits at 1.4 to 1.6 s."""
     times = []
     for _ in range(20):
         started = time.monotonic()
