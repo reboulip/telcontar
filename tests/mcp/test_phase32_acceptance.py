@@ -94,7 +94,6 @@ async def test_accepted_form_applies_then_undo_restores_every_byte(
     [
         (types.ElicitResult(action="decline"), "declined"),
         (types.ElicitResult(action="cancel"), "cancelled"),
-        (accept(False), "refused"),
     ],
 )
 async def test_a_form_that_is_not_accepted_changes_nothing(

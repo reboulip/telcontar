@@ -41,6 +41,11 @@ class PlanCreateParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=200, description="What the plan is for.")
+    rationale: str = Field(
+        default="",
+        max_length=500,
+        description="The principle of the change in one or two sentences, for the user.",
+    )
 
 
 class PlanAddParams(BaseModel):
@@ -88,6 +93,8 @@ class PreviewResult(BaseModel):
     checks: list[Check]
     truncated: bool
     approval: ApprovalInfo
+    title: str = ""
+    rationale: str = ""
 
 
 def _info(plan: Plan) -> PlanInfo:
@@ -108,6 +115,7 @@ def plan_create(ctx: CallContext, params: PlanCreateParams) -> PlanInfo:
     plan = Plan(
         plan_id=kb.new_id(),
         title=params.title,
+        rationale=params.rationale,
         created_at=now,
         created_by=ctx.actor,
         updated_at=now,
@@ -184,4 +192,6 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
         checks=simulation.checks[:cap],
         truncated=len(simulation.changes) > cap or len(simulation.checks) > cap,
         approval=ApprovalInfo(mode=mode, required=needs_approval(mode, plan)),
+        title=plan.title,
+        rationale=plan.rationale,
     )

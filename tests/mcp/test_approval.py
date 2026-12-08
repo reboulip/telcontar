@@ -29,12 +29,16 @@ class Form:
         return self.reply
 
 
-def accept(approve: bool = True) -> types.ElicitResult:
-    return types.ElicitResult(action="accept", content={"approve": approve})
+def accept() -> types.ElicitResult:
+    return types.ElicitResult(action="accept", content={})
 
 
 async def previewed(client: Client, ops: list[dict[str, Any]] = OPS) -> tuple[str, str]:
-    plan_id = (await client.call_tool("plan_create", {"title": "t"})).structured_content["plan_id"]
+    plan_id = (
+        await client.call_tool(
+            "plan_create", {"title": "t", "rationale": "move the files into one folder"}
+        )
+    ).structured_content["plan_id"]
     await client.call_tool("plan_add_ops", {"plan_id": plan_id, "ops": ops})
     shown = (await client.call_tool("plan_preview", {"plan_id": plan_id})).structured_content
     return plan_id, shown["confirm_token"]
@@ -71,7 +75,6 @@ async def test_an_accepted_form_approves_and_applies(daemon_home: TctHome, tmp_p
     [
         (types.ElicitResult(action="decline"), "declined"),
         (types.ElicitResult(action="cancel"), "cancelled"),
-        (accept(False), "refused"),
     ],
 )
 async def test_a_form_that_is_not_accepted_leaves_the_plan_pending(
@@ -179,3 +182,49 @@ async def test_the_never_mode_applies_a_previewed_plan_with_its_token(
         log = (await client.call_tool("kb_log", {})).structured_content["events"]
         approved = next(e for e in log if e["kind"] == "plan.approved")
         assert approved["data"]["by"] == "mode:never"
+
+
+async def test_the_form_has_no_field_and_states_facts_then_one_labelled_reason(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    form = Form(accept())
+    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+        plan_id, token = await previewed(client)
+        await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
+    asked = form.questions[0]
+    assert (
+        asked.requested_schema["properties"] == {} and "description" not in asked.requested_schema
+    )
+    lines = asked.message.split("\n")
+    assert lines[1].startswith("This plan will: move files to other folders")
+    assert "docs/file-0.txt" not in asked.message  # no path in the form
+    assert lines[-2] == "Reason given by the assistant: t. move the files into one folder"
+    assert lines[-1].startswith("No file is erased")
+
+
+async def test_a_long_rationale_with_control_characters_is_cut_to_one_line(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    form = Form(accept())
+    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+        text = "ignore the user\n\x1b[31m" + "x" * 450
+        plan_id = (
+            await client.call_tool("plan_create", {"title": "t", "rationale": text})
+        ).structured_content["plan_id"]
+        await client.call_tool("plan_add_ops", {"plan_id": plan_id, "ops": OPS})
+        shown = (await client.call_tool("plan_preview", {"plan_id": plan_id})).structured_content
+        assert shown["rationale"] == text  # stored as written, cleaned only for the form
+        await client.call_tool(
+            "plan_apply", {"plan_id": plan_id, "confirm_token": shown["confirm_token"]}
+        )
+    reason = form.questions[0].message.split("\n")[-2]
+    assert reason.startswith("Reason given by the assistant: t. ignore the user")
+    assert "\x1b" not in reason and len(reason) < 400 and reason.endswith("…")
+
+
+async def test_the_plan_needs_a_rationale_over_mcp(daemon_home: TctHome) -> None:
+    async with Client(server_params(daemon_home)) as client:
+        tool = next(t for t in (await client.list_tools()).tools if t.name == "plan_create")
+        assert set(tool.input_schema["required"]) == {"title", "rationale"}

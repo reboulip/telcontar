@@ -148,6 +148,8 @@ class Plan(BaseModel):
     created_at: str
     created_by: str
     updated_at: str
+    rationale: str = ""
+    """What the plan does and why, in the words of its author; shown to the user in the approval form."""
     ops: list[Op] = Field(default_factory=list)
     confirm_token: str | None = None
     approval: dict[str, Any] | None = None

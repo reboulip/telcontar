@@ -37,6 +37,10 @@ def _render_preview(shown: dict[str, Any], *, stderr: bool = False) -> None:
     counts = shown["counts"]
     ops = ", ".join(f"{name} {n}" for name, n in counts["ops"].items()) or "no operation"
     out.print(f"plan {shown['plan_id']} (revision {shown['revision']}): {ops}")
+    if shown.get("title"):
+        out.print(f"  title: {shown['title']}", markup=False)
+    if shown.get("rationale"):
+        out.print(f"  why: {shown['rationale']}", markup=False)
     for change in shown["changes"]:
         arrow = f"{change['from']} -> {change['to']}" if change.get("from") else str(change["to"])
         out.print(f"  {change['op']:<12} {change['outcome']:<8} {arrow}", markup=False)

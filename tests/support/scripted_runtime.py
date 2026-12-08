@@ -55,7 +55,15 @@ class ScriptedRuntime:
             await self.wait((await self.data("kb_scan"))["job_id"])
         groups = (await self.data("kb_duplicates"))["groups"]
         copies = [c for group in groups for c in group["copies"]]
-        plan_id = (await self.data("plan_create", {"title": "Remove exact duplicates"}))["plan_id"]
+        plan_id = (
+            await self.data(
+                "plan_create",
+                {
+                    "title": "Remove exact duplicates",
+                    "rationale": "Send the extra copies of identical files to the trash.",
+                },
+            )
+        )["plan_id"]
         ops = [
             {"op": "trash", "doc": c["doc_id"], "reason": "exact_duplicate_non_canonical"}
             for c in copies

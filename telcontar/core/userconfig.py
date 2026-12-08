@@ -48,6 +48,46 @@ class ApprovalSettings(BaseModel):
     mode: ApprovalMode = "always"
 
 
+class EgressSettings(BaseModel):
+    """``[egress]`` in ``config.toml``: which runtimes may receive document text (DEP-03)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    mode: Literal["allowed", "local_only"] = "allowed"
+    """``local_only``: ``doc.text`` serves no text to an MCP runtime that is not declared local."""
+
+    local_runtimes: list[str] = Field(default_factory=list)
+    """Actor names (``mcp:<client>``) the user declares local. The client chooses its own name:
+    listing it is a trust decision, not a proof."""
+
+
+SensitivityAction = Literal["allow", "mask", "block"]
+
+
+class PiiRules(BaseModel):
+    """What to do with each class of personal data; an unset class uses ``[sensitivity] default``."""
+
+    model_config = ConfigDict(extra="allow")
+
+    email: SensitivityAction | None = None
+    phone: SensitivityAction | None = None
+    iban: SensitivityAction | None = None
+    person: SensitivityAction | None = None
+
+
+class SensitivitySettings(BaseModel):
+    """``[sensitivity]`` in ``config.toml``: labels and personal data (MEC-16). Off by default."""
+
+    model_config = ConfigDict(extra="allow")
+
+    enabled: bool = False
+    default: SensitivityAction = "allow"
+    labels: dict[str, SensitivityAction] = Field(default_factory=dict)
+    """Purview label name (case-insensitive) to action; a label not listed uses ``default``."""
+
+    pii: PiiRules = Field(default_factory=PiiRules)
+
+
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""
 
@@ -57,6 +97,8 @@ class UserConfig(BaseModel):
     language: Language | None = None
     daemon: DaemonSettings = Field(default_factory=DaemonSettings)
     approval: ApprovalSettings = Field(default_factory=ApprovalSettings)
+    egress: EgressSettings = Field(default_factory=EgressSettings)
+    sensitivity: SensitivitySettings = Field(default_factory=SensitivitySettings)
 
 
 def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:

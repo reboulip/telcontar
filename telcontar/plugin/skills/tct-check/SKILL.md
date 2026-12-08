@@ -27,7 +27,8 @@ Use this skill when the user asks to tidy a folder of documents, to find duplica
    then the shortest path) and its `copies`. No group: tell the user the base has no exact
    duplicates and stop.
 3. Show the user a short summary: how many groups, how many extra copies, three examples.
-4. Create the plan: `plan_create` with a clear title, then `plan_add_ops` with one operation per
+4. Create the plan: `plan_create` with a clear title and a `rationale` (one or two sentences: the
+   principle of the change, not a list of files; the user reads it in the approval form), then `plan_add_ops` with one operation per
    non-canonical copy:
 
    ```json

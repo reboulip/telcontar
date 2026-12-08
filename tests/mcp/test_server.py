@@ -359,7 +359,9 @@ async def test_a_plan_is_built_and_previewed_through_the_tools(
         for name in ("plan_create", "plan_add_ops", "plan_preview"):
             assert not tools[name].annotations.read_only_hint
             assert not tools[name].annotations.destructive_hint
-        created = (await client.call_tool("plan_create", {"title": "tidy"})).structured_content
+        created = (
+            await client.call_tool("plan_create", {"title": "tidy", "rationale": "r"})
+        ).structured_content
         plan_id = created["plan_id"]
         ops = [
             {"op": "mkdir", "path": "Archive"},
@@ -378,9 +380,9 @@ async def test_a_bad_plan_op_comes_back_as_a_structured_error(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     async with Client(server_params(daemon_home, cwd=base)) as client:
-        plan_id = (await client.call_tool("plan_create", {"title": "x"})).structured_content[
-            "plan_id"
-        ]
+        plan_id = (
+            await client.call_tool("plan_create", {"title": "x", "rationale": "r"})
+        ).structured_content["plan_id"]
         bad = {"op": "move", "path": "docs/file-0.txt", "dest_dir": "../elsewhere"}
         reply = await client.call_tool("plan_add_ops", {"plan_id": plan_id, "ops": [bad]})
         assert reply.is_error

@@ -9,25 +9,21 @@ text is never cut inside a fragment, and a full read is the loop until ``next_cu
 The core decides here, not the facade (DEP-03): a call from an MCP runtime (actor ``mcp:<name>``,
 or any name that is not local) sends text to a model, so each one is written to the ``egress``
 table of ``state.db`` with the number of characters served. The CLI and the app read the text on
-the same machine and log nothing. No policy refuses a call yet (``decision`` is always
-``allowed``); the sensitivity and local-only policies of Phase 33 add the refusals.
+the same machine and log nothing. The decision, the masking and the delimiter are in
+``safety/egress.py``.
 """
 
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from telcontar.core.clock import now_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.doc import find_row
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import Fragment, Fragmented, content_fragments
 from telcontar.core.repository.base import KnowledgeBase
-
-LOCAL_ACTORS = frozenset({"in-process", "cli", "app", "daemon"})
-"""Actors that read on this machine and send nothing out. Any other name is logged: the name is
-chosen by the client, so the safe default is to log what is not known to be local."""
+from telcontar.core.safety.egress import serve
 
 DEFAULT_MAX_CHARS = 40_000
 """About 10,000 tokens: under the default limit of a tool result in Claude Code (25,000 tokens)."""
@@ -132,13 +128,7 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
         page.append(fragment)
         served += fragment.chars
     last = first + len(page)
-    if ctx.actor not in LOCAL_ACTORS:
-        with ctx.write_lock(), kb.state.transaction() as conn:
-            conn.execute(
-                "INSERT INTO egress(at, actor, destination, doc_id, content_id, chars, decision) "
-                "VALUES (?, ?, 'runtime_llm', ?, ?, ?, 'allowed')",
-                (now_iso(ctx.engine.clock), ctx.actor, row["doc_id"], row["content_id"], served),
-            )
+    texts = serve(ctx, kb, row, fragmented, page)
     return DocText(
         doc_id=row["doc_id"],
         content_id=row["content_id"],
@@ -152,9 +142,9 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
                 text_hash=f.text_hash,
                 tokens=f.tokens,
                 chars=f.chars,
-                text=fragmented.text_of(f),
+                text=text,
             )
-            for f in page
+            for f, text in zip(page, texts, strict=True)
         ],
         next_cursor=f"{row['content_id']}:{last}" if last < len(candidates) else None,
     )

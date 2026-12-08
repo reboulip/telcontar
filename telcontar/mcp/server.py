@@ -64,6 +64,9 @@ from telcontar.mcp.strings import (
     APPROVAL_QUESTION,
     INSTRUCTIONS,
     METADATA_QUESTION,
+    NO_REASON,
+    PRINCIPLES,
+    REASON_LINE,
     STATE_QUESTION,
 )
 
@@ -90,15 +93,13 @@ DESTRUCTIVE_IDEMPOTENT = hints(read_only=False, idempotent=True, destructive=Tru
 
 
 class Approval(BaseModel):
-    """The approval form, as a client shows it."""
+    # The one form of every approval: no field and no docstring (a docstring becomes the
+    # description of the schema). The client shows the question and two buttons, so there is one
+    # step: accept means yes, decline or cancel means no.
+    pass
 
-    approve: bool = Field(title="Approve", description="Apply this plan")
 
-
-class Confirm(BaseModel):
-    """A yes or no form: the user allows (or not) a write that raises trust."""
-
-    confirm: bool = Field(title="Confirm", description="Yes, I allow it")
+Confirm = Approval
 
 
 def plain(text: Any, limit: int = 200) -> str:
@@ -110,10 +111,9 @@ def plain(text: Any, limit: int = 200) -> str:
 
 def not_allowed(answer: Any, what: str) -> CallToolResult | None:
     """The refusal for a form the user did not accept, or ``None`` when they did (or none was asked)."""
-    data = getattr(answer, "data", None)  # ``None`` with "accept": no form was asked
-    if answer.action == "accept" and (data is None or data.confirm):
+    if answer.action == "accept":  # with data, the form was shown and accepted; else none was asked
         return None
-    reason = {"accept": "refused", "decline": "declined", "cancel": "cancelled"}[answer.action]
+    reason = {"decline": "declined", "cancel": "cancelled"}[answer.action]
     return failure(
         TctError(
             ErrorCode.approval_required,
@@ -428,10 +428,23 @@ def build_server(
 
     @mcp.tool(title="Create a plan", annotations=WRITE)
     async def plan_create(
-        ctx: Context, title: str, kb: str | None = None
+        ctx: Context,
+        title: str,
+        rationale: Annotated[
+            str,
+            Field(
+                max_length=500,
+                description="One or two sentences for the user: the principle of the change, "
+                "not a list of files. No text of a document.",
+            ),
+        ],
+        kb: str | None = None,
     ) -> Annotated[CallToolResult, PlanInfo]:
-        """Start an empty plan for file changes (move, rename, trash, ...). Nothing changes yet."""
-        return await relay.call(ctx, "plan.create", {"kb": kb, "title": title})
+        """Start an empty plan for file changes (move, rename, trash, ...). Nothing changes yet.
+        The user reads the title and the rationale in the approval form."""
+        return await relay.call(
+            ctx, "plan.create", {"kb": kb, "title": title, "rationale": rationale}
+        )
 
     @mcp.tool(title="Add operations to a plan", annotations=WRITE)
     async def plan_add_ops(
@@ -450,12 +463,17 @@ def build_server(
         Returns the confirm_token of this revision. Read the checks before asking for approval."""
         return await relay.call(ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": limit})
 
+    def reason_line(text: str) -> str:
+        """The one line of model text in a form: cleaned, cut, and labelled as the assistant's."""
+        return REASON_LINE[lang].format(reason=plain(text, 300).strip(" .") or NO_REASON[lang])
+
     async def ask_approval(
         plan_id: str, ctx: Context, confirm_token: str | None = None, kb: str | None = None
     ) -> Elicit[Approval] | None:
         """Ask the user, only for a previewed plan that needs approval, a client with forms and a
-        ``confirm_token`` that matches the revision shown. The text is built from the plan id and
-        the counts of the preview, never from model text."""
+        ``confirm_token`` that matches the revision shown. The text is facts of the server (plan id,
+        counts, a fixed sentence per kind of operation) and one labelled line of model text (title
+        and rationale), cleaned and cut. It never holds a path, a quote or text of a document."""
         if not supports_form(ctx.client_capabilities):
             return None
         try:
@@ -470,12 +488,19 @@ def build_server(
             return None  # the model did not see this revision: the core answers stale_preview
         counts = shown["counts"]
         ops = ", ".join(f"{name} {n}" for name, n in counts["ops"].items())
+        kinds = PRINCIPLES[lang]
+        principles = "; ".join(kinds[name] for name in counts["ops"] if name in kinds)
+        codes = "".join(f" ({plain(c, 40)} {n})" for c, n in counts.get("by_code", {}).items())
+        reason = reason_line(f"{plain(shown.get('title', ''), 80)}. {shown.get('rationale', '')}")
         question = APPROVAL_QUESTION[lang].format(
             plan_id=plan_id,
             revision=shown["revision"],
+            principles=principles or ops,
             ops=ops,
             errors=counts["errors"],
             warnings=counts["warnings"],
+            codes=codes,
+            reason=reason,
         )
         return Elicit(question, Approval)
 
@@ -493,8 +518,8 @@ def build_server(
         plan_not_approved. Calling it again on an applied plan changes nothing."""
         action = approval.action
         data = getattr(approval, "data", None)  # None with "accept": the form was not asked
-        if action != "accept" or (data is not None and not data.approve):
-            reason = {"accept": "refused", "decline": "declined", "cancel": "cancelled"}[action]
+        if action != "accept":
+            reason = {"decline": "declined", "cancel": "cancelled"}[action]
             return failure(
                 TctError(
                     ErrorCode.plan_not_approved,
@@ -551,11 +576,16 @@ def build_server(
 
     # -- writes on documents and notes
 
-    async def ask_state(doc: str, state: str, ctx: Context) -> Elicit[Confirm] | None:
+    async def ask_state(
+        doc: str, state: str, ctx: Context, reason: str = ""
+    ) -> Elicit[Confirm] | None:
         """A form only for a state that raises trust, and only for a client that shows forms."""
         if state not in RAISING or not supports_form(ctx.client_capabilities):
             return None
-        return Elicit(STATE_QUESTION[lang].format(doc=plain(doc), state=state), Confirm)
+        question = STATE_QUESTION[lang].format(
+            doc=plain(doc), state=state, reason=reason_line(reason)
+        )
+        return Elicit(question, Confirm)
 
     @mcp.tool(title="Set a document state", annotations=WRITE_IDEMPOTENT)
     async def doc_set_state(
@@ -584,14 +614,17 @@ def build_server(
         )
 
     async def ask_metadata(
-        doc: str, fields: dict[str, Any], ctx: Context
+        doc: str, fields: dict[str, Any], ctx: Context, reason: str = ""
     ) -> Elicit[Confirm] | None:
         """A form only when a value is written as `human`, and only for a client with forms."""
         human = {n: f for n, f in fields.items() if _source_of(f) == "human"}
         if not human or not supports_form(ctx.client_capabilities):
             return None
         values = "; ".join(f"{plain(n, 40)} = {plain(_value_of(f), 80)}" for n, f in human.items())
-        return Elicit(METADATA_QUESTION[lang].format(doc=plain(doc), values=values), Confirm)
+        question = METADATA_QUESTION[lang].format(
+            doc=plain(doc), values=values, reason=reason_line(reason)
+        )
+        return Elicit(question, Confirm)
 
     @mcp.tool(title="Write document fields", annotations=WRITE_IDEMPOTENT)
     async def doc_set_metadata(
@@ -599,6 +632,7 @@ def build_server(
         doc: str,
         fields: dict[str, FieldInput],
         confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_metadata)],
+        reason: str = "",
         kb: str | None = None,
     ) -> Annotated[CallToolResult, SetMetadataResult]:
         """Write fields of a document, each with its source, a confidence from 0 to 1, a producer
@@ -615,6 +649,7 @@ def build_server(
                 "kb": kb,
                 "doc": doc,
                 "fields": wire,
+                "reason": reason,
                 "via": "elicitation" if asked(confirmation) else None,
             },
         )

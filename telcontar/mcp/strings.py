@@ -48,19 +48,67 @@ INSTRUCTIONS = {
 }
 
 APPROVAL_QUESTION = {
-    "en": "Apply plan {plan_id} (revision {revision})? {ops}. Errors: {errors}, warnings: {warnings}.",
-    "fr": "Appliquer le plan {plan_id} (révision {revision}) ? {ops}. Erreurs : {errors}, avertissements : {warnings}.",
-    "de": "Plan {plan_id} (Revision {revision}) anwenden? {ops}. Fehler: {errors}, Warnungen: {warnings}.",
+    "en": "Apply plan {plan_id} (revision {revision})?\nThis plan will: {principles}.\n"
+    "Operations: {ops}. Errors: {errors}, warnings: {warnings}{codes}.\n{reason}\n"
+    "No file is erased. You can undo the plan afterwards.",
+    "fr": "Appliquer le plan {plan_id} (révision {revision}) ?\nCe plan va : {principles}.\n"
+    "Opérations : {ops}. Erreurs : {errors}, avertissements : {warnings}{codes}.\n{reason}\n"
+    "Aucun fichier n'est effacé. Vous pourrez annuler le plan ensuite.",
+    "de": "Plan {plan_id} (Revision {revision}) anwenden?\nDieser Plan wird: {principles}.\n"
+    "Operationen: {ops}. Fehler: {errors}, Warnungen: {warnings}{codes}.\n{reason}\n"
+    "Keine Datei wird gelöscht. Sie können den Plan danach rückgängig machen.",
 }
-"""The approval form. Built only from the plan id and counts, never from text a model wrote."""
+"""The approval form. The first lines are facts of the server (plan id, counts, one fixed sentence
+per kind of operation). The one line of model text is `REASON_LINE`, cut and cleaned by the facade;
+it never holds a path, a quote or text of a document."""
+
+PRINCIPLES = {
+    "en": {
+        "move": "move files to other folders",
+        "rename": "rename files",
+        "mkdir": "create folders",
+        "trash": "send files to the trash folder",
+        "quarantine": "move files to the quarantine folder",
+        "archive": "move files to an archive",
+        "write_file": "write new files (never over an existing one)",
+        "set_category": "change the category of documents",
+    },
+    "fr": {
+        "move": "déplacer des fichiers vers d'autres dossiers",
+        "rename": "renommer des fichiers",
+        "mkdir": "créer des dossiers",
+        "trash": "envoyer des fichiers à la corbeille",
+        "quarantine": "déplacer des fichiers en quarantaine",
+        "archive": "déplacer des fichiers vers une archive",
+        "write_file": "écrire de nouveaux fichiers (jamais sur un fichier existant)",
+        "set_category": "changer la catégorie de documents",
+    },
+    "de": {
+        "move": "Dateien in andere Ordner verschieben",
+        "rename": "Dateien umbenennen",
+        "mkdir": "Ordner anlegen",
+        "trash": "Dateien in den Papierkorb legen",
+        "quarantine": "Dateien in die Quarantäne verschieben",
+        "archive": "Dateien in ein Archiv verschieben",
+        "write_file": "neue Dateien schreiben (nie über eine vorhandene)",
+        "set_category": "die Kategorie von Dokumenten ändern",
+    },
+}
+
+REASON_LINE = {
+    "en": "Reason given by the assistant: {reason}",
+    "fr": "Raison donnée par l'assistant : {reason}",
+    "de": "Vom Assistenten genannter Grund: {reason}",
+}
+NO_REASON = {"en": "(none given)", "fr": "(aucune)", "de": "(keiner)"}
 
 STATE_QUESTION = {
-    "en": "Mark document {doc} as {state}? This raises trust: only you can allow it.",
-    "fr": "Marquer le document {doc} comme {state} ? Cela renforce la confiance : vous seul pouvez l'autoriser.",
-    "de": "Dokument {doc} als {state} markieren? Das erhöht das Vertrauen: nur Sie dürfen das erlauben.",
+    "en": "Mark document {doc} as {state}? This raises trust: only you can allow it.\n{reason}",
+    "fr": "Marquer le document {doc} comme {state} ? Cela renforce la confiance : vous seul pouvez l'autoriser.\n{reason}",
+    "de": "Dokument {doc} als {state} markieren? Das erhöht das Vertrauen: nur Sie dürfen das erlauben.\n{reason}",
 }
 METADATA_QUESTION = {
-    "en": "Record these values on document {doc} as written by you (human)? {values}",
-    "fr": "Enregistrer ces valeurs sur le document {doc} comme écrites par vous (humain) ? {values}",
-    "de": "Diese Werte für Dokument {doc} als von Ihnen verfasst (human) speichern? {values}",
+    "en": "Record these values on document {doc} as written by you (human)? {values}\n{reason}",
+    "fr": "Enregistrer ces valeurs sur le document {doc} comme écrites par vous (humain) ? {values}\n{reason}",
+    "de": "Diese Werte für Dokument {doc} als von Ihnen verfasst (human) speichern? {values}\n{reason}",
 }

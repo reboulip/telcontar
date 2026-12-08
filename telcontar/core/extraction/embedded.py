@@ -230,6 +230,41 @@ def _read_ooxml(stream: BinaryIO) -> Embedded | None:
     return _facts(**found)
 
 
+OOXML_CUSTOM = "docProps/custom.xml"
+_LABEL_NAME = re.compile(r"^MSIP_Label_[0-9A-Fa-f-]+_Name$")
+
+
+def read_labels(stream: BinaryIO) -> str | None:
+    """The Purview sensitivity label of an Office file (``MSIP_Label_<id>_Name``), or ``None``.
+
+    Unlike ``read_embedded`` this raises when an Office file cannot be read (a bad ZIP, a custom
+    part that is too large or not XML): the caller decides what an unreadable label means.
+    A file that is not a ZIP, or has no custom part, has no label. PDF XMP is not read.
+    """
+    stream.seek(0)
+    if not stream.read(len(_ZIP_MAGIC)).startswith(_ZIP_MAGIC):
+        return None
+    stream.seek(0)
+    with zipfile.ZipFile(stream) as archive:
+        try:
+            info = archive.getinfo(OOXML_CUSTOM)
+        except KeyError:
+            return None
+        if info.file_size > MAX_OOXML_MEMBER:
+            raise ValueError("custom properties part is too large")
+        with archive.open(info) as member:
+            data = member.read(MAX_OOXML_MEMBER + 1)
+    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
+        raise ValueError("custom properties part has a DTD")
+    root = ElementTree.fromstring(data)
+    for element in root:
+        if _LABEL_NAME.match(element.get("name", "")):
+            value = clean_text("".join(element.itertext()))
+            if value:
+                return value
+    return None
+
+
 # -- PDF ---------------------------------------------------------------------------------------------
 
 

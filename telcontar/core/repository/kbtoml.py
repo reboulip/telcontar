@@ -40,6 +40,11 @@ class KbSettings:
     created_by: str = ""
     approval_mode: str | None = None
     """Only ever makes approval stricter than the user setting (see ``core/approval.py``)."""
+    egress_mode: str | None = None
+    """``[egress] mode`` of the base: ``local_only`` makes egress stricter than the user setting."""
+    allowlist_dirs: tuple[str, ...] = ()
+    """``[egress] allowlist_dirs``: base-relative folders (``/`` separated) whose content may leave.
+    Empty means no restriction."""
 
 
 def _invalid(path: Path, why: str) -> TctError:
@@ -64,6 +69,8 @@ def read_kb_toml(path: Path) -> KbSettings:
         raise _invalid(path, "`name` and `created` must be strings")
     budget = _table(data, "budget")
     tct = _table(data, "tct")
+    egress = _table(data, "egress")
+    allowed = egress.get("allowlist_dirs")
     lang = data.get("lang")
     return KbSettings(
         kb_id=str(kb_id),
@@ -77,6 +84,8 @@ def read_kb_toml(path: Path) -> KbSettings:
         warn_ratio=_as_float(budget.get("warn_ratio"), 0.8),
         created_by=str(tct.get("created_by", "")),
         approval_mode=data["approval_mode"] if isinstance(data.get("approval_mode"), str) else None,
+        egress_mode=egress["mode"] if isinstance(egress.get("mode"), str) else None,
+        allowlist_dirs=tuple(str(d) for d in allowed) if isinstance(allowed, list) else (),
     )
 
 

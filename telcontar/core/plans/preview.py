@@ -69,6 +69,8 @@ class Counts(BaseModel):
     skipped: int
     errors: int
     warnings: int
+    by_code: dict[str, int] = Field(default_factory=dict)
+    """Number of checks per code (``name_too_long``, ...), errors and warnings together."""
 
 
 @dataclass
@@ -87,6 +89,7 @@ class Simulation:
             skipped=sum(change.outcome == "skipped" for change in self.changes),
             errors=sum(check.level == "error" for check in self.checks),
             warnings=sum(check.level == "warning" for check in self.checks),
+            by_code=dict(Counter(check.code for check in self.checks)),
         )
 
 

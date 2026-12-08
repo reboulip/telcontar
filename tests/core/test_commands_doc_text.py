@@ -185,8 +185,10 @@ async def test_the_egress_row_counts_the_characters_served_not_the_whole_text(
         {"kb": long_kb, "doc": "notes/long.txt", "max_chars": 20_000},
         actor="mcp:test",
     )
-    (row,) = egress_rows(client, long_kb)
-    assert row["chars"] == sum(f["chars"] for f in page["fragments"]) < page["chars"]
+    log = egress_rows(client, long_kb)  # one row per fragment served
+    assert [r["fragment_id"] for r in log] == [f["fragment_id"] for f in page["fragments"]]
+    assert sum(r["chars"] for r in log) == sum(f["chars"] for f in page["fragments"])
+    assert sum(r["chars"] for r in log) < page["chars"]
 
 
 async def test_the_fragment_records_and_the_sidecar_are_written_once(

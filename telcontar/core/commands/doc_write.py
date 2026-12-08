@@ -72,6 +72,7 @@ class SetMetadataParams(BaseModel):
 
     doc: str
     fields: dict[str, FieldInput] = Field(min_length=1, max_length=50)
+    reason: str = Field(default="", max_length=500, description="Why, kept in the history.")
     via: Via | None = Field(
         default=None, description="Set by the MCP facade, not by a tool caller."
     )
@@ -136,6 +137,7 @@ def doc_set_metadata(ctx: CallContext, params: SetMetadataParams) -> SetMetadata
             data={
                 "doc_id": row["doc_id"],
                 "fields": {n: params.fields[n].source for n in params.fields},
+                "reason": params.reason,
                 "via": via,
             },
         )

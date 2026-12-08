@@ -414,3 +414,27 @@ async def test_the_preview_finds_what_the_corpus_ground_truth_says_it_must(
         assert errors == {
             c for c in case["violations"] if c not in ("path_too_long", "path_too_long_sharepoint")
         }, case
+
+
+async def test_the_rationale_is_stored_shown_and_optional(client: InProcessClient, kb: str) -> None:
+    plain = await client.call("plan.create", {"kb": kb, "title": "tidy"})
+    assert stored(client, kb, plain["plan_id"]).rationale == ""
+    created = await client.call(
+        "plan.create", {"kb": kb, "title": "tidy", "rationale": "Group the invoices by year."}
+    )
+    await client.call(
+        "plan.add_ops",
+        {"kb": kb, "plan_id": created["plan_id"], "ops": [{"op": "mkdir", "path": "Archive"}]},
+    )
+    shown = await preview(client, kb, created["plan_id"])
+    assert shown["title"] == "tidy" and shown["rationale"] == "Group the invoices by year."
+    assert shown["counts"]["by_code"] == {}
+    with pytest.raises(TctError):
+        await client.call("plan.create", {"kb": kb, "title": "t", "rationale": "x" * 501})
+
+
+def test_a_plan_file_written_before_the_rationale_still_loads() -> None:
+    from telcontar.core.plans.model import Plan
+
+    old = {"plan_id": "P", "title": "t", "created_at": "z", "created_by": "cli", "updated_at": "z"}
+    assert Plan.model_validate(old).rationale == ""

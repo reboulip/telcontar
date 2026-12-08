@@ -172,8 +172,14 @@ CREATE INDEX fragments_content ON fragments(content_id, seq);
 CREATE INDEX fragments_hash ON fragments(text_hash);
 """
 
+MIGRATION_5 = """
+-- local: the egress log gains the fragment served and the reason of a block or a mask (AH2)
+ALTER TABLE egress ADD COLUMN fragment_id TEXT;
+ALTER TABLE egress ADD COLUMN reason TEXT;
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
-MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4)
+MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4, MIGRATION_5)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields", "fragments")
