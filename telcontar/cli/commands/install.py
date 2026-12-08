@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import asdict
 from typing import Annotated
 
@@ -46,6 +47,14 @@ def install_command(
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="Show the changes, write none.")
     ] = False,
+    command: Annotated[
+        str | None,
+        typer.Option(
+            "--command",
+            help="The program the runtime starts. Default: the full path of this `tct`, "
+            "because a runtime started outside your terminal may not find `tct` on its PATH.",
+        ),
+    ] = None,
     as_json: JsonOpt = False,
 ) -> None:
     """Add the telcontar MCP server and skills to an AI runtime (user scope, with a backup)."""
@@ -70,7 +79,8 @@ def install_command(
             f"choose from: {', '.join(RUNTIMES)}" + (f" (not {unknown[0]!r})" if unknown else ""),
             param_hint="RUNTIME",
         )
-    results = [install_runtime(name, home, env, dry_run=dry_run) for name in names]
+    command = command or shutil.which("tct") or "tct"
+    results = [install_runtime(name, home, env, command=command, dry_run=dry_run) for name in names]
     if as_json:
         typer.echo(json.dumps({"results": [asdict(r) for r in results]}, indent=2))
         return

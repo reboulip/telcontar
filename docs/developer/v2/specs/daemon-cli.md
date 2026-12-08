@@ -158,7 +158,7 @@ the caller receives is a fresh copy: tuples come back as lists and keys as strin
    session sets.
 2. If nothing answers, the client takes the start lock (`<home>/daemon/start.lock`), starts
    `[python, -m, telcontar, daemon, --home, <root>, --user-home, <path>]` (a frozen build starts
-   `[tct, daemon, ...]`) and waits up to 5 s for the handshake. The lock prevents two clients from
+   `[tct, daemon, ...]`) and waits up to 20 s for the handshake (`TCT_DAEMON_START_TIMEOUT` changes it; Gate G2 showed 5 s fails on a managed Windows PC, where Python starts in 5 to 6 s). The lock prevents two clients from
    starting two daemons. The daemon gets its folders as arguments, never from the environment,
    because a WMI launch inherits none. On Windows the launch order is: not in a Job Object, a plain
    detached process; in one, break away from it; if the job forbids that, WMI; if WMI fails, start

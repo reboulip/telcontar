@@ -11,9 +11,11 @@ Gate G2 checklist lists them):
   Windows ``%APPDATA%\\Claude``, Linux ``~/.config/Claude``, the last one not documented), top-level
   ``mcpServers`` with ``command`` and ``args``. A Microsoft Store install may read a virtualised
   copy of the Windows file. No skills: Desktop takes them from the plugin or an upload.
-- opencode: ``~/.config/opencode/opencode.json``, ``mcp`` object, entry ``type local``, ``command``
-  as an array, ``enabled``. The v2 docs name a ``mcp.servers`` table instead: the v1 shape is used
-  until a v2 release is seen in the field. Skills: ``~/.config/opencode/skills/<name>/SKILL.md``.
+- opencode: ``~/.config/opencode/opencode.json``. v2 (seen in the field, 2.4.3, 2026-12-08): the
+  ``mcp.servers`` table, entry ``type local``, ``command`` as an array, ``enabled`` and
+  ``protocol`` (without it, v2 refuses the connection). A file whose ``mcp`` object already holds
+  v1 entries (no ``servers`` key) keeps the v1 shape: ``mcp.<name>`` and no ``protocol``.
+  Skills: ``~/.config/opencode/skills/<name>/SKILL.md``.
 - VS Code: user ``mcp.json`` (``Code/User/mcp.json``), top-level ``servers``, entry ``type stdio``.
   The file may hold comments (JSONC): then nothing is written and the entry is shown to paste. VS
   Code's newer docs prefer ``mcpServers`` in a portable file; recheck. No skills exported.
@@ -85,9 +87,27 @@ class Runtime:
     container: tuple[str, ...] = ()
     """JSON only: the keys to the object that holds the servers."""
     entry: Callable[[str], dict[str, Any]] | None = None
+    old: Callable[[dict[str, Any]], bool] | None = None
+    """JSON only: does this file use the older shape of the runtime? Then ``old_container`` and
+    ``old_entry`` apply."""
+    old_container: tuple[str, ...] = ()
+    old_entry: Callable[[str], dict[str, Any]] | None = None
     skills: Callable[[InstallEnv], Path] | None = None
     deny: tuple[str, ...] = ()
     deny_where: str = ""
+
+    def shape(
+        self, data: dict[str, Any]
+    ) -> tuple[tuple[str, ...], Callable[[str], dict[str, Any]]]:
+        """The container and the entry builder that suit this file's content."""
+        assert self.entry is not None
+        if self.old is not None and self.old_entry is not None and self.old(data):
+            return self.old_container, self.old_entry
+        return self.container, self.entry
+
+    def containers(self) -> tuple[tuple[str, ...], ...]:
+        """Every place telcontar's entry may be (the older shape too, or a file the user moved)."""
+        return (self.container, self.old_container) if self.old_container else (self.container,)
 
     def detected(self, env: InstallEnv) -> bool:
         return self.detect(env).exists() or (
@@ -103,8 +123,21 @@ def _plain(command: str) -> dict[str, Any]:
     return {"command": command, "args": ["mcp"]}
 
 
-def _opencode(command: str) -> dict[str, Any]:
+def _opencode_v1(command: str) -> dict[str, Any]:
     return {"type": "local", "command": [command, "mcp"], "enabled": True}
+
+
+def _opencode(command: str) -> dict[str, Any]:
+    return {**_opencode_v1(command), "protocol": "2026-07-28"}
+
+
+def _opencode_is_v1(data: dict[str, Any]) -> bool:
+    mcp = data.get("mcp")
+    return (
+        isinstance(mcp, dict)
+        and "servers" not in mcp
+        and any(isinstance(v, dict) and "command" in v for v in mcp.values())
+    )
 
 
 DENY_SHELL = ("rm", "rmdir", "del", "erase", "Remove-Item", "shred")
@@ -139,8 +172,11 @@ RUNTIMES: dict[str, Runtime] = {
         config=lambda e: e.config_home / "opencode" / "opencode.json",
         detect=lambda e: e.config_home / "opencode",
         program="opencode",
-        container=("mcp",),
+        container=("mcp", "servers"),
         entry=_opencode,
+        old=_opencode_is_v1,
+        old_container=("mcp",),
+        old_entry=_opencode_v1,
         skills=lambda e: e.config_home / "opencode" / "skills",
         deny=tuple(f"{name} *" for name in DENY_SHELL),
         deny_where='"permission": {"bash": {"<pattern>": "deny"}} in opencode.json',

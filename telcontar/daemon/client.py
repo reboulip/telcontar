@@ -1,7 +1,7 @@
 """``DaemonClient``: a ``KbClient`` that talks to the local daemon, starting it on demand.
 
 Connection is lazy: nothing happens until the first call. Starting takes the start lock, launches
-the daemon and waits up to 5 s for the handshake. When the connection is lost during a call, a
+the daemon and waits up to ``START_TIMEOUT`` (20 s) for the handshake. When the connection is lost during a call, a
 read-only method is resent once on a new connection; a write raises ``daemon_unavailable`` (the
 daemon may already have applied it: look at the state before retrying). Which methods are
 read-only comes from the daemon's hello reply, so this module never imports the command registry.
@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import logging
+import os
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -27,7 +28,19 @@ from telcontar.daemon.spawn import start_daemon
 
 logger = logging.getLogger(__name__)
 
-START_TIMEOUT = 5.0  # specs/daemon-cli.md: wait up to 5 s for the handshake
+
+def start_timeout(value: str | None) -> float:
+    """Seconds to wait for the handshake of a daemon just started: ``TCT_DAEMON_START_TIMEOUT``,
+    else 20. Python starts in 5 to 6 s on a managed Windows PC (antivirus), and the daemon loads
+    more than ``tct mcp`` does: the 5 s of the first design failed there (Gate G2)."""
+    try:
+        seconds = float(value) if value else 20.0
+    except ValueError:
+        return 20.0
+    return seconds if seconds > 0 else 20.0
+
+
+START_TIMEOUT = start_timeout(os.environ.get("TCT_DAEMON_START_TIMEOUT"))
 # Safe to send twice before the hello reply says better (the daemon always lists its own).
 FALLBACK_READ_ONLY = frozenset({"daemon.status", "job.status"})
 RECONNECT_DELAYS = (0.1, 0.3, 1.0, 2.0)
@@ -109,7 +122,10 @@ class DaemonClient(ClientBase):
                 if await self._try_connect():
                     return
                 await asyncio.sleep(0.02)
-            raise TimeoutError(f"no handshake from the daemon within {START_TIMEOUT:g} s")
+            raise TimeoutError(
+                f"no handshake from the daemon within {START_TIMEOUT:g} s "
+                "(a slow machine: set TCT_DAEMON_START_TIMEOUT to more seconds)"
+            )
         finally:
             lock.release()
 

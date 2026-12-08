@@ -34,13 +34,19 @@ def _drop_block(raw: str) -> str:
     return (raw[:start].rstrip("\n") + "\n" + raw[stop + len(END) :].lstrip("\n")).lstrip("\n")
 
 
-def _drop_json_entry(raw: str, container: tuple[str, ...]) -> str:
+def _drop_json_entry(raw: str, containers: tuple[tuple[str, ...], ...]) -> tuple[str, bool]:
+    """The text without telcontar's entry, and whether one was found. The entry may sit in the
+    older shape's place, or where the user moved it."""
     data = json.loads(raw)
-    node = data
-    for key in container:
-        node = node[key]
-    node.pop(SERVER_NAME, None)
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    found = False
+    for container in containers:
+        node: Any = data
+        for key in container:
+            node = node.get(key) if isinstance(node, dict) else None
+        if isinstance(node, dict) and SERVER_NAME in node:
+            del node[SERVER_NAME]
+            found = True
+    return (json.dumps(data, indent=2, ensure_ascii=False) + "\n" if found else raw), found
 
 
 def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
@@ -73,12 +79,15 @@ def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
             try:
                 raw = current.decode("utf-8")
                 if record.get("fmt") == "json":
-                    new = _drop_json_entry(raw, runtime.container)
+                    new, found = _drop_json_entry(raw, runtime.containers())
                 else:
                     new = _drop_block(raw)
-                if new != raw:
+                    found = new != raw
+                if found:
                     write_atomic(config, new.encode("utf-8"))
                     result.changes.append(f"remove the {SERVER_NAME} entry from {config}")
+                else:
+                    result.notes.append(f"{config} changed and holds no {SERVER_NAME} entry")
             except (ValueError, KeyError, TypeError, AttributeError):
                 result.notes.append(f"{config} changed and the entry was not found: left alone")
     elif record.get("config"):

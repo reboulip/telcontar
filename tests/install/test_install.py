@@ -40,7 +40,11 @@ def paths(runtime_id: str, env: InstallEnv) -> tuple[Path, Path | None]:
     [
         ("claude-code", ("mcpServers",), {"type": "stdio", "command": "tct", "args": ["mcp"]}),
         ("claude-desktop", ("mcpServers",), {"command": "tct", "args": ["mcp"]}),
-        ("opencode", ("mcp",), {"type": "local", "command": ["tct", "mcp"], "enabled": True}),
+        (
+            "opencode",
+            ("mcp", "servers"),
+            {"type": "local", "command": ["tct", "mcp"], "enabled": True, "protocol": "2026-07-28"},
+        ),
         ("vscode", ("servers",), {"type": "stdio", "command": "tct", "args": ["mcp"]}),
     ],
 )
@@ -277,3 +281,69 @@ def test_a_file_that_is_not_utf8_is_left_alone(env: InstallEnv, tct: TctHome) ->
     config.write_bytes(b"\xff\xfe{}")
     result = install("opencode", tct, env)
     assert config.read_bytes() == b"\xff\xfe{}" and result.notes
+
+
+def test_opencode_v2_keeps_its_servers_and_a_v1_file_keeps_its_shape(
+    env: InstallEnv, tct: TctHome
+) -> None:
+    config, _ = paths("opencode", env)
+    config.parent.mkdir(parents=True)
+    v2 = {
+        "mcp": {
+            "timeout": {"startup": 1},
+            "servers": {"other": {"type": "local", "command": ["x"]}},
+        }
+    }
+    config.write_text(json.dumps(v2), encoding="utf-8")
+    install("opencode", tct, env, command=r"C:\tools\tct.exe")
+    servers = json.loads(config.read_text(encoding="utf-8"))["mcp"]["servers"]
+    assert servers["other"] == v2["mcp"]["servers"]["other"]
+    assert servers["telcontar"]["command"] == [r"C:\tools\tct.exe", "mcp"]
+    assert servers["telcontar"]["protocol"] == "2026-07-28"
+
+    v1 = {"mcp": {"other": {"type": "local", "command": ["x"], "enabled": True}}}
+    config.write_text(json.dumps(v1), encoding="utf-8")
+    (tct.root / "install" / "manifest.json").unlink()
+    install("opencode", tct, env)
+    mcp = json.loads(config.read_text(encoding="utf-8"))["mcp"]
+    assert "servers" not in mcp and "protocol" not in mcp["telcontar"]
+
+
+def test_uninstall_finds_an_entry_the_user_moved_and_tells_when_there_is_none(
+    env: InstallEnv, tct: TctHome
+) -> None:
+    config, _ = paths("opencode", env)
+    install("opencode", tct, env)
+    data = json.loads(config.read_text(encoding="utf-8"))
+    data["mcp"] = {"servers": {"telcontar": data["mcp"]["servers"]["telcontar"], "a": {}}}
+    data["edited"] = True
+    config.write_text(json.dumps(data), encoding="utf-8")
+    assert uninstall("opencode", tct, env).changes
+    assert json.loads(config.read_text(encoding="utf-8"))["mcp"] == {"servers": {"a": {}}}
+
+    install("opencode", tct, env)
+    data = json.loads(config.read_text(encoding="utf-8"))
+    del data["mcp"]["servers"]["telcontar"]
+    config.write_text(json.dumps(data) + " ", encoding="utf-8")
+    before = config.read_bytes()
+    result = uninstall("opencode", tct, env)
+    assert not any("entry from" in c for c in result.changes)
+    assert any("holds no telcontar entry" in n for n in result.notes)
+    assert config.read_bytes() == before
+
+
+def test_a_windows_path_is_valid_in_toml_and_yaml(env: InstallEnv, tct: TctHome) -> None:
+    import tomllib
+
+    import yaml
+
+    path = r"C:\Users\me\.local\bin\tct.exe"
+    install("vibe", tct, env, command=path)
+    config, _ = paths("vibe", env)
+    assert tomllib.loads(config.read_text(encoding="utf-8"))["mcp_servers"][0]["command"] == path
+    install("hermes", tct, env, command=path)
+    config, _ = paths("hermes", env)
+    assert (
+        yaml.safe_load(config.read_text(encoding="utf-8"))["mcp_servers"]["telcontar"]["command"]
+        == path
+    )

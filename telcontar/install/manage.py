@@ -75,16 +75,22 @@ def write_atomic(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
+def _quoted(command: str) -> str:
+    """A string that is valid in TOML and in YAML: a Windows path has backslashes and a colon."""
+    return json.dumps(command)
+
+
 def entry_text(runtime: Runtime, command: str) -> str:
     """The server entry as the runtime's file would hold it (for a plan, a snippet, a block)."""
     if runtime.fmt == "toml_vibe":
         return (
             f'{BEGIN}\n[[mcp_servers]]\nname = "{SERVER_NAME}"\ntransport = "stdio"\n'
-            f'command = "{command}"\nargs = ["mcp"]\n{END}\n'
+            f'command = {_quoted(command)}\nargs = ["mcp"]\n{END}\n'
         )
     if runtime.fmt == "yaml_hermes":
+        shown = _quoted(command) if any(c in command for c in ' :\\#"') else command
         return (
-            f"{BEGIN}\nmcp_servers:\n  {SERVER_NAME}:\n    command: {command}\n"
+            f"{BEGIN}\nmcp_servers:\n  {SERVER_NAME}:\n    command: {shown}\n"
             f"    args: [mcp]\n{END}\n"
         )
     assert runtime.entry is not None
@@ -103,13 +109,14 @@ def _json_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, st
         return None, "it is not plain JSON (comments?), so it was not edited"
     if not isinstance(data, dict):
         return None, "it is not a JSON object"
+    container, build = runtime.shape(data)
     node = data
-    for key in runtime.container:
+    for key in container:
         child = node.setdefault(key, {})
         if not isinstance(child, dict):
             return None, f"{key!r} is not an object"
         node = child
-    entry = runtime.entry(command)
+    entry = build(command)
     if node.get(SERVER_NAME) == entry:
         return raw, ""
     node[SERVER_NAME] = entry

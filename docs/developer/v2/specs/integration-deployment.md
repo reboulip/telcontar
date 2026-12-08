@@ -48,7 +48,7 @@ the CLI is `telcontar/cli/commands/install.py`).*
   |---|---|---|
   | Claude Code | `~/.claude.json` | `mcpServers.telcontar` = `{type: stdio, command, args}` |
   | Claude Desktop | `claude_desktop_config.json` in `Claude` under the app-data folder (macOS `~/Library/Application Support`, Windows `%APPDATA%`, Linux `~/.config`) | `mcpServers.telcontar` = `{command, args}` |
-  | opencode | `~/.config/opencode/opencode.json` (`$XDG_CONFIG_HOME` honoured) | `mcp.telcontar` = `{type: local, command: [tct, mcp], enabled: true}` |
+  | opencode | `~/.config/opencode/opencode.json` (`$XDG_CONFIG_HOME` honoured) | v2: `mcp.servers.telcontar` = `{type: local, command: [tct, mcp], enabled: true, protocol: "2026-07-28"}`; a file whose `mcp` holds v1 entries and no `servers` key keeps `mcp.telcontar` without `protocol` |
   | VS Code | `Code/User/mcp.json` under the app-data folder | `servers.telcontar` = `{type: stdio, command, args}` |
   | Hermes Agent | `~/.hermes/config.yaml` | a marked text block with a `mcp_servers:` mapping |
   | Mistral Vibe | `~/.vibe/config.toml` | a marked text block with `[[mcp_servers]]` (`name`, `transport = "stdio"`, `command`, `args`) |
@@ -81,9 +81,14 @@ the CLI is `telcontar/cli/commands/install.py`).*
   The other runtimes have none.
 - **Home.** The install environment takes the user's home from `core.home.user_home()`, the one
   caller of `Path.home()` that is allowed.
+- **Command.** The entry holds the full path of the `tct` that runs the install (`shutil.which`), or
+  the value of `--command`, or `tct` when none is found. A runtime started outside a terminal (opencode
+  on a managed Windows PC, Claude Desktop) does not always find `tct` on its PATH (Gate G2).
+- **Confirmed in the field (Gate G2, 2026-12-08).** opencode 2.4.3 on Windows reads `mcp.servers` and
+  needs `protocol`. The other formats below are still the vendors' documentation.
 - **Not verified.** The formats come from the vendors' documentation read on 2026-12-07; no runtime
   was run. The first real install on each runtime has to confirm them (gate G2 checklist). Known
-  doubts: opencode v2 documents a `mcp.servers` table (the v1 shape is used); VS Code's newer docs
+  doubts: VS Code's newer docs
   prefer `mcpServers` in a portable file; the Linux path of Claude Desktop is undocumented; a
   running Claude Code rewrites `~/.claude.json`, so install while it is closed.
 - **Not built:** `tct install explorer` (Phase 38), `tct uninstall --all` (Phase 38, AM7), the
