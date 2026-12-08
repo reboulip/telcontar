@@ -21,6 +21,7 @@ class ErrorCode(StrEnum):
     approval_required = "approval_required"
     budget_exceeded = "budget_exceeded"
     egress_blocked = "egress_blocked"
+    model_unavailable = "model_unavailable"
     job_running = "job_running"
     not_supported = "not_supported"
     plan_not_found = "plan_not_found"

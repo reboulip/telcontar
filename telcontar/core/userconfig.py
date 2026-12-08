@@ -88,6 +88,34 @@ class SensitivitySettings(BaseModel):
     pii: PiiRules = Field(default_factory=PiiRules)
 
 
+Where = Literal["local", "runtime"]
+
+
+class RoutingSettings(BaseModel):
+    """``[routing]`` in ``config.toml``: where each task runs, set once, never per document
+    (ADR-14). The defaults are the G0 choices: the tasks the tier-0 models do well run locally."""
+
+    model_config = ConfigDict(extra="allow")
+
+    entities: Where = "local"
+    pii: Where = "local"
+    pair_presort: Where = "local"
+    prequalify: Where = "runtime"
+    classify: Where = "runtime"
+    summarise: Where = "runtime"
+    extract_ku: Where = "runtime"
+
+
+class ModelSettings(BaseModel):
+    """``[models]`` in ``config.toml``: where ``tct models pull`` downloads from."""
+
+    model_config = ConfigDict(extra="allow")
+
+    mirror: str | None = None
+    """Base URL of an internal mirror laid out like Hugging Face (``<mirror>/<repo>/resolve/<rev>/<file>``);
+    ``file://`` works. Unset: huggingface.co."""
+
+
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""
 
@@ -99,6 +127,8 @@ class UserConfig(BaseModel):
     approval: ApprovalSettings = Field(default_factory=ApprovalSettings)
     egress: EgressSettings = Field(default_factory=EgressSettings)
     sensitivity: SensitivitySettings = Field(default_factory=SensitivitySettings)
+    routing: RoutingSettings = Field(default_factory=RoutingSettings)
+    models: ModelSettings = Field(default_factory=ModelSettings)
 
 
 def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:

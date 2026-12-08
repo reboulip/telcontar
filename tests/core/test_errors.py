@@ -14,6 +14,7 @@ PINNED_CODES = {
     "approval_required",
     "budget_exceeded",
     "egress_blocked",
+    "model_unavailable",
     "job_running",
     "not_supported",
     "plan_not_found",

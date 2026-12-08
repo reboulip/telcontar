@@ -388,7 +388,8 @@ def test_rebuild_repairs_a_damaged_projection_and_keeps_local_tables(
     assert db.dump_projection() != good
     db.rebuild("index")
     assert db.dump_projection() == good
-    assert db.query("SELECT COUNT(*) FROM search_fts")[0][0] == 0  # the index is cleared
+    # the index is cleared (and refilled from the field values by the replay)
+    assert db.query("SELECT COUNT(*) FROM search_fts WHERE kind = 'doc'")[0][0] == 0
     assert [tuple(r) for r in db.query("SELECT path, size FROM fingerprints")] == [("a.txt", 1)]
     assert [r[0] for r in db.query("SELECT path FROM fp_untrusted")] == ["a.txt"]
     assert db.query("SELECT value FROM meta WHERE key = 'last_rebuild_at'")

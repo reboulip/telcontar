@@ -1,0 +1,94 @@
+"""``kb.search``: find documents, fragments and notes by words (BM25 over the local index).
+
+A hit says where the words are; it never carries the text of a fragment (read it with ``doc.text``,
+which applies the egress policy). A content or note hit carries a one-line snippet, except for a
+runtime that local-only mode keeps from receiving text.
+
+Known limit: the number and order of hits tell a runtime which fragments match, even where
+``doc.text`` would refuse it the text (a membership oracle, ``security-model.md``).
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from telcontar.core.commands import command
+from telcontar.core.context import CallContext
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.repository.base import KnowledgeBase
+from telcontar.core.safety.delimiter import one_line
+from telcontar.core.safety.egress import text_withheld
+from telcontar.core.state import search as index
+
+
+class SearchParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=500, description="Words; every word must match.")
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+class SearchHit(BaseModel):
+    kind: Literal["content", "fragment", "note"]
+    doc_id: str | None = None
+    path: str | None = None
+    content_id: str | None = None
+    locator: str
+    """The field name (content), the fragment locator (fragment) or the note's stamp."""
+    fragment_id: str | None = None
+    snippet: str | None = None
+    score: float
+
+
+class SearchResult(BaseModel):
+    query: str
+    hits: list[SearchHit]
+
+
+@command("kb.search", params=SearchParams, result=SearchResult, read_only=True)
+def search(ctx: CallContext, params: SearchParams) -> SearchResult:
+    """Words in field values, fragments and notes, best first. Read a fragment with doc.text."""
+    kb = ctx.kb
+    if not isinstance(kb, KnowledgeBase):
+        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+    if not kb.read_only:
+        index.ensure_filled(kb, ctx.write_lock())
+        with ctx.write_lock(), kb.state.transaction() as conn:
+            index.sync_notes(conn, kb.layout.tct)
+    rows = index.search(kb.state, params.query, params.limit)
+    withheld = text_withheld(ctx, kb)
+    hits = []
+    for row in rows:
+        kind = row["kind"]
+        snippet = None if kind == "fragment" or withheld else one_line(row["snippet"], 200)
+        if kind == "note":
+            hits.append(
+                SearchHit(
+                    kind="note",
+                    path=row["ref"],
+                    locator=row["locator"],
+                    snippet=snippet,
+                    score=row["score"],
+                )
+            )
+            continue
+        doc = kb.state.query(
+            "SELECT doc_id, path FROM documents WHERE content_id = ? AND missing_since IS NULL "
+            "AND trashed = 0 ORDER BY doc_id LIMIT 1",
+            (row["ref"],),
+        )[0]
+        hits.append(
+            SearchHit(
+                kind=kind,
+                doc_id=doc["doc_id"],
+                path=doc["path"],
+                content_id=row["ref"],
+                locator=row["locator"],
+                fragment_id=f"{row['ref']}#{row['locator']}" if kind == "fragment" else None,
+                snippet=snippet,
+                score=row["score"],
+            )
+        )
+    return SearchResult(query=params.query, hits=hits)

@@ -55,6 +55,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.repository.ignore import IgnoreMatcher
 from telcontar.core.repository.layout import SHARDED_DIRS, Layout
 from telcontar.core.repository.store import RecordStore
+from telcontar.core.state import search
 from telcontar.core.state.migrations import PROJECTION_TABLES, migrate
 from telcontar.core.state.status import annotate_states
 
@@ -461,6 +462,14 @@ class StateDB:
                 live[record.id] = record.data
             else:
                 live.pop(record.id, None)
+        before = (
+            [
+                r["content_id"]
+                for r in conn.execute("SELECT content_id FROM contents WHERE shard = ?", (rel,))
+            ]
+            if not is_doc
+            else []
+        )
         self._delete_shard_rows(conn, rel)
         ids = sorted(live)
         # A hand-edited file could repeat an id that another file already holds: last replay wins.
@@ -506,6 +515,8 @@ class StateDB:
             "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             field_rows,
         )
+        if not is_doc:
+            search.reindex_contents(conn, [*before, *ids])
 
     def _refresh_ignored(self, conn: sqlite3.Connection) -> int:
         """Recompute ``ignored`` for every document from the current ``.tctignore``. Return how

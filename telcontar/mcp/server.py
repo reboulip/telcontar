@@ -40,6 +40,7 @@ from telcontar.core.client import KbClient
 from telcontar.core.commands import Page
 from telcontar.core.commands.doc import DocDetail, DocItem
 from telcontar.core.commands.doc_text import DocText
+from telcontar.core.commands.search import SearchResult
 from telcontar.core.commands.duplicates import DuplicatesResult
 from telcontar.core.commands.doc_write import (
     RAISING,
@@ -284,6 +285,8 @@ def summarise(result: dict[str, Any]) -> str:
         return f"{len(result['items'])} items" + (
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
         )
+    if "hits" in result:
+        return f"{len(result['hits'])} hits"
     if "events" in result:
         return f"{len(result['events'])} events" + (
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
@@ -425,6 +428,17 @@ def build_server(
                 "max_chars": max_chars,
             },
         )
+
+    @mcp.tool(title="Search", annotations=READ_ONLY)
+    async def search(
+        ctx: Context,
+        query: Annotated[str, Field(min_length=1, max_length=500)],
+        limit: Annotated[int, Field(ge=1, le=100)] = 20,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, SearchResult]:
+        """Find documents by words: field values, fragments and notes, best first. A fragment hit
+        gives its id and locator, not its text: read it with doc_text (fragments=[locator])."""
+        return await relay.call(ctx, "kb.search", {"kb": kb, "query": query, "limit": limit})
 
     @mcp.tool(title="Create a plan", annotations=WRITE)
     async def plan_create(

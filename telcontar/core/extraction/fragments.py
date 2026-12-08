@@ -37,6 +37,7 @@ from telcontar.core.extraction.text import (
     extract_live,
 )
 from telcontar.core.repository.jsonl import write_atomic
+from telcontar.core.state import search
 
 FRAGMENTER = "tct-fragment@1"
 """Bump when the cut rules change: every sidecar and record written by an older one is redone."""
@@ -548,6 +549,10 @@ def content_fragments(
     if fragments is None:
         fragments = fragment_text(text, suffix, content_id)
         _write_sidecar(sidecar, text, fragments)
+    result = Fragmented(text, fragments)
     if not kb.read_only:
         _write_records(kb, lock, content_id, fragments)
-    return Fragmented(text, fragments)
+        pieces = [(f.locator, result.text_of(f), f.text_hash) for f in fragments]
+        with lock, kb.state.transaction() as conn:
+            search.index_fragments(conn, content_id, pieces)
+    return result

@@ -11,6 +11,7 @@ from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import TERMINAL_STATES, JobState
 from telcontar.core.repository.base import KnowledgeBase
+from telcontar.core.state import search
 
 
 class KbRebuildParams(BaseModel):
@@ -54,6 +55,7 @@ def kb_rebuild(ctx: CallContext, params: KbRebuildParams) -> KbRebuildResult:
                     {"job_id": job["job_id"]},
                 )
         report = handle.state.rebuild(params.scope)
+        search.refill(handle, ctx.write_lock())
     return KbRebuildResult(
         scope=params.scope,
         shards_replayed=report.shards_replayed,

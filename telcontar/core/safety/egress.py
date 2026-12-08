@@ -55,14 +55,21 @@ def _label(kb: Any, row: Any) -> str | None:
         return read_labels(stream)
 
 
+def text_withheld(ctx: CallContext, kb: Any) -> bool:
+    """True when local-only mode keeps this caller from receiving any document text (so ``search``
+    leaves its snippets out). A local actor, and a runtime the user declared local, always get them."""
+    if ctx.actor in LOCAL_ACTORS or ctx.actor in ctx.config.egress.local_runtimes:
+        return False
+    return "local_only" in (ctx.config.egress.mode, kb.settings.egress_mode)
+
+
 def _decide(
     ctx: CallContext, kb: Any, row: Any, fragmented: Fragmented, page: list[Fragment], local: bool
 ) -> tuple[list[str], str, str | None]:
     """The texts to serve (masked), the decision (allowed, masked, blocked) and its reason."""
     texts = [fragmented.text_of(f) for f in page]
     config = ctx.config
-    mode_local = "local_only" in (config.egress.mode, kb.settings.egress_mode)
-    if mode_local and not local:
+    if not local and text_withheld(ctx, kb):
         return texts, "blocked", "local_only"
     folders = kb.settings.allowlist_dirs
     if folders and not _in_allowlist(row["path"], folders):

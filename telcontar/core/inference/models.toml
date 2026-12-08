@@ -1,0 +1,64 @@
+# The tier-0 models telcontar can use on this machine (G0 choices, POC-3, ADR-14).
+# Each file is pinned by revision and SHA-256: `tct models pull` and `verify` refuse any other
+# bytes. `docs_per_s` is measured on the 2 vCPU reference host at 1,000 tokens, `ram_mb` is the
+# peak resident memory of the model alone. Changing the weights means a new key or a new `version`
+# (the producer string `tct-tier0/<key>@<version>` is what field provenance records).
+
+[[model]]
+key = "gliner25-multi-int4"
+version = 1
+arch = "gliner2-boundary"
+tasks = ["entities", "pii"]
+repo = "florian-h05/gliner2.5-multi-v1-onnx-int4"
+revision = "53a68d3d001e1de6a4812300d951fb32986a8d9d"
+licence = "apache-2.0"
+publisher = "Fastino (US)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "int4 weight-only"
+provenance = "third-party 4-bit re-quantisation of DanKau/gliner2.5-multi-v1-onnx, itself exported from fastino/gliner2.5-multi-v1"
+docs_per_s = 0.20
+ram_mb = 700
+files = [
+  { path = "onnx/encoder_int4.onnx", size = 232746135, sha256 = "1e7141e31207c1643c81f2949b9522e73ba682bfb8296762fcf7b838bfc6ab40" },
+  { path = "onnx/boundary.onnx", size = 4923085, sha256 = "131f64aa024ea46a991de880562ffc94c02f8fa7886b8afe03c55d927c9e33e2" },
+  { path = "onnx/classifier.onnx", size = 4731354, sha256 = "128e79e1bedef6f2d3886e04199e31e69650b54a5834dc97fb8a41001bbf91d7" },
+  { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },
+]
+# Model label -> kind recorded by telcontar. Thresholds per kind: fitted on the S corpora (POC-3).
+[model.labels]
+person = "person"
+organization = "organisation"
+date = "date"
+"email address" = "email"
+"phone number" = "phone"
+IBAN = "iban"
+[model.thresholds]
+person = 0.2
+organisation = 0.85
+date = 0.5
+email = 0.2
+phone = 0.35
+iban = 0.75
+
+[[model]]
+key = "gliner25-decide-q8"
+version = 1
+arch = "gliner2-decide"
+tasks = ["classify", "prequalify"]
+repo = "idemio-ug/gliner2.5-multi-decide-onnx"
+revision = "0ba0f069f353c3370990fdbdb86bb400685785f9"
+licence = "apache-2.0"
+publisher = "Fastino (US)"
+base_model = "microsoft/mdeberta-v3-base"
+base_publisher = "Microsoft (US)"
+chinese_origin = false
+quantisation = "8-bit weight-only"
+provenance = "third-party export of fastino/GLiNER2.5-multi-Decide, classification path only"
+docs_per_s = 0.13
+ram_mb = 900
+files = [
+  { path = "onnx/model_q8b.onnx", size = 348835929, sha256 = "c20a3d17b117322cd1f8562f3b38026fa75a85c272a1d19d4bd5ebbe82625634" },
+  { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },
+]

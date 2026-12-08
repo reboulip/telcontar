@@ -38,6 +38,14 @@ dependencies = [
     "pathvalidate>=3.3.1",
 ]
 
+[project.optional-dependencies]
+# Tier-0 local inference (ADR-14): ONNX exports of GLiNER, no PyTorch at run time.
+local = [
+    "onnxruntime>=1.22",
+    "tokenizers>=0.21",
+    "numpy>=2",
+]
+
 [project.urls]
 Homepage = "https://github.com/reboulip/telcontar"
 Repository = "https://github.com/reboulip/telcontar"
@@ -66,6 +74,8 @@ dev = [
     "pre-commit>=4.0",
     "hypothesis>=6.100",
     "types-PyYAML>=6.0",
+    "tokenizers>=0.21",
+    "numpy>=2",
 ]
 test = [
     { include-group = "corpus" },
@@ -73,6 +83,8 @@ test = [
     "pytest-asyncio>=0.25",
     "hypothesis>=6.100",
     "pytest-cov>=7.1.0",
+    "tokenizers>=0.21",
+    "numpy>=2",
 ]
 build = [
     "pyinstaller>=6.10",
@@ -104,6 +116,10 @@ markers = ["slow: medium/large corpus or long scenarios; run with -m slow"]
 python_version = "3.12"
 warn_unused_ignores = true
 disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*"]
+ignore_missing_imports = true
 
 [tool.ty.environment]
 python-version = "3.12"

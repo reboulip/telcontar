@@ -28,9 +28,19 @@ def test_typed_keys_load(home: TctHome) -> None:
 
 
 def test_other_tables_stay_as_raw_data(home: TctHome) -> None:
-    _write(home, "language = 'de'\n[routing]\nentities = 'local'\n[runtime]\nname = 'x'\n")
+    _write(home, "language = 'de'\n[providers]\nname = 'y'\n[runtime]\nname = 'x'\n")
     config = load_user_config(home)
-    assert config.model_extra == {"routing": {"entities": "local"}, "runtime": {"name": "x"}}
+    assert config.model_extra == {"providers": {"name": "y"}, "runtime": {"name": "x"}}
+
+
+def test_routing_and_models_are_typed_with_the_g0_defaults(home: TctHome) -> None:
+    _write(home, "[routing]\nclassify = 'local'\n[models]\nmirror = 'file:///m'\n")
+    config = load_user_config(home)
+    assert config.routing.classify == "local" and config.routing.entities == "local"
+    assert config.routing.prequalify == "runtime" and config.models.mirror == "file:///m"
+    _write(home, "[routing]\nclassify = 'cloud'\n")
+    with pytest.raises(TctError):
+        load_user_config(home)
 
 
 def test_a_bom_from_notepad_is_accepted(home: TctHome) -> None:
