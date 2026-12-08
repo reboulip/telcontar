@@ -41,7 +41,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from email import policy
 from email.parser import BytesParser
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, cast
 
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
@@ -163,6 +163,8 @@ def _parse(stream: BinaryIO, suffix: str) -> str:
             return _eml_text(stream)
         if suffix == ".msg":
             return _msg_text(stream)
+        if suffix == ".pdf":
+            return _pdf_text(stream)
         return _convert(stream, suffix)
     except (ExtractionFailed, TctError):
         raise
@@ -207,6 +209,16 @@ def _msg_text(stream: BinaryIO) -> str:
         return "\n".join(lines) + "\n\n" + (msg.body or "")
     finally:
         msg.close()
+
+
+def _pdf_text(stream: BinaryIO) -> str:
+    """The text of a PDF with one form feed after each page (empty pages included), so the page
+    numbers of the fragments stay absolute. markitdown drops the page breaks of some PDFs, so this
+    format does not go through it. A PDF with no text on any page gives ``""``."""
+    from pdfminer.high_level import extract_text  # lazy: heavy
+
+    text = extract_text(cast(Any, stream))
+    return text if text.strip() else ""
 
 
 @functools.cache
@@ -267,6 +279,22 @@ def content_text(
     cache = _cache_path(kb, content_id)
     if cache.is_file():
         return cache.read_text(encoding="utf-8")
+    return extract_live(kb, content_id, lock, retry)
+
+
+def extract_live(
+    kb: Any,
+    content_id: str,
+    lock: AbstractContextManager[Any],
+    retry: bool = False,
+) -> str | None:
+    """Extract the text of a content from one of its live files, cache it and return it.
+
+    The rules of ``content_text`` apply (``None`` for an unknown, failed or changed content). The
+    text is cached with ``\\n`` line ends and no lone surrogate, so the first answer and every
+    later read of the cache are the same string and the same offsets.
+    """
+    cache = _cache_path(kb, content_id)
     contents = ContentRepository(kb.records, clock=kb.clock)
     record = contents.get(content_id)
     if record is None or (record.markers.failed is not None and not retry):
@@ -293,7 +321,9 @@ def content_text(
             return None
         except (OSError, TctError):
             continue
-        write_atomic(cache, text.encode("utf-8", errors="replace"))
+        data = text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8", errors="replace")
+        text = data.decode("utf-8")
+        write_atomic(cache, data)
         if record.markers.failed is not None and not kb.read_only:
             with lock:
                 with kb.records.batch():

@@ -1,0 +1,22 @@
+name: Fresh dependencies
+
+# The extraction chain (markitdown, mammoth) is not pinned by the lock file in CI users' installs:
+# a release that changes the Markdown it writes would break the fragmenter without any commit here.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+jobs:
+  docx-headings:
+    name: Word headings with the newest dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Upgrade every dependency, then run the one test that depends on the Markdown shape
+        run: |
+          uv sync --upgrade --group test
+          uv run --group test pytest tests/core/test_extraction_docx.py -q --tb=short

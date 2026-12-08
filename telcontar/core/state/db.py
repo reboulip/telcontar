@@ -65,14 +65,17 @@ FTS5_PROBE = "CREATE VIRTUAL TABLE temp.tct_fts5_probe USING fts5(x)"
 
 _DOC_DIR = SHARDED_DIRS["doc"] + "/"
 _CONTENT_DIR = SHARDED_DIRS["content"] + "/"
+_FRAGMENT_DIR = SHARDED_DIRS["fragment"] + "/"
 _PRIMARY_KEYS = {
     "documents": "doc_id",
     "doc_versions": "doc_id, seq",
     "contents": "content_id",
     "fields": "owner_kind, owner_id, name",
+    "fragments": "fragment_id",
 }
 _CLEARED_BY_REBUILD = (
     "search_fts",
+    "fragments",
     "doc_versions",
     "fields",
     "documents",
@@ -184,7 +187,7 @@ def _json(value: Any) -> str:
 
 
 def _is_projected(rel: str) -> bool:
-    return rel.startswith((_DOC_DIR, _CONTENT_DIR))
+    return rel.startswith((_DOC_DIR, _CONTENT_DIR, _FRAGMENT_DIR))
 
 
 # -- the database ---------------------------------------------------------------------------------
@@ -411,9 +414,43 @@ class StateDB:
         conn.execute("DELETE FROM documents WHERE shard = ?", (rel,))  # doc_versions cascade
         conn.execute("DELETE FROM contents WHERE shard = ?", (rel,))
         conn.execute("DELETE FROM fields WHERE shard = ?", (rel,))
+        conn.execute("DELETE FROM fragments WHERE shard = ?", (rel,))
+
+    def _replay_fragments(self, conn: sqlite3.Connection, rel: str) -> None:
+        live: dict[str, dict[str, Any]] = {}
+        for record in self._records.read_records(rel):
+            if record.kind != "fragment" or _text(record.id) is None:
+                continue
+            if record.op == "upsert" and record.data is not None:
+                live[record.id] = record.data
+            else:
+                live.pop(record.id, None)
+        self._delete_shard_rows(conn, rel)
+        ids = sorted(live)
+        conn.executemany("DELETE FROM fragments WHERE fragment_id = ?", [(i,) for i in ids])
+        conn.executemany(
+            "INSERT INTO fragments(fragment_id, content_id, shard, seq, locator, text_hash, chars, "
+            "tokens) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    i,
+                    i.split("#", 1)[0],
+                    rel,
+                    _int(live[i].get("seq")),
+                    _text(live[i].get("locator")) or "",
+                    _text(live[i].get("text_hash")) or "",
+                    _int(live[i].get("chars")),
+                    _int(live[i].get("tokens")),
+                )
+                for i in ids
+            ],
+        )
 
     def _replay_shard(self, conn: sqlite3.Connection, rel: str) -> None:
         """Delete the rows that came from ``rel`` and insert its live records again."""
+        if rel.startswith(_FRAGMENT_DIR):
+            self._replay_fragments(conn, rel)
+            return
         is_doc = rel.startswith(_DOC_DIR)
         kind = "doc" if is_doc else "content"
         live: dict[str, dict[str, Any]] = {}

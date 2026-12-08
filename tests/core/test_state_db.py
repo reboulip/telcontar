@@ -303,10 +303,32 @@ def test_shards_of_other_kinds_are_not_watermarked(
 ) -> None:
     populate(repos)
     repos.store.upsert("bundle", "01JBUNDLE", {"members": []})
-    repos.store.upsert("fragment", f"{content_id('plain')}#p1", {"text": "x"})
+    repos.store.upsert("ku", "01JKU", {"text": "x"})
     db = opened(repos, db_path)
-    assert all(rel.startswith(("docs/", "contents/")) for rel in replayed(db))
+    assert all(rel.startswith(("docs/", "contents/", "fragments/")) for rel in replayed(db))
     assert db.catch_up().shards_replayed == 0
+
+
+def test_fragment_records_are_projected_replaced_and_rebuilt(
+    repos: Repos, db_path: Path, opened: Callable[..., StateDB]
+) -> None:
+    populate(repos)
+    cid = content_id("plain")
+    data = {"seq": 0, "locator": "page=1", "text_hash": "sha256:aa", "chars": 40, "tokens": 10}
+    repos.store.upsert("fragment", f"{cid}#page=1", data)
+    repos.store.upsert("fragment", f"{cid}#page=2", {**data, "seq": 1, "locator": "page=2"})
+    db = opened(repos, db_path)
+    rows = db.query("SELECT fragment_id, content_id, seq, tokens FROM fragments ORDER BY seq")
+    assert [(r["fragment_id"], r["content_id"], r["seq"]) for r in rows] == [
+        (f"{cid}#page=1", cid, 0),
+        (f"{cid}#page=2", cid, 1),
+    ]
+    repos.store.tombstone("fragment", f"{cid}#page=2")
+    db.catch_up()
+    assert [r["locator"] for r in db.query("SELECT locator FROM fragments")] == ["page=1"]
+    before = db.dump_projection()
+    db.rebuild()
+    assert db.dump_projection() == before
 
 
 # -- crash, delete, rebuild ----------------------------------------------------------------------

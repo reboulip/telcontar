@@ -289,6 +289,9 @@ def summarise(result: dict[str, Any]) -> str:
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
         )
     if "chars" in result:
+        more = " (more: pass next_cursor)" if result.get("next_cursor") else ""
+        if "fragments" in result:
+            return f"{len(result['fragments'])} of {result['fragment_count']} fragments{more}"
         return f"{result['chars']} characters of text"
     return "ok"
 
@@ -397,10 +400,31 @@ def build_server(
 
     @mcp.tool(title="Read document text", annotations=READ_ONLY)
     async def doc_text(
-        ctx: Context, doc: str, kb: str | None = None
+        ctx: Context,
+        doc: str,
+        kb: str | None = None,
+        fragments: Annotated[
+            list[str] | None,
+            Field(description="Fragment ids or locators (`page=3`); all if omitted"),
+        ] = None,
+        cursor: Annotated[
+            str | None, Field(description="The next_cursor of the last answer")
+        ] = None,
+        max_chars: Annotated[int, Field(ge=1000, le=200000)] = 40000,
     ) -> Annotated[CallToolResult, DocText]:
-        """The whole extracted text of one document. Each call is recorded in the egress log."""
-        return await relay.call(ctx, "doc.text", {"kb": kb, "doc": doc})
+        """The text of one document as whole fragments, a page at a time: read until next_cursor
+        is null. Each call is recorded in the egress log."""
+        return await relay.call(
+            ctx,
+            "doc.text",
+            {
+                "kb": kb,
+                "doc": doc,
+                "fragments": fragments,
+                "cursor": cursor,
+                "max_chars": max_chars,
+            },
+        )
 
     @mcp.tool(title="Create a plan", annotations=WRITE)
     async def plan_create(

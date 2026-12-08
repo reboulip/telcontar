@@ -155,11 +155,28 @@ MIGRATION_3 = """
 ALTER TABLE documents ADD COLUMN trashed INTEGER NOT NULL DEFAULT 0;
 """
 
+MIGRATION_4 = """
+-- projection: the fragments of a content (AH1), replayed from the ``fragment`` records
+CREATE TABLE fragments(
+    fragment_id TEXT PRIMARY KEY,
+    content_id TEXT NOT NULL,
+    shard TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    locator TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    chars INTEGER NOT NULL,
+    tokens INTEGER NOT NULL
+);
+CREATE INDEX fragments_shard ON fragments(shard);
+CREATE INDEX fragments_content ON fragments(content_id, seq);
+CREATE INDEX fragments_hash ON fragments(text_hash);
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
-MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2, MIGRATION_3)
+MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4)
 SCHEMA_VERSION = len(MIGRATIONS)
 
-PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields")
+PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields", "fragments")
 LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted", "egress")
 
 

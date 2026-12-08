@@ -15,15 +15,15 @@ from telcontar.core.jobs import Job, JobState
 from telcontar.core.state import migrations
 from telcontar.core.state.migrations import (
     LOCAL_TABLES,
-    MIGRATION_1,
-    MIGRATION_2,
-    MIGRATION_3,
     PROJECTION_TABLES,
     SCHEMA_VERSION,
     current_version,
     migrate,
     statements,
 )
+
+REAL_STEPS = migrations.MIGRATIONS
+LATEST = len(REAL_STEPS)
 
 ALL_TABLES = {
     "meta",
@@ -51,7 +51,7 @@ def test_a_fresh_database_gets_every_table_and_the_current_version(
     conn: sqlite3.Connection,
 ) -> None:
     assert current_version(conn) == 0
-    assert migrate(conn) == SCHEMA_VERSION == 3
+    assert migrate(conn) == SCHEMA_VERSION == LATEST
     assert current_version(conn) == SCHEMA_VERSION
     assert ALL_TABLES <= table_names(conn)
     assert conn.execute("SELECT COUNT(*) FROM search_fts").fetchone()[0] == 0
@@ -94,10 +94,10 @@ def test_each_step_is_its_own_transaction(
     monkeypatch.setattr(
         migrations,
         "MIGRATIONS",
-        (MIGRATION_1, MIGRATION_2, MIGRATION_3, "CREATE TABLE added_later(x);"),
+        (*REAL_STEPS, "CREATE TABLE added_later(x);"),
     )
     migrate(conn)
-    assert current_version(conn) == 4 and "added_later" in table_names(conn)
+    assert current_version(conn) == LATEST + 1 and "added_later" in table_names(conn)
 
 
 def test_an_upgrade_runs_only_the_missing_steps(
@@ -105,9 +105,9 @@ def test_an_upgrade_runs_only_the_missing_steps(
 ) -> None:
     migrate(conn)
     conn.execute("INSERT INTO meta(key, value) VALUES('kept', 'yes')")
-    steps = (MIGRATION_1, MIGRATION_2, MIGRATION_3, "CREATE TABLE added_later(x);")
+    steps = (*REAL_STEPS, "CREATE TABLE added_later(x);")
     monkeypatch.setattr(migrations, "MIGRATIONS", steps)
-    assert migrate(conn) == 4
+    assert migrate(conn) == LATEST + 1
     assert conn.execute("SELECT value FROM meta WHERE key = 'kept'").fetchone()[0] == "yes"
     assert "added_later" in table_names(conn)
 
@@ -116,16 +116,11 @@ def test_a_failure_in_a_later_step_keeps_the_earlier_steps(
     conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     migrate(conn)
-    steps = (
-        MIGRATION_1,
-        MIGRATION_2,
-        MIGRATION_3,
-        "CREATE TABLE half(x);\nCREATE TABLE broken(;\n",
-    )
+    steps = (*REAL_STEPS, "CREATE TABLE half(x);\nCREATE TABLE broken(;\n")
     monkeypatch.setattr(migrations, "MIGRATIONS", steps)
     with pytest.raises(sqlite3.OperationalError):
         migrate(conn)
-    assert current_version(conn) == 3
+    assert current_version(conn) == LATEST
     assert "half" not in table_names(conn) and ALL_TABLES <= table_names(conn)
 
 
@@ -136,7 +131,7 @@ def test_a_process_that_loses_the_race_skips_the_step_the_winner_did(tmp_path: P
     outcome: list[object] = []
     try:
         winner.execute("BEGIN IMMEDIATE")
-        for statement in statements(MIGRATION_1):
+        for statement in statements(REAL_STEPS[0]):
             winner.execute(statement)
         winner.execute("PRAGMA user_version = 1")
 
