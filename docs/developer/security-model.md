@@ -708,7 +708,10 @@ code (egress, sensitivity, search, analysis) are known and on purpose:
   to search.
 - **Blocked documents are counted, not logged.** `kb.analyze` leaves out a document that the egress
   policy would refuse the runtime and counts it `blocked`; it writes no `egress` row (the later
-  `doc.text` call logs its own).
+  `doc.text` call logs its own). The decision is made for the actor that starts the job: a
+  worklist started by `tct analyze` (actor `cli`, local) counts `blocked: 0` under local-only mode.
+  The MCP runtime that reads the worklist is still refused on each `doc_text` call, so no text
+  leaks, but the estimate and the counts are optimistic.
 - **A block is per call.** It is never stored on the document, so a policy change takes effect at
   once, and the `failed: sensitivity_blocked` marker of the design is not written.
 

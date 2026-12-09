@@ -355,7 +355,8 @@ checks measure the index, not the scripted values):
   ground-truth titles come back in the first five hits of `search`. The warning "used the runtime"
   appears because the tier-0 model is not installed.
 - **`household` at L2:** every batch has the source `excerpt`. A document whose required field is
-  `embedded` stays at level L1 (an embedded value outranks an excerpt reading, MEC-05, see
+  `embedded` stays at level L1 (an embedded value outranks an excerpt reading, MEC-05; the worklist
+  does not ask for it at L2, see
   [ADR-34](../decisions.md#adr-34-analysis-worklist-read-once-budget-and-local-stages)); the others
   reach L2. An L3 run then reads again, with the source `fulltext`.
 - **An edited slide** offers one fragment: after a `scan`, only the changed fragment of the deck is

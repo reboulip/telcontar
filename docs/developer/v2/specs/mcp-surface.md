@@ -315,11 +315,24 @@ MCP tool `analyze` has two forms; the core commands are in
   analyze job (`worklist.next` re-checks every item against the live base). An identical re-produced
   value is not rewritten, so it keeps its time and `reproduce_by` serves that item twice, then skips
   it. A `batch_tokens` passed to `analyze` together with `worklist_id` is ignored: the worklist
-  keeps the value it was created with. At `L2`, an `embedded` value (weight 0.8) outranks an excerpt
-  reading (0.7) under MEC-05, so a document whose required field is embedded stays at level `L1`
-  after an `L2` analysis; the worklist keeps wanting that field until the item has been offered
-  twice, then skips it. `L3` (`fulltext`, 0.9) does not have the problem. The decisions behind this
-  contract are in [ADR-34](../decisions.md#adr-34-analysis-worklist-read-once-budget-and-local-stages).
+  keeps the value it was created with. A worklist started by a local actor (`tct analyze`, actor
+  `cli`) counts `blocked: 0` under local-only mode, because the egress decision is made for the
+  actor that starts the job; the MCP runtime that reads the worklist is still refused on each
+  `doc_text` call, so no text leaks, but the estimate and the counts are optimistic. After a real
+  daemon kill the ledger can hold the rows of one document twice (they are written before the
+  checkpoint; the counts, the items and their order are safe, because the checkpoint state is
+  reloaded from the store). The ledger is for reports only. The decisions behind this contract are in
+  [ADR-34](../decisions.md#adr-34-analysis-worklist-read-once-budget-and-local-stages).
+- **Which fields are wanted.** A required field is wanted when it has no value, a stale one, or a
+  value whose source level is below the depth *and* whose weight (MEC-05: human 1.0, fulltext 0.9,
+  embedded 0.8, excerpt 0.7) is below that of the source a reading at the depth writes (`excerpt` at
+  `L2`, `fulltext` at `L3`). So an `embedded` title is not asked for at `L2` (an excerpt reading
+  could not replace it) but is asked for at `L3`. Such a document keeps `level` `L1` after an `L2`
+  analysis, because the level is read from the sources, yet the worklist treats it as current at
+  `L2` and a second `L2` run offers nothing; `L3` raises it.
+- **Resuming.** `kb.analyze` resumes an `interrupted` analyze job only when the new parameters equal
+  the stored ones. Otherwise the interrupted job is marked failed ("replaced by an analysis with
+  other settings") and a new job starts.
 
 ## MCP Apps
 

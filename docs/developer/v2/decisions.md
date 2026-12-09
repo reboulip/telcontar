@@ -603,11 +603,18 @@ content id.
 2. **Depth.** `L2` reads an excerpt: the leading fragments up to 2,000 tokens, at least one. `L3`
    reads every fragment. A document is *current at a depth* when each required field of its profile
    has a value that is not stale and whose source level reaches the depth; a `human` value counts for
-   both.
+   both. A value below the depth also counts when its weight (MEC-05: human 1.0, fulltext 0.9,
+   embedded 0.8, excerpt 0.7) is at least that of the source a reading at the depth would write
+   (`excerpt` at `L2`, `fulltext` at `L3`): such a reading could not replace it, so asking for the
+   field would only spend tokens. An `embedded` title is therefore not asked for at `L2` but is
+   asked for at `L3`. The `level` of such a document stays `L1` after an `L2` analysis (the level is
+   read from the sources), yet a second `L2` run offers nothing; `L3` raises it.
 3. **One job, one worklist.** `kb.analyze` is a job of kind `analyze` (task-capable). One job does the
    selection, the local stages, the estimate, the cap check and the storing of the worklist. Its id
    is `wl-<job_id>`. It never calls a model. It is resumable at a document boundary: the checkpoint
-   holds the selected document ids and the position, and a resumed job keeps its id. `analyze`
+   holds the selected document ids and the position, and a resumed job keeps its id. `kb.analyze`
+   resumes an interrupted analyze job only when the new parameters equal the stored ones; otherwise
+   that job is marked failed ("replaced by an analysis with other settings") and a new one starts. `analyze`
    (the MCP tool) without `worklist_id` starts the job; with `worklist_id` it serves the next batch
    through `worklist.next`. The batch size is the `batch_tokens` stored with the worklist, not a
    parameter of the later call. An item has the status `pending`, `offered`, `done`, `skipped` or
@@ -629,10 +636,13 @@ content id.
 **Known limits, on purpose.** `job_running` is checked only when `analyze` starts: a scan may start
 during an analyze job, and `worklist.next` then re-checks the items. A `batch_tokens` passed together
 with `worklist_id` is ignored. An identical re-produced value is not rewritten (it keeps its time),
-so `reproduce_by` serves that item twice and then skips it. At `L2` an `embedded` value (weight 0.8)
-outranks an excerpt reading (0.7) under MEC-05, so a document whose required field is embedded stays
-at level `L1` after an `L2` analysis; the worklist keeps wanting that field until the item has been
-offered twice, then skips it. `L3` (`fulltext`, 0.9) does not have the problem.
+so `reproduce_by` serves that item twice and then skips it. A worklist started by a local actor
+(`tct analyze`, actor `cli`) counts `blocked: 0` under local-only mode, because `egress.decide` runs
+for the actor that starts the job; the MCP runtime that reads the worklist is still refused on each
+`doc_text` call, so no text leaks, but the estimate and the counts are optimistic. After a real
+daemon kill the ledger can hold the rows of one document twice (they are written before the
+checkpoint); the counts, the items and their order are safe, because the checkpoint state is
+reloaded from the store. The ledger is for reports only.
 **Consequences.** A second run over an unchanged base offers nothing and reads nothing. Tests for it
 are in `tests/mcp/test_phase33_acceptance.py`. The offer record is local state: after `state.db` is
 set aside, the next analysis offers every fragment again.

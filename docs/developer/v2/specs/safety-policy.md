@@ -441,7 +441,9 @@ report and full undo.
   public non-logging form of the decision `serve` makes. A document that the policy would refuse the
   runtime (`local_only`, `allowlist`, a label, or personal data) is left out of the worklist and
   counted `blocked`; the later `doc.text` call logs its own row. A local actor (`cli`, `app`,
-  `daemon`, `in-process`) is never blocked.
+  `daemon`, `in-process`) is never blocked. The decision is made for the actor that starts the job,
+  so a worklist started with `tct analyze` counts `blocked: 0` under local-only mode; the runtime
+  that reads it is still refused on each `doc_text` call.
 - No telemetry, ever.
 
 ## Sensitivity policy (MEC-16, Q-26)

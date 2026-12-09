@@ -558,7 +558,11 @@ The MCP side is in [Analysis contract](mcp-surface.md#analysis-contract).*
 - **Current at a depth.** A document is *current* at a depth when every required field of its
   profile has a value that is not stale and whose source level reaches the depth. `L2` needs a source
   of level L2 or better (`excerpt`, `local_classifier`, ...); `L3` needs `fulltext` or `local_llm`.
-  A `human` value counts for both. A current document is counted `current` and left out.
+  A `human` value counts for both. A value below the depth also counts when its weight is already
+  at least that of the source a reading at the depth would write (`excerpt` 0.7 at `L2`, `fulltext`
+  0.9 at `L3`), because such a reading could not replace it: an `embedded` value (0.8) is current at
+  `L2` and wanted at `L3`. The document's `level` stays `L1` after an `L2` analysis (it is read from
+  the sources). A current document is counted `current` and left out.
 - **What is read.** `L2` reads an excerpt: the leading fragments up to 2,000 tokens, at least one.
   `L3` reads every fragment.
 - **Read-once.** The basis of a reading is `(doc_id, depth, fragment text_hash)`, kept in the local

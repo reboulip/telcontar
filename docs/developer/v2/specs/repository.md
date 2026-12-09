@@ -480,7 +480,7 @@ are plain Markdown files that a colleague can edit by hand.
   `content_fragments` the first time a text is fragmented, and rewritten only when the fragment
   `text_hash` signature changes: the `meta` key `sf:<content_id>` holds that signature. `note`
   (`ref` the `.tct`-relative path of `memory.md` or of a `notes/*.md` file, `locator`
-  `size:mtime_ns`) is synced by that stamp on each search; symlinks and files over 256 KiB are
+  `size:mtime_ns`) is synced by that stamp on each search, under the write lock and only when a stamp changed (checking the stamps takes no lock); symlinks and files over 256 KiB are
   skipped. `kb.rebuild` clears and refills the whole index (`search.refill`: values, notes, and the
   fragments of every content that has fragment records), and sets `meta.search_filled_at`.
   `kb.search` fills the index lazily when `search_filled_at` is missing or older than
