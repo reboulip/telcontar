@@ -178,12 +178,34 @@ ALTER TABLE egress ADD COLUMN fragment_id TEXT;
 ALTER TABLE egress ADD COLUMN reason TEXT;
 """
 
+MIGRATION_6 = """
+-- local: what each analysis operation cost, for reporting only (AH3); a cap never reads it
+CREATE TABLE ledger(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    operation TEXT NOT NULL,
+    doc_id TEXT,
+    content_id TEXT,
+    producer TEXT NOT NULL,
+    model TEXT,
+    tokens INTEGER NOT NULL,
+    price_usd REAL
+);
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
-MIGRATIONS: tuple[str, ...] = (MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4, MIGRATION_5)
+MIGRATIONS: tuple[str, ...] = (
+    MIGRATION_1,
+    MIGRATION_2,
+    MIGRATION_3,
+    MIGRATION_4,
+    MIGRATION_5,
+    MIGRATION_6,
+)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields", "fragments")
-LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted", "egress")
+LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted", "egress", "ledger")
 
 
 def current_version(conn: sqlite3.Connection) -> int:

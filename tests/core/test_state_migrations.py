@@ -242,6 +242,7 @@ def test_the_local_tables_and_projection_tables_are_separate_sets() -> None:
         "fingerprints",
         "fp_untrusted",
         "egress",
+        "ledger",
     }
 
 
