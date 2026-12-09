@@ -3,12 +3,13 @@
 It speaks to a real ``tct mcp`` process like a runtime does (the ``check`` prompt's steps and the
 ``tct-check`` skill): status, scan if needed, duplicates, a trash plan for the non-canonical
 copies, preview, apply. What differs between runs is only the client: it answers the approval
-form (accept, decline, cancel, refuse) or has no form at all. First version, Phase 32.
+form (accept, decline, cancel, refuse) or has no form at all. First version, Phase 32; the analysis loop of the `tct-analyse-document` skill, Phase 33.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -26,6 +27,18 @@ class Journey:
     """The raw result of ``plan_apply``."""
     job: dict[str, Any] | None = None
     groups: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class Analysis:
+    """What one scripted analysis did: the job result, the batches served and what was read."""
+
+    result: dict[str, Any]
+    batches: list[dict[str, Any]] = field(default_factory=list)
+    written: list[str] = field(default_factory=list)
+    """The paths whose fields were written."""
+    offered: list[str] = field(default_factory=list)
+    """The fragment ids the worklist offered, in order."""
 
 
 class ScriptedRuntime:
@@ -81,3 +94,64 @@ class ScriptedRuntime:
         if not journey.apply.is_error:
             journey.job = await self.wait(journey.apply.structured_content["job_id"])
         return journey
+
+    async def analyse(
+        self,
+        depth: str = "L2",
+        *,
+        titles: dict[str, str] | None = None,
+        selection: dict[str, Any] | None = None,
+        model: str = "scripted-model",
+    ) -> Analysis:
+        """The loop of the ``tct-analyse-document`` skill, with no model: ``analyze``, then for each
+        item ``doc_text`` and ``doc_set_metadata``, until the worklist is empty.
+
+        The values are scripted: ``titles`` gives the title of a path (default: its file name), the type
+        is the first type of the profile, the rest is a fixed sentence. A real runtime would reason
+        about the text; the protocol is the same.
+        """
+        arguments: dict[str, Any] = {"depth": depth, "model": model}
+        if selection is not None:
+            arguments["selection"] = selection
+        job = await self.wait((await self.data("analyze", arguments))["job_id"])
+        assert job["state"] == "succeeded", job
+        run = Analysis(result=job["result"])
+        profile = json.loads((await self.client.read_resource("tct://kb/profile")).contents[0].text)
+        kind = profile["document_types"][0]["id"]
+        while True:
+            batch = (await self.data("analyze", {"worklist_id": run.result["worklist_id"]}))[
+                "batch"
+            ]
+            if not batch["items"]:
+                return run
+            run.batches.append(batch)
+            for item in batch["items"]:
+                fragments = [f["locator"] for f in item["fragments"]]
+                run.offered += [f["fragment_id"] for f in item["fragments"]]
+                cursor = None
+                while True:  # read it all, a page at a time
+                    page = await self.data(
+                        "doc_text",
+                        {"doc": item["doc_id"], "fragments": fragments, "cursor": cursor},
+                    )
+                    cursor = page.get("next_cursor")
+                    if cursor is None:
+                        break
+                values = {
+                    "title": (titles or {}).get(item["path"], item["path"].rsplit("/", 1)[-1]),
+                    "type": kind,
+                }
+                fields = {
+                    name: {
+                        "value": values.get(name, f"Scripted {name} of {item['path']}"),
+                        "source": batch["source"],
+                        "confidence": 0.8,
+                        "producer": batch["producer"],
+                    }
+                    for name in item["fields"]
+                }
+                await self.data(
+                    "doc_set_metadata",
+                    {"doc": item["doc_id"], "fields": fields, "reason": "scripted"},
+                )
+                run.written.append(item["path"])
