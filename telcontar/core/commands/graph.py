@@ -29,6 +29,7 @@ from telcontar.core.graph.lifecycle import (
 )
 from telcontar.core.graph.ontology import REL_TYPES, allowed
 from telcontar.core.graph.projection import Lookup
+from telcontar.core.graph.render import to_mermaid, to_path_list
 from telcontar.core.graph.resolution import candidates
 from telcontar.core.ids import new_ulid
 from telcontar.core.profiles import load_profile
@@ -71,6 +72,10 @@ class GraphQueryParams(BaseModel):
         default_factory=dict, max_length=50, description="Values for $name in the statement."
     )
     limit: int = Field(default=200, ge=1, le=200, description="Rows to return (at most 200).")
+    view: Literal["paths", "mermaid"] | None = Field(
+        default=None,
+        description="Also return the subgraph as text: `paths` (one line per path) or `mermaid`.",
+    )
 
 
 class GraphNode(BaseModel):
@@ -104,6 +109,8 @@ class GraphQueryResult(BaseModel):
     truncated: bool
     subgraph: Subgraph
     paths: list[GraphPath]
+    view_text: str | None = None
+    """The subgraph as plain text when `view` was asked. Names come from documents: data."""
 
 
 def _clean(value: Any) -> JsonValue:
@@ -221,6 +228,7 @@ def graph_query(ctx: CallContext, params: GraphQueryParams) -> GraphQueryResult:
         ) from exc
     collector = _Collector(text_withheld(ctx, kb))
     shown = [[collector.cell(cell) for cell in row] for row in rows[: params.limit]]
+    view_text = _view(params.view, collector) if params.view else None
     return GraphQueryResult(
         engine=store.engine,
         columns=columns,
@@ -230,7 +238,18 @@ def graph_query(ctx: CallContext, params: GraphQueryParams) -> GraphQueryResult:
             nodes=list(collector.nodes.values()), relations=list(collector.relations.values())
         ),
         paths=collector.paths,
+        view_text=view_text,
     )
+
+
+def _view(view: str, collector: _Collector) -> str:
+    nodes = [(n.id, n.label, str(n.properties.get("name") or "")) for n in collector.nodes.values()]
+    relations = [(r.src, r.type, r.dst) for r in collector.relations.values()]
+    if view == "mermaid":
+        return to_mermaid(nodes, relations)
+    kind = {r.id: r.type for r in collector.relations.values()}
+    paths = [(p.nodes, [kind.get(rid, "") for rid in p.relations]) for p in collector.paths]
+    return to_path_list(nodes, relations, paths)
 
 
 # -- graph.upsert ----------------------------------------------------------------------------------

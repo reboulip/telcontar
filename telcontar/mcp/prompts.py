@@ -124,7 +124,7 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check", "discover"})
+ENABLED = frozenset({"check", "discover", "ask"})
 
 CHECK = {
     "en": (
@@ -205,7 +205,44 @@ DISCOVER = {
         "discovery_save mit close aufrufen."
     ),
 }
-BODY = {"check": CHECK, "discover": DISCOVER}
+ASK = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. Read the sheet below, tct://kb/glossary and tct://kb/memory.\n"
+        "2. Map the question to nodes: look up its words in the glossary, then call search with "
+        "mode any (it also finds concepts, entities and knowledge units).\n"
+        "3. Call graph_query on those ids: the units ABOUT a concept, the fragment a unit comes "
+        "from, what replaced it.\n"
+        "4. Read the passages you will cite with doc_text (fragments=[locator]).\n"
+        "5. Answer with sources (path, locator). Never cite as current a hit with superseded_by "
+        "set or a unit whose validity is not in_force: say it was replaced, and by what."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. Lire la fiche ci-dessous, tct://kb/glossary et tct://kb/memory.\n"
+        "2. Relier la question à des nœuds : chercher ses mots dans le glossaire, puis appeler "
+        "search avec mode any (il trouve aussi concepts, entités et unités de connaissance).\n"
+        "3. Appeler graph_query sur ces ids : les unités ABOUT un concept, le fragment d'où vient "
+        "une unité, ce qui l'a remplacée.\n"
+        "4. Lire les passages à citer avec doc_text (fragments=[locator]).\n"
+        "5. Répondre avec les sources (chemin, locator). Ne jamais citer comme en vigueur un "
+        "résultat avec superseded_by ou une unité dont validity n'est pas in_force : dire qu'elle "
+        "a été remplacée, et par quoi."
+    ),
+    "de": (
+        "Dem Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. Den Steckbrief unten, tct://kb/glossary und tct://kb/memory lesen.\n"
+        "2. Die Frage auf Knoten abbilden: ihre Wörter im Glossar suchen, dann search mit mode any "
+        "aufrufen (findet auch Konzepte, Entitäten und Wissenseinheiten).\n"
+        "3. graph_query auf diese ids aufrufen: die Einheiten ABOUT ein Konzept, das Fragment einer "
+        "Einheit, was sie ersetzt hat.\n"
+        "4. Die zu zitierenden Passagen mit doc_text (fragments=[locator]) lesen.\n"
+        "5. Mit Quellen antworten (Pfad, locator). Nie einen Treffer mit superseded_by oder eine "
+        "Einheit, deren validity nicht in_force ist, als gültig zitieren: sagen, dass sie ersetzt "
+        "wurde, und wodurch."
+    ),
+}
+BODY = {"check": CHECK, "discover": DISCOVER, "ask": ASK}
 STATUS = {
     "en": "Base now: {tracked} documents, {duplicates} duplicates",
     "fr": "Base maintenant : {tracked} documents, {duplicates} doublons",
@@ -217,8 +254,16 @@ EXTRA = {"en": "Extra instructions", "fr": "Consignes en plus", "de": "Zusätzli
 SHEET_LIMIT = 4000
 
 
+QUESTION = {"en": "Question", "fr": "Question", "de": "Frage"}
+
+
 def prompt_text(
-    prompt_id: str, lang: str, status: str | None, instructions: str, sheet: str | None = None
+    prompt_id: str,
+    lang: str,
+    status: str | None,
+    instructions: str,
+    sheet: str | None = None,
+    question: str = "",
 ) -> str:
     """The text of a prompt: the body (or a pointer to the skill), the status line, the sheet, the
     extras. ``sheet`` is already wrapped as untrusted document-derived text; it is cut, never
@@ -230,6 +275,8 @@ def prompt_text(
         parts.append(status)
     if sheet:
         parts.append(sheet if len(sheet) <= SHEET_LIMIT else sheet[:SHEET_LIMIT] + "\n[cut]")
+    if question:
+        parts.append(f"{QUESTION[lang]}: {question}")
     if instructions:
         parts.append(f"{EXTRA[lang]}: {instructions}")
     return "\n\n".join(parts)

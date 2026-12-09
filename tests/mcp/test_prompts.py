@@ -27,7 +27,7 @@ def test_the_seven_prompts_are_written_in_three_languages() -> None:
         assert set(definition.text) == set(LANGUAGES)
         for text in definition.text.values():
             assert text.title and text.description
-    assert prompts.ENABLED == {"check", "discover"}  # the others wait for their skill
+    assert prompts.ENABLED == {"check", "discover", "ask"}  # the others wait for their skill
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
@@ -36,6 +36,14 @@ def test_the_check_prompt_names_only_tools_that_exist(lang: str) -> None:
     named = set(re.findall(r"\b(?:kb|doc|plan|job|note)_[a-z_]+\b", text))
     assert named and named <= TOOLS, named - TOOLS
     assert "STATUS" in text and "extra" in text and "tct-check" in text
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_ask_prompt_names_only_tools_that_exist_and_carries_the_question(lang: str) -> None:
+    text = prompts.prompt_text("ask", lang, "STATUS", "extra", "SHEET", "Who decided?")
+    tools = set(re.findall(r"\b(?:kb|doc|graph)_[a-z_]+\b", text))
+    assert {"graph_query", "doc_text"} <= tools <= TOOLS, tools - TOOLS
+    assert "Who decided?" in text and "SHEET" in text and "tct-dialogue" in text
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
@@ -101,8 +109,8 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
     base = await _scanned_base(daemon_home, tmp_path)
     async with Client(server_params(daemon_home, cwd=base)) as client:
         listed = (await client.list_prompts()).prompts
-        assert [p.name for p in listed] == ["check", "discover"]
-        assert listed[0].title == "Health check"
+        assert [p.name for p in listed] == ["ask", "check", "discover"]
+        assert {p.name: p.title for p in listed}["check"] == "Health check"
         got = await client.get_prompt("check", {"instructions": "be brief"})
         text = got.messages[0].content.text
         assert "kb_duplicates" in text and "4 documents" in text and "be brief" in text
@@ -116,4 +124,8 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
     async with Client(server_params(daemon_home, cwd=base)) as client:
         assert client.instructions == INSTRUCTIONS["fr"]
         listed = (await client.list_prompts()).prompts
-        assert {p.title for p in listed} == {"Bilan de santé", "Découvrir la base"}
+        assert {p.title for p in listed} == {
+            "Bilan de santé",
+            "Découvrir la base",
+            "Interroger la base",
+        }

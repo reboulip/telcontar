@@ -1,6 +1,6 @@
 """The full-text index (AH7): rows of ``search_fts`` and the query over them.
 
-Three kinds of row, all in the table migration 1 created (``unicode61``, diacritics removed):
+Six kinds of row, all in the table migration 1 created (``unicode61``, diacritics removed):
 
 * ``content``  — ``ref`` = content id, ``locator`` = field name; the text of a field value. Kept by
   the replay of the content shards (``StateDB``), so a rebuild and a catch-up refresh it.
@@ -9,6 +9,10 @@ Three kinds of row, all in the table migration 1 created (``unicode61``, diacrit
   the signature of what was indexed, so an unchanged text costs one lookup.
 * ``note``     — ``ref`` = ``.tct``-relative path, ``locator`` = ``size:mtime_ns``; a note or the
   memory file, synced by stamp on each search.
+
+* ``ku``       — ``ref`` = content id of the unit's fragment, ``locator`` = the unit id; its statement.
+* ``concept`` / ``entity`` — ``ref`` = the node id; labels, aliases and definition. Rejected and merged
+  nodes are left out. These three kinds are synced by a signature of their record files.
 
 ``refill`` rebuilds all of it after ``kb.rebuild`` cleared the table.
 """
@@ -29,6 +33,9 @@ from telcontar.core.errors import ErrorCode, TctError
 
 MAX_NOTE_BYTES = 256 * 1024
 FILLED_KEY = "search_filled_at"
+NODES_KEY = "search_nodes_sig"
+NODE_FILES = ("ku/", "graph/concepts.jsonl", "graph/entities.jsonl")
+NODE_KINDS = ("ku", "concept", "entity")
 _MARKER_LINE = re.compile(r"^<!--.*-->[ \t]*$", re.M)
 _WORD = re.compile(r"\w")
 
@@ -138,6 +145,66 @@ def sync_notes(conn: sqlite3.Connection, tct: Path) -> None:
         conn.execute("DELETE FROM search_fts WHERE kind = 'note' AND ref = ?", (ref,))
 
 
+def _node_signature(kb: Any) -> str:
+    """A fingerprint of the record files the node rows come from (one flush, no record read)."""
+    stamps = sorted(
+        (rel, stamp)
+        for rel, stamp in kb.records.shard_stamps().items()
+        if rel.startswith(NODE_FILES)
+    )
+    return hashlib.sha256(repr(stamps).encode()).hexdigest()
+
+
+def nodes_changed(kb: Any) -> bool:
+    row = kb.state.query("SELECT value FROM meta WHERE key = ?", (NODES_KEY,))
+    return not row or row[0]["value"] != _node_signature(kb)
+
+
+def _node_rows(kb: Any) -> list[tuple[str, str, str, str]]:
+    rows = []
+    for ku_id, data in kb.records.live("ku"):
+        fragment = (data.get("provenance") or {}).get("fragment")
+        if data.get("status") == "rejected" or not isinstance(fragment, str):
+            continue
+        text = " ".join(str(data.get(k) or "") for k in ("statement", "rationale"))
+        rows.append((text, "ku", fragment.split("#", 1)[0], ku_id))
+    for kind, label_key, alias_key, extra in (
+        ("concept", "pref_label", "alt_labels", "definition"),
+        ("entity", "name", "aliases", None),
+    ):
+        for node_id, data in kb.records.live(kind):
+            if data.get("status") == "rejected" or data.get("merged_into"):
+                continue
+            aliases = data.get(alias_key)
+            parts = [
+                data.get(label_key) or data.get("label"),
+                *(aliases if isinstance(aliases, list) else []),
+            ]
+            if extra:
+                parts.append(data.get(extra))
+            text = " ".join(p for p in parts if isinstance(p, str))
+            if text.strip():
+                rows.append((text, kind, node_id, ""))
+    return rows
+
+
+def sync_nodes(kb: Any, conn: sqlite3.Connection) -> None:
+    """Replace the ``ku``, ``concept`` and ``entity`` rows with the current records.
+
+    shortcut: a full reindex of these three kinds on any change of their files; per-record deltas
+    when a base writes units all day (the graph store has the same shape: rebuild on change).
+    """
+    signature = _node_signature(kb)
+    conn.execute("DELETE FROM search_fts WHERE kind IN ('ku', 'concept', 'entity')")
+    conn.executemany(
+        "INSERT INTO search_fts(text, kind, ref, locator) VALUES(?, ?, ?, ?)", _node_rows(kb)
+    )
+    conn.execute(
+        "INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (NODES_KEY, signature),
+    )
+
+
 def refill(kb: Any, lock: AbstractContextManager[Any]) -> None:
     """Rebuild the whole index: field values, notes and the fragments of every content that has
     been fragmented. Called after ``kb.rebuild`` and when the index was never filled."""
@@ -156,6 +223,7 @@ def refill(kb: Any, lock: AbstractContextManager[Any]) -> None:
             ],
         )
         sync_notes(conn, kb.layout.tct)
+        sync_nodes(kb, conn)
         wanted = [
             r["content_id"] for r in conn.execute("SELECT DISTINCT content_id FROM fragments")
         ]
@@ -182,8 +250,9 @@ def ensure_filled(kb: Any, lock: AbstractContextManager[Any]) -> None:
         refill(kb, lock)
 
 
-def match_expression(query: str) -> str:
-    """``"a" "b"``: every word of the query, quoted, so FTS5 operators in the text mean nothing."""
+def match_expression(query: str, mode: str = "all") -> str:
+    """``"a" "b"``: every word of the query, quoted, so FTS5 operators in the text mean nothing.
+    ``mode="any"`` joins the words with OR (BM25 still ranks the rows that match most)."""
     terms = [t.replace('"', "") for t in query.split()]
     terms = [t for t in terms if _WORD.search(t)]
     if not terms:
@@ -192,19 +261,19 @@ def match_expression(query: str) -> str:
             "the query has no word to search for",
             "Use words or numbers; punctuation alone does not match.",
         )
-    return " ".join(f'"{t}"' for t in terms)
+    return (" OR " if mode == "any" else " ").join(f'"{t}"' for t in terms)
 
 
-def search(state: Any, query: str, limit: int) -> list[dict[str, Any]]:
+def search(state: Any, query: str, limit: int, mode: str = "all") -> list[dict[str, Any]]:
     """The best ``limit`` rows for ``query`` (BM25, ties by ref and locator) that belong to a live
     document (notes belong to the base). Each row has ``kind``, ``ref``, ``locator``, ``snippet``
     and ``score`` (lower is better, as in FTS5)."""
     rows = state.query(
         "SELECT kind, ref, locator, snippet(search_fts, 0, '', '', '…', 24) AS snippet, "
-        "bm25(search_fts) AS score FROM search_fts WHERE search_fts MATCH ? AND (kind = 'note' "
+        "bm25(search_fts) AS score FROM search_fts WHERE search_fts MATCH ? AND (kind IN ('note', 'concept', 'entity') "
         "OR EXISTS (SELECT 1 FROM documents d WHERE d.content_id = search_fts.ref "
         "AND d.missing_since IS NULL AND d.trashed = 0)) "
         "ORDER BY score, ref, locator LIMIT ?",
-        (match_expression(query), limit),
+        (match_expression(query, mode), limit),
     )
     return [dict(r) for r in rows]

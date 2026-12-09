@@ -17,7 +17,7 @@ INSTRUCTIONS = {
         "returned cursor back.\n"
         "Analysis: use the tct-analyse-document skill (analyze, doc_text, doc_set_metadata).\n"
         "Graph: graph_query (read-only), graph_upsert, ku_upsert.\n"
-        "Discovery: discovery_sample then discovery_save (skill tct-discover).\n"
+        "Discover: skill tct-discover (discovery_sample). Questions: skill tct-dialogue, cite sources.\n"
         "Errors carry a stable code and a hint: read the hint before retrying.\n"
         "Without resource support, use kb_status instead of tct://kb/status."
     ),
@@ -33,7 +33,7 @@ INSTRUCTIONS = {
         "renvoyer le curseur reçu.\n"
         "Analyse : suivre le skill tct-analyse-document (analyze, doc_text, doc_set_metadata).\n"
         "Graphe : graph_query (lecture seule), graph_upsert, ku_upsert.\n"
-        "Découverte : discovery_sample puis discovery_save (skill tct-discover).\n"
+        "Découvrir : skill tct-discover (discovery_sample). Questions : skill tct-dialogue, sources citées.\n"
         "Les erreurs portent un code stable et une piste : lire la piste avant de réessayer.\n"
         "Sans gestion des ressources, utiliser kb_status au lieu de tct://kb/status."
     ),
@@ -49,7 +49,7 @@ INSTRUCTIONS = {
         "erhaltenen Cursor zurückgeben.\n"
         "Analyse: das Skill tct-analyse-document nutzen (analyze, doc_text, doc_set_metadata).\n"
         "Graph: graph_query (nur lesen), graph_upsert, ku_upsert.\n"
-        "Erkundung: discovery_sample, dann discovery_save (Skill tct-discover).\n"
+        "Erkunden: Skill tct-discover (discovery_sample). Fragen: Skill tct-dialogue, Quellen nennen.\n"
         "Fehler tragen einen stabilen Code und einen Hinweis: den Hinweis vor einem neuen "
         "Versuch lesen.\n"
         "Ohne Ressourcen-Unterstützung kb_status statt tct://kb/status verwenden."
