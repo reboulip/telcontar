@@ -243,6 +243,9 @@ def test_the_local_tables_and_projection_tables_are_separate_sets() -> None:
         "fp_untrusted",
         "egress",
         "ledger",
+        "worklist",
+        "worklist_item",
+        "offer",
     }
 
 

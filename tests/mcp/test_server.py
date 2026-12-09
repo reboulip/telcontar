@@ -172,7 +172,7 @@ async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
 TOOLS = {
     "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
     "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview", "plan_apply",
-    "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search",
+    "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search", "analyze",
 }  # fmt: skip
 
 

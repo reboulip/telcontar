@@ -14,6 +14,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from telcontar.core.repository.jsonl import write_atomic
+
 CLASSES = ("email", "phone", "iban", "person")
 MASKS = {"email": "[EMAIL]", "phone": "[PHONE]", "iban": "[IBAN]", "person": "[PERSON]"}
 
@@ -70,6 +72,13 @@ def mask(text: str, spans: list[Span]) -> str:
         position = span.end
     out.append(text[position:])
     return "".join(out)
+
+
+def write_person_spans(path: Path, spans: list[tuple[int, int, float]], producer: str) -> None:
+    """Store the person spans (``start, end, score``) of a cached text next to it. They must cover
+    the whole text: ``load_person_spans`` treats the file as complete."""
+    payload = {"producer": producer, "spans": [[s, e, "person", score] for s, e, score in spans]}
+    write_atomic(path, json.dumps(payload).encode("utf-8"))
 
 
 def load_person_spans(path: Path) -> list[Span] | None:

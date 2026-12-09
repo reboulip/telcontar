@@ -40,6 +40,8 @@ from telcontar.core.client import KbClient
 from telcontar.core.commands import Page
 from telcontar.core.commands.doc import DocDetail, DocItem
 from telcontar.core.commands.doc_text import DocText
+from telcontar.core.analysis.worklist import Selection
+from telcontar.core.commands.analyze import AnalyzeReply
 from telcontar.core.commands.search import SearchResult
 from telcontar.core.commands.duplicates import DuplicatesResult
 from telcontar.core.commands.doc_write import (
@@ -285,6 +287,9 @@ def summarise(result: dict[str, Any]) -> str:
         return f"{len(result['items'])} items" + (
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
         )
+    if "batch" in result:
+        batch = result["batch"]
+        return f"{len(batch['items'])} items, {batch['remaining']} not yet looked at"
     if "hits" in result:
         return f"{len(result['hits'])} hits"
     if "events" in result:
@@ -439,6 +444,42 @@ def build_server(
         """Find documents by words: field values, fragments and notes, best first. A fragment hit
         gives its id and locator, not its text: read it with doc_text (fragments=[locator])."""
         return await relay.call(ctx, "kb.search", {"kb": kb, "query": query, "limit": limit})
+
+    @mcp.tool(title="Analyse documents", annotations=WRITE)
+    async def analyze(
+        ctx: Context,
+        depth: Literal["L2", "L3"] = "L2",
+        selection: Selection | None = None,
+        worklist_id: Annotated[
+            str | None,
+            Field(description="Pass the worklist_id of the result to get the next batch"),
+        ] = None,
+        batch_tokens: Annotated[int, Field(ge=1000, le=200000)] = 30000,
+        model: Annotated[
+            str | None, Field(description="Your model id: prices the estimate")
+        ] = None,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, AnalyzeReply]:
+        """Prepare an analysis; no model is called here. Without worklist_id: returns a job_id (follow
+        it with job_status; its result has the cost estimate and the worklist_id). With worklist_id:
+        the next batch of fragments to read (doc_text) and fields to write (doc_set_metadata);
+        call again until items is empty. Use the skill tct-analyse-document."""
+        try:
+            if worklist_id is not None:
+                batch = await relay.request(
+                    ctx, "worklist.next", {"kb": kb, "worklist_id": worklist_id}
+                )
+                return ok({"batch": batch})
+            wanted = {
+                "kb": kb,
+                "depth": depth,
+                "selection": selection.model_dump(mode="json") if selection else None,
+                "batch_tokens": batch_tokens,
+                "model": model,
+            }
+            return ok(await relay.request(ctx, "kb.analyze", wanted))
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Create a plan", annotations=WRITE)
     async def plan_create(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -123,3 +124,28 @@ async def test_notes_memory_and_the_memory_resource(daemon_home: TctHome, tmp_pa
         assert "Keep invoices in place." in text
         tool = next(t for t in (await client.list_tools()).tools if t.name == "note_save")
         assert not tool.annotations.destructive_hint and not tool.annotations.read_only_hint
+
+
+async def test_analyze_prepares_a_worklist_and_serves_it_in_batches(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        started = await client.call_tool("analyze", {"depth": "L2", "model": "some-model"})
+        assert not started.is_error, started.structured_content
+        job = started.structured_content["job_id"]
+        for _ in range(300):
+            status = (await client.call_tool("job_status", {"job_id": job})).structured_content
+            if status["state"] not in ("queued", "running"):
+                break
+            await asyncio.sleep(0.1)
+        assert status["state"] == "succeeded", status
+        result = status["result"]
+        assert result["items"] == 4 and result["estimate"]["model"] == "some-model"
+        reply = await client.call_tool("analyze", {"worklist_id": result["worklist_id"]})
+        assert not reply.is_error, reply.structured_content
+        batch = reply.structured_content["batch"]
+        assert len(batch["items"]) == 4 and batch["source"] == "excerpt"
+        assert batch["producer"] == "some-model / tct-analyse-document@1"
+        bad = await client.call_tool("analyze", {"worklist_id": "wl-none"})
+        assert bad.is_error and bad.structured_content["code"] == "invalid_argument"

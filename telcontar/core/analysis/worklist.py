@@ -1,0 +1,124 @@
+"""Worklists: which fields of which documents a runtime must produce, and which fragments to read.
+
+``analyze`` (the job) builds a worklist; ``worklist.next`` serves it in batches. Both use the rules
+here. A document is *current at a depth* when each required field of the profile has a value that is
+not stale and whose source reaches the depth (``L2`` = a model read an excerpt, ``L3`` = the whole
+text; a human value counts for both). The reading *basis* of a fragment is ``(doc_id, depth,
+text_hash)``: the same text of the same document is offered at most ``MAX_OFFERS`` times, even
+after the document changed and got a new content id.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+from collections.abc import Iterable, Mapping
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from telcontar.core.profiles import Profile
+from telcontar.core.provenance import FieldSource
+from telcontar.core.state.knowledge import SOURCE_LEVEL, merged_field_rows, stale_reasons
+from telcontar.core.state.status import LEVELS, FileState
+
+Depth = Literal["L2", "L3"]
+SOURCE_OF_DEPTH = {"L2": "excerpt", "L3": "fulltext"}
+EXCERPT_TOKENS = 2000
+MAX_OFFERS = 2
+DEFAULT_BATCH_TOKENS = 30_000
+PRODUCER_SKILL = "tct-analyse-document@1"
+
+
+class Selection(BaseModel):
+    """Which documents to analyse. No field set: every live document that is not current."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    docs: list[str] | None = Field(default=None, description="Document ids or paths")
+    state: list[FileState] | None = None
+    path_prefix: str | None = None
+    stale: bool = Field(default=False, description="Only documents with a stale field")
+    reproduce_by: str | None = Field(
+        default=None,
+        description="Produce again the fields whose producer matches this pattern (`*` allowed)",
+    )
+    retry_failed: bool = Field(default=False, description="Try again documents whose text failed")
+
+
+def rows_of(kb: Any, doc_id: str, content_id: str) -> dict[str, Mapping[str, Any]]:
+    """The row a reader sees for each field of one document."""
+    doc: dict[str, Mapping[str, Any]] = {}
+    content: dict[str, Mapping[str, Any]] = {}
+    for row in kb.state.query(
+        "SELECT * FROM fields WHERE (owner_kind = 'doc' AND owner_id = ?) "
+        "OR (owner_kind = 'content' AND owner_id = ?)",
+        (doc_id, content_id),
+    ):
+        (doc if row["owner_kind"] == "doc" else content)[row["name"]] = dict(row)
+    return merged_field_rows(doc, content)
+
+
+def wanted_fields(
+    profile: Profile, depth: Depth, merged: Mapping[str, Mapping[str, Any]], content_id: str
+) -> list[str]:
+    """The required fields with no value, a stale one, or one whose source is below ``depth``."""
+    wanted = []
+    for name in profile.required_fields():
+        row = merged.get(name)
+        if (
+            row is None
+            or LEVELS.index(SOURCE_LEVEL[FieldSource(row["source"])]) < LEVELS.index(depth)
+            or stale_reasons(profile, name, row, content_id)
+        ):
+            wanted.append(name)
+    return wanted
+
+
+def reproduced_fields(merged: Mapping[str, Mapping[str, Any]], pattern: str) -> list[str]:
+    """The fields whose producer matches ``pattern`` (case-insensitive)."""
+    return [
+        name
+        for name, row in merged.items()
+        if fnmatch.fnmatchcase(row["producer"].casefold(), pattern.casefold())
+    ]
+
+
+def has_stale(profile: Profile, merged: Mapping[str, Mapping[str, Any]], content_id: str) -> bool:
+    return any(
+        name in profile.doc.fields and stale_reasons(profile, name, row, content_id)
+        for name, row in merged.items()
+    )
+
+
+def excerpt(fragments: list[Any]) -> list[Any]:
+    """The leading fragments up to ``EXCERPT_TOKENS`` tokens, at least one."""
+    out: list[Any] = []
+    used = 0
+    for fragment in fragments:
+        if out and used + fragment.tokens > EXCERPT_TOKENS:
+            break
+        out.append(fragment)
+        used += fragment.tokens
+    return out
+
+
+def offer_counts(kb: Any, doc_id: str, depth: str, hashes: Iterable[str]) -> dict[str, int]:
+    wanted = list(hashes)
+    if not wanted:
+        return {}
+    marks = ",".join("?" * len(wanted))
+    rows = kb.state.query(
+        f"SELECT text_hash, count FROM offer WHERE doc_id = ? AND depth = ? "
+        f"AND text_hash IN ({marks})",
+        (doc_id, depth, *wanted),
+    )
+    return {r["text_hash"]: r["count"] for r in rows}
+
+
+def producer_hint(model: str | None) -> str:
+    return f"{model or '<model id>'} / {PRODUCER_SKILL}"
+
+
+def json_dumps(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), sort_keys=True)

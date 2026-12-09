@@ -15,6 +15,7 @@ INSTRUCTIONS = {
         "Writes: doc_set_metadata always with source, confidence and evidence; you may exclude or quarantine with doc_set_state; the user decides the rest. Durable instructions: note_save kind memory.\n"
         "Ids: pass kb and job_id back exactly as received. Lists are paginated: pass the "
         "returned cursor back.\n"
+        "Analysis: use the tct-analyse-document skill (analyze, doc_text, doc_set_metadata).\n"
         "Errors carry a stable code and a hint: read the hint before retrying.\n"
         "Without resource support, use kb_status instead of tct://kb/status."
     ),
@@ -28,6 +29,7 @@ INSTRUCTIONS = {
         "Écritures : doc_set_metadata toujours avec source, confiance et preuve ; vous pouvez exclure ou mettre en quarantaine avec doc_set_state ; l'utilisateur décide du reste. Consignes durables : note_save kind memory.\n"
         "Identifiants : renvoyer kb et job_id tels que reçus. Les listes sont paginées : "
         "renvoyer le curseur reçu.\n"
+        "Analyse : suivre le skill tct-analyse-document (analyze, doc_text, doc_set_metadata).\n"
         "Les erreurs portent un code stable et une piste : lire la piste avant de réessayer.\n"
         "Sans gestion des ressources, utiliser kb_status au lieu de tct://kb/status."
     ),
@@ -41,6 +43,7 @@ INSTRUCTIONS = {
         "Schreiben: doc_set_metadata immer mit Quelle, Konfidenz und Beleg; ausschließen oder in Quarantäne setzen darf man mit doc_set_state; den Rest entscheidet der Benutzer. Dauerhafte Hinweise: note_save kind memory.\n"
         "Kennungen: kb und job_id unverändert zurückgeben. Listen sind seitenweise: den "
         "erhaltenen Cursor zurückgeben.\n"
+        "Analyse: das Skill tct-analyse-document nutzen (analyze, doc_text, doc_set_metadata).\n"
         "Fehler tragen einen stabilen Code und einen Hinweis: den Hinweis vor einem neuen "
         "Versuch lesen.\n"
         "Ohne Ressourcen-Unterstützung kb_status statt tct://kb/status verwenden."

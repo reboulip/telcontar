@@ -194,12 +194,15 @@ class EntityExtractor(_Encoder):
                         )
         return found
 
-    def extract(self, text: str) -> list[Span]:
-        """The entities of ``text`` the manifest labels name, above each kind's threshold."""
+    def extract(self, text: str, max_windows: int = MAX_WINDOWS) -> list[Span]:
+        """The entities of ``text`` the manifest labels name, above each kind's threshold.
+
+        Only the first ``max_windows`` windows are read; a caller that needs the whole text (the
+        person spans of the egress policy) passes a bigger number."""
         labels = list(self.entry.labels)
         floor = min(self.entry.thresholds.values(), default=0.2)
         by_group: dict[tuple[int, int], list[tuple[float, int, int, str]]] = {}
-        for q, score, window, start, end in self.candidates(text, labels, floor):
+        for q, score, window, start, end in self.candidates(text, labels, floor, max_windows):
             kind = self.entry.labels[labels[q]]
             if score >= self.entry.thresholds.get(kind, floor):
                 by_group.setdefault((q, window), []).append((score, start, end, text[start:end]))

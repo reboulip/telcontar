@@ -31,6 +31,7 @@ from telcontar.core.extraction.fragments import Fragment, Fragmented
 from telcontar.core.extraction.text import _cache_path  # pyright: ignore[reportPrivateUsage]
 from telcontar.core.safety import pii
 from telcontar.core.safety.delimiter import wrap_untrusted
+from telcontar.core.userconfig import UserConfig
 
 LOCAL_ACTORS = frozenset({"in-process", "cli", "app", "daemon"})
 """Actors that read on this machine and send nothing out. Any other name is logged: the name is
@@ -58,18 +59,37 @@ def _label(kb: Any, row: Any) -> str | None:
 def text_withheld(ctx: CallContext, kb: Any) -> bool:
     """True when local-only mode keeps this caller from receiving any document text (so ``search``
     leaves its snippets out). A local actor, and a runtime the user declared local, always get them."""
-    if ctx.actor in LOCAL_ACTORS or ctx.actor in ctx.config.egress.local_runtimes:
+    return _withheld(ctx.actor, ctx.config, kb)
+
+
+def _withheld(actor: str, config: UserConfig, kb: Any) -> bool:
+    if actor in LOCAL_ACTORS or actor in config.egress.local_runtimes:
         return False
-    return "local_only" in (ctx.config.egress.mode, kb.settings.egress_mode)
+    return "local_only" in (config.egress.mode, kb.settings.egress_mode)
+
+
+def decide(
+    actor: str, config: UserConfig, kb: Any, row: Any, fragmented: Fragmented, page: list[Fragment]
+) -> tuple[list[str], str, str | None]:
+    """The decision of ``serve`` for ``actor``, without logging anything (``analyze`` uses it to
+    leave out a document the runtime could not read). A local actor is always allowed."""
+    if actor in LOCAL_ACTORS:
+        return [fragmented.text_of(f) for f in page], "allowed", None
+    return _decide(actor, config, kb, row, fragmented, page, actor in config.egress.local_runtimes)
 
 
 def _decide(
-    ctx: CallContext, kb: Any, row: Any, fragmented: Fragmented, page: list[Fragment], local: bool
+    actor: str,
+    config: UserConfig,
+    kb: Any,
+    row: Any,
+    fragmented: Fragmented,
+    page: list[Fragment],
+    local: bool,
 ) -> tuple[list[str], str, str | None]:
     """The texts to serve (masked), the decision (allowed, masked, blocked) and its reason."""
     texts = [fragmented.text_of(f) for f in page]
-    config = ctx.config
-    if not local and text_withheld(ctx, kb):
+    if not local and _withheld(actor, config, kb):
         return texts, "blocked", "local_only"
     folders = kb.settings.allowlist_dirs
     if folders and not _in_allowlist(row["path"], folders):
@@ -126,7 +146,7 @@ def serve(
     if ctx.actor in LOCAL_ACTORS:
         return [fragmented.text_of(f) for f in page]
     local = ctx.actor in ctx.config.egress.local_runtimes
-    texts, decision, reason = _decide(ctx, kb, row, fragmented, page, local)
+    texts, decision, reason = _decide(ctx.actor, ctx.config, kb, row, fragmented, page, local)
     blocked = decision == "blocked"
     at = now_iso(ctx.engine.clock)
     destination = "local_runtime" if local else "runtime_llm"

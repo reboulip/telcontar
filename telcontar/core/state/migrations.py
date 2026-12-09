@@ -193,6 +193,40 @@ CREATE TABLE ledger(
 );
 """
 
+MIGRATION_7 = """
+-- local: the worklists ``analyze`` prepares, and what was offered to a runtime already (AH5)
+CREATE TABLE worklist(
+    worklist_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    depth TEXT NOT NULL,
+    batch_tokens INTEGER NOT NULL,
+    model TEXT,
+    selection_json TEXT NOT NULL,
+    estimate_json TEXT NOT NULL,
+    counts_json TEXT NOT NULL
+);
+CREATE TABLE worklist_item(
+    worklist_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    doc_id TEXT NOT NULL,
+    content_id TEXT NOT NULL,
+    fragments_json TEXT NOT NULL,
+    tokens INTEGER NOT NULL,
+    fields_json TEXT NOT NULL,
+    offers INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending',
+    PRIMARY KEY (worklist_id, seq)
+);
+CREATE TABLE offer(
+    doc_id TEXT NOT NULL,
+    depth TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (doc_id, depth, text_hash)
+);
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
@@ -201,11 +235,22 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_4,
     MIGRATION_5,
     MIGRATION_6,
+    MIGRATION_7,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 
 PROJECTION_TABLES = ("documents", "doc_versions", "contents", "fields", "fragments")
-LOCAL_TABLES = ("jobs", "scan_work", "fingerprints", "fp_untrusted", "egress", "ledger")
+LOCAL_TABLES = (
+    "jobs",
+    "scan_work",
+    "fingerprints",
+    "fp_untrusted",
+    "egress",
+    "ledger",
+    "worklist",
+    "worklist_item",
+    "offer",
+)
 
 
 def current_version(conn: sqlite3.Connection) -> int:
