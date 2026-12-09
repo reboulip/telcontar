@@ -32,6 +32,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, windows-11-arm]
+    env:
+      TCT_REQUIRE_GRAPH_ENGINES: "1"  # both graph engines must run here: no silent skip
 
     steps:
       - uses: actions/checkout@v4
@@ -41,8 +43,22 @@ jobs:
         with:
           enable-cache: true
 
+      # relate-db has no win_arm64 wheel on PyPI: uv builds its sdist (Rust, and clang for ring), and
+      # setup-uv's cache keeps the wheel for later runs (about 6 minutes the first time).
+      - name: Rust and LLVM for the relate-db sdist (ARM64)
+        if: matrix.os == 'windows-11-arm'
+        shell: powershell
+        run: |
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          rustup default stable
+          Add-Content $env:GITHUB_PATH "$env:ProgramFiles\LLVM\bin"
+          rustc --version
+
+      # LadybugDB loads OpenSSL DLLs that the runner's own Python does not ship, but a uv-managed
+      # Python does (POC-1): so x64 uses a managed Python.
       - name: Install dependencies
-        run: uv sync --group dev --group test
+        run: uv sync --group dev --group test --python-preference only-managed
 
       - name: Test the 2.x core, daemon, MCP and contract suites
         run: uv run pytest tests/core tests/daemon tests/mcp tests/contract --tb=short -q

@@ -31,6 +31,7 @@ SINGLE_FILES: dict[str, str] = {
     "entity": "graph/entities.jsonl",
     "relation": "graph/relations.jsonl",
     "event": "graph/events.jsonl",
+    "contradiction": "graph/contradictions.jsonl",
     "bundle": "bundles.jsonl",
     "placement": "placements.jsonl",
 }

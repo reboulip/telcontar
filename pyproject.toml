@@ -36,6 +36,7 @@ dependencies = [
     "pdfminer.six>=20240706",  # 2.x L1 pre-qualification (PDF info), lazy import
     "pyyaml>=6.0",           # 2.x profiles (Markdown + YAML front matter)
     "pathvalidate>=3.3.1",
+    "relate-db==1.5.0",      # 2.x knowledge graph engine, default (D-01); native wheel built by us for win_arm64 (AM3)
 ]
 
 [project.optional-dependencies]
@@ -44,6 +45,10 @@ local = [
     "onnxruntime>=1.22",
     "tokenizers>=0.21",
     "numpy>=2",
+]
+# Fallback graph engine (D-01), used with `[graph] engine = "ladybug"`. No extension is loaded.
+ladybug = [
+    "ladybug==0.23.0",
 ]
 
 [project.urls]
@@ -76,6 +81,7 @@ dev = [
     "types-PyYAML>=6.0",
     "tokenizers>=0.21",
     "numpy>=2",
+    "ladybug==0.23.0",
 ]
 test = [
     { include-group = "corpus" },
@@ -85,6 +91,7 @@ test = [
     "pytest-cov>=7.1.0",
     "tokenizers>=0.21",
     "numpy>=2",
+    "ladybug==0.23.0",
 ]
 build = [
     "pyinstaller>=6.10",
@@ -118,7 +125,7 @@ warn_unused_ignores = true
 disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*"]
+module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*", "relate", "relate.*", "ladybug", "ladybug.*"]
 ignore_missing_imports = true
 
 [tool.ty.environment]

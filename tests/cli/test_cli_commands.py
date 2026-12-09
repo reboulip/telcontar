@@ -64,6 +64,10 @@ def test_a_scan_log_show_stats_diff_rebuild_session(base: Path) -> None:
     as_json("scan", "--kb", str(base))
     rebuilt = as_json("rebuild", "--index", "--kb", str(base))
     assert rebuilt["scope"] == "index" and rebuilt["documents"] == 10
+    graph = as_json("rebuild", "--graph", "--kb", str(base))
+    assert graph["scope"] == "graph" and graph["nodes"] >= 10 and graph["documents"] is None
+    both = as_json("rebuild", "--all", "--kb", str(base))
+    assert both["scope"] == "all" and both["documents"] == 10 and both["nodes"] >= 10
 
 
 def test_the_current_folder_is_used_when_no_kb_is_given(

@@ -282,10 +282,17 @@ async def test_the_index_of_a_base_can_be_rebuilt_through_the_client(
     created = await client.call("kb.init", {"path": str(folder), "name": "Contract"})
     await client.open_kb(folder)
     rebuilt = await client.call("kb.rebuild", {"kb": created["kb_id"]})
-    assert rebuilt == {"scope": "index", "shards_replayed": 0, "documents": 0, "contents": 0}
-    with pytest.raises(TctError) as caught:
-        await client.call("kb.rebuild", {"scope": "graph"})
-    assert caught.value.code == ErrorCode.not_supported
+    assert rebuilt == {
+        "scope": "index",
+        "shards_replayed": 0,
+        "documents": 0,
+        "contents": 0,
+        "nodes": None,
+        "relations": None,
+        "skipped": None,
+    }
+    graph = await client.call("kb.rebuild", {"kb": created["kb_id"], "scope": "graph"})
+    assert graph["scope"] == "graph" and graph["nodes"] == 0 and graph["documents"] is None
 
 
 async def test_a_base_can_be_scanned_and_its_documents_listed_through_the_client(

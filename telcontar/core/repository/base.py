@@ -36,6 +36,7 @@ from typing import Any
 
 from telcontar.core.clock import Clock, now_iso
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.graph.store import GraphStore
 from telcontar.core.home import TctHome
 from telcontar.core.ids import is_ulid
 from telcontar.core.locks import FileLock
@@ -53,6 +54,7 @@ from telcontar.core.repository.layout import KB_TOML, LEGACY_DIR, TCT_DIR, Layou
 from telcontar.core.repository.store import RecordStore, RepairReport
 from telcontar.core.source import FileSystemSource
 from telcontar.core.state.db import StateDB
+from telcontar.core.userconfig import load_user_config
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +84,7 @@ class KnowledgeBase:
         records: RecordStore,
         history: History,
         state: StateDB,
+        graph: GraphStore,
         read_only_reason: str | None,
         local_dir: Path,
         home: TctHome,
@@ -97,6 +100,7 @@ class KnowledgeBase:
         self.records = records
         self.history = history
         self.state = state
+        self._graph = graph
         self.read_only_reason = read_only_reason
         self.local_dir = local_dir
         self.home = home
@@ -119,6 +123,17 @@ class KnowledgeBase:
     def read_only(self) -> bool:
         return self.read_only_reason is not None
 
+    @property
+    def graph(self) -> GraphStore:
+        """The knowledge graph. Only the process that holds the writer lock may open it."""
+        if self.read_only:
+            raise TctError(
+                ErrorCode.kb_read_only,
+                f"the base at {self._root} is open read-only, so its graph is not available",
+                self.read_only_reason or "",
+            )
+        return self._graph
+
     def source(self) -> FileSystemSource:
         """The files of the base, through the ``Source`` interface."""
         return FileSystemSource(self._root)
@@ -137,10 +152,18 @@ class KnowledgeBase:
             self.records.close()
         finally:
             try:
-                self.state.close()
+                self._graph.close()
             finally:
-                if self._lock is not None:
-                    self._lock.release()
+                try:
+                    self.state.close()
+                finally:
+                    if self._lock is not None:
+                        self._lock.release()
+
+
+def _graph_engine(home: TctHome) -> str:
+    """The engine named by ``[graph] engine``, read when the graph first opens."""
+    return load_user_config(home).graph.engine
 
 
 # -- finding a base --------------------------------------------------------------------------------
@@ -392,6 +415,7 @@ def open_base(
         records=store,
         history=history,
         state=state,
+        graph=GraphStore(store, layout, local_dir / "graph", lambda: _graph_engine(home)),
         read_only_reason=reason,
         local_dir=local_dir,
         home=home,

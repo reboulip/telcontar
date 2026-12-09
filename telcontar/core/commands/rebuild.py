@@ -1,4 +1,5 @@
-"""``kb.rebuild``: recreate the local index (``state.db``) of a base from ``.tct/records/``."""
+"""``kb.rebuild``: recreate the local index (``state.db``) and the knowledge graph of a base from
+``.tct/records/``. Synchronous: the graph of a medium base rebuilds in seconds."""
 
 from __future__ import annotations
 
@@ -17,25 +18,23 @@ from telcontar.core.state import search
 class KbRebuildParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    scope: Literal["index", "graph"] = "index"
+    scope: Literal["index", "graph", "all"] = "index"
 
 
 class KbRebuildResult(BaseModel):
     scope: str
-    shards_replayed: int
-    documents: int
-    contents: int
+    shards_replayed: int | None = None
+    documents: int | None = None
+    contents: int | None = None
+    nodes: int | None = None
+    relations: int | None = None
+    skipped: int | None = None
+    """Records the graph could not project: dangling endpoint, unknown type, forbidden pair."""
 
 
 @command("kb.rebuild", params=KbRebuildParams, result=KbRebuildResult, read_only=False)
 def kb_rebuild(ctx: CallContext, params: KbRebuildParams) -> KbRebuildResult:
-    """Clear the local index and rebuild it from the records of the base (in place)."""
-    if params.scope != "index":  # before any lock: nothing to wait for
-        raise TctError(
-            ErrorCode.not_supported,
-            f"the {params.scope!r} projection cannot be rebuilt yet",
-            "Only scope 'index' exists today; the graph arrives with Phase 34.",
-        )
+    """Rebuild the local index, the graph, or both from the records of the base (in place)."""
     handle = ctx.kb
     if not isinstance(handle, KnowledgeBase):
         raise TctError(ErrorCode.internal, "an open base has an unexpected type")
@@ -54,11 +53,18 @@ def kb_rebuild(ctx: CallContext, params: KbRebuildParams) -> KbRebuildResult:
                     "Wait for it, or cancel it, then rebuild the index.",
                     {"job_id": job["job_id"]},
                 )
-        report = handle.state.rebuild(params.scope)
-        search.refill(handle, ctx.write_lock())
-    return KbRebuildResult(
-        scope=params.scope,
-        shards_replayed=report.shards_replayed,
-        documents=report.documents,
-        contents=report.contents,
-    )
+        result = KbRebuildResult(scope=params.scope)
+        if params.scope in ("index", "all"):
+            report = handle.state.rebuild()
+            search.refill(handle, ctx.write_lock())
+            result.shards_replayed = report.shards_replayed
+            result.documents = report.documents
+            result.contents = report.contents
+        if params.scope in ("graph", "all"):
+            built = handle.graph.rebuild()
+            result.nodes, result.relations, result.skipped = (
+                built.nodes,
+                built.relations,
+                built.skipped,
+            )
+    return result

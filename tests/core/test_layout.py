@@ -42,6 +42,7 @@ def test_sharded_kinds_have_one_file_per_shard(layout: Layout, kind: str, folder
         ("entity", "graph/entities.jsonl"),
         ("relation", "graph/relations.jsonl"),
         ("event", "graph/events.jsonl"),
+        ("contradiction", "graph/contradictions.jsonl"),
         ("bundle", "bundles.jsonl"),
         ("placement", "placements.jsonl"),
     ],
@@ -71,6 +72,7 @@ def test_an_unknown_kind_is_refused(layout: Layout) -> None:
         "entity",
         "relation",
         "event",
+        "contradiction",
         "bundle",
         "placement",
     }

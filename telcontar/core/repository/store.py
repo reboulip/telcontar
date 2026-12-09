@@ -70,6 +70,7 @@ class RecordKind(StrEnum):
     entity = "entity"
     relation = "relation"
     event = "event"
+    contradiction = "contradiction"
     bundle = "bundle"
     placement = "placement"
 

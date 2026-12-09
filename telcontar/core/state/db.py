@@ -48,7 +48,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from telcontar.core.clock import Clock, now_iso
 from telcontar.core.errors import ErrorCode, TctError
@@ -354,18 +354,11 @@ class StateDB:
         with self._lock, _mapped():
             return self._sync(full=False)
 
-    def rebuild(self, scope: Literal["index", "graph"] = "index") -> CatchUpReport:
+    def rebuild(self) -> CatchUpReport:
         """Clear the projection and replay every record file, in place, in one transaction.
 
-        The local-only tables (jobs, fingerprints, scan work) are kept. ``graph`` is not
-        available before Phase 34 and raises ``not_supported`` before anything is touched.
+        The local-only tables (jobs, fingerprints, scan work) are kept.
         """
-        if scope != "index":
-            raise TctError(
-                ErrorCode.not_supported,
-                f"the {scope!r} projection cannot be rebuilt yet",
-                "Only scope 'index' exists today; the graph arrives with Phase 34.",
-            )
         with self._lock, _mapped():
             return self._sync(full=True)
 

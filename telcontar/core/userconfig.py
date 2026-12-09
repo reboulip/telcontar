@@ -116,6 +116,15 @@ class ModelSettings(BaseModel):
     ``file://`` works. Unset: huggingface.co."""
 
 
+class GraphSettings(BaseModel):
+    """``[graph]`` in ``config.toml``: which engine holds the knowledge graph (ADR-35)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    engine: Literal["relate", "ladybug"] = "relate"
+    """The graph is local and rebuildable, so changing this only costs one rebuild."""
+
+
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""
 
@@ -129,6 +138,7 @@ class UserConfig(BaseModel):
     sensitivity: SensitivitySettings = Field(default_factory=SensitivitySettings)
     routing: RoutingSettings = Field(default_factory=RoutingSettings)
     models: ModelSettings = Field(default_factory=ModelSettings)
+    graph: GraphSettings = Field(default_factory=GraphSettings)
 
 
 def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:

@@ -6,7 +6,6 @@ import json
 import os
 import sqlite3
 import sys
-import threading
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -386,43 +385,13 @@ def test_rebuild_repairs_a_damaged_projection_and_keeps_local_tables(
             " ON CONFLICT(key) DO NOTHING"
         )
     assert db.dump_projection() != good
-    db.rebuild("index")
+    db.rebuild()
     assert db.dump_projection() == good
     # the index is cleared (and refilled from the field values by the replay)
     assert db.query("SELECT COUNT(*) FROM search_fts WHERE kind = 'doc'")[0][0] == 0
     assert [tuple(r) for r in db.query("SELECT path, size FROM fingerprints")] == [("a.txt", 1)]
     assert [r[0] for r in db.query("SELECT path FROM fp_untrusted")] == ["a.txt"]
     assert db.query("SELECT value FROM meta WHERE key = 'last_rebuild_at'")
-
-
-def test_the_graph_projection_cannot_be_rebuilt_and_nothing_is_locked_or_touched(
-    repos: Repos, db_path: Path, opened: Callable[..., StateDB]
-) -> None:
-    populate(repos)
-    db = opened(repos, db_path)
-    before = db.dump_projection()
-    held = threading.Event()
-    release = threading.Event()
-
-    def hold_the_lock() -> None:
-        with db._lock:
-            held.set()
-            release.wait(10)
-
-    holder = threading.Thread(target=hold_the_lock)
-    holder.start()
-    assert held.wait(5)
-    try:
-        # if rebuild("graph") waited for the lock, this would time out: it must answer at once
-        with ThreadPoolExecutor(1) as pool:
-            future = pool.submit(db.rebuild, "graph")
-            with pytest.raises(TctError) as caught:
-                future.result(timeout=2)
-    finally:
-        release.set()
-        holder.join(5)
-    assert caught.value.code == ErrorCode.not_supported
-    assert db.dump_projection() == before
 
 
 def test_a_crash_in_the_middle_of_a_catch_up_changes_nothing(

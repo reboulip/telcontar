@@ -8,6 +8,8 @@ jobs:
   ci:
     name: Lint, type-check & test
     runs-on: ubuntu-latest
+    env:
+      TCT_REQUIRE_GRAPH_ENGINES: "1"  # a missing graph engine fails the suite instead of skipping
 
     steps:
       - uses: actions/checkout@v4

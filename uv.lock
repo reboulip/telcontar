@@ -1039,6 +1039,45 @@ wheels = [
 ]
 
 [[package]]
+name = "ladybug"
+version = "0.23.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/42/9c37fc541a7059ce933035e1e21db6076ca2e950a7751b5dc8e1afd1c474/ladybug-0.23.0.tar.gz", hash = "sha256:40f8972cc1ff2d01776b65f9fc07435c7fc3cb9fe855087e8e7078ed008471a2", size = 10856383, upload-time = "2026-11-25T02:35:35.328Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8f/d8/bc9a19f8fe0a67103da12864fff6e74afcfa13ef805e60b98132a17e2b94/ladybug-0.23.0-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:01dd33923890d6a25054b838371a7717dcda08d443a810fb6dc3e4c5019f9412", size = 5894938, upload-time = "2026-11-25T02:34:13.698Z" },
+    { url = "https://files.pythonhosted.org/packages/da/80/f3be509e5314320d4e4665d716917afc82e5d4eeda5ddfd90f9fbbb2604a/ladybug-0.23.0-cp312-cp312-macosx_15_0_x86_64.whl", hash = "sha256:9d977bc13eaa8b6bac92d7c241a70e70bf740bc0bdf901bb6f7e4805c1b4c632", size = 6187961, upload-time = "2026-11-25T02:34:15.524Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/a2/abe35f1d68076c5985f7708ca8aa951d1f2cd761eda081577d772bfdf850/ladybug-0.23.0-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:579e86c973b44c26a229a4e97c89c5260a8f23d9e77a0b5075c5546efa1064cd", size = 9344576, upload-time = "2026-11-25T02:34:17.342Z" },
+    { url = "https://files.pythonhosted.org/packages/71/c6/54a41852f02f21d0c05e871f8fd055b2dc314b5f4966ecd7f5600b22a5fa/ladybug-0.23.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:614521c71a06ab7fc62b82c72d3134a27ef0e1bb7cb384b3f9d5d519e8e41538", size = 10382092, upload-time = "2026-11-25T02:34:19.812Z" },
+    { url = "https://files.pythonhosted.org/packages/66/89/d259fc9e29589a38814c727d2bbfa5b231fce135d91f349d90bea05eb86e/ladybug-0.23.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:fc55e879149b9079243cc267785c7c7e0d2ee86e5bdcd7c2d14e7cd42c553d99", size = 10161487, upload-time = "2026-11-25T02:34:22.036Z" },
+    { url = "https://files.pythonhosted.org/packages/42/be/af12219ac8bcebb96906c7a621a55638fdbe8afcde7d1717e5093cb761b1/ladybug-0.23.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:01f1081f689fc8024a3633f248c9b327e82bb5133ecae74e8bc370bdc3879544", size = 11224439, upload-time = "2026-11-25T02:34:26.33Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/c0/ba6aadcfcc004e7ed7a8914aa87e71d5986da69be704c626b32d92c87016/ladybug-0.23.0-cp312-cp312-win_amd64.whl", hash = "sha256:eaaa24921a759a117399d62132f14d3c14ef180a145b8e320ff68c109004da4a", size = 6001099, upload-time = "2026-11-25T02:34:29.67Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/61/5c225d65feadd828c10f96254ab7b4f0daffd4661b30053b7d8a2687943e/ladybug-0.23.0-cp312-cp312-win_arm64.whl", hash = "sha256:f68f16bcef5d262ed7987ad02ebe20411f58ee80b63d6a9265a2d5efc58dec67", size = 8468158, upload-time = "2026-11-25T02:34:32.438Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/4c/249bb2fb0860f5b0389fddaa1423758a67d5e6abec83edb4b07e7a365b06/ladybug-0.23.0-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:6ccf976a8367065bcf0824350792a24c2ae66caab1aef012382792f47447e089", size = 5894562, upload-time = "2026-11-25T02:34:35.166Z" },
+    { url = "https://files.pythonhosted.org/packages/41/02/52d0927322433c77e74e5c180b970f6289c4ac0292815f144891691bb4ab/ladybug-0.23.0-cp313-cp313-macosx_15_0_x86_64.whl", hash = "sha256:6a9544811419e2ba3671d65abab17ef2917cd4ae9bc0ce06cb8147f09c3dcf63", size = 6187753, upload-time = "2026-11-25T02:34:37.693Z" },
+    { url = "https://files.pythonhosted.org/packages/94/46/82fdbcc34f6cd53e0f1bdd9f629af08fd463150c67d549dacf1f04aa974b/ladybug-0.23.0-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1a351daa6217a20d61ff5db4291439fdbd1ade717424e14dfc792060ca244511", size = 9345842, upload-time = "2026-11-25T02:34:40.819Z" },
+    { url = "https://files.pythonhosted.org/packages/96/85/196c1811e704493b5144c7995e3c06c441893ae6c9dbab3aa5f81aa1e7b9/ladybug-0.23.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:b34631026ab703a1c7f9291275f2d429a5d53214374b12ff24779daa4f5c6e30", size = 10382175, upload-time = "2026-11-25T02:34:44.291Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/25/ee0afb3b8cfa80d38c18dc7512e968a9d3821d45d208ea92f50c693f028f/ladybug-0.23.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:bc00e2591049968d9b6233ed8439eba64d9e0bed846fe136dbcb15edbae8737f", size = 10162825, upload-time = "2026-11-25T02:34:47.776Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/cc/f9b677ec2e177e902aaa10bc266d8e055be81eeae32c86f13232afb7fe8f/ladybug-0.23.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:00aa5d0063f87d454b43847fa6bb9be0b524dced017bcd23651050c379243d61", size = 11224838, upload-time = "2026-11-25T02:34:51.524Z" },
+    { url = "https://files.pythonhosted.org/packages/63/fd/a452e05d6c1d3cf73072468cfda81f97b24b0e2905937d6f7e3e4736ca13/ladybug-0.23.0-cp313-cp313-win_amd64.whl", hash = "sha256:974ca54c490ceec475f05d98251c04f2348277520b3f1c88ae02b47d9a40761f", size = 6001129, upload-time = "2026-11-25T02:34:54.558Z" },
+    { url = "https://files.pythonhosted.org/packages/02/02/913f20912d17b1562ab32f1946eb02aa4012376f57bf6a41e7ccb1c0adae/ladybug-0.23.0-cp313-cp313-win_arm64.whl", hash = "sha256:1c8a783c5e2ea80db75adba9798e83d77785ea91566201045e32276c17fd304b", size = 8467871, upload-time = "2026-11-25T02:34:57.023Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/41/a3db23249eca686bafb0e7f121cf19486eaaed7549918c5f6e87af5da579/ladybug-0.23.0-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:82e59696ada5226aaff5ec9301b5202ba1079b675a7a95b4eec4fc3375b90818", size = 5895145, upload-time = "2026-11-25T02:34:59.939Z" },
+    { url = "https://files.pythonhosted.org/packages/15/29/be15c165df359cc603f2df593319dd70534f90e331055c255d5ca44ca2a5/ladybug-0.23.0-cp314-cp314-macosx_15_0_x86_64.whl", hash = "sha256:d4a392c50b0b2c19669fe8f8ba40da223f2c27e3ea45dfe6634cd3727eed9ef0", size = 6188274, upload-time = "2026-11-25T02:35:02.444Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/3e/b283dc25b15b8838ef44cb363c7e56fd0204f9d0fb95acf481451e3178fd/ladybug-0.23.0-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:512bcc87260886ab83fbe73e5f82060f6f203985f9f9a4f4f240f37a89cafa4a", size = 9346450, upload-time = "2026-11-25T02:35:04.782Z" },
+    { url = "https://files.pythonhosted.org/packages/98/35/c8ff0cc160382a4af33fd24d4fbc6ba471dff3e23069cd7de409c1026df2/ladybug-0.23.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:864667ffaa79b065231ee1f8ee3467b56c5c09a44833900c930a8504ed80118b", size = 10381981, upload-time = "2026-11-25T02:35:07.419Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/be/0be16da1ff70c3fe67be8882e05f5578c23b5d49a1fa2d10342b65fb4557/ladybug-0.23.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:d1d2295865065f889248b8ba2e2ac188897198af3fcfe9e2e497a8d974013ab1", size = 10163156, upload-time = "2026-11-25T02:35:10.095Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/e2/6fa375ed0c608031c71c1b8e146508bb1ca61ae33fe038fda20557bf0e3d/ladybug-0.23.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:703cc063f13d713c08e863fb6b143109b0b930025d8cd7738d19706978133982", size = 11225033, upload-time = "2026-11-25T02:35:12.548Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/66/e531bac9f9fb7f286f7845816c0e253797935b08a070b0fd7ebeb4e91be7/ladybug-0.23.0-cp314-cp314-win_amd64.whl", hash = "sha256:a924d37b2101ea64807dd37fe0d7fc3aba1ee4df515bddf09611786c2cd4bea7", size = 5999916, upload-time = "2026-11-25T02:35:15.969Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/84/63b9878ba4bb4597cf9cfa9b655e74ef737e30a3d1ea00748dcf418920de/ladybug-0.23.0-cp314-cp314-win_arm64.whl", hash = "sha256:39f1e8186fc79eb43bc85f47abac3a873a9b9fc48cd2e1ac4a5b2870c4542c8e", size = 8468049, upload-time = "2026-11-25T02:35:18.223Z" },
+    { url = "https://files.pythonhosted.org/packages/71/a2/baceea3f71fb58272357f9a0debcea41707059df1974001e61939783c198/ladybug-0.23.0-cp315-cp315-macosx_15_0_arm64.whl", hash = "sha256:6b8b8155565c5e0c1ef17e23c1f6b15b06cdfbd7ed2ba042327b3ea5dbdd6d66", size = 5895155, upload-time = "2026-11-25T02:35:20.459Z" },
+    { url = "https://files.pythonhosted.org/packages/53/7a/c4f83a3b36854e740dee03d79dce3944a85934fedee7c6aac73e02a37cdf/ladybug-0.23.0-cp315-cp315-macosx_15_0_x86_64.whl", hash = "sha256:11cda8c7bf140a367bfc376c10f752aba34656709c8f33f128f5ce22f617e474", size = 6188216, upload-time = "2026-11-25T02:35:22.131Z" },
+    { url = "https://files.pythonhosted.org/packages/34/df/9b702ee5c6c9a94f4dc01de95c35efb9286ced62e5e95cd4845d07d23e26/ladybug-0.23.0-cp315-cp315-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:237ba5d60cd483601541cb03b6fb463055a849011598152578771952eae243a6", size = 9346599, upload-time = "2026-11-25T02:35:23.909Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/a1/58abd556d984c8cf13636496c7e761ed8cf98a62842071ce3c23d2c04b2e/ladybug-0.23.0-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a11c0c9cf32061f2a39c886dd7ed3a50b02bf263b12d3380700785f139f5d650", size = 10382000, upload-time = "2026-11-25T02:35:26.476Z" },
+    { url = "https://files.pythonhosted.org/packages/71/72/28a6737b1f17cfaacf26fd7a85c2da61ea58b3b94445b877970bad19c709/ladybug-0.23.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:2ba35dfcbbfda4a17e3bfe0458b6089f9feb78e18bfe5c4df71d73edae5d6cf0", size = 10163170, upload-time = "2026-11-25T02:35:28.634Z" },
+    { url = "https://files.pythonhosted.org/packages/49/2f/c946175040a3c72cc78820ff3c003a9bf7d5099e41f0a85cf086b25c1cd1/ladybug-0.23.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:c40247c7308c651c542896f8663a4707cf86cfde39fe0603043fe404a1ce82f7", size = 11225145, upload-time = "2026-11-25T02:35:31.142Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/b5/25a408981b339855e81fd18d1bc2ad091a6994db93c614762b4fe4f9a48f/ladybug-0.23.0-cp315-cp315-win_amd64.whl", hash = "sha256:923c98ca9eab79901ecb92cbb7a04fd2956d09d7f7b1bd3a8322d81c89d1fefe", size = 6000708, upload-time = "2026-11-25T02:35:33.443Z" },
+]
+
+[[package]]
 name = "lark"
 version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2456,6 +2495,19 @@ wheels = [
 ]
 
 [[package]]
+name = "relate-db"
+version = "1.5.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/d1/e7b91b9e727d3b69726e0bbf74a62a894b79cee0a590f0256a2c89f65b32/relate_db-1.5.0.tar.gz", hash = "sha256:fc3b56d66a0f29540d021ef3c0b6cef8befe10be17f8dd7a9136846622774ab5", size = 6209503, upload-time = "2026-12-01T08:55:53.155Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/04/ae/beed952c7e6143085157bef131e012413fec9b191e3ebe8059351ab613f4/relate_db-1.5.0-cp39-abi3-macosx_10_12_x86_64.whl", hash = "sha256:60f24db2c5e24d8f083c059c0c5084a32c678dad562fcd6516dd42062804487d", size = 10630278, upload-time = "2026-12-01T08:55:41.4Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/a3/cd4399084e28cb97c093a60d2a24070505b71733bc8cb842a1c52bacaf5d/relate_db-1.5.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:ba3f326555b3ec58ca63032526b9c994cc0a0b5d10ad0919e70faf34da109ede", size = 9845878, upload-time = "2026-12-01T08:55:44.208Z" },
+    { url = "https://files.pythonhosted.org/packages/64/4b/9f5d05bbd2002b4aa84af2382e9d7c8f9a24e24b228349abb0bf221ace16/relate_db-1.5.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:22dfb9ebf8513ba26c13b7c25a79e13ac439f081c73548c3440bb95923fa9100", size = 10428452, upload-time = "2026-12-01T08:55:46.317Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/a2/1132a6d508f1f60d196c36048de57b34d8ece4390bf5f5ac036add19d227/relate_db-1.5.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:db0d10a7d2d059f3d7aaf2a96e0358f40e9c92959a9db2c7aaac0c9bc90a5dd2", size = 11012330, upload-time = "2026-12-01T08:55:48.695Z" },
+    { url = "https://files.pythonhosted.org/packages/84/5d/f95b93815422830b4a169568d59b669d8e6170c6baaba1782939ce8f394a/relate_db-1.5.0-cp39-abi3-win_amd64.whl", hash = "sha256:6f062f780d43410f780b4cba29fed40b9cf6cd66d0b45b9a3782810ad4798497", size = 10864578, upload-time = "2026-12-01T08:55:50.926Z" },
+]
+
+[[package]]
 name = "reportlab"
 version = "4.5.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2745,6 +2797,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "pyyaml" },
+    { name = "relate-db" },
     { name = "rich" },
     { name = "tomlkit" },
     { name = "typer" },
@@ -2752,6 +2805,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+ladybug = [
+    { name = "ladybug" },
+]
 local = [
     { name = "numpy" },
     { name = "onnxruntime" },
@@ -2773,6 +2829,7 @@ corpus = [
 dev = [
     { name = "hypothesis" },
     { name = "jsonschema" },
+    { name = "ladybug" },
     { name = "msoffcrypto-tool" },
     { name = "mypy" },
     { name = "numpy" },
@@ -2795,6 +2852,7 @@ docs = [
 test = [
     { name = "hypothesis" },
     { name = "jsonschema" },
+    { name = "ladybug" },
     { name = "msoffcrypto-tool" },
     { name = "numpy" },
     { name = "openpyxl" },
@@ -2811,6 +2869,7 @@ test = [
 requires-dist = [
     { name = "extract-msg", specifier = ">=0.55.0" },
     { name = "keyring", specifier = ">=24.0" },
+    { name = "ladybug", marker = "extra == 'ladybug'", specifier = "==0.23.0" },
     { name = "lxml", specifier = "!=6.2.0" },
     { name = "markitdown", extras = ["pdf", "docx", "pptx", "xlsx", "xls"], specifier = ">=0.1.6" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
@@ -2823,13 +2882,14 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.13" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=311" },
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "relate-db", specifier = "==1.5.0" },
     { name = "rich", specifier = ">=15.0" },
     { name = "tokenizers", marker = "extra == 'local'", specifier = ">=0.21" },
     { name = "tomlkit", specifier = ">=0.13" },
     { name = "typer", specifier = ">=0.16" },
     { name = "watchfiles", specifier = ">=1.0" },
 ]
-provides-extras = ["local"]
+provides-extras = ["local", "ladybug"]
 
 [package.metadata.requires-dev]
 build = [{ name = "pyinstaller", specifier = ">=6.10" }]
@@ -2844,6 +2904,7 @@ corpus = [
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "jsonschema", specifier = "~=4.26" },
+    { name = "ladybug", specifier = "==0.23.0" },
     { name = "msoffcrypto-tool", specifier = "~=6.0" },
     { name = "mypy", specifier = ">=2.1" },
     { name = "numpy", specifier = ">=2" },
@@ -2866,6 +2927,7 @@ docs = [
 test = [
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "jsonschema", specifier = "~=4.26" },
+    { name = "ladybug", specifier = "==0.23.0" },
     { name = "msoffcrypto-tool", specifier = "~=6.0" },
     { name = "numpy", specifier = ">=2" },
     { name = "openpyxl", specifier = "~=3.1" },

@@ -87,16 +87,25 @@ async def test_rebuild_heals_a_damaged_projection_in_place(
     assert [r[0] for r in handle.state.query("SELECT path FROM fp_untrusted")] == ["keep.txt"]
 
 
-async def test_the_graph_scope_is_not_supported_yet_and_changes_nothing(
+async def test_the_graph_scope_rebuilds_the_graph_and_leaves_the_index_alone(
     client: InProcessClient, folder: Path
 ) -> None:
     handle = await open_with_documents(client, folder)
     await client.call("kb.rebuild")
     before = handle.state.dump_projection()
-    with pytest.raises(TctError) as caught:
-        await client.call("kb.rebuild", {"scope": "graph"})
-    assert caught.value.code == ErrorCode.not_supported and caught.value.hint
+    result = await client.call("kb.rebuild", {"scope": "graph"})
+    assert result["scope"] == "graph"
+    assert result["documents"] is None and result["shards_replayed"] is None
+    assert result["nodes"] >= 5 and result["skipped"] == 0
     assert handle.state.dump_projection() == before
+    assert handle.graph.counts()[0] == result["nodes"]
+
+
+async def test_the_all_scope_rebuilds_both(client: InProcessClient, folder: Path) -> None:
+    handle = await open_with_documents(client, folder)
+    result = await client.call("kb.rebuild", {"scope": "all"})
+    assert result["documents"] == 5 and result["nodes"] >= 5
+    assert len(handle.state.dump_projection()["documents"]) == 5
 
 
 async def test_a_bad_scope_or_an_extra_argument_is_an_invalid_argument(
