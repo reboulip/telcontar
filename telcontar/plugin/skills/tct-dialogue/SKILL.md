@@ -95,7 +95,8 @@ MATCH (a)-[r]-(b) WHERE a.id IN $ids RETURN a, r, b LIMIT 30
 ## When the user corrects you
 
 - "This document is obsolete" and the user names the newer one: call `graph_upsert` with a
-  `SUPERSEDES` relation from the newer document to the older one. The user confirms it in a form.
+  `SUPERSEDES` relation from the newer document to the older one, with the source `human`: the user
+  is the author, and is asked to confirm in a form.
 - "This document is obsolete" and no newer one exists: ask for it. If there is none, call `note_save`
   with `kind` `memory` ("<path> is obsolete"), and from then on cite that document only with a
   warning.

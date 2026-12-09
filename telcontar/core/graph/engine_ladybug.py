@@ -19,7 +19,7 @@ from telcontar.core.graph.engine import chunks
 from telcontar.core.graph.ontology import EDGE_COLUMNS, NODE_COLUMNS, NODE_LABELS, REL_TYPES
 from telcontar.core.graph.projection import RelKey, Row
 
-# shortcut: 256 MiB measured nowhere yet; the spike used 512 MiB. AI7's benchmark sets it.
+# shortcut: 256 MiB. Measured on sirh-M (AI7): 128 MiB changes nothing (peak RSS 657 vs 648 MB), so the pool is not what drives memory.
 BUFFER_POOL = 256 * 1024 * 1024
 _NUMERIC = {"confidence"}
 _AFTER_QUERY_TIMEOUT_MS = 600_000

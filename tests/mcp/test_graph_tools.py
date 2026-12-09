@@ -77,3 +77,29 @@ async def test_a_form_the_user_does_not_accept_writes_nothing(
         assert reply.is_error and reply.structured_content["code"] == "approval_required"
         read = await client.call_tool("graph_query", {"cypher": "MATCH (c:Concept) RETURN c"})
         assert read.structured_content["rows"] == []
+
+
+@pytest.mark.parametrize("engine", ["relate", pytest.param("ladybug", marks=pytest.mark.slow)])
+async def test_every_statement_of_the_fuzz_list_is_refused_over_mcp_and_nothing_changes(
+    daemon_home: TctHome, tmp_path: Path, engine: str
+) -> None:
+    from telcontar.core.userconfig import update_user_config
+    from tests.support.cypher_fuzz import REFUSED
+    from tests.support.graph import require_engine
+
+    require_engine(engine)
+    assert len(REFUSED) >= 50  # the G0 amendment asks for 50 statements
+    update_user_config(daemon_home, {"graph": {"engine": engine}})
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        await client.call_tool("graph_upsert", {"nodes": [node("Risk"), node("Cost")]})
+        count = "MATCH (n) RETURN count(n) AS n"
+        before = (await client.call_tool("graph_query", {"cypher": count})).structured_content
+        for statement, reason in REFUSED:
+            reply = await client.call_tool("graph_query", {"cypher": statement})
+            assert reply.is_error, statement
+            assert reply.structured_content["data"]["reason"] == reason, statement
+        after = (await client.call_tool("graph_query", {"cypher": count})).structured_content
+        assert after["rows"] == before["rows"] and after["engine"] == engine
+        named = await client.call_tool("graph_query", {"cypher": "MATCH (c:Concept) RETURN c.name"})
+        assert sorted(r[0] for r in named.structured_content["rows"]) == ["Cost", "Risk"]
