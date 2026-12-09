@@ -95,20 +95,37 @@ def _note_files(tct: Path) -> list[Path]:
     return [p for p in files if p.is_file() and not p.is_symlink()]
 
 
+def _note_stamps(tct: Path) -> dict[str, tuple[Path, str]]:
+    """``{ref: (file, stamp)}`` of the note files small enough to index."""
+    stamps = {}
+    for path in _note_files(tct):
+        info = path.stat()
+        if info.st_size <= MAX_NOTE_BYTES:
+            stamps[path.relative_to(tct.parent).as_posix()] = (
+                path,
+                f"{info.st_size}:{info.st_mtime_ns}",
+            )
+    return stamps
+
+
+def notes_changed(state: Any, tct: Path) -> bool:
+    """True when a note file is new, changed or gone since it was indexed (a read, no lock)."""
+    known = {
+        r["ref"]: r["locator"]
+        for r in state.query("SELECT ref, locator FROM search_fts WHERE kind = 'note'")
+    }
+    return {ref: stamp for ref, (_, stamp) in _note_stamps(tct).items()} != known
+
+
 def sync_notes(conn: sqlite3.Connection, tct: Path) -> None:
     """Make the ``note`` rows match the note files (new, changed and removed ones)."""
     known = {
         row["ref"]: row["locator"]
         for row in conn.execute("SELECT ref, locator FROM search_fts WHERE kind = 'note'")
     }
-    seen: set[str] = set()
-    for path in _note_files(tct):
-        ref = path.relative_to(tct.parent).as_posix()
-        info = path.stat()
-        if info.st_size > MAX_NOTE_BYTES:
-            continue
-        seen.add(ref)
-        stamp = f"{info.st_size}:{info.st_mtime_ns}"
+    stamps = _note_stamps(tct)
+    seen = set(stamps)
+    for ref, (path, stamp) in stamps.items():
         if known.get(ref) == stamp:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")

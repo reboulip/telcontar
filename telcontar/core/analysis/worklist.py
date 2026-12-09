@@ -3,7 +3,9 @@
 ``analyze`` (the job) builds a worklist; ``worklist.next`` serves it in batches. Both use the rules
 here. A document is *current at a depth* when each required field of the profile has a value that is
 not stale and whose source reaches the depth (``L2`` = a model read an excerpt, ``L3`` = the whole
-text; a human value counts for both). The reading *basis* of a fragment is ``(doc_id, depth,
+text; a human value counts for both). A value that already outranks what the depth would write
+(MEC-05: an embedded title, 0.8, beats an excerpt reading, 0.7) is not asked for again: a model's
+answer could not replace it. The reading *basis* of a fragment is ``(doc_id, depth,
 text_hash)``: the same text of the same document is offered at most ``MAX_OFFERS`` times, even
 after the document changed and got a new content id.
 """
@@ -18,7 +20,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.profiles import Profile
-from telcontar.core.provenance import FieldSource
+from telcontar.core.provenance import DEFAULT_WEIGHTS, FieldSource
 from telcontar.core.state.knowledge import SOURCE_LEVEL, merged_field_rows, stale_reasons
 from telcontar.core.state.status import LEVELS, FileState
 
@@ -62,14 +64,19 @@ def rows_of(kb: Any, doc_id: str, content_id: str) -> dict[str, Mapping[str, Any
 def wanted_fields(
     profile: Profile, depth: Depth, merged: Mapping[str, Mapping[str, Any]], content_id: str
 ) -> list[str]:
-    """The required fields with no value, a stale one, or one whose source is below ``depth``."""
+    """The required fields with no value, a stale one, or one whose source is below ``depth`` and
+    weaker than the source a reading at that depth would give."""
     wanted = []
+    best = DEFAULT_WEIGHTS[FieldSource(SOURCE_OF_DEPTH[depth])]
     for name in profile.required_fields():
         row = merged.get(name)
         if (
             row is None
-            or LEVELS.index(SOURCE_LEVEL[FieldSource(row["source"])]) < LEVELS.index(depth)
             or stale_reasons(profile, name, row, content_id)
+            or (
+                LEVELS.index(SOURCE_LEVEL[FieldSource(row["source"])]) < LEVELS.index(depth)
+                and DEFAULT_WEIGHTS[FieldSource(row["source"])] < best
+            )
         ):
             wanted.append(name)
     return wanted

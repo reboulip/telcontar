@@ -300,8 +300,9 @@ async def test_the_opt_in_classifier_writes_the_type_and_shows_its_origin(
     assert detail["fields"]["type"]["source"] == "local_classifier"
 
 
+@pytest.mark.parametrize("settings", [{}, {"depth": "L3"}], ids=["same", "other"])
 async def test_a_killed_job_resumes_under_the_same_id_to_the_same_worklist(
-    tct_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tct_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: dict[str, Any]
 ) -> None:
     monkeypatch.setattr(threading, "excepthook", lambda args: None)
     base = tmp_path / "base"
@@ -330,7 +331,13 @@ async def test_a_killed_job_resumes_under_the_same_id_to_the_same_worklist(
     async with open_client(tct_home) as restarted:
         await restarted.open_kb(base)
         assert (await restarted.job_status(killed))["state"] == "interrupted"
-        resumed = await restarted.engine.call("kb.analyze", {"kb": kb}, actor=MODEL)
+        resumed = await restarted.engine.call("kb.analyze", {"kb": kb, **settings}, actor=MODEL)
+        if settings:  # other settings: the interrupted job is replaced, not resumed under them
+            assert resumed["job_id"] != killed
+            assert (await restarted.job_status(killed))["state"] == "failed"
+            status = await restarted.job_wait(resumed["job_id"], 60)
+            assert status["state"] == "succeeded" and status["result"]["depth"] == "L3"
+            return
         assert resumed["job_id"] == killed
         status = await restarted.job_wait(killed, 60)
         assert status["state"] == "succeeded", status["error"]
@@ -362,3 +369,24 @@ async def test_an_analysis_does_not_start_while_a_scan_runs(
     finally:
         release.set()
         await client.job_wait(scan_job, 60)
+
+
+def test_a_value_that_outranks_the_reading_is_not_asked_for_again() -> None:
+    from telcontar.core.analysis.worklist import wanted_fields
+    from telcontar.core.profiles import load_profile
+    from telcontar.core.provenance import Basis
+
+    profile = load_profile("generic")
+    content = "sha256:" + "0" * 64
+
+    def row(name: str, source: str, value: str) -> dict[str, Any]:
+        basis = Basis(content_id=content, profile_version=None)
+        return {"source": source, "value_json": f'"{value}"', "basis_json": basis.model_dump_json()}
+
+    merged = {
+        "title": row("title", "embedded", "T"),  # 0.8: an excerpt reading (0.7) cannot replace it
+        "type": row("type", "path", TYPE),  # 0.4: a reading can
+        "summary": row("summary", "excerpt", "S"),
+    }
+    assert wanted_fields(profile, "L2", merged, content) == ["type"]
+    assert wanted_fields(profile, "L3", merged, content) == ["title", "type", "summary"]

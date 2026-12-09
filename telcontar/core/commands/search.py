@@ -55,8 +55,9 @@ def search(ctx: CallContext, params: SearchParams) -> SearchResult:
         raise TctError(ErrorCode.internal, "an open base has an unexpected type")
     if not kb.read_only:
         index.ensure_filled(kb, ctx.write_lock())
-        with ctx.write_lock(), kb.state.transaction() as conn:
-            index.sync_notes(conn, kb.layout.tct)
+        if index.notes_changed(kb.state, kb.layout.tct):  # no lock when nothing changed
+            with ctx.write_lock(), kb.state.transaction() as conn:
+                index.sync_notes(conn, kb.layout.tct)
     rows = index.search(kb.state, params.query, params.limit)
     withheld = text_withheld(ctx, kb)
     hits = []

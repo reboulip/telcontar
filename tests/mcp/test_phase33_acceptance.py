@@ -151,6 +151,7 @@ async def test_household_goes_to_l2_on_an_excerpt(daemon_home: TctHome, tmp_path
                 reached += 1
                 assert doc["level"] == "L2", path
         assert reached > 0 and reached + held == len(set(run.written))
+        assert (await runtime.analyse("L2")).offered == []  # nothing a reading could still improve
         deeper = await runtime.analyse("L3")  # a full reading outranks an embedded value (0.9)
         assert deeper.result["items"] > 0 and {b["source"] for b in deeper.batches} == {"fulltext"}
         assert (await runtime.analyse("L3")).offered == []

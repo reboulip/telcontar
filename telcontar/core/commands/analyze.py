@@ -414,14 +414,17 @@ def kb_analyze(ctx: CallContext, params: AnalyzeParams) -> AnalyzeStarted:
     interrupted = sorted(
         j["job_id"] for j in jobs if j["kind"] == KIND and j["state"] == JobState.interrupted
     )
-    if interrupted:
-        job = ctx.jobs.resume(interrupted[-1])
-    else:
-        job = ctx.jobs.start(
-            KIND,
-            kb=kb.kb_id,
-            params={"actor": ctx.actor, "analyze": params.model_dump(mode="json")},
+    asked = params.model_dump(mode="json")
+    for job_id in interrupted:  # resume the one with the same settings; the others are replaced
+        if ctx.jobs.get(job_id).params.get("analyze") == asked:
+            return AnalyzeStarted(job_id=ctx.jobs.resume(job_id).job_id)
+        ctx.jobs.fail(
+            job_id,
+            ErrorCode.invalid_argument,
+            "replaced by an analysis with other settings",
+            "Start the analysis again with the settings of the interrupted one to resume it.",
         )
+    job = ctx.jobs.start(KIND, kb=kb.kb_id, params={"actor": ctx.actor, "analyze": asked})
     return AnalyzeStarted(job_id=job.job_id)
 
 

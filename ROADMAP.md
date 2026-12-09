@@ -134,6 +134,12 @@ on open work.
 >
 > - Run `discover` then `ask` in Claude Code and one other runtime on `sirh` M; read the identity sheet, answers and cited sources; try a correction ("this document is obsolete").
 > - Carried over from Gate G2 (AH10): in Claude Code and opencode, the approval form of `plan_apply`, `doc_set_state` and `doc_set_metadata` has no field; check that the client shows it, waits for the user, and does not accept it alone. If a client misbehaves, fall back to one boolean field with default true.
+> - Carried over from Phase 33 (human checks that could not run in the sprint):
+>   - Run the skill `tct-analyse-document` in Claude Code and one other runtime on `sirh` S, first L2 then L3: the estimate is shown before the model pass, the worklist loop ends, the fields written are sensible, and a second run offers nothing.
+>   - Tier 0 on your own machine: `uv sync --extra local`, `tct models pull`, `tct analyze` (person spans written, local CPU minutes shown), then `TCT_TEST_MODELS=<a TCT_HOME with the weights> uv run --group test pytest tests/mcp/test_phase33_acceptance.py` (the weights-gated test never ran in the sprint).
+>   - Decide the meaning of `level` for a document whose required field is embedded: after an L2 analysis it stays L1 (level follows the source of the value) while the worklist treats it as current at L2 (ADR-34). Keep it, or change `level` to follow the analysis done.
+>   - Run AH12 (the tier-0 benchmark report, about 2 h of CPU, real weights) so there is a report to review below; AH4b (own export of the models) stays deferred unless you pull it in.
+>   - On a real Windows machine: the other-user check of the daemon named pipe (still unchecked since Phase 31), and the `ci.yml` run on the develop → main PR.
 > - Review the benchmark reports.
 > - If satisfied: `/release` as `2.0.0a1` (develop → main PR, tag, prerelease).
 >

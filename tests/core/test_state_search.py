@@ -106,7 +106,10 @@ async def test_notes_and_the_memory_are_found_and_follow_their_files(
     assert note["kind"] == "note" and note["path"] == ".tct/notes/n1.md" and note["doc_id"] is None
     assert "narwhal" in note["snippet"]
     assert [h["path"] for h in (await find(client, kb, "walrus"))["hits"]] == [".tct/memory.md"]
+    state, tct = base_of(client, kb).state, base_of(client, kb).layout.tct
+    assert not index.notes_changed(state, tct)  # a search with no change needs no write lock
     (root / ".tct/notes/n1.md").write_text("Call the dolphin supplier", encoding="utf-8")
+    assert index.notes_changed(state, tct)
     assert (await find(client, kb, "narwhal"))["hits"] == []
     assert len((await find(client, kb, "dolphin"))["hits"]) == 1
     (root / ".tct/notes/n1.md").unlink()
