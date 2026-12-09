@@ -1,5 +1,11 @@
 # POC-1 — Graph engine
 
+Code: the scripts this report names (`adapter_*.py`, `bench.py`, `findings.py`, `concurrency.py`, `offline.py`,
+`wheels.py`, `report.py`, `smoke.py`) are at the tag `g0-spikes`
+([`spikes/graph-engine/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine)); Phase 34
+removed them from `develop`. `projection.py`, `relate_checks.py`, `dll_check.py` and `fetch_extensions.py` stay
+until AM10. The product's own graph checks are `benchmarks/graph.py` and the Phase 34 acceptance tests.
+
 !!! warning "Outcome: provisional — go with workarounds for LadybugDB"
 
     On Linux, LadybugDB 0.23.0 meets the measurable go criteria: `sirh` M rebuilds in about 4 s,
@@ -415,7 +421,7 @@ spikes/graph-engine` fails there. Run
 | Frozen, `PATH` reduced to Windows folders | not built (no `fts`) | `relate_check.exe` passes its three steps; the only DLL from outside Windows and the bundle is Windows Defender's `MpOav.dll` |
 | `sirh` M, 3 rebuilds | not measured: the adapter stops at the missing `fts` | rebuild 4.3 s; 3-hop neighbourhood p95 **219 ms** (criterion 300 ms); full text 50 ms; no node or relation differs. SQLite on the same runner: 0.6 s, 57 ms, 2 ms |
 
-Result files: `spikes/graph-engine/results/win-arm64/` (with the wheel's `ORIGIN.txt`).
+Result files: [`spikes/graph-engine/results/win-arm64/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine/results/win-arm64) (with the wheel's `ORIGIN.txt`).
 
 DuckDB 2.0.1 has a `win_arm64` wheel, and its `fts` and `duckpgq` extensions install. SQLite's
 FTS5 is built in.
@@ -548,8 +554,14 @@ Specs: `knowledge-model.md` (graph engine and access layer, `DECIDED_BY`) takes 
 
 ## Reproduce
 
-From the repository root, with `sirh` M and L generated
-(`uv run --no-sync python -m benchmarks.corpusgen --corpus sirh --size M`):
+The measurement scripts (adapters, `bench.py`, `findings.py`, `concurrency.py`, `offline.py`,
+`wheels.py`, `report.py`, `smoke.py`) were removed from `develop` in Phase 34. Run this at the tag
+`g0-spikes` (`git checkout g0-spikes`), from the repository root, with `sirh` M and L generated
+(`uv run --no-sync python -m benchmarks.corpusgen --corpus sirh --size M`). On `develop`, the
+product's own checks replace them: `uv run python -m benchmarks.run graph` (rebuild time, journey
+queries, memory, both engines) and `uv run python -m benchmarks.run dialogue`. Only
+`relate_checks.py`, `dll_check.py`, `fetch_extensions.py` and `projection.py` stay in `spikes/graph-engine/`
+until AM10.
 
 ```bash
 uv sync --project spikes/graph-engine
@@ -574,5 +586,6 @@ $run/concurrency.py --size M --rounds 8 --engines relate
 
 The recorded runs used `--incremental` for every engine except `duckdb_sql` (same database as
 `duckpgq`) and `--algorithms` (`networkx`) for SQLite only. Result files are in
-`spikes/graph-engine/results/`. The CI jobs run `smoke.py`; their result files are the artifacts
-of run 46258025790 (kept 14 days).
+[`spikes/graph-engine/results/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine/results). The CI jobs ran `smoke.py` (workflow `poc-graph-engine.yml`, removed
+in Phase 34, present at the tag); their result files are the artifacts of run 46258025790 (kept 14 days,
+the run page stays valid).

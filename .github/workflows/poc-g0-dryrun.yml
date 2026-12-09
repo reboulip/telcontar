@@ -92,20 +92,16 @@ jobs:
         with:
           enable-cache: true
 
-      - name: POC-1 DLLs, extensions, laptop figures
+      - name: POC-1 DLLs and extensions
         if: ${{ !cancelled() }}
         run: |
           uv sync --project spikes/graph-engine
           if ($LASTEXITCODE -ne 0) { exit 1 }
           uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/dll_check.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/offline.py
-          uv run python -m benchmarks.corpusgen --corpus sirh --size M
+          # The kit below bundles the fts extension: fetch it into .cache/ext (what offline.py did).
+          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/fetch_extensions.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($engine in 'ladybug', 'sqlite', 'relate') {
-            uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine $engine --size M --repeats 3
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
 
       - name: Build and try the clean-PC kit
         if: ${{ !cancelled() }}

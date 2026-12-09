@@ -110,28 +110,7 @@ jobs:
         run: |
           uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/dll_check.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/offline.py
-          # Only the corpus writers: the root project's 1.x dependencies (onnxruntime 1.20.1,
-          # httptools 0.8.0) have no win_arm64 wheel.
-          uv run --only-group corpus python -m benchmarks.corpusgen --corpus sirh --size M
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          foreach ($engine in 'sqlite', 'relate') {
-            uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine $engine --size M --repeats 3
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
-
-      - name: LadybugDB bench on ARM64 (expected to stop at the missing fts extension)
-        if: ${{ !cancelled() }}
-        run: |
-          # Windows PowerShell stops on the first line a native command writes to stderr when
-          # stderr is redirected and errors stop the script; the traceback is the evidence here.
-          $ErrorActionPreference = 'Continue'
-          $log = "$env:RUNNER_TEMP\ladybug-arm64.txt"
-          $text = uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/bench.py --engine ladybug --size M --quick 2>&1 | Out-String
-          $text += "ladybug bench exit code: $LASTEXITCODE"
-          Set-Content -Encoding utf8 $log $text
-          Get-Content $log
-          exit 0
+          # The speed benchmarks (bench.py, offline.py) were removed in Phase 34; tag g0-spikes has them.
 
       - name: Build and try the Relate clean-PC kit for ARM64
         if: ${{ !cancelled() }}

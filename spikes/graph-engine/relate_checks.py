@@ -1,7 +1,7 @@
 """Relate behaviours the report relies on, beyond speed. Small data, a few seconds each.
 
-Covers what ``findings.py``, ``offline.py``, ``wheels.py`` and ``dll_check.py`` cover for
-LadybugDB: the wheels and their Windows imports, what a read-only handle still lets a
+The first POC-1 scripts (findings, offline, wheels) were removed in Phase 34 and live at the tag
+``g0-spikes``; ``dll_check.py`` stays. This covers the same ground for Relate: the wheels and their Windows imports, what a read-only handle still lets a
 model-written query do, accents in full text, threads and second handles, the home folder,
 and whether a store written by an older release opens. The upgrade and wheel checks download
 from PyPI and are skipped with ``--offline``. Results go to ``results/relate-<platform>.json``.
@@ -15,6 +15,7 @@ import json
 import os
 import platform
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -25,12 +26,45 @@ from pathlib import Path
 
 import relate
 from projection import CACHE
-from wheels import pe_imports, pypi
 
 HERE = Path(__file__).resolve().parent
 ROOT = CACHE / "relate-checks"
 PIN = "1.5.0"
 OLDER = ("1.0.0", "1.2.0", "1.4.0")
+
+
+def pypi(name: str, version: str) -> list[dict]:
+    with urllib.request.urlopen(  # noqa: S310
+        f"https://pypi.org/pypi/{name}/{version}/json", timeout=60
+    ) as response:
+        return json.load(response)["urls"]
+
+
+def pe_imports(data: bytes) -> list[str]:
+    """DLL names of a Windows binary's import table: what must be found before it can load."""
+    header = struct.unpack_from("<I", data, 0x3C)[0]
+    sections = struct.unpack_from("<H", data, header + 6)[0]
+    optional_size = struct.unpack_from("<H", data, header + 20)[0]
+    optional = header + 24
+    directories = optional + (112 if struct.unpack_from("<H", data, optional)[0] == 0x20B else 96)
+    table = [
+        struct.unpack_from("<IIII", data, optional + optional_size + 40 * i + 8)
+        for i in range(sections)
+    ]
+
+    def offset(address: int) -> int:
+        for virtual_size, start, raw_size, raw in table:
+            if start <= address < start + max(virtual_size, raw_size):
+                return raw + address - start
+        raise ValueError(f"address {address} is in no section")
+
+    cursor = offset(struct.unpack_from("<I", data, directories + 8)[0])
+    names = []
+    while name := struct.unpack_from("<I", data, cursor + 12)[0]:
+        start = offset(name)
+        names.append(data[start : data.index(b"\0", start)].decode())
+        cursor += 20
+    return [n for n in names if not n.lower().startswith("api-ms-")]
 
 
 def attempt(action) -> str:

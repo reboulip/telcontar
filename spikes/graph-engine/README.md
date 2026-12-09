@@ -1,38 +1,29 @@
-# POC-1: graph engine
+# POC-1: graph engine (what is left)
 
 Throwaway code. Findings: `docs/developer/v2/poc/graph-engine.md`.
 
-Run everything from the repository root. `sirh` M and L must be in `benchmarks/.cache/corpora/`
-(`uv run --no-sync python -m benchmarks.corpusgen --corpus sirh --size M`, same for L). The S
-ground truth is committed.
+Phase 34 ported what the product needs (the projection rules, the journey queries, the contract
+checks) into `telcontar/core/graph/`, `tests/` and `benchmarks/graph.py`, and removed the engine
+adapters and measurement scripts. They stay at the tag `g0-spikes`
+(`git checkout g0-spikes` for the runbook that reproduces the report's figures).
 
-```bash
-uv sync --project spikes/graph-engine
-run="uv run --project spikes/graph-engine --no-sync python spikes/graph-engine"
-export HOME="$PWD/spikes/graph-engine/.cache/home"     # keep engines out of the real home
-
-$run/offline.py                 # downloads the extensions, then checks offline behaviour
-$run/wheels.py                  # wheel availability, sizes, native files
-$run/dll_check.py               # Windows only: run-time DLLs the wheel lacks
-$run/findings.py --upgrade      # behaviours: bulk load, read-only, accents, export, upgrade
-for e in sqlite ladybug duckpgq duckdb_sql; do
-  $run/bench.py --engine $e --size M --repeats 3 --incremental 1000 --algorithms
-  $run/bench.py --engine $e --size L
-done
-$run/concurrency.py --size M    # builds its own databases from the projection
-$run/report.py                  # tables, and row agreement between engines
-$run/smoke.py                   # what CI runs, on sirh S
-```
+What stays, until AM10, because the Windows ARM64 job and the clean-PC kit use it:
 
 | File | Content |
 |---|---|
-| `projection.py` | ground truth to nodes and relations, with the seeded synthetic fill |
-| `adapter_ladybug.py`, `adapter_duckdb.py`, `adapter_sqlite.py` | one engine each, same interface (`common.py`) |
-| `bench.py`, `concurrency.py`, `offline.py`, `findings.py`, `wheels.py` | the measurements |
-| `results/*.json` | what the report quotes |
-| `.cache/` | databases, extensions, projections (ignored by git) |
+| `relate_checks.py` | Relate behaviours: wheels, Windows imports, read-only handle, accents, threads, upgrade |
+| `dll_check.py` | Windows only: run-time DLLs the LadybugDB wheel lacks |
+| `fetch_extensions.py` | fetches the LadybugDB extensions into `.cache/ext` (the clean-PC kit bundles `fts`) |
+| `projection.py` | ground truth to nodes and relations (imported by `relate_checks.py`) |
+| `pyproject.toml`, `uv.lock` | the pins the ARM64 job installs with `--locked` |
+| `results/` | what the report quotes |
 
-On a shared host, run the measurements one at a time (`flock /tmp/tct-poc-bench.lock <command>`).
+Run from the repository root:
+
+```bash
+uv sync --project spikes/graph-engine
+uv run --project spikes/graph-engine --no-sync python spikes/graph-engine/relate_checks.py --offline
+```
 
 ## Windows ARM64
 
@@ -45,15 +36,11 @@ Expand-Archive relate-db-win-arm64.zip spikes\graph-engine\.cache\wheels -Force
 uv python install cpython-3.12-windows-aarch64
 uv sync --project spikes/graph-engine --python cpython-3.12-windows-aarch64 --no-install-package relate-db
 uv pip install --python spikes\graph-engine\.venv --no-index --find-links spikes\graph-engine\.cache\wheels relate-db==1.5.0
-uv run --only-group corpus python -m benchmarks.corpusgen --corpus sirh --size M
 ```
 
 The environment must use an ARM64 Python: an x64 `uv` picks an x64 Python by default, and the
 wheel then fails with "no wheels with a matching platform tag". Delete `spikes\graph-engine\.venv`
-first if it exists.
-
-Run the scripts with `--no-sync`, as above; if a later `uv sync` of the spike tries to build
-`relate-db`, run the `uv sync` and `uv pip install` lines above again. LadybugDB publishes no
-extension for `win_arm64`, so its adapter cannot search there; `offline.py` records the missing
-files. The root project does not install on ARM64 (`onnxruntime` 1.20.1 and `httptools` 0.8.0 have
-no wheel), hence `--only-group corpus` for the corpus.
+first if it exists. Run the scripts with `--no-sync`; if a later `uv sync` of the spike tries to
+build `relate-db`, run the two lines above again. LadybugDB publishes no extension for
+`win_arm64`. The root project does not install on ARM64 (`onnxruntime` 1.20.1 and `httptools`
+0.8.0 have no wheel).
