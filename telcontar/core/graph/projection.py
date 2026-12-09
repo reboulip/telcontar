@@ -353,6 +353,11 @@ def relation_rows(
         for concept in dict.fromkeys(data.get("about") or []):
             if isinstance(concept, str):
                 add("ABOUT", f"ABOUT:{record_id}>{concept}", record_id, concept, template)
+        replacer = data.get("replaced_by")
+        if isinstance(replacer, str):
+            # The row belongs to the replaced unit (its id starts with it, so a rewrite of that
+            # unit drops it), and points from the unit that replaces it.
+            add("REPLACES", f"REPLACES:{record_id}>{replacer}", replacer, record_id, template)
     return rows, skipped
 
 

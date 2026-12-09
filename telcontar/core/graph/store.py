@@ -259,6 +259,7 @@ class GraphStore:
             if kind == "ku":
                 engine.delete_rels_starting(f"EXTRACTED_FROM:{rid}>")
                 engine.delete_rels_starting(f"ABOUT:{rid}>")
+                engine.delete_rels_starting(f"REPLACES:{rid}>")
             if kind in ("relation", "contradiction", "ku"):
                 rows, _ = relation_rows(kind, rid, data or {}, lookup)
                 for key, row in rows:

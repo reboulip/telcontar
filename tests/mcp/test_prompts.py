@@ -50,7 +50,7 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     text = (SKILLS / folder / "SKILL.md").read_text(encoding="utf-8")
     front = text.split("---")[1]
     assert f"name: {folder}" in front and "description:" in front
-    named = set(re.findall(r"`((?:kb|doc|plan|job|note)_[a-z_]+|analyze|search)`", text))
+    named = set(re.findall(r"`((?:kb|doc|plan|job|note|graph|ku)_[a-z_]+|analyze|search)`", text))
     named -= NOT_TOOLS
     assert named and named <= TOOLS, named - TOOLS
     if folder == "tct-check":
@@ -65,6 +65,7 @@ def test_the_analysis_skill_quotes_the_untrusted_content_notice_and_its_tools() 
         re.findall(r"`([a-z_]+)`", text)
     )
     assert "tct://kb/profile" in text and "human" in text
+    assert {"graph_query", "graph_upsert", "ku_upsert"} <= set(re.findall(r"`([a-z_]+)`", text))
 
 
 def test_the_language_comes_from_the_option_then_the_base_then_the_user(

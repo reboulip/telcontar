@@ -12,6 +12,7 @@ import pytest
 
 from telcontar.core.client import InProcessClient
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.userconfig import UserConfig
 from tests.support.graph import require_engine
 from tests.support.scan import base_of, build_tree, open_client, scan_result, start
 
@@ -263,3 +264,14 @@ async def test_a_migrated_1x_base_reaches_the_graph(
         {"kb": kb, "cypher": "MATCH ()-[r:AUTHOR_OF]->() RETURN r.producer, r.confidence LIMIT 1"},
     )
     assert reply["rows"] == [["telcontar-1.x", 0.6]]
+
+
+async def test_local_only_mode_keeps_a_definition_from_a_runtime(
+    client: InProcessClient, kb: str
+) -> None:
+    node = await one(model(client, kb, nodes=[concept("Risk", definition="From a document.")]))
+    asked = {"kb": kb, "concept": node}
+    assert (await client.engine.call("concept.get", asked, actor=MODEL))["definition"]
+    client.engine.config = UserConfig.model_validate({"egress": {"mode": "local_only"}})
+    assert (await client.engine.call("concept.get", asked, actor=MODEL))["definition"] is None
+    assert (await client.engine.call("concept.get", asked, actor="cli"))["definition"]

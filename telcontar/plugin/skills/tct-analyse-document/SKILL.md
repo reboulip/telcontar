@@ -23,6 +23,10 @@ every limit; you never choose which documents to read.
 - When a field needs evidence (see the profile), give the `fragment` id and a short exact `quote`.
 - Do not read the same item again on your own. The worklist decides what comes next.
 - Show the user the estimate before the model pass, and let the user stop there.
+- At depth `L3` only, after the fields of an item, you may record what you read about the base with
+  `graph_upsert` and `ku_upsert` (step 6.5). Use only fragments you read in this turn. Never write
+  the source `human` or the status `validated`: the user validates. When a statement clashes with
+  one already recorded, declare it in `contradictions`: never resolve it yourself.
 
 ## Steps
 
@@ -55,6 +59,15 @@ every limit; you never choose which documents to read.
       `confidence`, `evidence`, `producer`) and a short `reason`.
    4. If `doc_text` answers `egress_blocked`, the policy of the user forbids sending this text to
       you. Skip the document. Do not try to get the text another way. Count it for the report.
+   5. At `L3` only, record the knowledge of this item. Look up what exists first with `graph_query`
+      (for example the concepts and people already known: use their ids, do not make duplicates).
+      Then call `graph_upsert` for concepts, people, organisations, events and the relations between
+      them (for example `DECIDED_BY`, `LEADS`, `ABOUT`), each with `source`, `producer`,
+      `confidence` and `evidence` (the `fragment` and a short exact `quote`). Then call `ku_upsert`
+      for the atomic statements worth keeping (a decision, a definition, a requirement, a principle, a
+      lesson, a commitment, a reference figure), each with the `fragment`, a `quote`, the `source`,
+      the `producer` and a `confidence`. Skip a statement you cannot support. If a result says
+      `unknown fragment`, read that fragment with `doc_text` first.
 7. When the loop ends, report: how many documents you wrote, how many were left out and why. Say that
    the user can ask for a deeper pass (`L3`) or run `tct analyze` again later: unchanged documents
    are not read again.

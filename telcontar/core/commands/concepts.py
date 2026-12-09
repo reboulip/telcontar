@@ -22,6 +22,7 @@ from telcontar.core.graph.lifecycle import (
 )
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import neutralise_markers, one_line
+from telcontar.core.safety.egress import text_withheld
 
 GLOSSARY_CAP = 500
 
@@ -93,7 +94,8 @@ def kb_glossary(ctx: CallContext, params: NoParams) -> GlossaryResult:
 @command("concept.get", params=ConceptParams, result=ConceptResult, read_only=True)
 def concept_get(ctx: CallContext, params: ConceptParams) -> ConceptResult:
     """One concept. A merged concept answers with the concept it was merged into."""
-    records = _kb(ctx).records
+    kb = _kb(ctx)
+    records = kb.records
     root = root_id(records, "concept", params.concept)
     data = records.get("concept", root)
     if data is None:
@@ -112,7 +114,9 @@ def concept_get(ctx: CallContext, params: ConceptParams) -> ConceptResult:
             for a in effective_aliases(records, "concept", root, children)[:50]
             if (t := _text(a, 300))
         ],  # fmt: skip
-        definition=_text(data.get("definition"), 2000),
+        # A proposed concept was written by a model from document text: keep its definition from
+        # a runtime that may not read documents. (Labels stay: a known limit, see security-model.)
+        definition=None if text_withheld(ctx, kb) else _text(data.get("definition"), 2000),
         concept_type=_text(data.get("concept_type"), 100),
         status=str(data.get("status") or "proposed"),
         merged=sorted(children.get(root, [])),

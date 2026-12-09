@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from telcontar.core.commands import command
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.graph.ku import ku_types
 from telcontar.core.profiles import load_profile
 from telcontar.core.profiles.model import label_text
 from telcontar.core.repository.base import KnowledgeBase
@@ -46,6 +47,8 @@ class ProfileView(BaseModel):
     concept_types: list[str]
     """The concept types a concept may carry (`concept_type`); none under a profile without any."""
     roles: list[str]
+    ku_types: list[str]
+    """The knowledge unit types: the common ones, then those the profile adds."""
     body: str
     """The guidance text of the profile (Markdown), written by the user."""
 
@@ -81,5 +84,6 @@ def kb_profile(ctx: CallContext, params: ProfileParams) -> ProfileView:
         fields=fields,
         concept_types=list(profile.doc.domain_concept_types),
         roles=list(profile.doc.roles),
+        ku_types=ku_types(profile.doc.ku_types),
         body=profile.body,
     )

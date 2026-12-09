@@ -58,6 +58,7 @@ from telcontar.core.commands.graph import (
     RelationItem,
 )
 from telcontar.core.commands.history import LogResult
+from telcontar.core.commands.ku import ContradictionItem, KuItem, KuUpsertResult
 from telcontar.core.commands.job import JobInfo
 from telcontar.core.commands.notes import NoteSaved
 from telcontar.core.commands.kb import KbInitResult
@@ -707,6 +708,30 @@ def build_server(
             "via": "elicitation" if asked(confirmation) else None,
         }
         return await relay.call(ctx, "graph.upsert", wire)
+
+    @mcp.tool(title="Record knowledge units", annotations=WRITE_IDEMPOTENT)
+    async def ku_upsert(
+        ctx: Context,
+        units: list[KuItem] | None = None,
+        contradictions: list[ContradictionItem] | None = None,
+        reason: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, KuUpsertResult]:
+        """Record knowledge units: atomic statements (a decision, a definition, a requirement, a
+        principle, a lesson, a commitment, a reference figure; the resource `tct://kb/profile` lists the types) with the
+        fragment you read, a quote, source, producer and confidence. A unit with the same fragment,
+        type and statement is updated, not duplicated. `replaces` marks an older unit as replaced.
+        When two units clash, declare it in `contradictions`: only the user resolves it, in a
+        terminal (`tct contradictions`). You propose; you never validate a unit."""
+        wire = {
+            "kb": kb,
+            "units": [u.model_dump(mode="json", exclude_unset=True) for u in units or []],
+            "contradictions": [
+                c.model_dump(mode="json", exclude_unset=True) for c in contradictions or []
+            ],
+            "reason": reason,
+        }
+        return await relay.call(ctx, "ku.upsert", wire)
 
     # -- prompts: only those of a shipped journey
 
