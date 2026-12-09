@@ -100,6 +100,11 @@ class GraphStore:
         return executor.submit(work).result()
 
     @property
+    def engine(self) -> str:
+        """The engine named by ``[graph] engine``."""
+        return self._engine_name()
+
+    @property
     def is_open(self) -> bool:
         return self._engine is not None
 

@@ -16,6 +16,7 @@ INSTRUCTIONS = {
         "Ids: pass kb and job_id back exactly as received. Lists are paginated: pass the "
         "returned cursor back.\n"
         "Analysis: use the tct-analyse-document skill (analyze, doc_text, doc_set_metadata).\n"
+        "Graph: graph_query (read-only), graph_upsert.\n"
         "Errors carry a stable code and a hint: read the hint before retrying.\n"
         "Without resource support, use kb_status instead of tct://kb/status."
     ),
@@ -30,6 +31,7 @@ INSTRUCTIONS = {
         "Identifiants : renvoyer kb et job_id tels que reçus. Les listes sont paginées : "
         "renvoyer le curseur reçu.\n"
         "Analyse : suivre le skill tct-analyse-document (analyze, doc_text, doc_set_metadata).\n"
+        "Graphe : graph_query (lecture seule), graph_upsert.\n"
         "Les erreurs portent un code stable et une piste : lire la piste avant de réessayer.\n"
         "Sans gestion des ressources, utiliser kb_status au lieu de tct://kb/status."
     ),
@@ -44,6 +46,7 @@ INSTRUCTIONS = {
         "Kennungen: kb und job_id unverändert zurückgeben. Listen sind seitenweise: den "
         "erhaltenen Cursor zurückgeben.\n"
         "Analyse: das Skill tct-analyse-document nutzen (analyze, doc_text, doc_set_metadata).\n"
+        "Graph: graph_query (nur lesen), graph_upsert.\n"
         "Fehler tragen einen stabilen Code und einen Hinweis: den Hinweis vor einem neuen "
         "Versuch lesen.\n"
         "Ohne Ressourcen-Unterstützung kb_status statt tct://kb/status verwenden."
@@ -114,4 +117,10 @@ METADATA_QUESTION = {
     "en": "Record these values on document {doc} as written by you (human)? {values}\n{reason}",
     "fr": "Enregistrer ces valeurs sur le document {doc} comme écrites par vous (humain) ? {values}\n{reason}",
     "de": "Diese Werte für Dokument {doc} als von Ihnen verfasst (human) speichern? {values}\n{reason}",
+}
+
+GRAPH_QUESTION = {
+    "en": "Record these items in the knowledge graph as validated, rejected or written by you? {items}\n{reason}",
+    "fr": "Enregistrer ces éléments dans le graphe de connaissances comme validés, rejetés ou écrits par vous ? {items}\n{reason}",
+    "de": "Diese Einträge im Wissensgraphen als bestätigt, abgelehnt oder von Ihnen verfasst speichern? {items}\n{reason}",
 }
