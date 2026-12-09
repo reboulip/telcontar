@@ -125,3 +125,12 @@ def test_the_1x_state_folders_are_excluded(rel: str) -> None:
 def test_a_folder_that_only_looks_like_the_1x_one_is_scanned() -> None:
     for rel in (".organizers/x", "my.organizer/x", ".organizer-notes/x"):
         assert not _matcher().is_ignored(rel)
+
+
+def test_the_root_readme_with_the_sheet_markers_is_not_a_document(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text("# Mine\n\nPlain.\n", encoding="utf-8")
+    assert not IgnoreMatcher.load(tmp_path).is_ignored("README.md")  # no markers: an ordinary file
+    (tmp_path / "README.md").write_text("# Mine\n<!-- tct:begin x -->\n<!-- tct:end -->\n", "utf-8")
+    matcher = IgnoreMatcher.load(tmp_path)
+    assert matcher.is_ignored("README.md")
+    assert not matcher.is_ignored("docs/README.md")  # only the root one

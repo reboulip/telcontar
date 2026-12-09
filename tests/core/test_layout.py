@@ -45,6 +45,8 @@ def test_sharded_kinds_have_one_file_per_shard(layout: Layout, kind: str, folder
         ("contradiction", "graph/contradictions.jsonl"),
         ("bundle", "bundles.jsonl"),
         ("placement", "placements.jsonl"),
+        ("sheet", "sheet.jsonl"),
+        ("discovery", "discovery.jsonl"),
     ],
 )
 def test_single_file_kinds_ignore_the_shard(layout: Layout, kind: str, rel: str) -> None:
@@ -75,6 +77,8 @@ def test_an_unknown_kind_is_refused(layout: Layout) -> None:
         "contradiction",
         "bundle",
         "placement",
+        "sheet",
+        "discovery",
     }
 
 

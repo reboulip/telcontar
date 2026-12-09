@@ -32,6 +32,7 @@ from telcontar.core.state.knowledge import (
     reliability,
     stale_reasons,
 )
+from telcontar.core.sheet import readme_state
 from telcontar.core.state.status import FILE_STATES, LEVELS, is_live, level
 
 MARKERS = ("stale", "failed", "excluded", "quarantined", "trashed")
@@ -108,6 +109,9 @@ class KbStatus(BaseModel):
     knowledge: Knowledge
     reliability: Reliability
     suggestions: list[Suggestion]
+    readme: str = "none"
+    """The root README the base maintains: none, current, edited, no_markers, damaged, missing,
+    unreadable."""
 
 
 def _folder(value: str | None) -> str | None:
@@ -210,6 +214,7 @@ def kb_status(ctx: CallContext, params: StatusParams) -> KbStatus:
         knowledge=Knowledge(levels={name: levels.get(name, 0) for name in LEVELS}, markers=markers),
         reliability=reliability(profile, ((r["path"], merged_by_doc[r["doc_id"]]) for r in live)),
         suggestions=_suggestions(files, markers["stale"], jobs),
+        readme=readme_state(kb),
     )
 
 

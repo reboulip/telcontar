@@ -45,6 +45,10 @@ class KbSettings:
     allowlist_dirs: tuple[str, ...] = ()
     """``[egress] allowlist_dirs``: base-relative folders (``/`` separated) whose content may leave.
     Empty means no restriction."""
+    discovery_ratio: float = 0.10
+    """``[discovery] sample_ratio``: the share of the documents read in one discovery round."""
+    discovery_cap: int = 30
+    """``[discovery] sample_cap``: the most documents in one round."""
 
 
 def _invalid(path: Path, why: str) -> TctError:
@@ -71,6 +75,7 @@ def read_kb_toml(path: Path) -> KbSettings:
     tct = _table(data, "tct")
     egress = _table(data, "egress")
     allowed = egress.get("allowlist_dirs")
+    discovery = _table(data, "discovery")
     lang = data.get("lang")
     return KbSettings(
         kb_id=str(kb_id),
@@ -86,6 +91,8 @@ def read_kb_toml(path: Path) -> KbSettings:
         approval_mode=data["approval_mode"] if isinstance(data.get("approval_mode"), str) else None,
         egress_mode=egress["mode"] if isinstance(egress.get("mode"), str) else None,
         allowlist_dirs=tuple(str(d) for d in allowed) if isinstance(allowed, list) else (),
+        discovery_ratio=min(1.0, max(0.01, _as_float(discovery.get("sample_ratio"), 0.10))),
+        discovery_cap=min(200, max(1, _as_int(discovery.get("sample_cap"), 30))),
     )
 
 

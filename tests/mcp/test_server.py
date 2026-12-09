@@ -173,7 +173,7 @@ TOOLS = {
     "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
     "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview", "plan_apply",
     "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search", "analyze",
-    "graph_query", "graph_upsert", "ku_upsert",
+    "graph_query", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
 }  # fmt: skip
 
 

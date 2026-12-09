@@ -239,3 +239,17 @@ async def test_an_emptied_folder_is_marked_dirty_but_never_scanned(
         assert recorder.scans("running") == 0  # no auto scan
         status = await client.call("kb.status", {"kb": kb})
         assert status["files"].get("missing", 0) == 0  # nothing was recorded as lost
+
+
+async def test_the_readme_with_the_sheet_markers_does_not_wake_the_watcher(
+    tct_home: Path, base: Path
+) -> None:
+    async with _watching(tct_home, base) as (_client, watchers, recorder, _kb):
+        (base / "README.md").write_text(
+            "<!-- tct:begin x -->\n<!-- tct:end -->\n", encoding="utf-8"
+        )
+        await settle()
+        assert recorder.of("kb.dirty") == [] and watchers.dirty == set()
+        (base / "NOTES.md").write_text("an ordinary file", encoding="utf-8")
+        await settle()
+        assert recorder.of("kb.dirty") != []

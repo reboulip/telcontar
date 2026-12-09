@@ -91,3 +91,16 @@ def test_a_bad_filter_is_a_usage_error(base: Path) -> None:
 
 def test_status_without_a_base_fails_cleanly(tmp_path: Path) -> None:
     tct("status", "--kb", str(tmp_path), code=1)
+
+
+def test_status_says_nothing_about_the_readme_unless_it_is_not_maintained(tmp_path: Path) -> None:
+    from tests.support.scan import build_tree
+
+    root = tmp_path / "base"
+    build_tree(root, 4)
+    runner.invoke(app, ["init", str(root)])
+    runner.invoke(app, ["scan", "--kb", str(root)])
+    shown = runner.invoke(app, ["status", "--kb", str(root)]).output
+    assert "README" not in shown  # nothing to say: no sheet yet
+    sheet = json.loads(runner.invoke(app, ["status", "--kb", str(root), "--json"]).stdout)
+    assert sheet["readme"] == "none"

@@ -119,7 +119,9 @@ def test_lines_before_the_first_anchor_are_ignored() -> None:
 
 def test_deleted_section_means_no_change() -> None:
     sheet = make_sheet()
-    text = render_block(sheet).replace("<!-- tct:section audience -->\nThe project team.\n", "")
+    text = render_block(sheet).replace(
+        "<!-- tct:section audience -->\n_(hypothesis)_\nThe project team.\n", ""
+    )
     assert "audience" not in text
     assert read_back(text, sheet) == sheet
 
@@ -147,7 +149,7 @@ def test_reworded_begin_marker_still_counts() -> None:
 def test_broken_markers_give_none(text: str, tmp_path: Path) -> None:
     sheet = make_sheet()
     path = tmp_path / "README.md"
-    write_readme(path, text)
+    write_readme(path, text, tmp_path / "tmp")
     assert merge_readme(read_readme(path) or "", sheet) is None
     assert read_back(text, sheet) is None
     assert path.read_bytes() == text.encode()  # the caller got None and wrote nothing
@@ -200,7 +202,7 @@ def test_crlf_and_bom_survive_write_and_read(tmp_path: Path) -> None:
     assert merged is not None
     assert "\n" not in merged.replace("\r\n", "")  # every line end is still CRLF
     assert merged == "﻿# Title\r\n\r\n" + render_block(sheet, "\r\n") + "\r\n\r\nTail\r\n"
-    write_readme(path, merged)
+    write_readme(path, merged, path.parent / "tmp")
     raw = path.read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf# Title\r\n")
     assert raw.endswith(b"\r\n\r\nTail\r\n")
@@ -221,3 +223,26 @@ def test_missing_and_non_utf8_readme_give_none(tmp_path: Path) -> None:
     path = tmp_path / "README.md"
     path.write_bytes(b"caf\xe9 \xff\n")
     assert read_readme(path) is None
+
+
+def test_a_hypothesis_section_says_so_and_the_line_is_not_an_edit() -> None:
+    sheet = make_sheet()
+    block = render_block(sheet)
+    assert "<!-- tct:section audience -->\n_(hypothesis)_\nThe project team." in block
+    assert read_back(block, sheet) == sheet  # nothing changed: the line is skipped
+    confirmed = IdentitySheet(
+        sections=[
+            s.model_copy(update={"status": "confirmed"}) if s.name == "audience" else s
+            for s in sheet.sections
+        ]
+    )
+    assert "audience -->\nThe project team." in render_block(confirmed)  # no line once confirmed
+
+
+def test_the_same_words_elsewhere_in_a_section_are_a_real_edit() -> None:
+    sheet = make_sheet()
+    text = render_block(sheet).replace("The project team.", "The project team.\n_(hypothesis)_")
+    back = read_back(text, sheet)
+    assert back is not None
+    audience = {s.name: s for s in back.sections}["audience"]
+    assert audience.status == "confirmed" and "_(hypothesis)_" in audience.text

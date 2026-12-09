@@ -32,6 +32,7 @@ class IgnoreMatcher:
         patterns = [line.casefold() if self._fold else line for line in lines]
         self._spec = GitIgnoreSpec.from_lines(patterns)
         self._data_dir = self._key(data_dir_rel) if data_dir_rel else None
+        self._readme: str | None = None  # the key of the root README when it holds the sheet
 
     @classmethod
     def load(cls, root: Path, *, data_dir: Path | None = None) -> IgnoreMatcher:
@@ -40,7 +41,11 @@ class IgnoreMatcher:
             text = (root / IGNORE_FILE).read_bytes().decode("utf-8-sig")
         except FileNotFoundError:
             text = ""
-        return cls(text.splitlines(), data_dir_rel=_relative_inside(data_dir, root))
+        matcher = cls(text.splitlines(), data_dir_rel=_relative_inside(data_dir, root))
+        found = readme_path(root)
+        if found is not None and readme_has_markers(root):
+            matcher._readme = matcher._key(found.name)
+        return matcher
 
     def _key(self, rel: str) -> str:
         return rel.casefold() if self._fold else rel
@@ -55,6 +60,8 @@ class IgnoreMatcher:
             return True  # the 1.x state folder, and its renamed copy once migrated
         if key == self._key(IGNORE_FILE):
             return True
+        if key == self._readme:
+            return True  # the identity sheet the base maintains: never a document of the corpus
         if self._data_dir is not None and (
             key == self._data_dir or key.startswith(self._data_dir + "/")
         ):
@@ -80,3 +87,32 @@ def _relative_inside(path: Path | None, root: Path) -> str | None:
             continue
         return relative.as_posix() if relative.parts else None
     return None
+
+
+README_NAME = "README.md"
+SHEET_BEGIN = "<!-- tct:begin"
+
+
+def readme_path(root: Path) -> Path | None:
+    """The root README, whatever its case on a case-insensitive disk; None when absent."""
+    try:
+        for entry in root.iterdir():
+            if entry.name.casefold() == README_NAME.casefold():
+                return entry
+    except OSError:
+        return None
+    return None
+
+
+def readme_has_markers(root: Path) -> bool:
+    """Does the root README hold the begin marker of the identity sheet? Reads at most 1 MiB; a
+    symlink or an unreadable file counts as no (the base never maintains it)."""
+    path = readme_path(root)
+    if path is None or path.is_symlink():
+        return False
+    try:
+        with path.open("rb") as stream:
+            text = stream.read(1 << 20).decode("utf-8", errors="replace")
+    except OSError:
+        return False
+    return any(line.strip().startswith(SHEET_BEGIN) for line in text.splitlines())

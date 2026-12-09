@@ -2,8 +2,8 @@
 
 The ids are English and the same in every language; title, description and text are translated,
 and the language is chosen when the server starts. Only the prompts of shipped journeys are
-registered (``ENABLED``): today ``check``, the duplicate-cleanup slice of the health check. The
-other six are written down, tested, and switched on by the phase that ships their skill.
+registered (``ENABLED``): today ``check`` (the duplicate-cleanup slice of the health check) and ``discover``. The
+other five are written down, tested, and switched on by the phase that ships their skill.
 """
 
 from __future__ import annotations
@@ -124,9 +124,9 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check"})
+ENABLED = frozenset({"check", "discover"})
 
-BODY = {
+CHECK = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
         "1. Call kb_status. If files are new or changed, run kb_scan and wait with job_status.\n"
@@ -165,6 +165,47 @@ BODY = {
         "kommt in den Papierkorb und der Benutzer kann es rückgängig machen."
     ),
 }
+DISCOVER = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. Call kb_status. If the base has no documents, run kb_scan and wait with job_status.\n"
+        "2. Call discovery_sample: it gives a round of varied documents (doc_id, path, why).\n"
+        "3. Read each with doc_text. Form hypotheses about what the base is for, who the people are "
+        "and how it is organised. Never edit README.md yourself.\n"
+        "4. Call discovery_save with the doc_ids you read, your hypotheses and the sheet sections. "
+        "Mark nothing as confirmed: the user confirms in a form.\n"
+        "5. Repeat from 2 until the stop block says every zone is covered and a round changed "
+        "nothing, then ask the user to confirm the sheet and call discovery_save with close."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. Appeler kb_status. Si la base n'a aucun document, lancer kb_scan et attendre avec "
+        "job_status.\n"
+        "2. Appeler discovery_sample : il donne une série de documents variés (doc_id, chemin, raison).\n"
+        "3. Lire chacun avec doc_text. Formuler des hypothèses sur l'usage de la base, les personnes "
+        "et l'organisation. Ne jamais modifier README.md vous-même.\n"
+        "4. Appeler discovery_save avec les doc_id lus, vos hypothèses et les sections de la fiche. "
+        "Ne rien marquer comme confirmé : l'utilisateur confirme dans un formulaire.\n"
+        "5. Recommencer à 2 jusqu'à ce que le bloc stop indique que chaque zone est couverte et "
+        "qu'une série n'a rien changé, puis demander à l'utilisateur de confirmer la fiche et "
+        "appeler discovery_save avec close."
+    ),
+    "de": (
+        "Dem Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. kb_status aufrufen. Hat die Basis keine Dokumente, kb_scan starten und mit job_status "
+        "warten.\n"
+        "2. discovery_sample aufrufen: es liefert eine Runde verschiedener Dokumente (doc_id, Pfad, "
+        "Grund).\n"
+        "3. Jedes mit doc_text lesen. Hypothesen bilden: wozu die Basis dient, wer die Personen sind, "
+        "wie sie geordnet ist. README.md nie selbst ändern.\n"
+        "4. discovery_save mit den gelesenen doc_ids, den Hypothesen und den Abschnitten des Steckbriefs "
+        "aufrufen. Nichts als bestätigt markieren: der Benutzer bestätigt im Formular.\n"
+        "5. Ab 2 wiederholen, bis der stop-Block meldet, dass jede Zone abgedeckt ist und eine Runde "
+        "nichts geändert hat; dann den Benutzer bitten, den Steckbrief zu bestätigen, und "
+        "discovery_save mit close aufrufen."
+    ),
+}
+BODY = {"check": CHECK, "discover": DISCOVER}
 STATUS = {
     "en": "Base now: {tracked} documents, {duplicates} duplicates",
     "fr": "Base maintenant : {tracked} documents, {duplicates} doublons",
@@ -173,13 +214,22 @@ STATUS = {
 EXTRA = {"en": "Extra instructions", "fr": "Consignes en plus", "de": "Zusätzliche Hinweise"}
 
 
-def prompt_text(prompt_id: str, lang: str, status: str | None, instructions: str) -> str:
-    """The text of a prompt: the body (or a pointer to the skill), the status line, the extras."""
+SHEET_LIMIT = 4000
+
+
+def prompt_text(
+    prompt_id: str, lang: str, status: str | None, instructions: str, sheet: str | None = None
+) -> str:
+    """The text of a prompt: the body (or a pointer to the skill), the status line, the sheet, the
+    extras. ``sheet`` is already wrapped as untrusted document-derived text; it is cut, never
+    unwrapped."""
     definition = PROMPTS[prompt_id]
-    body = BODY[lang].format(skill=definition.skill)
+    body = BODY[prompt_id][lang].format(skill=definition.skill)
     parts = [body]
     if status:
         parts.append(status)
+    if sheet:
+        parts.append(sheet if len(sheet) <= SHEET_LIMIT else sheet[:SHEET_LIMIT] + "\n[cut]")
     if instructions:
         parts.append(f"{EXTRA[lang]}: {instructions}")
     return "\n\n".join(parts)

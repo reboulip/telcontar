@@ -155,3 +155,68 @@ class ScriptedRuntime:
                     {"doc": item["doc_id"], "fields": fields, "reason": "scripted"},
                 )
                 run.written.append(item["path"])
+
+
+@dataclass
+class Discovery:
+    """What one scripted discovery did."""
+
+    session_id: str
+    rounds: list[dict[str, Any]] = field(default_factory=list)
+    """The ``discovery_sample`` answers, one per round."""
+    last: dict[str, Any] = field(default_factory=dict)
+    """The last ``discovery_save`` answer."""
+    read: list[str] = field(default_factory=list)
+
+
+async def discover(self: ScriptedRuntime, *, max_rounds: int = 20) -> Discovery:
+    """The loop of the ``tct-discover`` skill, with no model: ``discovery_sample``, ``doc_text`` of
+    each pick, ``discovery_save`` with one scripted hypothesis and the same section, until the zones
+    are covered and a round changed nothing; then ``close``. A real runtime would reason about the text."""
+    status = await self.data("kb_status")
+    if status["last_scan"] is None:
+        await self.wait((await self.data("kb_scan"))["job_id"])
+    run = Discovery(session_id="")
+    for _ in range(max_rounds):
+        round_ = await self.data("discovery_sample")
+        run.session_id = round_["session_id"]
+        run.rounds.append(round_)
+        if not round_["picks"]:
+            break
+        for pick in round_["picks"]:
+            await self.data("doc_text", {"doc": pick["doc_id"]})
+        ids = [p["doc_id"] for p in round_["picks"]]
+        run.read += ids
+        existing = round_["hypotheses"]
+        hypothesis = {
+            "about": "purpose",
+            "statement": "The base holds scripted project files.",
+            "confidence": 0.5,
+            "producer": "scripted-model / tct-discover@1",
+        }
+        if existing:
+            hypothesis["id"] = existing[0]["id"]
+        run.last = await self.data(
+            "discovery_save",
+            {
+                "session_id": run.session_id,
+                "read": ids,
+                "hypotheses": [hypothesis],
+                "sections": [
+                    {
+                        "name": "purpose",
+                        "text": "Scripted project files.",
+                        "producer": "scripted-model / tct-discover@1",
+                    }
+                ],
+            },
+        )
+        if run.last["stop"]["zones_covered"] and run.last["stop"]["stable"]:
+            break
+    run.last = await self.data(
+        "discovery_save", {"session_id": run.session_id, "close": True, "reason": "scripted"}
+    )
+    return run
+
+
+ScriptedRuntime.discover = discover  # type: ignore[attr-defined]

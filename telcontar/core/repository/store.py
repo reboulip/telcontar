@@ -73,6 +73,8 @@ class RecordKind(StrEnum):
     contradiction = "contradiction"
     bundle = "bundle"
     placement = "placement"
+    sheet = "sheet"
+    discovery = "discovery"
 
 
 assert {kind.value for kind in RecordKind} == KINDS

@@ -34,6 +34,8 @@ SINGLE_FILES: dict[str, str] = {
     "contradiction": "graph/contradictions.jsonl",
     "bundle": "bundles.jsonl",
     "placement": "placements.jsonl",
+    "sheet": "sheet.jsonl",
+    "discovery": "discovery.jsonl",
 }
 KINDS = frozenset(SHARDED_DIRS) | frozenset(SINGLE_FILES)
 

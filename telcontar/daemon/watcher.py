@@ -28,6 +28,7 @@ from watchfiles import Change, awatch
 
 from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.repository.ignore import README_NAME, readme_has_markers
 from telcontar.core.repository.layout import Layout
 from telcontar.core.tomlfile import read_toml
 
@@ -156,6 +157,13 @@ def _keep(root: Path) -> Callable[[Change, str], bool]:
     private = str(root / ".tct")
 
     def keep(_change: Change, path: str) -> bool:
-        return path != private and not path.startswith(private + ("\\" if "\\" in path else "/"))
+        if path == private or path.startswith(private + ("\\" if "\\" in path else "/")):
+            return False
+        # the identity sheet the base maintains is not a document: its writes are not changes
+        return not (
+            os.path.dirname(path) == str(root)
+            and os.path.basename(path).casefold() == README_NAME.casefold()
+            and readme_has_markers(root)
+        )
 
     return keep

@@ -114,3 +114,17 @@ def test_unknown_keys_and_comments_survive_a_rewrite(layout: Layout) -> None:
     assert "# shared with the team" in rewritten
     assert "key = 'kept'" in rewritten
     assert read_kb_toml(layout.kb_toml).name == "Renamed"
+
+
+def test_the_discovery_sample_is_read_and_clamped(layout: Layout) -> None:
+    layout.tct.mkdir(parents=True)
+    head = f'schema = 1\nid = "{new_ulid()}"\nname = "x"\ncreated = "2026-12-05T09:00:00Z"\n'
+    layout.kb_toml.write_text(head, "utf-8")
+    default = read_kb_toml(layout.kb_toml)
+    assert (default.discovery_ratio, default.discovery_cap) == (0.10, 30)
+    layout.kb_toml.write_text(head + "[discovery]\nsample_ratio = 0.25\nsample_cap = 12\n", "utf-8")
+    chosen = read_kb_toml(layout.kb_toml)
+    assert (chosen.discovery_ratio, chosen.discovery_cap) == (0.25, 12)
+    layout.kb_toml.write_text(head + "[discovery]\nsample_ratio = 9\nsample_cap = 0\n", "utf-8")
+    clamped = read_kb_toml(layout.kb_toml)
+    assert (clamped.discovery_ratio, clamped.discovery_cap) == (1.0, 1)

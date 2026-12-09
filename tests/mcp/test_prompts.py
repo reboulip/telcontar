@@ -27,7 +27,7 @@ def test_the_seven_prompts_are_written_in_three_languages() -> None:
         assert set(definition.text) == set(LANGUAGES)
         for text in definition.text.values():
             assert text.title and text.description
-    assert prompts.ENABLED == {"check"}  # the others wait for their skill
+    assert prompts.ENABLED == {"check", "discover"}  # the others wait for their skill
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
@@ -36,6 +36,15 @@ def test_the_check_prompt_names_only_tools_that_exist(lang: str) -> None:
     named = set(re.findall(r"\b(?:kb|doc|plan|job|note)_[a-z_]+\b", text))
     assert named and named <= TOOLS, named - TOOLS
     assert "STATUS" in text and "extra" in text and "tct-check" in text
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_discover_prompt_names_only_tools_that_exist_and_cuts_the_sheet(lang: str) -> None:
+    text = prompts.prompt_text("discover", lang, "STATUS", "extra", "S" * 5000)
+    named = set(re.findall(r"\b(?:kb|doc|plan|job|note|discovery)_[a-z_]+\b", text))
+    named -= {"doc_id", "doc_ids"}  # fields, not tools
+    assert {"discovery_sample", "discovery_save", "doc_text"} <= named <= TOOLS, named - TOOLS
+    assert "tct-discover" in text and "[cut]" in text and "S" * 4001 not in text
 
 
 SKILLS = Path(prompts.__file__).parents[1] / "plugin/skills"
@@ -50,7 +59,9 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     text = (SKILLS / folder / "SKILL.md").read_text(encoding="utf-8")
     front = text.split("---")[1]
     assert f"name: {folder}" in front and "description:" in front
-    named = set(re.findall(r"`((?:kb|doc|plan|job|note|graph|ku)_[a-z_]+|analyze|search)`", text))
+    named = set(
+        re.findall(r"`((?:kb|doc|plan|job|note|graph|ku|discovery)_[a-z_]+|analyze|search)`", text)
+    )
     named -= NOT_TOOLS
     assert named and named <= TOOLS, named - TOOLS
     if folder == "tct-check":
@@ -84,13 +95,14 @@ def test_the_language_comes_from_the_option_then_the_base_then_the_user(
     assert resolve_language(None, str(base)) == "de"
 
 
-async def test_only_check_is_listed_and_it_embeds_the_status(
+async def test_check_and_discover_are_listed_and_check_embeds_the_status(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     async with Client(server_params(daemon_home, cwd=base)) as client:
         listed = (await client.list_prompts()).prompts
-        assert [p.name for p in listed] == ["check"] and listed[0].title == "Health check"
+        assert [p.name for p in listed] == ["check", "discover"]
+        assert listed[0].title == "Health check"
         got = await client.get_prompt("check", {"instructions": "be brief"})
         text = got.messages[0].content.text
         assert "kb_duplicates" in text and "4 documents" in text and "be brief" in text
@@ -104,4 +116,4 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
     async with Client(server_params(daemon_home, cwd=base)) as client:
         assert client.instructions == INSTRUCTIONS["fr"]
         listed = (await client.list_prompts()).prompts
-        assert listed[0].title == "Bilan de santé"
+        assert {p.title for p in listed} == {"Bilan de santé", "Découvrir la base"}

@@ -39,6 +39,7 @@ Settled choices:
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Literal, Self
@@ -46,7 +47,7 @@ from typing import Literal, Self
 from pydantic import Field, field_validator, model_validator
 
 from telcontar.core.provenance import FieldSource, StoredModel
-from telcontar.core.repository.jsonl import write_atomic
+from telcontar.core.repository.jsonl import atomic_replace
 
 SECTION_NAMES: tuple[str, ...] = (
     "theme_domain",
@@ -70,6 +71,9 @@ _BEGIN_PREFIX = "<!-- tct:begin"
 _END_PREFIX = "<!-- tct:end"
 _ANCHOR = re.compile(r"<!-- tct:section ([a-z_]+) -->")
 _RESERVED = ("tct:begin", "tct:end", "tct:section")
+HYPOTHESIS_LINE = "_(hypothesis)_"
+"""Written under the anchor of a section nobody confirmed yet. ``read_back`` skips this exact line
+when it is the first line of a section, so it is never read as an edit."""
 _LINE = re.compile(r"[^\n]*\n|[^\n]+")
 
 
@@ -120,6 +124,8 @@ def render_block(sheet: IdentitySheet, newline: str = "\n") -> str:
     lines = [BEGIN_MARKER]
     for section in sheet.sections:
         lines.append(f"<!-- tct:section {section.name} -->")
+        if section.status == "hypothesis":
+            lines.append(HYPOTHESIS_LINE)
         if section.text:
             lines.extend(section.text.split("\n"))
         lines.append("")
@@ -139,6 +145,15 @@ def _locate(lines: list[str]) -> tuple[int, int] | None:
     if len(begins) != 1 or len(ends) != 1 or begins[0] >= ends[0]:
         return None
     return begins[0], ends[0]
+
+
+def marker_state(text: str) -> Literal["none", "clean", "damaged"]:
+    """No marker line at all, exactly one clean pair, or anything else."""
+    lines = _split(text)
+    if _locate(lines) is not None:
+        return "clean"
+    marked = any(line.strip().startswith((_BEGIN_PREFIX, _END_PREFIX)) for line in lines)
+    return "damaged" if marked else "none"
 
 
 def merge_readme(existing_text: str | None, sheet: IdentitySheet) -> str | None:
@@ -169,6 +184,7 @@ def read_back(existing_text: str, sheet: IdentitySheet) -> IdentitySheet | None:
     known = {section.name for section in sheet.sections}
     bodies: dict[str, list[str]] = {}
     current: list[str] | None = None
+    first = False  # the first line under an anchor may be the hypothesis line
     for line in lines[found[0] + 1 : found[1]]:
         stripped = line.strip()
         match = _ANCHOR.fullmatch(stripped)
@@ -177,9 +193,14 @@ def read_back(existing_text: str, sheet: IdentitySheet) -> IdentitySheet | None:
             if name not in known or name in bodies:
                 return None
             current = bodies[name] = []
+            first = True
         elif "tct:section" in stripped:
             return None
         elif current is not None:
+            if first and stripped == HYPOTHESIS_LINE:
+                first = False
+                continue
+            first = False
             current.append(line)
     updated = []
     for section in sheet.sections:
@@ -212,6 +233,16 @@ def read_readme(path: Path) -> str | None:
         return None
 
 
-def write_readme(path: Path, text: str) -> None:
-    """Write the README atomically as UTF-8, without any newline translation."""
-    write_atomic(path, text.encode("utf-8"))
+def write_readme(path: Path, text: str, temp_dir: Path) -> None:
+    """Replace the README atomically with UTF-8 text, without any newline translation.
+
+    The temporary file lives in ``temp_dir`` (inside ``.tct/``), never next to the README: the
+    user's folder never holds a half-written file the watcher could pick up.
+    """
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    temporary = temp_dir / f"readme-{os.getpid()}.tmp"
+    with temporary.open("wb") as handle:
+        handle.write(text.encode("utf-8"))
+        handle.flush()
+        os.fsync(handle.fileno())
+    atomic_replace(temporary, path)
