@@ -207,6 +207,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "tct://doc/{doc}",
             "tct://doc/{doc}/text",
             "tct://job/{job_id}",
+            "tct://concept/{concept}",
         }
 
 

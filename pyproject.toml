@@ -37,6 +37,7 @@ dependencies = [
     "pyyaml>=6.0",           # 2.x profiles (Markdown + YAML front matter)
     "pathvalidate>=3.3.1",
     "relate-db==1.5.0",      # 2.x knowledge graph engine, default (D-01); native wheel built by us for win_arm64 (AM3)
+    "rapidfuzz>=3.9",
 ]
 
 [project.optional-dependencies]

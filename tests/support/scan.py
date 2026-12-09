@@ -86,9 +86,10 @@ async def open_client(
         yield client
 
 
-async def start(client: InProcessClient, root: Path) -> str:
+async def start(client: InProcessClient, root: Path, profile: str | None = None) -> str:
     """``kb.init`` and open: return the base id."""
-    created = await client.call("kb.init", {"path": str(root)})
+    params = {"path": str(root), **({"profile": profile} if profile else {})}
+    created = await client.call("kb.init", params)
     await client.open_kb(root)
     return str(created["kb_id"])
 

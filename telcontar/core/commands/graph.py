@@ -23,9 +23,15 @@ from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.cypher import check, refuse
 from telcontar.core.graph.fold import fold
+from telcontar.core.graph.lifecycle import (
+    merge_needs_person,
+    unmerge_needs_person,
+)
 from telcontar.core.graph.ontology import REL_TYPES, allowed
 from telcontar.core.graph.projection import Lookup
+from telcontar.core.graph.resolution import candidates
 from telcontar.core.ids import new_ulid
+from telcontar.core.profiles import load_profile
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import neutralise_markers
 from telcontar.core.safety.egress import text_withheld
@@ -280,6 +286,19 @@ class NodeItem(_Provenance):
     org_kind: str | None = Field(default=None, max_length=100, description="Organisations only.")
     event_kind: str | None = Field(default=None, max_length=100, description="Events only.")
     date: str | None = Field(default=None, description="Events only: YYYY, YYYY-MM or YYYY-MM-DD.")
+    merge_into: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Merge this node (give its id) into another node of the same type: its names "
+        "become aliases of the other. A merge below confidence 0.8, or over a node the user "
+        "validated, is for the user.",
+    )
+    merge_confidence: float | None = Field(
+        default=None, ge=0, le=1, description="How sure you are of the merge; 0.6 if absent."
+    )
+    unmerge: bool = Field(
+        default=False, description="Undo the merge of this node (give its id). It becomes proposed."
+    )
 
 
 class RelationItem(_Provenance):
@@ -308,11 +327,20 @@ class GraphUpsertParams(BaseModel):
     )
 
 
+class Similar(BaseModel):
+    id: str
+    name: str
+    score: int
+    rule: str
+
+
 class NodeOutcome(BaseModel):
     id: str
     type: str
     created: bool
     changed: bool
+    similar: list[Similar] = Field(default_factory=list)
+    """Known people or organisations this one may be (names only; you decide, then merge)."""
 
 
 class RelationOutcome(BaseModel):
@@ -328,6 +356,25 @@ class GraphUpsertResult(BaseModel):
 
 def raises_trust(item: _Provenance) -> bool:
     return item.source == "human" or item.status in ("validated", "rejected")
+
+
+def _needs_person(kb: KnowledgeBase, item: NodeItem | RelationItem) -> bool:
+    """Trust is raised by the item's own words, or by a merge or unmerge that only a person may do."""
+    if raises_trust(item):
+        return True
+    if not isinstance(item, NodeItem) or not item.id:
+        return False
+    loser = kb.records.get(_KIND[item.type], item.id) or {}
+    if item.unmerge:
+        return unmerge_needs_person(loser)
+    if item.merge_into:
+        target = kb.records.get(_KIND[item.type], item.merge_into) or {}
+        return merge_needs_person(loser, target, _merge_confidence(item))
+    return False
+
+
+def _merge_confidence(item: NodeItem) -> float:
+    return item.merge_confidence if item.merge_confidence is not None else 0.6
 
 
 class _Index:
@@ -394,11 +441,19 @@ def _node_record(
     return data
 
 
-def _problems_node(kb: KnowledgeBase, item: NodeItem, where: str) -> list[dict[str, str]]:
+def _problems_node(
+    kb: KnowledgeBase, item: NodeItem, where: str, concept_types: list[str]
+) -> list[dict[str, str]]:
     problems: list[dict[str, str]] = []
 
     def bad(message: str) -> None:
         problems.append({"item": where, "message": message})
+
+    if item.concept_type and item.concept_type not in concept_types:
+        allowed_types = ", ".join(concept_types) or "none (the profile defines no concept types)"
+        bad(f"unknown concept_type {item.concept_type!r}; the profile allows: {allowed_types}")
+    if item.merge_into or item.unmerge:
+        problems += _problems_merge(kb, item, where)
 
     if item.type != "concept" and (item.definition or item.concept_type):
         bad("definition and concept_type are for concepts only")
@@ -420,6 +475,34 @@ def _problems_node(kb: KnowledgeBase, item: NodeItem, where: str) -> list[dict[s
         if kb.records.get("fragment", evidence.fragment) is None:
             bad(f"unknown fragment {evidence.fragment}: read it with doc_text first")
     return problems
+
+
+def _problems_merge(kb: KnowledgeBase, item: NodeItem, where: str) -> list[dict[str, str]]:
+    def bad(message: str) -> list[dict[str, str]]:
+        return [{"item": where, "message": message}]
+
+    kind = _KIND[item.type]
+    if item.type == "event":
+        return bad("events cannot be merged")
+    if item.merge_into and item.unmerge:
+        return bad("merge_into and unmerge cannot go together")
+    loser = kb.records.get(kind, item.id) if item.id else None
+    if loser is None:
+        return bad("a merge or unmerge needs the id of an existing node")
+    if item.unmerge:
+        return [] if loser.get("merged_into") else bad(f"{item.id} is not merged")
+    target = kb.records.get(kind, str(item.merge_into))
+    if target is None or (item.type != "concept" and target.get("kind") != item.type):
+        return bad(f"no {item.type} has the id {item.merge_into}")
+    if item.merge_into == item.id:
+        return bad("a node cannot be merged into itself")
+    if loser.get("merged_into") == item.merge_into:
+        return []  # the same merge again: nothing changes
+    if loser.get("merged_into"):
+        return bad(f"{item.id} is already merged into {loser['merged_into']}: unmerge it first")
+    if target.get("merged_into"):
+        return bad(f"{item.merge_into} is itself merged into {target['merged_into']}: use that id")
+    return []
 
 
 def _problems_relation(
@@ -478,6 +561,34 @@ def _stamp(
         data["status_by"] = via if item.status != "proposed" or human else ctx.actor
 
 
+def _merge_fields(data: dict[str, Any], node: NodeItem, who: str) -> None:
+    """A merge keeps the loser's own record and points it at the target; relations are never
+    rewritten (the graph follows `merged_into`). An unmerge gives back a proposed node."""
+    if node.unmerge:
+        for key in ("merged_into", "merge_confidence", "merged_by"):
+            data.pop(key, None)
+        data.update(status="proposed", status_by=who)
+    else:
+        data.update(
+            merged_into=node.merge_into,
+            merge_confidence=_merge_confidence(node),
+            merged_by=who,
+            status="merged",
+            status_by=who,
+        )
+
+
+def _similar(kb: KnowledgeBase, node_type: str, own_id: str, label: str) -> list[Similar]:
+    pool = [
+        (record_id, str(data.get("name") or ""), list(data.get("aliases") or []))
+        for record_id, data in kb.records.live("entity")
+        if data.get("kind") == node_type and not data.get("merged_into") and record_id != own_id
+    ]
+    return [
+        Similar(id=c.id, name=c.name, score=c.score, rule=c.rule) for c in candidates(label, pool)
+    ]
+
+
 def _without_at(data: dict[str, Any] | None) -> dict[str, Any] | None:
     return None if data is None else {k: v for k, v in data.items() if k != "at"}
 
@@ -493,9 +604,10 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
         raise TctError(ErrorCode.invalid_argument, f"send at most {MAX_ITEMS} items per call",
                        "Split the call.")  # fmt: skip
     lookup = Lookup(kb.records)
+    concept_types = load_profile(kb.settings.profile, root=kb.root).doc.domain_concept_types
     errors: list[dict[str, str]] = []
     for number, node in enumerate(params.nodes):
-        errors += _problems_node(kb, node, f"nodes[{number}]")
+        errors += _problems_node(kb, node, f"nodes[{number}]", concept_types)
     for number, relation in enumerate(params.relations):
         errors += _problems_relation(kb, lookup, relation, f"relations[{number}]")
     if errors:
@@ -505,16 +617,21 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
             "Fix the items listed in data.errors and send them again.",
             {"errors": errors[:20]},
         )
-    items: list[_Provenance] = [*params.nodes, *params.relations]
+    items: list[NodeItem | RelationItem] = [*params.nodes, *params.relations]
     via = "user"
-    if any(raises_trust(item) for item in items):
-        via = ctx.require_user_or_form("writing a validated, rejected or human value", params.via)
-    person = via in ("user", "elicitation") and any(raises_trust(item) for item in items)
+    person = any(_needs_person(kb, item) for item in items)
+    if person:
+        via = ctx.require_user_or_form(
+            "writing a validated, rejected or human value, or a merge only a person may do",
+            params.via,
+        )
+    who = via if person else ("user" if ctx.human else ctx.actor)  # status_by / merged_by
     now = to_iso(ctx.now())
     index = _Index(kb)
     nodes_out: list[NodeOutcome] = []
     relations_out: list[RelationOutcome] = []
     changes: list[tuple[str, str]] = []
+    merges: list[dict[str, Any]] = []
     with ctx.write_lock():
         with kb.records.batch():
             for node in params.nodes:
@@ -529,7 +646,19 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
                 if existing is None:
                     index.find(node.type, node.label or "", node.date)  # builds the index once
                     index.remember(node.type, node.label or "", node.date, record_id)
-                _stamp(data, node, ctx, via, existing)
+                if node.merge_into or node.unmerge:
+                    _merge_fields(data, node, who)
+                    merges.append(
+                        {
+                            "kind": kind,
+                            "id": record_id,
+                            "into": None if node.unmerge else node.merge_into,
+                            "confidence": None if node.unmerge else _merge_confidence(node),
+                            "via": who,
+                        }
+                    )
+                else:
+                    _stamp(data, node, ctx, via, existing)
                 protected = (
                     existing is not None
                     and existing.get("status") == "validated"
@@ -573,9 +702,18 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
                 relations_out.append(
                     RelationOutcome(id=record_id, created=existing is None, changed=changed)
                 )
+        for outcome, node in zip(nodes_out, params.nodes, strict=True):
+            if (
+                node.type in ("person", "organisation")
+                and node.label
+                and not (node.merge_into or node.unmerge)
+            ):
+                outcome.similar = _similar(kb, node.type, outcome.id, node.label)
         if changes:
             kb.records.flush()
             kb.graph.apply(changes)  # never opens or rebuilds the graph: the next read does
+            if any(m["into"] is None for m in merges):
+                kb.graph.invalidate()  # an unmerge is not seen by the in-place apply
             kb.history.append(
                 "graph.upsert",
                 actor=ctx.actor,
@@ -588,4 +726,11 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
                     "via": via if person else None,  # who answered, when trust was raised
                 },
             )
+            for merge in merges:
+                kb.history.append(
+                    "graph.merge",
+                    actor=ctx.actor,
+                    summary=f"{merge['id']} {'merged into ' + merge['into'] if merge['into'] else 'unmerged'}",
+                    data={**merge, "reason": params.reason},
+                )
     return GraphUpsertResult(nodes=nodes_out, relations=relations_out)

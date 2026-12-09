@@ -31,7 +31,7 @@ async def client(tct_home: Path) -> AsyncIterator[InProcessClient]:
 async def kb(client: InProcessClient, tmp_path: Path) -> str:
     base = tmp_path / "base"
     build_tree(base, 4)
-    kb_id = await start(client, base)
+    kb_id = await start(client, base, "is_it_project")
     await scan_result(client, kb_id)
     base_of(client, kb_id).records.upsert("fragment", FRAGMENT, {"seq": 1, "locator": "page=1"})
     return kb_id
@@ -121,7 +121,13 @@ async def test_a_repeat_changes_nothing_and_a_label_finds_its_node(
                               "concept_type": "work_package", **prov()}]},
     )  # fmt: skip
     assert again["nodes"] == [
-        {"id": world["ids"][0], "type": "concept", "created": False, "changed": False}
+        {
+            "id": world["ids"][0],
+            "type": "concept",
+            "created": False,
+            "changed": False,
+            "similar": [],
+        }
     ]
     assert records(client, kb) == before
     twice = await as_model(

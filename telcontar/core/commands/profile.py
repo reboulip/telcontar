@@ -43,6 +43,9 @@ class ProfileView(BaseModel):
     label: str
     document_types: list[ProfileType]
     fields: list[ProfileField]
+    concept_types: list[str]
+    """The concept types a concept may carry (`concept_type`); none under a profile without any."""
+    roles: list[str]
     body: str
     """The guidance text of the profile (Markdown), written by the user."""
 
@@ -76,5 +79,7 @@ def kb_profile(ctx: CallContext, params: ProfileParams) -> ProfileView:
             for item in profile.doc.document_types
         ],
         fields=fields,
+        concept_types=list(profile.doc.domain_concept_types),
+        roles=list(profile.doc.roles),
         body=profile.body,
     )

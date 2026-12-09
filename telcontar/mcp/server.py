@@ -270,6 +270,18 @@ def _status_of(item: Any) -> Any:
     return item.get("status") if isinstance(item, dict) else getattr(item, "status", None)
 
 
+def _asks_for_merge(item: Any) -> bool:
+    """An unmerge, or a merge below 0.8, is for the user. (A merge over a node the user validated is
+    only known to the core: it refuses, and the model asks the user in words.)"""
+    get = item.get if isinstance(item, dict) else lambda key: getattr(item, key, None)
+    if get("unmerge"):
+        return True
+    if get("merge_into"):
+        confidence = get("merge_confidence")
+        return (0.6 if confidence is None else confidence) < 0.8
+    return False
+
+
 def _describe(item: Any) -> str:
     """One graph item on one line, for a form."""
     get = item.get if isinstance(item, dict) else lambda key: getattr(item, key, None)
@@ -657,7 +669,9 @@ def build_server(
         raised = [
             item
             for item in (*(nodes or []), *(relations or []))
-            if _source_of(item) == "human" or _status_of(item) in ("validated", "rejected")
+            if _source_of(item) == "human"
+            or _status_of(item) in ("validated", "rejected")
+            or _asks_for_merge(item)
         ]
         if not raised or not supports_form(ctx.client_capabilities):
             return None
@@ -828,7 +842,9 @@ def build_server(
     @mcp.resource(
         "tct://kb/{view}", name="kb", title="Base status or history", mime_type="application/json"
     )
-    async def kb_resource(view: Literal["status", "log", "memory", "profile"], ctx: Context) -> str:
+    async def kb_resource(
+        view: Literal["status", "log", "memory", "profile", "glossary"], ctx: Context
+    ) -> str:
         return await read(ctx, f"kb.{view}", {})
 
     @mcp.resource("tct://doc/{doc}", name="doc", title="Document", mime_type="application/json")
@@ -840,6 +856,12 @@ def build_server(
     )
     async def doc_text_resource(doc: str, ctx: Context) -> str:
         return await read(ctx, "doc.text", {"doc": doc})
+
+    @mcp.resource(
+        "tct://concept/{concept}", name="concept", title="Concept", mime_type="application/json"
+    )
+    async def concept_resource(concept: str, ctx: Context) -> str:
+        return await read(ctx, "concept.get", {"concept": concept})
 
     @mcp.resource("tct://job/{job_id}", name="job", title="Job", mime_type="application/json")
     async def job_resource(job_id: str, ctx: Context) -> str:
