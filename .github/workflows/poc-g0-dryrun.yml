@@ -83,7 +83,7 @@ jobs:
 
 
   measures:
-    name: POC-1 and POC-3 commands, clean-PC kit
+    name: POC-1 commands, clean-PC kit
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -91,23 +91,6 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-
-      - name: POC-3 models and speed
-        run: |
-          uv sync --project spikes/local-inference -p 3.12
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          cd spikes/local-inference
-          $py = ".venv\Scripts\python.exe"
-          & $py fetch.py gliner25-decide-q8 gliner25-multi-int4
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & $py bench.py speed --model gliner25-decide-q8 --kind classify --tokens 1000 --count 5
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & $py bench.py speed --model gliner25-decide-q8 --kind classify --tokens 256 --count 10
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & $py bench.py speed --model gliner25-multi-int4 --kind entities --tokens 1000 --count 5
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & $py report.py speed
-          exit $LASTEXITCODE
 
       - name: POC-1 DLLs, extensions, laptop figures
         if: ${{ !cancelled() }}

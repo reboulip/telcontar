@@ -149,3 +149,11 @@ async def test_analyze_prepares_a_worklist_and_serves_it_in_batches(
         assert batch["producer"] == "some-model / tct-analyse-document@1"
         bad = await client.call_tool("analyze", {"worklist_id": "wl-none"})
         assert bad.is_error and bad.structured_content["code"] == "invalid_argument"
+
+
+async def test_the_profile_is_a_resource(daemon_home: TctHome, tmp_path: Path) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        resource = await client.read_resource("tct://kb/profile")
+        profile = json.loads(resource.contents[0].text)
+        assert profile["id"] == "generic" and profile["fields"] and profile["document_types"]

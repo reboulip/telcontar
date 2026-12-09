@@ -14,10 +14,19 @@ near-duplicate pre-sort) well and fast enough to be recommended (ADR-14, Q-31)?
 
 ## Protocol as run and deviations
 
-Code: `spikes/local-inference/` (standalone uv project, no PyTorch, 2 threads, one model per
-process, runs serialised with `flock`). The GLiNER2.5 prompt and decoding are a port of
+Code: [`spikes/local-inference/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/local-inference) (tag `g0-spikes`; the folder was removed from `develop` in Phase 33). It was a standalone uv project, no PyTorch, 2 threads, one model per
+process, runs serialised with `flock`. The GLiNER2.5 prompt and decoding are a port of
 `gliner2` 2.2.0. Every repository was checked on the Hugging Face API, is ungated, and is pinned
-by revision and SHA-256 in `models.toml`.
+by revision and SHA-256 in [`models.toml`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/local-inference/models.toml).
+
+The product keeps the two chosen models, the prompt and the decoding in
+[`telcontar/core/inference/`](https://github.com/reboulip/telcontar/tree/develop/telcontar/core/inference)
+(pinned manifest `models.toml`, `gliner.py`, `store.py`) and a quality and speed harness in
+[`benchmarks/tier0.py`](https://github.com/reboulip/telcontar/blob/develop/benchmarks/tier0.py). The harness
+samples documents in another order and uses the ground-truth document types as labels, with 512
+sub-tokens, so its figures are not comparable with the tables below. The rest (label wordings, the
+embedding and reranker runs, temperature scaling, the fidelity test of int4 against fp32, the
+regular-expression baseline, speed at 128, 256 and 512 tokens) exists only at the tag.
 
 Wording, temperature and entity thresholds were chosen on S (dev) and frozen for M (held-out).
 
@@ -71,7 +80,7 @@ EmbeddingGemma cannot be a default: its licence is not Apache, MIT or BSD.
 
 ### Not measured
 
-| What | How to run it (job lines in `jobs/08-not-measured.txt`) |
+| What | How to run it (at tag `g0-spikes`; job lines in `jobs/08-not-measured.txt`) |
 |---|---|
 | Category on M | `bench.py classify --target category --size M --n 600` |
 | Type at 128 and 512 sub-tokens | `bench.py classify --tokens 128` (and `512`) |
@@ -177,7 +186,7 @@ Download size: 0.62 GB for entities and classification; 0.88 GB with embedder an
 
 | Check | How | Status |
 |---|---|---|
-| Docs/s on the maintainer's laptop | `fetch.py gliner25-decide-q8 gliner25-multi-int4`, then `bench.py speed` for the three tier-0 jobs of `jobs/07-speed.txt` (`chunks.sh` needs Linux) and `report.py speed` | DONE (maintainer, G0 book, 2026-12-05), see below |
+| Docs/s on the maintainer's laptop | at tag `g0-spikes`: `fetch.py gliner25-decide-q8 gliner25-multi-int4`, then `bench.py speed` for the three tier-0 jobs of `jobs/07-speed.txt` (`chunks.sh` needs Linux) and `report.py speed`; with the product, `tct models pull` then `python -m benchmarks.run tier0` | DONE (maintainer, G0 book, 2026-12-05), see below |
 
 Windows runner figures (4 vCPU class, two runs on 2026-11-30, the last being [46390979571](https://github.com/reboulip/telcontar/actions/runs/46390979571)), documents per
 second: classification 0.50 and 0.78 at 1,000 tokens, 2.6 and 4.2 at 256 tokens; entities 0.49 and
@@ -249,9 +258,10 @@ recommended. The reason to keep them is that nothing leaves the machine.
 
 ## Reproduce
 
-From the repository root:
+The spike was removed from `develop` in Phase 33. Check out the tag, then run from the repository root:
 
 ```bash
+git checkout g0-spikes
 uv run python -m benchmarks.corpusgen --corpus sirh --size M      # also household, labo
 uv sync --project spikes/local-inference -p 3.12
 uv run --project spikes/local-inference python spikes/local-inference/fetch.py
@@ -261,6 +271,6 @@ done
 uv run --project spikes/local-inference python spikes/local-inference/report.py
 ```
 
-Raw metrics are in `spikes/local-inference/results/`. `fetch.py` without arguments downloads
+Raw metrics are in [`spikes/local-inference/results/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/local-inference/results) at the tag. `fetch.py` without arguments downloads
 every pinned model (about 5.2 GB). The `sirh` M baseline row in `pairs.json` was added from a
 one-off run of the same functions.

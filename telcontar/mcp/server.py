@@ -743,7 +743,7 @@ def build_server(
     @mcp.resource(
         "tct://kb/{view}", name="kb", title="Base status or history", mime_type="application/json"
     )
-    async def kb_resource(view: Literal["status", "log", "memory"], ctx: Context) -> str:
+    async def kb_resource(view: Literal["status", "log", "memory", "profile"], ctx: Context) -> str:
         return await read(ctx, f"kb.{view}", {})
 
     @mcp.resource("tct://doc/{doc}", name="doc", title="Document", mime_type="application/json")

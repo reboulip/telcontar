@@ -2,7 +2,7 @@
 
 ``uv run --extra local python -m benchmarks.run tier0 [--corpus sirh] [--size S] [--docs 30]``
 
-Ported from ``spikes/local-inference`` onto the product API (``telcontar.core.inference``), so it
+Ported from the POC-3 spike (folder ``spikes/local-inference``, now only at the tag ``g0-spikes``) onto the product API (``telcontar.core.inference``), so it
 measures what a user gets. Decisions, repeated in the report header:
 
 * Entity match is exact on ``(kind, normalised value)`` per document; gold is the ``pii`` list of

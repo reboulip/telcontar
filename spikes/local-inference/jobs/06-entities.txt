@@ -1,8 +1,0 @@
-# dev (S) entities: thresholds are chosen here, 40 documents per corpus, 256 sub-token windows
-entities --model gliner25-multi-int4 --corpus sirh --size S --n 40 --tokens 256
-entities --model gliner25-multi-int4 --corpus household --size S --n 40 --tokens 256
-entities --model gliner25-multi-int4 --corpus labo --size S --n 40 --tokens 256
-# held-out (M) entities, 150 documents per corpus
-entities --model gliner25-multi-int4 --corpus sirh --size M --n 150 --tokens 256
-entities --model gliner25-multi-int4 --corpus household --size M --n 150 --tokens 256
-entities --model gliner25-multi-int4 --corpus labo --size M --n 150 --tokens 256

@@ -9,6 +9,7 @@ import pytest
 from mcp import Client
 
 from telcontar.core.home import TctHome
+from telcontar.core.safety import DELIMITER_NOTICE
 from telcontar.core.userconfig import update_user_config
 from telcontar.mcp import prompts
 from telcontar.mcp.run import LANGUAGES, resolve_language
@@ -37,15 +38,33 @@ def test_the_check_prompt_names_only_tools_that_exist(lang: str) -> None:
     assert "STATUS" in text and "extra" in text and "tct-check" in text
 
 
-def test_the_skill_is_a_file_that_names_only_tools_that_exist() -> None:
-    skill = Path(prompts.__file__).parents[1] / "plugin/skills/tct-check/SKILL.md"
-    text = skill.read_text(encoding="utf-8")
+SKILLS = Path(prompts.__file__).parents[1] / "plugin/skills"
+NOT_TOOLS = {  # parameters, error codes, resources and fields a skill names in backticks
+    "plan_id", "plan_not_approved", "approval_required", "job_running", "budget_exceeded",
+    "egress_blocked", "doc_id", "job_id", "worklist_id", "confirm_token", "next_cursor",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("folder", sorted(p.name for p in SKILLS.iterdir() if p.is_dir()))
+def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> None:
+    text = (SKILLS / folder / "SKILL.md").read_text(encoding="utf-8")
     front = text.split("---")[1]
-    assert "name: tct-check" in front and "description:" in front
-    named = set(re.findall(r"`((?:kb|doc|plan|job|note)_[a-z_]+)`", text))
-    named -= {"plan_id", "plan_not_approved"}  # a parameter and an error code, not tools
+    assert f"name: {folder}" in front and "description:" in front
+    named = set(re.findall(r"`((?:kb|doc|plan|job|note)_[a-z_]+|analyze|search)`", text))
+    named -= NOT_TOOLS
     assert named and named <= TOOLS, named - TOOLS
-    assert "tct duplicates --json" in text and "confirm_token" in text
+    if folder == "tct-check":
+        assert "tct duplicates --json" in text and "confirm_token" in text
+
+
+def test_the_analysis_skill_quotes_the_untrusted_content_notice_and_its_tools() -> None:
+    text = (SKILLS / "tct-analyse-document/SKILL.md").read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    assert " ".join(DELIMITER_NOTICE.split()) in flat
+    assert {"analyze", "doc_text", "doc_set_metadata", "job_status"} <= set(
+        re.findall(r"`([a-z_]+)`", text)
+    )
+    assert "tct://kb/profile" in text and "human" in text
 
 
 def test_the_language_comes_from_the_option_then_the_base_then_the_user(
