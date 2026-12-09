@@ -333,6 +333,42 @@ skill's steps, answers model questions from the ground truth, and injects a conf
 tool sequences and the core under realistic call patterns, without model cost or flakiness. Real
 model quality is out of its scope (and out of CI).
 
+*Implemented so far:* `ScriptedRuntime` has the duplicate-cleanup journey (Phase 32: status, scan,
+duplicates, trash plan, preview, apply, with an approval form that is accepted, declined, cancelled
+or absent) and `analyse(depth, titles=, selection=, model=)` (Phase 33). `analyse` is the loop of
+the `tct-analyse-document` skill with fixed values and no model: `analyze` (a job), the resource
+`tct://kb/profile`, then for each item of `analyze(worklist_id)` the calls `doc_text` and
+`doc_set_metadata`, until the batch is empty. It returns the job result, the batches, the paths
+written and the fragment ids offered. There is no error-rate injection yet.
+
+### Phase 33 acceptance
+
+`tests/mcp/test_phase33_acceptance.py` drives a real `tct mcp` and a real daemon with the scripted
+runtime, on copies of the synthetic corpora (titles come from the ground truth, so the search
+checks measure the index, not the scripted values):
+
+- **Fragment counts** (`slow`, one run per corpus `sirh`, `household` and `labo`): `doc.text`
+  reports the `fragment_count` that the manifest holds for each document, except a document with a
+  unit of more than 3,000 words (the fragmenter cuts such a unit in parts, the generator does not).
+- **`sirh` at L3:** every batch has the source `fulltext`; the documents reach level L3; every
+  fragment read has an `allowed` egress row; a second run offers nothing and logs no new row; five
+  ground-truth titles come back in the first five hits of `search`. The warning "used the runtime"
+  appears because the tier-0 model is not installed.
+- **`household` at L2:** every batch has the source `excerpt`. A document whose required field is
+  `embedded` stays at level L1 (an embedded value outranks an excerpt reading, MEC-05, see
+  [ADR-34](../decisions.md#adr-34-analysis-worklist-read-once-budget-and-local-stages)); the others
+  reach L2. An L3 run then reads again, with the source `fulltext`.
+- **An edited slide** offers one fragment: after a `scan`, only the changed fragment of the deck is
+  offered again.
+- **Local-only mode:** every document is counted `blocked`, `analyze` writes no egress row, and
+  `doc_text` fails with `egress_blocked` (`reason` `local_only`) and one `blocked` row per fragment.
+- **A killed daemon** (`slow`): `kb.analyze` on a large base is resumed once by the new daemon, with
+  the same job id, and the history has one `analysis.started` event.
+- **Real tier-0 weights** (skipped unless `TCT_TEST_MODELS` is set to a `TCT_HOME` that holds the
+  weights): the test links that home's `models` folder into a test home with a symlink, analyses a
+  small text file and checks that no "used the runtime" warning appears, that `local_cpu_minutes`
+  is above 0 and that a `.pii.json` sidecar with `person` spans exists.
+
 ## Benchmarks (`benchmarks/run.py`, later `tct bench`)
 
 Each benchmark writes `benchmarks/reports/<name>-<date>.md` (gitignored) and, at gates, a summary
@@ -350,8 +386,8 @@ committed under `docs/developer/v2/poc/` or attached to the gate's roadmap note:
 
 ### Status benchmark (Phase 30)
 
-`uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name; `status` is
-the only one so far) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
+`uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name: `status` or
+`tier0`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
 `contents` mutation sets, and `household` S and `labo` S with `default`, it copies the corpus,
 initialises and scans the base, applies the seeded mutations, scans again, and compares every path
 (its `state` and `duplicate` flag, from `doc.list`) with the mutation oracle. It also records the
@@ -362,6 +398,28 @@ imports the helpers of `tests/support`, so it runs from a source checkout only.
 The oracle helpers (`sha`, `walk_files`, `make_nothing_racy`, `clutter_never_shares_bytes`,
 `assert_the_oracle_hides_no_document`, `compare_with_the_oracle`, `assert_counts_are_the_listing`,
 `hashed`) live in `tests/support/oracle.py`. The Phase 29 journey and this benchmark share them.
+
+### Tier-0 benchmark (Phase 33, AH11)
+
+`uv run --extra local python -m benchmarks.run tier0 [--corpus sirh|household|labo] [--size S|M]
+[--docs N] [--speed-docs N] [--no-classify]` runs `benchmarks/tier0.py`. Defaults: corpus `sirh`,
+size `S`, `--docs 30`, `--speed-docs 4`. It measures the product API
+(`telcontar.core.inference`), so the weights must be installed (`tct models pull`). The real run is
+slow: never run it next to the test suite. Its decisions, repeated in the report header:
+
+- **Entities and PII.** Exact match on `(kind, normalised value)` per document. Gold is the `pii`
+  list of the ground truth, restricted to the kinds the model's manifest labels name. Micro and
+  macro F1 (macro is the mean over the kinds that have gold), expected calibration error with 10
+  bins over the span scores, and a 95 % bootstrap interval over documents (500 rounds, seed 7). The
+  thresholds are the manifest ones, fitted on `S`; `--size M` is the held-out check.
+- **Speed.** Sequential calls on fixed inputs of about 1,000 tokens, after one warm-up, at 2
+  threads (`--speed-docs` inputs). Peak resident memory is of this one process with both models
+  loaded (the sum, not one model alone).
+- **Classification** is opt-in and has no floor: its accuracy on the document type is reported
+  (G0 amendment); `--no-classify` skips it.
+- **Floor and exit code.** Entities and PII must reach 0.2 docs/s; the run exits 1 below it.
+- The report goes to `benchmarks/reports/tier0-<date>.md` (gitignored). A smoke test with fake
+  models, `tests/benchmarks/test_tier0.py`, runs in the normal suite.
 
 ### Phase 30 journeys and golden files
 

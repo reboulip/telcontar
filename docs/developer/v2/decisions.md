@@ -581,6 +581,62 @@ bumping it for a harmless edit (an importance tweak) would mark every stored val
 **Consequences.** Editing a profile never rewrites stored values. The cost is manual: a meaning
 change that nobody versions leaves old values looking current.
 
+### ADR-34 — Analysis: worklist, read-once, budget and local stages
+
+**Status:** Decided in the Phase 33 sprint (items AH3, AH4 and AH5, 2026-12-09) and implemented in
+`telcontar.core.commands.analyze`, `telcontar.core.analysis`, `telcontar.core.budget` and
+`telcontar.core.inference.routing`. It refines the analysis contract of ADR-28 and the local
+inference of ADR-14. A later phase may amend it.
+**Context.** The server holds no model key (ADR-05): the client runtime reads the text and writes the
+fields. The server must still decide which documents and fragments the runtime reads, never offer
+the same text again and again, stop a run that costs too much, and use the local models when they
+are there. A document that was edited keeps most of its fragments, so the rule cannot hang on the
+content id.
+**Decision.**
+
+1. **Read-once.** The basis of a reading is `(doc_id, depth, fragment text_hash)`, kept in the local
+   table `offer`. A fragment is offered at most twice (`MAX_OFFERS` = 2). When an item is done (its
+   required fields have values at the depth), its fragments are *consumed*: their count is set to
+   the maximum, so they are not offered again. The key holds the text hash, not the content id, so an
+   edited document is offered only the fragments that changed. The depth is in the key, so `L3`
+   after `L2` reads again. An item with no fragment left is `skipped`.
+2. **Depth.** `L2` reads an excerpt: the leading fragments up to 2,000 tokens, at least one. `L3`
+   reads every fragment. A document is *current at a depth* when each required field of its profile
+   has a value that is not stale and whose source level reaches the depth; a `human` value counts for
+   both.
+3. **One job, one worklist.** `kb.analyze` is a job of kind `analyze` (task-capable). One job does the
+   selection, the local stages, the estimate, the cap check and the storing of the worklist. Its id
+   is `wl-<job_id>`. It never calls a model. It is resumable at a document boundary: the checkpoint
+   holds the selected document ids and the position, and a resumed job keeps its id. `analyze`
+   (the MCP tool) without `worklist_id` starts the job; with `worklist_id` it serves the next batch
+   through `worklist.next`. The batch size is the `batch_tokens` stored with the worklist, not a
+   parameter of the later call. An item has the status `pending`, `offered`, `done`, `skipped` or
+   `gone`; `worklist.next` checks every item against the live base before it serves it.
+4. **Budget.** The cap is **per run**: `check_cap` compares the estimate of this call with
+   `cap_tokens` of `kb.toml [budget]` (0 means no cap) and raises `budget_exceeded`, which fails the
+   job. It never reads the ledger. The price table `PRICES` is empty on purpose: no price is bundled
+   that nobody verified, so an estimate is in tokens, and `price_usd` is `None`, never 0. The `ledger`
+   table records the cost of the local stages for reports only; a cap never reads it.
+5. **Local stages.** `route(task, config, home)` says where a task runs, from the user's `[routing]`
+   (global and permanent). A task routed `local` whose model or extra is missing falls back to the
+   runtime with a warning in the job result, and the job goes on. Local stages send no text anywhere,
+   so they write no `egress` row, and local-only mode does not block them. Entities (when routed
+   local) write the person sidecar from the whole text; the classifier is opt-in.
+6. **Egress is decided twice, logged once.** `analyze` asks `egress.decide` for each document and
+   leaves out what the policy would refuse the runtime (`blocked`); it writes no `egress` row. The
+   later `doc.text` call applies the policy again and logs its own rows.
+
+**Known limits, on purpose.** `job_running` is checked only when `analyze` starts: a scan may start
+during an analyze job, and `worklist.next` then re-checks the items. A `batch_tokens` passed together
+with `worklist_id` is ignored. An identical re-produced value is not rewritten (it keeps its time),
+so `reproduce_by` serves that item twice and then skips it. At `L2` an `embedded` value (weight 0.8)
+outranks an excerpt reading (0.7) under MEC-05, so a document whose required field is embedded stays
+at level `L1` after an `L2` analysis; the worklist keeps wanting that field until the item has been
+offered twice, then skips it. `L3` (`fulltext`, 0.9) does not have the problem.
+**Consequences.** A second run over an unchanged base offers nothing and reads nothing. Tests for it
+are in `tests/mcp/test_phase33_acceptance.py`. The offer record is local state: after `state.db` is
+set aside, the next analysis offers every fragment again.
+
 ---
 
 ## Minor decisions from the register

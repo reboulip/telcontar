@@ -685,6 +685,35 @@ Until the remaining P1/P2 items land, an operator can materially reduce exposure
 
 ---
 
+## 8. Telcontar 2.x — known limits recorded in Phase 33
+
+The sections above are the 1.x audit. The 2.x security model comes with 2.0 (Phase 38); until then
+the specification is [Safety and policy](v2/specs/safety-policy.md). These limits of the Phase 33
+code (egress, sensitivity, search, analysis) are known and on purpose:
+
+- **`app` is a local actor.** `LOCAL_ACTORS` in `telcontar/core/safety/egress.py` is `in-process`,
+  `cli`, `app` and `daemon`: `doc.text` gives them the raw text and logs nothing. Any other actor name
+  (an `mcp:<client>` name, chosen by the client) is treated as a runtime. The embedded runtime of
+  Phase 37 must not call as `app`.
+- **Person detection needs a sidecar.** The `person` class comes from `cache/text/<xx>/<hex>.pii.json`,
+  which the tier-0 entity stage of `kb.analyze` writes. A `person` rule that masks or blocks with no
+  sidecar fails closed (`egress_blocked`, reason `pii_unchecked`). E-mails, phones and IBANs are found
+  by pattern. PDF XMP labels are not read (Office labels only).
+- **Search is a membership oracle for fragments.** `kb.search` returns fragment ids and locators,
+  never fragment text, but the number and order of hits tell a runtime which fragments match, even
+  where `doc.text` would refuse it the text.
+- **Search snippets are not masked.** Content and note hits carry a one-line snippet that the
+  sensitivity policy does not mask, and that is not logged in the `egress` table. The snippet is left
+  out for a non-local actor only when local-only mode withholds text. `allowlist_dirs` is not applied
+  to search.
+- **Blocked documents are counted, not logged.** `kb.analyze` leaves out a document that the egress
+  policy would refuse the runtime and counts it `blocked`; it writes no `egress` row (the later
+  `doc.text` call logs its own).
+- **A block is per call.** It is never stored on the document, so a policy change takes effect at
+  once, and the `failed: sensitivity_blocked` marker of the design is not written.
+
+---
+
 *This page was last revised 2026-08-08 (`feat/phase-21-experience-delivery`, item V2),
 adding the web UI's local-server auth boundary (§1 #4, S9, P4 #13). It should be
 revisited whenever a new tool is added to the MCP server, the approval flow changes, or

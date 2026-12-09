@@ -428,11 +428,32 @@ Two records describe a file. They are the `data` of the `doc` and `content` reco
   again unless `retry` is true. The marker write happens under `lock` (for example
   `ctx.write_lock()`), and is skipped on a read-only base. A file that no longer hashes to the
   content id (changed since the scan), and a transient I/O error, give `None` without a marker. An
-  empty text (scans, images) is cached and is not a failure.
+  empty text (scans, images) is cached and is not a failure. `content_text` is `extract_live` (the
+  extraction from a live file, which caches the text with `\n` line ends and valid UTF-8) behind a
+  cache read. Phase 33 adds `content_fragments(kb, content_id, lock, retry=False)` in
+  `telcontar.core.extraction.fragments`: it returns the whole text and its fragments (cache layout
+  under [Repository](repository.md#local-state)).
+- **Fragments** (Phase 33, `FRAGMENTER` `tct-fragment@1`). A fragment is a contiguous slice of the
+  whole text, id `<content_id>#<locator>`. The unit of a format: `.pptx` a slide (`slide=N`), `.pdf`
+  a page (`page=N`, from the form feeds), `.docx`, `.md`, `.html` and `.htm` a section cut at the
+  headings of level 1 and 2 (`section=N`, `section=N.M`; `section=0` for the text before the first
+  heading; headings inside code fences are ignored), `.xlsx` and `.xls` a sheet (`sheet=<name>`; a
+  sheet of more than 200 rows is cut in blocks of 200 rows, `sheet=<name>,rows=a-b`), `.csv` the
+  same with the name `csv`, `.eml` and `.msg` one message (`msg=1`), anything else (or a text with
+  no unit of its format) blocks of about 1,500 words cut on paragraphs (`block=N`). A unit of more
+  than 3,000 words is cut on paragraph boundaries into `<locator>,part=N`. A unit with fewer than
+  30 body words (heading, marker lines and table syntax not counted) is poor: it merges into the
+  next unit, and a trailing poor unit into the previous one. The merged fragment keeps the locator
+  of the unit that absorbs the others and lists every native locator it covers in `units`; a text
+  with no rich unit gives one fragment. `text_hash` is `sha256:` of the fragment text without its
+  slide marker lines and with whitespace collapsed; `tokens` is `ceil(chars / 4)`. A blank text has
+  no fragment. Known shortcut: a CSV row is one line, so a quoted field with a line break counts as
+  two rows.
 - **Routing and checks.** `.txt`, `.md` and `.csv` are decoded as UTF-8 (a BOM is accepted, bad
   bytes are replaced); `.eml` uses the standard library (the `From`, `To`, `Cc`, `Bcc`, `Date` and
-  `Subject` headers and the plain body; attachments are not read); `.msg` uses `extract_msg`; every
-  other format goes through markitdown, behind the single function `_convert`. The heavy imports
+  `Subject` headers and the plain body; attachments are not read); `.msg` uses `extract_msg`; `.pdf` uses
+  pdfminer (`_pdf_text`: one form feed after each page, empty pages included, so page numbers stay
+  absolute); every other format goes through markitdown, behind the single function `_convert`. The heavy imports
   are lazy (markitdown pulls onnxruntime, which blocks Windows ARM64, see ROADMAP AF9). An OOXML
   suffix over an OLE container (magic `D0CF11E0A1B11AE1`) is `encrypted`; an OOXML suffix over bytes
   that are neither OLE nor ZIP, or a broken ZIP, is `corrupt`; a ZIP entry of 10 MB or more with a
@@ -505,6 +526,63 @@ comes with AE4b).*
 - Per-base cap (`kb.toml [budget]`): a job that would exceed it stops before starting and asks.
 - Full reads never truncate a document: when full analysis is requested, every fragment is read;
   the estimate shows the cost first.
+- *Implemented in Phase 33 (AH3, `telcontar.core.budget`; since AH5, `kb.analyze` calls the
+  estimate and the cap check, see [Analysis worklists](#analysis-worklists-and-the-read-once-rule)).*
+    - `estimate(fragment_tokens, items, model=None, passes=1)` returns `Estimate {items, passes,
+      input_tokens, output_tokens, total_tokens, model, price_usd, as_of}`. Input tokens are the
+      sum of the fragment tokens times `passes`; output tokens are 400 per item
+      (`OUTPUT_TOKENS_PER_ITEM`; an item is a document or a batch entry).
+    - **Prices.** The price table `PRICES` is **empty on purpose**: no price that nobody verified
+      is bundled. `price_for(model)` takes the entry with the longest key that is a prefix of the
+      model name. With no entry, `price_usd` is `None` (tokens only), never 0. `as_of` is the date
+      the table was last checked (`AS_OF`, 2026-12-09). A price is added as `Price(input_per_m,
+      output_per_m)` in US dollars per million tokens.
+    - **Cap.** `check_cap(kb, estimate)` compares **one run's** estimate with `cap_tokens` of
+      `kb.toml [budget]` (0 means no cap). Above it, it raises `budget_exceeded` with `data`
+      `{estimate, cap_tokens}`. It returns true when the run reaches `warn_ratio` of the cap. The cap
+      is per run: it never reads the ledger.
+    - **Ledger.** The local-only `ledger` table of `state.db` ([migration 6](repository.md#statedb);
+      `id`, `at`, `operation`, `doc_id`, `content_id`, `producer`, `model`, `tokens`, `price_usd`)
+      is for reports. `record(kb, lock, entries)` appends `LedgerEntry` rows and writes nothing on
+      a read-only base; `spent(kb, since=None)` returns `{tokens, price_usd, entries}` (`price_usd`
+      sums the priced entries, null when none had a price). The "summarised into history" line
+      above is not implemented. `kb.analyze` writes ledger rows for its local stage work
+      (`analyze.entities`, `analyze.classify`); the model pass is the runtime's and writes none.
+
+## Analysis worklists and the read-once rule
+
+*Implemented in Phase 33 (AH5, `telcontar.core.analysis.worklist`, `telcontar.core.commands.analyze`;
+decisions in [ADR-34](../decisions.md#adr-34-analysis-worklist-read-once-budget-and-local-stages)).
+The MCP side is in [Analysis contract](mcp-surface.md#analysis-contract).*
+
+- **Current at a depth.** A document is *current* at a depth when every required field of its
+  profile has a value that is not stale and whose source level reaches the depth. `L2` needs a source
+  of level L2 or better (`excerpt`, `local_classifier`, ...); `L3` needs `fulltext` or `local_llm`.
+  A `human` value counts for both. A current document is counted `current` and left out.
+- **What is read.** `L2` reads an excerpt: the leading fragments up to 2,000 tokens, at least one.
+  `L3` reads every fragment.
+- **Read-once.** The basis of a reading is `(doc_id, depth, fragment text_hash)`, kept in the local
+  table `offer`. A fragment is offered at most twice (`MAX_OFFERS` 2), and never again once its item
+  is done (its count is set to the maximum). Because the key is the text hash, an edited document
+  (new content id) is offered only its changed fragments. The depth is part of the key, so `L3` after
+  `L2` reads again. An item with no fragment left is counted `skipped`.
+- **Reproduce.** With `selection.reproduce_by`, the fields whose `producer` matches are wanted
+  again, whatever their level, and the read-once rule is bypassed. The item is done when the field
+  was rewritten with an `at` newer than the worklist. An identical value is not rewritten (it keeps
+  its time), so such an item is served twice and then skipped.
+- **Worklist tables.** `kb.analyze` stores a `worklist` and its `worklist_item` rows;
+  `worklist.next` serves whole items up to `batch_tokens` and, before each batch, checks every item
+  against the live base: a document that is gone, trashed or has another content id is marked `gone`;
+  one that no longer needs a field is `done`; one offered twice is `skipped`. See
+  [Repository](repository.md#statedb).
+- **Counts.** `current`, `blocked` (the egress policy would refuse the runtime, see
+  [Safety and policy](safety-policy.md#egress-dep-03)), `skipped` and `failed` (no text could be
+  read; `retry_failed` tries them again).
+- **Cost and cap.** The estimate is `budget.estimate([fragment tokens served], items, model)` plus
+  the local CPU minutes; `check_cap` runs once per run on this call's estimate. Above the cap the
+  job fails with `budget_exceeded`; near `warn_ratio` the result has a warning.
+- **History.** `analysis.started` (`worklist_id`, `depth`, `documents`) and `analysis.done`
+  (`worklist_id`, `items`, `counts`).
 
 ## `tct status`
 

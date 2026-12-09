@@ -60,7 +60,7 @@ the CLI is `telcontar/cli/commands/install.py`).*
 - **Text files** (Hermes, Vibe). The block is bracketed by `# >>> telcontar (tct install) >>>` and
   `# <<< telcontar <<<`. A Hermes file that already has a `mcp_servers:` key is not edited: the
   entry is printed.
-- **Skills.** The skills of the package (`telcontar/plugin/skills/*/SKILL.md`, today `tct-check`)
+- **Skills.** The skills of the package (`telcontar/plugin/skills/*/SKILL.md`, today `tct-check` and, since Phase 33, `tct-analyse-document`)
   are copied to `~/.claude/skills`, `~/.config/opencode/skills` and `~/.hermes/skills`. Claude
   Desktop and VS Code get none, and Vibe none either (its skills folder is not documented). A
   skill file that exists and differs is never overwritten; it is reported.
@@ -100,7 +100,7 @@ A plugin folder (MCP server entry + skills + slash commands from the prompts), p
 GitHub marketplace repository, reusable by companies in a private marketplace.
 
 *Implemented in Phase 32 (AG6):* the plugin folder is `telcontar/plugin/`: `.claude-plugin/plugin.json`,
-`.mcp.json` (the `telcontar` server, `tct mcp`) and `skills/tct-check/`. The marketplace file is
+`.mcp.json` (the `telcontar` server, `tct mcp`) and `skills/tct-check/` (Phase 33 added `skills/tct-analyse-document/`). The marketplace file is
 `.claude-plugin/marketplace.json` at the repository root, with the plugin source `./telcontar/plugin`.
 There are no slash commands yet. Not verified in a real Claude Code: the place of `.mcp.json` in the
 plugin comes from convention, and the documentation search did not confirm it.

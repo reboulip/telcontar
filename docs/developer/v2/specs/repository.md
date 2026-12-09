@@ -73,6 +73,12 @@ the base read-only with an explicit message.
   this base: it can never lower the mode set in the user's `config.toml`, and an unknown value
   counts as `always`. A value that is not a string is ignored. See
   [Safety and policy](safety-policy.md#approval).
+- The `[egress]` table (optional; Phase 33) restricts what `doc.text` may serve to a runtime for
+  this base: `mode` (a string; `local_only` makes egress stricter than the user's setting, never
+  looser) and `allowlist_dirs` (a list of base-relative folders with `/` separators; empty or
+  absent means no restriction). A value of another type is ignored. Read into
+  `KbSettings.egress_mode` and `KbSettings.allowlist_dirs`. See
+  [Safety and policy](safety-policy.md#egress-dep-03).
 - `update_kb_toml(path, changes)` rewrites top-level keys through `tomlkit`, atomically: comments,
   key order and unknown keys survive.
 - A newer `schema` is not an error when reading. The base opens read-only and says why (see
@@ -105,7 +111,7 @@ the base read-only with an explicit message.
 | `kb_id` | ULID | One base. Keys the local state folder. |
 | `content_id` | `sha256:<hex>` | Identity of a file's bytes. Analysis, fragments and extracted metadata attach to it, so a moved or renamed file keeps its analysis (the 1.x guarantee). |
 | `doc_id` | ULID | One document's lineage. Follows a file across moves and modifications. A modification keeps `doc_id`, gets a new `content_id`, and records the old one as a previous version. |
-| `fragment_id` | `<content_id>#<locator>` | A fragment of one content (`#slide=12`, `#page=3`, `#sheet=Budget`, `#section=2.1`, `#msg=4`). Its own text hash is stored alongside for reuse detection. |
+| `fragment_id` | `<content_id>#<locator>` | A fragment of one content (`#slide=12`, `#page=3`, `#sheet=Budget`, `#section=2.1`, `#msg=1`; also `#block=N`, `#sheet=<name>,rows=a-b` and `<locator>,part=N`, see [Knowledge model](knowledge-model.md#fragments-mec-19-q-30)). Its own text hash is stored alongside for reuse detection. |
 | `ku_id`, `concept_id`, `bundle_id`, `event_id`, `plan_id`, `job_id`, `session_id` | ULID | Other objects. |
 
 Rules:
@@ -343,10 +349,10 @@ are plain Markdown files that a colleague can edit by hand.
 ├── kbs/<kb_id>/
 │   ├── state.db                      SQLite: operational state, file inventory, FTS5, jobs
 │   ├── graph/                        graph engine files
-│   ├── cache/text/<xx>/<hex>.txt     extracted text (and, later, fragments)
+│   ├── cache/text/<xx>/<hex>.txt     extracted text (and <hex>.fragments.json, its fragments)
 │   ├── kb.json                       last known root path(s) of the base, last open time
 │   └── writer.lock                   single-writer lock of the base
-├── models/                           local inference weights (tct models pull)
+├── models/<repo>/<rev[:12]>/         local inference weights (tct models pull; `/` of the repo is `--`)
 ├── daemon/                           pid, socket name, logs
 └── config.toml                       user settings (language, routing, runtime choice)
 ```
@@ -360,7 +366,25 @@ are plain Markdown files that a colleague can edit by hand.
   (`encrypted`, `corrupt`, `too_large`, `suspicious_archive`, `unsupported`), the content record
   gets its `failed` marker with that reason (see
   [Document state](document-state.md#knowledge-axis)); `timeout` sets no marker. No product code
-  calls it yet.
+  calls it yet. The cached text has `\n` line ends and valid UTF-8 (a lone surrogate is replaced),
+  so a read of the cache gives the same string and offsets as the first extraction.
+- **Fragment sidecar** (`telcontar.core.extraction.fragments`, Phase 33). Next to the cached text,
+  `<hex>.fragments.json` holds `{v, fragmenter, chars, fragments}`: per fragment its `locator`,
+  `units` (the native locators it covers), `start` and `end` offsets into the text, `text_hash`,
+  `chars` and `tokens`. It is read only if `fragmenter` equals `FRAGMENTER` (`tct-fragment@1`) and
+  `chars` equals the length of the text; otherwise the text is fragmented again. Bumping
+  `FRAGMENTER` redoes every sidecar and `fragment` record. `content_fragments` also upserts one
+  `fragment` record per fragment (id `<content_id>#<locator>`; fields `seq`, `locator`, `units`,
+  `text_hash`, `chars`, `tokens`, `fragmenter`) under the writer lock, unless the base is read-only,
+  and tombstones the records of fragments a new cut no longer produces.
+- **PII sidecar** (`telcontar.core.safety.pii`, Phase 33). `<hex>.pii.json` next to the cached text
+  holds `{"producer", "spans": [[start, end, "person", score]]}`, offsets into the whole cached
+  text. The sensitivity policy reads it for the `person` class. `write_person_spans` writes it (an
+  atomic write); it must cover the whole text, because a missing or unreadable file is "no spans
+  known". The `kb.analyze` entity stage writes it from the whole text (every window) when
+  `entities` is routed `local` and no valid sidecar exists. Without a sidecar, a `person` rule that
+  masks or blocks fails closed with `pii_unchecked` (see
+  [Safety and policy](safety-policy.md#sensitivity-policy-mec-16-q-26)).
 - Resolved with `platformdirs`; the whole root is overridable by `TCT_HOME` (tests must set it —
   see the CLAUDE.md rule on never leaking into real user folders).
 - `telcontar.core.home.TctHome.from_env()` is the only code that reads `TCT_HOME` or calls
@@ -382,7 +406,13 @@ are plain Markdown files that a colleague can edit by hand.
   (`en`, `fr` or `de`; unset by default), plus the `[daemon]` table (`idle_timeout`, `watch`,
   `watch_debounce`) and, since Phase 32, `[approval]` with `mode` (`always`, `destructive_only`,
   `never` or `policy`; default `always`; an invalid value raises `config_invalid`). The approval
-  mode is read from this file only: no environment variable and no tool argument sets it. Other keys
+  mode is read from this file only: no environment variable and no tool argument sets it. Since
+  Phase 33 it also types `[egress]` (`mode`: `allowed` (default) or `local_only`; `local_runtimes`:
+  a list of `mcp:<client>` actor names the user declares local) and `[sensitivity]` (`enabled`,
+  default `false`; `default`, `labels`, `pii`: see
+  [Safety and policy](safety-policy.md#sensitivity-policy-mec-16-q-26)), `[routing]` (one key per
+  task, `local` or `runtime`) and `[models]` (`mirror`); see
+  [Local inference](local-inference.md#implementation-phase-33-ah4). Other keys
   and tables are kept as they are, so a newer file still loads.
 - `kbs/<kb_id>/kb.json` is `{kb_id, roots, last_open}`. `roots` lists the known roots of the base,
   the latest first, one entry per real path; `last_open` is the time of the last open. Every open
@@ -408,26 +438,56 @@ are plain Markdown files that a colleague can edit by hand.
   catches up on a read-only open, because it is local state. `KnowledgeBase.close()` closes it
   after the records and before the writer lock is released.
 - **Schema.** Versioned migrations; the version lives in `PRAGMA user_version`, and script 1 is
-  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Script 3 (Phase 32, `SCHEMA_VERSION` 3) adds the `documents.trashed` column. Scripts are append-only: a later phase adds one and never edits an old one. Each
+  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Script 3 (Phase 32, `SCHEMA_VERSION` 3) adds the `documents.trashed` column. Script 4 (Phase 33) adds the projection table `fragments`. Script 5 (Phase 33) adds the columns `egress.fragment_id` and `egress.reason`. Script 6 (Phase 33) adds the local-only `ledger` table. Script 7 (Phase 33, `SCHEMA_VERSION` 7) adds the local-only tables `worklist`, `worklist_item` and `offer`. Scripts are append-only: a later phase adds one and never edits an old one. Each
   missing script runs in one transaction together with its version bump. A `user_version` newer
   than the code knows, or a Python whose `sqlite3` has no FTS5, makes `kb.open` fail with
   `not_supported`. Moving `state.db` aside lets the base open and rebuild the index.
-- **Projection tables** (rebuildable from `.tct/records/`): `documents`, `doc_versions`, `contents`
-  and `fields`, plus `meta` and `record_shards` (the watermark below). Every row of `documents`,
-  `contents` and `fields` carries `shard`, the record file it came from. They hold the raw
+- **Projection tables** (rebuildable from `.tct/records/`): `documents`, `doc_versions`, `contents`,
+  `fields` and `fragments` (`fragment_id`, `content_id`, `shard`, `seq`, `locator`, `text_hash`,
+  `chars`, `tokens`, replayed from the `fragments/` shards), plus `meta` and `record_shards` (the
+  watermark below). Every row of `documents`, `contents`, `fields` and `fragments` carries `shard`, the record file it came from. They hold the raw
   file-axis inputs (`ignored`, `missing_*`, `last_change_*`) and never a computed `state` or
   `duplicate` (see [Document state](document-state.md#file-axis)). `meta` keeps
-  `last_catch_up_at` and `last_rebuild_at`.
+  `last_catch_up_at` and `last_rebuild_at`, and since Phase 33 `search_filled_at` and one
+  `sf:<content_id>` key per content whose fragments are indexed.
 - **Local-only tables** (lost when the file is set aside, never rebuilt): `jobs` (the durable job
   store, below), `scan_work` (the fingerprints, change set and pre-allocated document ids of the
   running scan, cleared when it ends), `fingerprints` (the hash cache: path, size, mtime, content
   id, the scan that hashed it), `fp_untrusted` (racy paths to hash again) and `egress` (one row per
-  text that `doc.text` handed to an MCP runtime: `at`, `actor`, `destination`, `doc_id`,
-  `content_id`, `chars`, `decision`; it is in `LOCAL_TABLES`, never rebuilt, and left out of
-  `dump_projection`). After the file is set
+  fragment that `doc.text` handed, or refused, to a non-local actor: `at`, `actor`, `destination`
+  (`runtime_llm` or `local_runtime`), `doc_id`, `content_id`, `chars`, `decision` (`allowed`,
+  `masked` or `blocked`), `fragment_id`, `reason` (null, or `local_only`, `allowlist`,
+  `label:<name>`, `pii:<class>`, `pii_unchecked`, `label_unreadable`); it is in
+  `LOCAL_TABLES`, never rebuilt, and left out of `dump_projection`) and `ledger` (the token and
+  price record of analysis operations, for reports only, never read by a cap: `id`, `at`,
+  `operation`, `doc_id`, `content_id`, `producer`, `model`, `tokens`, `price_usd`; see
+  [Document state](document-state.md#budget-mec-12)), `worklist` (one row per `kb.analyze` run:
+  `worklist_id`, `created_at`, `depth`, `batch_tokens`, `model`, and `selection_json`,
+  `estimate_json`, `counts_json`), `worklist_item` (`worklist_id`, `seq`, `doc_id`, `content_id`,
+  `fragments_json`, `tokens`, `fields_json`, `offers`, `status` `pending`, `offered`, `done`,
+  `skipped` or `gone`) and `offer` (the read-once record: primary key `doc_id`, `depth`,
+  `text_hash`; `count`, `at`; see [Document state](document-state.md#analysis-worklists-and-the-read-once-rule)).
+  After the file is set
   aside, the next scan hashes every file again and the file-axis states stay identical (see
   [ADR-31](../decisions.md#adr-31-file-axis-state-semantics)). The search table `search_fts`
-  (FTS5) is created empty.
+  (FTS5) is created empty and filled again (see below).
+- **Search index** (Phase 33, `telcontar.core.state.search`; no migration: `search_fts` is the
+  table script 1 created, `unicode61` with diacritics removed, columns `text`, `kind`, `ref`,
+  `locator`). Three kinds of row. `content` (`ref` the content id, `locator` the field name; the
+  text of a field value) is kept by the replay of the content shards in `state/db.py`, so a
+  catch-up and a rebuild refresh it. `fragment` (`ref` the content id, `locator` the fragment
+  locator; the fragment text with its marker lines removed) is written by a hook in
+  `content_fragments` the first time a text is fragmented, and rewritten only when the fragment
+  `text_hash` signature changes: the `meta` key `sf:<content_id>` holds that signature. `note`
+  (`ref` the `.tct`-relative path of `memory.md` or of a `notes/*.md` file, `locator`
+  `size:mtime_ns`) is synced by that stamp on each search; symlinks and files over 256 KiB are
+  skipped. `kb.rebuild` clears and refills the whole index (`search.refill`: values, notes, and the
+  fragments of every content that has fragment records), and sets `meta.search_filled_at`.
+  `kb.search` fills the index lazily when `search_filled_at` is missing or older than
+  `last_rebuild_at`. A base is therefore searchable for fragments only after their text has been
+  fragmented (by `doc.text`, or by a refill that has the records). Known shortcut: reindexing
+  contents scans the whole index, so a catch-up over many shards is quadratic. Search itself:
+  [Safety and policy](safety-policy.md#search-ah7).
 - **Jobs.** `SqliteJobStore` keeps the jobs of one base in its `jobs` table. The engine has one job
   runner for all bases, so it needs a `RoutingJobStore`, which only a facade passes
   (`Engine(job_store=RoutingJobStore())`): `kb.open` attaches the store of a writable base and

@@ -63,6 +63,25 @@ present state.
 - Cost: 10–100× more fragment nodes than documents. The graph stores fragment nodes; their text
   stays in the local text cache.
 
+*Implemented in Phase 33 (`telcontar.core.extraction.fragments`, fragmenter `tct-fragment@1`); where
+the code differs from the table and the rules above, the code is the rule:*
+
+- Sizes are counted in **words**, not tokens: a unit is *poor* under 30 words of body text (heading,
+  marker lines and table syntax not counted), and a text block is about 1,500 words. The stored
+  `tokens` is `ceil(chars / 4)`.
+- A poor unit merges into the next unit, and a trailing poor unit into the previous one. The merged
+  fragment keeps the locator of the unit that absorbs the others, and lists the locators it covers
+  (`units`): a request for `slide=1` resolves to the merged fragment.
+- A section locator is `section=N` for a level-1 heading and `section=N.M` for a level-2 heading under
+  it; text before the first heading is `section=0`. `.htm` is read like `.html`. A `.csv` is one
+  sheet named `csv`. A message is always `msg=1`: there is no thread splitting yet.
+- A unit of more than 3,000 words is cut on paragraph boundaries into `<locator>,part=N`.
+- The fragment record (kind `fragment`, id `<content_id>#<locator>`) holds `seq`, `locator`, `units`,
+  `text_hash`, `chars`, `tokens` and `fragmenter`. `text_hash` is the SHA-256 of the text without its
+  marker lines and with whitespace collapsed. The graph does not store fragment nodes yet (Phase 34).
+- The acceptance test compares the counts with the manifest for every document except one that has
+  a unit over 3,000 words (see [Testing & validation](testing-validation.md#phase-33-acceptance)).
+
 ## Concepts and entities (MEC-10)
 
 - Lifecycle of a discovered concept: `proposed` → `validated` | `merged` (into another, aliases

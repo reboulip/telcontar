@@ -334,13 +334,21 @@ and the policy (path 1) do not.*
 - **Elicitation form (`plan_apply`).** The tool input schema is unchanged: the form is a hidden
   `Resolve(...)` parameter. The facade asks only when the client declares form elicitation, the
   preview state is `previewed`, approval is required and the preview has no error. The text of the
-  form is built from the plan id, the revision, the op counts per kind and the error and warning
-  counts (`APPROVAL_QUESTION` in `mcp/strings.py`, in `en`, `fr` and `de`), never from text a
-  model wrote. The form has one boolean, `approve`.
-    - Accept with `approve` true: the facade reads the preview again, calls `plan.approve` with
-      `via` `elicitation`, then `plan.apply`.
-    - Decline, cancel, or accept with `approve` false: `plan_not_approved` with `data.reason`
-      `declined`, `cancelled` or `refused`; the plan stays pending.
+  form (`APPROVAL_QUESTION` in `mcp/strings.py`, in `en`, `fr` and `de`) is, in order: the plan id
+  and revision; one fixed sentence per kind of operation; the op counts, and the error and warning
+  counts with their check codes; **one** labelled line `Reason given by the assistant: ...` (the
+  title and `rationale` of the plan, cleaned by `plain()` and cut at 300 characters, `(none given)`
+  if empty); a fixed sentence that no file is erased and the plan can be undone. No path, quote or
+  document text is in the form. The form model has no field and no docstring: accept means yes,
+  decline or cancel means no (there is no second step, and `refused` is no longer raised).
+    - Accept: the facade reads the preview again, calls `plan.approve` with `via` `elicitation`,
+      then `plan.apply`.
+    - Decline or cancel: `plan_not_approved` with `data.reason` `declined` or `cancelled`; the plan
+      stays pending.
+    - `plan_create` (MCP) requires a `rationale` (at most 500 characters); the core command
+      `plan.create` takes it as optional (default `""`). It is stored as `Plan.rationale` (no
+      `PLAN_VERSION` bump). `plan.preview` returns `title`, `rationale` and `counts.by_code`, and
+      `tct plan preview` prints the title and the reason.
     - The client has no form support: `plan.apply` answers `approval_required`. The two-step
       fallback of path 4 is **not** what the code does: the `confirm_token` alone never approves a
       plan (D-03).
@@ -397,15 +405,43 @@ report and full undo.
 
 - Every content transfer out of the machine is decided by the core at `doc_text` time and logged
   (`state.db` egress table + history summary): destination class (runtime LLM / embedded runtime
-  provider / model mirror), document, fragment, bytes, policy decision.
+  provider / model mirror), document, fragment, bytes, policy decision. *As built (Phase 33):* the
+  decision and the row are per fragment, there is no history summary event, and only the
+  destinations `runtime_llm` and `local_runtime` exist (the embedded runtime and the model mirror
+  are Phase 37).
 - Closed destination list for the embedded runtime: the configured provider endpoint and the model
   mirror. **Local-only mode**: `doc_text` serves only to the local inference stages and to local
   runtimes declared as local; everything else gets `egress_blocked`.
-- *Implemented so far (Phase 31):* `doc.text` writes one egress row (destination `runtime_llm`,
-  decision `allowed`) for each text it serves to an `mcp:` actor; no policy refuses a call yet
-  (see [MCP surface](mcp-surface.md#rules-for-every-tool) and
-  [`state.db`](repository.md#statedb)).
-- `allowlist_dirs` (from 1.x) restricts which folders' content may leave.
+- *Implemented in Phase 31 and 33 (AH2, `telcontar.core.safety.egress.serve`, called by
+  `doc.text`):* an actor in `LOCAL_ACTORS` (`in-process`, `cli`, `app`, `daemon`) gets the raw text
+  and nothing is logged. `app` is local, so the embedded runtime of Phase 37 must not call as `app`
+  (the code says so next to the constant). Any other actor (an `mcp:<client>` name; the client picks it, so the safe
+  default is to treat what is not known to be local as a runtime) goes through these checks, in this
+  order, and every fragment of the page gets one `egress` row whatever the outcome (see
+  [MCP surface](mcp-surface.md#rules-for-every-tool) and [`state.db`](repository.md#statedb)):
+    1. `local_only`: refused when `[egress] mode` is `local_only` in the user's `config.toml` or in
+       the base's `kb.toml` (the stricter wins), unless the actor is listed in the user's
+       `[egress] local_runtimes`; a listed runtime is served and logged with destination
+       `local_runtime`. Listing is a trust decision, not a proof.
+    2. `allowlist_dirs` (`kb.toml` `[egress]`, base-relative `/` folders; empty means no
+       restriction): a document outside every listed folder is refused (`allowlist`). The match is
+       case-folded on Windows.
+    3. Sensitivity (below), only when `[sensitivity] enabled`.
+- A refusal is `egress_blocked` with `data.reason` (`local_only`, `allowlist`, `label:<name>`,
+  `pii:<class>`, `pii_unchecked` or `label_unreadable`); the row has the same `reason`, `decision`
+  `blocked` and `chars` 0. A block is computed on every call and never stored as a `failed`
+  marker, so a policy change takes effect at once. A mask gives `decision` `masked`, with the
+  reasons joined by `;`. Served text is wrapped in the injection delimiter (`wrap_untrusted`) in the
+  core, after masking.
+- *Local inference (Phase 33, AH4):* the tier-0 stages run in the process and send nothing out. They
+  write no `egress` row and local-only mode does not block them. `kb.analyze` (AH5) runs them.
+  See [Local inference](local-inference.md#implementation-phase-33-ah4).
+- *Analysis (Phase 33, AH5):* `kb.analyze` never sends text anywhere and writes **no** `egress` row.
+  For each document it asks `egress.decide(actor, config, kb, row, fragmented, fragments)`, the
+  public non-logging form of the decision `serve` makes. A document that the policy would refuse the
+  runtime (`local_only`, `allowlist`, a label, or personal data) is left out of the worklist and
+  counted `blocked`; the later `doc.text` call logs its own row. A local actor (`cli`, `app`,
+  `daemon`, `in-process`) is never blocked.
 - No telemetry, ever.
 
 ## Sensitivity policy (MEC-16, Q-26)
@@ -416,6 +452,48 @@ report and full undo.
   for e-mails, phone numbers, IBANs).
 - **Default: off** (Q-26). When enabled, per label / PII class: `allow`, `mask` (replace spans
   before egress), or `block` (document marked `failed: sensitivity_blocked`).
+- *Implemented in Phase 33 (AH2; `telcontar.core.safety.pii`, `userconfig.SensitivitySettings`):*
+  the settings are the `[sensitivity]` table of the user's `config.toml` (off by default):
+  `enabled`, `default` (`allow`, `mask` or `block`; default `allow`), `labels` (a Purview label
+  name, case-insensitive, to an action; a label not listed uses `default`) and `pii` (`email`,
+  `phone`, `iban`, `person`, each an action; an unset class uses `default`). When enabled, a call
+  to a non-local actor does this, after the egress checks above:
+    - **Label.** Only when `default` or a label rule is not `allow`: the Purview label of the live
+      file, read with `embedded.read_labels` (Office `docProps/custom.xml`, `MSIP_Label_*_Name`). An
+      unreadable file is `label_unreadable` (blocked), not a file without a label. A label rule
+      `block` is refused (`label:<name>`); `mask` masks **every** class.
+    - **Personal data**, per class. E-mails, phones and IBANs (checked mod 97) are found by pattern
+      and replaced by `[EMAIL]`, `[PHONE]`, `[IBAN]`. Persons (`[PERSON]`) come from a sidecar
+      `cache/text/<xx>/<hex>.pii.json` (`{"producer", "spans": [[start, end, "person", score]]}`,
+      offsets into the whole cached text; written by the entity stage of `kb.analyze` when `entities` is routed local). A `person`
+      rule `mask` or `block` with no sidecar fails closed: `pii_unchecked`. A `block` rule that
+      finds a span is refused (`pii:<class>`).
+    - Known limit: PDF XMP labels are not read (Office files only); the "PDF XMP" and GLiNER items
+      above are not implemented.
+    - The `failed: sensitivity_blocked` marker above is not written: the block is per call.
+
+## Search (AH7)
+
+*Implemented in Phase 33 (`kb.search`, `telcontar.core.commands.search`; the index is
+`telcontar.core.state.search`).* Search is read-only and answers from the local index of `state.db`
+(`search_fts`; see [`state.db`](repository.md#statedb)). What it hands to a caller:
+
+- A **fragment** hit carries `fragment_id` and `locator` only: no text and no snippet. The text
+  comes through `doc.text`, which applies the egress and sensitivity policy.
+- A **content** hit (a field value) or a **note** hit carries a one-line snippet of at most 200
+  characters, cleaned by `one_line`. For an actor that is not local (`mcp:<client>`), when
+  `local_only` mode withholds text (`egress.text_withheld`: the user's or the base's mode is
+  `local_only` and the actor is not in `[egress] local_runtimes`), the snippet is left out. A local
+  actor and a declared local runtime always get it.
+- Only live documents match (not missing, not trashed). Notes belong to the base, not to a
+  document, so they always match.
+- The query is the words given, each quoted, joined by AND: FTS5 operators are plain words. A query
+  with no word character is `invalid_argument`.
+- **Known limits.** The hit list is a membership oracle for fragments: the number and order of hits
+  tell a runtime which fragments match, even where `doc.text` would refuse it the text. Snippets of
+  content and note hits are not masked by the sensitivity policy and are not logged in `egress`.
+  `allowlist_dirs` is not applied to search. These go into the security model with the
+  amendment pass.
 - Encrypted (RMS/IRM) documents are marked `failed: encrypted`, never bypassed.
 - Beyond MEC-16 (DLP agent coexistence, SIEM export) is out of scope, as decided in review.
 

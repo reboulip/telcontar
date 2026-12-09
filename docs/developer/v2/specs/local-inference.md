@@ -34,6 +34,15 @@ costlier, lighter in dependencies).
 - `tct models list` shows installed models, licence, origin, size; `tct models verify` re-hashes.
 - The setup wizard (INT-06) calls the same steps.
 
+*As built in Phase 33 (see [Implementation](#implementation-phase-33-ah4)); where this page differs,
+the code is the rule:* `tct models pull` has no `--tier` option (only tier 0 exists; it takes model
+keys, `--dry-run` and `--json`) and proposes no set: it downloads the models you name (default: all
+of the manifest) and prints a RAM warning. The hardware check reads RAM, AVX2 (Linux only), free disk
+and an NVIDIA GPU. The mirror is `[models] mirror` in the user's `config.toml`; there is no
+enterprise-policy source yet. The manifest holds two models, not the candidate list of the tiers
+table, and no embedding or reranker model exists. The `entities`, `pii` and `pair_presort` tasks are
+routed `local` by default (G0), the others `runtime`. `pair_presort` has no consumer yet.
+
 ## Routing (global, permanent)
 
 ```toml
@@ -74,6 +83,86 @@ extract_ku  = "runtime"
 4. A missing model downgrades the task to `runtime` and says so; no crash.
 
 Synthetic text limits these numbers (ADR-22); results are reported as "synthetic".
+
+*Implemented in Phase 33.* Criterion 4 is tested in `tests/mcp/test_phase33_acceptance.py`: the
+`sirh` analysis runs with no model installed, and its result carries the "used the runtime" warning.
+A second test, gated by `TCT_TEST_MODELS` (a `TCT_HOME` that holds the weights; the test links its
+`models` folder into a test home), runs the real tier-0 entity model through `kb.analyze` and checks
+the person sidecar. The measured criteria (accuracy, docs/s, RAM) are the job of
+`benchmarks.run tier0`, not of the test suite; see
+[Testing & validation](testing-validation.md#tier-0-benchmark-phase-33-ah11).
+
+## Implementation (Phase 33, AH4)
+
+*Implemented in `telcontar/core/inference/` and `telcontar/cli/commands/models.py`. Only the two
+models G0 chose exist; embeddings, the reranker and tier 1 do not. The only caller of the stages is
+the `kb.analyze` job (AH5, see "Local stages in analyze" below).*
+
+- **Manifest** (`manifest.py`, `models.toml` shipped in the package). One `[[model]]` per model,
+  pinned by `revision` and by the SHA-256 and size of each file. Fields: `key`, `version`, `arch`,
+  `tasks`, `repo`, `revision`, `licence`, `publisher`, `base_model`, `base_publisher`,
+  `chinese_origin`, `quantisation`, `provenance`, `docs_per_s` (measured on the 2 vCPU host at
+  1,000 tokens), `ram_mb` (peak, the model alone), `files`, and for the entity model `labels` (a model
+  label to the kind telcontar records) and `thresholds` (a score floor per kind). The producer string
+  is `tct-tier0/<key>@<version>`; changing weights means a new key or version. Two models:
+
+  | Key | Tasks | Notes |
+  |---|---|---|
+  | `gliner25-multi-int4` | `entities`, `pii` | GLiNER2.5-multi, int4; kinds `person`, `organisation`, `date`, `email`, `phone`, `iban` |
+  | `gliner25-decide-q8` | `classify`, `prequalify` | GLiNER2.5-multi-Decide, int8, classification path only |
+
+  Both are Apache-2.0, from Fastino (US) on a Microsoft (US) base, `chinese_origin` false.
+- **Store** (`store.py`). Weights live under `<TCT_HOME>/models/<repo with / as -->/<revision[:12]>/`. A
+  file counts as installed when it has its pinned size (cheap: routing uses it); `verify` re-hashes
+  and reports `missing` or `hash_mismatch`. `pull` downloads from `huggingface.co` or from
+  `[models] mirror` (laid out as `<mirror>/<repo>/resolve/<revision>/<file>`; a `file://` folder
+  works), checks the free disk (the file size plus 500 MB), downloads to `<file>.part`, and keeps the
+  file only if its SHA-256 is the pinned one. A failed download or a bad hash leaves an **empty**
+  `.part` file, not a deleted one (the never-delete rule); the next pull overwrites it and no code
+  reads it as a model. Failures are `model_unavailable` with `data.reason` `disk_full`,
+  `download_failed` or `hash_mismatch` (the other reasons are `not_installed` and `extra_missing`).
+- **Hardware** (`hardware.py`). `detect(where)` reads the RAM, AVX2 (from `/proc/cpuinfo`, so unknown
+  on Windows and macOS), the free disk and the presence of an NVIDIA GPU (informative; tier 0 uses
+  the CPU only).
+- **Routing** (`routing.py`). `route(task, config, home)` returns `Route {task, where, model,
+  warning}`. Tasks: `prequalify`, `classify`, `entities`, `pii`, `pair_presort`, `summarise`,
+  `extract_ku`. A task set to `runtime` runs on the runtime. `pair_presort` set to `local` needs no
+  weights (lexical similarity). A task set to `local` with no model in the manifest, with the `local`
+  extra missing, or with weights not installed, falls back to `runtime` with a `warning`; routing
+  never raises. Settings are the typed `[routing]` and `[models]` tables of the user's
+  `config.toml`; no tool argument changes them. The defaults are the G0 choices: `entities`, `pii`
+  and `pair_presort` `local`; `prequalify`, `classify`, `summarise` and `extract_ku` `runtime`.
+- **Inference** (`gliner.py`). `entity_extractor(home, key)` gives an `EntityExtractor` whose
+  `extract(text)` returns spans `{kind, start, end, score, text}` (offsets into the text given; the
+  per-kind thresholds of the manifest apply; a long text is read in windows). `classifier(home, key)`
+  gives a `Classifier` whose `classify(text, task, labels, descriptions?, budget=512)` returns one
+  logit per label. Both factories keep at most two models loaded (`lru_cache`) and import
+  `onnxruntime`, `numpy` and `tokenizers` lazily. They raise `model_unavailable` when the extra or
+  the weights are missing. Sessions use the CPU provider with 2 threads.
+- **Packaging.** The extra is `telcontar[local]` = `onnxruntime>=1.22`, `tokenizers>=0.21`,
+  `numpy>=2`; `tokenizers` and `numpy` are also in the dev and test groups, so the stages' unit
+  tests run with fakes. A test with the real weights runs only when `TCT_TEST_MODELS` is set.
+- **CLI.** `tct models list|pull|verify` (see [Daemon and CLI](daemon-cli.md#cli-tct)).
+  They need no base and no daemon.
+- **Benchmark** (AH11). `uv run --extra local python -m benchmarks.run tier0` measures quality
+  (F1, calibration, bootstrap interval), speed (docs/s at 1,000 tokens, 2 threads), classification
+  accuracy (opt-in) and peak RAM of both models; it exits 1 below 0.2 docs/s for entities and PII.
+  See [Testing & validation](testing-validation.md#tier-0-benchmark-phase-33-ah11).
+- **Local stages in analyze** (AH5, `telcontar/core/analysis/stages.py`; `LocalStages` reads the
+  routes once per job). *Entities:* when `entities` is routed `local` and the model runs, the stage
+  writes the person sidecar `<hex>.pii.json` of each document from its **whole** text (every window:
+  a partial sidecar would let a name through unmasked); `EntityExtractor.extract(text,
+  max_windows=...)` takes a window limit for this. A sidecar that already exists is kept. *Classify*
+  (opt-in, `classify = "local"`): the stage writes the document `type` with source
+  `local_classifier` (the softmax of the logits as confidence) when the profile has a `type` field and
+  no value of level L2 or better exists; the result carries a warning that points to
+  `python -m benchmarks.run tier0` for the accuracy. A model or extra that is missing falls back to
+  the runtime with the routing warning in the job result. Each stage writes ledger rows
+  (`analyze.entities`, `analyze.classify`; producer `tct-tier0/<key>@<version>`) and its token work
+  gives `local_cpu_minutes` (the tokens counted as documents of 1,000 tokens, over the `docs_per_s`
+  of the slowest routed model).
+- **Egress.** The local stages send nothing out: they write no `egress` row, and local-only mode
+  does not block them. See [Safety and policy](safety-policy.md#egress-dep-03).
 
 ## G0 amendments (2026-12-05)
 
