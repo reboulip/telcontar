@@ -620,8 +620,10 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
   `running` and `interrupted` jobs; empty when idle); `documents {tracked, live}`; `files {new,
   unchanged, modified, moved, missing, ignored, duplicate}`; `knowledge {levels {L0..L4}, markers
   {stale, failed, excluded, quarantined, trashed}}`; `reliability` (the `Reliability` of
-  [Reliability](#reliability-mec-05): `base`, `by_field`, `by_type`, `by_folder`); and `suggestions
-  [{text, command}]`. It holds no absolute path and no timestamp of the run, so it is identical after
+  [Reliability](#reliability-mec-05): `base`, `by_field`, `by_type`, `by_folder`); `suggestions
+  [{text, command}]`; and, since Phase 34, `readme` (the state of the root README that the base
+  maintains: `none`, `current`, `edited`, `no_markers`, `damaged`, `missing` or `unreadable`; see
+  [Repository](repository.md#base-identity-sheet-readmemd)). It holds no absolute path and no timestamp of the run, so it is identical after
   `tct rebuild` (criterion 3).
 - **What counts.** `documents.tracked` is the filtered documents and `live` the live ones (neither
   missing nor ignored). `files` counts every filtered document, ignored ones included; the levels,
@@ -651,7 +653,9 @@ Suggestion : analyse the 37 new documents (≈ 0.4 M tokens) → tct analyze --n
   `Reliability` (`all`, then one column per field that has a measure, as percentages); then one
   `Job: kind state done/total` line per pending job (the `done/total` part appears only when the
   total is known) and one `Suggestion: text → command` line per suggestion
-  (no `→` part when the suggestion has no command). The JSON is unaffected.
+  (no `→` part when the suggestion has no command). Since Phase 34, one `README: ...` line follows
+  the `Job` lines when `readme` is `no_markers`, `damaged`, `missing` or `unreadable`, and says
+  what tct will not do. The JSON is unaffected by the line.
 - **`tct duplicates [--kb K] [--json]`** (`telcontar.cli.commands.duplicates`) lists the files with
   identical content, grouped, from the latest scan. It is built in the CLI from `doc.list` pages
   (shortcut: it reads every page; a dedicated core query comes with Phase 31). Human output: `N

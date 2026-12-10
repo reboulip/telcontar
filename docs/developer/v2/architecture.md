@@ -49,7 +49,7 @@ the 2.x counterpart of [Architecture — Core](../architecture/core.md), which s
 ├───────────────────────────────┤   └─────────────────────────────────────────┘
 │ Local data (per user)         │
 │ state.db (SQLite + FTS5),     │
-│ graph (LadybugDB), text cache │
+│ graph (Relate), text cache    │
 │ — all rebuildable from .tct/  │
 └───────────────────────────────┘
 ```
@@ -63,7 +63,7 @@ jobs, history. Pure Python, no I/O framework assumptions; every public entry poi
 `KnowledgeBase` handle opened by the daemon (or, in tests, in-process).
 
 **Daemon (`telcontar.daemon`).** The single writer for every open base (ARCH-05). Hosts the jobs
-(scans, analysis, bundle detection, graph rebuild), the file watcher, the local HTTP server for
+(scans, analysis, bundle detection), the file watcher, the local HTTP server for
 the app and MCP Apps, and the embedded runtime when enabled. Started by the first client, stopped
 after an idle delay. See [Daemon & CLI](specs/daemon-cli.md).
 
@@ -99,7 +99,7 @@ settings is also an MCP App. See [App & embedded runtime](specs/app-runtime.md).
 | `.tct/` | in the directory, shared | `kb.toml`, `memory.md`, `taxonomy/`, `records/`, `journal/`, `notes/`, `policy/`, `bin/` | no — source of truth |
 | `README.md` | directory root | base identity sheet (generated, editable) | yes (from records) |
 | `state.db` | local data dir | operational state, indexes, FTS5, jobs | yes |
-| graph | local data dir | property graph, vector index | yes |
+| graph | local data dir | property graph (Relate by default, LadybugDB as fallback), vector index | yes |
 | text cache | local data dir | extracted text and fragments | yes (re-extraction) |
 
 Details: [Repository](specs/repository.md).

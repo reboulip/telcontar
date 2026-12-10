@@ -68,6 +68,119 @@ A second CI step runs `pytest tests/mcp -m slow`: the startup gate of the facade
 (`tests/mcp/client_v1/`), started with `uv run --project`. It needs `uv` and the network, and is
 skipped without `uv`.
 
+### Graph engines (Phase 34, AI1)
+
+`tests/core/test_graph_engines.py` is the contract suite of the graph access layer and runs every
+test on both engines (Relate and LadybugDB): a rebuild loads exactly what the projection says; both
+engines hold the same graph; a read finds a stale graph and rebuilds first; a write applied in place
+equals a rebuild (and applying twice changes nothing); `apply` gives up when other files changed or a
+merge is written, and never opens the store; a second run with unchanged records does not rebuild;
+a crash during a rebuild leaves a graph that is rebuilt; a query returns plain nodes, relationships
+and paths; several relations may join the same two nodes; `limit`, timeout and errors; `explain`
+classifies a statement without running it; every call runs on one thread; and the store never reads
+the home folder. `tests/core/test_graph_projection.py` tests the pure projection (the column set of
+every row, merged concepts, migrated relations fanning out to every present document of a content,
+skipped records, KU relations, the contradiction edge, a merge loop). `tests/core/test_graph_store.py`
+tests the store on an open base (the default engine, the engine from `config.toml`, an unknown or a
+missing engine, a read-only base, an unreadable store set aside). `tests/support/graph.py` skips a
+test when an engine is not installed and says so.
+
+`TCT_REQUIRE_GRAPH_ENGINES=1` turns that skip into a failure. `ci.yml` and `ci-windows.yml` set it,
+so a graph engine that fails to install can never make the suite pass silently. On Windows ARM64,
+`relate-db` has no wheel: the job installs Rust and LLVM so that uv builds its sdist (about 6 minutes
+the first time; the cache keeps the wheel), and x64 installs with `--python-preference only-managed`
+because LadybugDB needs OpenSSL DLLs that a uv-managed Python ships (POC-1).
+
+### Cypher allow-list (Phase 34, AI2)
+
+`tests/support/cypher_fuzz.py` holds the fuzz list of the `graph_query` checker: `REFUSED`, a list
+of `(statement, reason)` pairs (at least 50 strings: write clauses in any case or spacing,
+`CALL`, `LOAD`, `COPY`, `EXPORT`, `IMPORT`, `INSTALL` and `ATTACH`, stacked statements, comments,
+unbounded or too-deep variable-length patterns, and unknown or namespaced functions), and
+`ACCEPTED`, reading statements that must pass (keywords inside strings and property names, quoted
+names, and the journey queries in both engines' dialects). `tests/core/test_graph_cypher.py` runs the list: every refused statement
+raises `invalid_argument` with its `data.reason`, every accepted one passes, a `LIMIT` is added only
+when there is none, a keyword in a string or after a `.` is not a clause, and a range such as `1..3`
+is not read as a decimal. `tests/core/test_commands_graph.py` tests `graph.upsert` and `graph.query`
+through `InProcessClient` (provenance, idempotence, one node for two identical new items in a call,
+nothing written when one item is bad, the ontology refusing a pair, trust and the form, a node a
+person validated, the open graph following a write without a rebuild, rows with the subgraph and
+paths, the row limit, a query that is not a plain read, `local_only` keeping free text out of node
+objects, a forged delimiter removed, a read-only base). `tests/mcp/test_graph_tools.py` runs the two
+tools through a real stdio client and daemon: a model proposes and reads back, a `validated` item
+needs the form, and a form the user does not accept writes nothing.
+
+Phase 34, AI3 (concepts and entity resolution): `tests/core/test_graph_resolution.py` tests
+`candidates` (a spelling difference, initials and honorifics, accents and case, an alias, no
+candidate for a stranger with the list capped at 5, and that every surface form the corpus generator
+planted for a synthetic person finds that person). `tests/core/test_commands_concepts.py` tests
+the glossary (validated roots with the aliases of what was merged), a merged concept answering with
+its root, a forged delimiter kept out of the glossary, a model merging alone only at confidence 0.8
+or more, a merge over a person-validated node needing a person, an unmerge being free for a model
+merge and not for a person's, a bad merge writing nothing, a merge chain and a merge across types
+refused, `similar` on a new name, `concept_type` limited to the profile's list, the graph following
+merges and unmerges as a rebuild would, and a migrated 1.x base reaching the graph (31 people and
+organisations, 22 events; migrated relations keep producer `telcontar-1.x` and confidence 0.6).
+`tests/mcp/test_concepts.py` reads the two resources through the stdio client and checks that a weak
+merge asks the user and a sure one does not.
+
+Phase 34, AI4 (knowledge units and contradictions): `tests/core/test_graph_ku.py` tests the pure
+helpers (the common types plus the profile's, the contradiction id of a pair, derived validity).
+`tests/core/test_commands_ku.py` tests `ku.upsert`, `contradiction.list` and `contradiction.resolve`
+through `InProcessClient`: provenance, repeat changes nothing, a bad unit writes nothing, the profile
+adds types and a model cannot validate, `about` a live concept, `replaces` marks the old unit
+replaced and the graph agrees, a contradiction marks both units and is found again without change,
+a bad contradiction is refused, a unit in an open contradiction cannot be replaced, only the user
+resolves a contradiction, keeping both puts both units back in force, and a bad resolution changes
+nothing. `tests/cli/test_cli_contradictions.py` tests `tct contradictions` (the list showing both
+statements, resolving refused without a terminal, a person resolving after answering the question).
+`tests/mcp/test_ku.py` checks through the stdio client that a bad unit is refused and that no tool
+resolves contradictions. `tests/mcp/test_prompts.py` now also checks that the `graph_*` and `ku_*`
+tool names a skill mentions exist.
+
+Phase 34, AI5 (discovery journey and identity sheet): `tests/core/test_discovery.py` tests the pure
+sampler (round size as the ratio capped and never beyond what is left, one document per content with
+the copies counted, a pick for every zone first with ties by path, a pivot and the rarest format
+explained, nothing picked twice across rounds, zones going deeper when one folder holds nearly
+everything, the stop needing coverage, stability and the user's agreement, and the digest ignoring
+case and spacing but not status). `tests/core/test_commands_discovery.py` tests the commands through
+`InProcessClient`: a base never scanned has nothing to sample, a round of ten percent resumed until
+saved and then the next one, the session and the sheet surviving a reopen of the records, a model
+that cannot confirm and a person who can, a model that never overwrites what the user confirmed, bad
+items all refused before anything is written, the README created once and a file without markers
+never touched, the block written between the markers with the rest kept, an edit in the file read
+back as a confirmation before the next render, a deleted README not made again and damaged markers
+left alone, a crash between the sheet and the README not taken for an edit, the README not being a
+document of the base, a closed session being read-only, the README text wrapped for a model and plain
+for a person, and the same section saved again making no new version. `tests/cli/test_cli_sample.py`
+tests `tct sample` (a session and a round; before a scan it says what to do).
+`tests/mcp/test_discovery.py` runs the two tools through the stdio client (both are writes with the
+confirmation hidden; a scripted discovery writes the sheet between the markers and closes; a model
+without a form cannot confirm a section; the README resource and the `discover` prompt carry the
+wrapped sheet). Additions: `test_identity` (the hypothesis line and its read-back), `test_kbtoml`
+(`[discovery]`), `test_tctignore` and `test_watcher` (a README with markers is not a document and its
+writes are not changes), `test_cli_status` (the `README:` line), `test_prompts` and `test_server`
+(the `discover` prompt, the Discovery instructions line, the tool list).
+`ScriptedRuntime.discover()` in `tests/support/scripted_runtime.py` runs the loop of the
+`tct-discover` skill with no model: `discovery_sample`, `doc_text` of each pick, `discovery_save` with
+one scripted hypothesis and section, until the zones are covered and a round changed nothing, then
+`close`.
+
+Phase 34, AI6 (dialogue): `tests/core/test_state_search.py` has new tests for the node kinds (nodes
+are found, a unit's validity and replacer, `mode` `any`, superseded documents marked and a rejected
+node left out, the index following the records and a rebuild, snippets withheld under local-only
+mode, a unit whose document vanished not found). `tests/core/test_graph_render.py` tests the path
+list and the Mermaid text (one line per path or per relation, an unknown edge name not written,
+plain ids and quoted labels, a hostile label that cannot break out of its quotes, labels cut and the
+node count capped). `tests/core/test_dialogue_templates.py` takes every
+Cypher template of the `tct-dialogue` skill, checks that it passes the allow-list checker, and runs
+it on Relate and LadybugDB with identical rows; a template that one engine cannot run fails.
+`tests/mcp/test_dialogue.py` runs through the stdio client: a unit replaced over MCP, and
+correct-then-ask (a `graph_upsert` `SUPERSEDES` is visible to the next search and view), and the
+`ask` prompt. `tests/mcp/test_prompts.py` checks that `ENABLED` is `check`, `discover` and `ask`.
+`tests/support/graph_truth.py`, `tests/support/scripted_dialogue.py` and the scored question set
+were built in AI7 (see the Dialogue benchmark and Phase 34 acceptance below).
+
 ### Daemon file watching
 
 `tests/daemon/test_watcher.py` runs the watcher on a real folder, with a short debounce. Its tests
@@ -339,7 +452,8 @@ or absent) and `analyse(depth, titles=, selection=, model=)` (Phase 33). `analys
 the `tct-analyse-document` skill with fixed values and no model: `analyze` (a job), the resource
 `tct://kb/profile`, then for each item of `analyze(worklist_id)` the calls `doc_text` and
 `doc_set_metadata`, until the batch is empty. It returns the job result, the batches, the paths
-written and the fragment ids offered. There is no error-rate injection yet.
+written and the fragment ids offered. Since Phase 34 (AI5) it also has `discover(max_rounds=)`, the
+loop of the `tct-discover` skill (see the Phase 34 tests above). There is no error-rate injection yet.
 
 ### Phase 33 acceptance
 
@@ -379,16 +493,16 @@ committed under `docs/developer/v2/poc/` or attached to the gate's roadmap note:
 |---|---|
 | scan | time cold / warm per size; hashes computed |
 | status | file-axis accuracy after mutations (`benchmarks/status.py`, see below) |
-| graph | rebuild time, query p50/p95 for the journey query set, disk size |
+| graph | rebuild time, query p50/p95 for the journey query set, disk size, peak memory (`benchmarks/graph.py`, see below) |
 | tier 0 | accuracy and calibration per task and language; docs/s; peak RAM |
 | ventilation | accuracy and decided share per stage; cost per stage |
 | bundles | pairwise relation precision / recall / F1 |
-| dialogue | answer correctness, source match, superseded-citation count |
+| dialogue | answer correctness, source match, superseded-citation count (`benchmarks/dialogue.py`, see below) |
 
 ### Status benchmark (Phase 30)
 
-`uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name: `status` or
-`tier0`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
+`uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name: `status`,
+`tier0`, `graph` or `dialogue`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
 `contents` mutation sets, and `household` S and `labo` S with `default`, it copies the corpus,
 initialises and scans the base, applies the seeded mutations, scans again, and compares every path
 (its `state` and `duplicate` flag, from `doc.list`) with the mutation oracle. It also records the
@@ -421,6 +535,47 @@ slow: never run it next to the test suite. Its decisions, repeated in the report
 - **Floor and exit code.** Entities and PII must reach 0.2 docs/s; the run exits 1 below it.
 - The report goes to `benchmarks/reports/tier0-<date>.md` (gitignored). A smoke test with fake
   models, `tests/benchmarks/test_tier0.py`, runs in the normal suite.
+
+### Graph benchmark (Phase 34, AI7)
+
+`uv run python -m benchmarks.run graph [--size S|M|L] [--engine relate|ladybug|both]` (defaults: size
+`M`, both engines) runs `benchmarks/graph.py` on the `sirh` corpus. It builds the base, writes the
+ground truth into the graph (`tests/support/graph_truth.py`), then measures each engine in a child
+process: rebuild time, query p50 and p95 for the journey query set, disk size and peak memory. The
+report goes to `benchmarks/reports/graph-<date>.md` (gitignored) and the exit code is 1 when a
+budget fails. Budgets on M: rebuild under 120 s; p95 under 300 ms on every query of two hops or
+fewer; peak memory at most 600 MB, gated for Relate only (LadybugDB, the opt-in engine, is
+reported, not gated). Measured on M: rebuild 8.4 s (Relate) and 5.6 s (LadybugDB); p95 under 220 ms
+on every journey query; peak memory 360 MB (Relate) and 648 to 657 MB (LadybugDB, over the budget;
+a 128 MiB buffer pool changed nothing, so `BUFFER_POOL` stays 256 MiB). The graph holds the ground
+truth only (about 18,000 nodes and 24,000 relations on M), so the figures are not like for like with
+the POC-1 ones ([POC-1 graph](../poc/graph-engine.md)).
+
+### Dialogue benchmark (Phase 34, AI7)
+
+`uv run python -m benchmarks.run dialogue [--size S|M|L]` (default `M`) runs `benchmarks/dialogue.py`
+on `sirh`. A model-free asker (`tests/support/scripted_dialogue.py`) follows the `tct-dialogue`
+skill: `kb.search` in mode `any`, a re-rank of the hits by word stems, then `graph_query` for the
+validity of each unit and for its source fragment. It answers the question set of the ground truth.
+The report lists every miss. The exit code is 1 below 90 % correct, below 90 % cited from the right
+fragment, or with any citation of a replaced decision or of a superseded document. Result: `sirh` S
+24 of 24 correct and cited; `sirh` M 23 of 24 (question 17 picks a sibling unit). It measures
+retrieval and citation, not the answer quality of a model.
+
+### Phase 34 acceptance
+
+`tests/journeys/test_phase34_acceptance.py` runs the graph, the discovery and the dialogue on the
+`sirh` corpus with the scripted runtime. The default suite runs S on Relate: the dialogue, and a
+graph rebuilt from the records equal to the one kept up to date by the writes (nodes and relations
+with exact types); and the discovery, which samples, covers every zone and survives a restart
+between rounds. Marked `slow`: the same on LadybugDB, both engines on the same records
+holding the same graph, the discovery on M, and the dialogue on M.
+`tests/support/graph_truth.py` writes the ground truth into the graph through `graph.upsert` and
+`ku.upsert` (batches of 50 units and 20 contradictions), so the test exercises the product writes.
+The main actors and the theme that the discovery writes are copies of the world model of the
+generator (see [Security model](../../security-model.md), section 8).
+`tests/mcp/test_graph_tools.py` also checks that the whole 59-statement fuzz list is refused over MCP
+on both engines and leaves the graph unchanged.
 
 ### Phase 30 journeys and golden files
 

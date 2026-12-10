@@ -715,6 +715,80 @@ code (egress, sensitivity, search, analysis) are known and on purpose:
 - **A block is per call.** It is never stored on the document, so a policy change takes effect at
   once, and the `failed: sensitivity_blocked` marker of the design is not written.
 
+Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
+
+- **`graph_query` filters objects, not cells.** Under local-only mode, a non-local actor gets no
+  free-text property in a node or relation object: `name` of a `Document` and of a `KnowledgeUnit`,
+  `detail` of a `KnowledgeUnit` and of a `Concept`, `evidence` of a relation. A cell that returns
+  one of them as a plain value (`RETURN d.name`) is not filtered, so a runtime that may not read
+  documents can still read titles and KU statements through the graph. The `name` of a `Person`,
+  `Organisation`, `Concept` or `Event` is not dropped either; those nodes come from what a runtime
+  or the user wrote. Strings are cut at 1,000 characters and forged document delimiters are
+  neutralised, whatever the mode.
+- **Quantified path patterns are bounded by time only.** The Cypher allow-list refuses a
+  variable-length pattern without an upper bound of 4 or less, but a pattern written
+  `((a)-->(b))+` has a bound the checker cannot see. The 2-second statement timeout stops it.
+- **The glossary and `concept.get` return labels under local-only mode.** `kb.glossary` and
+  `concept.get` (the resources `tct://kb/glossary` and `tct://concept/{concept}`) read records only.
+  The glossary applies no `text_withheld` check: by design, since only validated concepts, which the
+  user accepted, reach it, and it returns labels, aliases and definitions. `concept.get` answers for
+  a concept of any status. Under local-only mode it returns `definition: null` to a runtime that
+  may not read documents (`text_withheld`), because a `proposed` concept's definition is text a
+  runtime wrote from documents; labels and aliases still come back, a known limit. Text is cut,
+  kept on one line in the glossary, and stripped of forged delimiters, but not wrapped in the
+  untrusted-content delimiter.
+- **The merge form cannot predict a refusal.** The MCP facade asks the user for an unmerge or a merge
+  below confidence 0.8, but it cannot know that a merge touches a node a person validated. The core
+  refuses that merge (`approval_required`, `person_needed`) with no form shown, and the model must
+  ask the user in words. Entity resolution (`similar`) only lists candidates; a bare surname matches
+  every person with it, so a merge at confidence 0.8 or more on such a match goes through without
+  a person unless a node was validated by one.
+- **`ku_upsert` checks that a fragment exists, not that it was read.** A unit must name a live
+  fragment record, and a contradiction's evidence too, but the core cannot know that the model read
+  that fragment in this turn. Unit statements, rationales and quotes are text from documents: they
+  are stored as the model gave them, `ku_upsert` returns no text (only ids, validity and flags), and
+  `contradiction.list` keeps each string to one line, cuts it and removes forged delimiters. Source
+  `human` and status `validated` are refused for a unit (a model proposes or rejects only), and only
+  the user resolves a contradiction (`contradiction.resolve` is user-only; no MCP tool exists for it).
+- **The README is a trust path the server cannot police.** The root `README.md` between the `tct:`
+  markers is the identity sheet, and an edit inside it is read back as a confirmation by the user
+  (source `human`, producer `user`). A model with a file tool could edit that block, and the server
+  cannot tell who edited the file: the edit would count as the user's. The skill `tct-discover` and
+  the `discover` prompt forbid editing `README.md`, and the base never writes outside the markers,
+  but that is a rule for the model, not a check. The README is written without a plan: the markers
+  are the standing consent (a README without markers is never touched).
+- **Sheet text and paths come from documents.** Section texts, hypotheses, picked paths and zone
+  names reach the runtime (`discovery_sample`, `kb.readme`, `tct://kb/readme`, the `discover`
+  prompt). A non-local actor gets the sheet wrapped in the untrusted-content delimiter; paths,
+  zones and statements in `discovery.sample` are kept to one line, cut and stripped of forged
+  delimiters, but not wrapped. Under local-only mode `kb.readme` and the sample still return the
+  sheet and the paths: they are not checked against `text_withheld`.
+- **Search and graph rows carry document text.** Since AI6, `kb.search` returns `concept`, `entity`
+  and `ku` hits, and `graph.query` rows return unit statements and concept or entity names, to a
+  runtime. These strings come from documents (a model proposed them from text it read). They are
+  withheld from a non-local actor only under local-only mode (snippets of search are null, free-text
+  properties are dropped from node objects, as above). There is no masking of person names by the
+  sensitivity policy, no `egress` row, and `allowlist_dirs` is not applied to search or to the graph.
+- **A unit can outlive its fragment.** When a document changes, its tombstoned fragments stay
+  referenced by the units that came from them. Search hides such a unit (a unit needs a live
+  document), but `graph.query` can still return it, so a skill must not cite it. The `tct-dialogue`
+  skill says so; nothing checks it.
+- **The Mermaid text is sanitised, not escaped.** `view_text` removes the characters Mermaid and
+  Markdown read as syntax, cuts labels at 40 characters, takes edge names from the ontology and never
+  writes `click`, `href`, `style`, `classDef` or `init`. A label is therefore changed (it loses
+  those characters) rather than quoted, and a client should still treat the text as data.
+- **The main-actors check of the discovery acceptance is a copy of the world model.** In the
+  Phase 34 acceptance test (`tests/journeys/test_phase34_acceptance.py`) the scripted discovery
+  writes the theme and the main actors from the ground truth of the synthetic corpus, and the check
+  compares the sheet with that same ground truth. It measures that the pipeline keeps what it is
+  given, not an independent reading of the documents. The dialogue benchmark likewise measures
+  retrieval and citation by a model-free asker, not the answer quality of a model.
+- **A model cannot reject.** `graph_upsert` treats source `human` and the statuses `validated` and
+  `rejected` as raising trust: they need the user, or a form the user accepted. A node that a
+  person validated is not changed by a model. `ku_upsert` differs on purpose: a model may reject a
+  unit, because it never validates one and a rejection only hides a proposal; a unit a person set is
+  not changed by a model.
+
 ---
 
 *This page was last revised 2026-08-08 (`feat/phase-21-experience-delivery`, item V2),

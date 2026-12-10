@@ -79,6 +79,10 @@ the base read-only with an explicit message.
   absent means no restriction). A value of another type is ignored. Read into
   `KbSettings.egress_mode` and `KbSettings.allowlist_dirs`. See
   [Safety and policy](safety-policy.md#egress-dep-03).
+- The `[discovery]` table (optional; Phase 34) sets the size of a discovery round: `sample_ratio`
+  (the share of the documents, default 0.10, clamped to 0.01 to 1) and `sample_cap` (the most
+  documents in one round, default 30, clamped to 1 to 200). Read into `KbSettings.discovery_ratio`
+  and `KbSettings.discovery_cap`. See [Base identity sheet](#base-identity-sheet-readmemd).
 - `update_kb_toml(path, changes)` rewrites top-level keys through `tomlkit`, atomically: comments,
   key order and unknown keys survive.
 - A newer `schema` is not an error when reading. The base opens read-only and says why (see
@@ -100,6 +104,11 @@ the base read-only with an explicit message.
 - A folder-only pattern (`/folder/`) matches a directory, because the matcher adds a trailing slash
   to a directory before it matches. As in git, a file below an ignored folder is ignored, whatever a
   later pattern says.
+- Since Phase 34 the root `README.md` (any letter case) is also excluded when it holds a line that
+  starts with `<!-- tct:begin`, because it is then the identity sheet that the base maintains and
+  not a document. `IgnoreMatcher.load` and the daemon watcher both check it (the watcher ignores its
+  writes). A README without that marker stays an ordinary document; a symlink or an unreadable file
+  counts as having no marker. See [Base identity sheet](#base-identity-sheet-readmemd).
 - `kb.init` does not create a `.tctignore`.
 
 ## Identifiers
@@ -147,7 +156,10 @@ Rules:
 ├── graph/entities.jsonl     persons, organisations
 ├── graph/relations.jsonl    typed relations with properties
 ├── graph/events.jsonl       domain-history events
+├── graph/contradictions.jsonl  contradictions between two knowledge units
 ├── bundles.jsonl            bundles and member roles
+├── sheet.jsonl              versions of the base identity sheet, and the README pointer
+├── discovery.jsonl          discovery sessions (rounds, hypotheses)
 ├── placements.jsonl         document → category assignments with confidence
 └── embeddings/              optional, closed Parquet files only (ADR-08)
 ```
@@ -156,7 +168,7 @@ Rules:
 ULID starts with its timestamp), hence the hash. The shard key is the record id, except for a
 fragment, which follows its content id (the part of the `fragment_id` before `#`): a content and
 its fragments get the same `<xx>`. Four kinds are sharded: `doc`, `content`, `fragment` and `ku`.
-The other kinds (`concept`, `entity`, `relation`, `event`, `bundle`, `placement`) are one file each,
+The other kinds (`concept`, `entity`, `relation`, `event`, `contradiction`, `bundle`, `sheet`, `discovery`, `placement`) are one file each,
 as the tree shows. Rationale: a few hundred mid-size files instead of thousands of tiny ones (sync,
 antivirus, NTFS) or one huge file (sync conflicts, full rewrites).
 
@@ -202,7 +214,10 @@ Line format — one JSON object per line, UTF-8, `\n`:
   changes nothing.
 
 Field-level content (provenance, levels) is defined in [Document state](document-state.md); graph
-objects in [Knowledge model](knowledge-model.md).
+objects in [Knowledge model](knowledge-model.md) (since Phase 34 that page also lists the fields of
+`ku` records: `type`, `statement`, `provenance`, `about`, `validity`, `status`, `status_by`,
+`replaced_by`; and of `contradiction` records, whose id is the two unit ids sorted and joined by
+`|`).
 
 ## Journal
 
@@ -348,7 +363,8 @@ are plain Markdown files that a colleague can edit by hand.
 <user data dir>/telcontar/            %LOCALAPPDATA%\telcontar\ · ~/.local/share/telcontar/
 ├── kbs/<kb_id>/
 │   ├── state.db                      SQLite: operational state, file inventory, FTS5, jobs
-│   ├── graph/                        graph engine files
+│   ├── graph/<engine>/               graph engine files (engine: relate or ladybug)
+│   ├── graph/<engine>.json           stamps of that graph (state, versions, record file stamps)
 │   ├── cache/text/<xx>/<hex>.txt     extracted text (and <hex>.fragments.json, its fragments)
 │   ├── kb.json                       last known root path(s) of the base, last open time
 │   └── writer.lock                   single-writer lock of the base
@@ -412,7 +428,9 @@ are plain Markdown files that a colleague can edit by hand.
   default `false`; `default`, `labels`, `pii`: see
   [Safety and policy](safety-policy.md#sensitivity-policy-mec-16-q-26)), `[routing]` (one key per
   task, `local` or `runtime`) and `[models]` (`mirror`); see
-  [Local inference](local-inference.md#implementation-phase-33-ah4). Other keys
+  [Local inference](local-inference.md#implementation-phase-33-ah4). Since Phase 34 it types
+  `[graph]` with `engine` (`relate`, the default, or `ladybug`; see
+  [Knowledge model](knowledge-model.md#graph-engine-and-access-layer-mec-08-adr-09)). Other keys
   and tables are kept as they are, so a newer file still loads.
 - `kbs/<kb_id>/kb.json` is `{kb_id, roots, last_open}`. `roots` lists the known roots of the base,
   the latest first, one entry per real path; `last_open` is the time of the last open. Every open
@@ -428,6 +446,11 @@ are plain Markdown files that a colleague can edit by hand.
   mapped network drive. Not available yet: `kb.init` with `portable` raises `not_supported`.
 - Everything here is rebuildable: `tct rebuild [--graph|--index|--all]` reconstructs from `.tct/`
   without model cost. The exception is the local-only tables of `state.db` (see below).
+- **Graph** (Phase 34, `telcontar.core.graph`). `kbs/<kb_id>/graph/<engine>/` holds the engine files
+  and `graph/<engine>.json` the stamps that say whether they are fresh. Only the holder of
+  `writer.lock` opens it. A stale or missing graph rebuilds on the next read, and an engine folder
+  that cannot be opened is renamed `<engine>.corrupt-<pid>-<id>`, never deleted. See
+  [Knowledge model](knowledge-model.md#graph-engine-and-access-layer-mec-08-adr-09).
 
 ### `state.db`
 
@@ -436,7 +459,7 @@ are plain Markdown files that a colleague can edit by hand.
 - **Where and when.** `kbs/<kb_id>/state.db` is a SQLite file (WAL mode) in the local state, never in
   the shared folder. `open_base` opens it after the record repair and the history merge. It also
   catches up on a read-only open, because it is local state. `KnowledgeBase.close()` closes it
-  after the records and before the writer lock is released.
+  after the records and the graph, and before the writer lock is released.
 - **Schema.** Versioned migrations; the version lives in `PRAGMA user_version`, and script 1 is
   schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Script 3 (Phase 32, `SCHEMA_VERSION` 3) adds the `documents.trashed` column. Script 4 (Phase 33) adds the projection table `fragments`. Script 5 (Phase 33) adds the columns `egress.fragment_id` and `egress.reason`. Script 6 (Phase 33) adds the local-only `ledger` table. Script 7 (Phase 33, `SCHEMA_VERSION` 7) adds the local-only tables `worklist`, `worklist_item` and `offer`. Scripts are append-only: a later phase adds one and never edits an old one. Each
   missing script runs in one transaction together with its version bump. A `user_version` newer
@@ -488,6 +511,16 @@ are plain Markdown files that a colleague can edit by hand.
   fragmented (by `doc.text`, or by a refill that has the records). Known shortcut: reindexing
   contents scans the whole index, so a catch-up over many shards is quadratic. Search itself:
   [Safety and policy](safety-policy.md#search-ah7).
+- **Node rows in the search index** (Phase 34, AI6; still no migration). Three more kinds of
+  `search_fts` row. `ku`: `ref` the content id of the unit's source fragment, `locator` the unit
+  id, text the statement and the rationale. `concept` and `entity`: `ref` the node id, text the
+  labels, aliases and (concepts) the definition. Rejected units and nodes, and merged nodes, are
+  left out. They are kept in step on each `kb.search` of a writable base: a signature of the record
+  files they come from (`ku/*`, `graph/concepts.jsonl`, `graph/entities.jsonl`) is kept in the
+  `meta` key `search_nodes_sig`, and when it changed the three kinds are indexed again in full
+  (shortcut: no per-record update). `refill` (so `kb.rebuild`) fills them too. A read-only base
+  never syncs them: they stay as last written. Liveness at search time: a concept, entity or note
+  row needs no document; a `ku` row needs a live document with that content id.
 - **Jobs.** `SqliteJobStore` keeps the jobs of one base in its `jobs` table. The engine has one job
   runner for all bases, so it needs a `RoutingJobStore`, which only a facade passes
   (`Engine(job_store=RoutingJobStore())`): `kb.open` attaches the store of a writable base and
@@ -556,18 +589,22 @@ are plain Markdown files that a colleague can edit by hand.
   `interrupted` (see Jobs under [`state.db`](#statedb)). Opens of the same base are serialised: the
   second one finds the first one's handle. Every open records the root and the time in `kb.json`.
 - **`kb.close`** refuses with `job_running` while a job on the base is not final. Otherwise it
-  flushes and fsyncs the records, detaches the base's jobs, closes `state.db` and releases
-  `writer.lock`.
+  flushes and fsyncs the records, detaches the base's jobs, closes the graph and `state.db` and
+  releases `writer.lock`.
 - **`kb.scan`** starts a scan job on the base (see the scan in
   [Document state](document-state.md#file-axis)) and returns its `job_id` at once. A scan that is
   already running raises `job_running` (`data.job_id`). A read-only base raises `kb_read_only`. If a
   scan job of the base is `interrupted`, `kb.scan` resumes that job under the same id instead of
   starting a new one. It also works with the in-memory job store, where jobs are not durable.
-- **`kb.rebuild`** (`scope` `index`, the default, or `graph`) clears the projection of `state.db`
-  and replays every record file (see [`state.db`](#statedb)). `graph` raises `not_supported` until
-  Phase 34. It refuses a read-only base with `kb_read_only`, and a base with a job that is not
-  final with `job_running` (`data.job_id`). Its result is `{scope, shards_replayed, documents,
-  contents}`; the counts are the totals after the rebuild.
+- **`kb.rebuild`** (`scope` `index`, the default, `graph` or `all`) clears the projection of
+  `state.db` and replays every record file (see [`state.db`](#statedb)) for `index`, rebuilds the
+  knowledge graph from the records for `graph` (see
+  [Knowledge model](knowledge-model.md#graph-engine-and-access-layer-mec-08-adr-09)), and does both
+  for `all`. It is synchronous, not a job. It refuses a read-only base with `kb_read_only`, and a
+  base with a job that is not final with `job_running` (`data.job_id`). Its result is `{scope,
+  shards_replayed, documents, contents, nodes, relations, skipped}`; the counts are the totals after
+  the rebuild, and a field is null when its scope was not rebuilt (`shards_replayed`, `documents`
+  and `contents` for `graph`; `nodes`, `relations` and `skipped` for `index`).
 
 ## Base identity sheet (`README.md`)
 
@@ -586,9 +623,8 @@ User text outside the markers is never touched. Edits inside are parsed back and
 `confirmed` with source `human`. If the user deletes the markers, telcontar stops regenerating and
 says so in `tct status`.
 
-*Model and renderer implemented in Phase 30 (`telcontar.core.identity`); no persistence and no
-caller yet: Phase 34 decides where the sheet is stored, and whether rewriting an existing root
-README needs a plan.*
+*Model and renderer implemented in Phase 30 (`telcontar.core.identity`). Persistence and the README
+rules are implemented in Phase 34 (AI5, `telcontar.core.sheet`), described after the list below.*
 
 - **Sections.** `SECTION_NAMES` holds the ten slugs, in rendering order: `theme_domain`, `purpose`,
   `audience`, `scope`, `organisation`, `naming`, `profile`, `key_concepts`, `main_actors`,
@@ -597,7 +633,9 @@ README needs a plan.*
   `tct:end` or `tct:section`. An `IdentitySheet` rejects a duplicate name.
 - **Block.** `render_block(sheet, newline="\n")` writes `BEGIN_MARKER`, then for each section the
   anchor `<!-- tct:section NAME -->`, its text and a blank line, then `END_MARKER` (`<!-- tct:end -->`).
-  A line counts as the begin marker when it starts with `<!-- tct:begin`, so a reworded marker still
+  Since Phase 34 a section whose status is `hypothesis` has the line `_(hypothesis)_` right under its
+  anchor (`HYPOTHESIS_LINE`); `read_back` skips that exact line, and only as the first line of a
+  section, so it is never read as an edit. A line counts as the begin marker when it starts with `<!-- tct:begin`, so a reworded marker still
   counts.
 - **Merge.** `merge_readme(existing_text, sheet)` replaces the block and keeps the text outside the
   markers byte for byte (a leading BOM too). The block takes the line ending of the begin line. It
@@ -610,8 +648,45 @@ README needs a plan.*
   block (a duplicate anchor, an unknown anchor, any other line that mentions `tct:section`, or an
   edit that holds a reserved string) gives `None`: it never guesses.
 - **Files.** `read_readme(path)` returns `None` for a missing file and for a file that is not UTF-8,
-  so a caller must not read `None` as "safe to create" (check `path.exists()` first). `write_readme`
-  is atomic.
+  so a caller must not read `None` as "safe to create" (check `path.exists()` first).
+  `write_readme(path, text, temp_dir)` writes a temporary file in `temp_dir` (`.tct/tmp`, never the
+  user's tree), `fsync`s it and replaces the README atomically. `marker_state(text)` says `none` (no
+  marker line), `clean` (exactly one begin and one end, in order) or `damaged`.
+
+*Persistence and README rules, implemented in Phase 34 (AI5; `telcontar.core.sheet`).*
+
+- **Records.** The sheet is stored in `.tct/records/sheet.jsonl`, so it survives a rebuild of
+  `state.db` and travels with the folder. A version is the record `v<N>`: `{version, sections
+  [SheetSection], session_id, at}`. The record `readme` is the pointer `{rendered_version, created,
+  at}`: the version the README file shows, and whether the base ever made it. Saving the same
+  sections again makes no new version. Discovery sessions are in `.tct/records/discovery.jsonl`, one
+  record per session id (ULID): `{status (open or closed), created, rounds [{n, picks [{doc_id, path,
+  zone, reason, detail, state (picked, read or skipped)}], digest_at_start, at}], hypotheses [{id
+  `h<N>`, about, statement (at most 500 characters), status (hypothesis, refuted or confirmed),
+  confidence, evidence (at most 10), source, producer, round, at}], closed {by, reason, at}}`. The
+  journey that writes them is in [MCP surface](mcp-surface.md#discovery-tools).
+- **No plan; the markers are the standing consent.** Writing the README block needs no plan and no
+  approval. A README **without** markers is never touched (`no_markers`). Damaged markers (a
+  duplicate, a missing or reordered one) give `damaged`: not touched. When no README exists, the base
+  creates one once, with `move_no_clobber` (never over an existing file). If the user deletes it
+  later, it is **not** made again (`missing`, because the pointer says it was created); an empty file
+  that holds the two marker lines brings it back. A symlink or a file that cannot be read as UTF-8
+  gives `unreadable`. A file locked for writing gives `busy`: the sheet save still
+  succeeds and the README is brought up to date at the next save. The bytes on disk are read again
+  before the replace; if the user saved meanwhile the outcome is `edited` and nothing is written.
+- **Read-back is against the rendered version.** An edit inside the block is compared with the
+  version the pointer names (`rendered_version`), never the latest saved version. The pointer moves
+  only after the README was written, so a crash between saving a version and writing the README is
+  never read as a person's edit. A section the user edited becomes `confirmed`, source `human`,
+  producer `user`, and is saved as a new version (history `sheet.updated`, `data.via` `readme`).
+  A model never overwrites a section that is `confirmed` or `human`: the item is left out and listed
+  in `dropped`.
+- **Outcomes** of rendering: `created`, `updated`, `unchanged`, `no_markers`, `damaged`, `missing`,
+  `unreadable`, `edited`, `busy`, and `none` (no sheet yet). `kb.status` has the state of the file as
+  `readme`: `none`, `current`, `edited`, `no_markers`, `damaged`, `missing` or `unreadable`; `tct
+  status` prints a `README: ...` line only for the last four.
+- **History kinds** written: `discovery.round`, `discovery.closed`, `sheet.updated` (`data.via`:
+  `readme`, `elicitation`, `user` or `model`) and `readme.written` (`data.outcome`, `data.version`).
 
 ## Source interface
 

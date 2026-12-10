@@ -6,9 +6,12 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — Phase 32 in progress (2026-12-07)"
+!!! info "Status — Phase 34 in progress (2026-12-10)"
     2.x is specified and planned, and Phases 29 (repository, scan and document state L0–L1) and 30
-    (below) are implemented. Gate G1 (`tct status` reliable on three corpora, AE9) is ticked. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
+    (below) are implemented, as are Phases 31 to 33 (summarised below) and items AI1 to AI7 and AI9 of
+    Phase 34 (the Phase 34 acceptance and the graph and dialogue benchmarks; AI9 removed the
+    graph-engine measurement scripts from `spikes/graph-engine/`, which stay at the tag
+    `g0-spikes`). AI8 is gate G3, which the user ticks. Gate G1 (`tct status` reliable on three corpora, AE9) is ticked. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
     `tct version [--json]`) and the core foundations in `telcontar/core/` (structured errors with
     stable codes, ULIDs, a UTC clock, the local-state root and `config.toml` loading, a command
     registry and engine, a job runner, `KbClient` with `InProcessClient`), the safety primitives
@@ -42,6 +45,16 @@ command line (`tct`).
     duplicate-cleanup journey (`kb.duplicates`, `kb_duplicates`, the prompt `check` and the skill
     `tct-check`); and `tct install` / `tct uninstall` for six runtimes, with the Claude plugin and
     marketplace files (their formats are not verified on a real runtime yet).
+
+    Phase 33 added fragments, the egress and sensitivity policy, local (tier-0) inference, analysis
+    worklists (`kb.analyze`, the skill `tct-analyse-document`) and full-text search (`kb.search`).
+    Phase 34 so far adds the knowledge graph (`telcontar.core.graph`: Relate by default, LadybugDB as
+    fallback, `tct rebuild --graph`; `graph_query`, `graph_upsert`, `ku_upsert`), concepts with
+    merges and the glossary, knowledge units and contradictions (`tct contradictions`), the discovery
+    journey and the identity sheet in the root `README.md` (`discovery_sample`, `discovery_save`,
+    `tct sample`, the prompt `discover`), and the dialogue journey (search over concepts, entities and
+    units, supersession marks, the subgraph view, the prompt `ask` and the skill `tct-dialogue`),
+    with the benchmarks `python -m benchmarks.run graph` and `python -m benchmarks.run dialogue`.
 
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
     fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**

@@ -647,6 +647,100 @@ reloaded from the store. The ledger is for reports only.
 are in `tests/mcp/test_phase33_acceptance.py`. The offer record is local state: after `state.db` is
 set aside, the next analysis offers every fragment again.
 
+### ADR-35 — The knowledge graph is a rebuildable projection of the records
+
+**Status:** Decided in the Phase 34 sprint (items AI1 to AI7, 2026-12-10) and implemented in
+`telcontar.core.graph`. It builds on [ADR-09](#adr-09-ladybugdb-as-the-graph-engine-as-a-rebuildable-projection-q-07-mec-08)
+as amended at G0 (Relate the default engine, LadybugDB the fallback). A later phase may amend it.
+**Context.** G0 proved that either engine can hold the graph, with deviations: no full-text index
+inside the graph, a bulk loader that loses data silently with wrong options, and a read-only handle
+that does not make model-written Cypher safe. The graph must never be the only copy of anything,
+must stay readable by a model without letting the model write, and must survive an engine change.
+**Decision.**
+
+1. **Records are the truth.** The graph holds nothing the records do not hold. It is rebuilt from
+   `.tct/records/` (and the ontology) by `core/graph/projection.py`. The same projection functions
+   serve a write and a rebuild, so a graph kept up to date by writes equals a rebuilt one. The
+   acceptance test compares both, value by value (a NULL is not an empty string, `0` is not `False`),
+   on both engines, and compares the two engines with each other.
+2. **Freshness by stamps.** A stamps file lists the size and mtime of every record file the graph was
+   built from. A read that finds a stamp changed rebuilds. A write of nodes and relations applies in
+   place. A tombstone, a merge, or a change to documents, contents or fragments rebuilds on the next
+   read (`GraphStore.invalidate`). The graph folder is local state: deleting it costs a rebuild.
+3. **Engine.** Relate is the default (`[graph] engine` in `config.toml`); LadybugDB is opt-in. Pins:
+   `relate-db==1.5.0`, `ladybug==0.23.0`. LadybugDB loads by `UNWIND` batches, not by its bulk
+   loader. The buffer pool stays 256 MiB: a 128 MiB pool changed nothing in the measured memory.
+4. **No full text in the graph.** Entry points come from `state.db` (SQLite FTS5), which indexes
+   content, fragments, notes, knowledge units, concepts and entities. The graph answers *how things
+   relate*; the search answers *where to start*.
+5. **Read-only Cypher.** `graph_query` accepts a checked subset (allow-list of clauses and
+   functions, one statement, bounded). The checker, not the engine handle, is the boundary. A fuzz
+   list of 59 statements (write clauses, `LOAD`, `COPY`, `CALL`, stacked statements, case and
+   whitespace tricks) is refused over MCP on both engines, and the graph is unchanged afterwards.
+   The skill's Cypher templates use only the subset both engines run; a test runs each on both and
+   compares the rows.
+6. **Budgets, measured on `sirh` M** (18 k nodes, 24 k relations; ground truth only, so not like for
+   like with the POC-1 figures): rebuild 8.4 s (Relate) and 5.6 s (LadybugDB); p95 under 220 ms on
+   every journey query; peak memory 360 MB (Relate) and 648 to 657 MB (LadybugDB). The budget is
+   600 MB; it gates Relate. LadybugDB is over it and is reported, not gated.
+
+**Consequences.** `tct rebuild --graph` is always safe. A model's only write path to the graph is
+`graph_upsert` and `ku_upsert`, which go through the records (ADR-36). `uv run python -m
+benchmarks.run graph` repeats the measures.
+
+### ADR-36 — Who may validate, reject or merge in the graph
+
+**Status:** Decided in the Phase 34 sprint (items AI2 to AI4, 2026-12-10), implemented in
+`telcontar.core.commands.graph` and `telcontar.core.commands.ku`. A later phase may amend it.
+**Context.** A model writes concepts, entities, relations and knowledge units. The graph is what
+later answers rely on, so a model must not be able to give its own work the weight of a decision.
+**Decision.**
+
+1. **A model alone** may create and update nodes and relations with status `proposed`, and may merge
+   two nodes when its confidence is at least 0.8 and neither node was validated by a person.
+2. **A person** (the CLI user, or an MCP form the user answers) is needed for `validated`, for
+   `rejected` and for source `human` on `graph_upsert`, for a merge below that confidence, and for a
+   merge that touches a node a person validated. Without a person the core raises `approval_required`
+   with `data.reason` `person_needed`. A node a person validated is not changed by a model.
+3. **Knowledge units.** `ku_upsert` lets a model *reject* a unit it produced, with no form, because a
+   rejection removes a claim; it never lets a model *validate*. A correction that replaces a decision
+   is written as a `SUPERSEDES` relation with source `human`, after a form the user answers.
+
+**Known gaps.** The two paths differ: `graph_upsert` asks a person for any rejection, `ku_upsert`
+does not. The form cannot predict a merge over a node a person validated until the call is made.
+Both are listed for gate G3.
+
+### ADR-37 — The identity sheet, the README and the discovery session
+
+**Status:** Decided in the Phase 34 sprint (items AI5 and AI6, 2026-12-10), implemented in
+`telcontar.core.sheet`, `telcontar.core.identity` and `telcontar.core.discovery`. A later phase may
+amend it. It refines Q-12 and Q-27.
+**Context.** The discovery of a base ends in a short description of it that a person can read and
+correct. It must reach the base's `README.md` without ever taking over a file the user wrote.
+**Decision.**
+
+1. **The sheet is a record kind.** Each save writes a new version (`v<N>`) with its sections; a
+   pointer record `readme` holds the rendered version. Saving the same section text again keeps the
+   section's date, so no new version appears. A hypothesis is a section that renders with an
+   `_(hypothesis)_` line.
+2. **Markers are consent.** Telcontar writes only between `<!-- tct:begin` and `<!-- tct:end` in
+   the root `README.md`. It never touches a README without markers and never recreates a deleted one.
+   It creates one only when none ever existed. The result of a write is one of `created`, `updated`,
+   `unchanged`, `no_markers`, `damaged`, `missing`, `unreadable`, `edited`, `busy`, `none`. The write
+   is read back against the rendered version; the temporary file lives under `.tct/tmp`.
+   There is no plan to approve: the markers are the approval.
+3. **The README is not corpus.** A root README that carries the begin marker is excluded from the
+   scan and the watcher.
+4. **Sessions.** A discovery session is one record. Each round samples at most
+   `min(sample_cap, ceil(sample_ratio × population))` documents (kb.toml `[discovery]`, 0.10 and 30
+   by default; clamped), never a document twice, until every zone is read; it survives a restart.
+   The stop decision is advice computed from the record (`stop_state`); `close` does not check it.
+
+**Known limits.** A model with file tools can edit the README, and that edit counts as the user's
+confirmation (the skill forbids it). `kb.readme` and `discovery.sample` do not check `text_withheld`.
+The main-actors check of the discovery acceptance is a copy of the world model: the generator
+declares the actors, it does not plant them in the documents.
+
 ---
 
 ## Minor decisions from the register

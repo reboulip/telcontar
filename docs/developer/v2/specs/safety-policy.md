@@ -490,12 +490,23 @@ report and full undo.
 - Only live documents match (not missing, not trashed). Notes belong to the base, not to a
   document, so they always match.
 - The query is the words given, each quoted, joined by AND: FTS5 operators are plain words. A query
-  with no word character is `invalid_argument`.
+  with no word character is `invalid_argument`. Since Phase 34 (AI6) the `mode` parameter is `all`
+  (the default, AND) or `any` (the quoted words joined by OR; BM25 still ranks, so the best match
+  comes first).
+- *Phase 34 (AI6).* Three more kinds of hit: `concept` and `entity` (a node id in `node_id`; the
+  text is labels, aliases and the definition) and `ku` (a knowledge unit: `node_id` is the unit id,
+  `fragment_id` and `locator` those of its source fragment, text the statement and rationale). A
+  concept, entity or note needs no document. A unit needs the document of its fragment to be live:
+  a unit whose document is gone is not found. For a non-local actor under local-only mode the
+  snippet of these kinds is null too. A `ku` hit has `validity` and `superseded_by`; a content,
+  fragment or `ku` hit has `superseded_by` set when a newer document replaced its document. See
+  [Repository](repository.md#statedb) for the index and [MCP surface](mcp-surface.md#dialogue-tools).
 - **Known limits.** The hit list is a membership oracle for fragments: the number and order of hits
   tell a runtime which fragments match, even where `doc.text` would refuse it the text. Snippets of
   content and note hits are not masked by the sensitivity policy and are not logged in `egress`.
   `allowlist_dirs` is not applied to search. These go into the security model with the
-  amendment pass.
+  amendment pass. (Phase 34: the statements and names of the new kinds are returned the same way,
+  except under local-only mode; see [Security model](../../security-model.md), section 8.)
 - Encrypted (RMS/IRM) documents are marked `failed: encrypted`, never bypassed.
 - Beyond MEC-16 (DLP agent coexistence, SIEM export) is out of scope, as decided in review.
 

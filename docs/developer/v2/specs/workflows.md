@@ -46,6 +46,15 @@ d3-hierarchy) in Phase 37.
 generator's declared theme, period and main actors; documents read ≤ 30 per round and ≤ 3 rounds
 for the medium corpus; session resumes after a daemon restart.
 
+*Implemented in Phase 34 (AI5): the sampler, the session, the versioned sheet, the README rules, the
+tools `discovery_sample` and `discovery_save`, the prompt `discover` and the skill `tct-discover`.
+Where the code differs from the text above, the code is the rule: the sample has no "extreme dates"
+pick (no date exists before the analysis), the stop criterion is computed on every call from zones
+covered, a stable last round and the closed session, and the primitives are the two discovery tools
+(see [MCP surface](mcp-surface.md#discovery-tools) and
+[Repository](repository.md#base-identity-sheet-readmemd)). This item has no inventory
+report.*
+
 ## UC-DIA — Dialogue (Phase 34; subgraph view Phase 37)
 
 **Goal.** Ask the base in natural language and get sourced answers that follow the graph — no RAG

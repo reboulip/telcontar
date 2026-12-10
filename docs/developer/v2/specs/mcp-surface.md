@@ -78,10 +78,12 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no MCP tool | **destructive** | yes | 32 |
 | `job_status`, `job_cancel` | Track long work while the Tasks extension is missing | read-only / write | — | 31 |
 | `analyze` | Run local stages on a batch at a depth; return the worklist. `analyze(depth?, selection?, worklist_id?, batch_tokens?, model?, kb?)`: without `worklist_id` it starts the job `kb.analyze` and returns `{job_id}`; with `worklist_id` it returns `{batch}` (`worklist.next`). Implemented in Phase 33 (AH5), see [Analysis contract](#analysis-contract). Annotated write, not read-only (it records offers) | write | yes | 33 |
-| `search` | Full-text over records, KUs, fragment text (FTS5, BM25). `search(query, limit?, kb?)` goes to `kb.search` (`query` 1 to 500 characters, every word must match; `limit` 1 to 100, default 20; result `{query, hits}`, each hit `{kind, doc_id, path, content_id, locator, fragment_id, snippet, score}` with `kind` `content`, `fragment` or `note`). A fragment hit gives `fragment_id` and `locator`, never its text: read it with `doc_text` (`fragments=[locator]`). Implemented in Phase 33 (AH7) over field values, fragments and notes; KUs do not exist yet. See [Safety and policy](safety-policy.md#search-ah7) | read-only | — | 33 |
-| `graph_query` | Bounded read-only Cypher; returns rows + traversed subgraph | read-only | — | 34 |
-| `graph_upsert` | Entities, concepts, events, relations with provenance | write, idempotent | — | 34 |
-| `ku_upsert` | Sourced knowledge units | write, idempotent | — | 34 |
+| `search` | Full-text over records, KUs, fragment text (FTS5, BM25). `search(query, limit?, mode?, kb?)` goes to `kb.search` (`query` 1 to 500 characters; `mode` `all` (default: every word must match) or `any` (at least one, best first); `limit` 1 to 100, default 20; result `{query, hits}`, each hit `{kind, doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}` with `kind` `content`, `fragment`, `note`, `concept`, `entity` or `ku`). A fragment hit gives `fragment_id` and `locator`, never its text: read it with `doc_text` (`fragments=[locator]`). Implemented in Phase 33 (AH7) over field values, fragments and notes; since Phase 34 (AI6) also concepts, entities and knowledge units, see [Dialogue tools](#dialogue-tools). See [Safety and policy](safety-policy.md#search-ah7) | read-only | — | 33 |
+| `graph_query` | Bounded read-only Cypher; returns rows + traversed subgraph. `graph_query(cypher, params?, limit?, kb?)` goes to `graph.query` (`cypher` 1 to 4,000 characters; `params` at most 50 values, names are plain words; `limit` 1 to 200, default 200; `view` `paths` or `mermaid` (AI6); result `{engine, columns, rows, truncated, subgraph {nodes, relations}, paths, view_text}`). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | read-only | — | 34 |
+| `graph_upsert` | Entities, concepts, events, relations with provenance. `graph_upsert(nodes?, relations?, reason?, kb?)` goes to `graph.upsert` (at most 500 items in all; result `{nodes [{id, type, created, changed}], relations [{id, created, changed}]}`); `validated`, `rejected` and `human` ask the user in a form (see [Elicitation](#elicitation)). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | write, idempotent | — | 34 |
+| `ku_upsert` | Sourced knowledge units. `ku_upsert(units?, contradictions?, reason?, kb?)` goes to `ku.upsert` (at most 50 units and 20 contradictions; result `{units [{id, created, changed, validity}], contradictions [{id, status, created, changed}]}`); no form, a model never validates a unit. Implemented in Phase 34 (AI4), see [Graph tools](#graph-tools). There is no MCP tool to resolve a contradiction: the user does it with `tct contradictions resolve` | write, idempotent | — | 34 |
+| `discovery_sample` | Open or resume the discovery session and get the next round of documents to read. `discovery_sample(session_id?, kb?)` goes to `discovery.sample`. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
+| `discovery_save` | Save what a round read, the hypotheses and the sheet sections; the sheet is shown in the root `README.md`. `discovery_save(session_id, read?, skipped?, hypotheses?, sections?, close?, reason?, kb?)` goes to `discovery.save`; `confirmed` and `human` ask the user in a form. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
 | `taxonomy_save` | Save a taxonomy version | write | — | 35 |
 | `placement_suggest` | Place documents in the taxonomy: rules, neighbours, classifier | read-only | yes | 35 |
 | `policy_propose` | Store a policy proposal for user approval (approval itself is user-only) | write | — | 35 |
@@ -100,7 +102,7 @@ would trash). See [Workflows](workflows.md#health-check-tct-check-prompt-check-p
 
 *Implemented in Phase 31 (AF4):* `tct://kb/status`, `tct://kb/log`, `tct://doc/{doc}`,
 `tct://doc/{doc}/text` and `tct://job/{job_id}`. All return JSON text for the default base. The two
-`kb` resources are one template, `tct://kb/{view}` (`status`, `log`, and since later phases `memory` and `profile`): the SDK refuses a `Context`
+`kb` resources are one template, `tct://kb/{view}` (`status`, `log`, and since later phases `memory`, `profile`, `glossary` and `readme`): the SDK refuses a `Context`
 on a static resource, and the `Context` is how a resource reaches the client name and the listen
 bus. `{doc}` is a document id or a base-relative path.
 
@@ -112,9 +114,22 @@ bus. `{doc}` is a document id or a base-relative path.
 `log`, `memory` or `profile`), the `schema_ref` of an analysis worklist. It is the core command
 `kb.profile` (read-only, no parameters), whose result is `{id, version, label, document_types
 [{id, label}], fields [{name, required, importance, evidence_required, version, label,
-description}], body}`: the document types, the fields to produce with their rules, and the
-guidance text of the profile. It is the user's profile, not document content, so no
-untrusted-content delimiter is applied.
+description}], concept_types [string], roles [string], body}`: the document types, the fields to
+produce with their rules, the concept types a concept may carry (`concept_type` of `graph_upsert`;
+empty under a profile that defines none), the knowledge unit types (`ku_types`: the common ones plus
+the profile's) and the entity roles, and the guidance text of the profile. It is the user's profile,
+not document content, so no untrusted-content delimiter is applied. (`concept_types`, `roles` and
+`ku_types` were added in Phase 34, AI3 and AI4.)
+
+*`tct://kb/glossary` and `tct://concept/{concept}` implemented in Phase 34 (AI3):* the fifth view of
+the `tct://kb/{view}` template is `glossary`, the core command `kb.glossary` (read-only, no
+parameters), and `tct://concept/{concept}` is a resource template for `concept.get` (a concept id; a
+merged concept answers with the concept it was merged into). Results and limits are in
+[Knowledge model](knowledge-model.md#concepts-and-entities-mec-10). Both read records only, so they
+work on a read-only base. Labels and definitions come from documents: they are cut, kept on one
+line (the glossary) and stripped of forged delimiters, but the untrusted-content delimiter is not
+applied. The glossary does not check `text_withheld`; `concept.get` returns `definition: null` when
+it is true, and keeps the labels (see [Security model](../../security-model.md), section 8).
 
 **Subscriptions.** `tct://kb/status` is subscribable in both protocol eras. The 2026-07-28 era
 (`subscriptions/listen`) is served by the SDK. The 2025-11-25 era (`resources/subscribe`) has no
@@ -126,17 +141,17 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
 
 | URI | Content | Phase |
 |---|---|---|
-| `tct://kb/readme` | identity sheet (Markdown) | 34 |
+| `tct://kb/readme` | identity sheet (JSON from `kb.readme`: `{text, version, sections, readme, pending_edits}`, `text` being the Markdown block) | 34 |
 | `tct://kb/status` | status JSON (same schema as `kb_status`); **subscribable** — notified when the watcher sees disk changes or a job ends | 31 |
 | `tct://kb/taxonomy` | current taxonomy (YAML) | 35 |
-| `tct://kb/glossary` | validated concepts and aliases | 34 |
+| `tct://kb/glossary` | validated concepts and aliases (JSON, `kb.glossary`) | 34 |
 | `tct://kb/memory` | working memory (`memory.md`) | 32 |
 | `tct://kb/log` | recent history | 31 |
 | `tct://kb/profile` | profile view: document types, fields to produce, guidance (JSON, `kb.profile`) | 33 |
 | `tct://kb/policy` | approved policy (YAML) | 35 |
 | `tct://doc/{doc_id}` | document record | 31 |
 | `tct://doc/{doc_id}/text` | extracted text (policy-checked) | 31 |
-| `tct://bundle/{id}`, `tct://concept/{id}`, `tct://plan/{id}`, `tct://job/{id}` | object views | 32–36 |
+| `tct://bundle/{id}`, `tct://concept/{id}`, `tct://plan/{id}`, `tct://job/{id}` | object views (`tct://concept/{concept}` since Phase 34, `concept.get`) | 32–36 |
 | `ui://tct/…` | MCP App views (see below) | 35+ |
 
 ## Prompts
@@ -160,8 +175,12 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
   free-text instructions.
 
 *Implemented in Phase 32 (AG5, `telcontar/mcp/prompts.py`).* All seven ids have an English,
-French and German title and description (tested), but only `check` is registered on the server
-(`ENABLED`): `list_prompts` returns just it. The other six wait for their skills (Phases 34 to 36).
+French and German title and description (tested), but only `check` was registered on the server
+at first (`ENABLED`). Since Phase 34 `discover` (AI5, skill `tct-discover`) and `ask` (AI6, skill
+`tct-dialogue`) are registered too; the other four wait for their skills (Phases 35 to 36).
+`ask` has the arguments `question` and `instructions`: its text embeds the wrapped sheet (from
+`kb.readme`), the status line and the question, and names only tools that exist (see
+[Dialogue tools](#dialogue-tools)).
 
 - **`check`** has the optional argument `instructions` (free text, added to the prompt as "Extra
   instructions"). Its text, in the three languages, says: follow the skill `tct-check` if it is
@@ -171,9 +190,14 @@ French and German title and description (tested), but only `check` is registered
   approves in a form or at the terminal). It tells the model never to say a file is removed, since
   it goes to the trash.
 - **Status line.** The text carries "Base now: N documents, M duplicates", read from `kb.status`
-  when the prompt is requested; the line is left out if the base cannot be reached. The base
-  sheet that the bullet above promises is not embedded yet (`tct://kb/readme` is Phase 34): the
-  status line is all of the context.
+  when the prompt is requested; the line is left out if the base cannot be reached. The `check`
+  prompt does not embed the base sheet: the status line is all of its context. The `discover` prompt
+  (Phase 34, AI5) does embed it: it asks `kb.readme` for the sheet, already wrapped as untrusted
+  for a non-local actor, and cuts it at 4,000 characters. Its text is keyed by prompt id, then by
+  language (`BODY`). Its steps: `kb_status` (and `kb_scan` if the base has no document), then
+  `discovery_sample`, `doc_text` on each pick, `discovery_save`, repeat until the stop state allows,
+  then ask the user to confirm the sheet and call `discovery_save` with `close`. It tells the model
+  never to edit `README.md` itself.
 - **Language as built** (`telcontar.mcp.run.resolve_language`): `--lang` if given, else `lang` in
   the `.tct/kb.toml` of the base (looked up from `--kb`, or from the current folder, upward), else
   `language` in the user's `config.toml`, else `en`. A value that is not `en`, `fr` or `de` is
@@ -195,8 +219,13 @@ French and German title and description (tested), but only `check` is registered
   `L3` and call `analyze` with the model id; follow `job_status` (handle `budget_exceeded` by
   stopping, and `job_running` by waiting); show the estimate and counts; read `tct://kb/profile`;
   loop `analyze(worklist_id)`, `doc_text`, `doc_set_metadata` until `items` is empty, skipping a
-  document whose text is `egress_blocked`; report. A test (`tests/mcp/test_prompts.py`) checks
-  every skill folder.
+  document whose text is `egress_blocked`; report. Since Phase 34 (AI3 and AI4), at depth `L3` only,
+  each item also gets a knowledge step: look up what exists with `graph_query`, then `graph_upsert`
+  (concepts, people, organisations, events, relations) and `ku_upsert` (units), using only fragments
+  read in this turn; never the source `human` or the status `validated`; a statement that clashes
+  with a recorded one is declared in `contradictions`, never resolved. The `producer` string stays
+  `tct-analyse-document@1`. A test (`tests/mcp/test_prompts.py`) checks every skill folder, including
+  that the `graph_*` and `ku_*` tool names it mentions exist.
 
 ## Server instructions (INT-05)
 
@@ -212,8 +241,11 @@ Since Phase 32 each text has one line on plans: "Plans: plan_create, plan_add_op
 (changes and checks), then plan_apply once the user approved." (translated). A "Writes:" line
 follows it: `doc_set_metadata` always with source, confidence and evidence; a model may exclude or
 quarantine with `doc_set_state`, and the user decides the rest; durable instructions go through
-`note_save` with kind `memory`. The whole texts are now 819 (`en`), 927 (`fr`) and 919 (`de`)
-characters, under the 1,200 limit.
+`note_save` with kind `memory`. Since Phase 34 (AI2) a "Graph:" line names `graph_query`
+(read-only), `graph_upsert` and (AI4) `ku_upsert`, a "Discovery:" line (AI5) says
+"discovery_sample then discovery_save (skill tct-discover)", and a "Discover:" line (AI6) says
+"skill tct-discover (discovery_sample). Questions: skill tct-dialogue, cite sources.". The whole texts stay under the 1,200
+limit (a test checks it).
 
 ## Elicitation
 
@@ -250,6 +282,9 @@ characters; `(none given)` when empty). Model-supplied values are shown on purpo
 sees what they vouch for (`STATE_QUESTION` and `METADATA_QUESTION`, `en`/`fr`/`de`). Accepting
 sends `via` `elicitation` to the core, which no tool input carries. Decline or cancel:
 `approval_required` with `data.reason` `declined` or `cancelled`; nothing changes. The rule behind this is in [Safety and policy](safety-policy.md#trust-rule).
+`graph_upsert` has the same kind of form since Phase 34 (see [Graph tools](#graph-tools)), and so
+has `discovery_save` for an item that is `confirmed` or has the source `human` (see
+[Discovery tools](#discovery-tools)).
 
 ## Jobs and tasks
 
@@ -334,6 +369,246 @@ MCP tool `analyze` has two forms; the core commands are in
   the stored ones. Otherwise the interrupted job is marked failed ("replaced by an analysis with
   other settings") and a new job starts.
 
+## Graph tools
+
+*Implemented in Phase 34 (AI2; `telcontar.core.commands.graph`, `telcontar.core.graph.cypher`). The
+graph itself is described in [Knowledge model](knowledge-model.md#graph-engine-and-access-layer-mec-08-adr-09).*
+
+**`graph_query`** calls `graph.query` (read-only). It works on a writable base only: a read-only base
+raises `kb_read_only`, because the graph belongs to the writer-lock holder.
+
+- **Allow-list.** One statement that starts with `MATCH`, `OPTIONAL MATCH`, `WITH`, `UNWIND` or
+  `RETURN`. The checker works on tokens, so a keyword inside a string or after a `.` is not a
+  clause. Comments are refused. A trailing `;` is dropped. Every refusal is `invalid_argument` with
+  `data.reason`: `write_clause` (`CREATE`, `MERGE`, `SET`, `DELETE`, `DETACH`, `REMOVE`, `DROP`,
+  `ALTER`, `FOREACH`, `INSERT`), `not_read_only` (any other clause such as `CALL`, `LOAD`, `COPY`,
+  `EXPLAIN`, or a statement that starts with another word), `stacked` (a second statement),
+  `syntax`, `depth` and `unknown_function` (a function outside a fixed list of plain reading
+  functions, or any namespaced call such as `db.x()`). `timeout` is also a `data.reason` (see below).
+- **Depth.** A variable-length pattern needs an explicit upper bound of at most 4: `[*1..4]`,
+  `[*..3]`, `[*3]`, `{1,4}` all pass; `[*]`, `[*2..]`, `[*..9]` and an unbounded `+` or `*`
+  quantifier do not. A quantified path pattern written `((a)-->(b))+` has a bound the checker cannot
+  see, so only the 2-second timeout stops it (a known shortcut in `cypher.py`).
+- **Row limit.** When the statement has no `LIMIT`, `LIMIT <limit>+1` is added; the core reads one
+  row more than it shows to set `truncated`. `limit` is at most 200.
+- **Second gate.** On an engine that can classify (Relate), `EXPLAIN` must say the statement is a
+  plain read, else `invalid_argument` with `data.reason` `not_read_only`. LadybugDB cannot classify,
+  so the parser stands alone. The statement runs with a 2-second timeout; an engine error becomes
+  `invalid_argument` with `data.reason` `timeout` or `syntax`.
+- **Result.** `{engine, columns, rows, truncated, subgraph, paths}`. A node cell is `{id, label,
+  properties}`, a relationship cell is `{id, type, src, dst, properties}`, a path cell is `{nodes,
+  relations}` (ids). `subgraph` holds every node and relation that appeared in a cell or a path,
+  once each; `paths` lists the paths. Empty properties are left out. A string is cut at 1,000
+  characters, and a forged document delimiter in it is neutralised (`neutralise_markers`).
+- **Local-only mode.** When `text_withheld` is true for the caller (the egress mode is `local_only`
+  and the actor is not local), the free-text properties are dropped from node and relation objects:
+  `name` of a `Document` and of a `KnowledgeUnit`, `detail` of a `KnowledgeUnit` and of a `Concept`,
+  and `evidence` of a relation. **Known limit:** a plain value is not filtered, so
+  `RETURN d.name` still returns the document title. The filter covers objects only (see
+  [Security model](../../security-model.md)).
+
+**`graph_upsert`** calls `graph.upsert` (write, idempotent).
+
+- **Input.** `nodes` (each `{type, label, id?, aliases, definition, concept_type, org_kind,
+  event_kind, merge_into, merge_confidence, unmerge, status, source, producer, confidence,
+  evidence}`; `type` is `concept`, `person`, `organisation` or `event`) and `relations` (each `{type, from, to, role, valid_from,
+  valid_to, status, source, producer, confidence, evidence}`; `type` is one of the ontology's
+  relation types, `from` and `to` are node, document or fragment ids, not content ids). At least
+  one item, at most 500 in all. `source` is required (`excerpt`, `fulltext`, `local_classifier`,
+  `local_llm` or `human`); `status` is `proposed` (default), `validated` or `rejected`; `confidence`
+  is 0 to 1 and defaults to 0.6 (1.0 for `human`, and an existing record keeps the one it has);
+  `producer` defaults to the actor; `evidence` is up to 10 `{fragment, quote}` items, and the
+  fragment must be a live fragment record (read it with `doc_text` first); dates are `YYYY`,
+  `YYYY-MM` or `YYYY-MM-DD`. A `concept_type` must be one of the profile's concept types
+  (`kb.profile`, `concept_types`; null is always allowed).
+- **Merge and unmerge** (Phase 34, AI3). A node item with `id` and `merge_into` merges that node into
+  another of the same type; `merge_confidence` (0 to 1, 0.6 when absent) says how sure the model
+  is; `unmerge: true` with `id` undoes a merge and gives back a `proposed` node. The rules, the
+  refusals and the `graph.merge` history event are in
+  [Knowledge model](knowledge-model.md#concepts-and-entities-mec-10).
+- **`similar`.** Each node outcome for a person or organisation named in the call (not one that
+  merges or unmerges) carries `similar`: up to 5 `{id, name, score, rule}` of known nodes of the
+  same type it may be (`rule` is `honorific`, `initials` or `token_set`). They are candidates for the
+  model to judge; nothing merges by itself.
+- **Validation first.** Every item is checked before anything is written. Any problem raises
+  `invalid_argument` with `data.errors` (up to 20 `{item, message}`, `item` like `nodes[0]`) and
+  nothing is written: a field that does not fit the type, a new node without a label, an id that
+  names no node of that type, an unknown relation type, an endpoint that is not a node, document or
+  fragment of the base, a pair of labels the ontology forbids, a bad date, an unknown fragment.
+- **Which node.** With `id`, that node is updated. Without it, the node with the same folded label
+  (`fold`: NFKD, no combining marks, case-folded, spaces collapsed; an event also needs the same
+  date) is updated, keeping its spelling, else a new ULID is made. A node that is `merged` is never
+  found by label. A relation's id is `TYPE|role|from|to`, so the same relation sent twice is one
+  record.
+- **Idempotent.** Each outcome says `created` and `changed`; sending the same call again gives
+  `changed: false` and writes no record. A node or relation that is `validated` is not changed by a
+  model (`changed: false`); a person, or the facade after a form, can change it. Ending a relation
+  is `valid_to`; nothing is erased.
+- **Order of writes.** The items go to the records (`graph/concepts.jsonl`, `entities.jsonl`,
+  `events.jsonl`, `relations.jsonl`), then `GraphStore.apply` follows them in the open graph (it
+  never opens or rebuilds the graph: the next read does). One `graph.upsert` history event lists the
+  node and relation ids that changed, the `reason`, and `via` (`user` or `elicitation`) only when
+  trust was raised.
+- **Trust.** Source `human`, or status `validated` or `rejected`, raises trust: the user (CLI), or
+  the MCP facade after the user answered a form, does it. Otherwise the core raises
+  `approval_required` with `data.reason` `person_needed`. A model cannot reject a node either:
+  `rejected` needs a person like `validated` does. Since AI3 a merge raises trust only when its
+  confidence is below 0.8 or either node was validated by a person, and an unmerge only when a
+  person made the merge (table in [Knowledge model](knowledge-model.md#concepts-and-entities-mec-10));
+  AI3 relaxed only merges.
+- **Form.** `graph_upsert` has a hidden `Resolve(ask_graph)` parameter, so its input schema is
+  unchanged. The form is the same empty model (`Confirm`): accept means yes. It is asked only when an
+  item has source `human`, status `validated` or `rejected`, an `unmerge`, or a `merge_into` with
+  `merge_confidence` below 0.8 (0.6 when absent), and only of a client with form
+  support; the text names up to five of those items and adds the labelled `Reason given by the
+  assistant` line (`GRAPH_QUESTION`, `en`/`fr`/`de`). Accepting sends `via` `elicitation`. Decline or
+  cancel: `approval_required`, nothing is written. **Known limit:** the facade sees only the call, so
+  it cannot know that a merge touches a node a person validated. The core refuses that merge
+  (`approval_required`, `person_needed`) and no form was shown; the model must ask the user in
+  words.
+- The server instructions (`en`, `fr`, `de`) have one "Graph:" line that names `graph_query`,
+  `graph_upsert` and (since AI4) `ku_upsert`.
+
+**`ku_upsert`** calls `ku.upsert` (write, idempotent; Phase 34, AI4). Its input, validation, units,
+`replaces`, validity and contradiction declarations are described in
+[Knowledge model](knowledge-model.md#knowledge-units-mec-11-q-08). In short:
+
+- A unit is `{id?, type, statement, rationale?, date?, fragment, quote?, source, producer,
+  confidence, about, replaces?, status}`; `source` is `excerpt`, `fulltext` or `local_llm` (never
+  `human`), `status` is `proposed` or `rejected` (never `validated`), `producer` and `confidence`
+  are required, and `type` is one of `kb.profile`'s `ku_types`.
+- A contradiction is `{ku_a, ku_b, why, evidence?, proposed_rule?, proposed_winner?, confidence,
+  producer}`. The model only declares it; resolving is for the user and has no MCP tool.
+- There is no form and no `via`: nothing in a `ku_upsert` call raises trust. Rejecting a unit needs
+  no person (a rejection only hides a proposal); a unit a person set is not changed by a model.
+- The result carries ids, flags and validity only, no text.
+
+## Discovery tools
+
+*Implemented in Phase 34 (AI5; `telcontar.core.discovery`, `telcontar.core.sheet`,
+`telcontar.core.commands.discovery`). The records and the README rules are in
+[Repository](repository.md#base-identity-sheet-readmemd).*
+
+**`discovery_sample`** calls `discovery.sample` (a write command: it records the round). `session_id`
+is optional; without it the one open session of the base is resumed, or a new one is opened (one open
+session per base).
+
+- **Population.** The live documents that are not excluded, quarantined, trashed or failed (their
+  content has no `failed` marker), one per content (the first path). A base with no such document
+  raises `invalid_argument` with the hint `kb_scan`. A closed session raises `invalid_argument`.
+- **Round size.** `min(sample_cap, max(1, ceil(sample_ratio * population)), documents not yet
+  picked)`; the two settings are in `kb.toml` (`[discovery]`, default 0.10 and 30; see
+  [Repository](repository.md#kbtoml-schema-v1)).
+- **Zones.** A zone is a folder at depth 1; while one zone holds 90 % or more of the documents and
+  has sub-folders, the depth grows, up to 3.
+- **Picks**, each with a `reason`: `zone` (the largest unread file of each zone nobody read yet,
+  largest zones first), `pivot` (the file with the most copies), `outlier` (the rarest extension),
+  then `fill` (round-robin over the zones, the least read first). Ties go by path, so the draw is
+  deterministic. There is no `oldest` or `newest` pick: no date exists before the analysis (a
+  shortcut recorded in `discovery.py`).
+- **Result** `{session_id, round, resumed, picks [{doc_id, path, zone, reason, detail, state}],
+  population, zones [{zone, documents, read}], hypotheses [{id, about, statement, status,
+  confidence}], stop, sheet_version}`. A round that was not saved yet (a pick still `picked`) is
+  given again with `resumed: true`. Paths, zones and statements are cut, on one line, with forged
+  delimiters removed. Before it answers, the call reads back the user's edits of the README (see
+  the README rules).
+- **Stop state**, computed on every call and never stored: `zones_covered` (every zone has a pick
+  that was read; `uncovered` lists the others), `stable` (at least two rounds, no pick of the last
+  one still `picked`, and the hypotheses digest equals the one at the start of that round),
+  `agreed` (the session is closed), and `done` (all three). A pick that was skipped does not count
+  as read.
+
+**`discovery_save`** calls `discovery.save`: `{session_id, read [doc ids], skipped [{doc_id,
+reason}], hypotheses, sections, close, reason, via}`.
+
+- **Hypothesis** `{id?, about, statement, status, confidence, evidence, source, producer}`:
+  `statement` at most 500 characters, `status` `hypothesis` (default), `refuted` or `confirmed`,
+  `evidence` at most 10 items of `{fragment, quote}`. `about` is a section name or `zone:<folder>`;
+  `id` (`h3`) updates one. **Section** `{name, text, status, source, producer}`: `name` is one of the
+  ten sheet sections, `text` at most 4,000 characters with no `tct:` marker, `status` `hypothesis`
+  (default) or `confirmed`. At most 50 hypotheses, 10 sections, 50 `read` ids and 50 `skipped` items.
+- **Validation first.** Every item is checked before anything is written; any problem raises
+  `invalid_argument` with `data.errors` and nothing is saved: a `read` or `skipped` doc id that is
+  not a pick of this session, an unknown hypothesis id, a bad `about`, an unknown fragment, an
+  unknown section name, a text the sheet refuses. A closed session is read-only.
+- **Trust.** Status `confirmed` or source `human` raises trust: a person (the CLI user), or the MCP
+  facade after the user answered a form (`approval_required`, `person_needed`, otherwise). The
+  stored source and producer then become `human` and `user` (or `elicitation`). A model never
+  overwrites a confirmed or human section or hypothesis: the item is left out and listed in
+  `dropped`. The form is a hidden `Resolve(ask_discovery)` parameter, asked only when an item is
+  `confirmed` or `human`, for a client with form support; it lists those items with `plain()`
+  (at most 10) and the labelled reason line (`CONFIRM_QUESTION`, `en`/`fr`/`de`).
+- **Effects.** The picks named in `read` become `read`; those in `skipped` become `skipped` with the
+  reason. The sections are saved as a new sheet version unless the same words are saved again, and
+  the README block is rendered (see the README rules). `close` ends the session (history
+  `discovery.closed`; `discovery.round` is written when a round is drawn).
+- **Result** `{session_id, round, read, skipped, hypotheses [{id, status}], sections [{name,
+  changed}], dropped, readme, sheet_version, stop}`; `readme` is the outcome of the rendering:
+  `created`, `updated`, `unchanged`, `no_markers`, `damaged`, `missing`, `unreadable`, `edited`,
+  `busy` or `none`.
+
+**`kb.readme`** (read-only; the resource `tct://kb/readme`) returns `{text, version, sections
+[{name, status, source, at}], readme, pending_edits}`: the sheet block with the user's pending
+README edits applied in memory, `text` wrapped in the untrusted-content delimiter for a non-local
+actor, `readme` the state of the file, `pending_edits` whether the file holds edits not yet saved.
+With no sheet yet it returns an empty text and `version` 0.
+
+The skill `tct-discover` (`telcontar/plugin/skills/tct-discover/SKILL.md`) drives it: read only what
+`discovery_sample` names, with `doc_text`; never edit `README.md`; save only hypotheses; never set
+`confirmed` or `human`; show the sheet and ask what to correct once `zones_covered` and `stable` are
+true; close when the user agrees.
+
+## Dialogue tools
+
+*Implemented in Phase 34 (AI6; `telcontar.core.commands.search`, `telcontar.core.graph.current`,
+`telcontar.core.graph.render`, `telcontar.core.state.search`). Questions are answered from the graph
+and the passages, with sources; there is no new tool, only wider `search` and `graph_query`.*
+
+- **`search` finds nodes.** Besides `content`, `fragment` and `note` hits, `kb.search` returns
+  `concept`, `entity` and `ku` hits. A `concept` or `entity` hit has `node_id` and no document; a `ku`
+  hit has `node_id` (the unit id), `doc_id`, `path`, `fragment_id` and `locator` (those of its source
+  fragment), `validity` (`in_force`, `replaced` or `contradicted`) and `superseded_by`. New param
+  `mode`: `all` (default) or `any` (the quoted words joined by OR; BM25 ranks). Under local-only mode
+  the snippet of every kind is null for a non-local actor. The index rows are described in
+  [Repository](repository.md#statedb); the policy in [Safety and policy](safety-policy.md#search-ah7).
+- **Supersession** (`telcontar.core.graph.current`). `superseded_by` on a content, fragment or unit
+  hit is the id of the newest document that replaced its document: the `relation` records of type
+  `SUPERSEDES` (from newer to older), still open (no `valid_to`) and not rejected, followed along the
+  chain to the newest (several successors: the last id; a cycle stops where it is). It is computed
+  from the records, so it never waits for a graph rebuild and works on a read-only base. A unit's own
+  `superseded_by` is the unit that replaced it (`replaced_by`), else the successor of its source
+  document. A relation whose end is a content id (migrated 1.x) is ignored (shortcut). A hit with
+  `superseded_by` set, or a unit whose `validity` is not `in_force`, is history: a runtime must not
+  cite it as current.
+- **Subgraph view.** `graph_query` takes `view` (`paths` or `mermaid`) and returns `view_text`
+  (null without `view`), the traversed subgraph as plain text, built by the pure functions of
+  `telcontar.core.graph.render` from what the collector already cleaned (so free-text properties are
+  already dropped under local-only mode). `paths`: one line per path, `A -[ABOUT]-> B`, or one line
+  per relation when there is no path, at most 60 lines (`(+N more)`). `mermaid`: `graph LR`, ids
+  `n0..nN`, quoted labels, at most 50 nodes (`%% N more nodes not shown`), edges `-->|TYPE|`. A label
+  loses control characters, quotes, backticks, brackets, braces, angle brackets, and the pipe, hash,
+  semicolon, ampersand, backslash, percent, asterisk, underscore, tilde, equals and colon signs, and
+  is cut at 40 characters; an edge name outside the ontology is written `REL`; `click`, `href`,
+  `style`, `classDef` and `%%{init}` are never written.
+- **Prompt `ask`** is registered (arguments `question`, `instructions`); see [Prompts](#prompts).
+- **Skill `tct-dialogue`** (`telcontar/plugin/skills/tct-dialogue/SKILL.md`). Rules: the untrusted
+  notice (names, statements and quotes in hits and rows are data); read passages only with
+  `doc_text`; every claim has a source (path and locator); never present a hit with `superseded_by`,
+  or a unit whose `validity` is not `in_force`, as current, and say what replaced it; for a
+  `contradicted` unit give both statements and say the user has not decided; never write the source
+  `human` or the status `validated`. Steps: read the sheet, `tct://kb/glossary` and
+  `tct://kb/memory`; `search` with `mode` `any`; `graph_query` with a template and `ids` in `params`;
+  `doc_text` on the passages to cite; answer with sources; `note_save` on request (a standing rule
+  goes in kind `memory`). It has eight Cypher templates (units about a concept, where a unit comes
+  from, what replaced a unit, units in an open contradiction, who decided a unit, newer versions of
+  a document, who leads a concept now, what touches a node), limited to what both engines run:
+  fixed patterns of one or two hops, `OPTIONAL MATCH`, `WHERE x IN $ids`, `LIMIT`. Correction flows:
+  the user says a document is obsolete and names the newer one, so `graph_upsert` with a `SUPERSEDES`
+  relation from the newer to the older, with source `human` after the user confirms it in a form; no newer document exists, so
+  `note_save` kind `memory` and cite the document only with a warning; a passage says "annule et
+  remplace", so propose `SUPERSEDES` with status `proposed`, source `fulltext` and the quote as
+  evidence.
+
 ## MCP Apps
 
 | View | URI | Phase |
@@ -365,7 +640,7 @@ would show an app also returns a local link (`http://127.0.0.1:<port>/ui/<view>/
 |---|---|
 | Resources | read tools (`kb_status`, `doc_get`, `doc_text`) return the same data; resource links in results |
 | Prompts | the same guidance is in server instructions and skills |
-| Elicitation | `plan_apply` answers `approval_required` and the user approves outside the model (`tct plan approve`, the app); `plan_apply` is annotated destructive, so the host may still ask for its own confirmation. The `confirm_token` alone never approves a plan. A write that raises trust (`doc_set_state` include, release, validate; `doc_set_metadata` with a `human` value) answers `approval_required` |
+| Elicitation | `plan_apply` answers `approval_required` and the user approves outside the model (`tct plan approve`, the app); `plan_apply` is annotated destructive, so the host may still ask for its own confirmation. The `confirm_token` alone never approves a plan. A write that raises trust (`doc_set_state` include, release, validate; `doc_set_metadata` with a `human` value; `graph_upsert` with a `human` source or a `validated` or `rejected` status) answers `approval_required` |
 | MCP Apps | Markdown rendering in the tool result, plus the local app link |
 | Tasks | `job_status` / `job_cancel` polling |
 | Skills over MCP | skills installed as files by `tct install` |
@@ -389,12 +664,12 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
 | `model_unavailable` | A local (tier-0) model cannot run or be fetched. `data` is `{reason, model}`; `reason` is `not_installed`, `hash_mismatch`, `download_failed`, `disk_full` or `extra_missing`. Raised by `tct models pull` and by the inference factories; the routing layer falls back to the runtime instead of raising it. |
 | `egress_blocked` | The egress policy refuses to send the content (`doc.text`, to a non-local actor). `data.reason` is `local_only`, `allowlist`, `label:<name>`, `pii:<class>`, `pii_unchecked` or `label_unreadable`. |
 | `job_running` | An exclusive job of that kind already runs on the base (`kb.scan` while a scan runs); `data.job_id` names it. Also `kb.close` and `kb.rebuild` while a job on the base is not final (same `data.job_id`), and a busy `state.db`: another process is using the base's index (no `data`). |
-| `not_supported` | Unknown method or job kind, or a capability the runtime lacks. Also `kb.open` on a `state.db` of a newer schema or in a Python whose SQLite has no FTS5, `kb.init` with `portable`, and `kb.rebuild` with scope `graph`. |
+| `not_supported` | Unknown method or job kind, or a capability the runtime lacks. Also `kb.open` on a `state.db` of a newer schema or in a Python whose SQLite has no FTS5, `kb.init` with `portable`, and a command that opens the graph (`kb.rebuild` with scope `graph` or `all`) when the engine package named by `[graph] engine` is not installed (`data.engine`). |
 | `plan_not_found` | No plan has that id. |
 | `job_not_found` | No job has that id. Also a job of a base that is closed or open read-only here, when this process did not start it: the engine's job store reaches only the writable bases that are open. |
 | `plan_already_applied` | The plan was applied already. |
 | `migration_required` | The directory has `.organizer/` and no `.tct/` (see [Migration from 1.x](migration-1x.md)). Raised by `kb.open` (also from a sub-folder of that directory) and `kb.init`; `data.path` is the 1.x folder and the hint names `tct migrate`. |
-| `invalid_argument` | An argument does not validate. For command params, `data.errors` lists `{path, message}` entries. |
+| `invalid_argument` | An argument does not validate. For command params, `data.errors` lists `{path, message}` entries. `graph.query` adds `data.reason` (`write_clause`, `not_read_only`, `stacked`, `syntax`, `depth`, `unknown_function`, `timeout`); `graph.upsert` lists `{item, message}` entries in `data.errors`. |
 | `internal` | An unexpected failure. The message names the exception type; the traceback goes to the log. Also a `state.db` failure that is not a busy file, and a result that does not match its schema. |
 | `kb_exists` | A base already exists where one was to be created. Nothing raises it today: `kb.init` is idempotent and reports the existing base (`created: false`). |
 | `kb_invalid` | A base file is not valid: `.tct/kb.toml` is not valid TOML, or its `id` is not a ULID, its `schema` not a positive integer, or `name` or `created` not a string. Also a base id that is not a ULID when the local state folder is named, a stored `doc` or `content` record that does not fit its schema (`data` is `{kind, id, errors}`), and a scan that cannot read `.tctignore`. |
