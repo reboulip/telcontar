@@ -246,3 +246,8 @@ def test_the_same_words_elsewhere_in_a_section_are_a_real_edit() -> None:
     assert back is not None
     audience = {s.name: s for s in back.sections}["audience"]
     assert audience.status == "confirmed" and "_(hypothesis)_" in audience.text
+
+
+def test_a_readme_that_is_a_folder_reads_as_nothing(tmp_path: Path) -> None:
+    (tmp_path / "README.md").mkdir()
+    assert read_readme(tmp_path / "README.md") is None

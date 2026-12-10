@@ -47,7 +47,12 @@ _DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 # Properties that hold text taken from documents: a runtime that may not read documents does not
 # get them in a node or relation object. (A query that returns one as a plain value is not caught:
 # a documented known limit.)
-_FREE_TEXT = {"Document": {"name"}, "KnowledgeUnit": {"name", "detail"}, "Concept": {"detail"}}
+_FREE_TEXT = {
+    "Document": {"name"},
+    "KnowledgeUnit": {"name", "detail"},
+    "Concept": {"detail"},
+    "Event": {"name"},  # a migrated 1.x event takes its name from a sentence of the document
+}
 
 
 def _kb(ctx: CallContext) -> KnowledgeBase:

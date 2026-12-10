@@ -160,6 +160,27 @@ def test_an_apply_gives_up_when_other_files_changed_or_a_merge_is_written(
     assert store.apply([("concept", "C4")]) is False
 
 
+def test_a_write_after_a_merge_does_not_hide_the_merge(world: World, store: GraphStore) -> None:
+    """The merge is not applied in place. The next write to the same file must not be applied in
+    place either (its stamp looks like an ordinary change), or the merge is never seen."""
+    store.rebuild()
+    graph_record(world.repos, "concept", "C3", pref_label="Winner", status="proposed")
+    graph_record(world.repos, "concept", "C4", pref_label="Loser", status="proposed")
+    world.repos.store.flush()
+    assert store.apply([("concept", "C3"), ("concept", "C4")]) is True
+    graph_record(
+        world.repos, "concept", "C4", pref_label="Loser", status="merged", merged_into="C3"
+    )
+    world.repos.store.flush()
+    assert store.apply([("concept", "C4")]) is False
+    graph_record(world.repos, "concept", "C5", pref_label="Later", status="proposed")
+    world.repos.store.flush()
+    assert store.apply([("concept", "C5")]) is False  # stale: only a rebuild can follow the merge
+    seen = store.dump()
+    store.rebuild()
+    assert store.dump() == seen
+
+
 def test_apply_never_opens_the_store(world: World, tmp_path: Path, engine: str) -> None:
     cold = graph_store(world, tmp_path / "cold", engine)
     graph_record(world.repos, "concept", "C3", pref_label="Fresh", status="proposed")

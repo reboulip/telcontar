@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from telcontar.core.safety.delimiter import UNTRUSTED_END
+
 
 class PromptText(NamedTuple):
     title: str
@@ -274,7 +276,11 @@ def prompt_text(
     if status:
         parts.append(status)
     if sheet:
-        parts.append(sheet if len(sheet) <= SHEET_LIMIT else sheet[:SHEET_LIMIT] + "\n[cut]")
+        parts.append(
+            sheet
+            if len(sheet) <= SHEET_LIMIT
+            else sheet[:SHEET_LIMIT] + "\n[cut]\n" + UNTRUSTED_END
+        )
     if question:
         parts.append(f"{QUESTION[lang]}: {question}")
     if instructions:

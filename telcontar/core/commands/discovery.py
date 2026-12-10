@@ -96,10 +96,18 @@ def _picked(session: dict[str, Any]) -> set[str]:
     return {p["doc_id"] for r in session.get("rounds", []) for p in r["picks"]}
 
 
+def _safe(text: object) -> str:
+    """A folder or file name comes from the corpus: one bounded line with no forged marker."""
+    return one_line(neutralise_markers(str(text)), 300)
+
+
+def _zones(docs: list[Doc], read: set[str]) -> list[dict[str, Any]]:
+    return [{**z, "zone": _safe(z["zone"])} for z in zones_report(docs, read)]
+
+
 def _view(picks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
-        {**p, "path": one_line(neutralise_markers(p["path"]), 300),
-         "zone": one_line(neutralise_markers(p["zone"]), 300)}
+        {**p, "path": _safe(p["path"]), "zone": _safe(p["zone"]), "detail": _safe(p.get("detail", ""))}
         for p in picks
     ]  # fmt: skip
 
@@ -175,7 +183,7 @@ def _answer(
     kb: KnowledgeBase, session_id: str, session: dict[str, Any], docs: list[Doc], resumed: bool
 ) -> SampleResult:
     rounds = session.get("rounds", [])
-    zones = zones_report(population(docs)[0], _picked(session) - _unread(session))
+    zones = _zones(population(docs)[0], _picked(session) - _unread(session))
     sheet = current_sheet(kb)
     return SampleResult(
         session_id=session_id,
@@ -417,7 +425,7 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
             )
         current = current_sheet(kb)
     docs = _docs(kb)
-    zones = zones_report(population(docs)[0], _picked(session) - _unread(session))
+    zones = _zones(population(docs)[0], _picked(session) - _unread(session))
     return SaveResult(
         session_id=session_id,
         round=len(session["rounds"]),
@@ -440,6 +448,12 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
     )
 
 
+def _person(who: str, human: bool) -> bool:
+    """A person speaks for an item. The form lists only the items that raise trust, so its approval
+    covers those and nothing else in the call."""
+    return who == "user" or (who == "elicitation" and human)
+
+
 def _save_hypotheses(
     session: dict[str, Any], params: SaveParams, who: str, now: str, dropped: list[str]
 ) -> list[SavedHypothesis]:
@@ -447,12 +461,11 @@ def _save_hypotheses(
     by_id = {h["id"]: h for h in session["hypotheses"]}
     for item in params.hypotheses:
         existing = by_id.get(item.id) if item.id else None
-        person = who in ("user", "elicitation")
-        if existing is not None and existing["source"] == "human" and not person:
+        human = item.status == "confirmed" or item.source == "human"
+        if existing is not None and existing["source"] == "human" and not _person(who, human):
             dropped.append(existing["id"])  # a model does not overwrite what the user confirmed
             saved.append(SavedHypothesis(id=existing["id"], status=existing["status"]))
             continue
-        human = item.status == "confirmed" or item.source == "human"
         record: dict[str, Any] = {
             "id": existing["id"] if existing else f"h{len(session['hypotheses']) + 1}",
             "about": item.about,
@@ -490,10 +503,10 @@ def _save_sections(
     person = who in ("user", "elicitation")
     for item in params.sections:
         existing = by_name.get(item.name)
-        if existing is not None and existing.status == "confirmed" and not person:
+        human = item.status == "confirmed" or item.source == "human"
+        if existing is not None and existing.status == "confirmed" and not _person(who, human):
             dropped.append(item.name)
             continue
-        human = item.status == "confirmed" or item.source == "human"
         written = SheetSection(
             name=item.name,
             text=item.text,

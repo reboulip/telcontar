@@ -146,6 +146,25 @@ async def test_a_model_never_overwrites_what_the_user_confirmed(
     assert base_of(client, kb).records.get("sheet", "v2") is None
 
 
+async def test_a_form_approval_covers_only_the_items_it_showed(
+    client: InProcessClient, kb: str
+) -> None:
+    """The user confirmed "audience" earlier. A model gets a form for "purpose" accepted and slips
+    in a plain "audience" in the same call: the form never showed it, so the old text stays."""
+    sid = (await sample(client, kb))["session_id"]
+    await save(
+        client, kb, sid, actor="cli", sections=[section("audience", "HR team.", status="confirmed")]
+    )
+    result = await save(
+        client, kb, sid, via="elicitation",
+        sections=[section("purpose", "Shown.", status="confirmed"), section("audience", "Evil.")],
+    )  # fmt: skip
+    assert result["dropped"] == ["audience"]
+    latest = base_of(client, kb).records.get("sheet", f"v{result['sheet_version']}")["sections"]
+    texts = {s["name"]: (s["text"], s["status"]) for s in latest}
+    assert texts == {"audience": ("HR team.", "confirmed"), "purpose": ("Shown.", "confirmed")}
+
+
 async def test_bad_items_are_all_refused_before_anything_is_written(
     client: InProcessClient, kb: str
 ) -> None:

@@ -775,9 +775,13 @@ def build_server(
         if not raised or not supports_form(ctx.client_capabilities):
             return None
         get = lambda i, k: i.get(k) if isinstance(i, dict) else getattr(i, k, None)  # noqa: E731
+        # Show the words the user is confirming, not only the name of the section.
         items = "; ".join(
-            plain(get(i, "name") or get(i, "statement") or get(i, "about"), 80) for i in raised[:10]
-        ) + (" …" if len(raised) > 10 else "")
+            plain(get(i, "name") or get(i, "about"), 40)
+            + ": "
+            + plain(get(i, "text") or get(i, "statement"), 300)
+            for i in raised[:5]
+        ) + (" …" if len(raised) > 5 else "")
         return Elicit(
             CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(reason)), Confirm
         )

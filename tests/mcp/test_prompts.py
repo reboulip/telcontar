@@ -129,3 +129,12 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
             "Découvrir la base",
             "Interroger la base",
         }
+
+
+def test_a_cut_sheet_still_closes_the_untrusted_block_before_the_question() -> None:
+    from telcontar.core.safety.delimiter import UNTRUSTED_END, wrap_untrusted
+
+    sheet = wrap_untrusted("word " * 2000)
+    text = prompts.prompt_text("ask", "en", None, "", sheet, "Why?")
+    assert "[cut]" in text
+    assert text.index(UNTRUSTED_END) < text.index("Why?")

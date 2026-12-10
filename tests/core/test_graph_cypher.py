@@ -42,3 +42,9 @@ def test_a_keyword_inside_a_string_or_after_a_dot_is_not_a_clause() -> None:
 
 def test_a_range_is_not_read_as_a_decimal_number() -> None:
     assert [t.text for t in tokenize("*1..3")] == ["*", "1", "..", "3"]
+
+
+def test_a_quoted_name_cannot_be_called_to_dodge_the_function_list() -> None:
+    with pytest.raises(TctError) as caught:
+        check("MATCH (n) RETURN `anyFunction`(1)", limit=200)
+    assert caught.value.data["reason"] == "unknown_function"

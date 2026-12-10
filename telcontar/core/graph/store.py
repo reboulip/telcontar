@@ -236,19 +236,34 @@ class GraphStore:
         stored = self._stored
         if stored is None or stored.get("state") != "ready":
             return False
+        try:
+            return self._apply_in_place(engine, stored, changes)
+        except Exception:
+            # The records are already written. Never fail the caller for the graph: say the rows
+            # are behind, so the next read rebuilds (and reports the engine's error if it persists).
+            self._save(engine, "stale", {})
+            return False
+
+    def _apply_in_place(
+        self, engine: Engine, stored: dict[str, Any], changes: list[tuple[str, str]]
+    ) -> bool:
         layout = self._layout
         touched = {layout.relative(layout.file_for_id(kind, rid)) for kind, rid in changes}
         current = self._current()
         known = stored.get("records") or {}
         if {rel for rel in current if current[rel] != known.get(rel)} - touched:
-            return False  # something else changed: the next read rebuilds
+            self._save(engine, "stale", {})  # something else changed: the next read rebuilds
+            return False
         records = {(kind, rid): self._records.get(kind, rid) for kind, rid in changes}
         for (kind, _), data in records.items():
-            # A tombstone, or a merge (relations follow the surviving node): rebuild instead.
+            # A tombstone, or a merge (relations follow the surviving node): rebuild instead. The
+            # file keeps its old stamp as the graph's, but the next write to the same file would
+            # look like a plain in-place change, so say it outright.
             if data is None or (
                 kind in ("concept", "entity")
                 and (data.get("merged_into") or data.get("status") == "merged")
             ):
+                self._save(engine, "stale", {})
                 return False
         lookup = Lookup(self._records)
         for (kind, rid), data in records.items():

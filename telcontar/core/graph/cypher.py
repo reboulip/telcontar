@@ -194,6 +194,12 @@ def _check_statement(tokens: list[Token]) -> None:
     for index, token in enumerate(tokens):
         previous = tokens[index - 1] if index else None
         following = tokens[index + 1] if index + 1 < len(tokens) else None
+        if token.kind == "QUOTED" and _punct(following, "("):  # `name`(...) would dodge the list
+            raise refuse(
+                "unknown_function",
+                f"the quoted name {token.text!r} cannot be called",
+                "Call a plain reading function without backquotes.",
+            )
         if token.kind == "WORD":
             name = token.text.upper()
             if _punct(previous, "."):
