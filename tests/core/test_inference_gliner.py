@@ -53,6 +53,14 @@ def test_a_score_under_the_threshold_of_its_kind_is_dropped() -> None:
     assert [s.text for s in extractor(FakeBoundary({(0, 0): 0.2})).extract(TEXT)] == ["Marie"]
 
 
+def test_a_text_of_one_word_never_reaches_the_boundary_model() -> None:
+    # The real boundary head fails on a one-word window; an empty text normalises to ".".
+    boundary = FakeBoundary({})
+    for text in ("", "\n", "."):
+        assert extractor(boundary).extract(text) == []
+    assert boundary.windows == 0
+
+
 def test_a_label_the_model_abstains_for_gives_nothing() -> None:
     assert extractor(FakeBoundary({(0, 0): 9.0}, null=(0,))).extract(TEXT) == []
 

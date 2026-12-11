@@ -164,6 +164,10 @@ class EntityExtractor(_Encoder):
         for number, words in enumerate(self.windows(split_words(text), ENTITY_BUDGET)):
             if number >= max_windows:
                 break
+            if (
+                len(words) < 2
+            ):  # the boundary head fails on a one-word window (an empty text is ".")
+                continue
             ids = list(prefix)
             firsts = []
             for word, _, _ in words:
