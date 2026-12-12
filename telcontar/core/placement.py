@@ -11,16 +11,16 @@ import fnmatch
 import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from posixpath import basename, dirname, splitext
+from types import MappingProxyType
 
 from rapidfuzz import fuzz
 
+from telcontar.core.calibration import DECIDE
 from telcontar.core.safety.collisions import collision_key
 from telcontar.core.taxonomy import Category, Taxonomy
 
-DECIDE = 0.6
-"""Below this confidence a guess is only shown, never put in a plan."""
 RULE_CONFIDENCE = 0.95
 PROPOSED_RULE_CONFIDENCE = 0.7
 """A rule of a category no person validated yet."""
@@ -46,10 +46,12 @@ class Proposal:
     stage: str | None = None
     producer: str = ""
     candidates: list[tuple[str, float]] = field(default_factory=list)
+    floor: float = DECIDE
+    """The threshold of the stage that made it."""
 
     @property
     def decided(self) -> bool:
-        return self.category is not None and self.confidence >= DECIDE
+        return self.category is not None and self.confidence >= self.floor
 
 
 def _any(value: str, patterns: Sequence[str]) -> bool:
@@ -156,11 +158,22 @@ class Neighbours:
         )
 
 
-def place(docs: Sequence[Doc], taxonomy: Taxonomy, seeds: Mapping[str, str]) -> list[Proposal]:
+def place(
+    docs: Sequence[Doc],
+    taxonomy: Taxonomy,
+    seeds: Mapping[str, str],
+    floors: Mapping[str, float] = MappingProxyType({}),
+) -> list[Proposal]:
     """Stage 1 then stage 2 for the documents with no seed, in the given order. ``seeds`` are the
     confirmed placements; the examples of the taxonomy and the rule matches join them."""
     known = {c.id for c in taxonomy.categories}
-    ruled = {d.doc_id: match_rules(d, taxonomy) for d in docs if d.doc_id not in seeds}
+
+    def held_to(proposal: Proposal | None) -> Proposal | None:
+        if proposal is None or proposal.stage is None:
+            return proposal
+        return replace(proposal, floor=floors.get(proposal.stage, DECIDE))
+
+    ruled = {d.doc_id: held_to(match_rules(d, taxonomy)) for d in docs if d.doc_id not in seeds}
     base = {example.upper(): c.id for c in taxonomy.categories for example in c.examples}
     base |= {i: p.category for i, p in ruled.items() if p and p.category and p.decided}
     base |= {i: c for i, c in seeds.items() if c in known}
@@ -173,8 +186,10 @@ def place(docs: Sequence[Doc], taxonomy: Taxonomy, seeds: Mapping[str, str]) -> 
         if ruling is not None and ruling.decided:
             out.append(ruling)
             continue
-        guess = neighbours.propose(doc)
-        if guess is None or (ruling is not None and ruling.confidence >= guess.confidence):
+        guess = held_to(neighbours.propose(doc))
+        if guess is None or (
+            not guess.decided and ruling is not None and ruling.confidence >= guess.confidence
+        ):
             guess = ruling
         out.append(guess or Proposal(doc.doc_id))
     return out

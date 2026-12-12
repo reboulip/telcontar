@@ -178,10 +178,9 @@ def propose(
         for doc_id, data in records.items()
         if placements.status_of(data) in placements.CONFIRMED and data.get("category") in known
     }
-    computed = {
-        p.doc_id: p
-        for p in placement.place(docs, tax, {i: d["category"] for i, d in confirmed.items()})
-    }
+    floors = calibration.decides_from(kb, tax.version)
+    seeds = {i: d["category"] for i, d in confirmed.items()}
+    computed = {p.doc_id: p for p in placement.place(docs, tax, seeds, floors)}
     wanted = set(selection.docs or ())
     out = []
     for doc in docs:
@@ -219,6 +218,7 @@ def propose(
                     record["stage"],
                     str(record.get("producer") or ""),
                     [(record["category"], sure)],
+                    floor=floors[record["stage"]],
                 )
             out.append(proposal)
     return out
@@ -249,6 +249,7 @@ def classify(
     if not local.runs_classifier:
         return []
     contents = {d.doc_id: d.content_id for d in documents(kb)}
+    decides_from = calibration.decides_from(kb, tax.version)["classifier"]
     entries = []
     for i, proposal in enumerate(proposals):
         ctx.checkpoint(None, i, len(proposals))
@@ -269,17 +270,20 @@ def classify(
                 tokens=min(size, stages.CATEGORY_BUDGET),
             )
         )
-        if found is None or found[1] <= proposal.confidence:
+        if found is None:
             continue
         category, sure = found[0], round(found[1], 4)
-        proposals[i] = placement.Proposal(
+        guess = placement.Proposal(
             proposal.doc_id,
             category,
             sure,
             "classifier",
             local.producer(local.classify_route),
             [(category, sure), *(c for c in proposal.candidates if c[0] != category)],
+            floor=decides_from,
         )
+        if guess.decided or guess.confidence > proposal.confidence:
+            proposals[i] = guess
     return entries
 
 
@@ -509,7 +513,7 @@ def plan_ops(kb: KnowledgeBase, tax: taxonomy.Taxonomy, items: list[dict[str, An
     """Folders to create, then a move and a category per decided document. A document already in
     its folder is not moved, and one already applied to its category is left alone."""
     paths = placements.live_paths(kb)
-    folders = tax.paths()
+    folders = placements.folders_on_disk(kb, tax)
     by_key = placements.folder_keys(tax)
     records = dict(kb.records.live("placement"))
     ops: list[Op] = []
@@ -594,6 +598,7 @@ def placement_set(ctx: CallContext, params: SetParams) -> placements.Saved:
     )
     if run and not human:  # the run keeps what the model said: the calibration measures it
         dropped = {d.doc.upper() for d in saved.dropped}
+        decides_from = calibration.decides_from(kb, tax.version)["llm"]
         with kb.state.transaction() as conn:
             conn.executemany(
                 "UPDATE placement_item SET category = ?, confidence = ?, stage = 'llm', "
@@ -602,7 +607,7 @@ def placement_set(ctx: CallContext, params: SetParams) -> placements.Saved:
                     (
                         item.category,
                         item.confidence,
-                        int(item.confidence >= placement.DECIDE),
+                        int(item.confidence >= decides_from),
                         producer,
                         json.dumps([[item.category, item.confidence]]),
                         run["run_id"],

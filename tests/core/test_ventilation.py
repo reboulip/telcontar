@@ -188,3 +188,37 @@ def test_calibration_is_kept_on_this_machine_only(tmp_path: Path) -> None:
     assert calibration.floor(here, 1, "llm") == 0.9
     elsewhere: Any = SimpleNamespace(local_dir=tmp_path / "other-machine")
     assert calibration.floor(elsewhere, 1, "llm") is None
+
+
+def test_a_stage_decides_from_its_measured_threshold_or_never(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    here: Any = SimpleNamespace(local_dir=tmp_path)
+    found = {"neighbours": 0.4, "rules": None, "llm": None}
+    calibration.save(here, 1, {"thresholds": found, "decisions": {"rules": 30, "llm": 3}})
+    assert calibration.decides_from(here, 1) == {
+        "rules": calibration.NEVER,  # measured, and never precise enough
+        "neighbours": 0.4,
+        "classifier": 0.6,
+        "llm": 0.6,
+    }
+    assert calibration.floor(here, 1, "rules") is None
+
+
+async def test_an_existing_folder_of_another_case_is_reused(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    base = tmp_path / "cased"
+    put(base, "Travel/old.txt", "old")
+    put(base, "in/invoice-1.txt", "one")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    body = {"categories": [{"id": "t", "name": "travel", "match": {"names": ["invoice*"]}}]}
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": body})
+    await client.call("taxonomy.save", {"kb": kb, "status": "validated"})
+    run = (await job(client, "placement.suggest", {"kb": kb}))["run_id"]
+    made = await client.call("placement.plan", {"kb": kb, "run_id": run, "rationale": "sort"})
+    shown = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+    assert shown["ok"] and shown["folders"] == ["Travel"]
+    assert [c["to"] for c in shown["changes"] if c["op"] == "move"] == ["Travel/invoice-1.txt"]
+    assert not any(c["op"] == "mkdir" for c in shown["changes"])

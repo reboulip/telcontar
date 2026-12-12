@@ -1,8 +1,9 @@
 """The confidence from which each placement stage is trusted without a person.
 
 ``calibrate`` measures it against the placements the user validated: the smallest threshold with a
-precision of at least 95 % on at least 20 decisions. Without enough decisions a stage keeps its
-default. The classifier and the model have none: they are not trusted until measured.
+precision of at least 95 % on at least 20 decisions. A measured stage decides from that threshold,
+and never when enough decisions show no confidence is precise enough. A stage with too few
+decisions keeps its default; the classifier and the model have none for unattended runs.
 
 The result lets plans run unattended, so it is kept per machine, like the policy approval: a file
 that travels with the folder can never grant it.
@@ -28,6 +29,9 @@ DEFAULTS: dict[str, float | None] = {
 }
 PRECISION = 0.95
 MIN_DECISIONS = 20
+DECIDE = 0.6
+"""From which confidence an unmeasured stage decides (a person still reads the plan)."""
+NEVER = 1.01
 
 
 def threshold(samples: Iterable[tuple[float, bool]]) -> float | None:
@@ -57,8 +61,27 @@ def save(kb: KnowledgeBase, taxonomy_version: int, result: dict[str, Any]) -> No
     write_atomic(kb.local_dir / FILE, json.dumps(data).encode("utf-8"))
 
 
-def floor(kb: KnowledgeBase, taxonomy_version: int, stage: str) -> float | None:
-    """The confidence ``stage`` needs, or ``None`` when it is not trusted yet."""
+def _stage(kb: KnowledgeBase, taxonomy_version: int, stage: str) -> tuple[float | None, bool]:
+    """The measured threshold of a stage, and whether it was measured and found imprecise."""
     record = _measured(kb).get(str(taxonomy_version)) or {}
     measured = (record.get("thresholds") or {}).get(stage)
-    return float(measured) if measured is not None else DEFAULTS.get(stage)
+    if measured is not None:
+        return float(measured), False
+    return None, (record.get("decisions") or {}).get(stage, 0) >= MIN_DECISIONS
+
+
+def floor(kb: KnowledgeBase, taxonomy_version: int, stage: str) -> float | None:
+    """The confidence ``stage`` needs to run unattended, or ``None`` when it is not trusted."""
+    measured, imprecise = _stage(kb, taxonomy_version, stage)
+    if measured is not None:
+        return measured
+    return None if imprecise else DEFAULTS.get(stage)
+
+
+def decides_from(kb: KnowledgeBase, taxonomy_version: int) -> dict[str, float]:
+    """From which confidence each stage decides a document instead of passing it on."""
+    out = {}
+    for stage in STAGES:
+        measured, imprecise = _stage(kb, taxonomy_version, stage)
+        out[stage] = measured if measured is not None else NEVER if imprecise else DECIDE
+    return out
