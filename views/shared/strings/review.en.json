@@ -1,0 +1,12 @@
+{
+  "title": "Documents to review",
+  "summary": "{open} to decide, {shown} of {total} shown",
+  "accept": "Accept {count} proposals",
+  "move_to": "File under…",
+  "move_selected": "File the selected documents under",
+  "all": "Select all",
+  "document": "Document",
+  "proposal": "Proposal",
+  "decision": "Your choice",
+  "saved": "{count} recorded."
+}

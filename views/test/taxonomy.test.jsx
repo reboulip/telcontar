@@ -1,0 +1,49 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { afterEach, describe, expect, it } from "vitest";
+import { TaxonomyEditor } from "../taxonomy/TaxonomyEditor.jsx";
+import { moveUnder, newId } from "../taxonomy/edit.js";
+import { adapters } from "./adapters.js";
+import data from "./fixtures/taxonomy.json";
+
+afterEach(cleanup);
+
+describe.each(Object.keys(adapters))("taxonomy editor, %s adapter", (kind) => {
+  it("moves a category with the keyboard or by dragging, then saves the whole tree", async () => {
+    const calls = [];
+    render(<TaxonomyEditor transport={adapters[kind]("taxonomy", "current", data, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("count-bills").textContent).toContain("2 placed, 1");
+    expect(screen.getByTestId("save").disabled).toBe(true);
+
+    fireEvent.change(screen.getByTestId("parent-bills"), { target: { value: "admin" } });
+    expect(screen.getByTestId("category-bills").dataset.depth).toBe("1");
+    const carried = { getData: () => "travel", setData() {} };
+    fireEvent.drop(screen.getByTestId("category-admin"), { dataTransfer: carried });
+    expect(screen.getByTestId("category-travel").dataset.depth).toBe("1");
+    expect(screen.getByTestId("validate").disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("save"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("saved"));
+    const { action, args } = calls.at(-1);
+    expect([action, args.version]).toEqual(["save", 2]);
+    expect(args.taxonomy.categories.map((c) => c.parent)).toEqual([null, "admin", "admin"]);
+    expect(Object.keys(args.taxonomy).sort()).toEqual([
+      "categories", "conventions", "physical", "root",
+    ]);
+  });
+});
+
+describe("taxonomy edits", () => {
+  const two = [{ id: "a", parent: null }, { id: "b", parent: "a" }];
+
+  it("never puts a category under its own child", () => {
+    expect(moveUnder(two, "a", "b")).toBe(two);
+    expect(moveUnder(two, "a", "a")).toBe(two);
+  });
+
+  it("makes a free id from a name", () => {
+    expect(newId(two, "Été & Co")).toBe("ete_co");
+    expect(newId(two, "A")).toBe("a_2");
+    expect(newId(two, "2026")).toBe("c_2026");
+  });
+});

@@ -1,0 +1,20 @@
+{
+  "title": "Politique d'approbation v{version}",
+  "none": "Il n'y a pas de politique.",
+  "explain": "Une fois approuvée, un plan dont chaque opération suit ces règles s'applique sans vous demander, quand le mode d'approbation est `policy`.",
+  "taxonomy": "Plan de classement",
+  "naming": "Renommages",
+  "placement_min": "Confiance minimale pour classer",
+  "rename_min": "Confiance minimale pour renommer",
+  "trash": "Mise à la corbeille automatique",
+  "quarantine": "Mise à l'écart automatique",
+  "archive": "Archivage",
+  "sample": "Contrôlé à la main ensuite",
+  "nothing": "rien",
+  "in_force": "En vigueur sur cet ordinateur",
+  "status_proposed": "En attente de votre approbation",
+  "status_approved": "Approuvée ailleurs, pas sur cet ordinateur",
+  "status_superseded": "Remplacée",
+  "status_revoked": "Révoquée",
+  "approved": "Politique approuvée sur cet ordinateur."
+}

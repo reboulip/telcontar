@@ -12,6 +12,7 @@
   ],
   "checks": [{"code": "emptied_folder", "level": "warning", "seq": null, "path": "inbox", "detail": "no document stays in it"}],
   "truncated": false,
+  "folders": ["Archive", "Contracts"],
   "approval": {"mode": "always", "required": true},
   "title": "File the inbox",
   "rationale": "Contracts go together."

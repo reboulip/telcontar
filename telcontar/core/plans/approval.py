@@ -32,6 +32,9 @@ def ensure_approved(plan: Plan, token: str | None, *, mode: str, required: bool)
         )
     if plan.state is PlanState.draft:
         raise _refused(plan, "not_previewed", "Preview the plan first.")
+    if plan.state is PlanState.previewed and plan.rejection:
+        # No mode applies what the user refused; only their own approval, later, lifts it.
+        raise _refused(plan, "rejected", "The user rejected this plan. Change it, or make another.")
     if plan.state is PlanState.previewed and required:
         raise TctError(
             ErrorCode.approval_required,

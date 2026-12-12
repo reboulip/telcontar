@@ -1,0 +1,20 @@
+{
+  "title": "Approval policy v{version}",
+  "none": "There is no policy.",
+  "explain": "Once approved, a plan whose every operation follows these rules is applied without asking you, when the approval mode is `policy`.",
+  "taxonomy": "Classification plan",
+  "naming": "Renames",
+  "placement_min": "Least confidence to file",
+  "rename_min": "Least confidence to rename",
+  "trash": "Automatic trash",
+  "quarantine": "Automatic set-aside",
+  "archive": "Archive",
+  "sample": "Checked by hand afterwards",
+  "nothing": "nothing",
+  "in_force": "In force on this computer",
+  "status_proposed": "Waiting for your approval",
+  "status_approved": "Approved elsewhere, not on this computer",
+  "status_superseded": "Replaced",
+  "status_revoked": "Revoked",
+  "approved": "Policy approved on this computer."
+}

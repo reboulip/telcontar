@@ -161,6 +161,8 @@ class Plan(BaseModel):
     """The taxonomy this plan files documents under; a full apply marks it ``applied``."""
     placement_run: str | None = None
     """The placement run this plan was built from: its confidences back the automatic approval."""
+    rejection: dict[str, Any] | None = None
+    """``{by, via, at, revision, note}``: the user said no to this revision. It stays pending."""
 
     @property
     def batch_name(self) -> str:
@@ -186,7 +188,49 @@ class Plan(BaseModel):
         self.state = PlanState.draft
         self.confirm_token = None
         self.approval = None
+        self.rejection = None
         self.updated_at = at
+
+    def amend(self, *, revision: int, remove: set[int], retarget: dict[int, str], at: str) -> None:
+        """Drop operations and change where moves go, as the user asked in a view."""
+        self._reviewing(revision)
+        unknown = (remove | retarget.keys()) - set(range(len(self.ops)))
+        if unknown:
+            raise TctError(ErrorCode.invalid_argument, f"there is no operation {sorted(unknown)}")
+        for seq, dest_dir in retarget.items():
+            op = self.ops[seq]
+            if not isinstance(op, Move):
+                raise TctError(
+                    ErrorCode.invalid_argument, f"operation {seq + 1} is not a move: remove it"
+                )
+            self.ops[seq] = op.model_copy(update={"dest_dir": dest_dir})
+        self.ops = [op for seq, op in enumerate(self.ops) if seq not in remove]
+        self.edit([], at=at)
+
+    def reject(self, *, revision: int, by: str, via: str, at: str, note: str) -> None:
+        self._reviewing(revision)
+        self.rejection = {"by": by, "via": via, "at": at, "revision": revision, "note": note}
+        if self.state is PlanState.approved:
+            self.state = PlanState.previewed
+            self.approval = None
+        self.updated_at = at
+
+    def _reviewing(self, revision: int) -> None:
+        """An answer of the user applies to the revision they read, not to a later one."""
+        if self.state not in EDITABLE:
+            raise TctError(
+                ErrorCode.plan_already_applied,
+                f"plan {self.plan_id} is {self.state} and cannot change",
+                "Create a new plan.",
+                {"plan_id": self.plan_id, "state": self.state.value},
+            )
+        if revision != self.revision:
+            raise TctError(
+                ErrorCode.plan_not_approved,
+                f"plan {self.plan_id} changed since it was shown",
+                "Read it again.",
+                {"plan_id": self.plan_id, "reason": "stale_preview"},
+            )
 
     def mark_previewed(self, *, at: str) -> None:
         """Issue the token of this revision (once) and move ``draft`` to ``previewed``."""

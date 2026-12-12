@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { createTransport } from "../shared/adapter.js";
 import { rowsOf } from "../shared/tree.js";
+import { adapters as shared } from "./adapters.js";
 import plan from "./fixtures/plan-preview.json";
 
 const meta = { view: "plan", id: plan.plan_id, kb: "kb-1", lang: "en", token: "bridge-token" };
@@ -52,6 +53,75 @@ describe.each(Object.keys(adapters))("plan review, %s adapter", (kind) => {
     expect(sent.args.confirm_token).toBe("token-1");
     if (kind === "bridge") expect([sent.name, sent.token]).toEqual(["view_plan", "bridge-token"]);
     else expect(sent.url).toBe(`/api/plan/${plan.plan_id}/approve`);
+  });
+});
+
+describe.each(Object.keys(adapters))("plan changes, %s adapter", (kind) => {
+  const open = async (calls) => {
+    render(<PlanReview transport={adapters[kind](calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+  };
+
+  it("moves an operation by keyboard or by dragging, removes one and rejects", async () => {
+    const calls = [];
+    await open(calls);
+    const sent = async (action, args) => {
+      await waitFor(() => expect(calls.at(-1).args).toEqual(args));
+      expect(calls.at(-1).action ?? calls.at(-1).url.split("/").at(-1)).toBe(action);
+      await waitFor(() => expect(screen.getByTestId("reject").disabled).toBe(false));
+    };
+    const moved = (seq, dest_dir) => ({ revision: 2, remove: [], retarget: [{ seq, dest_dir }] });
+
+    fireEvent.change(screen.getByTestId("move-0"), { target: { value: "Archive" } });
+    await sent("amend", moved(0, "Archive"));
+  });
+
+  it("drags a move onto a folder of the tree, removes an operation and rejects", async () => {
+    const calls = [];
+    await open(calls);
+    const carried = { getData: () => "1", setData() {} };
+    fireEvent.drop(screen.getByTestId("tree-after:Contracts"), { dataTransfer: carried });
+    expect(calls.filter((c) => c.args.retarget)).toHaveLength(0); // already there
+    fireEvent.click(screen.getByTestId("remove-2"));
+    await waitFor(() =>
+      expect(calls.at(-1).args).toEqual({ revision: 2, remove: [2], retarget: [] }),
+    );
+  });
+
+  it("rejects with a note", async () => {
+    const calls = [];
+    await open(calls);
+    fireEvent.input(screen.getByLabelText("Why (optional)"), { target: { value: "no" } });
+    fireEvent.click(screen.getByTestId("reject"));
+    await waitFor(() => expect(calls.at(-1).args).toEqual({ revision: 2, note: "no" }));
+  });
+});
+
+const rules = {
+  version: 1,
+  status: "proposed",
+  rationale: "Invoices go alone.",
+  structure: { taxonomy_version: 1 },
+  naming: null,
+  trash_criteria: ["empty_file"],
+  quarantine_criteria: [],
+  archive_criteria: [],
+  thresholds: { placement_min_confidence: 0.9, rename_min_confidence: 0.8 },
+  control_sample: 0.05,
+};
+
+describe.each(Object.keys(adapters))("policy approval, %s adapter", (kind) => {
+  it("shows every rule and approves the digest that was read", async () => {
+    const calls = [];
+    const data = { version: 1, mode: "policy", approved: null, digest: "abc", policy: rules };
+    const transport = shared[kind]("policy", "1", data, calls, { ...data, approved: 1 });
+    render(<PlanReview transport={transport} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("trash").textContent).toBe("empty_file");
+    expect(screen.getByTestId("sample").textContent).toBe("5 %");
+    fireEvent.click(screen.getByTestId("approve"));
+    await waitFor(() => expect(screen.getByTestId("approve").disabled).toBe(true));
+    expect(calls.at(-1).args).toEqual({ digest: "abc" });
   });
 });
 

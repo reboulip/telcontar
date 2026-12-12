@@ -19,3 +19,5 @@ button { font: inherit; padding: 4px 14px; }
 td.failed, li.error { color: #b91c1c; }
 [dir] { unicode-bidi: isolate; }
 .muted { opacity: 0.7; }
+select, input { font: inherit; }
+td select { max-width: 100%; }

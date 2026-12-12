@@ -1,0 +1,21 @@
+{
+  "title": "Classification plan v{version}",
+  "none": "There is no classification plan yet.",
+  "status_draft": "Draft",
+  "status_validated": "Validated",
+  "status_applied": "Applied",
+  "summary": "{documents} documents, {placed} placed, {in_place} in their folder",
+  "count": "{placed} placed, {in_place} in the folder",
+  "new": "new",
+  "top": "Top level",
+  "name": "Category name",
+  "move_to": "Move under",
+  "add": "Add",
+  "remove": "Remove",
+  "save": "Save the draft",
+  "discard": "Discard my edits",
+  "validate": "Validate",
+  "saved": "Draft saved.",
+  "validated": "Classification plan validated.",
+  "changed_elsewhere": "The plan changed while you were editing. Saving replaces it."
+}

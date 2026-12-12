@@ -14,5 +14,13 @@
   "state_applied": "Angewendet",
   "state_partially_applied": "Teilweise angewendet",
   "state_failed": "Fehlgeschlagen",
-  "state_undone": "Rückgängig gemacht"
+  "state_undone": "Rückgängig gemacht",
+  "change": "Ändern",
+  "move_to": "Verschieben nach…",
+  "remove": "Entfernen",
+  "reject": "Ablehnen",
+  "note": "Warum (freiwillig)",
+  "rejected": "Plan abgelehnt. Nichts wendet ihn an.",
+  "state_rejected": "Abgelehnt",
+  "state_abandoned": "Verworfen"
 }

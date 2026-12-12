@@ -1,0 +1,127 @@
+import { useState } from "preact/hooks";
+import { translator } from "../shared/i18n.js";
+import { useView } from "../shared/useView.js";
+
+// `data` is the result of review.get: the least sure rows first.
+export function BatchReview({ transport }) {
+  const { envelope, message, busy, act } = useView(transport);
+  const [selected, setSelected] = useState(() => new Set());
+
+  if (!envelope) return <p data-testid="result">{message || "..."}</p>;
+  const t = translator(envelope.lang);
+  const data = envelope.data;
+  const open = data.rows.filter((row) => !row.decided);
+  const chosen = open.filter((row) => selected.has(row.doc_id));
+  const accepted = chosen.filter((row) => row.proposal);
+
+  const decide = async (decisions) => {
+    if (await act("decide", { decisions }, t("review.saved", { count: decisions.length })))
+      setSelected(new Set());
+  };
+  const changeTo = (rows, value) =>
+    value && decide(rows.map((row) => ({ doc_id: row.doc_id, action: "change", value })));
+  const toggle = (id) => {
+    const next = new Set(selected);
+    if (!next.delete(id)) next.add(id);
+    setSelected(next);
+  };
+  const choose = (rows, testid, label) => (
+    <select
+      aria-label={label}
+      data-testid={testid}
+      disabled={busy || !rows.length}
+      value=""
+      onChange={(event) => changeTo(rows, event.currentTarget.value)}
+    >
+      <option value="" disabled>
+        {t("review.move_to")}
+      </option>
+      {data.options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+
+  return (
+    <>
+      <h1 data-testid="title">{t("review.title")}</h1>
+      <p data-testid="summary">
+        {t("review.summary", { open: open.length, shown: data.rows.length, total: data.total })}
+      </p>
+      <div class="actions">
+        <button
+          data-testid="accept"
+          disabled={busy || !accepted.length}
+          onClick={() => decide(accepted.map((r) => ({ doc_id: r.doc_id, action: "accept" })))}
+        >
+          {t("review.accept", { count: accepted.length })}
+        </button>
+        {choose(chosen, "change-selected", t("review.move_selected"))}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <input
+                type="checkbox"
+                aria-label={t("review.all")}
+                data-testid="all"
+                checked={open.length > 0 && chosen.length === open.length}
+                onChange={() =>
+                  setSelected(
+                    new Set(chosen.length === open.length ? [] : open.map((r) => r.doc_id)),
+                  )
+                }
+              />
+            </th>
+            <th />
+            <th>{t("review.document")}</th>
+            <th>{t("review.proposal")}</th>
+            <th>{t("review.decision")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.rows.map((row) => (
+            <tr key={row.doc_id} data-testid={`row-${row.doc_id}`}>
+              <td>
+                {!row.decided && (
+                  <input
+                    type="checkbox"
+                    aria-label={row.path}
+                    data-testid={`select-${row.doc_id}`}
+                    checked={selected.has(row.doc_id)}
+                    onChange={() => toggle(row.doc_id)}
+                  />
+                )}
+              </td>
+              <td>{row.proposal?.confidence != null && row.proposal.confidence.toFixed(2)}</td>
+              <td>
+                {row.path}
+                {row.title && <div class="muted">{row.title}</div>}
+              </td>
+              <td>
+                {row.proposal ? row.proposal.label : "–"}
+                {row.proposal?.stage && <div class="muted">{row.proposal.stage}</div>}
+                {row.alternatives.map((other) => (
+                  <div key={other.value} class="muted">
+                    {other.label}
+                  </div>
+                ))}
+              </td>
+              <td>
+                {row.decided
+                  ? `✓ ${data.options.find((o) => o.value === row.decided)?.label || row.decided}`
+                  : choose([row], `change-${row.doc_id}`, `${t("review.move_to")} ${row.path}`)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p role="status" data-testid="result">
+        {message}
+      </p>
+    </>
+  );
+}

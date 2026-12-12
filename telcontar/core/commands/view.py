@@ -76,9 +76,13 @@ def _run(ctx: CallContext, method: str, params: dict[str, Any]) -> dict[str, Any
     return dict(value.model_dump(mode="json"))
 
 
+def _target(view: views.View, obj_id: str) -> dict[str, str]:
+    return {view.id_param: obj_id} if view.id_param else {}
+
+
 def _data(ctx: CallContext, name: str, obj_id: str) -> ViewData:
     view = _view(name)
-    data = _run(ctx, view.load, {**view.load_params, view.id_param: obj_id})
+    data = _run(ctx, view.load, {**view.load_params, **_target(view, obj_id)})
     return ViewData(view=name, id=obj_id, kb=_kb(ctx).kb_id, lang=_lang(ctx), data=data)
 
 
@@ -111,7 +115,7 @@ def view_act(ctx: CallContext, params: ActParams) -> ViewData:
             ErrorCode.invalid_argument,
             f"the view {params.view!r} has no action {params.action!r} with these arguments",
         )
-    wire: dict[str, Any] = {**params.args, view.id_param: params.id}
+    wire: dict[str, Any] = {**params.args, **_target(view, params.id)}
     if ctx.actor.startswith("mcp:"):
         now = ctx.now().timestamp()
         kb_id = _kb(ctx).kb_id

@@ -592,7 +592,7 @@ def build_server(
                 page = await relay.request(
                     ctx, "placement.page", {**wire, "offset": offset, "limit": limit}
                 )
-                return ok({"page": page})
+                return await with_view(relay, ctx, ok({"page": page}), "review", run_id, lang, kb)
             wanted = {
                 "kb": kb,
                 "selection": selection.model_dump(mode="json") if selection else None,
@@ -614,7 +614,11 @@ def build_server(
         question = CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(""))
         return Elicit(question, form_model(ctx))
 
-    @mcp.tool(title="Record categories of documents", annotations=WRITE_IDEMPOTENT)
+    @mcp.tool(
+        title="Record categories of documents",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
     async def placement_set(
         ctx: Context,
         placements: Annotated[list[SetItem], Field(min_length=1, max_length=200)],
@@ -637,7 +641,10 @@ def build_server(
             "model": model,
             "via": "elicitation" if asked(confirmation) else None,
         }
-        return await relay.call(ctx, "placement.set", wire)
+        result = await relay.call(ctx, "placement.set", wire)
+        if run_id is None:
+            return result
+        return await with_view(relay, ctx, result, "review", run_id, lang, kb)
 
     @mcp.tool(title="Plan the filing of documents", annotations=WRITE)
     async def placement_plan(
@@ -1028,7 +1035,11 @@ def build_server(
         )
         return Elicit(question, form_model(ctx))
 
-    @mcp.tool(title="Propose an approval policy", annotations=WRITE_IDEMPOTENT)
+    @mcp.tool(
+        title="Propose an approval policy",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/plan"}},
+    )
     async def policy_propose(
         ctx: Context,
         policy: PolicyBody,
@@ -1049,12 +1060,19 @@ def build_server(
                 done = await relay.request(
                     ctx, "policy.approve", {**accepted, "via": "elicitation"}
                 )
-                return ok({**made, "status": done["status"], "approval": "approved"})
-            return ok({**made, "approval": answer or "not_asked"})
+                said = {**made, "status": done["status"], "approval": "approved"}
+            else:
+                said = {**made, "approval": answer or "not_asked"}
+            version = str(made["version"])
+            return await with_view(relay, ctx, ok(said), "policy", version, lang, kb)
         except TctError as exc:
             return failure(exc)
 
-    @mcp.tool(title="Save the taxonomy", annotations=WRITE_IDEMPOTENT)
+    @mcp.tool(
+        title="Save the taxonomy",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/taxonomy"}},
+    )
     async def taxonomy_save(
         ctx: Context,
         confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_taxonomy)],
@@ -1080,7 +1098,8 @@ def build_server(
             "reason": reason,
             "via": "elicitation" if asked(confirmation) else None,
         }
-        return await relay.call(ctx, "taxonomy.save", wire)
+        result = await relay.call(ctx, "taxonomy.save", wire)
+        return await with_view(relay, ctx, result, "taxonomy", "current", lang, kb)
 
     # -- prompts: only those of a shipped journey
 

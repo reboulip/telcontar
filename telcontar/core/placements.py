@@ -6,6 +6,7 @@ never replaces a placement a person confirmed or a plan applied.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Sequence
 from posixpath import dirname
 from typing import Any, Literal
@@ -145,6 +146,25 @@ def location_of(path: str, folders: dict[str, str]) -> str | None:
             return found
         folder = dirname(folder)
     return None
+
+
+def folders_on_disk(kb: KnowledgeBase, taxonomy: Taxonomy) -> dict[str, str]:
+    """``{category id: folder}`` with the spelling of the directories already there: the category
+    folder ``communication`` files into an existing ``Communication``, on every OS."""
+    out = {}
+    for cid, folder in taxonomy.paths().items():
+        built = kb.root
+        for part in folder.split("/"):
+            key = collision_key(part)
+            try:
+                entries = list(os.scandir(built))
+            except OSError:
+                entries = []  # not made yet
+            built /= next(
+                (e.name for e in entries if e.is_dir() and collision_key(e.name) == key), part
+            )
+        out[cid] = built.relative_to(kb.root).as_posix()
+    return out
 
 
 def folder_keys(taxonomy: Taxonomy) -> dict[str, str]:

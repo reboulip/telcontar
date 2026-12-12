@@ -1,0 +1,12 @@
+{
+  "title": "Dokumente zu prüfen",
+  "summary": "{open} offen, {shown} von {total} angezeigt",
+  "accept": "{count} Vorschläge übernehmen",
+  "move_to": "Ablegen unter…",
+  "move_selected": "Auswahl ablegen unter",
+  "all": "Alle auswählen",
+  "document": "Dokument",
+  "proposal": "Vorschlag",
+  "decision": "Ihre Wahl",
+  "saved": "{count} gespeichert."
+}

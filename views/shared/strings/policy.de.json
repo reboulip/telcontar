@@ -1,0 +1,20 @@
+{
+  "title": "Genehmigungsrichtlinie v{version}",
+  "none": "Es gibt keine Richtlinie.",
+  "explain": "Nach der Genehmigung wird ein Plan, dessen Vorgänge alle diesen Regeln folgen, im Genehmigungsmodus `policy` ohne Rückfrage angewendet.",
+  "taxonomy": "Ablageplan",
+  "naming": "Umbenennungen",
+  "placement_min": "Mindestsicherheit zum Ablegen",
+  "rename_min": "Mindestsicherheit zum Umbenennen",
+  "trash": "Automatisch in den Papierkorb",
+  "quarantine": "Automatisch zurückstellen",
+  "archive": "Archivieren",
+  "sample": "Danach von Hand geprüft",
+  "nothing": "nichts",
+  "in_force": "Auf diesem Rechner in Kraft",
+  "status_proposed": "Wartet auf Ihre Genehmigung",
+  "status_approved": "Anderswo genehmigt, nicht auf diesem Rechner",
+  "status_superseded": "Ersetzt",
+  "status_revoked": "Widerrufen",
+  "approved": "Richtlinie auf diesem Rechner genehmigt."
+}

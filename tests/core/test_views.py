@@ -10,8 +10,8 @@ import pytest
 
 from telcontar.core.client import InProcessClient
 from telcontar.core.errors import ErrorCode, TctError
-from tests.support.plans import make_plan, stored
-from tests.support.scan import build_tree, open_client, scan_result, start
+from tests.support.plans import make_plan, preview, stored
+from tests.support.scan import build_tree, open_client, put, scan_result, start
 
 MODEL = "mcp:model"
 
@@ -75,3 +75,73 @@ async def test_a_person_needs_no_token_and_only_listed_acts_exist(
     assert done["data"]["state"] == "approved"
     with pytest.raises(TctError):
         await client.call("view.load", {**asked, "view": "nope"})
+
+
+async def test_the_user_changes_and_rejects_a_plan_in_its_view(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    put(base, "in/a.txt", "alpha")
+    put(base, "in/b.txt", "beta")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    ops = [{"op": "move", "path": f"in/{n}.txt", "dest_dir": "Kept"} for n in "ab"]
+    plan_id = await make_plan(client, kb, ops)
+    shown = await preview(client, kb, plan_id)
+
+    def act(action: str, **args: Any) -> Any:
+        wire = {"kb": kb, "view": "plan", "id": plan_id, "action": action, "args": args}
+        return client.engine.call("view.act", wire, actor="app")
+
+    change = {"revision": shown["revision"], "retarget": [{"seq": 0, "dest_dir": "Other"}]}
+    after = (await act("amend", remove=[1], **change))["data"]
+    assert [c["to"] for c in after["changes"]] == ["Other/a.txt"]
+    assert after["revision"] == shown["revision"] + 1 and after["state"] == "previewed"
+    with pytest.raises(TctError) as stale:
+        await act("amend", remove=[0], revision=shown["revision"])
+    assert stale.value.data and stale.value.data["reason"] == "stale_preview"
+
+    rejected = (await act("reject", revision=after["revision"], note="not now"))["data"]
+    assert rejected["rejected"] and rejected["state"] == "previewed"
+    wire = {"kb": kb, "plan_id": plan_id, "confirm_token": rejected["confirm_token"]}
+    with pytest.raises(TctError) as refused:
+        await client.engine.call("plan.apply", wire)
+    assert refused.value.data and refused.value.data["reason"] == "rejected"
+    with pytest.raises(TctError):  # no tool and no model gets these
+        direct = {"kb": kb, "plan_id": plan_id, "revision": after["revision"]}
+        await client.engine.call("plan.reject", direct, actor="mcp:model")
+
+
+async def test_the_taxonomy_review_and_policy_views_load_and_act(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    put(base, "in/invoice-1.txt", "one")
+    put(base, "in/zzz.txt", "two")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    body = {"categories": [{"id": "bills", "name": "Bills", "match": {"names": ["invoice*"]}}]}
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": body})
+
+    async def view(name: str, obj_id: str, action: str = "load", **args: Any) -> Any:
+        wire = {"kb": kb, "view": name, "id": obj_id, "action": action, "args": args}
+        return (await client.engine.call("view.act", wire, actor="app"))["data"]
+
+    shown = await view("taxonomy", "current")
+    assert shown["status"] == "draft"
+    assert (await view("taxonomy", "current", "save", status="validated", version=1))[
+        "status"
+    ] == "validated"
+
+    started = await client.call("placement.suggest", {"kb": kb})
+    run = (await client.job_wait(started["job_id"]))["result"]["run_id"]
+    rows = (await view("review", run))["rows"]
+    decisions = [{"doc_id": rows[0]["doc_id"], "action": "change", "value": "bills"}]
+    after = await view("review", run, "decide", decisions=decisions)
+    assert after["rows"][0]["decided"] == "bills"
+
+    rules = {"structure": {"taxonomy_version": 1}}
+    await client.call("policy.propose", {"kb": kb, "policy": rules, "rationale": "r"})
+    offered = await view("policy", "1")
+    approved = await view("policy", "1", "approve", digest=offered["digest"])
+    assert approved["approved"] == 1

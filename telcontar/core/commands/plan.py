@@ -18,6 +18,7 @@ from telcontar.core.commands import command
 from telcontar.core.conformance import BELOW, CONFORMS, assess
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.placements import folders_on_disk
 from telcontar.core.plans.model import (
     MAX_OPS_PER_CALL,
     NOTES_PREFIX,
@@ -112,6 +113,9 @@ class PreviewResult(BaseModel):
     rationale: str = ""
     policy: PolicyCheck | None = None
     """Only when a policy is approved on this machine."""
+    rejected: bool = False
+    folders: list[str] = Field(default_factory=list)
+    """The category folders a move may be sent to (plans that file under a taxonomy)."""
 
 
 def _info(plan: Plan) -> PlanInfo:
@@ -226,4 +230,12 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
         policy=None if found is None else PolicyCheck(**found.model_dump(exclude={"labels"})),
         title=plan.title,
         rationale=plan.rationale,
+        rejected=plan.rejection is not None,
+        folders=_folders(kb, plan),
     )
+
+
+def _folders(kb: KnowledgeBase, plan: Plan) -> list[str]:
+    if plan.taxonomy_version is None:
+        return []
+    return sorted(folders_on_disk(kb, taxonomy.get(kb.layout, plan.taxonomy_version)).values())

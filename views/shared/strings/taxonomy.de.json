@@ -1,0 +1,21 @@
+{
+  "title": "Ablageplan v{version}",
+  "none": "Es gibt noch keinen Ablageplan.",
+  "status_draft": "Entwurf",
+  "status_validated": "Bestätigt",
+  "status_applied": "Angewendet",
+  "summary": "{documents} Dokumente, {placed} eingeordnet, {in_place} in ihrem Ordner",
+  "count": "{placed} eingeordnet, {in_place} im Ordner",
+  "new": "neu",
+  "top": "Oberste Ebene",
+  "name": "Name der Kategorie",
+  "move_to": "Verschieben unter",
+  "add": "Hinzufügen",
+  "remove": "Entfernen",
+  "save": "Entwurf speichern",
+  "discard": "Änderungen verwerfen",
+  "validate": "Bestätigen",
+  "saved": "Entwurf gespeichert.",
+  "validated": "Ablageplan bestätigt.",
+  "changed_elsewhere": "Der Plan wurde währenddessen geändert. Speichern ersetzt ihn."
+}

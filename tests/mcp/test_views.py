@@ -53,3 +53,33 @@ async def test_a_client_without_views_gets_a_browser_link_and_no_view_tool(
         shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
         text = " ".join(c.text for c in shown.content)
         assert "http://127.0.0.1:" in text and f"/ui/plan/{plan_id}?t=" in text
+
+
+async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        uris = {
+            name: tools[name].meta["ui"]["resourceUri"]
+            for name in ("taxonomy_save", "policy_propose", "placement_set")
+        }
+        assert uris == {
+            "taxonomy_save": "ui://tct/taxonomy",
+            "policy_propose": "ui://tct/plan",
+            "placement_set": "ui://tct/review",
+        }
+        body = {"categories": [{"id": "text", "name": "Text"}]}
+        saved = await client.call_tool("taxonomy_save", {"taxonomy": body})
+        view: dict[str, Any] = saved.meta["telcontar/view"]
+        asked = {"view": view["view"], "id": view["id"], "kb": view["kb"]}
+        loaded = await client.call_tool("view_taxonomy", asked)
+        assert loaded.structured_content["data"]["version"] == 1
+
+        rules = {"structure": {"taxonomy_version": 1}}
+        proposed = await client.call_tool("policy_propose", {"policy": rules, "rationale": "r"})
+        view = proposed.meta["telcontar/view"]
+        asked = {"view": view["view"], "id": view["id"], "kb": view["kb"]}
+        loaded = await client.call_tool("view_plan", asked)
+        assert loaded.structured_content["view"] == "policy"

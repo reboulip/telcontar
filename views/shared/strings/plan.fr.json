@@ -14,5 +14,13 @@
   "state_applied": "Appliqué",
   "state_partially_applied": "Appliqué en partie",
   "state_failed": "Échec",
-  "state_undone": "Annulé"
+  "state_undone": "Annulé",
+  "change": "Modifier",
+  "move_to": "Déplacer vers…",
+  "remove": "Retirer",
+  "reject": "Rejeter",
+  "note": "Pourquoi (facultatif)",
+  "rejected": "Plan rejeté. Rien ne l'appliquera.",
+  "state_rejected": "Rejeté",
+  "state_abandoned": "Abandonné"
 }

@@ -1,0 +1,21 @@
+{
+  "title": "Plan de classement v{version}",
+  "none": "Il n'y a pas encore de plan de classement.",
+  "status_draft": "Brouillon",
+  "status_validated": "Validé",
+  "status_applied": "Appliqué",
+  "summary": "{documents} documents, {placed} classés, {in_place} dans leur dossier",
+  "count": "{placed} classés, {in_place} dans le dossier",
+  "new": "nouvelle",
+  "top": "Premier niveau",
+  "name": "Nom de la catégorie",
+  "move_to": "Placer sous",
+  "add": "Ajouter",
+  "remove": "Retirer",
+  "save": "Enregistrer le brouillon",
+  "discard": "Abandonner mes changements",
+  "validate": "Valider",
+  "saved": "Brouillon enregistré.",
+  "validated": "Plan de classement validé.",
+  "changed_elsewhere": "Le plan a changé pendant vos modifications. Enregistrer le remplace."
+}

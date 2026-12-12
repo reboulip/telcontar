@@ -1,0 +1,12 @@
+{
+  "title": "Documents à vérifier",
+  "summary": "{open} à décider, {shown} sur {total} affichés",
+  "accept": "Accepter {count} propositions",
+  "move_to": "Classer dans…",
+  "move_selected": "Classer la sélection dans",
+  "all": "Tout sélectionner",
+  "document": "Document",
+  "proposal": "Proposition",
+  "decision": "Votre choix",
+  "saved": "{count} enregistré(s)."
+}

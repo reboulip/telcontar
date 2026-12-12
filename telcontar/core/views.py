@@ -36,7 +36,7 @@ class View:
     page: str
     load: str
     """The command that gives the view its data."""
-    id_param: str
+    id_param: str | None
     load_params: Mapping[str, Any] = field(default_factory=dict)
     actions: Mapping[str, Action] = field(default_factory=dict)
 
@@ -47,7 +47,30 @@ VIEWS: dict[str, View] = {
         load="plan.preview",
         id_param="plan_id",
         load_params={"limit": 5000},
-        actions={"approve": Action("plan.approve", ("confirm_token",))},
+        actions={
+            "approve": Action("plan.approve", ("confirm_token",)),
+            "amend": Action("plan.amend", ("revision", "remove", "retarget")),
+            "reject": Action("plan.reject", ("revision", "note")),
+        },
+    ),
+    "policy": View(
+        page="plan",
+        load="kb.policy",
+        id_param="version",
+        actions={"approve": Action("policy.approve", ("digest",))},
+    ),
+    "taxonomy": View(
+        page="taxonomy",
+        load="kb.taxonomy",
+        id_param=None,  # the id is "current": the view follows the newest version
+        actions={"save": Action("taxonomy.save", ("taxonomy", "version", "status"))},
+    ),
+    "review": View(
+        page="review",
+        load="review.get",
+        id_param="batch_id",
+        load_params={"limit": 2000},
+        actions={"decide": Action("review.decide", ("decisions",))},
     ),
 }
 
