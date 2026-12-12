@@ -17,6 +17,7 @@ from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.clock import to_iso
+from telcontar.core.conformance import assess
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import JobHandler, JobState
@@ -25,6 +26,7 @@ from telcontar.core.plans.approval import ensure_approved
 from telcontar.core.plans.model import Plan, PlanState, PlanStore
 from telcontar.core.plans.preview import simulate
 from telcontar.core.plans.undo import undo_plan
+from telcontar.core.policy import approved_policy
 from telcontar.core.repository.base import KnowledgeBase
 
 if TYPE_CHECKING:
@@ -76,11 +78,23 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
     store = PlanStore(kb.layout)
     plan = store.get(params.plan_id)
     mode = effective_mode(ctx.config, kb)
+    found = None
+    if mode == "policy" and plan.state is PlanState.previewed:
+        found = assess(kb, plan, simulate(kb, plan))
+    required = needs_approval(mode, plan, found)
     if ensure_approved(
-        plan, params.confirm_token, mode=mode, required=needs_approval(mode, plan)
+        plan, params.confirm_token, mode=mode, required=required
     ):  # the mode needs no approval for this plan: record that, so the history says why it ran
-        by = f"mode:{mode}"
-        plan.approve(params.confirm_token, by=by, via="mode", at=to_iso(ctx.now()))
+        by, via, extra = f"mode:{mode}", "mode", None
+        if found is not None:
+            policy = approved_policy(kb)
+            by, via = f"policy:v{found.version}", "policy"
+            extra = {
+                "policy_version": found.version,
+                "digest": policy.digest if policy else "",
+                "sample": found.sample,
+            }
+        plan.approve(params.confirm_token, by=by, via=via, at=to_iso(ctx.now()), extra=extra)
         store.save(plan)
         _record_approval(kb, plan, ctx.actor)
     if plan.state is PlanState.applied:

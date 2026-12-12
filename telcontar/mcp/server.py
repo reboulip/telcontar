@@ -74,10 +74,12 @@ from telcontar.core.commands.plan_apply import ApplyStarted
 from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
+from telcontar.core.commands.policy import Proposed
 from telcontar.core.commands.placement import PlacementReply, PlacementSelection
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
+from telcontar.core.policy import PolicyBody
 from telcontar.core.taxonomy import Category, TaxonomyBody
 from telcontar.core.safety.delimiter import one_line, wrap_untrusted
 from telcontar.mcp.apps import build_apps, hide_app_tools, with_view
@@ -88,6 +90,8 @@ from telcontar.mcp.strings import (
     INSTRUCTIONS,
     GRAPH_QUESTION,
     METADATA_QUESTION,
+    POLICY_CRITERIA,
+    POLICY_QUESTION,
     NO_REASON,
     PRINCIPLES,
     REASON_LINE,
@@ -953,6 +957,61 @@ def build_server(
         )
         return Elicit(question, form_model(ctx))
 
+    async def ask_policy(
+        ctx: Context, policy: PolicyBody, rationale: str = "", kb: str | None = None
+    ) -> Elicit[BaseModel] | None:
+        """A form for a client with forms, when the policy could be approved. It shows every rule."""
+        if not supports_form(ctx.client_capabilities):
+            return None
+        version = policy.structure.taxonomy_version
+        try:
+            stored = await relay.request(ctx, "kb.taxonomy", {"kb": kb, "version": version})
+        except TctError:
+            return None  # the tool body reports it
+        if stored["status"] not in ("validated", "applied"):
+            return None
+        words = POLICY_CRITERIA[lang]
+
+        def listed(criteria: list[Any]) -> str:
+            return ", ".join(words[c] for c in criteria) or words["none"]
+
+        question = POLICY_QUESTION[lang].format(
+            taxonomy=version,
+            confidence=policy.thresholds.placement_min_confidence,
+            naming=plain(policy.naming.pattern, 100) if policy.naming else words["none"],
+            trash=listed(policy.trash_criteria),
+            quarantine=listed(policy.quarantine_criteria),
+            sample=round(policy.control_sample * 100),
+            reason=reason_line(rationale),
+        )
+        return Elicit(question, form_model(ctx))
+
+    @mcp.tool(title="Propose an approval policy", annotations=WRITE_IDEMPOTENT)
+    async def policy_propose(
+        ctx: Context,
+        policy: PolicyBody,
+        rationale: Annotated[str, Field(min_length=1, max_length=500)],
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_policy)],
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, Proposed]:
+        """Propose which operations may run without asking the user (approval mode `policy`), then
+        ask them in a form. The taxonomy must be validated. Declined: the proposal is kept and
+        changes nothing; the user can run `tct policy approve`."""
+        try:
+            body = policy.model_dump(mode="json")
+            wire = {"kb": kb, "policy": body, "rationale": rationale}
+            made = await relay.request(ctx, "policy.propose", wire)
+            answer = refused(confirmation)
+            if answer is None and asked(confirmation):
+                accepted = {"kb": kb, "version": made["version"], "digest": made["digest"]}
+                done = await relay.request(
+                    ctx, "policy.approve", {**accepted, "via": "elicitation"}
+                )
+                return ok({**made, "status": done["status"], "approval": "approved"})
+            return ok({**made, "approval": answer or "not_asked"})
+        except TctError as exc:
+            return failure(exc)
+
     @mcp.tool(title="Save the taxonomy", annotations=WRITE_IDEMPOTENT)
     async def taxonomy_save(
         ctx: Context,
@@ -1132,7 +1191,9 @@ def build_server(
         "tct://kb/{view}", name="kb", title="Base status or history", mime_type="application/json"
     )
     async def kb_resource(
-        view: Literal["status", "log", "memory", "profile", "glossary", "readme", "taxonomy"],
+        view: Literal[
+            "status", "log", "memory", "profile", "glossary", "readme", "taxonomy", "policy"
+        ],
         ctx: Context,
     ) -> str:
         return await read(ctx, f"kb.{view}", {})

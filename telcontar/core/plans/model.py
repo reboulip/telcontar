@@ -155,12 +155,12 @@ class Plan(BaseModel):
     approval: dict[str, Any] | None = None
     apply: dict[str, Any] | None = None
     batch: str | None = None
-    taxonomy_version: int | None = None
-    placement_run: str | None = None
-    """The placement run this plan was built from: its confidences back the automatic approval."""
-    """The taxonomy this plan files documents under; a full apply marks it ``applied``."""
     """Core only (never set through the tools): the trash batch folder, instead of the plan id.
     The 1.x ``_quarantine/`` migration plan uses the fixed batch ``migrated-1x``."""
+    taxonomy_version: int | None = None
+    """The taxonomy this plan files documents under; a full apply marks it ``applied``."""
+    placement_run: str | None = None
+    """The placement run this plan was built from: its confidences back the automatic approval."""
 
     @property
     def batch_name(self) -> str:
@@ -196,7 +196,15 @@ class Plan(BaseModel):
         if self.confirm_token is None and self.state in (PlanState.previewed, PlanState.approved):
             self.confirm_token = secrets.token_urlsafe(16)
 
-    def approve(self, token: str | None, *, by: str, via: str, at: str) -> None:
+    def approve(
+        self,
+        token: str | None,
+        *,
+        by: str,
+        via: str,
+        at: str,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
         """The one transition ``previewed -> approved``. ``token`` must be the current one."""
         if self.state is PlanState.approved and self.token_is(token):
             return  # idempotent
@@ -205,7 +213,13 @@ class Plan(BaseModel):
         if not self.token_is(token):
             raise self._not_approved("stale_preview", "The plan changed: preview it again.")
         self.state = PlanState.approved
-        self.approval = {"by": by, "via": via, "at": at, "revision": self.revision}
+        self.approval = {
+            "by": by,
+            "via": via,
+            "at": at,
+            "revision": self.revision,
+            **(extra or {}),
+        }
         self.updated_at = at
 
     def token_is(self, token: str | None) -> bool:

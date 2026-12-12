@@ -40,7 +40,7 @@ def kb_asking(mode: str | None) -> Any:
         ("always", True, True),
         ("destructive_only", False, True),
         ("never", False, False),
-        ("policy", True, True),  # reserved for Phase 35: as strict as always
+        ("policy", True, True),  # no conformance given: a person approves
     ],
 )
 def test_which_plans_need_approval_in_each_mode(mode: str, benign: bool, destructive: bool) -> None:
@@ -61,7 +61,9 @@ def test_a_missing_setting_means_always() -> None:
         ("destructive_only", "always", "always"),
         ("always", "never", "always"),  # never for less
         ("destructive_only", "never", "destructive_only"),
-        ("never", "policy", "always"),
+        ("never", "policy", "policy"),
+        ("destructive_only", "policy", "destructive_only"),
+        ("always", "policy", "always"),
         ("never", "nonsense", "always"),  # an unknown value fails closed
     ],
 )

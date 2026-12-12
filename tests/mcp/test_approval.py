@@ -258,3 +258,33 @@ async def test_the_plan_needs_a_rationale_over_mcp(daemon_home: TctHome) -> None
     async with Client(server_params(daemon_home)) as client:
         tool = next(t for t in (await client.list_tools()).tools if t.name == "plan_create")
         assert set(tool.input_schema["required"]) == {"title", "rationale"}
+
+
+POLICY = {"structure": {"taxonomy_version": 1}, "trash_criteria": ["temp_office_file"]}
+TAXONOMY = {"categories": [{"id": "docs", "name": "Docs"}]}
+
+
+async def test_a_policy_is_approved_in_the_form_or_stays_a_proposal(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    form = Form(accept())
+    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+        await client.call_tool("taxonomy_save", {"taxonomy": TAXONOMY})
+        wire = {"policy": POLICY, "rationale": "keep the base tidy"}
+        draft = await client.call_tool("policy_propose", wire)
+        assert draft.structured_content["approval"] == "not_asked"  # the taxonomy is a draft
+        await client.call_tool("taxonomy_save", {"status": "validated"})
+        form.reply = types.ElicitResult(action="decline")
+        no = await client.call_tool("policy_propose", wire)
+        assert (no.structured_content["status"], no.structured_content["approval"]) == (
+            "proposed",
+            "declined",
+        )
+        form.reply = accept()
+        yes = await client.call_tool("policy_propose", wire)
+        assert yes.structured_content["approval"] == "approved", yes.structured_content
+        question = form.questions[-1].message
+        assert "temporary Office files" in question and "keep the base tidy" in question
+        shown = await client.read_resource("tct://kb/policy")
+        assert '"approved": 1' in shown.contents[0].text.replace('":1', '": 1')

@@ -1,0 +1,219 @@
+"""``policy.propose``, ``policy.approve``, ``policy.revoke`` and ``kb.policy``."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from telcontar.core import policy, taxonomy
+from telcontar.core.approval import effective_mode
+from telcontar.core.clock import to_iso
+from telcontar.core.commands import command
+from telcontar.core.commands.plan import _kb
+from telcontar.core.context import CallContext
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.repository.base import KnowledgeBase
+
+
+class _Params(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ProposeParams(_Params):
+    policy: policy.PolicyBody
+    rationale: str = Field(min_length=1, max_length=500)
+
+
+class Proposed(BaseModel):
+    version: int
+    digest: str
+    status: str
+    created: bool
+    approval: str | None = Field(
+        default=None,
+        description="What the form answered: approved, declined, cancelled or not_asked.",
+    )
+
+
+class ApproveParams(_Params):
+    version: int | None = Field(default=None, ge=1, description="Default: the newest proposal.")
+    digest: str = Field(description="The digest of the rules the user read.")
+    via: Literal["elicitation", "view"] | None = Field(
+        default=None, description="Set by the MCP facade or a view. It is not a tool argument."
+    )
+
+
+class Approved(BaseModel):
+    version: int
+    digest: str
+    status: str
+
+
+class NoParams(_Params):
+    pass
+
+
+class Revoked(BaseModel):
+    revoked: list[int]
+
+
+class ShowParams(_Params):
+    version: int | None = Field(default=None, ge=1, description="Default: in force, else newest.")
+
+
+class VersionLine(BaseModel):
+    version: int
+    status: str
+    digest: str
+
+
+class ShowResult(BaseModel):
+    version: int
+    """0 when there is no policy."""
+    mode: str
+    approved: int | None
+    """The version in force on this machine."""
+    digest: str
+    policy: dict[str, Any] | None
+    versions: list[VersionLine]
+    problems: list[str]
+    note: str
+
+
+def _check_taxonomy(kb: KnowledgeBase, body: policy.PolicyBody, *, validated: bool) -> None:
+    found = taxonomy.get(kb.layout, body.structure.taxonomy_version)
+    if validated and found.status == "draft":
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"taxonomy v{found.version} is a draft",
+            "Validate the taxonomy first (`tct taxonomy validate`).",
+            {"reason": "taxonomy_draft"},
+        )
+
+
+@command("policy.propose", params=ProposeParams, result=Proposed, read_only=False)
+def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
+    """Store a policy as a proposal. It changes nothing until a person approves it."""
+    kb = _kb(ctx)
+    _check_taxonomy(kb, params.policy, validated=False)
+    versions, _ = policy.load_all(kb.layout)
+    digest = policy.digest_of(params.policy)
+    for found in versions.values():
+        if found.digest == digest and found.status in ("proposed", "approved"):
+            return Proposed(
+                version=found.version, digest=digest, status=found.status, created=False
+            )
+    made = policy.create(
+        kb.layout,
+        policy.Policy(
+            **dict(params.policy),
+            version=max(versions, default=0) + 1,
+            rationale=params.rationale,
+            proposed_by=ctx.actor,
+            proposed_at=to_iso(ctx.now()),
+        ),
+    )
+    kb.history.append(
+        "policy.proposed",
+        actor=ctx.actor,
+        summary=f"policy v{made.version} proposed",
+        data={"version": made.version, "digest": digest},
+    )
+    return Proposed(version=made.version, digest=digest, status=made.status, created=True)
+
+
+@command("policy.approve", params=ApproveParams, result=Approved, read_only=False)
+def policy_approve(ctx: CallContext, params: ApproveParams) -> Approved:
+    """Put a proposed policy in force on this machine. Only a person."""
+    via = ctx.require_user_or_form("policy approval", params.via)
+    kb = _kb(ctx)
+    versions, _ = policy.load_all(kb.layout)
+    proposals = [v for v, p in versions.items() if p.status == "proposed"]
+    wanted = params.version or max(proposals, default=0)
+    found = policy.get(kb.layout, wanted)
+    if found.status not in ("proposed", "approved"):
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"policy v{found.version} is {found.status}",
+            "Propose it again.",
+        )
+    if found.digest != params.digest:
+        raise TctError(
+            ErrorCode.invalid_argument,
+            "the policy changed since it was shown",
+            "Read it again, then approve.",
+            {"reason": "stale_digest"},
+        )
+    _check_taxonomy(kb, found.body(), validated=True)
+    at = to_iso(ctx.now())
+    for other in versions.values():
+        if other.version != found.version and other.status == "approved":
+            policy.write(kb.layout, other.model_copy(update={"status": "superseded"}))
+    policy.write(
+        kb.layout,
+        found.model_copy(
+            update={"status": "approved", "approved_by": ctx.actor, "approved_at": at}
+        ),
+    )
+    held = {"version": found.version, "digest": found.digest, "approved_at": at, "by": ctx.actor}
+    policy.set_anchor(kb, held)
+    kb.history.append(
+        "policy.approved",
+        actor=ctx.actor,
+        summary=f"policy v{found.version} approved via {via}",
+        data={"version": found.version, "digest": found.digest, "via": via},
+    )
+    return Approved(version=found.version, digest=found.digest, status="approved")
+
+
+@command("policy.revoke", params=NoParams, result=Revoked, read_only=False)
+def policy_revoke(ctx: CallContext, params: NoParams) -> Revoked:
+    """Stop applying any policy: every plan waits for a person again."""
+    kb = _kb(ctx)
+    policy.set_anchor(kb, {})
+    versions, _ = policy.load_all(kb.layout)
+    revoked = []
+    for found in versions.values():
+        if found.status == "approved":
+            update = {"status": "revoked", "revoked_at": to_iso(ctx.now())}
+            policy.write(kb.layout, found.model_copy(update=update))
+            revoked.append(found.version)
+    if revoked:
+        kb.history.append(
+            "policy.revoked",
+            actor=ctx.actor,
+            summary=f"policy v{revoked[-1]} revoked",
+            data={"versions": revoked},
+        )
+    return Revoked(revoked=revoked)
+
+
+@command("kb.policy", params=ShowParams, result=ShowResult, read_only=True)
+def kb_policy(ctx: CallContext, params: ShowParams) -> ShowResult:
+    """The approval mode, the policy in force and the other versions."""
+    kb = _kb(ctx)
+    versions, problems = policy.load_all(kb.layout)
+    in_force = policy.approved_policy(kb)
+    wanted = params.version or (in_force.version if in_force else max(versions, default=0))
+    shown = policy.get(kb.layout, wanted) if wanted else None
+    mode = effective_mode(ctx.config, kb)
+    if in_force is None:
+        note = "No policy is in force on this machine: every plan waits for a person."
+    elif mode != "policy":
+        note = f"The approval mode is {mode}: the policy only informs the preview."
+    else:
+        note = "A plan that conforms in every operation runs without approval."
+    return ShowResult(
+        version=wanted,
+        mode=mode,
+        approved=in_force.version if in_force else None,
+        digest=shown.digest if shown else "",
+        policy=shown.model_dump(mode="json", by_alias=True) if shown else None,
+        versions=[
+            VersionLine(version=v, status=p.status, digest=p.digest)
+            for v, p in sorted(versions.items())
+        ],
+        problems=problems,
+        note=note,
+    )

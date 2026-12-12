@@ -139,7 +139,9 @@ def documents(kb: KnowledgeBase) -> list[placement.Doc]:
 def propose(
     kb: KnowledgeBase, tax: taxonomy.Taxonomy, selection: PlacementSelection
 ) -> list[placement.Proposal]:
-    """One proposal per selected document. A confirmed placement is carried as it is."""
+    """One proposal per selected document. A confirmed placement is carried with what backed it:
+    ``human`` only when a person validated the placement itself, so an applied guess is still
+    judged as a guess by the approval policy."""
     docs = documents(kb)
     known = {c.id for c in tax.categories}
     confirmed = {
@@ -159,14 +161,15 @@ def propose(
         if selection.path_prefix is not None and not doc.path.startswith(selection.path_prefix):
             continue
         if record := confirmed.get(doc.doc_id):
-            sure = float(record.get("confidence") or 1.0)
+            validated = record.get("status") == "validated"
+            sure = float(record.get("confidence") or (1.0 if validated else 0.0))
             out.append(
                 placement.Proposal(
                     doc.doc_id,
                     record["category"],
-                    max(sure, placement.DECIDE),  # a person answered for it
-                    "human",
-                    str(record.get("producer") or "human"),
+                    max(sure, placement.DECIDE),  # it was confirmed: keep it decided
+                    "human" if validated else record.get("stage"),
+                    str(record.get("producer") or ""),
                     [(record["category"], sure)],
                 )
             )

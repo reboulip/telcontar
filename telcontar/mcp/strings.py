@@ -134,6 +134,51 @@ TAXONOMY_QUESTION = {
     "de": "Diesen Ablageplan bestätigen? {count} Kategorien: {names}\n{reason}",
 }
 
+POLICY_QUESTION = {
+    "en": "Approve this policy? Plans that follow it in every operation will run without asking "
+    "you.\nFolder plan: version {taxonomy}. Placement confidence at least {confidence}.\n"
+    "Renames: {naming}. Automatic trash: {trash}. Automatic set-aside: {quarantine}.\n"
+    "Share to check by hand: {sample} %.\n{reason}",
+    "fr": "Approuver cette politique ? Les plans qui la suivent pour chaque opération "
+    "s'exécuteront sans vous demander.\nPlan de classement : version {taxonomy}. Confiance de "
+    "classement d'au moins {confidence}.\nRenommages : {naming}. Mise à la corbeille "
+    "automatique : {trash}. Mise à l'écart automatique : {quarantine}.\nPart à vérifier à la "
+    "main : {sample} %.\n{reason}",
+    "de": "Diese Richtlinie genehmigen? Pläne, die ihr in jedem Vorgang folgen, laufen ohne "
+    "Rückfrage.\nAblageplan: Version {taxonomy}. Zuordnungssicherheit mindestens {confidence}."
+    "\nUmbenennen: {naming}. Automatisch in den Papierkorb: {trash}. Automatisch zurückstellen: "
+    "{quarantine}.\nVon Hand zu prüfender Anteil: {sample} %.\n{reason}",
+}
+POLICY_CRITERIA = {
+    "en": {
+        "exact_duplicate_non_canonical": "extra copies of identical files",
+        "empty_file": "empty files",
+        "temp_office_file": "temporary Office files",
+        "system_file": "system files",
+        "failed_extraction": "files that cannot be read",
+        "conflicting_type": "files of a conflicting type",
+        "none": "none",
+    },
+    "fr": {
+        "exact_duplicate_non_canonical": "copies en trop de fichiers identiques",
+        "empty_file": "fichiers vides",
+        "temp_office_file": "fichiers temporaires Office",
+        "system_file": "fichiers système",
+        "failed_extraction": "fichiers illisibles",
+        "conflicting_type": "fichiers au type contradictoire",
+        "none": "aucun",
+    },
+    "de": {
+        "exact_duplicate_non_canonical": "überzählige Kopien identischer Dateien",
+        "empty_file": "leere Dateien",
+        "temp_office_file": "temporäre Office-Dateien",
+        "system_file": "Systemdateien",
+        "failed_extraction": "nicht lesbare Dateien",
+        "conflicting_type": "Dateien mit widersprüchlichem Typ",
+        "none": "keine",
+    },
+}
+
 CONFIRM_QUESTION = {
     "en": "Confirm these items as written by you (human)? {items}\n{reason}",
     "fr": "Confirmer ces éléments comme écrits par vous (humain) ? {items}\n{reason}",

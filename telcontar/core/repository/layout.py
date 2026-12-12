@@ -76,6 +76,10 @@ class Layout:
         return self.tct / "taxonomy"
 
     @property
+    def policy(self) -> Path:
+        return self.tct / "policy"
+
+    @property
     def kb_toml(self) -> Path:
         return self.tct / KB_TOML
 

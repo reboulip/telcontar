@@ -15,6 +15,7 @@ from telcontar.core import taxonomy
 from telcontar.core.clock import to_iso
 from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
+from telcontar.core.conformance import BELOW, CONFORMS, assess
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.plans.model import (
@@ -82,6 +83,16 @@ class ApprovalInfo(BaseModel):
     required: bool
 
 
+class PolicyCheck(BaseModel):
+    """The plan against the approved policy. ``sample``: the operations to check by hand."""
+
+    version: int
+    conforming: bool
+    below_threshold: int
+    deviations: int
+    sample: list[int]
+
+
 class PreviewResult(BaseModel):
     """``changes`` and ``checks`` are capped at ``limit``; ``truncated`` says so."""
 
@@ -99,6 +110,8 @@ class PreviewResult(BaseModel):
     approval: ApprovalInfo
     title: str = ""
     rationale: str = ""
+    policy: PolicyCheck | None = None
+    """Only when a policy is approved on this machine."""
 
 
 def _info(plan: Plan) -> PlanInfo:
@@ -187,6 +200,17 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
     simulation = simulate(kb, plan)
     if (plan.state, plan.confirm_token) != before:
         store.save(plan)
+    found = assess(kb, plan, simulation)
+    if found is not None:
+        for change in simulation.changes:
+            change.conformance = found.labels.get(change.seq)
+        if mode == "policy":
+            for seq, label in found.labels.items():
+                if label != CONFORMS:
+                    code = BELOW if label == BELOW else "policy_deviation"
+                    simulation.checks.append(
+                        Check(code=code, level="warning", seq=seq, detail=label)
+                    )
     cap = params.limit
     return PreviewResult(
         plan_id=plan.plan_id,
@@ -198,7 +222,8 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
         changes=simulation.changes[:cap],
         checks=simulation.checks[:cap],
         truncated=len(simulation.changes) > cap or len(simulation.checks) > cap,
-        approval=ApprovalInfo(mode=mode, required=needs_approval(mode, plan)),
+        approval=ApprovalInfo(mode=mode, required=needs_approval(mode, plan, found)),
+        policy=None if found is None else PolicyCheck(**found.model_dump(exclude={"labels"})),
         title=plan.title,
         rationale=plan.rationale,
     )

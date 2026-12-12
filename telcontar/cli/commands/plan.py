@@ -46,6 +46,14 @@ def _render_preview(shown: dict[str, Any], *, stderr: bool = False) -> None:
         out.print(f"  {change['op']:<12} {change['outcome']:<8} {arrow}", markup=False)
     for check in shown["checks"]:
         out.print(f"  [{check['level']}] {check['code']}: {check['path']}", markup=False)
+    if policy := shown.get("policy"):
+        out.print(
+            f"policy v{policy['version']}: {policy['deviations']} deviations, "
+            f"{policy['below_threshold']} below the threshold"
+        )
+        if policy["sample"]:
+            numbers = ", ".join(str(seq + 1) for seq in policy["sample"])
+            out.print(f"  to check by hand after the apply: operations {numbers}")
     if shown.get("truncated"):
         out.print("  ... the list above is cut: the plan holds more operations than shown")
     out.print(

@@ -54,6 +54,8 @@ class Change(BaseModel):
     reason: str = ""
     docs: int | None = None
     bytes: int | None = None
+    conformance: str | None = None
+    """Against the approved policy: ``conforms``, ``below_threshold`` or ``deviation:<why>``."""
 
 
 class Check(BaseModel):

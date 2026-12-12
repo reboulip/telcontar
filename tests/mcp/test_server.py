@@ -177,6 +177,7 @@ TOOLS = {
     "taxonomy_save",
     "placement_suggest",
     "placement_plan",
+    "policy_propose",
 }  # fmt: skip
 
 

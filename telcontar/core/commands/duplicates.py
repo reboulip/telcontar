@@ -9,14 +9,12 @@ can still choose another copy: a plan only trashes what a person approved.
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
-from posixpath import dirname
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
 from telcontar.core.commands import command
 from telcontar.core.context import CallContext
+from telcontar.core.duplicates import duplicate_groups
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.repository.base import KnowledgeBase
 
@@ -51,40 +49,17 @@ def kb_duplicates(ctx: CallContext, params: DuplicatesParams) -> DuplicatesResul
     kb = ctx.kb
     if not isinstance(kb, KnowledgeBase):
         raise TctError(ErrorCode.internal, "an open base has an unexpected type")
-    last = kb.history.last("scan")
-    latest = last.data.get("scan_id") if last is not None else None
-    rows = kb.state.documents_with_state(latest if isinstance(latest, str) else None)
-    live = [r for r in rows if r["duplicate"]]
-    population = Counter(dirname(r["path"]) for r in rows if r["missing_since"] is None)
-    mtimes = {
-        row["path"]: row["mtime_ns"]
-        for row in kb.state.query("SELECT path, mtime_ns FROM fingerprints")
-    }
-    by_content: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in live:
-        by_content[row["content_id"]].append(row)
     groups = []
-    for content_id, members in by_content.items():
-        members.sort(
-            key=lambda r: (
-                bool(
-                    r["excluded"] or r["quarantined"]
-                ),  # a copy the user set aside is not the one to keep
-                -population[dirname(r["path"])],
-                mtimes.get(r["path"], 1 << 62),
-                len(r["path"]),
-                r["path"].casefold(),
-                r["path"],
-            )
-        )
+    for members in duplicate_groups(kb):
         copies = [Copy(doc_id=r["doc_id"], path=r["path"]) for r in members]
         groups.append(
             DuplicateGroup(
-                content_id=content_id,
+                content_id=members[0]["content_id"],
                 canonical=copies[0],
                 copies=copies[1:],
                 paths=sorted(c.path for c in copies),
             )
         )
     groups.sort(key=lambda g: (-(len(g.copies) + 1), g.paths[0]))
-    return DuplicatesResult(groups=groups, files=len(live), extra=len(live) - len(groups))
+    files = sum(len(group.paths) for group in groups)
+    return DuplicatesResult(groups=groups, files=files, extra=files - len(groups))

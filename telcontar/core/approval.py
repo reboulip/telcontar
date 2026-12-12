@@ -9,29 +9,30 @@ colleague cannot switch the protection off. No environment variable and no tool 
   A plan that only makes folders, writes a new note under `.tct/notes/` or sets a category runs
   without approval.
 - ``never``: no plan needs approval, for any caller (an explicit choice of the user).
-- ``policy``: reserved for Phase 35. Until then it behaves as ``always``.
+- ``policy``: a plan runs without approval when every operation conforms to the policy the user
+  approved (``core/conformance.py``). Without an approved policy, every plan needs approval.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from telcontar.core.conformance import Conformance
 from telcontar.core.plans.model import NOTES_PREFIX, Plan
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.userconfig import UserConfig
 
-STRICTNESS = {"always": 2, "policy": 2, "destructive_only": 1, "never": 0}
+STRICTNESS = {"always": 3, "destructive_only": 2, "policy": 1, "never": 0}
 DESTRUCTIVE_OPS = frozenset({"move", "rename", "archive", "trash", "quarantine"})
 
 
 def effective_mode(config: UserConfig, kb: KnowledgeBase) -> str:
     """The mode that applies to ``kb``: the stricter of the user's and the base's. Unknown values
     in ``kb.toml`` count as ``always`` (fail closed)."""
-    user = "always" if config.approval.mode == "policy" else config.approval.mode
+    user = config.approval.mode
     asked = kb.settings.approval_mode
     if asked is None:
         return user
-    asked = "always" if asked == "policy" else asked
     if asked not in STRICTNESS:
         return "always"
     return asked if STRICTNESS[asked] > STRICTNESS[user] else user
@@ -44,7 +45,9 @@ def _risky(op: Any) -> bool:
     return bool(op.op in DESTRUCTIVE_OPS)
 
 
-def needs_approval(mode: str, plan: Plan) -> bool:
+def needs_approval(mode: str, plan: Plan, conformance: Conformance | None = None) -> bool:
+    if mode == "policy":
+        return conformance is None or not conformance.conforming
     if mode == "never":
         return False
     if mode == "destructive_only":
