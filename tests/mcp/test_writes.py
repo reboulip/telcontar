@@ -63,6 +63,7 @@ async def test_the_user_can_raise_trust_through_the_form(
     [
         (types.ElicitResult(action="decline"), "declined"),
         (types.ElicitResult(action="cancel"), "cancelled"),
+        (types.ElicitResult(action="accept", content={"approve": False}), "declined"),
     ],
 )
 async def test_a_form_the_user_does_not_accept_changes_nothing(

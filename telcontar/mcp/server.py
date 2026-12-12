@@ -112,13 +112,30 @@ DESTRUCTIVE_IDEMPOTENT = hints(read_only=False, idempotent=True, destructive=Tru
 
 
 class Approval(BaseModel):
-    # The one form of every approval: no field and no docstring (a docstring becomes the
-    # description of the schema). The client shows the question and two buttons, so there is one
-    # step: accept means yes, decline or cancel means no.
+    # The form of every approval in a client seen to show it: no field and no docstring (a
+    # docstring becomes the description of the schema). The client shows the question and two
+    # buttons, so there is one step: accept means yes, decline or cancel means no.
     pass
 
 
-Confirm = Approval
+class ApprovalField(BaseModel):
+    # The fallback form (AH10, Gate G3): one boolean, default true. opencode answers a form with no
+    # field `accept` without showing it, so every client not in ``SHOWS_EMPTY_FORM`` gets this one.
+    approve: bool = True
+
+
+SHOWS_EMPTY_FORM = frozenset({"claude-code"})
+"""Clients seen to show a form with no field and wait for the user (Gate G3, R-05). The name is the
+client program's ``clientInfo``; a model cannot change it."""
+
+
+def client_name(ctx: Context) -> str:
+    info = ctx.session.client_params.client_info if ctx.session.client_params else None
+    return info.name if info else "unknown"
+
+
+def form_model(ctx: Context) -> type[BaseModel]:
+    return Approval if client_name(ctx) in SHOWS_EMPTY_FORM else ApprovalField
 
 
 def plain(text: Any, limit: int = 200) -> str:
@@ -128,11 +145,18 @@ def plain(text: Any, limit: int = 200) -> str:
     return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
+def refused(answer: Any) -> str | None:
+    """``declined`` or ``cancelled`` when the user said no, ``None`` for yes (or when none was asked).
+    An accepted fallback form with the box unticked is a no."""
+    if answer.action != "accept":
+        return {"decline": "declined", "cancel": "cancelled"}[answer.action]
+    return "declined" if getattr(answer.data, "approve", True) is not True else None
+
+
 def not_allowed(answer: Any, what: str) -> CallToolResult | None:
     """The refusal for a form the user did not accept, or ``None`` when they did (or none was asked)."""
-    if answer.action == "accept":  # with data, the form was shown and accepted; else none was asked
+    if (reason := refused(answer)) is None:
         return None
-    reason = {"decline": "declined", "cancel": "cancelled"}[answer.action]
     return failure(
         TctError(
             ErrorCode.approval_required,
@@ -199,8 +223,7 @@ class Relay:
     async def _connect(self, ctx: Context) -> KbClient:
         self._ctx = ctx
         if self._client is None:
-            info = ctx.session.client_params.client_info if ctx.session.client_params else None
-            self._client = await self._factory(info.name if info else "unknown")
+            self._client = await self._factory(client_name(ctx))
             self._pump = asyncio.create_task(self._pump_events(self._client))
         return self._client
 
@@ -570,7 +593,7 @@ def build_server(
 
     async def ask_approval(
         plan_id: str, ctx: Context, confirm_token: str | None = None, kb: str | None = None
-    ) -> Elicit[Approval] | None:
+    ) -> Elicit[BaseModel] | None:
         """Ask the user, only for a previewed plan that needs approval, a client with forms and a
         ``confirm_token`` that matches the revision shown. The text is facts of the server (plan id,
         counts, a fixed sentence per kind of operation) and one labelled line of model text (title
@@ -603,13 +626,13 @@ def build_server(
             codes=codes,
             reason=reason,
         )
-        return Elicit(question, Approval)
+        return Elicit(question, form_model(ctx))
 
     @mcp.tool(title="Apply a plan", annotations=DESTRUCTIVE_IDEMPOTENT)
     async def plan_apply(
         ctx: Context,
         plan_id: str,
-        approval: Annotated[ElicitationResult[Approval], Resolve(ask_approval)],
+        approval: Annotated[ElicitationResult[BaseModel], Resolve(ask_approval)],
         confirm_token: str | None = None,
         kb: str | None = None,
     ) -> Annotated[CallToolResult, ApplyStarted]:
@@ -617,10 +640,7 @@ def build_server(
         approve it if needed. Pass the confirm_token of the last preview. Returns a job_id: follow
         it with job_status. Without the user's approval it answers approval_required or
         plan_not_approved. Calling it again on an applied plan changes nothing."""
-        action = approval.action
-        data = getattr(approval, "data", None)  # None with "accept": the form was not asked
-        if action != "accept":
-            reason = {"decline": "declined", "cancel": "cancelled"}[action]
+        if (reason := refused(approval)) is not None:
             return failure(
                 TctError(
                     ErrorCode.plan_not_approved,
@@ -629,7 +649,7 @@ def build_server(
                     {"plan_id": plan_id, "reason": reason},
                 )
             )
-        if data is not None:
+        if asked(approval):  # no data with "accept": the form was not asked
             try:  # the user saw the revision of this token; a plan edited since gives stale_preview
                 await relay.request(
                     ctx,
@@ -681,7 +701,7 @@ def build_server(
         nodes: list[Any] | None = None,
         relations: list[Any] | None = None,
         reason: str = "",
-    ) -> Elicit[Confirm] | None:
+    ) -> Elicit[BaseModel] | None:
         """A form only when an item is written as `human`, validated or rejected, and only for a
         client with forms."""
         raised = [
@@ -696,12 +716,14 @@ def build_server(
         items = "; ".join(_describe(item) for item in raised[:5]) + (
             " …" if len(raised) > 5 else ""
         )
-        return Elicit(GRAPH_QUESTION[lang].format(items=items, reason=reason_line(reason)), Confirm)
+        return Elicit(
+            GRAPH_QUESTION[lang].format(items=items, reason=reason_line(reason)), form_model(ctx)
+        )
 
     @mcp.tool(title="Write to the knowledge graph", annotations=WRITE_IDEMPOTENT)
     async def graph_upsert(
         ctx: Context,
-        confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_graph)],
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_graph)],
         nodes: list[NodeItem] | None = None,
         relations: list[RelationItem] | None = None,
         reason: str = "",
@@ -710,8 +732,9 @@ def build_server(
         """Add concepts, people (type person), organisations, events and relations, each with source,
         confidence (0 to 1), producer and evidence (a fragment you read and a quote). A node with the
         same label is updated, not duplicated; send ids back to update by id. A relation joins ids
-        (`from`, `to`); end one with valid_to; nothing is erased. You propose. Status validated or
-        rejected, and source human, are for the user: the user is asked in a form."""
+        (`from`, `to`); end one with valid_to; nothing is erased. You propose. Send status validated
+        or rejected, or source human, only for what the user tells you: the server asks the user in
+        a form and writes nothing if they refuse."""
         if (refusal := not_allowed(confirmation, "these graph items")) is not None:
             return refusal
         wire = {
@@ -765,7 +788,7 @@ def build_server(
         hypotheses: list[Any] | None = None,
         sections: list[Any] | None = None,
         reason: str = "",
-    ) -> Elicit[Confirm] | None:
+    ) -> Elicit[BaseModel] | None:
         """A form only when an item is confirmed or written as `human`, for a client with forms."""
         raised = [
             item
@@ -783,14 +806,14 @@ def build_server(
             for i in raised[:5]
         ) + (" …" if len(raised) > 5 else "")
         return Elicit(
-            CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(reason)), Confirm
+            CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(reason)), form_model(ctx)
         )
 
     @mcp.tool(title="Save what discovery read", annotations=WRITE_IDEMPOTENT)
     async def discovery_save(
         ctx: Context,
         session_id: str,
-        confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_discovery)],
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_discovery)],
         read: list[str] | None = None,
         skipped: list[SkippedItem] | None = None,
         hypotheses: list[HypothesisItem] | None = None,
@@ -802,10 +825,11 @@ def build_server(
         """Save a discovery round: the doc ids you read, those you skipped (with a reason), your
         hypotheses (about a section name or zone:<folder>, with confidence and evidence) and the sheet
         sections (purpose, audience, scope, ...: see `name`). The sheet is shown in the base's README.md between
-        the tct markers; the user may edit it there, and an edit counts as a confirmation. You
-        propose: status confirmed and source human are for the user, who is asked in a form. A
+        the tct markers, which only the user adds and edits (an edit there is their confirmation).
+        You propose. Send status confirmed only for an item the user just told you they confirm:
+        the server shows the user a form with its words and writes it only if they accept. A
         section the user confirmed is never overwritten. `close` ends the session once the user
-        agrees it is done."""
+        agrees it is done; it confirms nothing."""
         if (refusal := not_allowed(confirmation, "these items")) is not None:
             return refusal
         wire = {
@@ -858,27 +882,27 @@ def build_server(
 
     async def ask_state(
         doc: str, state: str, ctx: Context, reason: str = ""
-    ) -> Elicit[Confirm] | None:
+    ) -> Elicit[BaseModel] | None:
         """A form only for a state that raises trust, and only for a client that shows forms."""
         if state not in RAISING or not supports_form(ctx.client_capabilities):
             return None
         question = STATE_QUESTION[lang].format(
             doc=plain(doc), state=state, reason=reason_line(reason)
         )
-        return Elicit(question, Confirm)
+        return Elicit(question, form_model(ctx))
 
     @mcp.tool(title="Set a document state", annotations=WRITE_IDEMPOTENT)
     async def doc_set_state(
         ctx: Context,
         doc: str,
         state: State,
-        confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_state)],
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_state)],
         reason: str = "",
         kb: str | None = None,
     ) -> Annotated[CallToolResult, SetStateResult]:
         """Mark a document `exclude` or `quarantine` (you may). `include`, `release` and `validate`
-        raise trust: the user is asked in a form; without a form they are refused. The reason is
-        kept in the history."""
+        raise trust: send them when the user asks; the server asks the user in a form, and without
+        a form they are refused. The reason is kept in the history."""
         if (refusal := not_allowed(confirmation, f"{state} of {plain(doc, 80)}")) is not None:
             return refusal
         return await relay.call(
@@ -895,7 +919,7 @@ def build_server(
 
     async def ask_metadata(
         doc: str, fields: dict[str, Any], ctx: Context, reason: str = ""
-    ) -> Elicit[Confirm] | None:
+    ) -> Elicit[BaseModel] | None:
         """A form only when a value is written as `human`, and only for a client with forms."""
         human = {n: f for n, f in fields.items() if _source_of(f) == "human"}
         if not human or not supports_form(ctx.client_capabilities):
@@ -904,21 +928,21 @@ def build_server(
         question = METADATA_QUESTION[lang].format(
             doc=plain(doc), values=values, reason=reason_line(reason)
         )
-        return Elicit(question, Confirm)
+        return Elicit(question, form_model(ctx))
 
     @mcp.tool(title="Write document fields", annotations=WRITE_IDEMPOTENT)
     async def doc_set_metadata(
         ctx: Context,
         doc: str,
         fields: dict[str, FieldInput],
-        confirmation: Annotated[ElicitationResult[Confirm], Resolve(ask_metadata)],
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_metadata)],
         reason: str = "",
         kb: str | None = None,
     ) -> Annotated[CallToolResult, SetMetadataResult]:
         """Write fields of a document, each with its source, a confidence from 0 to 1, a producer
         (the model and skill that read it) and evidence (a fragment and a quote) where the profile
         asks for it. A value you read is never written over one the user wrote. Source `human` is for
-        the user: it needs their answer in a form."""
+        a value the user gives you: the server asks them to confirm it in a form."""
         if (refusal := not_allowed(confirmation, f"the values on {plain(doc, 80)}")) is not None:
             return refusal
         wire = {n: f.model_dump(mode="json", exclude_none=True) for n, f in fields.items()}

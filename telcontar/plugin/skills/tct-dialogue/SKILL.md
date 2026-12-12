@@ -22,7 +22,9 @@ and answer with sources. You do not answer from memory.
   answer from the successor. A unit with validity `contradicted` is in an open contradiction: say
   both statements and that the user has not decided.
 - The answer is yours, the graph is the user's. Do not write to the graph to make an answer true.
-- Never write the source `human` or the status `validated`: those are for the user.
+- Never write the source `human` or the status `validated` on your own: only for a fact the user
+  states or a correction the user asks for (see "When the user corrects you"). The server then
+  shows the user a form and writes nothing unless the user accepts.
 
 ## Steps
 

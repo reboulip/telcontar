@@ -65,16 +65,35 @@ def _weight(row: Row, weights: Mapping[FieldSource, float] = DEFAULT_WEIGHTS) ->
     return weights[FieldSource(row["source"])]
 
 
+DEPTH_SOURCE: Mapping[Level, FieldSource] = {
+    "L2": FieldSource.excerpt,
+    "L3": FieldSource.fulltext,
+}
+"""The source an analysis at each depth writes (``excerpt`` at ``L2``, ``fulltext`` at ``L3``)."""
+
+
+def row_level(row: Row) -> Level:
+    """The level a value stands for: its source's level, raised to each analysis depth whose
+    reading could not replace it (MEC-05: an embedded title, 0.8, outranks an excerpt reading, 0.7,
+    so it counts as ``L2``). The worklist asks again for a field only below this level."""
+    source = FieldSource(row["source"])
+    level = SOURCE_LEVEL[source]
+    for depth, written in DEPTH_SOURCE.items():
+        if DEFAULT_WEIGHTS[source] >= DEFAULT_WEIGHTS[written]:
+            level = max(level, depth, key=LEVELS.index)
+    return level
+
+
 def doc_level(floor: Level, required: Iterable[str], merged: Mapping[str, Row]) -> Level:
     """The level of a document: its ``floor`` (the pre-qualification level), raised to the weakest
-    source among the required fields once every one of them has a value. A missing required field,
-    or a profile with none, leaves the floor. A stale value still counts."""
+    ``row_level`` among the required fields once every one of them has a value. A missing required
+    field, or a profile with none, leaves the floor. A stale value still counts."""
     sources = []
     for name in required:
         row = merged.get(name)
         if row is None:
             return floor
-        sources.append(SOURCE_LEVEL[FieldSource(row["source"])])
+        sources.append(row_level(row))
     if not sources:
         return floor
     return max(floor, min(sources, key=LEVELS.index), key=LEVELS.index)

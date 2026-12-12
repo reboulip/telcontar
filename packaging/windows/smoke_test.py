@@ -30,7 +30,8 @@ def main() -> None:
     if not exe.is_file():
         sys.exit(f"FAIL: {exe} not found")
 
-    with tempfile.TemporaryDirectory() as tmp:
+    # shortcut: the daemon may still be exiting when the folder goes; ignore that, never fail on it
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp)
         base = root / "base"
         base.mkdir()
@@ -48,6 +49,9 @@ def main() -> None:
         if not status:
             sys.exit("FAIL: empty status")
         print("ok: init, scan and status")
+        _run(exe, "rebuild", "--graph", "--kb", str(base), env=env)  # imports the graph engine
+        print("ok: rebuild --graph")
+        _run(exe, "daemon", "--stop", env=env)  # it holds daemon.lock, so the folder cannot go
 
 
 if __name__ == "__main__":

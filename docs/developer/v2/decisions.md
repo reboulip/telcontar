@@ -609,6 +609,10 @@ content id.
    field would only spend tokens. An `embedded` title is therefore not asked for at `L2` but is
    asked for at `L3`. The `level` of such a document stays `L1` after an `L2` analysis (the level is
    read from the sources), yet a second `L2` run offers nothing; `L3` raises it.
+   *Amended after gate G3 (R-06): the status showed 121 of 143 analysed documents at `L1` while the
+   worklist had nothing left, and the user could not tell a finished `L2` pass from a half-done one.
+   One function, `knowledge.row_level`, now gives both rules: an `embedded` value counts as `L2`, so
+   such a document is `L2` after an `L2` analysis.*
 3. **One job, one worklist.** `kb.analyze` is a job of kind `analyze` (task-capable). One job does the
    selection, the local stages, the estimate, the cap check and the storing of the worklist. Its id
    is `wl-<job_id>`. It never calls a model. It is resumable at a document boundary: the checkpoint

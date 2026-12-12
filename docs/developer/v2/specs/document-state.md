@@ -157,10 +157,16 @@ stored: levels, scores and stale flags are derived on every read. It is not impo
     | `fulltext`, `local_llm` | `L3` |
     | `human` | `L4` |
 
+- **`row_level(row)`.** The level a value stands for: its source's level, raised to each analysis
+  depth whose reading could not replace it (weight at least that of `excerpt` for `L2`, of
+  `fulltext` for `L3`). Only `embedded` (0.8) is raised: it counts as `L2`. The worklist uses the
+  same function, so a document the worklist calls current at a depth is at that level (G3 R-06: an
+  embedded title used to hold 121 of 143 analysed documents at `L1` while the worklist had nothing
+  left to propose).
 - **`doc_level(floor, required, merged)`.** When every required field of the profile has a value
-  (the merged value a reader sees), the level is the higher of the floor and the **weakest** source
-  level among those fields. If a required field has no value, or the profile has no required field,
-  the level is the floor. A stale value still counts, and a level never goes below the floor.
+  (the merged value a reader sees), the level is the higher of the floor and the **weakest**
+  `row_level` among those fields. If a required field has no value, or the profile has no required
+  field, the level is the floor. A stale value still counts, and a level never goes below the floor.
 - **`merged_field_rows(doc_rows, content_rows)`** picks the row a reader sees for each field by the
   same rule as `documents.merged_fields`: the strongest source by default weight, a tie to the newest
   `at`, then the content record. A test checks that the two agree.
@@ -561,8 +567,10 @@ The MCP side is in [Analysis contract](mcp-surface.md#analysis-contract).*
   A `human` value counts for both. A value below the depth also counts when its weight is already
   at least that of the source a reading at the depth would write (`excerpt` 0.7 at `L2`, `fulltext`
   0.9 at `L3`), because such a reading could not replace it: an `embedded` value (0.8) is current at
-  `L2` and wanted at `L3`. The document's `level` stays `L1` after an `L2` analysis (it is read from
-  the sources). A current document is counted `current` and left out.
+  `L2` and wanted at `L3`. This is `row_level`, so after an `L2` analysis the document's `level` is
+  `L2`, an embedded title included. A current document is counted `current` and left out. Graph
+  writes (`graph_upsert`, `ku_upsert`) are not part of the rule: an `L3` document with no unit is
+  current, and an `L3` batch says so in its `graph_step`.
 - **What is read.** `L2` reads an excerpt: the leading fragments up to 2,000 tokens, at least one.
   `L3` reads every fragment.
 - **Read-once.** The basis of a reading is `(doc_id, depth, fragment text_hash)`, kept in the local

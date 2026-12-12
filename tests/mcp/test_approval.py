@@ -184,12 +184,17 @@ async def test_the_never_mode_applies_a_previewed_plan_with_its_token(
         assert approved["data"]["by"] == "mode:never"
 
 
+CLAUDE_CODE = types.Implementation(name="claude-code", version="1")
+
+
 async def test_the_form_has_no_field_and_states_facts_then_one_labelled_reason(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(
+        server_params(daemon_home, cwd=base), elicitation_callback=form, client_info=CLAUDE_CODE
+    ) as client:
         plan_id, token = await previewed(client)
         await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
     asked = form.questions[0]
@@ -201,6 +206,31 @@ async def test_the_form_has_no_field_and_states_facts_then_one_labelled_reason(
     assert "docs/file-0.txt" not in asked.message  # no path in the form
     assert lines[-2] == "Reason given by the assistant: t. move the files into one folder"
     assert lines[-1].startswith("No file is erased")
+
+
+async def test_another_client_gets_one_box_and_an_unticked_box_is_a_no(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    # opencode answers a form with no field `accept` without showing it (Gate G3, R-05).
+    base = await _scanned_base(daemon_home, tmp_path)
+    opencode = types.Implementation(name="opencode", version="1")
+    form = Form(types.ElicitResult(action="accept", content={"approve": False}))
+    async with Client(
+        server_params(daemon_home, cwd=base), elicitation_callback=form, client_info=opencode
+    ) as client:
+        plan_id, token = await previewed(client)
+        answer = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
+        assert answer.is_error and answer.structured_content["code"] == "plan_not_approved"
+        assert answer.structured_content["data"]["reason"] == "declined"
+        assert (base / "docs/file-0.txt").is_file()
+        form.reply = types.ElicitResult(action="accept", content={"approve": True})
+        ok = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
+        assert not ok.is_error, ok.structured_content
+    schema = form.questions[0].requested_schema
+    assert schema["properties"] == {
+        "approve": {"default": True, "title": "Approve", "type": "boolean"}
+    }
+    assert "required" not in schema
 
 
 async def test_a_long_rationale_with_control_characters_is_cut_to_one_line(

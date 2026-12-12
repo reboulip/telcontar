@@ -507,7 +507,12 @@ are plain Markdown files that a colleague can edit by hand.
   skipped. `kb.rebuild` clears and refills the whole index (`search.refill`: values, notes, and the
   fragments of every content that has fragment records), and sets `meta.search_filled_at`.
   `kb.search` fills the index lazily when `search_filled_at` is missing or older than
-  `last_rebuild_at`. A base is therefore searchable for fragments only after their text has been
+  `last_rebuild_at`. When it is missing with no rebuild, and every content of the `fragments` table
+  has its `sf:` marker (and field values are indexed whenever there are any), the scans kept the
+  index whole: the search only sets `search_filled_at` (G3 R-04: the needless refill of a
+  2,000-document base took minutes on a laptop). A state rebuilt from the records (a new machine, a
+  moved `state.db`) has fragments but no marker, so its first search still refills. A refill
+  deletes no fragment row of a content that has no marker (it has none). A base is therefore searchable for fragments only after their text has been
   fragmented (by `doc.text`, or by a refill that has the records). Known shortcut: reindexing
   contents scans the whole index, so a catch-up over many shards is quadratic. Search itself:
   [Safety and policy](safety-policy.md#search-ah7).

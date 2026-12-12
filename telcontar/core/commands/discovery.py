@@ -38,6 +38,7 @@ from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import neutralise_markers, one_line, wrap_untrusted
 from telcontar.core.safety.egress import LOCAL_ACTORS
 from telcontar.core.sheet import (
+    README_NOTES,
     current_sheet,
     inspect,
     render_readme,
@@ -334,6 +335,8 @@ class SaveResult(BaseModel):
     dropped: list[str]
     """Items a model sent over what the user confirmed: left out."""
     readme: str
+    readme_hint: str | None = None
+    """Why README.md was left alone, for the user. A model never edits README.md itself."""
     sheet_version: int | None
     stop: Stop
 
@@ -437,6 +440,11 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
         ],
         dropped=dropped,
         readme=readme,
+        readme_hint=(
+            f"{README_NOTES[readme]} Tell the user. Never edit README.md yourself."
+            if readme in README_NOTES
+            else None
+        ),
         sheet_version=sheet_version
         if sheet_version is not None
         else (current[0] if current else None),

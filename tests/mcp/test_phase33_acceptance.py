@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sqlite3
+import subprocess
 from contextlib import closing
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -139,18 +140,15 @@ async def test_household_goes_to_l2_on_an_excerpt(daemon_home: TctHome, tmp_path
         run = await runtime.analyse("L2", titles=titles_of(household.truth))
         assert run.result["items"] > 100 and {b["source"] for b in run.batches} == {"excerpt"}
         required = {"title", "summary", "purpose", "type"}
-        reached = held = 0
+        held = 0
         for path in dict.fromkeys(run.written):
             doc = await runtime.data("doc_get", {"doc": path})
-            # MEC-05: an embedded value (0.8) outranks an excerpt reading (0.7), so it stays and
-            # holds the level at L1; every other document reaches L2
+            # MEC-05: an embedded value (0.8) outranks an excerpt reading (0.7), so it stays; it
+            # counts as L2 (G3 R-06), so every written document reaches L2, as the worklist says
             if any(doc["fields"][n]["source"] == "embedded" for n in required & set(doc["fields"])):
                 held += 1
-                assert doc["level"] == "L1", path
-            else:
-                reached += 1
-                assert doc["level"] == "L2", path
-        assert reached > 0 and reached + held == len(set(run.written))
+            assert doc["level"] == "L2", path
+        assert held > 0  # the corpus has embedded titles: the case is exercised
         assert (await runtime.analyse("L2")).offered == []  # nothing a reading could still improve
         deeper = await runtime.analyse("L3")  # a full reading outranks an embedded value (0.9)
         assert deeper.result["items"] > 0 and {b["source"] for b in deeper.batches} == {"fulltext"}
@@ -255,7 +253,14 @@ async def test_the_installed_tier_0_model_writes_the_person_sidecar(tmp_path: Pa
     models = TctHome(Path(os.environ["TCT_TEST_MODELS"])).models_dir
     home = TctHome(tmp_path / "home")
     home.models_dir.parent.mkdir(parents=True)
-    home.models_dir.symlink_to(models, target_is_directory=True)
+    try:
+        home.models_dir.symlink_to(models, target_is_directory=True)
+    except OSError:  # Windows without the symlink privilege: a junction needs none
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(home.models_dir), str(models)],
+            check=True,
+            capture_output=True,
+        )
     root = tmp_path / "base"
     root.mkdir()
     (root / "letter.txt").write_text(

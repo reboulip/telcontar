@@ -23,10 +23,15 @@ every limit; you never choose which documents to read.
 - When a field needs evidence (see the profile), give the `fragment` id and a short exact `quote`.
 - Do not read the same item again on your own. The worklist decides what comes next.
 - Show the user the estimate before the model pass, and let the user stop there.
-- At depth `L3` only, after the fields of an item, you may record what you read about the base with
-  `graph_upsert` and `ku_upsert` (step 6.5). Use only fragments you read in this turn. Never write
-  the source `human` or the status `validated`: the user validates. When a statement clashes with
-  one already recorded, declare it in `contradictions`: never resolve it yourself.
+- At depth `L3` only, after the fields of an item, record what you read about the base with
+  `graph_upsert` and `ku_upsert` (step 6.5; each `L3` batch repeats it). Do it for each
+  item: the server does not serve an `L3` document again, so a skipped item stays out of the graph.
+  Use only fragments you read in this turn. Never write the source `human` or the status
+  `validated`: the user validates. When a statement clashes with one already recorded, declare it
+  in `contradictions`: never resolve it yourself.
+- A document reaches a level when every required field has a value at that level: `L2` for the
+  source `excerpt` (or a stronger value, such as an embedded title), `L3` for `fulltext`. The
+  `L3` level does not need graph writes. `kb_status` counts the levels by this rule.
 
 ## Steps
 
@@ -68,6 +73,7 @@ every limit; you never choose which documents to read.
       lesson, a commitment, a reference figure), each with the `fragment`, a `quote`, the `source`,
       the `producer` and a `confidence`. Skip a statement you cannot support. If a result says
       `unknown fragment`, read that fragment with `doc_text` first.
-7. When the loop ends, report: how many documents you wrote, how many were left out and why. Say that
+7. When the loop ends, call `kb_status` and report its level counts, how many documents you wrote,
+   how many were left out and why (and at `L3`, how many graph items and units you wrote). Say that
    the user can ask for a deeper pass (`L3`) or run `tct analyze` again later: unchanged documents
    are not read again.

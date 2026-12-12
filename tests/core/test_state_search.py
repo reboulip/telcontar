@@ -155,6 +155,21 @@ async def test_a_rebuild_refills_the_index(client: InProcessClient, kb: str) -> 
     assert len((await find(client, kb, "narwhal"))["hits"]) == 1
 
 
+async def test_a_first_search_refills_only_an_index_the_scans_did_not_keep(
+    client: InProcessClient, kb: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # G3 R-04: a needless refill of a 2,000-document base made the first search take minutes
+    await client.call("doc.text", {"kb": kb, "doc": "notes/plan.txt"})
+    state, calls, real = base_of(client, kb).state, [], index.refill
+    monkeypatch.setattr(index, "refill", lambda kb, lock: calls.append(1) or real(kb, lock))
+    assert len((await find(client, kb, "zebra"))["hits"]) == 1 and calls == []
+    assert state.query("SELECT 1 FROM meta WHERE key = ?", (index.FILLED_KEY,))
+    with state.transaction() as conn:  # a state rebuilt from the records: fragments, no marker
+        conn.execute("DELETE FROM meta WHERE key = ? OR key LIKE 'sf:%'", (index.FILLED_KEY,))
+        conn.execute("DELETE FROM search_fts")
+    assert len((await find(client, kb, "zebra"))["hits"]) == 1 and calls == [1]
+
+
 async def test_local_only_mode_leaves_the_snippets_out_for_a_runtime(
     client: InProcessClient, kb: str
 ) -> None:

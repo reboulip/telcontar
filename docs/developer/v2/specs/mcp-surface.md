@@ -196,7 +196,7 @@ at first (`ENABLED`). Since Phase 34 `discover` (AI5, skill `tct-discover`) and 
   for a non-local actor, and cuts it at 4,000 characters. Its text is keyed by prompt id, then by
   language (`BODY`). Its steps: `kb_status` (and `kb_scan` if the base has no document), then
   `discovery_sample`, `doc_text` on each pick, `discovery_save`, repeat until the stop state allows,
-  then ask the user to confirm the sheet and call `discovery_save` with `close`. It tells the model
+  then ask which sections the user confirms, send those with the status `confirmed` (the user answers the form) and call `discovery_save` with `close`, which confirms nothing. It tells the model
   never to edit `README.md` itself.
 - **Language as built** (`telcontar.mcp.run.resolve_language`): `--lang` if given, else `lang` in
   the `.tct/kb.toml` of the base (looked up from `--kb`, or from the current folder, upward), else
@@ -257,7 +257,7 @@ cancelled elicitation leaves the plan pending; it never approves.
 *Implemented in Phase 32 (AG3) for plan approval only: the form of `plan_apply`.* The form is a
 hidden `Resolve(...)` parameter, so the input schema of `plan_apply` is unchanged. A client
 declaring form elicitation (a bare `elicitation: {}` counts; a URL-only client does not) gets a flat
-form (one empty model, no field: accept means yes) when the plan is `previewed`, needs approval and
+form when the plan is `previewed`, needs approval and
 has no error in its preview. The text is facts of the server: the plan id, the revision, one fixed
 sentence per kind of operation, the op counts, and the error and warning counts with their check
 codes. It then has **one** labelled line of model text, `Reason given by the assistant: ...` (the
@@ -271,7 +271,7 @@ known limit: [Safety and policy](safety-policy.md#approval).
 
 *Forms for writes that raise trust, implemented in Phase 32 (AG4).* `doc_set_state` and
 `doc_set_metadata` have a hidden `Resolve(...)` parameter too, so their input schemas are unchanged.
-The form is the same empty model as the plan form (`Confirm` is `Approval`): accept means yes.
+The form is the same as the plan form (see [Form shape](#form-shape)): accept means yes.
 `doc_set_state` asks only for `include`, `release` and
 `validate`; `doc_set_metadata` asks only when a field has the source `human`. Neither asks a client
 without form support (the core then answers `approval_required`). The form text is the document
@@ -285,6 +285,22 @@ sends `via` `elicitation` to the core, which no tool input carries. Decline or c
 `graph_upsert` has the same kind of form since Phase 34 (see [Graph tools](#graph-tools)), and so
 has `discovery_save` for an item that is `confirmed` or has the source `human` (see
 [Discovery tools](#discovery-tools)).
+
+### Form shape
+
+Gate G3 (R-05) found that opencode answers a form with **no field** `accept` without showing it
+(`packages/core/src/mcp/index.ts` of opencode: a form needs at least one field, so it returns
+`{action: "accept", content: {}}`). The form shape therefore depends on the client program
+(`clientInfo.name`, which a model cannot change; `SHOWS_EMPTY_FORM` and `form_model` in
+`telcontar/mcp/server.py`):
+
+- a client seen to show the empty form and wait (`claude-code`) gets the model with no field
+  (`Approval`): one step, accept means yes;
+- every other client gets `ApprovalField`: one boolean `approve`, default true (the AH10 fallback).
+  Accept with `approve` false counts as a decline (`refused`).
+
+A model that sends `confirmed`, `human`, `validated`, `include` and the like only asks: the write
+happens when the user accepts the form. Chat text and the `reason` argument never confirm anything.
 
 ## Jobs and tasks
 
@@ -333,7 +349,10 @@ MCP tool `analyze` has two forms; the core commands are in
   the current check and the read-once rule, and an item is done when the field was rewritten with a
   newer `at`), `retry_failed` (try again documents whose text failed).
 - **Next batch.** `analyze(worklist_id)` calls `worklist.next` and returns `{batch}`: `{worklist_id,
-  depth, source, producer, schema_ref, items, tokens, remaining}`. `source` is `excerpt` (L2) or
+  depth, source, producer, schema_ref, items, tokens, remaining, graph_step}`. `graph_step` is set
+  on a non-empty `L3` batch only: it tells the runtime to record each item's knowledge with
+  `graph_upsert` and `ku_upsert`, because the fields alone make a document `L3` and an `L3` document
+  is not served again (G3 R-06). `source` is `excerpt` (L2) or
   `fulltext` (L3), the `source` to give each written value. `producer` is `<model id or the given
   model> / tct-analyse-document@1`. Each item is `{doc_id, path, content_id, fragments [{fragment_id,
   locator, tokens}], fields, previous {field: stored value}}`. The runtime reads the fragments with
@@ -457,7 +476,7 @@ raises `kb_read_only`, because the graph belongs to the writer-lock holder.
   person made the merge (table in [Knowledge model](knowledge-model.md#concepts-and-entities-mec-10));
   AI3 relaxed only merges.
 - **Form.** `graph_upsert` has a hidden `Resolve(ask_graph)` parameter, so its input schema is
-  unchanged. The form is the same empty model (`Confirm`): accept means yes. It is asked only when an
+  unchanged. The form is the plan form (see [Form shape](#form-shape)): accept means yes. It is asked only when an
   item has source `human`, status `validated` or `rejected`, an `unmerge`, or a `merge_into` with
   `merge_confidence` below 0.8 (0.6 when absent), and only of a client with form
   support; the text names up to five of those items and adds the labelled `Reason given by the

@@ -76,16 +76,8 @@ def status(
                 f" {progress['done']}/{progress['total']}" if progress and progress["total"] else ""
             )
             out.print(Text(f"Job: {job['kind']} {job['state']}{shown}"))
-        notes = {
-            "no_markers": "README.md has no tct markers: add the two marker lines to let tct write the "
-            "base identity in it (see docs), or ignore this.",
-            "damaged": "README.md has damaged tct markers: tct does not touch it. Fix the markers.",
-            "missing": "README.md was removed: tct does not recreate it. Put back an empty file with "
-            "the two tct marker lines to start again.",
-            "unreadable": "README.md cannot be read (not UTF-8, a link, or locked): tct does not touch it.",
-        }
-        if result.get("readme") in notes:
-            out.print(Text(f"README: {notes[result['readme']]}"))
+        if result.get("readme_hint"):
+            out.print(Text(f"README: {result['readme_hint']}"))
         for item in result["suggestions"]:
             arrow = f" → {item['command']}" if item["command"] else ""
             out.print(Text(f"Suggestion: {item['text']}{arrow}"))

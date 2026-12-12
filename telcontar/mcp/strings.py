@@ -7,7 +7,7 @@ The text names only tools that exist. A later phase adds a line for each journey
 INSTRUCTIONS = {
     "en": (
         "telcontar keeps a local knowledge base about a folder of documents.\n"
-        "Call order: kb_status first. Run kb_scan before any analysis, then poll job_status "
+        "Call order: kb_status first. Run kb_scan before an analysis, not before a question, then poll job_status "
         "with the returned job_id.\n"
         "Invariants: nothing is ever deleted. Every file change goes through a plan. Undo "
         "belongs to the user.\n"
@@ -23,7 +23,7 @@ INSTRUCTIONS = {
     ),
     "fr": (
         "telcontar tient une base de connaissances locale sur un dossier de documents.\n"
-        "Ordre des appels : kb_status d'abord. Lancer kb_scan avant toute analyse, puis suivre "
+        "Ordre des appels : kb_status d'abord. Lancer kb_scan avant une analyse, pas avant une question, puis suivre "
         "job_status avec le job_id reçu.\n"
         "Règles : rien n'est jamais supprimé. Toute modification de fichier passe par un plan. "
         "L'annulation appartient à l'utilisateur.\n"
@@ -39,7 +39,7 @@ INSTRUCTIONS = {
     ),
     "de": (
         "telcontar führt eine lokale Wissensbasis über einen Dokumentenordner.\n"
-        "Reihenfolge: zuerst kb_status. Vor jeder Analyse kb_scan starten, dann job_status mit "
+        "Reihenfolge: zuerst kb_status. Vor einer Analyse (nicht vor einer Frage) kb_scan starten, dann job_status mit "
         "der erhaltenen job_id abfragen.\n"
         "Regeln: Nichts wird je gelöscht. Jede Dateiänderung läuft über einen Plan. Rückgängig "
         "machen darf nur der Benutzer.\n"

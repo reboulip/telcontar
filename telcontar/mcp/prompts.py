@@ -175,9 +175,11 @@ DISCOVER = {
         "3. Read each with doc_text. Form hypotheses about what the base is for, who the people are "
         "and how it is organised. Never edit README.md yourself.\n"
         "4. Call discovery_save with the doc_ids you read, your hypotheses and the sheet sections. "
-        "Mark nothing as confirmed: the user confirms in a form.\n"
+        "Mark nothing as confirmed on your own.\n"
         "5. Repeat from 2 until the stop block says every zone is covered and a round changed "
-        "nothing, then ask the user to confirm the sheet and call discovery_save with close."
+        "nothing. Then show the sheet and ask which sections the user confirms; send those again with "
+        "status confirmed (the user answers a form). discovery_save with close ends the session; it "
+        "confirms nothing."
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
@@ -187,10 +189,11 @@ DISCOVER = {
         "3. Lire chacun avec doc_text. Formuler des hypothèses sur l'usage de la base, les personnes "
         "et l'organisation. Ne jamais modifier README.md vous-même.\n"
         "4. Appeler discovery_save avec les doc_id lus, vos hypothèses et les sections de la fiche. "
-        "Ne rien marquer comme confirmé : l'utilisateur confirme dans un formulaire.\n"
+        "Ne rien marquer comme confirmé de vous-même.\n"
         "5. Recommencer à 2 jusqu'à ce que le bloc stop indique que chaque zone est couverte et "
-        "qu'une série n'a rien changé, puis demander à l'utilisateur de confirmer la fiche et "
-        "appeler discovery_save avec close."
+        "qu'une série n'a rien changé. Puis montrer la fiche et demander quelles sections "
+        "l'utilisateur confirme ; les renvoyer avec le statut confirmed (il répond à un formulaire). "
+        "discovery_save avec close termine la session ; il ne confirme rien."
     ),
     "de": (
         "Dem Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
@@ -201,10 +204,11 @@ DISCOVER = {
         "3. Jedes mit doc_text lesen. Hypothesen bilden: wozu die Basis dient, wer die Personen sind, "
         "wie sie geordnet ist. README.md nie selbst ändern.\n"
         "4. discovery_save mit den gelesenen doc_ids, den Hypothesen und den Abschnitten des Steckbriefs "
-        "aufrufen. Nichts als bestätigt markieren: der Benutzer bestätigt im Formular.\n"
+        "aufrufen. Nichts von sich aus als bestätigt markieren.\n"
         "5. Ab 2 wiederholen, bis der stop-Block meldet, dass jede Zone abgedeckt ist und eine Runde "
-        "nichts geändert hat; dann den Benutzer bitten, den Steckbrief zu bestätigen, und "
-        "discovery_save mit close aufrufen."
+        "nichts geändert hat. Dann den Steckbrief zeigen und fragen, welche Abschnitte der Benutzer "
+        "bestätigt; diese mit dem Status confirmed erneut senden (er beantwortet ein Formular). "
+        "discovery_save mit close beendet die Sitzung; es bestätigt nichts."
     ),
 }
 ASK = {

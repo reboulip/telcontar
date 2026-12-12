@@ -111,6 +111,7 @@ async def test_written_fields_make_a_document_current_at_that_depth_only(
 ) -> None:
     first = await prepare(client, kb)
     batch = await next_batch(client, kb, first["worklist_id"])
+    assert batch["graph_step"] is None  # graph writes belong to L3 only
     await write_all(client, kb, batch)
     assert (await next_batch(client, kb, first["worklist_id"]))["items"] == []
     again = await prepare(client, kb)
@@ -118,7 +119,7 @@ async def test_written_fields_make_a_document_current_at_that_depth_only(
     deeper = await prepare(client, kb, depth="L3")  # an excerpt is not the whole text
     assert deeper["items"] == 3
     batch = await next_batch(client, kb, deeper["worklist_id"])
-    assert batch["source"] == "fulltext"
+    assert batch["source"] == "fulltext" and "ku_upsert" in batch["graph_step"]
     assert batch["items"][0]["previous"]["title"] == "T"
     await write_all(client, kb, batch, "fulltext")
     assert (await prepare(client, kb, depth="L3"))["counts"]["current"] == 3
@@ -390,3 +391,9 @@ def test_a_value_that_outranks_the_reading_is_not_asked_for_again() -> None:
     }
     assert wanted_fields(profile, "L2", merged, content) == ["type"]
     assert wanted_fields(profile, "L3", merged, content) == ["title", "type", "summary"]
+    # G3 R-06: once nothing is wanted at L2, the document's level says L2 too (not L1).
+    from telcontar.core.state.knowledge import doc_level
+
+    merged["type"] = row("type", "excerpt", TYPE)
+    assert wanted_fields(profile, "L2", merged, content) == []
+    assert doc_level("L1", profile.required_fields(), merged) == "L2"

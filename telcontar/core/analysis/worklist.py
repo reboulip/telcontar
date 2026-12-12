@@ -20,8 +20,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.profiles import Profile
-from telcontar.core.provenance import DEFAULT_WEIGHTS, FieldSource
-from telcontar.core.state.knowledge import SOURCE_LEVEL, merged_field_rows, stale_reasons
+from telcontar.core.state.knowledge import merged_field_rows, row_level, stale_reasons
 from telcontar.core.state.status import LEVELS, FileState
 
 Depth = Literal["L2", "L3"]
@@ -64,19 +63,15 @@ def rows_of(kb: Any, doc_id: str, content_id: str) -> dict[str, Mapping[str, Any
 def wanted_fields(
     profile: Profile, depth: Depth, merged: Mapping[str, Mapping[str, Any]], content_id: str
 ) -> list[str]:
-    """The required fields with no value, a stale one, or one whose source is below ``depth`` and
-    weaker than the source a reading at that depth would give."""
+    """The required fields with no value, a stale one, or one whose ``row_level`` is below
+    ``depth``: the same rule as the document's level, so a current document is at that level."""
     wanted = []
-    best = DEFAULT_WEIGHTS[FieldSource(SOURCE_OF_DEPTH[depth])]
     for name in profile.required_fields():
         row = merged.get(name)
         if (
             row is None
             or stale_reasons(profile, name, row, content_id)
-            or (
-                LEVELS.index(SOURCE_LEVEL[FieldSource(row["source"])]) < LEVELS.index(depth)
-                and DEFAULT_WEIGHTS[FieldSource(row["source"])] < best
-            )
+            or LEVELS.index(row_level(row)) < LEVELS.index(depth)
         ):
             wanted.append(name)
     return wanted

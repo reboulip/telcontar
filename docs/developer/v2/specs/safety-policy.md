@@ -339,7 +339,10 @@ and the policy (path 1) do not.*
   counts with their check codes; **one** labelled line `Reason given by the assistant: ...` (the
   title and `rationale` of the plan, cleaned by `plain()` and cut at 300 characters, `(none given)`
   if empty); a fixed sentence that no file is erased and the plan can be undone. No path, quote or
-  document text is in the form. The form model has no field and no docstring: accept means yes,
+  document text is in the form. The form model has no field and no docstring for a client seen to
+  show it (`claude-code`); any other client gets one boolean `approve` with default true, because
+  opencode accepts a form with no field without showing it ([MCP surface](mcp-surface.md#form-shape)).
+  Accept means yes (with `approve` false it is a no),
   decline or cancel means no (there is no second step, and `refused` is no longer raised).
     - Accept: the facade reads the preview again, calls `plan.approve` with `via` `elicitation`,
       then `plan.apply`.

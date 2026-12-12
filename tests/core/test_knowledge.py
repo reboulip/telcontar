@@ -23,6 +23,7 @@ from telcontar.core.state.knowledge import (
     field_score,
     merged_field_rows,
     reliability,
+    row_level,
     stale_reasons,
 )
 from tests.support.documents import content_id, field
@@ -75,6 +76,18 @@ def test_a_level_is_the_weakest_required_source_over_the_floor() -> None:
     merged["type"] = row(source="filename")
     assert doc_level("L0", ["title", "type"], merged) == "L1"
     assert doc_level("L1", ["title", "type"], {**merged, "title": row(source="path")}) == "L1"
+
+
+def test_a_value_an_analysis_could_not_replace_counts_at_that_depth() -> None:
+    # G3 R-06: an embedded title (0.8) outranks an excerpt reading (0.7), so after an L2 analysis
+    # the document is L2 (the worklist calls it current), not L1; only a fulltext reading makes L3.
+    assert row_level(row(source="embedded")) == "L2"
+    assert row_level(row(source="filename")) == "L1"
+    assert row_level(row(source="local_llm")) == "L3"
+    merged = {"title": row(source="embedded"), "type": row(source="excerpt")}
+    assert doc_level("L1", ["title", "type"], merged) == "L2"
+    merged["type"] = row(source="fulltext")
+    assert doc_level("L1", ["title", "type"], merged) == "L2"
 
 
 def test_a_missing_required_field_or_a_profile_without_any_keeps_the_floor() -> None:

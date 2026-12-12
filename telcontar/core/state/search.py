@@ -83,7 +83,8 @@ def index_fragments(
     row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
     if row is not None and row["value"] == signature:
         return
-    conn.execute("DELETE FROM search_fts WHERE kind = 'fragment' AND ref = ?", (content_id,))
+    if row is not None:  # no marker, no rows: skip a delete that scans the whole index (G3 R-04)
+        conn.execute("DELETE FROM search_fts WHERE kind = 'fragment' AND ref = ?", (content_id,))
     conn.executemany(
         "INSERT INTO search_fts(text, kind, ref, locator) VALUES(?, 'fragment', ?, ?)",
         [(_MARKER_LINE.sub("", text), content_id, locator) for locator, text, _ in pieces],
@@ -246,8 +247,29 @@ def ensure_filled(kb: Any, lock: AbstractContextManager[Any]) -> None:
     }
     filled = meta.get(FILLED_KEY)
     rebuilt = meta.get("last_rebuild_at")
-    if filled is None or (rebuilt is not None and rebuilt > filled):
+    if filled is None and rebuilt is None and _kept_up(kb.state):
+        with lock, kb.state.transaction() as conn:  # nothing to refill: just remember it
+            conn.execute(
+                "INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO NOTHING",
+                (FILLED_KEY, now_iso(kb.clock)),
+            )
+    elif filled is None or (rebuilt is not None and rebuilt > filled):
         refill(kb, lock)
+
+
+def _kept_up(state: Any) -> bool:
+    """True when the scans already kept the index whole, so a first search need not refill it
+    (G3 R-04: a refill of a 2,000-document base took minutes on a laptop). That holds when every
+    fragmented content has its ``sf:`` marker, and field values are indexed whenever there are
+    any. A state rebuilt from the records (a new machine, a moved ``state.db``) has fragments but
+    no marker, and a state from before the index has neither: both still refill."""
+    rows = state.query(
+        "SELECT NOT EXISTS (SELECT 1 FROM fragments f WHERE NOT EXISTS "
+        "(SELECT 1 FROM meta WHERE key = 'sf:' || f.content_id)) AND (NOT EXISTS "
+        "(SELECT 1 FROM fields WHERE owner_kind = 'content') OR EXISTS "
+        "(SELECT 1 FROM search_fts WHERE kind = 'content')) AS ok"
+    )
+    return bool(rows[0]["ok"])
 
 
 def match_expression(query: str, mode: str = "all") -> str:

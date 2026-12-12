@@ -34,6 +34,19 @@ from telcontar.core.repository.ignore import README_NAME, readme_path
 
 POINTER = "readme"
 ReadmeState = Literal["none", "current", "edited", "no_markers", "damaged", "missing", "unreadable"]
+_LINES = "`<!-- tct:begin -->` then `<!-- tct:end -->`, each on its own line"
+README_NOTES = {
+    "no_markers": "README.md has no tct markers, so tct leaves it alone. To let tct write the base "
+    f"identity in it, the user adds these two lines to README.md: {_LINES}. Or ignore this.",
+    "damaged": "README.md has damaged tct markers, so tct leaves it alone. The user fixes them: "
+    f"{_LINES}, once each.",
+    "missing": "README.md was removed: tct does not make it again. To start again, the user creates "
+    f"README.md with the two lines {_LINES}.",
+    "unreadable": "README.md cannot be read (not UTF-8, a link, or locked): tct does not touch it.",
+}
+"""Why a README is left alone and what the user can do (``tct status``, ``kb_status``,
+``discovery_save``). Only the user edits README.md: an edit inside the block is read back as their
+confirmation."""
 Outcome = Literal[
     "none",
     "created",

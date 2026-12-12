@@ -198,8 +198,19 @@ async def test_the_readme_is_created_once_and_a_file_without_markers_is_never_to
     result = await save(client, kb, sid, sections=[section("audience", "The team.")])
     assert result["readme"] == "no_markers"
     assert (root / "README.md").read_text(encoding="utf-8") == plain_text
+    lines = "`<!-- tct:begin -->` then `<!-- tct:end -->`"
+    assert (
+        lines in result["readme_hint"] and "Never edit README.md yourself" in result["readme_hint"]
+    )
     status = await client.engine.call("kb.status", {"kb": kb}, actor="cli")
-    assert status["readme"] == "no_markers"
+    assert status["readme"] == "no_markers" and lines in status["readme_hint"]
+    # the two lines the hint names are enough: tct then writes between them
+    (root / "README.md").write_text(
+        plain_text + "<!-- tct:begin -->\n<!-- tct:end -->\n", encoding="utf-8"
+    )
+    result = await save(client, kb, sid, sections=[section("scope", "Payroll.")])
+    assert result["readme"] == "updated" and result["readme_hint"] is None
+    assert (root / "README.md").read_text(encoding="utf-8").startswith(plain_text)
 
 
 async def test_the_block_is_written_between_the_markers_and_the_rest_is_kept(

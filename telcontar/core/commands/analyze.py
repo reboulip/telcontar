@@ -110,6 +110,17 @@ class WorklistBatch(BaseModel):
     tokens: int
     remaining: int
     """Items not yet looked at. Call again until ``items`` is empty."""
+    graph_step: str | None = None
+    """At ``L3`` only: what to record in the graph after the fields of each item. The fields alone
+    make a document ``L3``, and an ``L3`` document is not served again (G3 R-06)."""
+
+
+GRAPH_STEP = (
+    "After the fields of each item, record its knowledge (skill step 6.5): graph_query first, then "
+    "graph_upsert for concepts, people, organisations, events and their relations, and ku_upsert "
+    "for decisions, requirements, figures and other statements worth keeping; each with the "
+    "fragment and an exact quote. Do it now: this document will not be served at L3 again."
+)
 
 
 class AnalyzeReply(BaseModel):
@@ -546,4 +557,5 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
         items=[work for _, work in batch],
         tokens=used,
         remaining=len(queue) - looked,
+        graph_step=GRAPH_STEP if wl["depth"] == "L3" and batch else None,
     )
