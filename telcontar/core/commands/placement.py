@@ -514,15 +514,21 @@ def placement_page(ctx: CallContext, params: PageParams) -> PageResult:
     )
 
 
-def plan_ops(kb: KnowledgeBase, tax: taxonomy.Taxonomy, items: list[dict[str, Any]]) -> list[Op]:
+def plan_ops(
+    kb: KnowledgeBase, tax: taxonomy.Taxonomy, items: list[dict[str, Any]]
+) -> tuple[list[Op], int]:
     """Folders to create, then a move and a category per decided document. A document already in
-    its folder is not moved, and one already applied to its category is left alone."""
+    its folder is not moved, and one already applied to its category is left alone.
+
+    A plan holds at most ``MAX_OPS_PER_PLAN`` operations: the documents that do not fit are
+    counted, and the next plan, after this one is applied, takes them."""
     paths = placements.live_paths(kb)
     folders = placements.folders_on_disk(kb, tax)
     by_key = placements.folder_keys(tax)
     records = dict(kb.records.live("placement"))
     ops: list[Op] = []
     used: set[str] = set()
+    remaining = 0
     for item in sorted(items, key=lambda i: paths.get(i["doc_id"], "")):
         doc_id, category, decided = item["doc_id"], item["category"], item["decided"]
         record = records.get(doc_id) or {}
@@ -530,34 +536,41 @@ def plan_ops(kb: KnowledgeBase, tax: taxonomy.Taxonomy, items: list[dict[str, An
             category, decided = record.get("category"), True
         if not decided or category not in folders or doc_id not in paths:
             continue
+        mine: list[Op] = []
         if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
-            ops.append(Move(doc=doc_id, dest_dir=folders[category]))
-            used.add(folders[category])
+            mine.append(Move(doc=doc_id, dest_dir=folders[category]))
+        moved = bool(mine)
         if record.get("category") != category or placements.status_of(record) != "applied":
-            ops.append(SetCategory(doc=doc_id, category=category))
+            mine.append(SetCategory(doc=doc_id, category=category))
+        folder_ops = len(used | {folders[category]} if moved else used)  # at most one mkdir each
+        if len(ops) + len(mine) + folder_ops > MAX_OPS_PER_PLAN:
+            remaining += 1
+            continue
+        ops += mine
+        if moved:
+            used.add(folders[category])
     new = sorted(folder for folder in used if not (kb.root / folder).is_dir())
-    return [*(Mkdir(path=folder) for folder in new), *ops]
+    return [*(Mkdir(path=folder) for folder in new), *ops], remaining
 
 
-@command("placement.plan", params=PlanParams, result=PlanInfo, read_only=False)
-def placement_plan(ctx: CallContext, params: PlanParams) -> PlanInfo:
+class PlacementPlan(PlanInfo):
+    remaining: int = 0
+    """Documents left for the next plan, made after this one is applied."""
+
+
+@command("placement.plan", params=PlanParams, result=PlacementPlan, read_only=False)
+def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
     """Draft the plan of a placement run: the decided documents only. Preview it to simulate."""
     kb = _kb(ctx)
     run = _run_row(kb, params.run_id)
     tax = taxonomy.get(kb.layout, run["taxonomy_version"])
-    ops = plan_ops(kb, tax, _items(kb, run["run_id"]))
+    ops, remaining = plan_ops(kb, tax, _items(kb, run["run_id"]))
     if not ops:
         raise TctError(
             ErrorCode.invalid_argument,
             "nothing to do: every decided document is already in its place",
             "Look at the undecided documents (placement.page).",
             {"reason": "nothing_to_do"},
-        )
-    if len(ops) > MAX_OPS_PER_PLAN:
-        raise TctError(
-            ErrorCode.invalid_argument,
-            f"{len(ops)} operations are too many for one plan (maximum {MAX_OPS_PER_PLAN})",
-            "Place a part of the base: give a path_prefix to placement.suggest.",
         )
     now = to_iso(ctx.now())
     plan = Plan(
@@ -572,7 +585,7 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlanInfo:
         ops=ops,
     )
     PlanStore(kb.layout).save(plan)
-    return _info(plan)
+    return PlacementPlan(**_info(plan).model_dump(), remaining=remaining)
 
 
 @command("placement.set", params=SetParams, result=placements.Saved, read_only=False)

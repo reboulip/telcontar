@@ -23,7 +23,9 @@ description: File the documents of a telcontar knowledge base into its taxonomy.
 4. Call `placement_plan` with the `run_id` and a `rationale`, then `plan_preview`. Show what moves,
    what stays undecided, and the checks.
 5. If the user agrees, call `plan_apply` with the `confirm_token`: they approve in a form. If the
-   answer is `approval_required`, tell them to run `tct plan approve <plan_id>`.
+   answer is `approval_required`, tell them to run `tct plan approve <plan_id>`. If `remaining` was above 0, call
+   `placement_plan` again with the same `run_id` once this plan is applied: a plan holds at most
+   10,000 operations.
 6. When the user tells you where a document belongs, call `placement_set` with `source: human`:
    they confirm in a form.
 

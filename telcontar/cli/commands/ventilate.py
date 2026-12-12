@@ -47,6 +47,10 @@ def _report(result: dict[str, Any]) -> None:
         out.print(f"plan {plan}: {result['state']}, {result['moves']} moves")
     else:
         out.print("nothing to move")
+    if result.get("remaining"):
+        out.print(
+            f"{result['remaining']} documents left: run `tct ventilate` again after this plan"
+        )
 
 
 @app.command()
@@ -81,7 +85,7 @@ def ventilate(
             if exc.data and exc.data.get("reason") == "nothing_to_do":
                 return result
             raise
-        plan_id = made["plan_id"]
+        plan_id, result["remaining"] = made["plan_id"], made["remaining"]
         shown = await client.call("plan.preview", {"kb": kb_id, "plan_id": plan_id, "limit": 5000})
         result |= {
             "plan_id": plan_id,

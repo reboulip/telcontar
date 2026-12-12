@@ -77,6 +77,7 @@ from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
 from telcontar.core.commands.placement import (
     FORM_LIMIT,
+    PlacementPlan,
     PlacementReply,
     PlacementSelection,
     SetItem,
@@ -683,9 +684,10 @@ def build_server(
         ],
         run_id: str | None = None,
         kb: str | None = None,
-    ) -> Annotated[CallToolResult, PlanInfo]:
+    ) -> Annotated[CallToolResult, PlacementPlan]:
         """Draft the plan of a placement run (the newest by default): folders, moves and categories
-        for the decided documents. Nothing changes: show it with plan_preview."""
+        for the decided documents. Nothing changes: show it with plan_preview. `remaining` > 0:
+        once this plan is applied, call again with the same run_id for the next documents."""
         wire = {"kb": kb, "run_id": run_id, "rationale": rationale}
         return await relay.call(ctx, "placement.plan", wire)
 

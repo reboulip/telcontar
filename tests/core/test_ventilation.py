@@ -11,6 +11,7 @@ import pytest
 from telcontar.core import calibration
 from telcontar.core.analysis import stages
 from telcontar.core.client import InProcessClient
+from telcontar.core.commands import placement as placement_commands
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.userconfig import UserConfig
 from tests.core.test_analyze_job import next_batch, prepare, route_locally
@@ -286,3 +287,27 @@ async def test_a_taxonomy_written_since_it_was_read_is_not_overwritten(
         assert caught.value.data and caught.value.data["reason"] == "stale"
     with pytest.raises(TctError):
         await client.call("taxonomy.save", {**wire, "updated_at": "2000-01-01T00:00:00Z"})
+
+
+async def test_a_large_filing_takes_several_plans(
+    client: InProcessClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(placement_commands, "MAX_OPS_PER_PLAN", 5)
+    base = tmp_path / "dump"
+    for number in range(4):
+        put(base, f"invoice-{number}.txt", f"bill {number}")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": BODY})
+    await client.call("taxonomy.save", {"kb": kb, "status": "validated"})
+    run = (await job(client, "placement.suggest", {"kb": kb}))["run_id"]
+    wire = {"kb": kb, "run_id": run, "rationale": "file"}
+    left = []
+    for _ in range(2):
+        made = await client.call("placement.plan", wire)
+        left.append(made["remaining"])
+        shown = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+        apply = {"kb": kb, "plan_id": made["plan_id"], "confirm_token": shown["confirm_token"]}
+        await client.call("plan.approve", apply)
+        await job(client, "plan.apply", apply)
+    assert left == [2, 0] and len(list((base / "Admin" / "Bills").iterdir())) == 4
