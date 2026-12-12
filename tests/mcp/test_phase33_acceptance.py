@@ -119,7 +119,7 @@ async def test_sirh_goes_to_l3_and_a_second_run_offers_nothing_and_search_finds_
         again = await runtime.analyse("L3", titles=titles)
         assert again.result["items"] == 0 and again.offered == []
         served = result["items"] + result["counts"]["duplicate"]  # identical files: one item
-    assert again.result["counts"]["current"] == served  # all of them, now current
+        assert again.result["counts"]["current"] == served  # all of them, now current
         assert [r for r in egress_rows(daemon_home, sirh.kb) if r[0] == "allowed"] == allowed
         # five titles of the ground truth come back in the first five hits
         picks, seen = [], set()
