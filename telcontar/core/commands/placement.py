@@ -340,8 +340,7 @@ def calibrate(
     }
     with ctx.write_lock():
         at = to_iso(engine.clock())
-        kb.records.upsert("calibration", str(tax.version), {**result, "at": at})
-        kb.records.flush()
+        calibration.save(kb, tax.version, {**result, "at": at})
         kb.history.append(
             "placement.calibrated",
             actor=str(ctx.params.get("actor", "mcp")),

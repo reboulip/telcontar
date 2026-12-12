@@ -178,3 +178,13 @@ async def test_calibration_measures_on_validated_placements(
     assert found["thresholds"]["rules"] == 0.95 and found["thresholds"]["llm"] is None
     assert found["thresholds"]["classifier"] is not None
     assert calibration.floor(base_of(client, kb), 1, "classifier") is not None
+
+
+def test_calibration_is_kept_on_this_machine_only(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    here: Any = SimpleNamespace(local_dir=tmp_path / "here")
+    calibration.save(here, 1, {"thresholds": {"llm": 0.9}})
+    assert calibration.floor(here, 1, "llm") == 0.9
+    elsewhere: Any = SimpleNamespace(local_dir=tmp_path / "other-machine")
+    assert calibration.floor(elsewhere, 1, "llm") is None
