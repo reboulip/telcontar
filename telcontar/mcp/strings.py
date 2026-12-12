@@ -137,17 +137,20 @@ TAXONOMY_QUESTION = {
 POLICY_QUESTION = {
     "en": "Approve this policy? Plans that follow it in every operation will run without asking "
     "you.\nFolder plan: version {taxonomy}. Placement confidence at least {confidence}.\n"
-    "Renames: {naming}. Automatic trash: {trash}. Automatic set-aside: {quarantine}.\n"
+    "Renames: {naming} (at most {length} characters, confidence at least {rename}). "
+    "Automatic trash: {trash}. Automatic set-aside: {quarantine}. Archive: {archive}.\n"
     "Share to check by hand: {sample} %.\n{reason}",
     "fr": "Approuver cette politique ? Les plans qui la suivent pour chaque opération "
     "s'exécuteront sans vous demander.\nPlan de classement : version {taxonomy}. Confiance de "
-    "classement d'au moins {confidence}.\nRenommages : {naming}. Mise à la corbeille "
-    "automatique : {trash}. Mise à l'écart automatique : {quarantine}.\nPart à vérifier à la "
+    "classement d'au moins {confidence}.\nRenommages : {naming} (au plus {length} caractères, "
+    "confiance d'au moins {rename}). Mise à la corbeille automatique : {trash}. Mise à l'écart "
+    "automatique : {quarantine}. Archivage : {archive}.\nPart à vérifier à la "
     "main : {sample} %.\n{reason}",
     "de": "Diese Richtlinie genehmigen? Pläne, die ihr in jedem Vorgang folgen, laufen ohne "
     "Rückfrage.\nAblageplan: Version {taxonomy}. Zuordnungssicherheit mindestens {confidence}."
-    "\nUmbenennen: {naming}. Automatisch in den Papierkorb: {trash}. Automatisch zurückstellen: "
-    "{quarantine}.\nVon Hand zu prüfender Anteil: {sample} %.\n{reason}",
+    "\nUmbenennen: {naming} (höchstens {length} Zeichen, Sicherheit mindestens {rename}). "
+    "Automatisch in den Papierkorb: {trash}. Automatisch zurückstellen: {quarantine}. "
+    "Archivieren: {archive}.\nVon Hand zu prüfender Anteil: {sample} %.\n{reason}",
 }
 POLICY_CRITERIA = {
     "en": {
@@ -157,6 +160,7 @@ POLICY_CRITERIA = {
         "system_file": "system files",
         "failed_extraction": "files that cannot be read",
         "conflicting_type": "files of a conflicting type",
+        "superseded_after_capitalisation": "superseded documents",
         "none": "none",
     },
     "fr": {
@@ -166,6 +170,7 @@ POLICY_CRITERIA = {
         "system_file": "fichiers système",
         "failed_extraction": "fichiers illisibles",
         "conflicting_type": "fichiers au type contradictoire",
+        "superseded_after_capitalisation": "documents remplacés",
         "none": "aucun",
     },
     "de": {
@@ -175,6 +180,7 @@ POLICY_CRITERIA = {
         "system_file": "Systemdateien",
         "failed_extraction": "nicht lesbare Dateien",
         "conflicting_type": "Dateien mit widersprüchlichem Typ",
+        "superseded_after_capitalisation": "ersetzte Dokumente",
         "none": "keine",
     },
 }

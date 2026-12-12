@@ -34,6 +34,7 @@ SINGLE_FILES: dict[str, str] = {
     "contradiction": "graph/contradictions.jsonl",
     "bundle": "bundles.jsonl",
     "placement": "placements.jsonl",
+    "calibration": "calibration.jsonl",
     "sheet": "sheet.jsonl",
     "discovery": "discovery.jsonl",
 }

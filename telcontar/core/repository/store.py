@@ -73,6 +73,7 @@ class RecordKind(StrEnum):
     contradiction = "contradiction"
     bundle = "bundle"
     placement = "placement"
+    calibration = "calibration"
     sheet = "sheet"
     discovery = "discovery"
 

@@ -156,7 +156,13 @@ def policy_approve(ctx: CallContext, params: ApproveParams) -> Approved:
             update={"status": "approved", "approved_by": ctx.actor, "approved_at": at}
         ),
     )
-    held = {"version": found.version, "digest": found.digest, "approved_at": at, "by": ctx.actor}
+    held = {
+        "version": found.version,
+        "digest": found.digest,
+        "taxonomy": policy.taxonomy_digest(kb.layout, found.structure.taxonomy_version),
+        "approved_at": at,
+        "by": ctx.actor,
+    }
     policy.set_anchor(kb, held)
     kb.history.append(
         "policy.approved",

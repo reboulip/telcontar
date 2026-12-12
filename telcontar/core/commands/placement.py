@@ -5,17 +5,19 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from telcontar.core import placement, placements, taxonomy
+from telcontar.core import budget, calibration, placement, placements, taxonomy
+from telcontar.core.analysis import stages
 from telcontar.core.clock import to_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.commands.plan import PlanInfo, _info, _kb
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.extraction.fragments import content_fragments
 from telcontar.core.jobs import JobContext, JobHandler, JobState
 from telcontar.core.plans.model import (
     MAX_OPS_PER_PLAN,
@@ -33,6 +35,7 @@ if TYPE_CHECKING:
     from telcontar.core.engine import Engine
 
 KIND = "placement"
+CALIBRATION_SAMPLE = 200
 BUSY = (JobState.queued, JobState.running)
 
 
@@ -51,6 +54,10 @@ class SuggestParams(BaseModel):
     selection: PlacementSelection = Field(default_factory=PlacementSelection)
     taxonomy_version: int | None = Field(
         default=None, ge=1, description="Default: the applied or validated one, else the newest."
+    )
+    calibrate: bool = Field(
+        default=False,
+        description="Instead of a run, measure from which confidence each stage can be trusted.",
     )
 
 
@@ -95,6 +102,27 @@ class PlacementReply(BaseModel):
 
     job_id: str | None = None
     page: PageResult | None = None
+
+
+class SetItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    doc: str
+    category: str
+    confidence: float = Field(default=0.5, ge=0, le=1, description="How sure you are.")
+    evidence: list[placements.Evidence] = Field(default_factory=list, max_length=5)
+
+
+class SetParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    placements: list[SetItem] = Field(min_length=1, max_length=200)
+    source: Literal["model", "human"] = "model"
+    run_id: str | None = Field(default=None, description="The placement run being completed.")
+    model: str | None = Field(default=None, description="The id of the model that placed them.")
+    via: Literal["elicitation", "view"] | None = Field(
+        default=None, description="Set by the MCP facade or a view. It is not a tool argument."
+    )
 
 
 class PlanParams(BaseModel):
@@ -144,9 +172,10 @@ def propose(
     judged as a guess by the approval policy."""
     docs = documents(kb)
     known = {c.id for c in tax.categories}
+    records = dict(kb.records.live("placement"))
     confirmed = {
         doc_id: data
-        for doc_id, data in kb.records.live("placement")
+        for doc_id, data in records.items()
         if placements.status_of(data) in placements.CONFIRMED and data.get("category") in known
     }
     computed = {
@@ -174,8 +203,152 @@ def propose(
                 )
             )
         else:
-            out.append(computed[doc.doc_id])
+            proposal = computed[doc.doc_id]
+            record = records.get(doc.doc_id) or {}
+            # What a model or the classifier said before is not asked again.
+            if (
+                not proposal.decided
+                and record.get("category") in known
+                and record.get("stage") in ("classifier", "llm")
+            ):
+                sure = float(record.get("confidence") or 0.0)
+                proposal = placement.Proposal(
+                    doc.doc_id,
+                    record["category"],
+                    sure,
+                    record["stage"],
+                    str(record.get("producer") or ""),
+                    [(record["category"], sure)],
+                )
+            out.append(proposal)
     return out
+
+
+def _tree(tax: taxonomy.Taxonomy) -> list[tuple[str, str, str | None]]:
+    return [(c.id, c.name, c.parent) for c in tax.categories]
+
+
+def _text(kb: KnowledgeBase, ctx: JobContext, content_id: str) -> tuple[str, int]:
+    """The text of a content and its size in tokens (empty when it cannot be read)."""
+    fragmented = content_fragments(kb, content_id, ctx.write_lock())
+    if fragmented is None:
+        return "", 0
+    return fragmented.text, sum(f.tokens for f in fragmented.fragments)
+
+
+def classify(
+    engine: Engine,
+    kb: KnowledgeBase,
+    ctx: JobContext,
+    tax: taxonomy.Taxonomy,
+    local: stages.LocalStages,
+    proposals: list[placement.Proposal],
+) -> list[budget.LedgerEntry]:
+    """Stage 3: the local classifier, for what rules and neighbours left undecided. Replaces the
+    proposals it is surer of, and returns what it read, for the ledger."""
+    if not local.runs_classifier:
+        return []
+    contents = {d.doc_id: d.content_id for d in documents(kb)}
+    entries = []
+    for i, proposal in enumerate(proposals):
+        ctx.checkpoint(None, i, len(proposals))
+        if proposal.decided:
+            continue
+        content_id = contents[proposal.doc_id]
+        text, size = _text(kb, ctx, content_id)
+        if not text:
+            continue
+        found = local.category_path(text, _tree(tax))
+        entries.append(
+            budget.LedgerEntry(
+                operation="ventilate.classify",
+                doc_id=proposal.doc_id,
+                content_id=content_id,
+                producer=local.producer(local.classify_route),
+                model=local.classify_route.model,
+                tokens=min(size, stages.CATEGORY_BUDGET),
+            )
+        )
+        if found is None or found[1] <= proposal.confidence:
+            continue
+        category, sure = found[0], round(found[1], 4)
+        proposals[i] = placement.Proposal(
+            proposal.doc_id,
+            category,
+            sure,
+            "classifier",
+            local.producer(local.classify_route),
+            [(category, sure), *(c for c in proposal.candidates if c[0] != category)],
+        )
+    return entries
+
+
+def calibrate(
+    engine: Engine,
+    kb: KnowledgeBase,
+    ctx: JobContext,
+    tax: taxonomy.Taxonomy,
+    local: stages.LocalStages,
+) -> dict[str, Any]:
+    """Compare what each stage says with the placements the user validated."""
+    known = {c.id for c in tax.categories}
+    docs = documents(kb)
+    records = dict(kb.records.live("placement"))
+    confirmed = {
+        i: r["category"]
+        for i, r in records.items()
+        if placements.status_of(r) in placements.CONFIRMED and r.get("category") in known
+    }
+    truth = {i: c for i, c in confirmed.items() if records[i].get("status") == "validated"}
+    samples: dict[str, list[tuple[float, bool]]] = {stage: [] for stage in calibration.STAGES}
+    classified = 0
+    for i, doc in enumerate(docs):
+        ctx.checkpoint(None, i, len(docs))
+        if doc.doc_id not in truth:
+            continue
+        others = {k: v for k, v in confirmed.items() if k != doc.doc_id}
+        for stage, found in (
+            ("rules", placement.match_rules(doc, tax)),
+            ("neighbours", placement.Neighbours(docs, others).propose(doc)),
+        ):
+            if found is not None and found.category:
+                samples[stage].append((found.confidence, found.category == truth[doc.doc_id]))
+        if local.runs_classifier and classified < CALIBRATION_SAMPLE:
+            text, _ = _text(kb, ctx, doc.content_id)
+            guess = local.category_path(text, _tree(tax)) if text else None
+            classified += 1
+            if guess is not None:
+                samples["classifier"].append((round(guess[1], 4), guess[0] == truth[doc.doc_id]))
+    said = {  # the last answer of the model about each document, from the runs of this version
+        row["doc_id"]: (row["category"], row["confidence"])
+        for row in kb.state.query(
+            "SELECT i.doc_id, i.category, i.confidence FROM placement_item i "
+            "JOIN placement_run r ON r.run_id = i.run_id "
+            "WHERE i.stage = 'llm' AND r.taxonomy_version = ? ORDER BY r.created_at, r.run_id",
+            (tax.version,),
+        )
+    }
+    samples["llm"] = [
+        (sure, category == truth[doc_id])
+        for doc_id, (category, sure) in said.items()
+        if doc_id in truth
+    ]
+    result = {
+        "thresholds": {s: calibration.threshold(v) for s, v in samples.items()},
+        "decisions": {s: len(v) for s, v in samples.items()},
+        "validated": len(truth),
+    }
+    with ctx.write_lock():
+        at = to_iso(engine.clock())
+        kb.records.upsert("calibration", str(tax.version), {**result, "at": at})
+        kb.records.flush()
+        kb.history.append(
+            "placement.calibrated",
+            actor=str(ctx.params.get("actor", "mcp")),
+            summary=f"calibration of taxonomy v{tax.version} on {len(truth)} validated documents",
+            data={"taxonomy_version": tax.version, **result},
+        )
+    return result
 
 
 def suggest_handler(engine: Engine) -> JobHandler:
@@ -187,12 +360,21 @@ def suggest_handler(engine: Engine) -> JobHandler:
             raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
         params = SuggestParams.model_validate(ctx.params.get("placement", {}))
         tax = _taxonomy(kb, params.taxonomy_version)
-        # Stages 1 and 2 are quick and repeatable: a resumed job starts over.
+        local = stages.LocalStages(engine.home, engine.config)
+        if params.calibrate:
+            found = calibrate(engine, kb, ctx, tax, local)
+            return {"taxonomy_version": tax.version, "calibration": found}
+        # shortcut: a resumed job starts over, the classifier too; keep its progress if a run
+        # of the local model on a large base gets interrupted often
         ctx.raise_if_cancelled()
         proposals = propose(kb, tax, params.selection)
+        entries = classify(engine, kb, ctx, tax, local, proposals)
+        budget.record(kb, ctx.write_lock(), entries)
         counts = Counter(
             (p.stage or "none") if p.decided else "undecided" for p in proposals
         ) + Counter(documents=len(proposals), decided=sum(p.decided for p in proposals))
+        if entries:
+            counts["classify_tokens"] = sum(e.tokens for e in entries)
         run_id = f"pr-{ctx.job_id}"
         at = to_iso(engine.clock())
         with ctx.write_lock(), kb.state.transaction() as conn:
@@ -230,6 +412,12 @@ def suggest_handler(engine: Engine) -> JobHandler:
 
 
 RESUMABLE[KIND] = suggest_handler
+
+
+@command("placement.calibrate", params=SuggestParams, result=SuggestStarted, read_only=False)
+def placement_calibrate(ctx: CallContext, params: SuggestParams) -> SuggestStarted:
+    """Measure, on the validated placements, from which confidence each stage can be trusted."""
+    return placement_suggest(ctx, params.model_copy(update={"calibrate": True}))
 
 
 @command(
@@ -328,13 +516,15 @@ def plan_ops(kb: KnowledgeBase, tax: taxonomy.Taxonomy, items: list[dict[str, An
     ops: list[Op] = []
     used: set[str] = set()
     for item in sorted(items, key=lambda i: paths.get(i["doc_id"], "")):
-        doc_id, category = item["doc_id"], item["category"]
-        if not item["decided"] or category not in folders or doc_id not in paths:
+        doc_id, category, decided = item["doc_id"], item["category"], item["decided"]
+        record = records.get(doc_id) or {}
+        if record.get("status") == "validated":  # the user's answer beats the run's guess
+            category, decided = record.get("category"), True
+        if not decided or category not in folders or doc_id not in paths:
             continue
         if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
             ops.append(Move(doc=doc_id, dest_dir=folders[category]))
             used.add(folders[category])
-        record = records.get(doc_id) or {}
         if record.get("category") != category or placements.status_of(record) != "applied":
             ops.append(SetCategory(doc=doc_id, category=category))
     new = sorted(folder for folder in used if not (kb.root / folder).is_dir())
@@ -353,6 +543,7 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlanInfo:
             ErrorCode.invalid_argument,
             "nothing to do: every decided document is already in its place",
             "Look at the undecided documents (placement.page).",
+            {"reason": "nothing_to_do"},
         )
     if len(ops) > MAX_OPS_PER_PLAN:
         raise TctError(
@@ -374,3 +565,52 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlanInfo:
     )
     PlanStore(kb.layout).save(plan)
     return _info(plan)
+
+
+@command("placement.set", params=SetParams, result=placements.Saved, read_only=False)
+def placement_set(ctx: CallContext, params: SetParams) -> placements.Saved:
+    """Record placements: a model's proposals (never over a confirmed one), or the user's own
+    choices (a person, a form or a view), which count as validated."""
+    kb = _kb(ctx)
+    human = params.source == "human"
+    if human:
+        ctx.require_user_or_form("placement", params.via)
+    run = _run_row(kb, params.run_id) if params.run_id else None
+    tax = _taxonomy(kb, run["taxonomy_version"] if run else None)
+    producer = "human" if human else f"{params.model or 'runtime'} / tct-ventilate@1"
+    items = [
+        placements.Placement(
+            doc=item.doc,
+            category=item.category,
+            confidence=1.0 if human else item.confidence,
+            stage="human" if human else "llm",
+            producer=producer,
+            status="validated" if human else "proposed",
+            evidence=item.evidence,
+        )
+        for item in params.placements
+    ]
+    saved = placements.save_placements(
+        kb, tax, items, by=ctx.actor, at=to_iso(ctx.now()), person=human
+    )
+    if run and not human:  # the run keeps what the model said: the calibration measures it
+        dropped = {d.doc.upper() for d in saved.dropped}
+        with kb.state.transaction() as conn:
+            conn.executemany(
+                "UPDATE placement_item SET category = ?, confidence = ?, stage = 'llm', "
+                "decided = ?, producer = ?, candidates_json = ? WHERE run_id = ? AND doc_id = ?",
+                [
+                    (
+                        item.category,
+                        item.confidence,
+                        int(item.confidence >= placement.DECIDE),
+                        producer,
+                        json.dumps([[item.category, item.confidence]]),
+                        run["run_id"],
+                        item.doc.upper(),
+                    )
+                    for item in items
+                    if item.doc.upper() not in dropped
+                ],
+            )
+    return saved

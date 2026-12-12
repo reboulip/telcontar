@@ -194,3 +194,30 @@ async def test_an_applied_placement_keeps_the_evidence_that_backed_it(
     shown = await preview(client, kb, plan_id)
     labels = {c["doc_id"]: c["conformance"] for c in shown["changes"] if c["op"] == "move"}
     assert labels[letter] == "below_threshold" and shown["approval"]["required"]
+
+
+async def test_the_approval_covers_the_taxonomy_it_was_given_for(
+    client: InProcessClient, kb: str
+) -> None:
+    await approved_policy(client, kb)
+    opened = base_of(client, kb)
+    file = opened.layout.taxonomy / "taxonomy-v1.yaml"
+    file.write_text(file.read_text("utf-8").replace("invoice*", "letter*"), "utf-8")
+    assert policy.approved_policy(opened) is None
+
+
+@pytest.mark.parametrize(
+    ("source", "label"), [("human", "conforms"), ("excerpt", "below_threshold")]
+)
+async def test_a_rename_runs_alone_only_on_fields_no_model_wrote(
+    client: InProcessClient, kb: str, source: str, label: str
+) -> None:
+    rules = {**RULES, "naming": {"pattern": "{title}"}}
+    await approved_policy(client, kb, rules)
+    invoice = await doc_id(client, kb, "in/invoice-1.txt")
+    title = {"value": "March invoice", "source": source, "confidence": 1.0, "producer": "m@1"}
+    wire = {"kb": kb, "doc": invoice, "fields": {"title": title}}
+    await client.call("doc.set_metadata", wire)
+    ops = [{"op": "rename", "doc": invoice, "new_name": "March invoice.txt"}]
+    shown = await preview(client, kb, await make_plan(client, kb, ops))
+    assert [c["conformance"] for c in shown["changes"]] == [label]

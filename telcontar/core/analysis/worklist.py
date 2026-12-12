@@ -24,7 +24,8 @@ from telcontar.core.state.knowledge import merged_field_rows, row_level, stale_r
 from telcontar.core.state.status import LEVELS, FileState
 
 Depth = Literal["L2", "L3"]
-SOURCE_OF_DEPTH = {"L2": "excerpt", "L3": "fulltext"}
+# P2 and P3 are L2 and L3 of a placement worklist: their offers are counted apart.
+SOURCE_OF_DEPTH = {"L2": "excerpt", "L3": "fulltext", "P2": "excerpt", "P3": "fulltext"}
 EXCERPT_TOKENS = 2000
 MAX_OFFERS = 2
 DEFAULT_BATCH_TOKENS = 30_000
@@ -45,6 +46,10 @@ class Selection(BaseModel):
         description="Produce again the fields whose producer matches this pattern (`*` allowed)",
     )
     retry_failed: bool = Field(default=False, description="Try again documents whose text failed")
+    placement_run: str | None = Field(
+        default=None,
+        description="Ask for the category of the documents this placement run left undecided",
+    )
 
 
 def rows_of(kb: Any, doc_id: str, content_id: str) -> dict[str, Mapping[str, Any]]:

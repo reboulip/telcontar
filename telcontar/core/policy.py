@@ -16,7 +16,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from telcontar.core import yamlfile
+from telcontar.core import taxonomy, yamlfile
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.naming import placeholders
 from telcontar.core.plans.fsops import move_no_clobber
@@ -163,8 +163,18 @@ def create(layout: Layout, policy: Policy) -> Policy:
             policy = policy.model_copy(update={"version": policy.version + 1})
 
 
+def taxonomy_digest(layout: Layout, version: int) -> str:
+    """What a taxonomy version says about where documents go: its categories and their rules."""
+    found = taxonomy.load_all(layout)[0].get(version)
+    if found is None:
+        return ""
+    data = found.model_dump(mode="json", include={"physical", "root", "categories"})
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
 def anchor(kb: KnowledgeBase) -> dict[str, Any]:
-    """What a person approved on this machine: ``{version, digest, approved_at, by}``, or ``{}``."""
+    """What a person approved on this machine: ``{version, digest, taxonomy, approved_at, by}``, or
+    ``{}``."""
     try:
         data = json.loads((kb.local_dir / ANCHOR).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -178,14 +188,16 @@ def set_anchor(kb: KnowledgeBase, data: dict[str, Any]) -> None:
 
 
 def approved_policy(kb: KnowledgeBase) -> Policy | None:
-    """The policy in force: approved on this machine, its file unchanged since and still
-    approved. Anything else means no policy, so every plan waits for a person."""
+    """The policy in force: approved on this machine, its file and its taxonomy unchanged since,
+    and still approved. Anything else means no policy, so every plan waits for a person."""
     held = anchor(kb)
     if not held:
         return None
     versions, _ = load_all(kb.layout)
     policy = versions.get(held.get("version", 0))
     if policy is None or policy.status != "approved" or policy.digest != held.get("digest"):
+        return None
+    if taxonomy_digest(kb.layout, policy.structure.taxonomy_version) != held.get("taxonomy"):
         return None
     return policy
 

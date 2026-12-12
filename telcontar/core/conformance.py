@@ -15,7 +15,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from telcontar.core import placements, taxonomy
+from telcontar.core import calibration, placements, taxonomy
 from telcontar.core.duplicates import duplicate_groups
 from telcontar.core.errors import TctError
 from telcontar.core.naming import placeholders, render
@@ -31,6 +31,8 @@ BELOW = "below_threshold"
 SYSTEM_FILES = frozenset({"thumbs.db", "ehthumbs.db", "desktop.ini", ".ds_store"})
 TEMP_OFFICE = ("~$*", "~wrl*.tmp")
 MIN_SAMPLE = 3
+VERIFIABLE_SOURCES = frozenset({"human", "embedded", "filename", "path"})
+"""Field sources that are not a model's reading of the document."""
 
 
 class Conformance(BaseModel):
@@ -41,12 +43,6 @@ class Conformance(BaseModel):
     deviations: int = 0
     sample: list[int] = Field(default_factory=list)
     """Operations to check by hand after the apply."""
-
-
-def llm_threshold(kb: KnowledgeBase, taxonomy_version: int) -> float | None:
-    """The confidence from which a model's placement is trusted: ``None`` until a calibration
-    measured one (``tct ventilate --calibrate``)."""
-    return None
 
 
 class _Check:
@@ -113,12 +109,10 @@ class _Check:
             return "deviation:no_placement"
         if stage == "human":
             return CONFORMS
-        floor = self.policy.thresholds.placement_min_confidence
-        if stage == "llm":
-            measured = llm_threshold(self.kb, self.taxonomy.version)
-            if measured is None:
-                return BELOW
-            floor = max(floor, measured)
+        measured = calibration.floor(self.kb, self.taxonomy.version, str(stage))
+        if measured is None:  # this stage was never measured here
+            return BELOW
+        floor = max(self.policy.thresholds.placement_min_confidence, measured)
         return CONFORMS if float(evidence.get("confidence") or 0) >= floor else BELOW
 
     def _fields(self, doc_id: str) -> dict[str, Any]:
@@ -146,8 +140,13 @@ class _Check:
         extension = splitext(str(change.from_))[1]
         if op.new_name != render(naming.pattern, values, extension, naming.max_length):
             return "deviation:naming"
+        # A model states its own field confidences: they never let a rename run unattended.
         floor = self.policy.thresholds.rename_min_confidence
-        return CONFORMS if all(fields[n]["confidence"] >= floor for n in wanted) else BELOW
+        sure = all(
+            fields[n]["source"] in VERIFIABLE_SOURCES and fields[n]["confidence"] >= floor
+            for n in wanted
+        )
+        return CONFORMS if sure else BELOW
 
     def trash(self, op: Any, change: Change) -> str:
         if change.doc_id is None:

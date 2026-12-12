@@ -178,6 +178,7 @@ TOOLS = {
     "placement_suggest",
     "placement_plan",
     "policy_propose",
+    "placement_set",
 }  # fmt: skip
 
 

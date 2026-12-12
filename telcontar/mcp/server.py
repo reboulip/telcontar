@@ -75,10 +75,11 @@ from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
-from telcontar.core.commands.placement import PlacementReply, PlacementSelection
+from telcontar.core.commands.placement import PlacementReply, PlacementSelection, SetItem
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
+from telcontar.core.placements import Saved
 from telcontar.core.policy import PolicyBody
 from telcontar.core.taxonomy import Category, TaxonomyBody
 from telcontar.core.safety.delimiter import one_line, wrap_untrusted
@@ -601,6 +602,43 @@ def build_server(
         except TctError as exc:
             return failure(exc)
 
+    async def ask_placement(
+        ctx: Context, placements: list[SetItem], source: str = "model"
+    ) -> Elicit[BaseModel] | None:
+        """A form only when the assistant records the user's own choices."""
+        if source != "human" or not supports_form(ctx.client_capabilities):
+            return None
+        items = "; ".join(f"{plain(p.doc, 40)} → {plain(p.category, 40)}" for p in placements[:10])
+        if len(placements) > 10:
+            items += f" … (+{len(placements) - 10})"
+        question = CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(""))
+        return Elicit(question, form_model(ctx))
+
+    @mcp.tool(title="Record categories of documents", annotations=WRITE_IDEMPOTENT)
+    async def placement_set(
+        ctx: Context,
+        placements: Annotated[list[SetItem], Field(min_length=1, max_length=200)],
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_placement)],
+        source: Literal["model", "human"] = "model",
+        run_id: Annotated[str | None, Field(description="The placement run you complete")] = None,
+        model: Annotated[str | None, Field(description="Your model id")] = None,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, Saved]:
+        """Record the category you give documents (categories of tct://kb/taxonomy), with an honest
+        confidence. A confirmed placement is never replaced. `source: human` is for the user's own
+        choice: they answer a form."""
+        if (refusal := not_allowed(confirmation, "these placements")) is not None:
+            return refusal
+        wire = {
+            "kb": kb,
+            "placements": [p.model_dump(mode="json") for p in placements],
+            "source": source,
+            "run_id": run_id,
+            "model": model,
+            "via": "elicitation" if asked(confirmation) else None,
+        }
+        return await relay.call(ctx, "placement.set", wire)
+
     @mcp.tool(title="Plan the filing of documents", annotations=WRITE)
     async def placement_plan(
         ctx: Context,
@@ -975,10 +1013,14 @@ def build_server(
         def listed(criteria: list[Any]) -> str:
             return ", ".join(words[c] for c in criteria) or words["none"]
 
+        naming = policy.naming
         question = POLICY_QUESTION[lang].format(
+            length=(naming.max_length if naming else None) or 255,
+            rename=policy.thresholds.rename_min_confidence,
+            archive=listed(policy.archive_criteria),
             taxonomy=version,
             confidence=policy.thresholds.placement_min_confidence,
-            naming=plain(policy.naming.pattern, 100) if policy.naming else words["none"],
+            naming=plain(naming.pattern, 100) if naming else words["none"],
             trash=listed(policy.trash_criteria),
             quarantine=listed(policy.quarantine_criteria),
             sample=round(policy.control_sample * 100),

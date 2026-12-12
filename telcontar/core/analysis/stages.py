@@ -26,6 +26,8 @@ from telcontar.core.safety import pii
 from telcontar.core.userconfig import UserConfig
 
 CLASSIFY_TASK = "document_type"
+CATEGORY_TASK = "category"
+CATEGORY_BUDGET = 256
 
 
 def _entities(home: TctHome, key: str) -> Any:
@@ -76,6 +78,42 @@ class LocalStages:
         spans = [(s.start, s.end, s.score) for s in found if s.kind == "person"]
         pii.write_person_spans(path, spans, self.producer(self.entities_route))
         return True
+
+    def category_path(
+        self, text: str, tree: list[tuple[str, str, str | None]], beam: int = 3
+    ) -> tuple[str, float] | None:
+        """The most likely leaf of the taxonomy and its probability, or ``None`` without a model.
+        ``tree`` is ``(id, name, parent)``. Level by level, the ``beam`` best paths are kept; the
+        probability of a path is the product of its levels."""
+        if not self.runs_classifier or not tree:
+            return None
+        if self._classifier is None:
+            self._classifier = CLASSIFIER_FACTORY(self.home, self.classify_route.model or "")
+        children: dict[str | None, list[tuple[str, str]]] = {}
+        for category_id, name, parent in tree:
+            children.setdefault(parent, []).append((category_id, name))
+        paths: list[tuple[float, str | None]] = [(1.0, None)]
+        while any(node in children for _, node in paths):
+            grown: list[tuple[float, str | None]] = []
+            for probability, node in paths:
+                below = children.get(node)
+                if not below:
+                    grown.append((probability, node))
+                    continue
+                labels = [name for _, name in below]
+                logits = self._classifier.classify(
+                    text, CATEGORY_TASK, labels, budget=CATEGORY_BUDGET
+                )
+                top = max(logits)
+                weights = [math.exp(v - top) for v in logits]
+                total = sum(weights)
+                grown += [
+                    (probability * weight / total, category_id)
+                    for (category_id, _), weight in zip(below, weights, strict=True)
+                ]
+            paths = sorted(grown, key=lambda p: p[0], reverse=True)[:beam]
+        probability, best = paths[0]
+        return str(best), probability
 
     def document_type(self, text: str, labels: list[str]) -> tuple[str, float] | None:
         """The most likely type and its probability, or ``None`` without a model or labels."""

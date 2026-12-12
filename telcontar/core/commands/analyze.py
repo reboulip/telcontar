@@ -46,6 +46,7 @@ if TYPE_CHECKING:
 KIND = "analyze"
 BUSY = (JobState.queued, JobState.running)
 SCHEMA_REF = "tct://kb/profile"
+TAXONOMY_REF = "tct://kb/taxonomy"
 
 
 class AnalyzeParams(BaseModel):
@@ -146,6 +147,7 @@ def _kb(ctx: CallContext) -> KnowledgeBase:
 def _select(kb: KnowledgeBase, profile: Any, sel: Selection, latest: str | None) -> list[str]:
     wanted_docs = set(sel.docs or ())
     states = set(sel.state or ())
+    undecided = _undecided(kb, sel.placement_run)
     chosen = []
     for row in kb.state.documents_with_state(latest):
         if not is_live(row) or row["trashed"]:
@@ -153,6 +155,8 @@ def _select(kb: KnowledgeBase, profile: Any, sel: Selection, latest: str | None)
         if wanted_docs and row["doc_id"] not in wanted_docs and row["path"] not in wanted_docs:
             continue
         if states and row["state"] not in states:
+            continue
+        if sel.placement_run is not None and row["doc_id"] not in undecided:
             continue
         if sel.path_prefix is not None and not row["path"].startswith(sel.path_prefix):
             continue
@@ -166,6 +170,18 @@ def _select(kb: KnowledgeBase, profile: Any, sel: Selection, latest: str | None)
                 continue
         chosen.append(row["doc_id"])
     return chosen
+
+
+def _undecided(kb: KnowledgeBase, run_id: str | None) -> set[str]:
+    """The documents of a placement run that still have no sure category."""
+    if run_id is None:
+        return set()
+    return {
+        row["doc_id"]
+        for row in kb.state.query(
+            "SELECT doc_id FROM placement_item WHERE run_id = ? AND decided = 0", (run_id,)
+        )
+    }
 
 
 def analyze_handler(engine: Engine) -> JobHandler:
@@ -250,6 +266,7 @@ def _prepare(
         counts["failed"] += 1
         return
     entries = []
+    placing = sel.placement_run is not None
     if local.person_spans(kb, content_id, fragmented.text):
         tokens = sum(f.tokens for f in fragmented.fragments)
         state["cpu_tokens"] += tokens
@@ -262,7 +279,8 @@ def _prepare(
         )  # fmt: skip
     merged = worklist.rows_of(kb, doc_id, content_id)
     if (
-        "type" in profile.doc.fields
+        not placing
+        and "type" in profile.doc.fields
         and local.runs_classifier
         and not _has_level(merged, "type", "L2")
     ):
@@ -280,7 +298,10 @@ def _prepare(
             )  # fmt: skip
             merged = worklist.rows_of(kb, doc_id, content_id)
     budget.record(kb, ctx.write_lock(), entries)
-    if sel.reproduce_by is not None:
+    depth = _depth_key(params.depth, sel)
+    if placing:
+        wanted = ["category"]
+    elif sel.reproduce_by is not None:
         wanted = worklist.reproduced_fields(merged, sel.reproduce_by)
     else:
         wanted = worklist.wanted_fields(profile, params.depth, merged, content_id)
@@ -291,7 +312,7 @@ def _prepare(
     if params.depth == "L2":
         fragments = worklist.excerpt(fragments)
     if sel.reproduce_by is None:
-        seen = worklist.offer_counts(kb, doc_id, params.depth, [f.text_hash for f in fragments])
+        seen = worklist.offer_counts(kb, doc_id, depth, [f.text_hash for f in fragments])
         fragments = [f for f in fragments if seen.get(f.text_hash, 0) < worklist.MAX_OFFERS]
     if not fragments:
         counts["skipped"] += 1
@@ -315,6 +336,10 @@ def _prepare(
         )  # fmt: skip
     state["seq"] += 1
     state["tokens"] += tokens
+
+
+def _depth_key(depth: str, sel: Selection) -> str:
+    return depth.replace("L", "P") if sel.placement_run is not None else depth
 
 
 def _has_level(merged: dict[str, Any], name: str, level: str) -> bool:
@@ -378,12 +403,13 @@ def _finish(
         counts=state["counts"],
         local_cpu_minutes=cpu_minutes,
         warnings=warnings,
+        schema_ref=SCHEMA_REF if params.selection.placement_run is None else TAXONOMY_REF,
     )
     with ctx.write_lock(), kb.state.transaction() as conn:
         conn.execute(
             "INSERT OR REPLACE INTO worklist(worklist_id, created_at, depth, batch_tokens, model, "
             "selection_json, estimate_json, counts_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (worklist_id, now_iso(kb.clock), params.depth, params.batch_tokens, params.model,
+            (worklist_id, now_iso(kb.clock), _depth_key(params.depth, params.selection), params.batch_tokens, params.model,
              params.selection.model_dump_json(), json.dumps(estimate), json.dumps(state["counts"])),
         )  # fmt: skip
         kb.history.append(
@@ -476,6 +502,7 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
             Any
         ] = []  # items whose fields were written: their fragments are read for good
         used = looked = 0
+        undecided = _undecided(kb, sel.placement_run)
         for item in queue:
             doc = kb.state.query("SELECT * FROM documents WHERE doc_id = ?", (item["doc_id"],))
             if (
@@ -489,7 +516,9 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
                 continue
             merged = worklist.rows_of(kb, item["doc_id"], item["content_id"])
             fields = json.loads(item["fields_json"])
-            if sel.reproduce_by is not None:
+            if sel.placement_run is not None:
+                wanted = fields if item["doc_id"] in undecided else []
+            elif sel.reproduce_by is not None:
                 wanted = [
                     n for n in fields if n not in merged or merged[n]["at"] <= wl["created_at"]
                 ]
@@ -556,6 +585,22 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
                         "at = excluded.at",
                         (item["doc_id"], wl["depth"], piece["hash"], at),
                     )
+    if sel.placement_run is not None:  # what the model is given to place, for the ledger
+        budget.record(
+            kb,
+            ctx.write_lock(),
+            [
+                budget.LedgerEntry(
+                    operation="ventilate.llm",
+                    doc_id=item["doc_id"],
+                    content_id=item["content_id"],
+                    producer=worklist.producer_hint(wl["model"]),
+                    model=wl["model"],
+                    tokens=item["tokens"],
+                )
+                for item, _ in batch
+            ],
+        )
     return WorklistBatch(
         worklist_id=params.worklist_id,
         depth=wl["depth"],
@@ -565,4 +610,5 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
         tokens=used,
         remaining=len(queue) - looked,
         graph_step=GRAPH_STEP if wl["depth"] == "L3" and batch else None,
+        schema_ref=SCHEMA_REF if sel.placement_run is None else TAXONOMY_REF,
     )

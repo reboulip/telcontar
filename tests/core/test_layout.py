@@ -76,6 +76,7 @@ def test_an_unknown_kind_is_refused(layout: Layout) -> None:
         "event",
         "contradiction",
         "bundle",
+        "calibration",
         "placement",
         "sheet",
         "discovery",

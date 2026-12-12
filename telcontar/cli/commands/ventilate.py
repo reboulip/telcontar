@@ -1,0 +1,116 @@
+"""``tct ventilate``: place the documents with the rules and the local models, then apply what
+needs no one. It never approves: what waits for you stays a previewed plan (exit code 3)."""
+
+from __future__ import annotations
+
+from typing import Annotated, Any
+
+import typer
+
+from telcontar.cli.app import JsonOpt, KbOpt, app, console, open_kb, run
+from telcontar.core.client import KbClient
+from telcontar.core.errors import ErrorCode, TctError
+
+RATIONALE = "File the documents in their categories (tct ventilate)."
+
+
+async def _job(client: KbClient, job_id: str) -> dict[str, Any]:
+    status = await client.job_wait(job_id)
+    if status["state"] != "succeeded":
+        error = status.get("error") or {}
+        code = error.get("code")
+        raise TctError(
+            ErrorCode(code) if code in list(ErrorCode) else ErrorCode.internal,
+            str(error.get("message") or f"the job ended {status['state']}"),
+            str(error.get("hint") or "Run `tct ventilate` again."),
+        )
+    return dict(status["result"])
+
+
+def _report(result: dict[str, Any]) -> None:
+    out = console()
+    if found := result.get("calibration"):
+        out.print(f"calibration on {found['validated']} validated documents:")
+        for stage, threshold in found["thresholds"].items():
+            state = "uncalibrated" if threshold is None else f"from {threshold}"
+            out.print(f"  {stage}: {state} ({found['decisions'][stage]} decisions)")
+        return
+    counts = result["counts"]
+    stages = ", ".join(
+        f"{n} {name}" for name, n in counts.items() if name in result["stages"] and n
+    )
+    out.print(f"{counts['documents']} documents: {counts['decided']} decided ({stages or '-'})")
+    out.print(f"{counts.get('undecided', 0)} undecided")
+    if counts.get("classify_tokens"):
+        out.print(f"local classifier: {counts['classify_tokens']} tokens")
+    if plan := result.get("plan_id"):
+        out.print(f"plan {plan}: {result['state']}, {result['moves']} moves")
+    else:
+        out.print("nothing to move")
+
+
+@app.command()
+def ventilate(
+    path: Annotated[
+        str | None, typer.Option("--path", help="Only the documents under this folder.")
+    ] = None,
+    calibrate: Annotated[
+        bool,
+        typer.Option("--calibrate", help="Measure the confidence each stage can be trusted from."),
+    ] = False,
+    kb: KbOpt = None,
+    as_json: JsonOpt = False,
+) -> None:
+    """Place the documents in the taxonomy and apply the plan when the approval mode allows it."""
+
+    async def work(client: KbClient) -> dict[str, Any]:
+        kb_id = (await open_kb(client, kb))["kb_id"]
+        wire: dict[str, Any] = {"kb": kb_id, "calibrate": calibrate}
+        if path is not None:
+            wire["selection"] = {"path_prefix": path}
+        started = await client.call("placement.suggest", wire)
+        done = await _job(client, started["job_id"])
+        if calibrate:
+            return done
+        result = {**done, "stages": ["rules", "neighbours", "classifier", "llm", "human"]}
+        try:
+            made = await client.call(
+                "placement.plan", {"kb": kb_id, "run_id": done["run_id"], "rationale": RATIONALE}
+            )
+        except TctError as exc:
+            if exc.data and exc.data.get("reason") == "nothing_to_do":
+                return result
+            raise
+        plan_id = made["plan_id"]
+        shown = await client.call("plan.preview", {"kb": kb_id, "plan_id": plan_id, "limit": 5000})
+        result |= {
+            "plan_id": plan_id,
+            "state": shown["state"],
+            "moves": sum(c["op"] == "move" for c in shown["changes"]),
+        }
+        if shown["approval"]["required"] or not shown["ok"]:
+            raise TctError(
+                ErrorCode.approval_required,
+                f"{result['moves']} moves wait for you in plan {plan_id}",
+                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}`.",
+                {"plan_id": plan_id, "reason": "person_needed", "counts": done["counts"]},
+            )
+        started = await client.call(
+            "plan.apply",
+            {"kb": kb_id, "plan_id": plan_id, "confirm_token": shown["confirm_token"]},
+        )
+        if started.get("job_id"):
+            result["state"] = (await _job(client, started["job_id"]))["state"]
+        if policy := shown.get("policy"):
+            result["check_by_hand"] = [seq + 1 for seq in policy["sample"]]
+        return result
+
+    def render(result: dict[str, Any]) -> None:
+        _report(result)
+        if result.get("check_by_hand"):
+            numbers = ", ".join(map(str, result["check_by_hand"]))
+            console().print(f"check by hand: operations {numbers} of the plan")
+        if result.get("state") == "applied":
+            console().print("Undo with `tct undo`.")
+
+    run(as_json, work, render)

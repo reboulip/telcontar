@@ -3,7 +3,7 @@
 The ids are English and the same in every language; title, description and text are translated,
 and the language is chosen when the server starts. Only the prompts of shipped journeys are
 registered (``ENABLED``): ``check`` (the duplicate-cleanup slice of the health check), ``discover``,
-``ask`` and ``taxonomy``. The others are written down, tested, and switched on by the phase that ships
+``ask``, ``taxonomy`` and ``ventilate``. The others are written down, tested, and switched on by the phase that ships
 their skill.
 """
 
@@ -127,7 +127,7 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check", "discover", "ask", "taxonomy"})
+ENABLED = frozenset({"check", "discover", "ask", "taxonomy", "ventilate"})
 
 CHECK = {
     "en": (
@@ -286,7 +286,47 @@ TAXONOMY = {
         "verschoben wird und was offen bleibt. Der Benutzer genehmigt den Plan."
     ),
 }
-BODY = {"check": CHECK, "discover": DISCOVER, "ask": ASK, "taxonomy": TAXONOMY}
+VENTILATE = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. Read tct://kb/taxonomy. Without a validated one, use the taxonomy prompt first.\n"
+        "2. placement_suggest, then job_status; its result has the run_id.\n"
+        '3. For the undecided documents: analyze with selection {{"placement_run": run_id}}, read '
+        "each fragment with doc_text, and record a category with placement_set and an honest "
+        "confidence.\n"
+        "4. placement_plan, then plan_preview. Tell what moves, what stays and why. The user "
+        "approves the plan."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. Lire tct://kb/taxonomy. Sans plan de classement validé, utiliser d'abord le prompt "
+        "taxonomy.\n"
+        "2. placement_suggest, puis job_status ; son résultat contient le run_id.\n"
+        '3. Pour les documents indécis : analyze avec selection {{"placement_run": run_id}}, '
+        "lire chaque fragment avec doc_text, et enregistrer une catégorie avec placement_set et une "
+        "confiance honnête.\n"
+        "4. placement_plan, puis plan_preview. Dire ce qui bouge, ce qui reste et pourquoi. "
+        "L'utilisateur approuve le plan."
+    ),
+    "de": (
+        "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. tct://kb/taxonomy lesen. Ohne bestätigten Ablageplan zuerst den taxonomy-Prompt "
+        "verwenden.\n"
+        "2. placement_suggest, dann job_status; das Ergebnis enthält die run_id.\n"
+        '3. Für die offenen Dokumente: analyze mit selection {{"placement_run": run_id}}, jedes '
+        "Fragment mit doc_text lesen und mit placement_set eine Kategorie samt ehrlicher "
+        "Sicherheit festhalten.\n"
+        "4. placement_plan, dann plan_preview. Sagen, was verschoben wird, was bleibt und warum. "
+        "Der Benutzer genehmigt den Plan."
+    ),
+}
+BODY = {
+    "check": CHECK,
+    "discover": DISCOVER,
+    "ask": ASK,
+    "taxonomy": TAXONOMY,
+    "ventilate": VENTILATE,
+}
 STATUS = {
     "en": "Base now: {tracked} documents, {duplicates} duplicates",
     "fr": "Base maintenant : {tracked} documents, {duplicates} doublons",

@@ -1,0 +1,180 @@
+"""Stages 3 to 5: the local classifier, the model's worklist, the user's answers, calibration."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from telcontar.core import calibration
+from telcontar.core.analysis import stages
+from telcontar.core.client import InProcessClient
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.userconfig import UserConfig
+from tests.core.test_analyze_job import next_batch, prepare, route_locally
+from tests.support.plans import doc_id
+from tests.support.scan import base_of, open_client, put, scan_result, start
+
+BODY = {
+    "categories": [
+        {"id": "admin", "name": "Admin"},
+        {"id": "bills", "name": "Bills", "parent": "admin", "match": {"names": ["invoice*"]}},
+        {"id": "travel", "name": "Travel"},
+    ]
+}
+MODEL = "mcp:model"
+WORDS = "Ticket for the train to the conference, seat and platform. " * 8
+
+
+class Classifier:
+    """Says ``pick`` when it is offered, else the first label."""
+
+    def __init__(self, pick: str, sure: float = 5.0) -> None:
+        self.pick, self.sure = pick, sure
+
+    def classify(self, text: str, task: str, labels: list[str], budget: int = 512) -> list[float]:
+        return [self.sure if label == self.pick else 0.0 for label in labels]
+
+
+@pytest.fixture
+async def client(tct_home: Path) -> AsyncIterator[InProcessClient]:
+    async with open_client(tct_home) as instance:
+        yield instance
+
+
+@pytest.fixture
+async def kb(client: InProcessClient, tmp_path: Path) -> str:
+    base = tmp_path / "base"
+    put(base, "in/invoice-1.txt", "one " + WORDS)
+    put(base, "in/zzz.txt", WORDS)
+    kb_id = await start(client, base)
+    await scan_result(client, kb_id)
+    await client.call("taxonomy.save", {"kb": kb_id, "taxonomy": BODY})
+    await client.call("taxonomy.save", {"kb": kb_id, "status": "validated"})
+    return kb_id
+
+
+async def job(client: InProcessClient, method: str, wire: dict[str, Any]) -> dict[str, Any]:
+    started = await client.call(method, wire)
+    status = await client.job_wait(started["job_id"])
+    assert status["state"] == "succeeded", status["error"]
+    return dict(status["result"])
+
+
+async def rows(client: InProcessClient, kb: str, run_id: str) -> dict[str, dict[str, Any]]:
+    page = await client.call("placement.page", {"kb": kb, "run_id": run_id})
+    return {row["path"]: row for row in page["rows"]}
+
+
+def test_a_path_is_the_product_of_its_levels(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    route_locally(monkeypatch, "classify")
+    monkeypatch.setattr(stages, "CLASSIFIER_FACTORY", lambda home, key: Classifier("Admin"))
+    local = stages.LocalStages(None, UserConfig())  # type: ignore[arg-type]
+    tree = [("admin", "Admin", None), ("bills", "Bills", "admin"), ("travel", "Travel", None)]
+    found = local.category_path("text", tree)
+    assert found and found[0] == "bills" and 0.95 < found[1] < 1  # an only child keeps it all
+
+
+async def test_the_classifier_takes_only_what_rules_left_and_waits_for_calibration(
+    client: InProcessClient, kb: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    route_locally(monkeypatch, "classify")
+    monkeypatch.setattr(stages, "CLASSIFIER_FACTORY", lambda home, key: Classifier("Travel"))
+    done = await job(client, "placement.suggest", {"kb": kb})
+    assert done["counts"]["rules"] == 1 and done["counts"]["classifier"] == 1
+    assert done["counts"]["classify_tokens"] > 0
+    found = await rows(client, kb, done["run_id"])
+    assert (found["in/zzz.txt"]["category"], found["in/zzz.txt"]["stage"]) == (
+        "travel",
+        "classifier",
+    )
+    assert calibration.floor(base_of(client, kb), 1, "classifier") is None
+    assert calibration.floor(base_of(client, kb), 1, "rules") == 0.9
+
+
+async def test_a_model_places_the_residue_from_a_worklist(client: InProcessClient, kb: str) -> None:
+    done = await job(client, "placement.suggest", {"kb": kb})
+    run = done["run_id"]
+    selection = {"placement_run": run}
+    result = await prepare(client, kb, selection=selection)
+    assert result["items"] == 1 and result["schema_ref"] == "tct://kb/taxonomy"
+    batch = await next_batch(client, kb, result["worklist_id"])
+    item = batch["items"][0]
+    assert item["fields"] == ["category"] and batch["schema_ref"] == "tct://kb/taxonomy"
+    answer = {"doc": item["doc_id"], "category": "travel", "confidence": 0.99}
+    wire = {"kb": kb, "run_id": run, "placements": [answer], "model": "m-1"}
+    assert (await client.engine.call("placement.set", wire, actor=MODEL))["written"] == 1
+    row = (await rows(client, kb, run))["in/zzz.txt"]
+    assert (row["stage"], row["decided"]) == ("llm", True)
+    assert not (await next_batch(client, kb, result["worklist_id"]))["items"]
+    ledger = base_of(client, kb).state.query(
+        "SELECT operation FROM ledger WHERE operation = 'ventilate.llm'"
+    )
+    assert len(ledger) == 1
+    again = await job(client, "placement.suggest", {"kb": kb})  # the answer is not lost
+    assert (await rows(client, kb, again["run_id"]))["in/zzz.txt"]["stage"] == "llm"
+
+
+async def test_only_a_person_validates_and_the_validated_choice_wins(
+    client: InProcessClient, kb: str
+) -> None:
+    run = (await job(client, "placement.suggest", {"kb": kb}))["run_id"]
+    letter = await doc_id(client, kb, "in/zzz.txt")
+    choice = {"doc": letter, "category": "travel"}
+    wire = {"kb": kb, "placements": [choice], "source": "human"}
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("placement.set", wire, actor=MODEL)
+    assert caught.value.code == ErrorCode.approval_required
+
+    batch = await client.call("review.get", {"kb": kb, "batch_id": run})
+    assert [r["path"] for r in batch["rows"]] == ["in/zzz.txt", "in/invoice-1.txt"]
+    decisions = [{"doc_id": letter, "action": "change", "value": "travel"}]
+    decide = {"kb": kb, "batch_id": run, "decisions": decisions}
+    with pytest.raises(TctError):
+        await client.engine.call("review.decide", decide, actor=MODEL)
+    assert (await client.call("review.decide", decide))["written"] == 1
+    late = {**choice, "category": "admin", "confidence": 1.0}
+    dropped = await client.engine.call(
+        "placement.set", {"kb": kb, "run_id": run, "placements": [late]}, actor=MODEL
+    )
+    assert dropped["dropped"][0]["reason"] == "confirmed"
+    assert (await rows(client, kb, run))["in/zzz.txt"]["category"] is None  # nothing rewritten
+
+    made = await client.call("placement.plan", {"kb": kb, "run_id": run, "rationale": "sort"})
+    shown = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+    assert "Travel/zzz.txt" in [c["to"] for c in shown["changes"]]
+
+
+def test_a_threshold_needs_enough_right_decisions() -> None:
+    right = [(0.8, True)] * 25
+    assert calibration.threshold(right) == 0.8
+    assert calibration.threshold(right[:19]) is None
+    assert calibration.threshold([*right, *[(0.7, False)] * 5]) == 0.8
+    assert calibration.threshold([(0.9, False)] * 3 + right) is None
+
+
+async def test_calibration_measures_on_validated_placements(
+    client: InProcessClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = tmp_path / "many"
+    for number in range(24):
+        put(base, f"in/invoice-{number}.txt", f"{number} {WORDS}")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": BODY})
+    await client.call("taxonomy.save", {"kb": kb, "status": "validated"})
+    listed = (await client.call("doc.list", {"kb": kb}))["items"]
+    choices = [{"doc": d["doc_id"], "category": "bills"} for d in listed]
+    await client.call("placement.set", {"kb": kb, "placements": choices, "source": "human"})
+    route_locally(monkeypatch, "classify")
+    monkeypatch.setattr(stages, "CLASSIFIER_FACTORY", lambda home, key: Classifier("Admin"))
+
+    found = (await job(client, "placement.calibrate", {"kb": kb}))["calibration"]
+    assert found["validated"] == 24 and found["decisions"]["rules"] == 24
+    assert found["thresholds"]["rules"] == 0.95 and found["thresholds"]["llm"] is None
+    assert found["thresholds"]["classifier"] is not None
+    assert calibration.floor(base_of(client, kb), 1, "classifier") is not None
