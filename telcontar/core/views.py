@@ -1,0 +1,84 @@
+"""The shared views: which command feeds each one, what it may do, and the tokens that prove who
+asks.
+
+A token is an HMAC with a key of this process (a restart voids it) and binds one scope, view, base
+and object for 12 hours. ``link`` goes in the local page URL; ``bridge`` goes to the view of an MCP
+client in the result ``_meta`` and is what lets a view act for the user of a model's session.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import hashlib
+import hmac
+import json
+import secrets
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+Scope = Literal["link", "bridge"]
+TTL_SECONDS = 12 * 3600
+_KEY = secrets.token_bytes(32)
+
+
+@dataclass(frozen=True)
+class Action:
+    """A command a view may call, and the only arguments it may send to it."""
+
+    method: str
+    args: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class View:
+    page: str
+    load: str
+    """The command that gives the view its data."""
+    id_param: str
+    load_params: Mapping[str, Any] = field(default_factory=dict)
+    actions: Mapping[str, Action] = field(default_factory=dict)
+
+
+VIEWS: dict[str, View] = {
+    "plan": View(
+        page="plan",
+        load="plan.preview",
+        id_param="plan_id",
+        load_params={"limit": 5000},
+        actions={"approve": Action("plan.approve", ("confirm_token",))},
+    ),
+}
+
+
+def _sign(payload: bytes) -> str:
+    return base64.urlsafe_b64encode(hmac.new(_KEY, payload, hashlib.sha256).digest()).decode()
+
+
+def mint(scope: Scope, view: str, kb_id: str, obj_id: str, now: float) -> str:
+    claims = {"s": scope, "v": view, "kb": kb_id, "id": obj_id, "exp": int(now) + TTL_SECONDS}
+    payload = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":")).encode())
+    return f"{payload.decode()}.{_sign(payload)}"
+
+
+def claims(token: str, now: float) -> dict[str, Any] | None:
+    """What a token of this process says, or ``None``: forged, damaged or expired."""
+    payload, _, signature = token.partition(".")
+    try:
+        if not hmac.compare_digest(signature.encode(), _sign(payload.encode()).encode()):
+            return None
+        found = json.loads(base64.urlsafe_b64decode(payload.encode()))
+    except (binascii.Error, ValueError):
+        return None
+    return found if isinstance(found, dict) and found.get("exp", 0) > now else None
+
+
+def check(token: str, scope: Scope, view: str, kb_id: str, obj_id: str, now: float) -> bool:
+    found = claims(token, now)
+    return found is not None and (found["s"], found["v"], found["kb"], found["id"]) == (
+        scope,
+        view,
+        kb_id,
+        obj_id,
+    )

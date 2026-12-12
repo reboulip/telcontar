@@ -67,6 +67,8 @@ def validate(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
             )
         kb_id = (await open_kb(client, kb))["kb_id"]
         shown = await client.call("kb.taxonomy", {"kb": kb_id})
+        if not shown["version"]:
+            raise TctError(ErrorCode.invalid_argument, "there is no taxonomy to validate yet")
         _render(shown, stderr=True)
         if not typer.confirm("Validate this taxonomy?", default=False, err=True):
             raise TctError(ErrorCode.approval_required, "not validated", "It stays a draft.")

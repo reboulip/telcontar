@@ -77,7 +77,8 @@ from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
-from telcontar.core.taxonomy import TaxonomyBody
+from telcontar.core.taxonomy import Category, TaxonomyBody
+from telcontar.mcp.apps import build_apps, hide_app_tools, with_view
 from telcontar.mcp.prompts import ENABLED, PROMPTS, STATUS, prompt_text
 from telcontar.mcp.strings import (
     APPROVAL_QUESTION,
@@ -380,6 +381,8 @@ def build_server(
         version=__version__,
         instructions=INSTRUCTIONS[lang],
         log_level="WARNING",
+        extensions=[build_apps(relay)],
+        middleware=[hide_app_tools],
     )
 
     # -- tools: one per core command, same names as the catalogue in specs/mcp-surface.md
@@ -582,13 +585,20 @@ def build_server(
         wire = [op.model_dump(mode="json", exclude_none=True) for op in ops]
         return await relay.call(ctx, "plan.add_ops", {"kb": kb, "plan_id": plan_id, "ops": wire})
 
-    @mcp.tool(title="Preview a plan", annotations=WRITE_IDEMPOTENT)
+    @mcp.tool(
+        title="Preview a plan",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/plan"}},
+    )
     async def plan_preview(
         ctx: Context, plan_id: str, limit: int | None = None, kb: str | None = None
     ) -> Annotated[CallToolResult, PreviewResult]:
         """Show what a plan would do and what to check (collisions, long paths, bad names).
-        Returns the confirm_token of this revision. Read the checks before asking for approval."""
-        return await relay.call(ctx, "plan.preview", {"kb": kb, "plan_id": plan_id, "limit": limit})
+        Returns the confirm_token of this revision. Read the checks before asking for approval.
+        The user can also read and approve the plan in the view that opens with the result."""
+        wire = {"kb": kb, "plan_id": plan_id, "limit": limit}
+        result = await relay.call(ctx, "plan.preview", wire)
+        return await with_view(relay, ctx, result, "plan", plan_id, lang, kb)
 
     def reason_line(text: str) -> str:
         """The one line of model text in a form: cleaned, cut, and labelled as the assistant's."""
@@ -852,10 +862,22 @@ def build_server(
         ctx: Context,
         taxonomy: TaxonomyBody | None = None,
         status: str = "draft",
+        version: int | None = None,
         reason: str = "",
+        kb: str | None = None,
     ) -> Elicit[BaseModel] | None:
-        """A form only when something is validated, for a client with forms."""
-        categories = taxonomy.categories if taxonomy else []
+        """A form only when something is validated, for a client with forms. It names what will be
+        validated: the body sent, else the stored draft."""
+        categories = list(taxonomy.categories) if taxonomy else []
+        if not categories and status == "validated" and supports_form(ctx.client_capabilities):
+            try:
+                stored = await relay.request(ctx, "kb.taxonomy", {"kb": kb, "version": version})
+                body = stored.get("taxonomy") or {}
+                categories = [Category.model_validate(c) for c in body.get("categories", [])]
+            except TctError:
+                pass
+            if not categories:  # nothing to show: no form, and so no validation
+                return None
         validated = [c for c in categories if c.status == "validated"]
         if (status != "validated" and not validated) or not supports_form(ctx.client_capabilities):
             return None
@@ -864,7 +886,7 @@ def build_server(
             plain(c.name, 40) for c in shown[:12]
         )
         question = TAXONOMY_QUESTION[lang].format(
-            count=len(shown) or "?", names=plain(names, 400) or "?", reason=reason_line(reason)
+            count=len(shown), names=plain(names, 400), reason=reason_line(reason)
         )
         return Elicit(question, form_model(ctx))
 

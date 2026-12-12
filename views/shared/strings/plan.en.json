@@ -1,0 +1,18 @@
+{
+  "summary": "{ops} operations, {errors} errors, {warnings} warnings",
+  "op": "Operation",
+  "from": "From",
+  "to": "To",
+  "before": "Before",
+  "after": "After",
+  "truncated": "The list is cut: the plan holds more operations than shown.",
+  "approved": "Plan approved. The assistant or `tct plan apply` can now apply it.",
+  "state_draft": "Draft",
+  "state_previewed": "Waiting for your approval",
+  "state_approved": "Approved",
+  "state_applying": "Being applied",
+  "state_applied": "Applied",
+  "state_partially_applied": "Partially applied",
+  "state_failed": "Failed",
+  "state_undone": "Undone"
+}

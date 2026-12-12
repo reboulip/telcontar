@@ -1,0 +1,18 @@
+{
+  "plan_id": "01HZZZZZZZZZZZZZZZZZZZZZZZ",
+  "revision": 2,
+  "state": "previewed",
+  "confirm_token": "token-1",
+  "ok": true,
+  "counts": {"ops": {"move": 2, "trash": 1}, "suffixed": 0, "skipped": 0, "errors": 0, "warnings": 1, "by_code": {"emptied_folder": 1}},
+  "changes": [
+    {"seq": 0, "op": "move", "doc_id": "01HZZZZZZZZZZZZZZZZZZZZZZ1", "from": "inbox/a.pdf", "to": "Contracts/a.pdf", "outcome": "ok", "reason": "", "docs": null, "bytes": null},
+    {"seq": 1, "op": "move", "doc_id": "01HZZZZZZZZZZZZZZZZZZZZZZ2", "from": "inbox/b.pdf", "to": "Contracts/b.pdf", "outcome": "ok", "reason": "", "docs": null, "bytes": null},
+    {"seq": 2, "op": "trash", "doc_id": "01HZZZZZZZZZZZZZZZZZZZZZZ3", "from": "inbox/~$a.pdf", "to": ".tct/bin/x/inbox/~$a.pdf", "outcome": "ok", "reason": "temp_office_file", "docs": null, "bytes": null}
+  ],
+  "checks": [{"code": "emptied_folder", "level": "warning", "seq": null, "path": "inbox", "detail": "no document stays in it"}],
+  "truncated": false,
+  "approval": {"mode": "always", "required": true},
+  "title": "File the inbox",
+  "rationale": "Contracts go together."
+}

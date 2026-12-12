@@ -1,0 +1,18 @@
+{
+  "summary": "{ops} Vorgänge, {errors} Fehler, {warnings} Warnungen",
+  "op": "Vorgang",
+  "from": "Von",
+  "to": "Nach",
+  "before": "Vorher",
+  "after": "Nachher",
+  "truncated": "Die Liste ist gekürzt: Der Plan enthält mehr Vorgänge.",
+  "approved": "Plan genehmigt. Der Assistent oder `tct plan apply` kann ihn anwenden.",
+  "state_draft": "Entwurf",
+  "state_previewed": "Wartet auf Ihre Genehmigung",
+  "state_approved": "Genehmigt",
+  "state_applying": "Wird angewendet",
+  "state_applied": "Angewendet",
+  "state_partially_applied": "Teilweise angewendet",
+  "state_failed": "Fehlgeschlagen",
+  "state_undone": "Rückgängig gemacht"
+}

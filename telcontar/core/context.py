@@ -78,12 +78,13 @@ class CallContext:
 
     def require_user_or_form(self, what: str, via: str | None) -> str:
         """For a write that raises trust (a human value, a validation): a person may do it, and so
-        may the MCP facade after the user answered a form (``via="elicitation"``, which no tool
-        input carries). Returns who answered: ``user`` or ``elicitation``."""
+        may the MCP facade after the user answered a form (``via="elicitation"``) or acted in a
+        view (``via="view"``, checked by ``view.act``). No tool input carries either. Returns who
+        answered: ``user``, ``elicitation`` or ``view``."""
         if self.human:
             return "user"
-        if self.actor.startswith("mcp:") and via == "elicitation":
-            return "elicitation"
+        if self.actor.startswith("mcp:") and via in ("elicitation", "view"):
+            return str(via)
         raise TctError(
             ErrorCode.approval_required,
             f"{what} raises trust: only the user can do it, not {self.actor}",

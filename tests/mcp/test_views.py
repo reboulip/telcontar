@@ -1,0 +1,55 @@
+"""The plan view over MCP: who sees the app-only tool, what a result carries, and approval."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from mcp import Client
+from mcp.client import advertise
+
+from telcontar.core.home import TctHome
+from tests.mcp.conftest import server_params
+from tests.mcp.test_approval import previewed
+from tests.mcp.test_server import _scanned_base
+
+APPS = advertise("io.modelcontextprotocol/ui", {"mimeTypes": ["text/html;profile=mcp-app"]})
+
+
+async def test_a_client_with_views_gets_the_token_in_meta_and_can_approve(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        assert tools["view_plan"].meta["ui"]["visibility"] == ["app"]
+        assert tools["plan_preview"].meta["ui"]["resourceUri"] == "ui://tct/plan"
+        page = await client.read_resource("ui://tct/plan")
+        assert page.contents[0].mime_type == "text/html;profile=mcp-app"
+
+        plan_id, token = await previewed(client)
+        shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
+        view: dict[str, Any] = shown.meta["telcontar/view"]
+        assert view["token"] and view["token"] not in str(shown.structured_content)
+        assert not any("127.0.0.1" in c.text for c in shown.content)  # it shows the view itself
+
+        asked = {"view": "plan", "id": plan_id, "kb": view["kb"]}
+        loaded = await client.call_tool("view_plan", asked)
+        assert loaded.structured_content["data"]["state"] == "previewed"
+        act = {**asked, "action": "approve", "args": {"confirm_token": token}}
+        refused = await client.call_tool("view_plan", act)
+        assert refused.is_error and refused.structured_content["code"] == "approval_required"
+        done = await client.call_tool("view_plan", {**act, "token": view["token"]})
+        assert done.structured_content["data"]["state"] == "approved"
+
+
+async def test_a_client_without_views_gets_a_browser_link_and_no_view_tool(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        assert "view_plan" not in {t.name for t in (await client.list_tools()).tools}
+        plan_id, _ = await previewed(client)
+        shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
+        text = " ".join(c.text for c in shown.content)
+        assert "http://127.0.0.1:" in text and f"/ui/plan/{plan_id}?t=" in text

@@ -17,7 +17,7 @@ from telcontar.core.profiles.model import Translations, label_text
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.taxonomy import Taxonomy, TaxonomyBody
 
-Via = Literal["elicitation"]
+Via = Literal["elicitation", "view"]
 
 
 def _kb(ctx: CallContext) -> KnowledgeBase:
@@ -86,6 +86,11 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
     kb = _kb(ctx)
     if params.taxonomy is not None and params.template is not None:
         raise TctError(ErrorCode.invalid_argument, "give `taxonomy` or `template`, not both")
+    if params.template is not None and params.status == "validated" and not ctx.human:
+        # The user must see the categories they vouch for: the draft comes first.
+        raise TctError(
+            ErrorCode.invalid_argument, "save the template as a draft, then validate that draft"
+        )
     versions, _ = taxonomy.load_all(kb.layout)
     latest = versions[max(versions)] if versions else None
     if params.version is not None and (latest is None or params.version != latest.version):

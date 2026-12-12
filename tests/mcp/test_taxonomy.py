@@ -30,5 +30,7 @@ async def test_a_draft_needs_no_form_and_a_validation_needs_an_accepted_one(
         done = await client.call_tool("taxonomy_save", {"status": "validated", "reason": "ok"})
         assert not done.is_error and done.structured_content["status"] == "validated"
         assert len(form.questions) == 1
+        # the form names what is validated, even when the call carries no body
+        assert "Documents" in form.questions[0].message
         read = await client.read_resource("tct://kb/taxonomy")
         assert json.loads(read.contents[0].text)["version"] == 1

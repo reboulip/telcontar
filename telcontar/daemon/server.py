@@ -15,6 +15,7 @@ import logging
 import os
 import signal
 import sys
+import threading
 import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -36,7 +37,7 @@ log = logging.getLogger("telcontar.daemon")
 
 # Methods whose ``path`` must be absolute: the daemon's working folder means nothing to a client.
 PATH_METHODS = frozenset({"kb.init", "kb.open", "kb.migrate"})
-DAEMON_READ_ONLY = ("daemon.status",)
+DAEMON_READ_ONLY = ("daemon.status", "view.link")
 
 
 def in_job_object() -> bool | None:
@@ -63,6 +64,8 @@ class Daemon:
         self.last_activity = time.monotonic()
         self.stopping = asyncio.Event()
         self.draining = False
+        self.views: Any = None
+        """The local web server of the views, started by the first ``view.link``."""
         settings = engine.config.daemon
         self.watchers = Watchers(engine, settings.watch_debounce) if settings.watch else None
 
@@ -179,6 +182,8 @@ class Daemon:
             return {"stopping": True, "interrupted": self.active_jobs}
         if method == "events.subscribe":
             return self.subscribe(writer, session)
+        if method == "view.link":
+            return await self.view_link(params)
         command = commands.get(method)
         if self.draining and command is not None and command.task_capable:
             raise TctError(
@@ -188,6 +193,35 @@ class Daemon:
             )
         _require_absolute(method, params)
         return await self.engine.call(method, params, actor=session["client"])
+
+    async def view_link(self, params: dict[str, Any]) -> dict[str, Any]:
+        """The local browser link of one view of one object, with a token in it."""
+        asked = {key: params.get(key) for key in ("view", "id")}
+        if "kb" in params:
+            asked["kb"] = params["kb"]
+        signed = await self.engine.call("view.token", {**asked, "scope": "link"}, actor="app")
+        if self.views is None:
+            self.views = self._start_views()
+        return {"url": self.views.url(asked["view"], asked["id"], signed["token"])}
+
+    def _start_views(self) -> Any:
+        from telcontar.web.server import ViewServer
+
+        loop = asyncio.get_running_loop()
+
+        def call(method: str, params: dict[str, Any]) -> dict[str, Any]:
+            future = asyncio.run_coroutine_threadsafe(
+                self.engine.call(method, params, actor="app"), loop
+            )
+            return future.result(timeout=300)
+
+        def active() -> None:  # an open page keeps the daemon alive
+            self.last_activity = time.monotonic()
+
+        server = ViewServer(call, active)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        log.info("views served on port %s", server.server_port)
+        return server
 
     def hello(self, params: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
         theirs = params.get("protocol")
@@ -257,6 +291,9 @@ class Daemon:
             for writer in list(self.clients):
                 writer.close()
             watcher.cancel()
+            if self.views is not None:
+                await asyncio.to_thread(self.views.shutdown)
+                self.views.server_close()
             if self.watchers is not None:
                 await self.watchers.aclose()
             # Interrupted jobs keep their checkpoint and resume when their base opens next.

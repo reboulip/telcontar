@@ -167,10 +167,10 @@ class PlanApproveParams(BaseModel):
 
     plan_id: str
     confirm_token: str
-    via: Literal["elicitation"] | None = Field(
+    via: Literal["elicitation", "view"] | None = Field(
         default=None,
-        description="Set by the MCP facade after the user answered the approval form. "
-        "It is not a tool argument.",
+        description="Set by the MCP facade after the user answered the approval form, or by "
+        "view.act after the user approved in a view. It is not a tool argument.",
     )
 
 
@@ -184,17 +184,18 @@ class Approved(BaseModel):
 @command("plan.approve", params=PlanApproveParams, result=Approved, read_only=False)
 def plan_approve(ctx: CallContext, params: PlanApproveParams) -> Approved:
     """Approve a previewed plan. Only a person: the user at a terminal or in the app, or the MCP
-    facade after the user accepted the approval form. A model cannot approve its own plan."""
+    facade after the user accepted the approval form or approved in a view. A model cannot approve
+    its own plan."""
     kb = _kb(ctx)
     if ctx.actor.startswith("mcp:"):
-        if params.via != "elicitation":
+        if params.via is None:
             raise TctError(
                 ErrorCode.approval_required,
                 f"plan {params.plan_id} must be approved by the user, not by {ctx.actor}",
                 "Ask the user to run `tct plan approve <plan_id>` in a terminal, or to use the app.",
                 {"plan_id": params.plan_id, "reason": "person_needed"},
             )
-        via = "elicitation"
+        via: str = params.via
     else:
         ctx.require_user("approve")
         via = ctx.actor
