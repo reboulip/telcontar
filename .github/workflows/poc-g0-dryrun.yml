@@ -26,7 +26,7 @@ defaults:
 
 jobs:
   runtime:
-    name: POC-2, POC-4, POC-5 commands
+    name: POC-2, POC-4 commands
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -34,9 +34,6 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
 
       - name: POC-4 install and keyring check
         run: |
@@ -70,17 +67,6 @@ jobs:
           }
           spikes\mcp-sdk-v2\.venv\Scripts\python.exe spikes\mcp-sdk-v2\drive_v2.py
           exit $LASTEXITCODE
-
-      - name: POC-5 view build
-        if: ${{ !cancelled() }}
-        run: |
-          cd spikes/view-toolchain/preact
-          npm ci
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          npm run build
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Test-Path dist\index.html)) { throw 'dist/index.html missing' }
-
 
   measures:
     name: POC-1 commands, clean-PC kit
