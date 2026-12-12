@@ -288,3 +288,21 @@ async def test_a_policy_is_approved_in_the_form_or_stays_a_proposal(
         assert "temporary Office files" in question and "keep the base tidy" in question
         shown = await client.read_resource("tct://kb/policy")
         assert '"approved": 1' in shown.contents[0].text.replace('":1', '": 1')
+
+
+async def test_a_form_of_placements_names_the_files_and_is_short(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    form = Form(accept())
+    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+        body = {"categories": [{"id": "text", "name": "Text"}]}
+        await client.call_tool("taxonomy_save", {"taxonomy": body})
+        one = {"doc": "docs/file-0.txt", "category": "text"}
+        said = await client.call_tool("placement_set", {"placements": [one], "source": "human"})
+        assert not said.is_error, said.structured_content
+        assert "docs/file-0.txt" in form.questions[0].message
+        many = {"placements": [one] * 21, "source": "human"}
+        refused = await client.call_tool("placement_set", many)
+        assert refused.is_error and refused.structured_content["code"] == "invalid_argument"
+        assert len(form.questions) == 1

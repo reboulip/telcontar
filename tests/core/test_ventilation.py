@@ -222,3 +222,67 @@ async def test_an_existing_folder_of_another_case_is_reused(
     assert shown["ok"] and shown["folders"] == ["Travel"]
     assert [c["to"] for c in shown["changes"] if c["op"] == "move"] == ["Travel/invoice-1.txt"]
     assert not any(c["op"] == "mkdir" for c in shown["changes"])
+
+
+async def test_what_the_user_validated_stays_theirs_after_the_apply(
+    client: InProcessClient, kb: str
+) -> None:
+    run = (await job(client, "placement.suggest", {"kb": kb}))["run_id"]
+    letter = await doc_id(client, kb, "in/zzz.txt")
+    choice = {"doc": letter, "category": "travel"}
+    await client.call("placement.set", {"kb": kb, "placements": [choice], "source": "human"})
+    made = await client.call("placement.plan", {"kb": kb, "run_id": run, "rationale": "sort"})
+    shown = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+    wire = {"kb": kb, "plan_id": made["plan_id"], "confirm_token": shown["confirm_token"]}
+    await client.call("plan.approve", wire)
+    await job(client, "plan.apply", wire)
+    record = base_of(client, kb).records.get("placement", letter)
+    assert record and (record["stage"], record["status"]) == ("human", "applied")
+    found = (await job(client, "placement.calibrate", {"kb": kb}))["calibration"]
+    assert found["validated"] == 1
+
+
+async def test_a_name_rule_does_not_take_its_whole_folder(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    base = tmp_path / "inbox"
+    for number in range(5):
+        put(base, f"in/invoice-{number}.txt", f"bill {number}")
+    for name in ("passport", "will", "resume", "photo", "lease"):
+        put(base, f"in/{name}.txt", name)
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": BODY})
+    await client.call("taxonomy.save", {"kb": kb, "status": "validated"})
+    done = await job(client, "placement.suggest", {"kb": kb})
+    assert done["counts"]["decided"] == 5
+    none = await job(client, "placement.suggest", {"kb": kb, "selection": {"path_prefix": "x/"}})
+    assert (none["counts"]["documents"], none["counts"]["decided"]) == (0, 0)
+
+
+async def test_a_move_removed_from_the_plan_takes_its_category_along(
+    client: InProcessClient, kb: str
+) -> None:
+    run = (await job(client, "placement.suggest", {"kb": kb}))["run_id"]
+    made = await client.call("placement.plan", {"kb": kb, "run_id": run, "rationale": "sort"})
+    shown = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+    move = next(c["seq"] for c in shown["changes"] if c["op"] == "move")
+    wire = {"kb": kb, "plan_id": made["plan_id"], "revision": shown["revision"]}
+    await client.call("plan.amend", {**wire, "remove": [move]})
+    after = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+    assert not [c for c in after["changes"] if c["op"] in ("move", "set_category")]
+
+
+async def test_a_taxonomy_written_since_it_was_read_is_not_overwritten(
+    client: InProcessClient, kb: str
+) -> None:
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": {**BODY, "root": "new"}})
+    read = (await client.call("kb.taxonomy", {"kb": kb}))["taxonomy"]["updated_at"]
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": {**BODY, "root": "newer"}})
+    wire = {"kb": kb, "status": "validated", "updated_at": read}
+    if read != (await client.call("kb.taxonomy", {"kb": kb}))["taxonomy"]["updated_at"]:
+        with pytest.raises(TctError) as caught:
+            await client.call("taxonomy.save", wire)
+        assert caught.value.data and caught.value.data["reason"] == "stale"
+    with pytest.raises(TctError):
+        await client.call("taxonomy.save", {**wire, "updated_at": "2000-01-01T00:00:00Z"})

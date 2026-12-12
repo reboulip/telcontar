@@ -75,7 +75,12 @@ from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
-from telcontar.core.commands.placement import PlacementReply, PlacementSelection, SetItem
+from telcontar.core.commands.placement import (
+    FORM_LIMIT,
+    PlacementReply,
+    PlacementSelection,
+    SetItem,
+)
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
@@ -570,7 +575,11 @@ def build_server(
         except TctError as exc:
             return failure(exc)
 
-    @mcp.tool(title="Propose categories for documents", annotations=WRITE_IDEMPOTENT)
+    @mcp.tool(
+        title="Propose categories for documents",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
     async def placement_suggest(
         ctx: Context,
         run_id: Annotated[
@@ -603,15 +612,22 @@ def build_server(
             return failure(exc)
 
     async def ask_placement(
-        ctx: Context, placements: list[SetItem], source: str = "model"
+        ctx: Context, placements: list[SetItem], source: str = "model", kb: str | None = None
     ) -> Elicit[BaseModel] | None:
-        """A form only when the assistant records the user's own choices."""
+        """A form only when the assistant records the user's own choices: every file it
+        confirms is in it, by its path."""
         if source != "human" or not supports_form(ctx.client_capabilities):
             return None
-        items = "; ".join(f"{plain(p.doc, 40)} → {plain(p.category, 40)}" for p in placements[:10])
-        if len(placements) > 10:
-            items += f" … (+{len(placements) - 10})"
-        question = CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(""))
+        if len(placements) > FORM_LIMIT:
+            return None  # the tool body refuses it
+        named = []
+        try:
+            for p in placements:
+                found = await relay.request(ctx, "doc.get", {"kb": kb, "doc": p.doc})
+                named.append(f"{plain(found['path'], 120)} → {plain(p.category, 40)}")
+        except TctError:
+            return None  # the tool body reports it
+        question = CONFIRM_QUESTION[lang].format(items="; ".join(named), reason=reason_line(""))
         return Elicit(question, form_model(ctx))
 
     @mcp.tool(
@@ -633,6 +649,14 @@ def build_server(
         choice: they answer a form."""
         if (refusal := not_allowed(confirmation, "these placements")) is not None:
             return refusal
+        if source == "human" and len(placements) > FORM_LIMIT:
+            return failure(
+                TctError(
+                    ErrorCode.invalid_argument,
+                    f"a form confirms at most {FORM_LIMIT} placements",
+                    "Send fewer, or let the user decide in the review view.",
+                )
+            )
         wire = {
             "kb": kb,
             "placements": [p.model_dump(mode="json") for p in placements],

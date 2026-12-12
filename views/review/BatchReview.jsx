@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
+import { Picker } from "../shared/Picker.jsx";
 import { useView } from "../shared/useView.js";
 
 // `data` is the result of review.get: the least sure rows first.
@@ -19,29 +20,22 @@ export function BatchReview({ transport }) {
       setSelected(new Set());
   };
   const changeTo = (rows, value) =>
-    value && decide(rows.map((row) => ({ doc_id: row.doc_id, action: "change", value })));
+    decide(rows.map((row) => ({ doc_id: row.doc_id, action: "change", value })));
   const toggle = (id) => {
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);
     setSelected(next);
   };
   const choose = (rows, testid, label) => (
-    <select
-      aria-label={label}
-      data-testid={testid}
+    <Picker
+      label={label}
+      testid={testid}
+      placeholder={t("review.move_to")}
+      action={t("review.file")}
       disabled={busy || !rows.length}
-      value=""
-      onChange={(event) => changeTo(rows, event.currentTarget.value)}
-    >
-      <option value="" disabled>
-        {t("review.move_to")}
-      </option>
-      {data.options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+      options={data.options}
+      onPick={(value) => changeTo(rows, value)}
+    />
   );
 
   return (
@@ -76,7 +70,7 @@ export function BatchReview({ transport }) {
                 }
               />
             </th>
-            <th />
+            <th>{t("review.confidence")}</th>
             <th>{t("review.document")}</th>
             <th>{t("review.proposal")}</th>
             <th>{t("review.decision")}</th>

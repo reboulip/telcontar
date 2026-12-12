@@ -188,8 +188,7 @@ class Plan(BaseModel):
         self.state = PlanState.draft
         self.confirm_token = None
         self.approval = None
-        self.rejection = None
-        self.updated_at = at
+        self.updated_at = at  # a rejection stays: only the user lifts it
 
     def amend(self, *, revision: int, remove: set[int], retarget: dict[int, str], at: str) -> None:
         """Drop operations and change where moves go, as the user asked in a view."""
@@ -206,6 +205,12 @@ class Plan(BaseModel):
             self.ops[seq] = op.model_copy(update={"dest_dir": dest_dir})
         self.ops = [op for seq, op in enumerate(self.ops) if seq not in remove]
         self.edit([], at=at)
+        self.rejection = None
+
+    def judge_again(self) -> None:
+        """Forget an approval no person gave, so the policy in force now decides."""
+        self.state = PlanState.previewed
+        self.approval = None
 
     def reject(self, *, revision: int, by: str, via: str, at: str, note: str) -> None:
         self._reviewing(revision)
@@ -264,6 +269,7 @@ class Plan(BaseModel):
             "revision": self.revision,
             **(extra or {}),
         }
+        self.rejection = None
         self.updated_at = at
 
     def token_is(self, token: str | None) -> bool:

@@ -77,6 +77,31 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
     kb = _kb(ctx)
     store = PlanStore(kb.layout)
     plan = store.get(params.plan_id)
+    if plan.state is PlanState.applied:
+        return ApplyStarted(
+            plan_id=plan.plan_id, job_id=(plan.apply or {}).get("job_id"), state=plan.state
+        )
+    ctx.jobs.register(KIND, HANDLER_FACTORY(ctx.engine))
+    jobs = ctx.jobs.jobs(kb.kb_id)
+    for other in jobs:
+        if other["state"] in BUSY and other["kind"] in (KIND, "scan", "placement"):
+            raise TctError(
+                ErrorCode.job_running,
+                f"a {other['kind']} job is running (job {other['job_id']})",
+                "Wait for it, or cancel it.",
+                {"job_id": other["job_id"]},
+            )
+    if (plan.approval or {}).get("via") == "policy":  # it covered that run, not a later one
+        if plan.state is PlanState.approved:
+            plan.judge_again()
+            store.save(plan)
+        elif plan.state in (PlanState.partially_applied, PlanState.failed):
+            raise TctError(
+                ErrorCode.plan_not_approved,
+                f"plan {plan.plan_id} was approved by the policy for one run",
+                "Make a new plan for what is left.",
+                {"plan_id": plan.plan_id, "reason": "policy_approval_spent"},
+            )
     mode = effective_mode(ctx.config, kb)
     found = None
     if mode == "policy" and plan.state is PlanState.previewed:
@@ -97,20 +122,6 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
         plan.approve(params.confirm_token, by=by, via=via, at=to_iso(ctx.now()), extra=extra)
         store.save(plan)
         _record_approval(kb, plan, ctx.actor)
-    if plan.state is PlanState.applied:
-        return ApplyStarted(
-            plan_id=plan.plan_id, job_id=(plan.apply or {}).get("job_id"), state=plan.state
-        )
-    ctx.jobs.register(KIND, HANDLER_FACTORY(ctx.engine))
-    jobs = ctx.jobs.jobs(kb.kb_id)
-    for other in jobs:
-        if other["state"] in BUSY and other["kind"] in (KIND, "scan", "placement"):
-            raise TctError(
-                ErrorCode.job_running,
-                f"a {other['kind']} job is running (job {other['job_id']})",
-                "Wait for it, or cancel it.",
-                {"job_id": other["job_id"]},
-            )
     interrupted = sorted(  # only this plan's own job: another plan's is not ours to resume
         job["job_id"]
         for job in jobs

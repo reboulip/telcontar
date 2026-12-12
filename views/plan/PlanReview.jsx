@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
 import { Tree } from "../shared/Tree.jsx";
+import { Picker } from "../shared/Picker.jsx";
 import { useView } from "../shared/useView.js";
 import { PolicyReview } from "./PolicyReview.jsx";
 
@@ -31,6 +32,7 @@ export function PlanReview({ transport }) {
   const amend = (changes) =>
     act("amend", { revision: plan.revision, remove: [], retarget: [], ...changes });
   const retarget = (seq, folder) => {
+    if (seq === "") return; // something else than a line of the plan was dropped
     const change = plan.changes.find((c) => c.seq === Number(seq));
     if (folder && change?.op === "move" && change.to && folder !== parent(change.to))
       amend({ retarget: [{ seq: change.seq, dest_dir: folder }] });
@@ -85,27 +87,21 @@ export function PlanReview({ transport }) {
               {editable && (
                 <td>
                   {change.op === "move" && change.to && (
-                    <select
-                      aria-label={`${t("plan.move_to")} ${change.seq + 1}`}
-                      data-testid={`move-${change.seq}`}
+                    <Picker
+                      label={`${t("plan.move_to")} ${change.seq + 1}`}
+                      testid={`move-${change.seq}`}
+                      placeholder={t("plan.move_to")}
+                      action={t("plan.move")}
                       disabled={busy}
-                      value=""
-                      onChange={(event) => retarget(change.seq, event.currentTarget.value)}
-                    >
-                      <option value="" disabled>
-                        {t("plan.move_to")}
-                      </option>
-                      {folders
+                      options={folders
                         .filter((folder) => folder !== parent(change.to))
-                        .map((folder) => (
-                          <option key={folder} value={folder}>
-                            {folder}
-                          </option>
-                        ))}
-                    </select>
+                        .map((folder) => ({ value: folder, label: folder }))}
+                      onPick={(folder) => retarget(change.seq, folder)}
+                    />
                   )}
                   <button
                     data-testid={`remove-${change.seq}`}
+                    aria-label={`${t("plan.remove")} ${change.seq + 1}`}
                     disabled={busy}
                     onClick={() => amend({ remove: [change.seq] })}
                   >

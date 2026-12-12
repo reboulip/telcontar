@@ -21,12 +21,16 @@ export function bridgeTransport({ page, App }) {
   const listeners = [];
   let meta = null;
   let ready;
-  const opened = new Promise((resolve) => {
+  let nothing;
+  let failed = false;
+  const opened = new Promise((resolve, reject) => {
     ready = resolve;
+    nothing = reject;
   });
+  opened.catch(() => {}); // load() reports it
 
   async function call(action, args = {}) {
-    await opened;
+    if (meta === null) await opened;
     const result = await app.callServerTool({
       name: `view_${page}`,
       arguments: { view: meta.view, id: meta.id, kb: meta.kb, token: meta.token, action, args },
@@ -38,8 +42,15 @@ export function bridgeTransport({ page, App }) {
   // Set before connect(): the host may send the result right after the handshake.
   app.ontoolresult = (result) => {
     const next = result._meta && result._meta["telcontar/view"];
-    if (!next) return;
-    const again = meta !== null;
+    if (!next) {
+      // A refused call, or a reply with nothing to show (a job that only started).
+      if (meta === null) {
+        failed = true;
+        nothing(fail({ code: "nothing_to_review", message: "Nothing to review here." }));
+      }
+      return;
+    }
+    const again = meta !== null || failed;
     meta = next;
     ready();
     if (again) call("load").then((data) => listeners.forEach((cb) => cb(data)), () => {});

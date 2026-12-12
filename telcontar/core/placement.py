@@ -98,7 +98,14 @@ def _words(path: str) -> str:
 class Neighbours:
     """The documents that have a category, and what they say about the others."""
 
-    def __init__(self, docs: Sequence[Doc], seeds: Mapping[str, str]) -> None:
+    def __init__(
+        self,
+        docs: Sequence[Doc],
+        seeds: Mapping[str, str],
+        voters: Mapping[str, str] | None = None,
+    ) -> None:
+        """``seeds`` compare by content and name; only ``voters`` (default: all of them) speak for
+        their folder, so a name rule does not take the rest of an inbox with it."""
         self.by_content: dict[str, set[str]] = defaultdict(set)
         self.names: list[tuple[str, str]] = []
         self.folders: dict[str, Counter[str]] = defaultdict(Counter)
@@ -108,7 +115,8 @@ class Neighbours:
                 continue
             self.by_content[doc.content_id].add(category)
             self.names.append((_words(doc.path), category))
-            self.folders[collision_key(dirname(doc.path))][category] += 1
+            if voters is None or doc.doc_id in voters:
+                self.folders[collision_key(dirname(doc.path))][category] += 1
 
     def _by_name(self, doc: Doc) -> tuple[str, float] | None:
         words = _words(doc.path)
@@ -174,10 +182,10 @@ def place(
         return replace(proposal, floor=floors.get(proposal.stage, DECIDE))
 
     ruled = {d.doc_id: held_to(match_rules(d, taxonomy)) for d in docs if d.doc_id not in seeds}
-    base = {example.upper(): c.id for c in taxonomy.categories for example in c.examples}
-    base |= {i: p.category for i, p in ruled.items() if p and p.category and p.decided}
-    base |= {i: c for i, c in seeds.items() if c in known}
-    neighbours = Neighbours(docs, base)
+    examples = {e.upper(): c.id for c in taxonomy.categories for e in c.examples}
+    confirmed = examples | {i: c for i, c in seeds.items() if c in known}
+    ruling_seeds = {i: p.category for i, p in ruled.items() if p and p.category and p.decided}
+    neighbours = Neighbours(docs, examples | ruling_seeds | confirmed, voters=confirmed)
     out = []
     for doc in docs:
         if doc.doc_id in seeds:

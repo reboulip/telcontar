@@ -21,7 +21,8 @@ export function TaxonomyEditor({ transport }) {
   const categories = edit ? edit.categories : saved.categories;
   const counts = Object.fromEntries((data.summary?.by_category || []).map((c) => [c.id, c]));
   const change = (next) => {
-    if (next !== categories) setEdit({ categories: next, from: edit?.from ?? stamp });
+    const read = edit?.read ?? saved.updated_at;
+    if (next !== categories) setEdit({ categories: next, from: edit?.from ?? stamp, read });
   };
 
   const dropOn = (parent) => ({
@@ -41,7 +42,9 @@ export function TaxonomyEditor({ transport }) {
   const save = async () => {
     const { physical, root, conventions } = saved;
     const taxonomy = { physical, root, conventions, categories };
-    if (await act("save", { taxonomy, version: data.version }, t("taxonomy.saved"))) setEdit(null);
+    // What the user read, so a save never overwrites what was written since.
+    const read = { version: data.version, updated_at: edit.read };
+    if (await act("save", { taxonomy, ...read }, t("taxonomy.saved"))) setEdit(null);
   };
 
   return (
@@ -74,7 +77,7 @@ export function TaxonomyEditor({ transport }) {
                 data-testid={`name-${category.id}`}
                 value={category.name}
                 maxLength={120}
-                onChange={(event) =>
+                onInput={(event) =>
                   change(
                     categories.map((c) =>
                       c.id === category.id ? { ...c, name: event.currentTarget.value } : c,
@@ -105,6 +108,7 @@ export function TaxonomyEditor({ transport }) {
               {below.size === 1 && categories.length > 1 && (
                 <button
                   data-testid={`remove-${category.id}`}
+                  aria-label={`${t("taxonomy.remove")}: ${category.name}`}
                   onClick={() => change(categories.filter((c) => c.id !== category.id))}
                 >
                   {t("taxonomy.remove")}
@@ -137,7 +141,11 @@ export function TaxonomyEditor({ transport }) {
           data-testid="validate"
           disabled={busy || Boolean(edit) || data.status !== "draft"}
           onClick={() =>
-            act("save", { status: "validated", version: data.version }, t("taxonomy.validated"))
+            act(
+              "save",
+              { status: "validated", version: data.version, updated_at: saved.updated_at },
+              t("taxonomy.validated"),
+            )
           }
         >
           {t("taxonomy.validate")}

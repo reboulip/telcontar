@@ -36,6 +36,8 @@ if TYPE_CHECKING:
 
 KIND = "placement"
 CALIBRATION_SAMPLE = 200
+FORM_LIMIT = 20
+"""The most choices of the user one form shows, so the most it confirms."""
 BUSY = (JobState.queued, JobState.running)
 
 
@@ -303,18 +305,22 @@ def calibrate(
         for i, r in records.items()
         if placements.status_of(r) in placements.CONFIRMED and r.get("category") in known
     }
-    truth = {i: c for i, c in confirmed.items() if records[i].get("status") == "validated"}
+    truth = {  # chosen by the user, before or after a plan filed it
+        i: c
+        for i, c in confirmed.items()
+        if records[i].get("status") == "validated" or records[i].get("stage") == "human"
+    }
     samples: dict[str, list[tuple[float, bool]]] = {stage: [] for stage in calibration.STAGES}
     classified = 0
     for i, doc in enumerate(docs):
         ctx.checkpoint(None, i, len(docs))
         if doc.doc_id not in truth:
             continue
-        others = {k: v for k, v in confirmed.items() if k != doc.doc_id}
-        for stage, found in (
-            ("rules", placement.match_rules(doc, tax)),
-            ("neighbours", placement.Neighbours(docs, others).propose(doc)),
-        ):
+        guesses = [("rules", placement.match_rules(doc, tax))]
+        if len(samples["neighbours"]) < CALIBRATION_SAMPLE:  # leave-one-out rebuilds the index
+            others = {k: v for k, v in confirmed.items() if k != doc.doc_id}
+            guesses.append(("neighbours", placement.Neighbours(docs, others).propose(doc)))
+        for stage, found in guesses:
             if found is not None and found.category:
                 samples[stage].append((found.confidence, found.category == truth[doc.doc_id]))
         if local.runs_classifier and classified < CALIBRATION_SAMPLE:
@@ -373,9 +379,8 @@ def suggest_handler(engine: Engine) -> JobHandler:
         proposals = propose(kb, tax, params.selection)
         entries = classify(engine, kb, ctx, tax, local, proposals)
         budget.record(kb, ctx.write_lock(), entries)
-        counts = Counter(
-            (p.stage or "none") if p.decided else "undecided" for p in proposals
-        ) + Counter(documents=len(proposals), decided=sum(p.decided for p in proposals))
+        counts = Counter((p.stage or "none") if p.decided else "undecided" for p in proposals)
+        counts.update(documents=len(proposals), decided=sum(p.decided for p in proposals))
         if entries:
             counts["classify_tokens"] = sum(e.tokens for e in entries)
         run_id = f"pr-{ctx.job_id}"
@@ -576,6 +581,12 @@ def placement_set(ctx: CallContext, params: SetParams) -> placements.Saved:
     choices (a person, a form or a view), which count as validated."""
     kb = _kb(ctx)
     human = params.source == "human"
+    if params.via == "elicitation" and len(params.placements) > FORM_LIMIT:
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"a form confirms at most {FORM_LIMIT} placements",
+            "Send fewer, or let the user decide in the review view.",
+        )
     if human:
         ctx.require_user_or_form("placement", params.via)
     run = _run_row(kb, params.run_id) if params.run_id else None

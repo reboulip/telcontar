@@ -213,8 +213,9 @@ def gaps(kb: KnowledgeBase, taxonomy: Taxonomy, limit: int) -> tuple[list[Gap], 
 
 
 def summary(kb: KnowledgeBase, taxonomy: Taxonomy) -> Summary:
+    on_disk = folders_on_disk(kb, taxonomy)
     counts = {
-        cid: CategoryCount(id=cid, path=path, folder_exists=(kb.root / path).is_dir())
+        cid: CategoryCount(id=cid, path=path, folder_exists=(kb.root / on_disk[cid]).is_dir())
         for cid, path in taxonomy.paths().items()
     }
     total = Summary(by_category=list(counts.values()))

@@ -550,15 +550,18 @@ class _Run:
         prev = self.kb.records.get("placement", doc_id)
         self._begin(seq, op, doc_ids=[doc_id], prev=prev)
         kept = dict(prev or {})
-        if kept.get("category") != op.category:  # they spoke about another category
+        same = kept.get("category") == op.category
+        if not same:  # they spoke about another category
             for key in ("confidence", "stage", "producer", "evidence"):
                 kept.pop(key, None)
+        # What the user chose stays theirs: the run that carried it does not sign over it.
+        said = {} if same and kept.get("stage") == "human" else self._proposed(doc_id, op.category)
         self.kb.records.upsert(
             "placement",
             doc_id,
             {
                 **kept,
-                **self._proposed(doc_id, op.category),
+                **said,
                 "category": op.category,
                 "taxonomy_version": self.plan.taxonomy_version,
                 "status": "applied",

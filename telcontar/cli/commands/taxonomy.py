@@ -73,7 +73,13 @@ def validate(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
         if not typer.confirm("Validate this taxonomy?", default=False, err=True):
             raise TctError(ErrorCode.approval_required, "not validated", "It stays a draft.")
         return await client.call(
-            "taxonomy.save", {"kb": kb_id, "version": shown["version"], "status": "validated"}
+            "taxonomy.save",
+            {
+                "kb": kb_id,
+                "version": shown["version"],
+                "updated_at": shown["taxonomy"]["updated_at"],  # what was shown, nothing newer
+                "status": "validated",
+            },
         )
 
     run(

@@ -8,5 +8,7 @@
   "document": "Dokument",
   "proposal": "Vorschlag",
   "decision": "Ihre Wahl",
-  "saved": "{count} gespeichert."
+  "saved": "{count} gespeichert.",
+  "file": "Ablegen",
+  "confidence": "Sicherheit"
 }

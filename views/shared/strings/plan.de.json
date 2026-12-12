@@ -22,5 +22,6 @@
   "note": "Warum (freiwillig)",
   "rejected": "Plan abgelehnt. Nichts wendet ihn an.",
   "state_rejected": "Abgelehnt",
-  "state_abandoned": "Verworfen"
+  "state_abandoned": "Verworfen",
+  "move": "Verschieben"
 }

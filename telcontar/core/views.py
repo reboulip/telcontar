@@ -63,7 +63,7 @@ VIEWS: dict[str, View] = {
         page="taxonomy",
         load="kb.taxonomy",
         id_param=None,  # the id is "current": the view follows the newest version
-        actions={"save": Action("taxonomy.save", ("taxonomy", "version", "status"))},
+        actions={"save": Action("taxonomy.save", ("taxonomy", "version", "status", "updated_at"))},
     ),
     "review": View(
         page="review",

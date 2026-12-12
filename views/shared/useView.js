@@ -6,6 +6,12 @@ export function useView(transport) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const report = (error) => setMessage(`${error.code}: ${error.message}`);
+  const lang = envelope?.lang;
+
+  // Screen readers pick their voice from the language of the page.
+  useEffect(() => {
+    if (lang) document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     transport.onData(setEnvelope);

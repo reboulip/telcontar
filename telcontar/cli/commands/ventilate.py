@@ -86,7 +86,7 @@ def ventilate(
         result |= {
             "plan_id": plan_id,
             "state": shown["state"],
-            "moves": sum(c["op"] == "move" for c in shown["changes"]),
+            "moves": shown["counts"]["ops"].get("move", 0),
         }
         if shown["approval"]["required"] or not shown["ok"]:
             raise TctError(

@@ -50,16 +50,17 @@ class Answered(BaseModel):
     state: str
 
 
-def _recategorise(kb: KnowledgeBase, plan: Plan, moved: dict[str, str]) -> None:
-    """A document sent elsewhere must not be recorded in the category it was moved away from:
-    record the category of the new folder, or none when the folder is not a category."""
+def _recategorise(kb: KnowledgeBase, plan: Plan, moved: dict[str, str | None]) -> None:
+    """A document sent elsewhere, or not moved after all (``None``), must not be recorded in the
+    category the plan had for it: record the category of its new folder, or none."""
     if plan.taxonomy_version is None:
         return
     by_folder = folder_keys(taxonomy.get(kb.layout, plan.taxonomy_version))
     kept = []
     for op in plan.ops:
         if isinstance(op, SetCategory) and op.doc.upper() in moved:
-            category = by_folder.get(collision_key(moved[op.doc.upper()]))
+            folder = moved[op.doc.upper()]
+            category = None if folder is None else by_folder.get(collision_key(folder))
             if category is None:
                 continue
             op = op.model_copy(update={"category": category})
@@ -76,10 +77,10 @@ def plan_amend(ctx: CallContext, params: AmendParams) -> Answered:
     store = PlanStore(kb.layout)
     plan = store.get(params.plan_id)
     retarget = {r.seq: r.dest_dir.strip("/") for r in params.retarget}
-    moved = {
-        op.doc.upper(): retarget[seq]
+    moved: dict[str, str | None] = {
+        op.doc.upper(): None if seq in params.remove else retarget[seq]
         for seq, op in enumerate(plan.ops)
-        if seq in retarget and isinstance(op, Move) and op.doc
+        if (seq in retarget or seq in params.remove) and isinstance(op, Move) and op.doc
     }
     plan.amend(
         revision=params.revision,

@@ -138,7 +138,9 @@ async def test_the_taxonomy_review_and_policy_views_load_and_act(
     rows = (await view("review", run))["rows"]
     decisions = [{"doc_id": rows[0]["doc_id"], "action": "change", "value": "bills"}]
     after = await view("review", run, "decide", decisions=decisions)
-    assert after["rows"][0]["decided"] == "bills"
+    decided = {r["doc_id"]: r["decided"] for r in after["rows"]}
+    assert decided[rows[0]["doc_id"]] == "bills"
+    assert after["rows"][-1]["doc_id"] == rows[0]["doc_id"]  # what is chosen goes last
 
     rules = {"structure": {"taxonomy_version": 1}}
     await client.call("policy.propose", {"kb": kb, "policy": rules, "rationale": "r"})

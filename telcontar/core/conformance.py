@@ -19,6 +19,7 @@ from telcontar.core import calibration, placements, taxonomy
 from telcontar.core.duplicates import duplicate_groups
 from telcontar.core.errors import TctError
 from telcontar.core.naming import placeholders, render
+from telcontar.core.plans.apply import content_id_of
 from telcontar.core.plans.model import NOTES_PREFIX, Plan
 from telcontar.core.plans.preview import Change, Simulation
 from telcontar.core.policy import Policy, approved_policy
@@ -158,7 +159,8 @@ class _Check:
             if self._canonical is None:  # the copy kept of each group, if the plan leaves it alone
                 self._canonical = set()
                 for group in duplicate_groups(self.kb):
-                    if group[0]["doc_id"] not in self.gone:
+                    kept = group[0]
+                    if kept["doc_id"] not in self.gone and self._holds(kept):
                         self._canonical |= {row["doc_id"] for row in group[1:]}
             ok = change.doc_id in self._canonical
         elif op.reason == "empty_file":
@@ -169,6 +171,13 @@ class _Check:
         else:
             ok = name in SYSTEM_FILES
         return CONFORMS if ok else "deviation:criterion"
+
+    def _holds(self, row: dict[str, Any]) -> bool:
+        """The file still has, on disk now, the content the last scan saw."""
+        try:
+            return content_id_of(self.kb.root / row["path"]) == row["content_id"]
+        except OSError:
+            return False
 
     def quarantine(self, op: Any) -> str:
         if op.reason not in self.policy.quarantine_criteria:

@@ -32,6 +32,10 @@ class TaxonomySaveParams(BaseModel):
     version: int | None = Field(
         default=None, ge=1, description="The latest version you read: refused if it changed."
     )
+    updated_at: str | None = Field(
+        default=None,
+        description="The updated_at you read: refused if the taxonomy was written since.",
+    )
     taxonomy: TaxonomyBody | None = Field(default=None, description="The whole taxonomy.")
     template: str | None = Field(default=None, description="Start from a template of the profile.")
     status: Literal["draft", "validated"] = "draft"
@@ -99,6 +103,13 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
             f"version {params.version} is not the latest one",
             "Read tct://kb/taxonomy again.",
             {"reason": "stale", "latest": latest.version if latest else 0},
+        )
+    if params.updated_at is not None and (latest is None or params.updated_at != latest.updated_at):
+        raise TctError(
+            ErrorCode.invalid_argument,
+            "the taxonomy was written since you read it",
+            "Read it again.",
+            {"reason": "stale"},
         )
     lang = kb.settings.lang or ctx.config.language or "en"
     if params.taxonomy is not None:

@@ -15,6 +15,10 @@ describe.each(Object.keys(adapters))("taxonomy editor, %s adapter", (kind) => {
     expect(screen.getByTestId("count-bills").textContent).toContain("2 placed, 1");
     expect(screen.getByTestId("save").disabled).toBe(true);
 
+    // typing is kept at once, before the box loses the focus
+    fireEvent.input(screen.getByTestId("name-bills"), { target: { value: "Factures" } });
+    expect(screen.getByTestId("save").disabled).toBe(false);
+    expect(document.documentElement.lang).toBe("en");
     fireEvent.change(screen.getByTestId("parent-bills"), { target: { value: "admin" } });
     expect(screen.getByTestId("category-bills").dataset.depth).toBe("1");
     const carried = { getData: () => "travel", setData() {} };
@@ -25,7 +29,9 @@ describe.each(Object.keys(adapters))("taxonomy editor, %s adapter", (kind) => {
     fireEvent.click(screen.getByTestId("save"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("saved"));
     const { action, args } = calls.at(-1);
-    expect([action, args.version]).toEqual(["save", 2]);
+    expect([action, args.version, args.updated_at]).toEqual([
+      "save", 2, "2026-12-12T10:00:00Z",
+    ]);
     expect(args.taxonomy.categories.map((c) => c.parent)).toEqual([null, "admin", "admin"]);
     expect(Object.keys(args.taxonomy).sort()).toEqual([
       "categories", "conventions", "physical", "root",

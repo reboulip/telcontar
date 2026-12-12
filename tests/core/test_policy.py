@@ -10,6 +10,7 @@ import pytest
 
 from telcontar.core import policy
 from telcontar.core.client import InProcessClient
+from telcontar.core.plans.model import PlanState, PlanStore
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.userconfig import update_user_config
@@ -221,3 +222,63 @@ async def test_a_rename_runs_alone_only_on_fields_no_model_wrote(
     ops = [{"op": "rename", "doc": invoice, "new_name": "March invoice.txt"}]
     shown = await preview(client, kb, await make_plan(client, kb, ops))
     assert [c["conformance"] for c in shown["changes"]] == [label]
+
+
+def _left_approved(client: InProcessClient, kb: str, plan_id: str, state: PlanState) -> None:
+    """A plan the policy approved whose job did not run to the end (another job was running)."""
+    store = PlanStore(base_of(client, kb).layout)
+    plan = store.get(plan_id)
+    plan.approval = {"by": "policy:v1", "via": "policy", "revision": plan.revision}
+    plan.state = state
+    store.save(plan)
+
+
+async def test_a_policy_approval_does_not_outlive_the_policy(
+    client: InProcessClient, kb: str
+) -> None:
+    await approved_policy(client, kb)
+    plan_id = await run_plan(client, kb)
+    token = (await preview(client, kb, plan_id))["confirm_token"]
+    _left_approved(client, kb, plan_id, PlanState.approved)
+    await client.call("policy.revoke", {"kb": kb})
+    wire = {"kb": kb, "plan_id": plan_id, "confirm_token": token}
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("plan.apply", wire, actor=MODEL)
+    assert caught.value.code == ErrorCode.approval_required
+    _left_approved(client, kb, plan_id, PlanState.failed)
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("plan.apply", wire, actor=MODEL)
+    assert caught.value.data and caught.value.data["reason"] == "policy_approval_spent"
+
+
+async def test_a_copy_is_not_trashed_alone_when_the_kept_one_changed(
+    client: InProcessClient, kb: str
+) -> None:
+    await approved_policy(client, kb)
+    base = base_of(client, kb).root
+    copy = await doc_id(client, kb, "in/letter copy.txt")
+    ops = [{"op": "trash", "doc": copy, "reason": "exact_duplicate_non_canonical"}]
+    plan_id = await make_plan(client, kb, ops)
+    assert (await preview(client, kb, plan_id))["changes"][0]["conformance"] == "conforms"
+    (base / "in/letter.txt").write_text("edited since the scan", "utf-8")
+    shown = await preview(client, kb, plan_id)
+    assert shown["changes"][0]["conformance"] == "deviation:criterion"
+
+
+async def test_only_the_user_lifts_their_rejection(client: InProcessClient, kb: str) -> None:
+    await approved_policy(client, kb)
+    plan_id = await run_plan(client, kb)
+    shown = await preview(client, kb, plan_id)
+    wire = {"kb": kb, "plan_id": plan_id}
+    await client.call("plan.reject", {**wire, "revision": shown["revision"]})
+    await client.engine.call(
+        "plan.add_ops", {**wire, "ops": [{"op": "mkdir", "path": "Extra"}]}, actor=MODEL
+    )
+    shown = await preview(client, kb, plan_id)
+    with pytest.raises(TctError) as caught:
+        await client.engine.call(
+            "plan.apply", {**wire, "confirm_token": shown["confirm_token"]}, actor=MODEL
+        )
+    assert caught.value.data and caught.value.data["reason"] == "rejected"
+    await client.call("plan.approve", {**wire, "confirm_token": shown["confirm_token"]})
+    assert not (await preview(client, kb, plan_id))["rejected"]

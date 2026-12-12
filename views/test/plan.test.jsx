@@ -73,6 +73,8 @@ describe.each(Object.keys(adapters))("plan changes, %s adapter", (kind) => {
     const moved = (seq, dest_dir) => ({ revision: 2, remove: [], retarget: [{ seq, dest_dir }] });
 
     fireEvent.change(screen.getByTestId("move-0"), { target: { value: "Archive" } });
+    expect(calls.some((c) => c.args.retarget)).toBe(false); // choosing is not moving
+    fireEvent.click(screen.getByTestId("move-0-go"));
     await sent("amend", moved(0, "Archive"));
   });
 
@@ -81,6 +83,8 @@ describe.each(Object.keys(adapters))("plan changes, %s adapter", (kind) => {
     await open(calls);
     const carried = { getData: () => "1", setData() {} };
     fireEvent.drop(screen.getByTestId("tree-after:Contracts"), { dataTransfer: carried });
+    const file = { getData: () => "", setData() {} }; // a file from the desktop
+    fireEvent.drop(screen.getByTestId("tree-after:Contracts"), { dataTransfer: file });
     expect(calls.filter((c) => c.args.retarget)).toHaveLength(0); // already there
     fireEvent.click(screen.getByTestId("remove-2"));
     await waitFor(() =>

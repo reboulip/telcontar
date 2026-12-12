@@ -22,5 +22,6 @@
   "note": "Why (optional)",
   "rejected": "Plan rejected. Nothing will apply it.",
   "state_rejected": "Rejected",
-  "state_abandoned": "Abandoned"
+  "state_abandoned": "Abandoned",
+  "move": "Move"
 }

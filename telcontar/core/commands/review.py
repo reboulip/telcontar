@@ -84,7 +84,12 @@ def review_get(ctx: CallContext, params: GetParams) -> Review:
     fields = kb.state.field_rows()
     items = sorted(
         (i for i in _items(kb, run["run_id"]) if i["doc_id"] in docs),
-        key=lambda i: (bool(i["decided"]), i["confidence"], docs[i["doc_id"]].path),
+        key=lambda i: (  # what the user already chose goes last, so the rest is reachable
+            (records.get(i["doc_id"]) or {}).get("status") == "validated",
+            bool(i["decided"]),
+            i["confidence"],
+            docs[i["doc_id"]].path,
+        ),
     )
     rows = []
     for item in items[params.offset : params.offset + params.limit]:
