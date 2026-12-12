@@ -186,7 +186,7 @@ class EntityExtractor(_Encoder):
                     "query_mask": np.ones((1, len(labels)), dtype=bool),
                 },
             )
-            scores = 1 / (1 + np.exp(-logits[0]))
+            scores = 1 / (1 + np.exp(-np.clip(logits[0], -50, 50)))  # clip: no overflow warning
             for q in range(len(labels)):
                 if 1 / (1 + np.exp(-null[0][q])) > 0.5:  # the model abstains for this label
                     continue

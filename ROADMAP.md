@@ -228,7 +228,7 @@ on open work.
 
 *(From the specification's sections 6.7, 11, annex C and the register. Move an item into a numbered phase to schedule it.)*
 
-- Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: `--no-install-package relate-db` and `[graph] engine = "ladybug"`; to document in the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
+- Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
 - Windows, other-user refusal of the daemon named pipe: never checked (needs a second account); check it at Gate G5 at the latest.
 - Duplicate groups: the canonical copy is sometimes the one named "Copie de …" (Gates G2 and G3); prefer the original name.
 - Code signing of Windows builds through SignPath Foundation, and the MSIX package with it. The application was refused on 2026-11-29: the project is not yet adopted widely enough. Apply again when adoption has grown; the steps are in the SignPath setup checklist of `specs/integration-deployment.md` (ADR-20, Q-17).

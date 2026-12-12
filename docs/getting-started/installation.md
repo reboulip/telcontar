@@ -31,6 +31,12 @@ The CI workflow builds the zip from the tagged source. It runs the finished buil
 
 ---
 
+!!! warning "Windows on ARM64: 2.0 alpha"
+    The 2.0 alpha depends on `relate-db`, which has no Windows ARM64 wheel on PyPI, so
+    `uv tool install` of the alpha fails there. Use the x64 zip above: it runs under emulation.
+    From a clone, the native install is `uv sync --no-install-package relate-db`, with
+    `engine = "ladybug"` under `[graph]` in the user `config.toml`.
+
 ## Prerequisites
 
 | Requirement | Notes |

@@ -747,6 +747,20 @@ declares the actors, it does not plant them in the documents.
 
 ---
 
+### ADR-38 — The shape of the approval form depends on the client
+
+**Status:** Decided at Gate G3 (2026-12-12), implemented in `telcontar.mcp.server`. It amends the
+single field-less form of the Gate G2 rework (AH10).
+**Context.** A form with no field is one step in Claude Code. opencode accepts such a form by itself,
+without showing it, so a write was journalled as approved by a person who saw nothing.
+**Decision.** The client named `claude-code` in `clientInfo` gets the field-less form. Every other
+client gets one boolean field, `approve`, true by default, which forces it to show the form. The model
+cannot change `clientInfo`.
+**Known limits.** A client that fills the default and accepts by itself would still approve. The
+opencode behaviour is read from its source and was not re-run after the change.
+
+---
+
 ## Minor decisions from the register
 
 | Q | Decision |

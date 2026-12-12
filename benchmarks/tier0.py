@@ -5,8 +5,10 @@
 Ported from the POC-3 spike (folder ``spikes/local-inference``, now only at the tag ``g0-spikes``) onto the product API (``telcontar.core.inference``), so it
 measures what a user gets. Decisions, repeated in the report header:
 
-* Entity match is exact on ``(kind, normalised value)`` per document; gold is the ``pii`` list of
-  the ground truth, restricted to the kinds the model's manifest labels name.
+* Entity match is exact on ``(kind, normalised value)`` per document. Two gold sets, as in POC-3:
+  entities (person, organisation, date) against the ``mentions`` of the ground truth, and PII
+  (person, email, phone, iban) against its ``pii`` list. One gold set for all kinds would count
+  every date and organisation as a false positive.
 * Micro and macro F1 (macro = mean over the kinds with gold), ECE with 10 bins over span scores,
   95 % bootstrap interval over documents (500 rounds, seed 7). Thresholds are the manifest ones
   (fitted on S); run ``--size M`` for the held-out check.
@@ -27,6 +29,7 @@ import io
 import random
 import sys
 import time
+import unicodedata
 from collections import Counter
 from datetime import date
 from typing import Any
@@ -38,17 +41,23 @@ FLOOR_DOCS_PER_S = 0.2
 INPUT_TOKENS = 1000
 BOOTSTRAP_ROUNDS = 500
 CLASSIFY_TASK = "document_type"
+GROUPS = {
+    "mentions": ("Entities", ("person", "organisation", "date")),
+    "pii": ("PII", ("person", "email", "phone", "iban")),
+}
 
 Doc = dict[str, Any]
-"""``text``, ``gold`` (set of ``(kind, value)``) and ``label`` (the type to classify as)."""
+"""``text``, ``mentions`` and ``pii`` (sets of ``(kind, value)``), ``label`` (the type)."""
 
 
 # -- metrics ----------------------------------------------------------------------------------
 
 
 def norm(kind: str, value: str) -> str:
-    flat = " ".join(value.split()).casefold()
-    return "".join(c for c in flat if c.isalnum()) if kind in ("iban", "phone") else flat
+    flat = unicodedata.normalize("NFC", value).casefold()
+    if kind in ("iban", "phone"):
+        return "".join(c for c in flat if c.isalnum() or c == "+")
+    return " ".join(flat.split()).strip(" .,;:()[]\"'«»")  # a span often ends on the full stop
 
 
 def _f1(tp: int, predicted: int, gold: int) -> float:
@@ -133,23 +142,30 @@ def peak_rss_mb() -> float:
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
 
 
-def quality(extractor: Any, docs: list[Doc], kinds: set[str]) -> dict[str, Any]:
-    per_doc: list[Counter] = []
-    points: list[tuple[float, bool]] = []
-    for doc in docs:
-        spans = extractor.extract(doc["text"])
-        found = {(s.kind, norm(s.kind, s.text)) for s in spans if s.kind in kinds}
-        per_doc.append(counts(doc["gold"], found, kinds))
-        points += [
-            (s.score, (s.kind, norm(s.kind, s.text)) in doc["gold"])
-            for s in spans
-            if s.kind in kinds
-        ]
-    result: dict[str, Any] = scores(per_doc, kinds)
-    result["ci95"] = bootstrap(per_doc, kinds) if per_doc else (0.0, 0.0)
-    result["ece"] = ece(points) if points else 0.0
-    result["documents"] = len(docs)
-    return result
+def quality(extractor: Any, docs: list[Doc], kinds: set[str]) -> dict[str, dict[str, Any]]:
+    """The scores of each group of ``GROUPS`` that the model's ``kinds`` cover; one extraction."""
+    spans = [extractor.extract(doc["text"]) for doc in docs]
+    out = {}
+    for gold_field, (_, group) in GROUPS.items():
+        wanted = kinds & set(group)
+        per_doc: list[Counter] = []
+        points: list[tuple[float, bool]] = []
+        for doc, found in zip(docs, spans, strict=True):
+            gold = doc[gold_field]
+            values = [(s.kind, norm(s.kind, s.text), s.score) for s in found if s.kind in wanted]
+            per_doc.append(counts(gold, {(k, v) for k, v, _ in values}, wanted))
+            points += [(score, (k, v) in gold) for k, v, score in values]
+        result: dict[str, Any] = scores(per_doc, wanted)
+        result["recall"] = {
+            k: sum(d[f"{k}/tp"] for d in per_doc) / total
+            for k in sorted(wanted)
+            if (total := sum(d[f"{k}/gold"] for d in per_doc))
+        }
+        result["ci95"] = bootstrap(per_doc, wanted) if per_doc else (0.0, 0.0)
+        result["ece"] = ece(points) if points else 0.0
+        result["documents"] = len(docs)
+        out[gold_field] = result
+    return out
 
 
 def classification(model: Any, docs: list[Doc]) -> dict[str, Any]:
@@ -224,7 +240,7 @@ def run(
 
 
 def render(result: dict[str, Any], header: str) -> str:
-    q, s = result["quality"], result["entity_speed"]
+    s = result["entity_speed"]
     lines = [
         f"# Tier-0 benchmark — {date.today().isoformat()}",
         "",
@@ -233,17 +249,26 @@ def render(result: dict[str, Any], header: str) -> str:
         "Match: exact on (kind, normalised value); thresholds from the manifest (fitted on S); "
         f"bootstrap {BOOTSTRAP_ROUNDS} rounds, seed 7; peak RSS is one process with both models.",
         "",
-        "## Entities and PII",
-        "",
-        f"- documents: {q['documents']}",
-        f"- micro F1: {q['micro_f1']:.3f} (95 % interval {q['ci95'][0]:.3f}–{q['ci95'][1]:.3f})",
-        f"- macro F1: {q['macro_f1']:.3f}",
-        f"- ECE (10 bins): {q['ece']:.3f}",
-        "",
-        "| kind | F1 |",
-        "|---|---|",
-        *[f"| {k[3:]} | {v:.3f} |" for k, v in q.items() if k.startswith("f1:")],
-        "",
+    ]
+    for field, (title, _) in GROUPS.items():
+        q = result["quality"][field]
+        lines += [
+            f"## {title}",
+            "",
+            f"- documents: {q['documents']}",
+            f"- micro F1: {q['micro_f1']:.3f} (95 % interval {q['ci95'][0]:.3f}–{q['ci95'][1]:.3f})",
+            f"- macro F1: {q['macro_f1']:.3f}",
+            f"- ECE (10 bins): {q['ece']:.3f}",
+            "",
+            "| kind | F1 | recall |",
+            "|---|---|---|",
+            *[
+                f"| {kind} | {q[f'f1:{kind}']:.3f} | {recall:.3f} |"
+                for kind, recall in q["recall"].items()
+            ],
+            "",
+        ]
+    lines += [
         f"Speed at {INPUT_TOKENS} tokens, 2 threads: {s['docs_per_s']} docs/s "
         f"(median {s['p50_s']} s, n={s['n']}). Floor {result['floor']} docs/s: "
         f"**{'met' if result['ok'] else 'NOT MET'}**.",
@@ -283,9 +308,12 @@ def load_docs(corpus: str, size: str, count: int, kinds: set[str]) -> list[Doc]:
         except ExtractionFailed:
             continue
         gold = {
-            (p["kind"], norm(p["kind"], p["value"])) for p in entry["pii"] if p["kind"] in kinds
+            field: {
+                (x["kind"], norm(x["kind"], x[key])) for x in entry[field] if x["kind"] in kinds
+            }
+            for field, key in (("mentions", "surface"), ("pii", "value"))
         }
-        docs.append({"text": text, "gold": gold, "label": entry["generic_type"]})
+        docs.append({"text": text, "label": entry["generic_type"], **gold})
     return docs
 
 

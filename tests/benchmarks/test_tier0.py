@@ -15,8 +15,13 @@ KINDS = set(tiny_entry().labels.values())
 def docs() -> list[tier0.Doc]:
     text = "Alice met Bob in Paris. " * 40
     return [
-        {"text": text, "gold": {("person", "alice")}, "label": "memo"},
-        {"text": text, "gold": {("person", "alice"), ("person", "carol")}, "label": "report"},
+        {"text": text, "mentions": {("person", "alice")}, "pii": set(), "label": "memo"},
+        {
+            "text": text,
+            "mentions": {("person", "alice"), ("person", "carol")},
+            "pii": {("person", "alice")},
+            "label": "report",
+        },
     ]
 
 
@@ -39,17 +44,21 @@ def test_the_metrics_match_hand_computed_values() -> None:
     low, high = tier0.bootstrap([row] * 5, {"person", "email"})
     assert low <= result["micro_f1"] <= high
     assert tier0.norm("iban", "FR76 3000 1007") == "fr7630001007"
+    assert tier0.norm("email", "A@B.example.") == "a@b.example"
 
 
 def test_a_run_reports_quality_speed_and_the_floor() -> None:
     model = Classifier(FakeTokenizer(), FakeDecide([0.1, 2.0]), tiny_entry())
     result = tier0.run(extractor(), model, docs(), KINDS, speed_docs=2, floor=0.0001)
-    assert result["ok"] and result["quality"]["documents"] == 2
-    assert result["quality"]["f1:person"] == pytest.approx(0.8)  # 2 of 3 gold, nothing extra
+    assert result["ok"] and result["quality"]["mentions"]["documents"] == 2
+    mentions, pii = result["quality"]["mentions"], result["quality"]["pii"]
+    assert mentions["f1:person"] == pytest.approx(0.8)  # 2 of 3 gold, nothing extra
+    assert pii["recall"]["person"] == 1.0 and pii["f1:person"] == pytest.approx(2 / 3)  # own gold
     assert result["classification"]["accuracy"] == 0.5  # always the second label
     assert result["entity_speed"]["n"] == 2 and result["peak_rss_mb"] > 0
     report = tier0.render(result, "Corpus fake.")
-    assert "## Entities and PII" in report and "## Classification" in report and "met" in report
+    assert "## Entities" in report and "## PII" in report
+    assert "## Classification" in report and "met" in report
     assert "NOT MET" not in report
 
 
