@@ -22,7 +22,7 @@ the 2.x counterpart of [Architecture — Core](../architecture/core.md), which s
 │  ┌──────────────────────┐  ┌──────────────────────┐  ┌──────────────────────┐  │
 │  │ MCP server (SDK v2)  │  │ Web app + MCP Apps   │  │ CLI  tct …           │  │
 │  │ tools, resources,    │  │ 7 screens, shared    │  │ status, log, scan,   │  │
-│  │ prompts, elicitation,│  │ views (ui://tct/…)   │  │ ventiler, install,   │  │
+│  │ prompts, elicitation,│  │ views (ui://tct/…)   │  │ ventilate, install,  │  │
 │  │ jobs/tasks, skills   │  │                      │  │ undo, purge, models  │  │
 │  └──────────┬───────────┘  └──────────┬───────────┘  └──────────┬───────────┘  │
 │             └─────────────────────────┼─────────────────────────┘              │

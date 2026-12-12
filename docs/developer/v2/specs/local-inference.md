@@ -161,6 +161,12 @@ the `kb.analyze` job (AH5, see "Local stages in analyze" below).*
   (`analyze.entities`, `analyze.classify`; producer `tct-tier0/<key>@<version>`) and its token work
   gives `local_cpu_minutes` (the tokens counted as documents of 1,000 tokens, over the `docs_per_s`
   of the slowest routed model).
+- **Ventilation stage 3** (Phase 35, AJ4; `LocalStages.category_path`, called by the `placement`
+  job). Same routing and opt-in as *Classify*. The labels are the category **names** only; the
+  classifier reads at most 256 tokens of the text. Level by level it keeps the 3 best paths; the
+  confidence of a path is the product of the softmax of its levels. One ledger row
+  `ventilate.classify` per document read. The classifier is not trusted to apply a plan unattended
+  until a calibration measured it (see [Safety and policy](safety-policy.md#policy-mec-21)).
 - **Egress.** The local stages send nothing out: they write no `egress` row, and local-only mode
   does not block them. See [Safety and policy](safety-policy.md#egress-dep-03).
 

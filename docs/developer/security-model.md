@@ -789,6 +789,41 @@ Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
   unit, because it never validates one and a rejection only hides a proposal; a unit a person set is
   not changed by a model.
 
+Recorded in Phase 35 (the shared views and the local view server):
+
+- **The local browser link can approve a plan.** This is a user decision: the link of
+  `plan.preview`'s view, with its token, is enough to approve, and the approval is recorded as
+  `app`, like a person's. For a client without MCP Apps, `plan_preview` puts that link in its text
+  result, so the model reads it. A model that also has a shell or an HTTP tool could replay it
+  (send the headers the server checks) and approve its own plan. Same-user code is out of scope: it
+  can already call `tct`. The token is valid 12 hours, can be used more than once, and is bound to
+  one view of one object. The server listens on `127.0.0.1` only and checks `Host` and `Origin`
+  against other web pages.
+- **Accepted risk: the other view links act as the user too.** This is a user decision
+  (2026-12-12): keep it as is. The link of a policy, taxonomy or review view runs as `app` like
+  the plan link. `policy_propose`, `taxonomy_save`, `placement_suggest` pages and `placement_set`
+  with a `run_id` put such a link in their text result for a client without MCP Apps. There, a
+  model with an HTTP tool could approve a policy (then conforming plans apply with no person),
+  validate a taxonomy, or record placements as the user's.
+- **The bridge token relies on the host.** In a client with views, the token that lets `view_plan`,
+  `view_taxonomy` or `view_review` act is in the result `_meta`, and the tools are marked
+  app-only. telcontar cannot check that the host keeps `_meta` and the tools away from the model.
+- **A conforming plan applies with no person.** This is a user decision: in the `policy` approval
+  mode, a plan whose every operation conforms to the approved policy applies when any caller, a
+  model included, calls `plan.apply`. It stays journaled and undoable.
+- **The policy anchor is as safe as the local state.** The approval of a policy is a file in the
+  local state of the machine. A program that runs as the same user can write it; same-user code is
+  out of scope.
+- **The digests do not cover all that conformance rests on.** The anchor holds digests of the
+  policy rules and of the taxonomy categories, so an edited taxonomy ends the policy. Placement
+  records and fields come from shared files and are not covered. A record synced in as
+  `validated` counts as a person's, and a calibration run on this machine measures against such
+  records. The calibration result itself is kept per machine (`calibration.json`), so a file that
+  travels with the folder cannot grant it.
+- **Field sources are declarations.** An automatic rename needs every field of the pattern to come
+  from `human`, `embedded`, `filename` or `path`, so a model-written value waits for a person. The
+  check reads the recorded source. A field record synced in can claim any source.
+
 ---
 
 *This page was last revised 2026-08-08 (`feat/phase-21-experience-delivery`, item V2),

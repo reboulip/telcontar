@@ -38,15 +38,15 @@ never knows which implementation runs.
 | `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base (the engine's `aclose(interrupt=True)` interrupts them instead, so they resume; the daemon uses it). `DaemonClient` only disconnects. |
 | `async with` | `__aenter__` returns the client; `__aexit__` calls `aclose()`. |
 
-Thirty-four core commands exist (Phase 33: AH7 added `kb.search`, AH5 added `kb.analyze` and `worklist.next`, AH6 added `kb.profile`), all in the table below. The daemon also answers
-`rpc.hello`, `daemon.status` and `daemon.stop` itself. The commands are modules of
+Sixty-two core commands exist (Phase 35: AJ1 added `taxonomy.save` and `kb.taxonomy`, AJ5 `view.token`, `view.load` and `view.act`, AJ3 `placement.suggest`, `placement.page` and `placement.plan`, AJ2 `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy`, AJ4 `placement.calibrate`, `placement.set`, `review.get` and `review.decide`, AJ6 `plan.amend` and `plan.reject`), all in the table below. The daemon also answers
+`rpc.hello`, `daemon.status`, `daemon.stop` and `view.link` itself. The commands are modules of
 `telcontar/core/commands/`: `kb.init`, `kb.open` and `kb.close` are in `kb.py`, `kb.log` in `history.py`, `kb.rebuild` in
 `rebuild.py`, `kb.scan` in `scan.py`, `kb.analyze` and `worklist.next` in `analyze.py`, `kb.diff` in `diff.py`, `kb.search` in `search.py`, `kb.profile` in `profile.py`, `kb.stats` in `stats.py`, `kb.status` in
 `status.py`, `kb.migrate` in `migrate.py`, `kb.duplicates` in `duplicates.py`, `kb.memory` and
 `note.save` in `notes.py`, `doc.list` and `doc.get` in `doc.py`, `doc.text` in `doc_text.py`,
 `doc.set_metadata` and `doc.set_state` in `doc_write.py`, `job.status` and `job.cancel` in `job.py`,
 `plan.create`, `plan.add_ops` and `plan.preview` in `plan.py`, `plan.apply`, `plan.undo` and
-`plan.approve` in `plan_apply.py`, `plan.migrate_quarantine` in `migrate_plan.py`, and `trash.list`,
+`plan.approve` in `plan_apply.py`, `plan.amend` and `plan.reject` in `plan_amend.py`, `plan.migrate_quarantine` in `migrate_plan.py`, `taxonomy.save` and `kb.taxonomy` in `taxonomy.py`, `view.token`, `view.load` and `view.act` in `view.py`, `placement.suggest`, `placement.page`, `placement.plan`, `placement.calibrate` and `placement.set` in `placement.py`, `review.get` and `review.decide` in `review.py`, `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy` in `policy.py`, and `trash.list`,
 `trash.restore` and `trash.purge` in `trash.py`. `open_kb` and `close_kb` wrap `kb.open` and
 `kb.close`:
 
@@ -59,7 +59,7 @@ Thirty-four core commands exist (Phase 33: AH7 added `kb.search`, AH5 added `kb.
 | `kb.rebuild` | `scope`: `index` (default), `graph` or `all` | `scope`, `shards_replayed`, `documents`, `contents` (index scopes; it also refills the search index, see `kb.search`), `nodes`, `relations`, `skipped` (graph scopes); a field is null when its scope was not rebuilt |
 | `kb.search` | `query` (1 to 500 characters); `mode` (`all`, the default: every word must match; or `any`: at least one, best first); `limit` (1 to 100, default 20) | `query`, `hits` (each `{kind, doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}`; `kind` is `content`, `fragment`, `note`, `concept`, `entity` or `ku`; since Phase 34 a unit hit has `node_id`, `validity` and `superseded_by`, a concept or entity hit has `node_id`; see [MCP surface](mcp-surface.md#dialogue-tools)). Read-only. Ranked by BM25 (`score`: lower is better; ties by `ref` then `locator`), over live documents only (not missing, not trashed); notes belong to the base. A fragment hit has `fragment_id` and `locator` but never a text or a snippet (read it with `doc.text`); a content or note hit has a one-line snippet of at most 200 characters, left out for a non-local actor when local-only mode withholds text. A query with no word character is `invalid_argument` (see [Safety and policy](safety-policy.md#search-ah7)) |
 | `kb.scan` | none | `job_id` |
-| `kb.analyze` | `depth` (`L2` default, or `L3`); `selection` (`docs`, `state`, `path_prefix`, `stale`, `reproduce_by`, `retry_failed`; all optional); `batch_tokens` (1000 to 200000, default 30000); `model` (the runtime's model id) | `job_id`. A write command, task-capable, that never calls a model. The job result is `{worklist_id, depth, estimate, batches, items, counts, local_cpu_minutes, warnings, schema_ref}`. `kb_read_only` on a read-only base; `job_running` while an `analyze`, `scan` or `plan_apply` job runs; an `interrupted` analyze job is resumed under the same id only when the new parameters equal the stored ones, otherwise it is marked failed ("replaced by an analysis with other settings") and a new job starts. See [MCP surface](mcp-surface.md#analysis-contract) |
+| `kb.analyze` | `depth` (`L2` default, or `L3`); `selection` (`docs`, `state`, `path_prefix`, `stale`, `reproduce_by`, `retry_failed`, `placement_run`; all optional); `batch_tokens` (1000 to 200000, default 30000); `model` (the runtime's model id) | `job_id`. A write command, task-capable, that never calls a model. The job result is `{worklist_id, depth, estimate, batches, items, counts, local_cpu_minutes, warnings, schema_ref}`. `kb_read_only` on a read-only base; `job_running` while an `analyze`, `scan` or `plan_apply` job runs; an `interrupted` analyze job is resumed under the same id only when the new parameters equal the stored ones, otherwise it is marked failed ("replaced by an analysis with other settings") and a new job starts. See [MCP surface](mcp-surface.md#analysis-contract) |
 | `discovery.sample` | `session_id` (optional: resume it; absent, the open session or a new one) | `session_id`, `round`, `resumed`, `picks` (each `{doc_id, path, zone, reason, detail, state}`), `population`, `zones` (each `{zone, documents, read}`), `hypotheses`, `stop` (`{zones_covered, uncovered, stable, agreed, done}`), `sheet_version`. Write command (it records the round); `invalid_argument` with the hint `kb_scan` when the base has no document to sample. See [MCP surface](mcp-surface.md#discovery-tools) |
 | `discovery.save` | `session_id`; `read` (doc ids); `skipped` (each `{doc_id, reason}`); `hypotheses`; `sections`; `close`; `reason`; `via` (`elicitation`, set by the MCP facade only) | `session_id`, `round`, `read`, `skipped`, `hypotheses` (each `{id, status}`), `sections` (each `{name, changed}`), `dropped`, `readme` (the rendering outcome), `sheet_version`, `stop`. Write command; all items validated first (`data.errors`); `confirmed` and `human` need a person or a form (`approval_required`). See [MCP surface](mcp-surface.md#discovery-tools) |
 | `kb.readme` | none | `text` (the sheet block with pending user edits; wrapped untrusted for a non-local actor), `version`, `sections` (each `{name, status, source, at}`), `readme` (the file state), `pending_edits`. Read-only; the MCP resource `tct://kb/readme` serves it |
@@ -82,11 +82,29 @@ Thirty-four core commands exist (Phase 33: AH7 added `kb.search`, AH5 added `kb.
 | `kb.duplicates` | none | `groups` (each `{content_id, canonical {doc_id, path}, copies [{doc_id, path}], paths}`), `files`, `extra` (read-only; see [Workflows](workflows.md#health-check-tct-check-prompt-check-phase-32-partial-phase-36-full)) |
 | `job.status` | `job_id`; needs no base argument | the job record: state, progress, result, error (read-only) |
 | `job.cancel` | `job_id`; needs no base argument | the job record (write; the job stops at its next safe point) |
-| `plan.create` | `title` (1 to 200 characters); `rationale` (optional, at most 500 characters, default empty; stored as `Plan.rationale`) | `plan_id`, `title`, `state`, `revision`, `op_count` (write) |
+| `plan.create` | `title` (1 to 200 characters); `rationale` (optional, at most 500 characters, default empty; stored as `Plan.rationale`); `taxonomy_version` (optional: the taxonomy version the plan applies; it must be readable) | `plan_id`, `title`, `state`, `revision`, `op_count` (write) |
+| `taxonomy.save` | `version`, `updated_at` (the value read: a taxonomy written since is refused, `data.reason` `stale`), `taxonomy`, `template`, `status` (`draft` default, or `validated`), `reason`, `via` (`elicitation`, set by the MCP facade, or `view`, set by `view.act`) | `version`, `status`, `created`, `changed`, `file`, `summary`, `warnings` (write; validating needs a person or a form). See [MCP surface](mcp-surface.md#taxonomy-tools) |
+| `kb.taxonomy` | `version` (default: the latest); `limit` (1 to 5,000, default 200) | `version` (0: none), `status`, `taxonomy`, `versions`, `target_version`, `templates`, `summary`, `gaps`, `truncated`, `problems`. Read-only; the MCP resource `tct://kb/taxonomy` serves it |
 | `plan.add_ops` | `plan_id`; `ops` (1 to 1,000 typed ops) | the same as `plan.create` (write; one bad op rejects the whole call with `data.errors`) |
-| `plan.preview` | `plan_id`; `limit` (1 to 5,000, default 200) | `plan_id`, `revision`, `state`, `confirm_token`, `ok`, `counts`, `changes`, `checks`, `truncated`, `approval`, `title`, `rationale` (`counts` also holds `by_code`, the number of checks per code) (write: it stores the state and the token) |
+| `plan.preview` | `plan_id`; `limit` (1 to 5,000, default 200) | `plan_id`, `revision`, `state`, `confirm_token`, `ok`, `counts`, `changes`, `checks`, `truncated`, `approval`, `title`, `rationale`, `rejected`, `folders` (`counts` also holds `by_code`, the number of checks per code) (write: it stores the state and the token) |
 | `plan.apply` | `plan_id`; `confirm_token` | `plan_id`, `job_id`, `state` (write, task-capable: the plan runs as a job of kind `plan_apply`) |
-| `plan.approve` | `plan_id`; `confirm_token`; `via` (`elicitation`, set by the MCP facade only) | `plan_id`, `state`, `approved_by`, `via` (write; a person, or the facade after a form) |
+| `plan.approve` | `plan_id`; `confirm_token`; `via` (`elicitation`, set by the MCP facade, or `view`, set by `view.act`) | `plan_id`, `state`, `approved_by`, `via` (write; a person, the facade after a form, or a view) |
+| `plan.amend` | `plan_id`; `revision`; `remove` (operation numbers); `retarget` (`{seq, dest_dir}`, moves only); `via` (`view`) | `plan_id`, `revision`, `state` (write; a person or a view; no tool exposes it). See [Safety and policy](safety-policy.md#plan-lifecycle) |
+| `plan.reject` | `plan_id`; `revision`; `note` (at most 500 characters); `via` (`view`) | the same as `plan.amend` (write; a person or a view; no tool exposes it) |
+| `policy.propose` | `policy` (the rules), `rationale` (1 to 500 characters) | `version`, `digest`, `status`, `created` (write, any caller) |
+| `policy.approve` | `version` (default: the newest proposal), `digest`, `via` (`elicitation` or `view`) | `version`, `digest`, `status` (write, a person or a form) |
+| `policy.revoke` | none | `revoked` (version numbers; write, any caller) |
+| `kb.policy` | `version` (default: in force, else newest) | `version` (0: none), `mode`, `approved` (the version in force here, or null), `digest`, `policy`, `versions`, `problems`, `note`. Read-only; the MCP resource `tct://kb/policy` serves it. See [Safety and policy](safety-policy.md#policy-mec-21) |
+| `placement.suggest` | `selection` (`docs`, `path_prefix`), `taxonomy_version`, `calibrate` (all optional) | `job_id` (write, task-capable: a job of kind `placement`, resumable by running again). See [MCP surface](mcp-surface.md#placement-tools) |
+| `placement.calibrate` | the same as `placement.suggest` | `job_id` (the same job with `calibrate` true; its result is `{taxonomy_version, calibration {thresholds, decisions, validated}}`). See [Safety and policy](safety-policy.md#policy-mec-21) |
+| `placement.set` | `placements` (1 to 200), `source` (`model` default, or `human`), `run_id`, `model`, `via` | `written`, `unchanged`, `dropped` (write; `human` needs a person or a form; `via` `elicitation` takes at most 20). See [MCP surface](mcp-surface.md#placement-tools) |
+| `review.get` | `batch_id` (a run id), `offset`, `limit` (1 to 2,000, default 200) | `batch_id`, `kind` (`ventilation`), `total`, `rows` (each `{doc_id, path, title, proposal, alternatives, decided}`, the undecided and least sure first, what the user already chose last), `options`. Read-only; the review view calls it |
+| `review.decide` | `batch_id`, `decisions` (1 to 2,000 of `{doc_id, action, value}`; `action` `accept`, `change` or `skip`), `via` | the same as `placement.set` (write, a person or a form; records `validated` placements) |
+| `placement.page` | `run_id` (default: the newest), `undecided_only`, `offset`, `limit` (1 to 5,000, default 100) | `run_id`, `taxonomy_version`, `counts`, `total`, `rows` (read-only) |
+| `placement.plan` | `run_id` (default: the newest), `rationale` (1 to 500 characters) | the same as `plan.create` and `remaining` (write; a plan of the decided documents, at most 10,000 operations; `remaining` counts the documents left for the next plan, made after this one is applied) |
+| `view.token` | `view` (`plan`, `policy`, `taxonomy` or `review`), `id`, `scope` (`link` or `bridge`) | `token`, `kb`, `lang` (read-only; no tool exposes it) |
+| `view.load` | `view`, `id` | `view`, `id`, `kb`, `lang`, `data` (the result of the command of that view, see [MCP surface](mcp-surface.md#mcp-apps)). Not read-only: a preview stores the `confirm_token` |
+| `view.act` | `view`, `id`, `action`, `args`, `token` | the same as `view.load`, after the act (write). `load` needs no token; each view has its own other actions; an `mcp:*` actor needs the bridge token to act |
 | `plan.undo` | `plan_id` (default: the last applied plan) | `plan_id`, `state`, `counts` (`reverted`, `kept`) (write, user-only) |
 | `plan.migrate_quarantine` | none | the same as `plan.create` (write, user-only) |
 | `trash.list` | `older_than_days` (optional) | `batches` (each `{batch, at, reason, plan_id, entries}`) (read-only) |
@@ -197,8 +215,8 @@ the caller receives is a fresh copy: tuples come back as lists and keys as strin
    recorded as `interrupted` with its checkpoint and resumes when its base opens next
    (`daemon.stop` returns `{stopping, interrupted}`).
 6. **Crash recovery**: the daemon runs its engine with `auto_resume`: when a base opens, its
-   interrupted jobs of a kind in `commands.job.RESUMABLE` (`kb.scan` registers itself) restart
-   from their checkpoint; the others are marked `failed` ("cannot resume"). A second `tct daemon` on
+   interrupted jobs of a kind in `commands.job.RESUMABLE` (`kb.scan` and `placement.suggest`
+   register themselves) restart from their checkpoint (a `placement` job runs again from the start); the others are marked `failed` ("cannot resume"). A second `tct daemon` on
    the same home exits 0 at once (`daemon.lock`).
 7. Files in `<home>/daemon/`: `daemon.lock` (one daemon per home), `start.lock`, `daemon.pid`
    (emptied, not deleted, when the daemon stops), `daemon.log` (rotated, 1 MB x 3: method,
@@ -210,9 +228,9 @@ the caller receives is a fresh copy: tuples come back as lists and keys as strin
 
 - JSON-RPC 2.0, newline-delimited (NDJSON), over the pipe/socket; a line is at most 16 MiB
   (`telcontar.daemon.protocol`). Methods mirror core commands (`kb.status`, `kb.scan`,
-  `job.status`, …); the daemon answers four itself: `rpc.hello`, `daemon.status`, `daemon.stop` and
-  `events.subscribe`. Every other method goes to `Engine.call`, with the client name of the hello
-  as the actor (`cli`, `mcp:<name>`, `app`).
+  `job.status`, …); the daemon answers five itself: `rpc.hello`, `daemon.status`, `daemon.stop`,
+  `events.subscribe` and `view.link`. Every other method goes to `Engine.call`, with the client name
+  of the hello as the actor (`cli`, `mcp:<name>`, `app`).
 - Errors are `{"code": -32000, "message", "data": TctError.to_dict()}`. Events are notifications
   with `method: "event"`.
 - Paths that cross IPC must be absolute, because the daemon does not share the client's working
@@ -228,9 +246,36 @@ the caller receives is a fresh copy: tuples come back as lists and keys as strin
   its own queue and yields `{"type": "daemon.reconnected", "kb": null}` first after a daemon
   restart. Facades never call `kb.close` (it would close the base for every client); `aclose()`
   only disconnects.
-- The local HTTP server (app and MCP Apps only) binds `127.0.0.1` on a random port, requires a
-  per-launch token (header or one-time URL token exchanged for a cookie), and checks `Origin`
-  (DEP-02). It is started lazily, the first time a view is requested.
+- The local HTTP server of the views is described below.
+
+## Local view server
+
+*Implemented in Phase 35 (AJ5; `telcontar/web/server.py`, `telcontar/web/pages.py`, DEP-02).*
+
+`view.link {view, id, kb?}` (a daemon method, read-only) returns `{url}`,
+`http://127.0.0.1:<port>/ui/<view>/<id>?t=<token>`, with a `link` token. The first call starts the
+server, in a thread of the daemon, on `127.0.0.1` and a random port.
+
+| Route | Purpose |
+|---|---|
+| `GET /ui/<view>/<id>?t=<token>` | the built page |
+| `GET /api/<view>/<id>` | `view.load` |
+| `POST /api/<view>/<id>/<action>` | `view.act`, body `{"args": {…}}`, `application/json`, at most 1 MiB |
+
+- **Checks.** Every request needs the server's own `Host` (against DNS rebinding), no `Origin` or
+  its own, and a `link` token of that view and object (`?t=` for the page, the `X-Tct-Token` header
+  for `/api/`). A `POST` also needs its own `Origin`.
+- **Token.** Valid 12 hours, not single-use, no cookie; a daemon restart voids it. The page removes
+  it from the address bar, so a reload needs the link again.
+- **Actor.** The calls run as `app`, a person: an approval or any other act from a page needs
+  nothing else.
+- **Headers.** A CSP that runs only the page's own inline scripts (by SHA-256 hash, no `eval`) and
+  connects only to itself; `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+  `Cache-Control: no-store`. Requests are not logged (the URL holds the token).
+- **Errors** are `TctError` JSON: 400 `invalid_argument`, 404 `*_not_found`, 409 others, 500
+  `internal`. Refusals of the server itself are `{code, message}` (403, 404, 413, 415).
+- An open page reloads its data every 30 s, which keeps the daemon from stopping when idle. The
+  server stops with the daemon.
 
 ## `tct mcp`
 
@@ -284,8 +329,9 @@ Typer + Rich; every command has `--json`; exit codes: 0 ok, 1 error, 2 usage, 3 
 
 Implemented so far (Phases 30–32): `init`, `scan`, `log`, `show`, `diff`, `rebuild`, `stats`,
 `version` (`tct --version` too), `status`, `duplicates`, `migrate`, `profile convert`, `daemon`, `mcp`,
-`undo`, `restore`, `purge`, `plan` (`preview`, `approve`, `apply`, `quarantine-1x`), `install` and
-`uninstall`. Each
+`undo`, `restore`, `purge`, `plan` (`preview`, `approve`, `apply`, `quarantine-1x`), `install`,
+`uninstall` and (Phase 35) `taxonomy` (`show`, `validate`), `policy` (`show`, `approve`,
+`revoke`) and `ventilate`. Each
 command is a module in `telcontar/cli/commands/`, imported automatically: adding a
 command means adding a file. All of them share `telcontar/cli/app.py`, the one Typer `app`.
 
@@ -325,10 +371,11 @@ command means adding a file. All of them share `telcontar/cli/app.py`, the one T
 | `tct purge [batches...] [--older-than-days N] [--list] [--yes]` | delete trash batches for good (`trash.purge`), the only deletion in the product; names batches, or takes those older than N days; `--list` lists only; asks for confirmation unless `--yes`; usage error (exit 2) with no batch, no `--older-than-days` and no `--list`. User-only | 32 |
 | `tct sample [--session ID] [--json]` | show the next discovery round (`discovery.sample`), opening a session if none is open: `Session <id>, round N: M documents of P`, one line per pick (`path [reason: detail]`), the zones read, the zones not read yet, and the stop state (`covered`, `stable`, `agreed`, then `done` or `keep going`). It is a write command: a round is recorded, and an unsaved round is shown again | 34 |
 | `tct contradictions [--all]`, `tct contradictions resolve <id> (--winner KU \| --keep-both) [--justification TEXT]` | list the open contradictions between knowledge units (`--all`: the resolved ones too; `contradiction.list`), or resolve one (`contradiction.resolve`). `resolve` needs a person at a terminal: without one it fails with `approval_required` (exit 3, reason `person_needed`); it asks "Why" when `--justification` is absent, then asks to confirm (default no), and has no `--yes`; declining fails with `approval_required` (reason `declined`). Exactly one of `--winner` and `--keep-both` (a usage error otherwise). User-only | 34 |
-| `tct policy show\|approve\|revoke` | user-only policy approval | 35 |
+| `tct taxonomy show [--version N]`, `tct taxonomy validate` | `show` prints the categories with the documents placed and in place, the totals and the unreadable files (`kb.taxonomy`; default: the latest version); with no taxonomy it prints the templates of the profile. `validate` needs a person at a terminal: it prints the latest version on stderr, asks "Validate this taxonomy?" (default no) and calls `taxonomy.save` with `status` `validated` and the `updated_at` it showed (a taxonomy written meanwhile is refused); there is no `--yes`; without a terminal, or on a no, it fails with `approval_required` (exit 3); with no taxonomy it fails with `invalid_argument` (exit 2) | 35 |
+| `tct policy show [--version N]`, `tct policy approve [--version N]`, `tct policy revoke` | `show` prints the mode and the policy in force, else the newest (`kb.policy`). `approve` needs a person at a terminal: it prints the newest proposal (or `--version`) on stderr, asks "Approve this policy?" (default no) and calls `policy.approve`; there is no `--yes`; without a terminal, or on a no, `approval_required` (exit 3); with no proposal, `invalid_argument` (exit 2). `revoke` needs no terminal. `tct plan preview` also prints the policy counts and the operations to check by hand | 35 |
 | `tct install <runtime>... [--dry-run] [--json]`, `tct install --list [--json]`, `tct uninstall <runtime>... [--json]` | connect telcontar to `claude-code`, `claude-desktop`, `opencode`, `vscode`, `hermes` or `vibe`, or take it back; `--list` prints, for each runtime, whether it is `found` and whether it is `installed`. User scope only. They do not call the daemon (no `KbClient`): they read and write the runtime's files and `TCT_HOME/install/`. A runtime name that is unknown, or none without `--list`, is a usage error (exit 2). Details: [Runtime integration](integration-deployment.md#tct-install-runtime-int-01-int-04). `explorer` comes in Phase 38 | 32, 38 |
 | `tct analyze [--kb] [--depth L2\|L3] [--reproduce-by PRODUCER] [--model ID] [--json]` | prepares an analysis (`telcontar.cli.commands.analyze`; local actor `cli`): calls `kb.analyze`, waits for the job and prints the worklist id, the number of documents and batches, the estimate (tokens, price if known, local CPU minutes), what was left out (`current`, `blocked`, `skipped`, `failed`) and the warnings. It never calls `worklist.next`: a runtime serves the worklist with the skill `tct-analyse-document`. A `budget_exceeded` failure exits 4; `job_running` is reported, not joined. `--new` and `--stale` are not there yet, and the embedded runtime that runs the model pass is Phase 37 | 33 (preparation), 37 (model pass) |
-| `tct ventiler` | autonomous ventilation inside the approved policy | 35 (CLI), 37 (with embedded runtime) |
+| `tct ventilate [--path PREFIX] [--calibrate] [--kb] [--json]` | ventilation inside the approved policy, with the local stages only (`telcontar.cli.commands.ventilate`): runs `placement.suggest` and waits, drafts `placement.plan`, previews it, and applies it only when the preview needs no approval. It never approves: otherwise it fails with `approval_required` (exit 3, reason `person_needed`, `data.plan_id`) and the plan waits. It prints the counts, the operations to check by hand and the `tct undo` hint; with nothing to move it succeeds. When the plan could not take every document, it prints how many are left: run it again after this plan. `--path` is a base-relative prefix. `--calibrate` only measures the stage thresholds (`placement.calibrate`) | 35 (CLI), 37 (with embedded runtime) |
 | `tct check` | health check | 36 |
 | `tct models list\|pull\|verify [KEY...]` | the tier-0 models (`telcontar.cli.commands.models`; no base, no daemon, like `tct profile`): `list` shows each model's tasks, licence, publisher, base model, size and whether it is installed (and the missing packages of the `local` extra); `pull` downloads the missing files, checks each against its pinned SHA-256, and prints licence, origin and download size per model plus a warning when RAM is under twice the largest model's `ram_mb`; `pull --dry-run` shows the plan and downloads nothing; `verify` re-hashes the installed files and exits 1 on a problem. All three take `--json`; an unknown key is `invalid_argument`. Details: [Local inference](local-inference.md#implementation-phase-33-ah4) | 33 |
 | `tct setup` | first-run wizard | 37 |

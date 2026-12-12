@@ -99,6 +99,14 @@ status (draft, validated, applied), plan-vs-disk gaps, placement per document wi
 `placement_suggest`, `plan_*`; resource `kb/taxonomy`; MCP App tree editor (drag and drop,
 counts) with an elicitation fallback per level. Templates from the profile (Q-23).
 
+*Implemented (Phase 35, AJ1, AJ3 and AJ6):* the versioned taxonomy and its templates,
+`taxonomy_save` with its validation form, the resource `kb/taxonomy` with counts and plan-vs-disk
+gaps, `tct taxonomy show|validate`, the prompt `taxonomy` and the skill `tct-taxonomy`,
+`placement_suggest`, `placement_plan`, whose preview is the simulation of the moves, and the tree
+editor view (names, parents, additions and removals; definitions are edited in the YAML file).
+The folder READMEs are not there yet. See
+[MCP surface](mcp-surface.md#taxonomy-tools) and [Placement tools](mcp-surface.md#placement-tools).
+
 **Acceptance.** On each synthetic corpus, a taxonomy proposed from L1–L2 state reaches ≥ 0.8
 adjusted mutual information with the generator's latent categories; simulated distribution equals
 the applied one; full undo restores the original tree byte-for-byte.
@@ -118,10 +126,19 @@ lowest cost.
 | 4 LLM | excerpt, then full text, through the runtime | high |
 | 5 Human | batch review of the residue | human time |
 
-**Calibration.** Validated documents form a free evaluation set; precision and cost are measured
-per stage and thresholds set from them (`tct ventiler --calibrate`).
+*Implemented (Phase 35, AJ2 to AJ7):* stages 1 to 4 (each stage decides from 0.6, or from its
+measured threshold after a calibration, see [Placement tools](mcp-surface.md#placement-tools)),
+stage 5 as the batch review view, calibration (`tct ventilate --calibrate`), the approved policy
+and `tct ventilate`. A plan holds at most 10,000 operations: a larger run is filed in several
+passes, each plan made after the one before is applied (user decision, 2026-12-12). The per-stage
+cost is only the ledger rows of the classifier and the model.
+The acceptance runs with a scripted classifier and model (see
+[Testing & validation](testing-validation.md#phase-35-acceptance)).
 
-**Autonomous mode (Q-14).** `tct ventiler` succeeds 1.x `--auto-class`: runs from the right-click
+**Calibration.** Validated documents form a free evaluation set; precision and cost are measured
+per stage and thresholds set from them (`tct ventilate --calibrate`).
+
+**Autonomous mode (Q-14).** `tct ventilate` succeeds 1.x `--auto-class`: runs from the right-click
 or a scheduled task, without line review, inside the approved policy, with a report and undo.
 
 **State kept.** Per document: category, confidence, deciding stage, cost. Per base: calibration

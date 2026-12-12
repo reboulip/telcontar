@@ -23,7 +23,7 @@ Q-03, Q-04, Q-12, Q-21, ADR-07, ADR-08, ADR-24–26. Implemented in Phases 29–
     ├── kb.toml            identity, profile, settings of the base
     ├── memory.md          durable instructions and decisions (MEC-15)
     ├── profile.md         optional per-base profile override (see Profiles spec)
-    ├── policy/            approved policies, versioned (MEC-21)
+    ├── policy/            approval policies, versioned (MEC-21)
     │   └── policy-v<N>.yaml
     ├── taxonomy/          classification plans, versioned (YAML)
     │   └── taxonomy-v<N>.yaml
@@ -219,6 +219,96 @@ objects in [Knowledge model](knowledge-model.md) (since Phase 34 that page also 
 `replaced_by`; and of `contradiction` records, whose id is the two unit ids sorted and joined by
 `|`).
 
+## Taxonomy
+
+*Implemented in Phase 35 (AJ1; `telcontar.core.taxonomy`, `telcontar.core.placements`).*
+
+One version is one file, `.tct/taxonomy/taxonomy-v<N>.yaml`.
+
+```yaml
+schema: 1
+version: 2
+status: draft            # draft, validated or applied
+based_on: 1
+physical: true           # false: categories without folders
+root: ''                 # base-relative folder that holds the tree
+conventions: { naming: "{date:%Y-%m-%d} {type} - {title}", max_depth: 3, notes: '' }
+categories:
+  - id: steering         # stable slug
+    name: Pilotage
+    definition: Plans, committees, reporting and decisions.
+    match: { types: [steering_minutes] }
+    status: proposed     # proposed or validated
+```
+
+- The header also has `profile`, `template`, `created_at`, `created_by`, `updated_at`,
+  `updated_by`, `validated_at`, `validated_by` and `applied_by` (plan ids).
+- A category also takes `folder` (the folder name; the `name` if absent), `parent` (a category id),
+  `include` and `exclude` (at most 20 each), `examples` (at most 10 document ids),
+  `estimated_count` and `match` (`folders`, `names`, `extensions`, `types`: case-folded globs, AND
+  across keys, OR within one). `placement.suggest` evaluates them (see
+  [Placement tools](mcp-surface.md#placement-tools)). A plan files into an existing directory
+  whose name differs from the folder only in case, with that spelling
+  (`placements.folders_on_disk`).
+- **Validation.** 1 to 500 categories with unique ids; parents exist and form no cycle; depth at
+  most `max_depth` (1 to 6, default 3); folder names valid on every OS, not `.tct`, unique among
+  siblings; `root` inside the base. `conventions.naming` is checked (`{field}` placeholders, a
+  format only on `{date:…}` with `%Y`, `%m`, `%d`, no `/` or `\`); nothing renders it yet.
+- **Status.** A draft is rewritten in place; a change of a validated or applied version makes the
+  next one. Only a person validates (see [MCP surface](mcp-surface.md#taxonomy-tools)). A plan that
+  carries this `taxonomy_version` and does at least one op marks a validated version `applied` and
+  adds its id to `applied_by` (history `taxonomy.applied`); a draft stays a draft. A status never
+  goes back.
+- A new version is written with a no-clobber move: if the number is taken, the next one is used.
+- YAML limits are those of profiles (at most 1 MiB, no anchors or aliases). A file that does not
+  parse or validate, or whose version does not match its name, is skipped and reported, never
+  repaired. A file with another name (a sync conflict copy) is ignored.
+
+**Placements.** One `placement` record per document (the record id is the `doc_id`), the last write
+wins: `{category, confidence, stage (rules, neighbours, classifier, llm or human), producer, status
+(proposed, validated or applied), evidence, taxonomy_version, by, at}`. Without a person,
+`placements.save_placements` never replaces a validated or applied placement and refuses the stage
+`human` and those statuses. `placement.set` and `review.decide` call it: a model's answer is `llm`
+and `proposed`, the user's is `human`, `validated`, confidence 1.0. `set_category` of a plan writes
+placement records too, with `status` `applied` and `plan_id`, keeping the earlier fields (`confidence`,
+`stage`, `producer` and `evidence` are dropped when the category changes). A plan made by
+`placement.plan` also copies the `confidence`, `stage` and `producer` of its run, from the local
+tables of `state.db`, except over a record of the stage `human` with the same category: the user's
+choice keeps its stage after the apply. A record with no `status` (written before Phase 35) counts as `applied`.
+
+## Approval policy
+
+*Implemented in Phase 35 (AJ2; `telcontar.core.policy`). Behaviour is in
+[Safety and policy](safety-policy.md#policy-mec-21).*
+
+One version is one file, `.tct/policy/policy-v<N>.yaml`.
+
+```yaml
+schema: 1
+version: 3
+status: approved          # proposed, approved, superseded or revoked
+rationale: Duplicates and sure placements only.
+proposed_by: mcp:claude-code
+approved_by: cli
+structure: { taxonomy_version: 2 }
+naming: { pattern: "{date:%Y-%m-%d} {type} - {title}", max_length: 120 }   # optional
+trash_criteria: [exact_duplicate_non_canonical, empty_file]
+quarantine_criteria: [failed_extraction]
+archive_criteria: []
+thresholds: { placement_min_confidence: 0.9, rename_min_confidence: 0.8 }
+control_sample: 0.05
+```
+
+- The header also has `proposed_at`, `approved_at` and `revoked_at`.
+- **Values.** `trash_criteria`: `exact_duplicate_non_canonical`, `empty_file`, `temp_office_file`,
+  `system_file`; `quarantine_criteria`: `failed_extraction`, `conflicting_type`;
+  `archive_criteria`: `superseded_after_capitalisation`. An empty list makes no op of that kind
+  automatic. Thresholds are from 0.5 to 1 (defaults 0.9 and 0.8); `control_sample` is from 0 to 1
+  (default 0.05).
+- The digest is a SHA-256 of the rules only (`structure` to `control_sample`), not of the header.
+- YAML limits and the handling of unreadable or oddly named files are those of
+  [Taxonomy](#taxonomy). A new version is written with a no-clobber move.
+
 ## Journal
 
 ```text
@@ -367,6 +457,8 @@ are plain Markdown files that a colleague can edit by hand.
 │   ├── graph/<engine>.json           stamps of that graph (state, versions, record file stamps)
 │   ├── cache/text/<xx>/<hex>.txt     extracted text (and <hex>.fragments.json, its fragments)
 │   ├── kb.json                       last known root path(s) of the base, last open time
+│   ├── policy.json                   the policy approved on this machine: version, digests, date, by
+│   ├── calibration.json              measured stage thresholds, per taxonomy version
 │   └── writer.lock                   single-writer lock of the base
 ├── models/<repo>/<rev[:12]>/         local inference weights (tct models pull; `/` of the repo is `--`)
 ├── daemon/                           pid, socket name, logs
@@ -445,7 +537,9 @@ are plain Markdown files that a colleague can edit by hand.
   `Files On-Demand` attributes on Windows), Dropbox (`.dropbox` marker in an ancestor), UNC or
   mapped network drive. Not available yet: `kb.init` with `portable` raises `not_supported`.
 - Everything here is rebuildable: `tct rebuild [--graph|--index|--all]` reconstructs from `.tct/`
-  without model cost. The exception is the local-only tables of `state.db` (see below).
+  without model cost. The exceptions are the local-only tables of `state.db` (see below),
+  `policy.json` (if it is lost, the user approves the policy again) and `calibration.json` (if it is
+  lost, calibrate again).
 - **Graph** (Phase 34, `telcontar.core.graph`). `kbs/<kb_id>/graph/<engine>/` holds the engine files
   and `graph/<engine>.json` the stamps that say whether they are fresh. Only the holder of
   `writer.lock` opens it. A stale or missing graph rebuilds on the next read, and an engine folder
@@ -461,7 +555,7 @@ are plain Markdown files that a colleague can edit by hand.
   catches up on a read-only open, because it is local state. `KnowledgeBase.close()` closes it
   after the records and the graph, and before the writer lock is released.
 - **Schema.** Versioned migrations; the version lives in `PRAGMA user_version`, and script 1 is
-  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Script 3 (Phase 32, `SCHEMA_VERSION` 3) adds the `documents.trashed` column. Script 4 (Phase 33) adds the projection table `fragments`. Script 5 (Phase 33) adds the columns `egress.fragment_id` and `egress.reason`. Script 6 (Phase 33) adds the local-only `ledger` table. Script 7 (Phase 33, `SCHEMA_VERSION` 7) adds the local-only tables `worklist`, `worklist_item` and `offer`. Scripts are append-only: a later phase adds one and never edits an old one. Each
+  schema version 1. Script 2 (Phase 31, `SCHEMA_VERSION` 2) adds the local-only `egress` table. Script 3 (Phase 32, `SCHEMA_VERSION` 3) adds the `documents.trashed` column. Script 4 (Phase 33) adds the projection table `fragments`. Script 5 (Phase 33) adds the columns `egress.fragment_id` and `egress.reason`. Script 6 (Phase 33) adds the local-only `ledger` table. Script 7 (Phase 33, `SCHEMA_VERSION` 7) adds the local-only tables `worklist`, `worklist_item` and `offer`. Script 8 (Phase 35, `SCHEMA_VERSION` 8) adds the local-only tables `placement_run` and `placement_item`. Scripts are append-only: a later phase adds one and never edits an old one. Each
   missing script runs in one transaction together with its version bump. A `user_version` newer
   than the code knows, or a Python whose `sqlite3` has no FTS5, makes `kb.open` fail with
   `not_supported`. Moving `state.db` aside lets the base open and rebuild the index.
@@ -489,7 +583,12 @@ are plain Markdown files that a colleague can edit by hand.
   `estimate_json`, `counts_json`), `worklist_item` (`worklist_id`, `seq`, `doc_id`, `content_id`,
   `fragments_json`, `tokens`, `fields_json`, `offers`, `status` `pending`, `offered`, `done`,
   `skipped` or `gone`) and `offer` (the read-once record: primary key `doc_id`, `depth`,
-  `text_hash`; `count`, `at`; see [Document state](document-state.md#analysis-worklists-and-the-read-once-rule)).
+  `text_hash`; `count`, `at`; see [Document state](document-state.md#analysis-worklists-and-the-read-once-rule)),
+  `placement_run` (one row per placement job: `run_id`, `created_at`, `taxonomy_version`,
+  `selection_json`, `counts_json`) and `placement_item` (primary key `run_id`, `doc_id`;
+  `category`, `confidence`, `stage`, `decided`, `producer`, `candidates_json`, and `tokens`, 0 so
+  far). A placement worklist has the `depth` `P2` or `P3`; the classifier and the model log the
+  ledger operations `ventilate.classify` and `ventilate.llm`.
   After the file is set
   aside, the next scan hashes every file again and the file-axis states stay identical (see
   [ADR-31](../decisions.md#adr-31-file-axis-state-semantics)). The search table `search_fts`

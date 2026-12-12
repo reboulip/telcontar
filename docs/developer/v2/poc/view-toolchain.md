@@ -13,7 +13,8 @@ Which toolchain builds the shared views, and where do they live in the repositor
 
 ## Protocol as run and deviations
 
-The plan-review view was built twice in `spikes/view-toolchain/`:
+The plan-review view was built twice in
+[`spikes/view-toolchain/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/view-toolchain) (tag `g0-spikes`; the folder was removed from `develop` in Phase 35):
 
 - (a) Vite + Preact, single-file output, component tests with vitest;
 - (b) htmx + Alpine.js, no build tool; a Python script inlines the libraries into one page.
@@ -153,7 +154,7 @@ views:
 
 | Check | How | Status |
 |---|---|---|
-| A real MCP Apps client renders the view and records a decision | runbook in `spikes/view-toolchain/README.md` | PASS (Claude Desktop, G0 acceptance book, 2026-12-02/05) |
+| A real MCP Apps client renders the view and records a decision | runbook in [`spikes/view-toolchain/README.md`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/view-toolchain/README.md) | PASS (Claude Desktop, G0 acceptance book, 2026-12-02/05) |
 | That client declares MCP Apps in its client capabilities | read the trace file of the same run | PASS: `claude-ai 0.1.0` declares `io.modelcontextprotocol/ui` (`text/html;profile=mcp-app`) on protocol 2025-11-25. It declares **no elicitation**. Claude Code speaks 2026-07-28 and declares elicitation and Tasks but no MCP Apps |
 
 ## Gaps and workarounds
@@ -214,6 +215,7 @@ Proposals only; AC11 and gate G0 decide.
 From the repository root (Node 22, git, network, Chromium, free ports 8080 and 8081):
 
 ```bash
+git checkout g0-spikes
 V=spikes/view-toolchain
 uv sync --project spikes/mcp-sdk-v2
 uv sync --project $V
@@ -223,4 +225,5 @@ $V/.venv/bin/python $V/host/fetch_host.py
 $V/.venv/bin/python $V/render_check.py
 ```
 
-Results are written to `spikes/view-toolchain/.cache/render.json` (not committed).
+The spike lives only at the tag `g0-spikes` (the code of Phase 35 replaced it). Results are written
+to `spikes/view-toolchain/.cache/render.json` (not committed).

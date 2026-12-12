@@ -61,10 +61,16 @@ synthesis_template: "…"
 | `research_papers` | 1.x `research_papers.toml` | converted, standalone |
 
 The three converted profiles are standalone (no `extends`), with `en` and `fr` labels per document
-type and `en`, `fr` and `de` labels for the profile. `expected_documents` and `taxonomy_templates`
-are not filled in any built-in profile yet (Phases 34 and 36). The 1.x field `provenance` ("why the
-document is here") is named `purpose` in the built-ins, so it does not clash with per-field
-provenance.
+type and `en`, `fr` and `de` labels for the profile. `expected_documents` is not filled in any
+built-in profile yet. The 1.x field `provenance` ("why the document is here") is named `purpose` in
+the built-ins, so it does not clash with per-field provenance.
+
+Since Phase 35 (AJ1) `taxonomy_templates` names the starting points of a taxonomy:
+`is_it_project` has `by_process` and `by_work_package`, `personal_files` has `by_life_domain`,
+`research_papers` has `by_activity`, and `generic` has none. A template is a file
+`telcontar/profiles/templates/<name>.yaml`: categories with `id`, `name` (`en`, `fr`, `de`) and
+`definition`. `taxonomy_save` with `template` makes a draft from it, with the names in the language
+of the base (see [MCP surface](mcp-surface.md#taxonomy-tools)).
 
 Built-in profiles live in the package (`telcontar/profiles/*.md`, package data; `builtin_ids()`
 lists them). A base uses one by id, or its own `.tct/profile.md` (`profile = "local"`), which may

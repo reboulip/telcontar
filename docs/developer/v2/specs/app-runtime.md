@@ -35,6 +35,27 @@ provenance visible on every field (APP-04); cost and duration announced before a
   the session token.
 - A decision taken in either place is recorded by the daemon; the agent sees it on its next call.
 
+*Implemented in Phase 35 (AJ5 and AJ6): the infrastructure and four views, on three pages: plan
+review (the changes, the checks, the trees before and after; approve, amend, reject), policy
+approval (on the plan page), the taxonomy editor and the batch review of a placement run. See
+[MCP surface](mcp-surface.md#mcp-apps). On the plan and review pages a list only holds a
+choice and a button sends it, so a keyboard user passing through the options sends nothing. On the local page every act counts as the user's (an
+accepted risk, see the [security model](../../security-model.md), section 8). The check of the
+views in Claude Desktop is left to gate G4.*
+
+- **Sources** are in `views/`, one folder per view with an `index.html`; `views/shared/` holds the
+  adapter, the data hook, the tree and the strings. `npm --prefix views run build` writes one self-contained page
+  per view to `telcontar/web/views/`, which is committed (see
+  [Contributing](../../contributing.md#views)).
+- **Adapter** (`views/shared/adapter.js`): a page with `?t=` in its URL uses the local transport,
+  else the MCP Apps bridge. Both give the same envelope `{view, id, kb, lang, data}`.
+- **Core** (`telcontar.core.views`): `VIEWS` names, per view, the command that loads its data and
+  the only actions, with their arguments, that it may call. See
+  [MCP surface](mcp-surface.md#mcp-apps) and
+  [Daemon and CLI](daemon-cli.md#local-view-server).
+- **Strings:** `views/shared/strings/<area>.<lang>.json` (`en`, `fr`, `de`);
+  `tests/web/test_catalogues.py` fails on a missing key.
+
 ## View toolchain (Q-16)
 
 Decided in principle: a JavaScript build chain is acceptable, Node a priori. Phase 0 POC-5 builds
@@ -46,11 +67,18 @@ Alpine.js — and records the choice. Constraints either way:
   job and a `make views` (or `uv run tct-dev views`) target;
 - libraries: Cytoscape.js or Sigma.js (graph), d3-hierarchy (base map).
 
+As built (Phase 35): Preact and Vite with `vite-plugin-singlefile`, component tests with Vitest,
+the built pages committed, and a CI job `views.yml`; there is no `make views` target. No graph or
+map library is used yet.
+
 ## Hosting
 
 - Served by the daemon on `127.0.0.1` (lazy start, random port, token, `Origin` check).
 - `tct app` opens the default browser, or a native window via pywebview where installed (Windows
   build), reusing the 1.x pywebview approach.
+
+The server exists since Phase 35 ([Daemon and CLI](daemon-cli.md#local-view-server)); `tct app`
+does not yet.
 
 ## Languages (APP-06, Q-25)
 
@@ -89,7 +117,7 @@ across Phase 28 (POC-4) and Phase 37.
 1. Each shared view renders in the local app and in an MCP Apps test host (ext-apps example host)
    with the same component tests passing in both adapters.
 2. Embedded runtime, with a fake provider, completes the ventilation journey headless
-   (`tct ventiler`) on a synthetic corpus, with a cost report.
+   (`tct ventilate`) on a synthetic corpus, with a cost report.
 3. Switching language changes UI, prompts and server instructions; no missing key in the three
    catalogues.
 4. The HTTP server refuses requests without the token and with a foreign `Origin`.

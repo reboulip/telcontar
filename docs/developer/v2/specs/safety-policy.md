@@ -150,7 +150,9 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
 - **Plan file.** One plan is one JSON file, `.tct/plans/<plan_id>.json`, written atomically
   (`v: 1`; a file with a higher `v` raises `not_supported`). It holds `plan_id` (a ULID), `title`,
   `state`, `revision`, `created_at`, `created_by`, `updated_at`, `ops`, `confirm_token`,
-  `approval`, `apply` and `batch`. `batch` is core-only (no tool can set it): the name of the
+  `approval`, `apply`, `batch` and (Phase 35) `rejection` (see below), `taxonomy_version`, the
+  taxonomy version the plan applies, set at creation, and `placement_run`, the placement run the plan was built from (set
+  only by `placement.plan`; see [MCP surface](mcp-surface.md#placement-tools)). `batch` is core-only (no tool can set it): the name of the
   trash batch folder, used instead of the plan id (`plan.batch or plan.plan_id`). Only the
   1.x `_quarantine/` migration plan sets it.
 - **States.** `draft`, `previewed`, `approved`, `applying`, `applied`, `partially_applied`,
@@ -160,6 +162,19 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
   `plan_already_applied`). `plan.add_ops` bumps `revision`, clears the `confirm_token` and the
   approval, and returns the plan to `draft`: what a person approves is the exact revision they
   saw.
+- **Amend and reject** (Phase 35, AJ6). The user's answers in the plan view:
+  `plan.amend {plan_id, revision, remove, retarget [{seq, dest_dir}]}` and
+  `plan.reject {plan_id, revision, note}` (`note` at most 500 characters). Both need a person or
+  the view, and no MCP tool exposes them. `revision` must be the one the user read
+  (`plan_not_approved`, `stale_preview`), and only `draft`, `previewed` and `approved` plans
+  change. `amend` removes operations and changes the folder of `move` operations only, then
+  returns the plan to `draft` as an edit does. A document sent to another category folder has its
+  `set_category` changed to that category, or removed when the folder is not a category. Removing a
+  `move` removes its `set_category` too (both in a plan with a `taxonomy_version`). `reject` stores
+  `rejection` `{by, via, at, revision, note}`; the plan stays pending, and an `approved` one goes
+  back to `previewed`. `plan.apply` then refuses (`plan_not_approved`, `rejected`) in every mode.
+  Only the user lifts it, by amending or approving the plan: `plan.add_ops` keeps it. The history
+  gets `plan.amended` or `plan.rejected`.
 - **Commands.** `plan.create {title}` returns `{plan_id, title, state, revision, op_count}`, and
   so does `plan.add_ops {plan_id, ops}`. `plan.preview {plan_id, limit}` takes `limit` from 1 to
   5,000 (default 200). All three are write commands; the MCP tools `plan_create`,
@@ -178,7 +193,9 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
       `write_file`. A `trash` shows `to` as `.tct/bin/<batch>/<path>`, the batch being the plan id
       (or `plan.batch`);
     - `checks` are `{code, level, seq, path, detail}`;
-    - `changes` and `checks` are each cut to `limit`, and `truncated` says so.
+    - `changes` and `checks` are each cut to `limit`, and `truncated` says so;
+    - (Phase 35) `rejected` is true when the plan holds a `rejection`, and `folders` lists the
+      category folders a move may be sent to (empty without a `taxonomy_version`).
 - **Checks.**
 
   | Code | Level |
@@ -192,9 +209,13 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
   | `marked_document` | warning: the op touches a `quarantined` or `excluded` document |
   | `source_missing` | error: no live document has the id, or nothing is at the path |
   | `invalid_target` | error: for example a folder moved into itself, or a name that is a file |
+  | `unknown_category` | error (Phase 35): the `category` of a `set_category` is not a category id of the plan's `taxonomy_version`, or, without one, of the latest applied (else validated) version. With no such version, any category passes |
 
-  The codes match the `plan_check_cases` ground truth of `benchmarks/corpusgen/`. The policy
-  conformance checks (`conforms`, `deviation:<rule>`, `below_threshold`) are not implemented.
+  The codes match the `plan_check_cases` ground truth of `benchmarks/corpusgen/`. When a policy is
+  in force on this machine (Phase 35), in any mode, the result also has `policy {version,
+  conforming, below_threshold, deviations, sample}` and each change has a `conformance` label (see
+  [Policy](#policy-mec-21)); in the `policy` mode each op that does not conform also adds a warning
+  check, `below_threshold` or `policy_deviation` (`detail` is the label).
 - **`confirm_token`.** `secrets.token_urlsafe(16)`, issued the first time a revision is
   previewed and the same on every later preview of that revision. It proves which preview a
   caller saw. It never approves a plan (D-03): `Plan.approve(token, by, via, at)` is the only
@@ -205,19 +226,24 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
   `{plan_id, job_id, state}` and runs the plan as a job of kind `plan_apply`. The approval check
   comes first, and a refusal is an error, not a failed job (`plans/approval.py::ensure_approved`):
     - `draft` raises `plan_not_approved` with `data.reason` `not_previewed`;
+    - `previewed` and rejected by the user: `plan_not_approved` with `rejected`, in every mode;
     - `previewed` and the mode requires approval for this plan: `approval_required` (`data`:
       `plan_id`, `mode`, `reason` `person_needed`; the hint names `tct plan approve <plan_id>` or
       the app);
     - `previewed` and the mode requires none: the call needs the current `confirm_token` (else
       `plan_not_approved` with `stale_preview`), records an automatic approval (`by`
-      `mode:<mode>`, `via` `mode`) and goes on;
+      `mode:<mode>`, `via` `mode`; or `policy:v<N>`, `via` `policy`, after it has checked the plan
+      against the policy again) and goes on;
     - `approved` needs the current `confirm_token`, else `plan_not_approved` with `stale_preview`.
       The token is checked again here so a plan that changed after approval cannot run;
     - `applied` is a no-op that returns the job of the first run;
     - `applying`, `partially_applied` and `failed` skip the check: the call continues or retries
       the plan. An interrupted `plan_apply` job is resumed instead of starting a new one;
+    - a policy approval holds for one run (Phase 35): a plan approved `via` `policy` that did not
+      start goes back to `previewed` and is judged again; a `partially_applied` or `failed` one is
+      refused (`plan_not_approved`, `policy_approval_spent`): make a new plan for what is left;
     - `undone` and `abandoned` raise `plan_already_applied`.
-  It raises `job_running` while a `scan` or another `plan_apply` job runs. `plan_apply` is the
+  It raises `job_running` while a `scan`, a `placement` or another `plan_apply` job runs. `plan_apply` is the
   only MCP tool annotated destructive (`destructiveHint` true, also idempotent).
 - **Execution** (`telcontar.core.plans.apply`). The job holds the base write lock for the whole
   run, so a scan cannot walk while files move. Per op, in order: append `begin` to
@@ -232,8 +258,11 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
       op; `fail` fails it.
     - Records are re-homed with `record_move` (a folder move re-homes every document under it);
       `trash` uses `mark_missing` and the `trashed` marker; `quarantine` sets the marker (the file
-      stays in place); `set_category` upserts a `placement` record `{category, by}` (`by` is the
-      plan id). Fingerprint rows are not moved: the next scan rehashes the moved files.
+      stays in place); `set_category` upserts a `placement` record: `category`,
+      `taxonomy_version`, `status` `applied`, `plan_id`, `by` (the plan id) and `at`, over the
+      earlier fields, with the confidence, stage and producer of the plan's placement run when it
+      has one (see [Repository](repository.md#taxonomy)). Fingerprint rows are not moved: the next
+      scan rehashes the moved files.
     - `trash` refuses a file whose content changed since the last scan (`content_changed`).
     - After a crash, a `begin` with no end is settled from the disk: target there and source gone
       means `done`; source there and target missing means the op runs again; anything else is
@@ -245,7 +274,9 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
       `not_supported`.
     - The final plan state is `applied` (nothing failed), `partially_applied` (some failed, some
       done) or `failed` (all failed). The base history gets one `plan.applied` event (`data`:
-      `plan_id`, `counts`, `state`).
+      `plan_id`, `counts`, `state`). A plan with a `taxonomy_version` and at least one op done also
+      marks that validated taxonomy version `applied` (event `taxonomy.applied`); undo does not
+      take this back.
 - **Trash batch of a plan.** A trashed file goes to `.tct/bin/<batch>/<original path>` (the batch
   is the plan id, or `plan.batch`), with a numbered name if that is taken, and the batch
   `manifest.json` is rewritten from the journal: `reason` `plan`, `plan_id`, `at` and `entries`, each `{original, stored, content_id, why,
@@ -286,7 +317,7 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
 |---|---|
 | `always` | every plan needs explicit approval |
 | `destructive_only` | plans that only `mkdir`, `write_file` (create-only), `set_category` or set markers run without approval; `move`, `rename`, `trash`, `archive` need approval — matching the 1.x documentation at last |
-| `policy` (new, recommended after trust) | plans whose ops all `conform` to the approved policy run without line review; deviations, below-threshold cases and a control sample (default 5 %, min 3 ops) need approval |
+| `policy` (new, recommended after trust) | a plan whose ops all `conform` to the approved policy runs without line review; one deviation or below-threshold case makes the whole plan need approval; a control sample (default 5 %, min 3 ops) is listed to check after the apply |
 | `never` | full autonomy (still journaled, still no delete) |
 
 The mode is set per base in `kb.toml` or per user; an enterprise policy can impose a minimum
@@ -304,33 +335,47 @@ The mode is set per base in `kb.toml` or per user; an enterprise policy can impo
    requires `confirm_token` from the preview result, so a model cannot skip the preview.
 
 *Implemented in Phase 32 (AG3): `telcontar/core/approval.py`, `plan.approve`, the form of
-`plan_apply`, and `tct plan`. Paths 2 and 3 (elicitation and the CLI) exist; the local app (path 3)
-and the policy (path 1) do not.*
+`plan_apply`, and `tct plan`. Path 2 (elicitation) and the CLI exist; since Phase 35 (AJ5) the plan
+review view of path 3 exists too, as an MCP App and as a local browser page, and so does the
+policy of path 1 (AJ2, see [Policy](#policy-mec-21)).*
+
+- **Plan view.** In an MCP client, the view approves through the app-only tool `view_plan` with the
+  bridge token of that view; the approval is recorded with `via` `view`. On the local page, the
+  link token is the proof and the approval is recorded as `app`. A user decision (Phase 35): the
+  local browser link MAY approve a plan; the limit is in the
+  [security model](../../security-model.md), section 8. Approving does not apply. The same view
+  amends and rejects a plan (see [Plan lifecycle](#plan-lifecycle)). See
+  [MCP surface](mcp-surface.md#mcp-apps) and
+  [Daemon and CLI](daemon-cli.md#local-view-server).
 
 - **Mode.** `effective_mode(config, kb)` reads `[approval] mode` of the user's `config.toml`
   (`always`, `destructive_only`, `never` or `policy`; the default is `always`). The `kb.toml`
-  top-level `approval_mode` can only make the mode **stricter** (strictness: `always` and `policy`
-  highest, then `destructive_only`, then `never`); an unknown value counts as `always`. No
+  top-level `approval_mode` can only make the mode **stricter** (strictness: `always`, then
+  `destructive_only`, then `policy`, then `never`); an unknown value counts as `always`. No
   environment variable and no tool argument is read, so a base shared by a colleague cannot switch
-  the protection off. `policy` behaves as `always` until Phase 35.
+  the protection off.
 - **Which plans need approval.** `needs_approval(mode, plan)`: `always` needs it for every plan;
   `destructive_only` needs it only when the plan has a `move`, `rename`, `archive`, `trash` or
   `quarantine` op (a plan of `mkdir`, `write_file` and `set_category` alone runs without it);
-  `never` needs none, for any caller. `plan.preview` reports the answer as `approval {mode,
-  required}`.
+  `never` needs none, for any caller; `policy` needs none only for a plan that conforms to the
+  policy in force (with no policy in force, every plan needs it). `plan.preview` reports the answer
+  as `approval {mode, required}`.
 - **`plan.approve {plan_id, confirm_token, via?}`** (a write command) is the only
   `previewed` to `approved` transition. It returns `{plan_id, state, approved_by, via}`, stores
   `approval` `{by, via, at, revision}` in the plan file and appends a `plan.approved` event to the
   base history (`data`: `plan_id`, `by`, `via`, `at`, `revision`). Every approval writes that event,
-  including the automatic one of `plan.apply` (`by` `mode:<mode>`, `via` `mode`).
+  including the automatic one of `plan.apply` (`by` `mode:<mode>`, `via` `mode`; under a policy,
+  `by` `policy:v<N>`, `via` `policy`, and `approval` also holds `policy_version`, `digest` and
+  `sample`).
     - An actor `cli`, `app` or `in-process` (a person) approves with its own actor as `via`.
     - An `mcp:*` actor is refused with `approval_required` (`reason` `person_needed`) unless `via`
-      is `elicitation`. Only the MCP facade sets it, after the user accepted the form; it is not in
-      the input schema of any tool.
+      is `elicitation` (set by the MCP facade after the user accepted the form) or `view` (set by
+      `view.act` after it checked the bridge token). Neither is in the input schema of any tool.
     - A previewed plan whose preview has an error check cannot be approved
       (`plan_not_approved`, `reason` `has_errors`).
     - Approving an `approved` plan with the current token is a no-op.
-    - There is no MCP tool to approve.
+    - There is no MCP tool for a model to approve (`view_plan` needs the token that the view
+      holds).
 - **Elicitation form (`plan_apply`).** The tool input schema is unchanged: the form is a hidden
   `Resolve(...)` parameter. The facade asks only when the client declares form elicitation, the
   preview state is `previewed`, approval is required and the preview has no error. The text of the
@@ -370,14 +415,17 @@ and the policy (path 1) do not.*
 used by `doc.set_metadata` and `doc.set_state`).* A model may **lower** trust; it may not **raise**
 it. Lowering is open to every actor: writing a field value it read (`excerpt`, `fulltext`,
 `local_classifier`, `local_llm`), and `doc.set_state` with `exclude` or `quarantine`. Raising needs
-a person: writing a `human` value, and `doc.set_state` with `include`, `release` or `validate`.
+a person: writing a `human` value, `doc.set_state` with `include`, `release` or `validate`, and
+(Phase 35) approving a taxonomy or a policy, recording a placement as the user's
+(`placement.set` with `source` `human`, `review.decide`), and amending or rejecting a plan.
 
 - A human actor (`cli`, `app`, `in-process`) may do everything.
-- An `mcp:*` actor may raise trust only with `via` `elicitation`. The MCP facade sets it after the
-  user accepted a form, and it is in no tool input schema (see
+- An `mcp:*` actor may raise trust only with `via` `elicitation` or (Phase 35) `view`. The MCP
+  facade sets the first after the user accepted a form, `view.act` sets the second after it checked
+  the bridge token, and neither is in a tool input schema (see
   [MCP surface](mcp-surface.md#elicitation)).
 - Anything else gets `approval_required` (`data`: `actor`, `reason` `person_needed`). A non-human
-  actor that does not start with `mcp:` and passes `via` `elicitation` is refused too.
+  actor that does not start with `mcp:` and passes a `via` is refused too.
 - There is no `tct mark` command: until the app of Phase 37, a person's way to include, release or
   validate is a form, or code (`in-process`).
 - A human value is never overwritten by a model, whatever the actor of the later write: the model
@@ -386,23 +434,62 @@ a person: writing a `human` value, and `doc.set_state` with `include`, `release`
 ## Policy (MEC-21)
 
 A policy is a versioned YAML file in `.tct/policy/`, proposed by the agent (`policy_propose`) and
-**approved only by the user** (app, `tct policy approve`, or an elicitation answered by the user).
+**approved only by the user** (`tct policy approve`, or an elicitation answered by the user). The
+file format is in [Repository](repository.md#approval-policy).
 
-```yaml
-version: 3
-approved_by: "user"
-approved_at: "2026-12-10T09:00:00Z"
-structure: { taxonomy_version: 2, physical: true }      # Q-09
-naming: { pattern: "{date:%Y-%m-%d}_{type}_{title}", max_length: 120 }
-trash_criteria: [ exact_duplicate_non_canonical, empty_file, temp_office_file ]
-quarantine_criteria: [ failed_extraction, conflicting_type ]
-archive_criteria: [ superseded_after_capitalisation ]
-thresholds: { placement_min_confidence: 0.8, rename_min_confidence: 0.7 }
-control_sample: 0.05
-```
+*Implemented in Phase 35 (AJ2; `telcontar.core.policy`, `telcontar.core.conformance`,
+`telcontar.core.commands.policy`).*
 
-Ventilation (`tct ventiler`) may run unattended inside the approved policy (Q-14), always with a
-report and full undo.
+- **Propose.** `policy.propose {policy, rationale}` is open to every caller and changes nothing.
+  The taxonomy version it names must exist. The same rules already `proposed` or `approved` give
+  that version back.
+- **Approve.** `policy.approve {version?, digest, via?}` needs a person, the facade after a form,
+  or the policy view.
+  The taxonomy must be validated or applied (`data.reason` `taxonomy_draft`), and `digest` must be
+  that of the rules now in the file (`stale_digest`). Another approved version becomes
+  `superseded`.
+- **In force.** The approval writes an anchor `{version, digest, taxonomy, approved_at, by}` in the
+  local state of this machine; `taxonomy` is a digest of `physical`, `root` and `categories` of the
+  policy's taxonomy version. A policy is in force only if the anchor names it, its file says
+  `approved` and both digests match. A policy or taxonomy file edited since, or a policy approved
+  on another machine, is not in force here.
+- **Revoke.** `policy.revoke` is open to every caller, since it only lowers trust: it empties the
+  anchor and marks approved files `revoked`. No MCP tool calls it.
+- **Conformance.** Each op gets `conforms`, `below_threshold` or `deviation:<why>`. A plan conforms
+  when every op does and the preview has no error. A `skipped` op conforms; a `failed` one is
+  `deviation:invalid`.
+
+| Op | Conforms when |
+|---|---|
+| `move`, `set_category` | the document's placement says this category: a `validated` record, or else the plan's placement run (without a run, the record). The stage is `human`, or the confidence reaches both `placement_min_confidence` and the floor of the stage (below). A plan of another taxonomy version deviates; so does a folder move, or a move outside the category folders of a physical taxonomy |
+| `mkdir` | it is a category folder, or a parent of one, of a physical taxonomy |
+| `rename` | the name is what `naming.pattern` renders from the document's fields; below threshold if one of those fields has a confidence under `rename_min_confidence`, or a source other than `human`, `embedded`, `filename` or `path` (a model states its own confidence) |
+| `trash` | the `reason` is a listed criterion and the core verifies it: `exact_duplicate_non_canonical` (the plan leaves the kept copy alone, and that copy is on disk with the same content), `empty_file`, `temp_office_file` (`~$*`, `~wrl*.tmp`) or `system_file` (`thumbs.db`, `ehthumbs.db`, `desktop.ini`, `.ds_store`) |
+| `quarantine` | the `reason` is a listed criterion that the core can verify: only `failed_extraction` (`conflicting_type` gives `deviation:unverified`) |
+| `write_file` | it writes under `.tct/notes/` |
+| `archive` | never (`archive_criteria` is stored and not used) |
+
+- **Thresholds of a stage** (`telcontar.core.calibration`), per taxonomy version. A measured
+  threshold rules both uses: the stage decides a document from it, and it is the floor for an
+  unattended run. A stage that was not measured decides from 0.6, and its floor is 0.9 for `rules`
+  and `neighbours`, none for `classifier` and `llm`. A stage with 20 decisions or more and no
+  precise enough confidence never decides and has no floor. A stage with no floor is always
+  `below_threshold`.
+- **Calibration** (`placement.calibrate`, `tct ventilate --calibrate`) compares each stage with the
+  placements the user chose (`validated`, or of the stage `human`, before or after a plan filed
+  them): rules, neighbours (leaving the document out, the first 200), the classifier (the first
+  200) and the model's last answer in the runs of that version. A threshold is the smallest
+  confidence from which at least 95 % of at least 20 decisions are right. The result is stored in
+  `calibration.json` in the local state of the machine, like the policy anchor: a file that travels
+  with the folder cannot grant an unattended run.
+- If the policy's taxonomy version cannot be read, every op deviates.
+- **Control sample.** `control_sample` times the number of conforming ops, rounded up, at least 3
+  (0 turns it off), chosen from the plan id and revision. It blocks nothing: `tct plan preview` and
+  the approval record list it.
+
+Ventilation (`tct ventilate`) may run unattended inside the approved policy (Q-14), always with a
+report and full undo
+([ADR-39](../decisions.md#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy)).
 
 ## Egress (DEP-03)
 

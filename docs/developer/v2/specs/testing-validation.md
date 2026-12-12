@@ -495,14 +495,14 @@ committed under `docs/developer/v2/poc/` or attached to the gate's roadmap note:
 | status | file-axis accuracy after mutations (`benchmarks/status.py`, see below) |
 | graph | rebuild time, query p50/p95 for the journey query set, disk size, peak memory (`benchmarks/graph.py`, see below) |
 | tier 0 | accuracy and calibration per task and language; docs/s; peak RAM |
-| ventilation | accuracy and decided share per stage; cost per stage |
+| ventilation | AMI, accuracy and decided share per stage (`benchmarks/ventilation.py`, see below); cost per stage is not measured |
 | bundles | pairwise relation precision / recall / F1 |
 | dialogue | answer correctness, source match, superseded-citation count (`benchmarks/dialogue.py`, see below) |
 
 ### Status benchmark (Phase 30)
 
 `uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name: `status`,
-`tier0`, `graph` or `dialogue`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
+`tier0`, `graph`, `dialogue` or `ventilation`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
 `contents` mutation sets, and `household` S and `labo` S with `default`, it copies the corpus,
 initialises and scans the base, applies the seeded mutations, scans again, and compares every path
 (its `state` and `duplicate` flag, from `doc.list`) with the mutation oracle. It also records the
@@ -576,6 +576,36 @@ The main actors and the theme that the discovery writes are copies of the world 
 generator (see [Security model](../../security-model.md), section 8).
 `tests/mcp/test_graph_tools.py` also checks that the whole 59-statement fuzz list is refused over MCP
 on both engines and leaves the graph unchanged.
+
+### Ventilation benchmark (Phase 35, AJ7)
+
+`uv run python -m benchmarks.run ventilation [--corpus sirh|household|labo] [--size S|M]
+[--tier0]` (defaults `sirh`, `S`) runs `benchmarks/ventilation.py` and prints its report as JSON.
+The taxonomy is the corpus's categories, with folder rules read from a 30 % sample; the user places
+that sample; the stages are calibrated and then run on the other 70 %. The report holds the AMI,
+the accuracy of the decided documents, the decided share (all stages, and stages 1 to 3), the
+accuracy per stage and the thresholds. The model is scripted from the ground truth with a 10 %
+error rate, and so is the local classifier (30 %) unless `--tier0` runs the real one
+(`tct models pull` first). The figures measure the engine around the models, not the models. The
+synthetic folders follow the categories closely (about 9 documents in 10 share the category of most
+of their folder), so rules and neighbours do better than on a real tree.
+
+### Phase 35 acceptance
+
+`tests/journeys/test_phase35_acceptance.py` runs the same scenario on the S corpora with both
+models scripted:
+
+- AMI at least 0.8 and at least 60 % of the documents decided by stages 1 to 3, on the three
+  corpora; at least 90 % of the decided documents right on `sirh` and `household`. `labo` reaches
+  87 % and is not gated on accuracy.
+- `sirh`: a plan with guesses below the policy waits for the user (no placement of the uncalibrated
+  model conforms); once approved, each file is where the preview said, and the undo gives the tree
+  back byte for byte.
+- A run wholly within the policy applies with no approval, records `policy:v1` with a control
+  sample, and can be undone.
+
+`household` and `labo` are marked `slow`. The token and `Origin` refusals of the view server are in
+`tests/web/test_http.py`. Real tier-0 numbers are not measured.
 
 ### Phase 30 journeys and golden files
 

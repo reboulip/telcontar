@@ -72,10 +72,10 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `doc_set_metadata` | Write profile-validated fields with source, confidence, evidence. `doc_set_metadata(doc, fields, reason?, kb?)` (`reason`: at most 500 characters, kept in the `doc.metadata` history entry); a `human` value asks the user in a form (see [Elicitation](#elicitation)) | write, idempotent | — | 32 |
 | `doc_set_state` | Validate, exclude, mark stale, quarantine marker. `doc_set_state(doc, state, reason?, kb?)` with `state` `exclude`, `quarantine` (a model may), `include`, `release`, `validate` (a form); `stale` is not offered | write, idempotent | — | 32 |
 | `note_save` | Save a note, synthesis or durable instruction (`.tct/notes/`, `memory.md`). `note_save(kind, text, name?, kb?)` with `kind` `note` or `memory` | write | — | 32 |
-| `plan_create` | Open an operation plan. `plan_create(title, rationale, kb?)`: `rationale` is required (at most 500 characters; the principle of the change in one or two sentences, shown to the user in the approval form) | write | — | 32 |
+| `plan_create` | Open an operation plan. `plan_create(title, rationale, taxonomy_version?, kb?)`: `rationale` is required (at most 500 characters; the principle of the change in one or two sentences, shown to the user in the approval form); `taxonomy_version` (Phase 35) is the taxonomy version the plan applies | write | — | 32 |
 | `plan_add_ops` | Add typed ops (see [Safety & policy](safety-policy.md#operations)) | write | — | 32 |
 | `plan_preview` | Before/after diff and checks | write, idempotent (it stores the state and the `confirm_token`) | — | 32 |
-| `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no MCP tool | **destructive** | yes | 32 |
+| `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no model tool (the user can approve in the plan view, see [MCP Apps](#mcp-apps)) | **destructive** | yes | 32 |
 | `job_status`, `job_cancel` | Track long work while the Tasks extension is missing | read-only / write | — | 31 |
 | `analyze` | Run local stages on a batch at a depth; return the worklist. `analyze(depth?, selection?, worklist_id?, batch_tokens?, model?, kb?)`: without `worklist_id` it starts the job `kb.analyze` and returns `{job_id}`; with `worklist_id` it returns `{batch}` (`worklist.next`). Implemented in Phase 33 (AH5), see [Analysis contract](#analysis-contract). Annotated write, not read-only (it records offers) | write | yes | 33 |
 | `search` | Full-text over records, KUs, fragment text (FTS5, BM25). `search(query, limit?, mode?, kb?)` goes to `kb.search` (`query` 1 to 500 characters; `mode` `all` (default: every word must match) or `any` (at least one, best first); `limit` 1 to 100, default 20; result `{query, hits}`, each hit `{kind, doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}` with `kind` `content`, `fragment`, `note`, `concept`, `entity` or `ku`). A fragment hit gives `fragment_id` and `locator`, never its text: read it with `doc_text` (`fragments=[locator]`). Implemented in Phase 33 (AH7) over field values, fragments and notes; since Phase 34 (AI6) also concepts, entities and knowledge units, see [Dialogue tools](#dialogue-tools). See [Safety and policy](safety-policy.md#search-ah7) | read-only | — | 33 |
@@ -84,13 +84,19 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `ku_upsert` | Sourced knowledge units. `ku_upsert(units?, contradictions?, reason?, kb?)` goes to `ku.upsert` (at most 50 units and 20 contradictions; result `{units [{id, created, changed, validity}], contradictions [{id, status, created, changed}]}`); no form, a model never validates a unit. Implemented in Phase 34 (AI4), see [Graph tools](#graph-tools). There is no MCP tool to resolve a contradiction: the user does it with `tct contradictions resolve` | write, idempotent | — | 34 |
 | `discovery_sample` | Open or resume the discovery session and get the next round of documents to read. `discovery_sample(session_id?, kb?)` goes to `discovery.sample`. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
 | `discovery_save` | Save what a round read, the hypotheses and the sheet sections; the sheet is shown in the root `README.md`. `discovery_save(session_id, read?, skipped?, hypotheses?, sections?, close?, reason?, kb?)` goes to `discovery.save`; `confirmed` and `human` ask the user in a form. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
-| `taxonomy_save` | Save a taxonomy version | write | — | 35 |
-| `placement_suggest` | Place documents in the taxonomy: rules, neighbours, classifier | read-only | yes | 35 |
-| `policy_propose` | Store a policy proposal for user approval (approval itself is user-only) | write | — | 35 |
+| `taxonomy_save` | Save a taxonomy version. `taxonomy_save(version?, taxonomy?, template?, status?, reason?, kb?)` goes to `taxonomy.save`; a validation asks the user in a form. Implemented in Phase 35 (AJ1), see [Taxonomy tools](#taxonomy-tools) | write, idempotent | — | 35 |
+| `placement_set` | Record the category of documents, a model's proposal or the user's own choice. `placement_set(placements, source?, run_id?, model?, kb?)`. Implemented in Phase 35 (AJ4), see [Placement tools](#placement-tools) | write, idempotent | — | 35 |
+| `placement_suggest` | Propose a category for each document (rules, neighbours, then the local classifier), or read a page of a run; no file moves. `placement_suggest(run_id?, selection?, taxonomy_version?, undecided_only?, offset?, limit?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write, idempotent | yes | 35 |
+| `placement_plan` | Draft the plan of a placement run: folders, moves and categories for the decided documents. `placement_plan(rationale, run_id?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write | — | 35 |
+| `policy_propose` | Store a policy proposal for user approval (approval itself is user-only). `policy_propose(policy, rationale, kb?)`. Implemented in Phase 35 (AJ2), see [Policy tool](#policy-tool) | write, idempotent | — | 35 |
 | `bundle_candidates` | Candidate groups: duplicates, versions, neighbours | read-only | yes | 36 |
 | `bundle_upsert` | Create/update a bundle, member roles, relations | write, idempotent | — | 36 |
 
-27 tools at 2.0 (the specification's "about 25"). `policy_propose` is an addition to the specification's catalogue: the agent may
+*Phase 35 (AJ5, AJ6)* adds tools that are not in this table, `view_plan`, `view_taxonomy` and
+`view_review`: they serve the views, not the model (see [MCP Apps](#mcp-apps)).
+
+31 tools for a model at 2.0 (the specification's "about 25"), 29 of which exist after Phase 35's
+AJ4; `bundle_candidates` and `bundle_upsert` do not. `policy_propose` is an addition to the specification's catalogue: the agent may
 propose a policy, but approving one is a user action (app, CLI, or an elicitation answered by the
 user). `kb_duplicates` is the other addition (Phase 32, AG5): it backs the duplicate-cleanup
 journey. It calls the core command `kb.duplicates`, which has no argument and is read-only. The
@@ -102,7 +108,7 @@ would trash). See [Workflows](workflows.md#health-check-tct-check-prompt-check-p
 
 *Implemented in Phase 31 (AF4):* `tct://kb/status`, `tct://kb/log`, `tct://doc/{doc}`,
 `tct://doc/{doc}/text` and `tct://job/{job_id}`. All return JSON text for the default base. The two
-`kb` resources are one template, `tct://kb/{view}` (`status`, `log`, and since later phases `memory`, `profile`, `glossary` and `readme`): the SDK refuses a `Context`
+`kb` resources are one template, `tct://kb/{view}` (`status`, `log`, and since later phases `memory`, `profile`, `glossary`, `readme`, `taxonomy` and `policy`): the SDK refuses a `Context`
 on a static resource, and the `Context` is how a resource reaches the client name and the listen
 bus. `{doc}` is a document id or a base-relative path.
 
@@ -131,6 +137,10 @@ line (the glossary) and stripped of forged delimiters, but the untrusted-content
 applied. The glossary does not check `text_withheld`; `concept.get` returns `definition: null` when
 it is true, and keeps the labels (see [Security model](../../security-model.md), section 8).
 
+*`tct://kb/taxonomy` implemented in Phase 35 (AJ1):* the view `taxonomy` of the template is the core
+command `kb.taxonomy` (read-only). It returns JSON for the latest version, draft or not (see
+[Taxonomy tools](#taxonomy-tools)).
+
 **Subscriptions.** `tct://kb/status` is subscribable in both protocol eras. The 2026-07-28 era
 (`subscriptions/listen`) is served by the SDK. The 2025-11-25 era (`resources/subscribe`) has no
 public hook in SDK v2, so the facade registers its handlers through the private
@@ -143,16 +153,16 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
 |---|---|---|
 | `tct://kb/readme` | identity sheet (JSON from `kb.readme`: `{text, version, sections, readme, pending_edits}`, `text` being the Markdown block) | 34 |
 | `tct://kb/status` | status JSON (same schema as `kb_status`); **subscribable** — notified when the watcher sees disk changes or a job ends | 31 |
-| `tct://kb/taxonomy` | current taxonomy (YAML) | 35 |
+| `tct://kb/taxonomy` | latest taxonomy version, document counts and gaps with the disk (JSON, `kb.taxonomy`) | 35 |
 | `tct://kb/glossary` | validated concepts and aliases (JSON, `kb.glossary`) | 34 |
 | `tct://kb/memory` | working memory (`memory.md`) | 32 |
 | `tct://kb/log` | recent history | 31 |
 | `tct://kb/profile` | profile view: document types, fields to produce, guidance (JSON, `kb.profile`) | 33 |
-| `tct://kb/policy` | approved policy (YAML) | 35 |
+| `tct://kb/policy` | approval mode, the policy in force (else the newest) and the versions (JSON, `kb.policy`) | 35 |
 | `tct://doc/{doc_id}` | document record | 31 |
 | `tct://doc/{doc_id}/text` | extracted text (policy-checked) | 31 |
 | `tct://bundle/{id}`, `tct://concept/{id}`, `tct://plan/{id}`, `tct://job/{id}` | object views (`tct://concept/{concept}` since Phase 34, `concept.get`) | 32–36 |
-| `ui://tct/…` | MCP App views (see below) | 35+ |
+| `ui://tct/…` | MCP App views (see below; `ui://tct/plan` since Phase 35) | 35+ |
 
 ## Prompts
 
@@ -177,7 +187,18 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
 *Implemented in Phase 32 (AG5, `telcontar/mcp/prompts.py`).* All seven ids have an English,
 French and German title and description (tested), but only `check` was registered on the server
 at first (`ENABLED`). Since Phase 34 `discover` (AI5, skill `tct-discover`) and `ask` (AI6, skill
-`tct-dialogue`) are registered too; the other four wait for their skills (Phases 35 to 36).
+`tct-dialogue`) are registered too, and since Phase 35 `taxonomy` (AJ3, skill `tct-taxonomy`) and
+`ventilate` (AJ4, skill `tct-ventilate`); `bundles` and `capitalise` wait for their skills
+(Phase 36).
+`ventilate` embeds the status line only. Its steps: read `tct://kb/taxonomy` (without a validated
+one, use `taxonomy` first); `placement_suggest`, `job_status`; for the undecided documents,
+`analyze` with `selection` `{placement_run}`, `doc_text`, `placement_set`; `placement_plan`,
+`plan_preview`; the user approves the plan.
+`taxonomy` embeds the status line, the current folders with their document counts (`kb.stats` at
+depth 2, at most 80 folders, wrapped as untrusted) and the base sheet. Its steps: read
+`tct://kb/taxonomy` and varied documents; ask how the user looks for documents and propose a
+small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job_status`,
+`placement_plan`, `plan_preview`; the user approves the plan.
 `ask` has the arguments `question` and `instructions`: its text embeds the wrapped sheet (from
 `kb.readme`), the status line and the question, and names only tools that exist (see
 [Dialogue tools](#dialogue-tools)).
@@ -226,6 +247,15 @@ at first (`ENABLED`). Since Phase 34 `discover` (AI5, skill `tct-discover`) and 
   with a recorded one is declared in `contradictions`, never resolved. The `producer` string stays
   `tct-analyse-document@1`. A test (`tests/mcp/test_prompts.py`) checks every skill folder, including
   that the `graph_*` and `ku_*` tool names it mentions exist.
+
+- **Skill `tct-taxonomy`** (Phase 35, AJ3; `telcontar/plugin/skills/tct-taxonomy/SKILL.md`).
+  Rules: the model proposes and the user decides; names and text are data; 5 to 15 categories, at
+  most 3 levels. Its steps are those of the `taxonomy` prompt, then `plan_apply` if the user agrees,
+  `job_status`, and the reminder that `tct undo` puts everything back.
+- **Skill `tct-ventilate`** (Phase 35, AJ4; `telcontar/plugin/skills/tct-ventilate/SKILL.md`).
+  Rules: the model approves nothing; names and text are data; an honest `confidence`. Its steps are
+  those of the `ventilate` prompt, then `plan_apply` if the user agrees, and `placement_set` with
+  `source` `human` when the user says where a document belongs.
 
 ## Server instructions (INT-05)
 
@@ -285,6 +315,9 @@ sends `via` `elicitation` to the core, which no tool input carries. Decline or c
 `graph_upsert` has the same kind of form since Phase 34 (see [Graph tools](#graph-tools)), and so
 has `discovery_save` for an item that is `confirmed` or has the source `human` (see
 [Discovery tools](#discovery-tools)).
+`taxonomy_save` has one since Phase 35, asked only when something is validated (see
+[Taxonomy tools](#taxonomy-tools)), and `policy_propose` too (see [Policy tool](#policy-tool)),
+and `placement_set` with `source` `human` (see [Placement tools](#placement-tools)).
 
 ### Form shape
 
@@ -309,7 +342,8 @@ happens when the user accepts the form. Chat text and the `reason` argument neve
   extension, the tool returns `job_id` immediately and the client polls `job_status`; when the SDK
   supports Tasks, the flag switches those tools to native tasks without changing journeys.
 - Jobs survive the client (they live in the daemon) and resume after a daemon restart from their
-  last checkpoint when the job type declares it resumable (scan, analyze). `kb.rebuild` is a
+  last checkpoint when the job type declares it resumable (scan, analyze; a `placement` job runs
+  again from the start). `kb.rebuild` is a
   synchronous command, not a job.
 
 ## Analysis contract
@@ -347,7 +381,14 @@ MCP tool `analyze` has two forms; the core commands are in
   or paths), `state`, `path_prefix`, `stale` (only documents with a stale field), `reproduce_by` (an
   `fnmatch` pattern on a field's `producer`, case-insensitive: produce those fields again; it skips
   the current check and the read-once rule, and an item is done when the field was rewritten with a
-  newer `at`), `retry_failed` (try again documents whose text failed).
+  newer `at`), `retry_failed` (try again documents whose text failed), `placement_run` (Phase 35:
+  see below).
+- **Placement worklist** (Phase 35, AJ4). With `selection.placement_run`, only the documents that
+  run left undecided are taken, the one wanted field is `category` (written with `placement_set`,
+  not `doc_set_metadata`), and `schema_ref` is `tct://kb/taxonomy`. The `depth` of a batch is `P2`
+  or `P3` (`L2` and `L3` of a placement), so the read-once offers are counted apart. No document
+  type is classified, there is no `graph_step`, and `worklist.next` writes one ledger row
+  `ventilate.llm` per item served.
 - **Next batch.** `analyze(worklist_id)` calls `worklist.next` and returns `{batch}`: `{worklist_id,
   depth, source, producer, schema_ref, items, tokens, remaining, graph_step}`. `graph_step` is set
   on a non-empty `L3` batch only: it tells the runtime to record each item's knowledge with
@@ -628,6 +669,145 @@ and the passages, with sources; there is no new tool, only wider `search` and `g
   remplace", so propose `SUPERSEDES` with status `proposed`, source `fulltext` and the quote as
   evidence.
 
+## Taxonomy tools
+
+*Implemented in Phase 35 (AJ1; `telcontar.core.commands.taxonomy`, `telcontar.core.taxonomy`,
+`telcontar.core.placements`). The file format is in [Repository](repository.md#taxonomy).*
+
+**`taxonomy_save`** calls `taxonomy.save`: `{version, taxonomy, template, status, reason, via}`.
+
+- **Input.** `taxonomy` is the whole body (`physical`, `root`, `conventions`, `categories`), or
+  `template` names a template of the profile (its category names are taken in the language of the
+  base). Giving both is `invalid_argument`, and so is an unknown template (`data.reason`
+  `unknown_template`). Neither is allowed only to validate the latest version (`status`
+  `validated`). `status` is `draft` (default) or `validated`; `validated` marks every category
+  validated. `template` with `validated` is refused for anyone but a person (`invalid_argument`):
+  save the template as a draft, then validate that draft. `reason` (at most 500 characters) goes
+  to the history.
+- **Versions.** `version`, when given, must be the latest one, else `invalid_argument` with
+  `data.reason` `stale` and `data.latest`. The core command and the view also take `updated_at`, the
+  value read: a taxonomy written since is refused (`stale`). The tool has no such input. A draft is
+  rewritten in place. A validated or applied
+  version is never rewritten by a save: a change makes the next version (`based_on`). The same body
+  saved again writes nothing (`changed` false), except to validate a draft.
+- **Trust.** Validating, or sending a category as `validated` that is new or changed, needs a person
+  or the answer to a form (`approval_required`, `person_needed`, otherwise). The form is a hidden
+  `Resolve(ask_taxonomy)` parameter, asked when `status` is `validated` or a category of the input is
+  `validated`, for a client with form support. It shows the number of categories, their names (the
+  top-level ones) and the reason line (`TAXONOMY_QUESTION`, `en`/`fr`/`de`). It names what will be
+  validated: the categories of the input, else, for `status` `validated`, those of the stored
+  version (read with `kb.taxonomy`); with none to show there is no form, and so no validation. A
+  call with `template` never shows a form.
+- **No placements.** The tool takes no document placements: a model must not set the stage or the
+  confidence of a placement.
+- **Result** `{version, status, created, changed, file, summary, warnings}`. `summary` is
+  `{documents, placed, in_place, misplaced, unplaced, outside, by_category [{id, path, placed,
+  in_place, folder_exists}]}`; `warnings` names the category examples that are not a live document
+  (the taxonomy is saved anyway).
+
+**`kb.taxonomy`** (read-only; `version?`, default the latest; `limit` 1 to 5,000 gaps, default 200)
+returns `{version, status, taxonomy, versions [{version, status, updated_at}], target_version,
+templates, summary, gaps, truncated, problems}`. `version` is 0 when the base has no taxonomy.
+`target_version` is the version the tree is meant to follow (the highest applied, else the highest
+validated). `problems` has one line per taxonomy file that cannot be read. A gap is `{doc_id, path,
+category, expected, kind}`, `kind` being:
+
+| Kind | Meaning |
+|---|---|
+| `misplaced` | the document is not in the folder of its category (physical taxonomy) |
+| `not_applied` | its placement was not applied by a plan (virtual taxonomy) |
+| `unknown_category` | its recorded category is not in this version |
+| `unplaced` | no category recorded, and it is inside a category folder |
+| `outside` | no category recorded, and it is outside every category folder |
+
+## Placement tools
+
+*Implemented in Phase 35 (AJ3 and AJ4; `telcontar.core.placement`,
+`telcontar.core.commands.placement`). Stages 1 to 4 of the
+[cascade](workflows.md#uc-ven-ventilation-of-unanalysed-files-phase-35).*
+
+**`placement_suggest`** without `run_id` calls `placement.suggest` and returns `{job_id}`. The job
+(kind `placement`) stores a run and its result is `{run_id, taxonomy_version, counts}`; `counts`
+has `documents`, `decided`, `undecided`, one count per stage of the decided ones, and
+`classify_tokens` when the classifier read something. With
+`run_id` it calls `placement.page` and returns `{page}`: `{run_id, taxonomy_version, counts, total,
+rows [{doc_id, path, category, confidence, stage, decided, candidates}]}`, sorted by path
+(`undecided_only`, `offset`, `limit` 1 to 500, default 100).
+
+- **Selection** `{docs?, path_prefix?}`: document ids or paths, and a plain prefix of the path;
+  by default every live document. Excluded and quarantined documents are never placed.
+- **Version:** `taxonomy_version`, else the applied or validated one, else the newest draft;
+  `invalid_argument` when there is none.
+- **Refusals:** `kb_read_only`; `job_running` while a `placement`, `scan` or `plan_apply` job runs.
+  A scan may start while a `placement` job runs.
+- **Decided** means a confidence of at least the threshold of the stage that made the guess: 0.6,
+  or the measured one after a calibration; a stage found imprecise decides nothing (see
+  [Safety and policy](safety-policy.md#policy-mec-21)). Below it the row keeps its best guess.
+- **Confirmed placements** (validated or applied, on a category of this version) are carried and
+  are not computed again, with a confidence of at least 0.6. A `validated` one gets the stage
+  `human`; an applied one keeps its own stage and confidence, so the
+  [policy](safety-policy.md#policy-mec-21) still judges a guess as a guess.
+- **Stage `rules`:** the `match` rule of a category (case-insensitive globs, AND across keys, OR
+  within one; an empty rule matches nothing). The deepest matching category wins: 0.95 if the
+  category is validated, else 0.7. Matches in two branches divide the confidence by the number of
+  matches, which at the 0.6 threshold leaves the document undecided.
+- **Stage `neighbours`:** learns from the confirmed placements, the decided rule matches and the
+  `examples` of the categories. The same content as one of them, with one category: 0.97. Else
+  similar file names (the five nearest), and the majority of the folder, where only the confirmed
+  placements and the examples count, never the rule matches (at least three such
+  documents, 80 % agreeing; weaker when they are less than half of the folder). Two different
+  guesses lower the best one by 0.3. A guess replaces an undecided rule match when it is decided
+  or its confidence is higher.
+- **Earlier answers:** a document that stages 1 and 2 leave undecided, and whose placement record
+  has the stage `classifier` or `llm`, gets that answer again and is not asked twice.
+- **Stage `classifier`:** only when `classify` is routed `local` and the model runs. For each
+  undecided document with a text, see
+  [Local inference](local-inference.md#integration-points). It replaces the earlier guess when it
+  passes the classifier's threshold or is surer.
+
+**`placement_set(placements, source?, run_id?, model?, kb?)`** calls `placement.set`:
+`placements` is 1 to 200 of `{doc, category, confidence, evidence}` (`doc` is a document id;
+`confidence` 0.5 by default). The result is `{written, unchanged, dropped [{doc, reason}]}`
+(`unknown_doc`, `unknown_category`, `confirmed`). The taxonomy version is that of `run_id`, else
+the default of `placement_suggest`.
+
+- `source` `model` (default) records the stage `llm`, the status `proposed` and the producer
+  `<model or runtime> / tct-ventilate@1`; a confirmed placement is never replaced. With `run_id`,
+  the run's rows take the answer (decided from the threshold of the stage `llm`).
+- `source` `human` records the user's own choice (`validated`, confidence 1.0). It needs a person
+  or a form: the hidden `Resolve(ask_placement)` lists every `path → category` pair
+  (`CONFIRM_QUESTION`). A form confirms at most 20: above that the tool, and the core for `via`
+  `elicitation`, refuse with `invalid_argument`.
+
+**`placement_plan`** calls `placement.plan {run_id?, rationale}` (`rationale` 1 to 500 characters;
+the newest run by default) and returns the plan like `plan_create`, with `taxonomy_version` and
+`placement_run` set. Only decided documents are in it (a `validated` placement wins over the run's
+guess): `mkdir` for the missing folders (an existing directory that differs only in case is
+reused), then
+`move` (physical taxonomy, when the document is not already in its category's folder) and
+`set_category` (unless that category is already applied). `invalid_argument` when there is nothing
+to do. A plan takes at most 10,000 operations: the result also has `remaining`, the documents that
+did not fit; once this plan is applied, the same call with the same `run_id` takes the next ones.
+Nothing changes until the plan is previewed, approved and applied.
+
+## Policy tool
+
+*Implemented in Phase 35 (AJ2). The rules are in
+[Safety and policy](safety-policy.md#policy-mec-21).*
+
+**`policy_propose(policy, rationale, kb?)`** calls `policy.propose`, then, if the user accepts a
+form, `policy.approve` with `via` `elicitation`. `policy` is `{structure {taxonomy_version},
+naming?, trash_criteria, quarantine_criteria, archive_criteria, thresholds, control_sample}`;
+`rationale` is 1 to 500 characters. The result is `{version, digest, status, created, approval}`
+with `approval` `approved`, `declined`, `cancelled` or `not_asked`. A refusal keeps the proposal,
+and the user can run `tct policy approve`.
+
+- The form (hidden `Resolve(ask_policy)`) is asked of a client with form support when the taxonomy
+  version is validated or applied. It shows the taxonomy version, the placement confidence, the
+  naming pattern with its `max_length`, `rename_min_confidence`, the trash, quarantine and archive
+  criteria, the share to check by hand and the reason line (`POLICY_QUESTION`, `en`/`fr`/`de`).
+- No tool approves a stored proposal by itself or revokes a policy.
+
 ## MCP Apps
 
 | View | URI | Phase |
@@ -640,8 +820,50 @@ and the passages, with sources; there is no new tool, only wider `search` and `g
 | Subgraph used by an answer | `ui://tct/subgraph` | 37 |
 
 One view code base, two adapters: inside an MCP Apps host it talks through the host bridge
-(`@modelcontextprotocol/ext-apps`); in the local app it calls the daemon's HTTP API. A tool that
-would show an app also returns a local link (`http://127.0.0.1:<port>/ui/<view>/<id>?t=<token>`).
+(`@modelcontextprotocol/ext-apps`); in the local app it calls the daemon's HTTP API. For a client
+that shows no views, a tool that opens a view also returns a local link
+(`http://127.0.0.1:<port>/ui/<view>/<id>?t=<token>`).
+
+*Implemented in Phase 35 (AJ5 and AJ6; `telcontar/mcp/apps.py`, `telcontar.core.views`). The
+plan, policy, taxonomy and batch review views exist; the other three do not.*
+
+- **Resources** `ui://tct/plan`, `ui://tct/taxonomy` and `ui://tct/review`: one per built page of
+  `telcontar/web/views/`. A *view* is what a page shows:
+
+  | View | Page | `id` | Data | Actions (`args`) |
+  |---|---|---|---|---|
+  | `plan` | `plan` | plan id | `plan.preview`, `limit` 5,000 | `approve` (`confirm_token`), `amend` (`revision`, `remove`, `retarget`), `reject` (`revision`, `note`) |
+  | `policy` | `plan` | policy version | `kb.policy` | `approve` (`digest`) |
+  | `taxonomy` | `taxonomy` | `current` (the newest version) | `kb.taxonomy` | `save` (`taxonomy`, `version`, `status`, `updated_at`) |
+  | `review` | `review` | placement run id | `review.get`, `limit` 2,000 | `decide` (`decisions`) |
+
+- **Opening.** `plan_preview` opens `plan`, `policy_propose` opens `policy`, `taxonomy_save` opens
+  `taxonomy`, and `placement_set` with a `run_id` or a page of a run read with `placement_suggest`
+  opens `review`; those five tools carry `_meta.ui.resourceUri`. A result with nothing to show (a
+  refused call, or a job that only started) leaves the page at "Nothing to review here". A
+  successful result gets `_meta["telcontar/view"]`,
+  `{view, id, token, kb, lang}`, where `token` is the bridge token. The view reads it; the model is
+  not meant to. For a client without MCP Apps support the text content gets one more line with the
+  browser link, so the model sees that link (`en`, `fr`, `de`). If the token or the link cannot be
+  obtained, the result is returned as it was.
+- **App-only tools** `view_plan`, `view_taxonomy` and `view_review`
+  (`(view, id, action?, args?, token?, kb?)`, `visibility` `["app"]`): what the pages call; each
+  goes to `view.act`. A middleware leaves them out of `tools/list` for a client without MCP Apps
+  support (`visibility` is only a hint to a host). `action` `load` (default) returns the data and
+  needs no token. Every other action needs the bridge token of that view from an MCP client, else
+  `approval_required`, and reaches the command with `via` `view`. Approving a plan does not apply
+  it: `plan_apply` or `tct plan apply` does.
+- **What the pages do.** Plan: approve, reject with a note, remove an operation, or send a move to
+  another category folder (by a list and a button, or by dragging onto the tree); the controls to
+  amend are hidden when the preview is truncated. Taxonomy: rename, re-parent, add and remove
+  categories, save, discard, validate; definitions are shown, and are edited in the YAML file. A
+  save or a validation of a taxonomy written since it was read is refused. Review: the least sure
+  first, the documents the user already chose last; accept the proposals of the selected
+  documents, or file documents in another category. On the plan and review pages, choosing in a
+  list does nothing until the button is pressed. The views are not yet checked in Claude Desktop
+  (gate G4).
+- **Tokens** (`telcontar.core.views`): an HMAC with a key of the daemon process (a restart voids
+  them), bound to a scope (`bridge` or `link`), a view, a base and an object, valid 12 hours.
 
 ## Skills
 
@@ -659,8 +881,8 @@ would show an app also returns a local link (`http://127.0.0.1:<port>/ui/<view>/
 |---|---|
 | Resources | read tools (`kb_status`, `doc_get`, `doc_text`) return the same data; resource links in results |
 | Prompts | the same guidance is in server instructions and skills |
-| Elicitation | `plan_apply` answers `approval_required` and the user approves outside the model (`tct plan approve`, the app); `plan_apply` is annotated destructive, so the host may still ask for its own confirmation. The `confirm_token` alone never approves a plan. A write that raises trust (`doc_set_state` include, release, validate; `doc_set_metadata` with a `human` value; `graph_upsert` with a `human` source or a `validated` or `rejected` status) answers `approval_required` |
-| MCP Apps | Markdown rendering in the tool result, plus the local app link |
+| Elicitation | `plan_apply` answers `approval_required` and the user approves outside the model (`tct plan approve`, the app); `plan_apply` is annotated destructive, so the host may still ask for its own confirmation. The `confirm_token` alone never approves a plan. A write that raises trust (`doc_set_state` include, release, validate; `doc_set_metadata` with a `human` value; `graph_upsert` with a `human` source or a `validated` or `rejected` status; `taxonomy_save` that validates; `placement_set` with `source` `human`) answers `approval_required`; `policy_propose` answers `approval` `not_asked` |
+| MCP Apps | the usual tool result, plus a browser link to the local view (see [MCP Apps](#mcp-apps)) |
 | Tasks | `job_status` / `job_cancel` polling |
 | Skills over MCP | skills installed as files by `tct install` |
 

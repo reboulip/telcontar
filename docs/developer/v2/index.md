@@ -6,12 +6,12 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — Phase 34 in progress (2026-12-10)"
+!!! info "Status — Phase 35 complete (2026-12-12)"
     2.x is specified and planned, and Phases 29 (repository, scan and document state L0–L1) and 30
     (below) are implemented, as are Phases 31 to 33 (summarised below) and items AI1 to AI7 and AI9 of
     Phase 34 (the Phase 34 acceptance and the graph and dialogue benchmarks; AI9 removed the
     graph-engine measurement scripts from `spikes/graph-engine/`, which stay at the tag
-    `g0-spikes`). AI8 is gate G3, which the user ticks. Gate G1 (`tct status` reliable on three corpora, AE9) is ticked. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
+    `g0-spikes`). Gate G3 (AI8) is ticked. Gate G1 (`tct status` reliable on three corpora, AE9) is ticked. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
     `tct version [--json]`) and the core foundations in `telcontar/core/` (structured errors with
     stable codes, ULIDs, a UTC clock, the local-state root and `config.toml` loading, a command
     registry and engine, a job runner, `KbClient` with `InProcessClient`), the safety primitives
@@ -48,13 +48,24 @@ command line (`tct`).
 
     Phase 33 added fragments, the egress and sensitivity policy, local (tier-0) inference, analysis
     worklists (`kb.analyze`, the skill `tct-analyse-document`) and full-text search (`kb.search`).
-    Phase 34 so far adds the knowledge graph (`telcontar.core.graph`: Relate by default, LadybugDB as
+    Phase 34 adds the knowledge graph (`telcontar.core.graph`: Relate by default, LadybugDB as
     fallback, `tct rebuild --graph`; `graph_query`, `graph_upsert`, `ku_upsert`), concepts with
     merges and the glossary, knowledge units and contradictions (`tct contradictions`), the discovery
     journey and the identity sheet in the root `README.md` (`discovery_sample`, `discovery_save`,
     `tct sample`, the prompt `discover`), and the dialogue journey (search over concepts, entities and
     units, supersession marks, the subgraph view, the prompt `ask` and the skill `tct-dialogue`),
     with the benchmarks `python -m benchmarks.run graph` and `python -m benchmarks.run dialogue`.
+
+    Phase 35 (items AJ1 to AJ8) adds the versioned taxonomy with its profile templates,
+    placement records and plan-vs-disk gaps (`taxonomy_save`, `tct://kb/taxonomy`,
+    `tct taxonomy show|validate`), and the shared views: the plan review view as an MCP App and as
+    a local browser page served by the daemon; and the first two placement stages (rules,
+    neighbours) with `placement_suggest`, `placement_plan`, the prompt `taxonomy` and the skill
+    `tct-taxonomy`; and the approval policy (`policy_propose`, `tct policy`), under which a
+    conforming plan applies without a person; and ventilation: the local classifier stage, the
+    calibration of the stages, `placement_set`, the prompt `ventilate`, the skill `tct-ventilate`
+    and `tct ventilate`; and the policy, taxonomy and batch review views, plan amendment and
+    rejection, and the benchmark `python -m benchmarks.run ventilation`.
 
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
     fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**

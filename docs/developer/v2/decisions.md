@@ -38,7 +38,8 @@ Everything below is recorded as decided; the ADR sections carry the details.
 | Point 1 | Model API | Chat Completions (default) and Responses, selectable per provider. |
 | Point 2 | Model key | One keyring entry per provider, own to 2.x; the 1.x entry is read once to migrate and never modified. |
 | Point 3 | Tier-0 classification | Opt-in, never the default; Phase 33 checks measured floors instead of 5 docs/s. |
-| Point 4 | Unattended approval | Decided in Phase 35 with the policy mode; until then an unattended run cannot apply a plan. |
+| Point 4 | Unattended approval | Decided by the user in Phase 35: an unattended run may apply a plan when every operation conforms to a policy the user approved; deviations and below-threshold cases wait for a person ([ADR-39](#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy)). |
+| Point 5 | Browser links of the views | Decided by the user in Phase 35 (2026-12-12): keep as is. The links of the policy, taxonomy and review pages can act as the user, like the plan link. Accepted risk, stated in the [security model](../security-model.md), section 8. |
 
 Findings from the checks that changed other text: Claude Desktop declares MCP Apps but no
 elicitation; Claude Code declares elicitation but no MCP Apps; an x64 `uv` creates an x64 Python on
@@ -758,6 +759,26 @@ client gets one boolean field, `approve`, true by default, which forces it to sh
 cannot change `clientInfo`.
 **Known limits.** A client that fills the default and accepts by itself would still approve. The
 opencode behaviour is read from its source and was not re-run after the change.
+
+---
+
+### ADR-39 — Unattended runs may apply a plan that conforms to the approved policy
+
+**Status:** Decided by the user in Phase 35 (2026-12-12), implemented in AJ2. It settles Point 4 of
+Gate G0 and refines ADR-11 and ADR-30.
+**Context.** Ventilation must be able to run with nobody watching (Q-14), and until this decision
+no unattended run could apply a plan.
+**Decision.** In the `policy` approval mode, a plan in which every operation conforms to a policy
+the user approved, and whose preview has no error, applies without further approval. One deviation
+or below-threshold case makes the whole plan wait for a person. The control sample does not block:
+it lists operations to check after the apply. The approval of a policy is anchored on each machine
+by the digest of its rules, so a policy file edited or synced from elsewhere approves nothing. An
+approval by the policy holds for one run of a plan.
+**Consequences.** The history records such an approval as `policy:v<N>`, with the digest and the
+sample. A placement made by a model stays below threshold until a calibration measures one.
+`tct ventilate` is the unattended runner. Details and known limits:
+[Safety & policy](specs/safety-policy.md#policy-mec-21) and the
+[security model](../security-model.md), section 8.
 
 ---
 
