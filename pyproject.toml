@@ -46,7 +46,6 @@ local = [
     "onnxruntime>=1.22",
     "tokenizers>=0.21",
     "numpy>=2",
-    "playwright>=1.65",
 ]
 # Fallback graph engine (D-01), used with `[graph] engine = "ladybug"`. No extension is loaded.
 ladybug = [

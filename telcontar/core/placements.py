@@ -136,19 +136,29 @@ def status_of(data: dict[str, Any]) -> str:
     return str(data.get("status") or "applied")
 
 
+def location_of(path: str, folders: dict[str, str]) -> str | None:
+    """The category of the deepest category folder that holds ``path``. ``folders`` maps the
+    collision key of each category folder to its id."""
+    folder = collision_key(dirname(path))
+    while folder:
+        if (found := folders.get(folder)) is not None:
+            return found
+        folder = dirname(folder)
+    return None
+
+
+def folder_keys(taxonomy: Taxonomy) -> dict[str, str]:
+    return {collision_key(path): cid for cid, path in taxonomy.paths().items()}
+
+
 def _rows(kb: KnowledgeBase, taxonomy: Taxonomy) -> list[tuple[str, str, str | None, str | None]]:
     """``(doc_id, path, recorded category, gap kind)`` of every live document."""
     paths = {cid: collision_key(path) for cid, path in taxonomy.paths().items()}
-    by_folder = {path: cid for cid, path in paths.items()}
+    by_folder = folder_keys(taxonomy)
     records = dict(kb.records.live("placement"))
     rows = []
     for doc_id, path in sorted(live_paths(kb).items(), key=lambda item: item[1]):
-        folder = collision_key(dirname(path))
-        location = None
-        while folder:
-            if (location := by_folder.get(folder)) is not None:
-                break
-            folder = dirname(folder)
+        location = location_of(path, by_folder)
         record = records.get(doc_id)
         category = record.get("category") if record else None
         kind: str | None

@@ -527,6 +527,17 @@ class _Run:
         fsops.write_new(absolute, op.content.encode("utf-8"))
         return self._end(seq, "done", op, to=rel, created_dirs=_rels(self.root, created))
 
+    def _proposed(self, doc_id: str, category: str) -> dict[str, Any]:
+        """What the placement run of this plan said, when it said the same category."""
+        if not self.plan.placement_run:
+            return {}
+        rows = self.kb.state.query(
+            "SELECT confidence, stage, producer FROM placement_item "
+            "WHERE run_id = ? AND doc_id = ? AND category = ?",
+            (self.plan.placement_run, doc_id, category),
+        )
+        return {k: v for k, v in dict(rows[0]).items() if v is not None} if rows else {}
+
     def _set_category(self, seq: int, op: Any) -> dict[str, Any]:
         doc_id = op.doc.upper()
         if doc_id not in self.tree.path_of:
@@ -538,11 +549,16 @@ class _Run:
             )
         prev = self.kb.records.get("placement", doc_id)
         self._begin(seq, op, doc_ids=[doc_id], prev=prev)
+        kept = dict(prev or {})
+        if kept.get("category") != op.category:  # they spoke about another category
+            for key in ("confidence", "stage", "producer", "evidence"):
+                kept.pop(key, None)
         self.kb.records.upsert(
             "placement",
             doc_id,
             {
-                **(prev or {}),
+                **kept,
+                **self._proposed(doc_id, op.category),
                 "category": op.category,
                 "taxonomy_version": self.plan.taxonomy_version,
                 "status": "applied",

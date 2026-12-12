@@ -74,10 +74,12 @@ from telcontar.core.commands.plan_apply import ApplyStarted
 from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
+from telcontar.core.commands.placement import PlacementReply, PlacementSelection
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
 from telcontar.core.taxonomy import Category, TaxonomyBody
+from telcontar.core.safety.delimiter import one_line, wrap_untrusted
 from telcontar.mcp.apps import build_apps, hide_app_tools, with_view
 from telcontar.mcp.prompts import ENABLED, PROMPTS, STATUS, prompt_text
 from telcontar.mcp.strings import (
@@ -95,6 +97,13 @@ from telcontar.mcp.strings import (
 
 ClientFactory = Callable[[str], Awaitable[KbClient]]
 """Makes the client for an MCP client name (the actor recorded in the base history)."""
+
+
+def folder_digest(stats: dict[str, Any]) -> str:
+    """The current folders and their sizes. Folder names come from the corpus: untrusted."""
+    lines = [f"{one_line(f['path']) or '.'}: {f['documents']}" for f in stats["folders"][:80]]
+    return wrap_untrusted("\n".join(lines))
+
 
 STATUS_URI = "tct://kb/status"
 LOG_URI = "tct://kb/log"
@@ -556,6 +565,57 @@ def build_server(
         except TctError as exc:
             return failure(exc)
 
+    @mcp.tool(title="Propose categories for documents", annotations=WRITE_IDEMPOTENT)
+    async def placement_suggest(
+        ctx: Context,
+        run_id: Annotated[
+            str | None, Field(description="Pass the run_id of the job result to read its rows")
+        ] = None,
+        selection: PlacementSelection | None = None,
+        taxonomy_version: int | None = None,
+        undecided_only: bool = False,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=500)] = 100,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, PlacementReply]:
+        """Say which category of the taxonomy each document belongs to; nothing moves. Without
+        run_id: starts a job (follow it with job_status; its result has the run_id). With run_id:
+        a page of the proposals. Then placement_plan turns the decided ones into a plan."""
+        try:
+            if run_id is not None:
+                wire = {"kb": kb, "run_id": run_id, "undecided_only": undecided_only}
+                page = await relay.request(
+                    ctx, "placement.page", {**wire, "offset": offset, "limit": limit}
+                )
+                return ok({"page": page})
+            wanted = {
+                "kb": kb,
+                "selection": selection.model_dump(mode="json") if selection else None,
+                "taxonomy_version": taxonomy_version,
+            }
+            return ok(await relay.request(ctx, "placement.suggest", wanted))
+        except TctError as exc:
+            return failure(exc)
+
+    @mcp.tool(title="Plan the filing of documents", annotations=WRITE)
+    async def placement_plan(
+        ctx: Context,
+        rationale: Annotated[
+            str,
+            Field(
+                max_length=500,
+                description="One or two sentences for the user: the principle of the change. "
+                "No text of a document.",
+            ),
+        ],
+        run_id: str | None = None,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, PlanInfo]:
+        """Draft the plan of a placement run (the newest by default): folders, moves and categories
+        for the decided documents. Nothing changes: show it with plan_preview."""
+        wire = {"kb": kb, "run_id": run_id, "rationale": rationale}
+        return await relay.call(ctx, "placement.plan", wire)
+
     @mcp.tool(title="Create a plan", annotations=WRITE)
     async def plan_create(
         ctx: Context,
@@ -861,6 +921,7 @@ def build_server(
     async def ask_taxonomy(
         ctx: Context,
         taxonomy: TaxonomyBody | None = None,
+        template: str | None = None,
         status: str = "draft",
         version: int | None = None,
         reason: str = "",
@@ -868,6 +929,8 @@ def build_server(
     ) -> Elicit[BaseModel] | None:
         """A form only when something is validated, for a client with forms. It names what will be
         validated: the body sent, else the stored draft."""
+        if template is not None:  # the core refuses to validate a template at once: ask nothing
+            return None
         categories = list(taxonomy.categories) if taxonomy else []
         if not categories and status == "validated" and supports_form(ctx.client_capabilities):
             try:
@@ -930,8 +993,11 @@ def build_server(
                 status = STATUS[lang].format(
                     tracked=shown["documents"]["tracked"], duplicates=shown["files"]["duplicate"]
                 )
-                if prompt_id in ("discover", "ask"):  # the sheet, wrapped as untrusted by the core
+                if prompt_id in ("discover", "ask", "taxonomy"):  # wrapped as untrusted by the core
                     sheet = (await relay.request(ctx, "kb.readme", {})).get("text") or None
+                if prompt_id == "taxonomy":
+                    stats = await relay.request(ctx, "kb.stats", {"depth": 2})
+                    sheet = "\n".join(filter(None, [folder_digest(stats), sheet]))
             except (TctError, KeyError):
                 pass
             return prompt_text(prompt_id, lang, status, instructions, sheet, question)

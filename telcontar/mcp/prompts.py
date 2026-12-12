@@ -2,8 +2,9 @@
 
 The ids are English and the same in every language; title, description and text are translated,
 and the language is chosen when the server starts. Only the prompts of shipped journeys are
-registered (``ENABLED``): today ``check`` (the duplicate-cleanup slice of the health check) and ``discover``. The
-other five are written down, tested, and switched on by the phase that ships their skill.
+registered (``ENABLED``): ``check`` (the duplicate-cleanup slice of the health check), ``discover``,
+``ask`` and ``taxonomy``. The others are written down, tested, and switched on by the phase that ships
+their skill.
 """
 
 from __future__ import annotations
@@ -126,7 +127,7 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check", "discover", "ask"})
+ENABLED = frozenset({"check", "discover", "ask", "taxonomy"})
 
 CHECK = {
     "en": (
@@ -248,7 +249,44 @@ ASK = {
         "wurde, und wodurch."
     ),
 }
-BODY = {"check": CHECK, "discover": DISCOVER, "ask": ASK}
+TAXONOMY = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. Read tct://kb/taxonomy and the folders listed below. Read varied documents with "
+        "discovery_sample and doc_text.\n"
+        "2. Ask the user how they look for their documents. Propose a small taxonomy (a template of "
+        "tct://kb/taxonomy helps): a definition and a match rule per category.\n"
+        "3. Save it with taxonomy_save as a draft, show it, then save it as validated: the user "
+        "answers a form.\n"
+        "4. placement_suggest, job_status, then placement_plan and plan_preview. Show what moves "
+        "and what stays undecided. The user approves the plan."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. Lire tct://kb/taxonomy et les dossiers listés plus bas. Lire des documents variés avec "
+        "discovery_sample et doc_text.\n"
+        "2. Demander à l'utilisateur comment il cherche ses documents. Proposer un petit plan de "
+        "classement (un modèle de tct://kb/taxonomy aide) : une définition et une règle match par "
+        "catégorie.\n"
+        "3. L'enregistrer avec taxonomy_save en brouillon, le montrer, puis l'enregistrer comme "
+        "validé : l'utilisateur répond à un formulaire.\n"
+        "4. placement_suggest, job_status, puis placement_plan et plan_preview. Montrer ce qui "
+        "bouge et ce qui reste indécis. L'utilisateur approuve le plan."
+    ),
+    "de": (
+        "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. tct://kb/taxonomy und die unten aufgeführten Ordner lesen. Verschiedene Dokumente mit "
+        "discovery_sample und doc_text lesen.\n"
+        "2. Den Benutzer fragen, wie er seine Dokumente sucht. Einen kleinen Ablageplan vorschlagen "
+        "(eine Vorlage aus tct://kb/taxonomy hilft): je Kategorie eine Definition und eine "
+        "match-Regel.\n"
+        "3. Mit taxonomy_save als Entwurf speichern, zeigen, dann als validiert speichern: der "
+        "Benutzer beantwortet ein Formular.\n"
+        "4. placement_suggest, job_status, dann placement_plan und plan_preview. Zeigen, was "
+        "verschoben wird und was offen bleibt. Der Benutzer genehmigt den Plan."
+    ),
+}
+BODY = {"check": CHECK, "discover": DISCOVER, "ask": ASK, "taxonomy": TAXONOMY}
 STATUS = {
     "en": "Base now: {tracked} documents, {duplicates} duplicates",
     "fr": "Base maintenant : {tracked} documents, {duplicates} doublons",

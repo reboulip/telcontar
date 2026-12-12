@@ -156,6 +156,8 @@ class Plan(BaseModel):
     apply: dict[str, Any] | None = None
     batch: str | None = None
     taxonomy_version: int | None = None
+    placement_run: str | None = None
+    """The placement run this plan was built from: its confidences back the automatic approval."""
     """The taxonomy this plan files documents under; a full apply marks it ``applied``."""
     """Core only (never set through the tools): the trash batch folder, instead of the plan id.
     The 1.x ``_quarantine/`` migration plan uses the fixed batch ``migrated-1x``."""

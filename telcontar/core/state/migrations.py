@@ -227,6 +227,29 @@ CREATE TABLE offer(
 );
 """
 
+MIGRATION_8 = """
+-- local: the runs of the placement engine and what each said about each document (AJ3)
+CREATE TABLE placement_run(
+    run_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    taxonomy_version INTEGER NOT NULL,
+    selection_json TEXT NOT NULL,
+    counts_json TEXT NOT NULL
+);
+CREATE TABLE placement_item(
+    run_id TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    category TEXT,
+    confidence REAL NOT NULL,
+    stage TEXT,
+    decided INTEGER NOT NULL,
+    producer TEXT NOT NULL,
+    candidates_json TEXT NOT NULL,
+    tokens INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (run_id, doc_id)
+);
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
@@ -236,6 +259,7 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_5,
     MIGRATION_6,
     MIGRATION_7,
+    MIGRATION_8,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 
@@ -250,6 +274,8 @@ LOCAL_TABLES = (
     "worklist",
     "worklist_item",
     "offer",
+    "placement_run",
+    "placement_item",
 )
 
 

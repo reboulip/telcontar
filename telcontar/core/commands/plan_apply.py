@@ -90,7 +90,7 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
     ctx.jobs.register(KIND, HANDLER_FACTORY(ctx.engine))
     jobs = ctx.jobs.jobs(kb.kb_id)
     for other in jobs:
-        if other["state"] in BUSY and other["kind"] in (KIND, "scan"):
+        if other["state"] in BUSY and other["kind"] in (KIND, "scan", "placement"):
             raise TctError(
                 ErrorCode.job_running,
                 f"a {other['kind']} job is running (job {other['job_id']})",

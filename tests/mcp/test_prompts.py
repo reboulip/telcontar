@@ -27,7 +27,12 @@ def test_the_seven_prompts_are_written_in_three_languages() -> None:
         assert set(definition.text) == set(LANGUAGES)
         for text in definition.text.values():
             assert text.title and text.description
-    assert prompts.ENABLED == {"check", "discover", "ask"}  # the others wait for their skill
+    assert prompts.ENABLED == {
+        "check",
+        "discover",
+        "ask",
+        "taxonomy",
+    }  # the others wait for their skill
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
@@ -68,7 +73,10 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     front = text.split("---")[1]
     assert f"name: {folder}" in front and "description:" in front
     named = set(
-        re.findall(r"`((?:kb|doc|plan|job|note|graph|ku|discovery)_[a-z_]+|analyze|search)`", text)
+        re.findall(
+            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy)_[a-z_]+|analyze|search)`",
+            text,
+        )
     )
     named -= NOT_TOOLS
     assert named and named <= TOOLS, named - TOOLS
@@ -109,7 +117,7 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
     base = await _scanned_base(daemon_home, tmp_path)
     async with Client(server_params(daemon_home, cwd=base)) as client:
         listed = (await client.list_prompts()).prompts
-        assert [p.name for p in listed] == ["ask", "check", "discover"]
+        assert [p.name for p in listed] == ["ask", "check", "discover", "taxonomy"]
         assert {p.name: p.title for p in listed}["check"] == "Health check"
         got = await client.get_prompt("check", {"instructions": "be brief"})
         text = got.messages[0].content.text
@@ -128,6 +136,7 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
             "Bilan de santé",
             "Découvrir la base",
             "Interroger la base",
+            "Construire un plan de classement",
         }
 
 
@@ -138,3 +147,14 @@ def test_a_cut_sheet_still_closes_the_untrusted_block_before_the_question() -> N
     text = prompts.prompt_text("ask", "en", None, "", sheet, "Why?")
     assert "[cut]" in text
     assert text.index(UNTRUSTED_END) < text.index("Why?")
+
+
+async def test_the_taxonomy_prompt_lists_the_folders_as_untrusted_data(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        got = await client.get_prompt("taxonomy", {})
+        text = got.messages[0].content.text
+        assert "tct-taxonomy" in text and "placement_suggest" in text
+        assert "BEGIN UNTRUSTED DOCUMENT CONTENT" in text and "docs: " in text

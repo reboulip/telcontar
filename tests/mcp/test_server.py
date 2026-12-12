@@ -175,6 +175,8 @@ TOOLS = {
     "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search", "analyze",
     "graph_query", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
     "taxonomy_save",
+    "placement_suggest",
+    "placement_plan",
 }  # fmt: skip
 
 

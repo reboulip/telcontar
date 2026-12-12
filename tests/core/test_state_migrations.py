@@ -246,6 +246,8 @@ def test_the_local_tables_and_projection_tables_are_separate_sets() -> None:
         "worklist",
         "worklist_item",
         "offer",
+        "placement_run",
+        "placement_item",
     }
 
 
