@@ -1,0 +1,26 @@
+# A starting point: rename, add and remove categories in the draft.
+categories:
+  - id: administration
+    name: {en: Administration, fr: Administratif, de: Verwaltung}
+    definition: Identity and official papers.
+  - id: home
+    name: {en: Home, fr: Logement, de: Wohnen}
+    definition: Rent or ownership, works and utilities.
+  - id: finance
+    name: {en: Finance, fr: Finances, de: Finanzen}
+    definition: Bank, taxes and income.
+  - id: health
+    name: {en: Health, fr: Santé, de: Gesundheit}
+    definition: Medical documents and health insurance.
+  - id: insurance
+    name: {en: Insurance, fr: Assurances, de: Versicherungen}
+    definition: Insurance policies and claims.
+  - id: vehicles
+    name: {en: Vehicles, fr: Véhicules, de: Fahrzeuge}
+    definition: Registration, maintenance and fines.
+  - id: family
+    name: {en: Family, fr: Famille, de: Familie}
+    definition: School, childcare and family papers.
+  - id: work
+    name: {en: Work, fr: Travail, de: Arbeit}
+    definition: Employment, payslips and training.

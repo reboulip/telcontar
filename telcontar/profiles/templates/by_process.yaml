@@ -1,0 +1,26 @@
+# A starting point: rename, add and remove categories in the draft.
+categories:
+  - id: steering
+    name: {en: Steering, fr: Pilotage, de: Steuerung}
+    definition: Plans, committees, reporting and decisions.
+  - id: requirements
+    name: {en: Requirements, fr: Besoins, de: Anforderungen}
+    definition: Needs, requirements and functional specifications.
+  - id: design
+    name: {en: Design, fr: Conception, de: Entwurf}
+    definition: Architecture and design documents.
+  - id: build
+    name: {en: Build, fr: Réalisation, de: Umsetzung}
+    definition: Development, configuration and interfaces.
+  - id: test
+    name: {en: Testing, fr: Recette, de: Test}
+    definition: Test plans, cases, results and defects.
+  - id: deployment
+    name: {en: Deployment, fr: Déploiement, de: Inbetriebnahme}
+    definition: Migration, cut-over, training and go-live.
+  - id: operations
+    name: {en: Operations, fr: Exploitation, de: Betrieb}
+    definition: Run books, support and maintenance.
+  - id: contracts
+    name: {en: Contracts, fr: Contrats, de: Verträge}
+    definition: Contracts, orders and invoices.

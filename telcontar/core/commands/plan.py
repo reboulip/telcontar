@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from telcontar.core import taxonomy
 from telcontar.core.clock import to_iso
 from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
@@ -45,6 +46,9 @@ class PlanCreateParams(BaseModel):
         default="",
         max_length=500,
         description="The principle of the change in one or two sentences, for the user.",
+    )
+    taxonomy_version: int | None = Field(
+        default=None, ge=1, description="The taxonomy version this plan applies, if any."
     )
 
 
@@ -112,10 +116,13 @@ def plan_create(ctx: CallContext, params: PlanCreateParams) -> PlanInfo:
     """Start an empty plan. Add operations with plan.add_ops, then preview it."""
     kb = _kb(ctx)
     now = to_iso(ctx.now())
+    if params.taxonomy_version is not None:
+        taxonomy.get(kb.layout, params.taxonomy_version)
     plan = Plan(
         plan_id=kb.new_id(),
         title=params.title,
         rationale=params.rationale,
+        taxonomy_version=params.taxonomy_version,
         created_at=now,
         created_by=ctx.actor,
         updated_at=now,

@@ -81,6 +81,7 @@ fields:
     importance: 3
   date:
     importance: 2
+taxonomy_templates: [by_life_domain]
 synthesis_template: |-
   # Synthèse des documents personnels
 

@@ -85,6 +85,7 @@ fields:
     importance: 2
   author:
     importance: 2
+taxonomy_templates: [by_activity]
 synthesis_template: |-
   # Research corpus synthesis
 

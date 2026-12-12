@@ -72,6 +72,10 @@ class Layout:
         return self.root / TCT_DIR
 
     @property
+    def taxonomy(self) -> Path:
+        return self.tct / "taxonomy"
+
+    @property
     def kb_toml(self) -> Path:
         return self.tct / KB_TOML
 

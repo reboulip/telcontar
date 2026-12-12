@@ -100,6 +100,7 @@ capitalisation:
     reference: 0.75
     useful: 0.5
     contextual: 0.2
+taxonomy_templates: [by_process, by_work_package]
 synthesis_template: |-
   # Synthèse du projet
 

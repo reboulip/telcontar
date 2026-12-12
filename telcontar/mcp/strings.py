@@ -128,6 +128,12 @@ GRAPH_QUESTION = {
     "de": "Diese Einträge im Wissensgraphen als bestätigt, abgelehnt oder von Ihnen verfasst speichern? {items}\n{reason}",
 }
 
+TAXONOMY_QUESTION = {
+    "en": "Validate this taxonomy? {count} categories: {names}\n{reason}",
+    "fr": "Valider ce plan de classement ? {count} catégories : {names}\n{reason}",
+    "de": "Diesen Ablageplan bestätigen? {count} Kategorien: {names}\n{reason}",
+}
+
 CONFIRM_QUESTION = {
     "en": "Confirm these items as written by you (human)? {items}\n{reason}",
     "fr": "Confirmer ces éléments comme écrits par vous (humain) ? {items}\n{reason}",

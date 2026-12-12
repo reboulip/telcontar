@@ -1,0 +1,14 @@
+# A starting point: rename, add and remove categories in the draft.
+categories:
+  - id: management
+    name: {en: Management, fr: Management, de: Management}
+    definition: Cross-cutting project management.
+  - id: work_package_1
+    name: {en: Work package 1, fr: Lot 1, de: Arbeitspaket 1}
+    definition: Rename to the first work package of the project.
+  - id: work_package_2
+    name: {en: Work package 2, fr: Lot 2, de: Arbeitspaket 2}
+    definition: Rename to the second work package.
+  - id: cross_cutting
+    name: {en: Cross-cutting, fr: Transverse, de: Übergreifend}
+    definition: Documents that serve several work packages.

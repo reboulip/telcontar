@@ -1,0 +1,20 @@
+# A starting point: rename, add and remove categories in the draft.
+categories:
+  - id: literature
+    name: {en: Literature, fr: Bibliographie, de: Literatur}
+    definition: Papers and reports read.
+  - id: projects
+    name: {en: Projects, fr: Projets, de: Projekte}
+    definition: Proposals, funding and project follow-up.
+  - id: experiments
+    name: {en: Experiments, fr: Expériences, de: Experimente}
+    definition: Protocols, data descriptions and results.
+  - id: publications
+    name: {en: Publications, fr: Publications, de: Veröffentlichungen}
+    definition: Manuscripts and submissions.
+  - id: teaching
+    name: {en: Teaching, fr: Enseignement, de: Lehre}
+    definition: Course material and supervision.
+  - id: administration
+    name: {en: Administration, fr: Administratif, de: Verwaltung}
+    definition: Lab life and administration.

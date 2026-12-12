@@ -27,6 +27,7 @@ from pathvalidate import ValidationError, validate_filename
 from pathvalidate.error import ErrorReason
 from pydantic import BaseModel, ConfigDict, Field
 
+from telcontar.core import taxonomy
 from telcontar.core.errors import TctError
 from telcontar.core.plans.model import NOTES_PREFIX, Plan
 from telcontar.core.repository.base import KnowledgeBase
@@ -389,6 +390,23 @@ class _Run:
 
     def _set_category(self, op: Any) -> None:
         if target := self._resolve(op):
+            version = self.plan.taxonomy_version
+            known = (
+                taxonomy.get(self.kb.layout, version)
+                if version
+                else taxonomy.target(self.kb.layout)
+            )
+            if known and op.category not in {c.id for c in known.categories}:
+                self._check(
+                    "unknown_category",
+                    "error",
+                    target.rel,
+                    f"{op.category!r} is not a category of taxonomy v{known.version}",
+                )
+                self._change(
+                    "set_category", "failed", doc_id=op.doc, from_=target.rel, reason=op.category
+                )
+                return
             self._change("set_category", "ok", doc_id=op.doc, from_=target.rel, reason=op.category)
 
 

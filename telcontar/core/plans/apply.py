@@ -26,6 +26,7 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from telcontar.core import taxonomy
 from telcontar.core.clock import to_iso
 from telcontar.core.documents import DocumentRepository
 from telcontar.core.errors import ErrorCode, TctError
@@ -230,6 +231,15 @@ class _Run:
             plan.state = PlanState.applied
         plan.apply = {**(plan.apply or {}), "ended_at": to_iso(self.kb.clock()), "counts": counts}
         self.store.save(plan)
+        if plan.taxonomy_version and counts["done"]:
+            at = to_iso(self.kb.clock())
+            if taxonomy.mark_applied(self.kb.layout, plan.taxonomy_version, plan.plan_id, at):
+                self.kb.history.append(
+                    "taxonomy.applied",
+                    actor=self.actor,
+                    summary=f"taxonomy v{plan.taxonomy_version} applied",
+                    data={"version": plan.taxonomy_version, "plan_id": plan.plan_id},
+                )
         self.kb.history.append(
             "plan.applied",
             actor=self.actor,
@@ -529,7 +539,17 @@ class _Run:
         prev = self.kb.records.get("placement", doc_id)
         self._begin(seq, op, doc_ids=[doc_id], prev=prev)
         self.kb.records.upsert(
-            "placement", doc_id, {"category": op.category, "by": self.plan.plan_id}
+            "placement",
+            doc_id,
+            {
+                **(prev or {}),
+                "category": op.category,
+                "taxonomy_version": self.plan.taxonomy_version,
+                "status": "applied",
+                "plan_id": self.plan.plan_id,
+                "by": self.plan.plan_id,
+                "at": to_iso(self.kb.clock()),
+            },
         )
         return self._end(seq, "done", op, doc_ids=[doc_id], prev=prev, reason=op.category)
 

@@ -23,13 +23,14 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
+from telcontar.core import yamlfile
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.profiles.model import ProfileDoc, label_text
 from telcontar.core.provenance import DEFAULT_WEIGHTS, FieldSource
 from telcontar.core.repository.layout import Layout
 from telcontar.core.userconfig import Language
 
-MAX_BYTES = 1 << 20
+MAX_BYTES = yamlfile.MAX_BYTES
 MAX_DEPTH = 8
 MAX_ERRORS = 50
 LOCAL = "local"
@@ -67,16 +68,6 @@ def _pointer(loc: tuple[int | str, ...], raw: Any) -> str:
 # -- parsing -------------------------------------------------------------------------------------
 
 
-class _NoAliasLoader(yaml.SafeLoader):
-    def compose_node(self, parent: Any, index: Any) -> Any:
-        event = self.peek_event()
-        if isinstance(event, yaml.events.AliasEvent) or getattr(event, "anchor", None):
-            raise yaml.constructor.ConstructorError(
-                None, None, "anchors and aliases are not allowed in a profile", event.start_mark
-            )
-        return super().compose_node(parent, index)
-
-
 def split_front_matter(text: str, name: str = "profile") -> tuple[str, str]:
     """``(header, body)`` of a profile text. A BOM and CRLF line ends are accepted."""
     lines = text.removeprefix("﻿").replace("\r\n", "\n").split("\n")
@@ -94,7 +85,7 @@ def parse_document(text: str, name: str = "profile") -> tuple[ProfileDoc, str, d
         raise _invalid(name, [{"pointer": "", "message": "the profile is larger than 1 MiB"}])
     header, body = split_front_matter(text, name)
     try:
-        raw = yaml.load(header, Loader=_NoAliasLoader)  # noqa: S506 - SafeLoader subclass
+        raw = yamlfile.load(header)
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
         error: dict[str, Any] = {"pointer": "", "message": str(getattr(exc, "problem", exc))}
@@ -126,22 +117,10 @@ def _validate(raw: Any, name: str) -> ProfileDoc:
         raise _invalid(name, errors) from exc
 
 
-class _Dumper(yaml.SafeDumper):
-    """A text with several lines is written as a ``|`` block, which a person can read and edit."""
-
-
-_Dumper.add_representer(
-    str,
-    lambda dumper, value: dumper.represent_scalar(
-        "tag:yaml.org,2002:str", value, style="|" if "\n" in value else None
-    ),
-)
-
-
 def dump_document(doc: ProfileDoc, body: str = "") -> str:
     """The text of a profile: default values left out, so load -> dump -> load is unchanged."""
     data = doc.model_dump(mode="json", by_alias=True, exclude_defaults=True)
-    header = yaml.dump(data, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=120)
+    header = yamlfile.dump(data)
     text = f"---\n{header}---\n"
     body = body.strip("\n")
     return text + (f"\n{body}\n" if body else "")

@@ -73,9 +73,11 @@ from telcontar.core.commands.plan import PlanInfo, PreviewResult
 from telcontar.core.commands.plan_apply import ApplyStarted
 from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
+from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid
 from telcontar.core.plans.model import Op
+from telcontar.core.taxonomy import TaxonomyBody
 from telcontar.mcp.prompts import ENABLED, PROMPTS, STATUS, prompt_text
 from telcontar.mcp.strings import (
     APPROVAL_QUESTION,
@@ -87,6 +89,7 @@ from telcontar.mcp.strings import (
     PRINCIPLES,
     REASON_LINE,
     STATE_QUESTION,
+    TAXONOMY_QUESTION,
 )
 
 ClientFactory = Callable[[str], Awaitable[KbClient]]
@@ -562,13 +565,13 @@ def build_server(
                 "not a list of files. No text of a document.",
             ),
         ],
+        taxonomy_version: int | None = None,
         kb: str | None = None,
     ) -> Annotated[CallToolResult, PlanInfo]:
         """Start an empty plan for file changes (move, rename, trash, ...). Nothing changes yet.
         The user reads the title and the rationale in the approval form."""
-        return await relay.call(
-            ctx, "plan.create", {"kb": kb, "title": title, "rationale": rationale}
-        )
+        wire = {"kb": kb, "title": title, "rationale": rationale}
+        return await relay.call(ctx, "plan.create", {**wire, "taxonomy_version": taxonomy_version})
 
     @mcp.tool(title="Add operations to a plan", annotations=WRITE)
     async def plan_add_ops(
@@ -845,6 +848,54 @@ def build_server(
         }
         return await relay.call(ctx, "discovery.save", wire)
 
+    async def ask_taxonomy(
+        ctx: Context,
+        taxonomy: TaxonomyBody | None = None,
+        status: str = "draft",
+        reason: str = "",
+    ) -> Elicit[BaseModel] | None:
+        """A form only when something is validated, for a client with forms."""
+        categories = taxonomy.categories if taxonomy else []
+        validated = [c for c in categories if c.status == "validated"]
+        if (status != "validated" and not validated) or not supports_form(ctx.client_capabilities):
+            return None
+        shown = categories if status == "validated" else validated
+        names = ", ".join(plain(c.name, 40) for c in shown if c.parent is None) or ", ".join(
+            plain(c.name, 40) for c in shown[:12]
+        )
+        question = TAXONOMY_QUESTION[lang].format(
+            count=len(shown) or "?", names=plain(names, 400) or "?", reason=reason_line(reason)
+        )
+        return Elicit(question, form_model(ctx))
+
+    @mcp.tool(title="Save the taxonomy", annotations=WRITE_IDEMPOTENT)
+    async def taxonomy_save(
+        ctx: Context,
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_taxonomy)],
+        version: int | None = None,
+        taxonomy: TaxonomyBody | None = None,
+        template: str | None = None,
+        status: Literal["draft", "validated"] = "draft",
+        reason: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, TaxonomySaved]:
+        """Write the whole taxonomy (categories, rules, naming), or start a draft from a `template`
+        of the profile. Read tct://kb/taxonomy first and pass its `version`. A validated version is
+        never rewritten: a change makes the next draft. Send status validated (or a category as
+        validated) only when the user says so: the server asks the user in a form."""
+        if (refusal := not_allowed(confirmation, "this taxonomy")) is not None:
+            return refusal
+        wire = {
+            "kb": kb,
+            "version": version,
+            "taxonomy": taxonomy.model_dump(mode="json") if taxonomy else None,
+            "template": template,
+            "status": status,
+            "reason": reason,
+            "via": "elicitation" if asked(confirmation) else None,
+        }
+        return await relay.call(ctx, "taxonomy.save", wire)
+
     # -- prompts: only those of a shipped journey
 
     def register_prompt(prompt_id: str) -> None:
@@ -993,7 +1044,8 @@ def build_server(
         "tct://kb/{view}", name="kb", title="Base status or history", mime_type="application/json"
     )
     async def kb_resource(
-        view: Literal["status", "log", "memory", "profile", "glossary", "readme"], ctx: Context
+        view: Literal["status", "log", "memory", "profile", "glossary", "readme", "taxonomy"],
+        ctx: Context,
     ) -> str:
         return await read(ctx, f"kb.{view}", {})
 
