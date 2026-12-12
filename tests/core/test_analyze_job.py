@@ -148,6 +148,15 @@ async def test_a_batch_holds_whole_items_up_to_the_token_budget(
     assert first["tokens"] <= max(1000, rows[0]["tokens"])
 
 
+async def test_identical_files_give_one_item(
+    client: InProcessClient, kb: str, tmp_path: Path
+) -> None:
+    put(tmp_path / "base", "docs/copy.txt", f"{PARAGRAPH} file 0")
+    await scan_result(client, kb)
+    result = await prepare(client, kb)
+    assert result["items"] == 3 and result["counts"]["duplicate"] == 1
+
+
 async def test_an_unknown_worklist_is_refused(client: InProcessClient, kb: str) -> None:
     with pytest.raises(Exception) as caught:
         await next_batch(client, kb, "wl-nope")

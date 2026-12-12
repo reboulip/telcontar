@@ -76,7 +76,8 @@ class AnalyzeResult(BaseModel):
     items: int
     counts: dict[str, int]
     """``current`` (nothing to do), ``blocked`` (the egress policy refuses the runtime), ``skipped``
-    (every fragment was offered twice already), ``failed`` (no text could be read)."""
+    (every fragment was offered twice already), ``failed`` (no text could be read), ``duplicate``
+    (same content as an item of this worklist, whose fields it shares; absent when there is none)."""
     local_cpu_minutes: float
     warnings: list[str]
     schema_ref: str = SCHEMA_REF
@@ -238,6 +239,12 @@ def _prepare(
         return
     row, counts, sel = found_rows[0], state["counts"], params.selection
     content_id = row["content_id"]
+    if kb.state.query(
+        "SELECT 1 FROM worklist_item WHERE worklist_id = ? AND content_id = ?",
+        (worklist_id, content_id),
+    ):  # fields are shared by identical files: a second item would only overwrite the first
+        counts["duplicate"] = counts.get("duplicate", 0) + 1
+        return
     fragmented = content_fragments(kb, content_id, ctx.write_lock(), retry=sel.retry_failed)
     if fragmented is None:
         counts["failed"] += 1

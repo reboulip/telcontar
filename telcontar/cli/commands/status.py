@@ -77,7 +77,8 @@ def status(
             )
             out.print(Text(f"Job: {job['kind']} {job['state']}{shown}"))
         if result.get("readme_hint"):
-            out.print(Text(f"README: {result['readme_hint']}"))
+            # soft_wrap: the hint holds two lines to copy, a hard wrap would break them
+            out.print(Text(f"README: {result['readme_hint']}"), soft_wrap=True)
         for item in result["suggestions"]:
             arrow = f" → {item['command']}" if item["command"] else ""
             out.print(Text(f"Suggestion: {item['text']}{arrow}"))
