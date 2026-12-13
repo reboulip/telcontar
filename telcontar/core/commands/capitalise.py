@@ -34,6 +34,7 @@ from telcontar.core.plans.model import (
     Trash,
 )
 from telcontar.core.profiles.loader import load_profile
+from telcontar.core.profiles.model import THRESHOLDS
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import neutralise_markers, one_line
 from telcontar.core.state.knowledge import merged_field_rows
@@ -41,7 +42,6 @@ from telcontar.core.state.knowledge import merged_field_rows
 KIND = "capitalisation"
 Disposition = Literal["reference", "useful", "contextual", "no_value"]
 DISPOSITIONS: tuple[str, ...] = ("reference", "useful", "contextual", "no_value")
-_THRESHOLDS = {"reference": 0.75, "useful": 0.5, "contextual": 0.2}
 _DURABLE = ("decision", "definition", "requirement", "principle", "lesson", "commitment")
 _GUARD = "in_force_decision"
 
@@ -127,7 +127,6 @@ class CapitalisePlanParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rationale: str = Field(min_length=1, max_length=500, description="Why these moves.")
-    archive_dir: str = Field(default=ARCHIVE_DIR, max_length=200)
 
 
 class CapitalisePlan(PlanInfo):
@@ -154,8 +153,15 @@ def _units(kb: KnowledgeBase) -> tuple[Counter[str], Counter[str]]:
 
 def _disposition(kb: KnowledgeBase, value: float) -> str:
     profile = load_profile(kb.settings.profile, root=kb.root).doc.capitalisation
-    floors = {**_THRESHOLDS, **(profile.dispositions if profile else {})}
+    floors = {**THRESHOLDS, **(profile.dispositions if profile else {})}
     return next((name for name in DISPOSITIONS[:3] if value >= floors[name]), "no_value")
+
+
+def _current(records: dict[str, Any], doc: Any) -> dict[str, Any] | None:
+    """What was said of this document, if it still says what it said: a choice about a text that
+    changed is not a choice about the new one."""
+    record = records.get(doc.doc_id)
+    return record if record and record.get("content_id") == doc.content_id else None
 
 
 def _merged(fields: Any, doc: Any) -> dict[str, str]:
@@ -183,7 +189,7 @@ def capitalise_page(ctx: CallContext, params: PageParams) -> Page:
         for d in docs
         if (not wanted or d.doc_id in wanted or d.path in wanted)
         and (prefix is None or d.path.startswith(prefix))
-        and not (params.pending_only and d.doc_id in records)
+        and not (params.pending_only and _current(records, d))
     ]
     kept, holders = _units(kb)
     copies = Counter(d.content_id for d in docs)
@@ -191,7 +197,7 @@ def capitalise_page(ctx: CallContext, params: PageParams) -> Page:
     fields = kb.state.field_rows()
     rows = []
     for doc in chosen[params.offset : params.offset + params.limit]:
-        record = records.get(doc.doc_id)
+        record = _current(records, doc)
         proposal = None
         if record:
             proposal = Stated(
@@ -238,6 +244,8 @@ def capitalise_set(ctx: CallContext, params: SetParams) -> Saved:
                     saved.dropped.append(placements.Dropped(doc=item.doc, reason="unknown_doc"))
                     continue
                 before = kb.records.get(KIND, doc.doc_id)
+                if before is not None and before.get("content_id") != doc.content_id:
+                    before = None
                 if before is not None and before.get("status") == "validated":
                     saved.dropped.append(placements.Dropped(doc=doc.doc_id, reason="confirmed"))
                     continue
@@ -251,6 +259,7 @@ def capitalise_set(ctx: CallContext, params: SetParams) -> Saved:
                     "justification": item.justification,
                     "guard": guard,
                     "model": params.model,
+                    "content_id": doc.content_id,
                     "status": "proposed",
                 }
                 if before is not None and all(before.get(k) == v for k, v in data.items()):
@@ -269,7 +278,7 @@ def capitalise_review(ctx: CallContext, params: ReviewParams) -> Review:
     fields = kb.state.field_rows()
     order = {name: rank for rank, name in enumerate(("no_value", "contextual"))}
     items = sorted(
-        ((doc, records[doc.doc_id]) for doc in documents(kb) if doc.doc_id in records),
+        ((doc, found) for doc in documents(kb) if (found := _current(records, doc))),
         key=lambda pair: (  # what the user already chose goes last
             pair[1].get("status") == "validated",
             order.get(pair[1]["disposition"], 2),
@@ -312,12 +321,15 @@ def capitalise_decide(ctx: CallContext, params: DecideParams) -> Saved:
     kb = _kb(ctx)
     saved = Saved()
     now = to_iso(ctx.now())
+    records = dict(kb.records.live(KIND))
+    docs = {d.doc_id: d for d in documents(kb)}
     with ctx.write_lock():
         with kb.records.batch():
             for decision in params.decisions:
                 if decision.action == "skip":
                     continue
-                before = kb.records.get(KIND, decision.doc_id)
+                doc = docs.get(decision.doc_id)
+                before = _current(records, doc) if doc else None
                 chosen = decision.value if decision.action == "change" else None
                 if before is None or (chosen is not None and chosen not in DISPOSITIONS):
                     saved.dropped.append(
@@ -341,21 +353,18 @@ def capitalise_plan(ctx: CallContext, params: CapitalisePlanParams) -> Capitalis
     """Draft the plan of the user's choices: archive what is only context, trash what has no
     value. Preview it to simulate."""
     kb = _kb(ctx)
-    base = params.archive_dir.strip("/")
-    if not base or ".." in base.split("/") or base.split("/")[0].casefold() == ".tct":
-        raise TctError(ErrorCode.invalid_argument, f"{params.archive_dir!r} is not a folder")
     _, holders = _units(kb)
     records = dict(kb.records.live(KIND))
     ops: list[Op] = []
     remaining = guarded = 0
     for doc in documents(kb):
-        record = records.get(doc.doc_id) or {}
-        if record.get("status") != "validated" or doc.path.startswith(f"{base}/"):
+        record = _current(records, doc) or {}
+        if record.get("status") != "validated":
             continue
         op: Op
         if record["disposition"] == "contextual":
             parent = dirname(doc.path)
-            op = Archive(doc=doc.doc_id, dest=f"{base}/{parent}" if parent else base)
+            op = Archive(doc=doc.doc_id, dest=f"{ARCHIVE_DIR}/{parent}" if parent else ARCHIVE_DIR)
         elif record["disposition"] == "no_value":
             if holders[doc.content_id]:
                 guarded += 1

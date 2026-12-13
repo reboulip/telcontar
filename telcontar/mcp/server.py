@@ -77,7 +77,6 @@ from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
 from telcontar.core.commands.bundle_candidates import CandidateReply
 from telcontar.core.commands.capitalise import CapitalisePlan
-from telcontar.core.plans.model import ARCHIVE_DIR
 from telcontar.core.commands.capitalise import Item as CapitaliseItem
 from telcontar.core.commands.capitalise import Page as CapitalisePage
 from telcontar.core.commands.capitalise import Saved as CapitaliseSaved
@@ -717,12 +716,11 @@ def build_server(
             str,
             Field(max_length=500, description="One or two sentences for the user. No file text."),
         ],
-        archive_dir: str = ARCHIVE_DIR,
         kb: str | None = None,
     ) -> Annotated[CallToolResult, CapitalisePlan]:
         """Draft the plan of the choices the user validated: archive what is only context, trash
         what has no value. Nothing changes: show it with plan_preview."""
-        wire = {"kb": kb, "rationale": rationale, "archive_dir": archive_dir}
+        wire = {"kb": kb, "rationale": rationale}
         return await relay.call(ctx, "capitalise.plan", wire)
 
     async def ask_placement(

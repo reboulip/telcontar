@@ -117,9 +117,10 @@ export function BatchReview({ transport }) {
                 ))}
               </td>
               <td>
-                {row.decided
-                  ? `✓ ${label(row.decided)}`
-                  : choose([row], `change-${row.doc_id}`, `${t("review.move_to")} ${row.path}`)}
+                {row.decided && <div>✓ {label(row.decided)}</div>}
+                {(!row.decided || worth) &&
+                  // a disposition can be changed until the plan is made
+                  choose([row], `change-${row.doc_id}`, `${t("review.move_to")} ${row.path}`)}
               </td>
             </tr>
           ))}

@@ -65,6 +65,10 @@ class Naming(_Strict):
     max_length: int | None = Field(default=None, ge=1)
 
 
+THRESHOLDS = {"reference": 0.75, "useful": 0.5, "contextual": 0.2}
+"""From which value each capitalisation disposition starts, when the profile does not say."""
+
+
 class Capitalisation(_Strict):
     durable: list[str] = Field(default_factory=list)
     dispositions: dict[str, float] = Field(default_factory=dict)
@@ -73,8 +77,8 @@ class Capitalisation(_Strict):
     @classmethod
     def _thresholds(cls, value: dict[str, float]) -> dict[str, float]:
         """From which value each disposition starts; below the last one: no value."""
-        order = [value[k] for k in ("reference", "useful", "contextual") if k in value]
-        if len(order) != len(value) or order != sorted(order, reverse=True):
+        order = list({**THRESHOLDS, **value}.values())
+        if len(order) != len(THRESHOLDS) or order != sorted(order, reverse=True):
             raise ValueError("dispositions are reference >= useful >= contextual")
         if any(not 0 <= v <= 1 for v in order):
             raise ValueError("a threshold is between 0 and 1")

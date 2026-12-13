@@ -95,3 +95,18 @@ async def test_only_the_users_choices_make_the_plan(client: InProcessClient, kb:
     assert (root / "work/charter.txt").is_file()
     await scan_result(client, kb)
     assert set(await docs(client, kb)) == {"charter", "minutes"}  # archived: left alone
+
+
+async def test_a_choice_about_a_text_that_changed_is_not_applied(
+    client: InProcessClient, kb: str
+) -> None:
+    await client.call("capitalise.set", {"kb": kb, "items": [value("copy note", 0.05)]})
+    rows = await docs(client, kb)
+    decisions = [{"doc_id": rows["copy note"]["doc_id"], "action": "accept"}]
+    await client.call("capitalise.decide", {"kb": kb, "decisions": decisions})
+    (base_of(client, kb).root / "work/copy note.txt").write_text("rewritten since", "utf-8")
+    await scan_result(client, kb)
+    assert (await docs(client, kb))["copy note"]["proposal"] is None
+    with pytest.raises(TctError) as caught:
+        await client.call("capitalise.plan", {"kb": kb, "rationale": "tidy"})
+    assert caught.value.data and caught.value.data["reason"] == "nothing_to_do"
