@@ -179,6 +179,8 @@ TOOLS = {
     "placement_plan",
     "policy_propose",
     "placement_set",
+    "bundle_candidates",
+    "kb_export",
 }  # fmt: skip
 
 

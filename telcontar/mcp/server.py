@@ -75,6 +75,9 @@ from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
+from telcontar.core.commands.bundle_candidates import CandidateReply
+from telcontar.core.commands.export import ExportResult
+from telcontar.core.commands.export import Name as RegisterName
 from telcontar.core.commands.placement import (
     FORM_LIMIT,
     PlacementPlan,
@@ -611,6 +614,47 @@ def build_server(
             return ok(await relay.request(ctx, "placement.suggest", wanted))
         except TctError as exc:
             return failure(exc)
+
+    @mcp.tool(title="Find documents that belong together", annotations=WRITE_IDEMPOTENT)
+    async def bundle_candidates(
+        ctx: Context,
+        run_id: Annotated[
+            str | None, Field(description="Pass the run_id of the job result to read its groups")
+        ] = None,
+        selection: PlacementSelection | None = None,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=500)] = 50,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, CandidateReply]:
+        """Group the documents that may be versions or copies of one another, or speak of one
+        subject. Nothing is recorded as a fact: judge each group. Without run_id: starts a job
+        (follow it with job_status; its result has the run_id). With run_id: a page of groups,
+        the surest first."""
+        try:
+            if run_id is not None:
+                wire = {"kb": kb, "run_id": run_id, "offset": offset, "limit": limit}
+                return ok({"page": await relay.request(ctx, "bundle.page", wire)})
+            wanted = {
+                "kb": kb,
+                "selection": selection.model_dump(mode="json") if selection else {},
+            }
+            return ok(await relay.request(ctx, "bundle.candidates", wanted))
+        except TctError as exc:
+            return failure(exc)
+
+    @mcp.tool(title="Export registers", annotations=WRITE_IDEMPOTENT)
+    async def kb_export(
+        ctx: Context,
+        registers: list[RegisterName] | None = None,
+        folder: str | None = None,
+        rationale: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, ExportResult]:
+        """Write the decisions log, glossary, actors directory, chronology (the default), index or
+        manifest, built from the records. Into .tct/notes/registers/; a file edited by hand is
+        left as it is. With folder: a plan the user must approve (plan_preview, then plan_apply)."""
+        wire = {"kb": kb, "registers": registers, "folder": folder, "rationale": rationale}
+        return await relay.call(ctx, "kb.export", wire)
 
     async def ask_placement(
         ctx: Context, placements: list[SetItem], source: str = "model", kb: str | None = None
