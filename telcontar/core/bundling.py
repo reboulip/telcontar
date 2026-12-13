@@ -8,6 +8,7 @@ command modules at start.
 from __future__ import annotations
 
 import hashlib
+import heapq
 import json
 import re
 from collections import defaultdict
@@ -275,7 +276,7 @@ def ku_pairs(
     for doc in sorted(docs, key=lambda d: d.path):
         first.setdefault(doc.content_id, doc.doc_id)
     known = {frozenset(data.get("kus") or []) for _, data in records.live("contradiction")}
-    units: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
+    units: dict[tuple[str, str], list[tuple[str, str, str]]] = defaultdict(list)
     replaced: set[frozenset[str]] = set()
     for ku_id, data in records.live("ku"):
         if data.get("replaces"):
@@ -286,21 +287,29 @@ def ku_pairs(
         if content not in first:
             continue
         for concept in {root_id(records, "concept", c) for c in data.get("about") or []}:
-            units[(concept, str(data.get("type")))].append((ku_id, content))
+            said = " ".join(str(data.get("statement") or "").casefold().split())
+            units[(concept, str(data.get("type")))].append((ku_id, content, said))
     out: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
     seen: set[frozenset[str]] = set()
     cut = 0
     for _, members in sorted(units.items()):
-        taken = 0
-        for (ku_a, content_a), (ku_b, content_b) in combinations(sorted(members), 2):
-            pair = frozenset((ku_a, ku_b))
-            if content_a == content_b or pair in known or pair in replaced or pair in seen:
-                continue
-            if taken == CONCEPT_PAIRS:
-                cut += 1
-                break
-            seen.add(pair)
-            taken += 1
+        open_pairs = (
+            (x, y)
+            for x, y in combinations(sorted(members), 2)
+            if x[1] != y[1]
+            and x[2] != y[2]  # the same words cannot clash
+            and (pair := frozenset((x[0], y[0]))) not in known
+            and pair not in replaced
+            and pair not in seen
+        )
+        # The closest wordings first: a clash is most often the same sentence with another value.
+        # shortcut: every pair of a concept is compared, minutes from some thousands of units
+        best = heapq.nlargest(
+            CONCEPT_PAIRS + 1, open_pairs, key=lambda xy: fuzz.ratio(xy[0][2], xy[1][2])
+        )
+        cut += len(best) > CONCEPT_PAIRS
+        for (ku_a, content_a, _), (ku_b, content_b, _) in best[:CONCEPT_PAIRS]:
+            seen.add(frozenset((ku_a, ku_b)))
             a, b = first[content_a], first[content_b]
             out[_key(a, b)].append((ku_a, ku_b) if a < b else (ku_b, ku_a))
     if cut:

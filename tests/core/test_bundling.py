@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -119,10 +120,33 @@ async def test_groups_of_statements_to_compare_come_after_groups_of_documents(
             records.upsert(
                 "ku",
                 doc["doc_id"],
-                {"type": "decision", "statement": "s", "about": ["c1"],
+                {"type": "decision", "statement": doc["path"], "about": ["c1"],
                  "provenance": {"fragment": f"{doc['content_id']}#0"}},
             )  # fmt: skip
     job = await client.call("bundle.candidates", {"kb": kb})
     await client.job_wait(job["job_id"])
     groups = (await client.call("bundle.page", {"kb": kb}))["groups"]
     assert [g["signals"] == ["ku_pairs"] for g in groups] == [False, True]
+
+
+def test_the_closest_statements_of_a_crowded_concept_are_listed(tmp_path: Path) -> None:
+    class Records:
+        def __init__(self, units: dict[str, dict[str, Any]]) -> None:
+            self.units = units
+
+        def live(self, kind: str) -> list[tuple[str, dict[str, Any]]]:
+            return sorted(self.units.items()) if kind == "ku" else []
+
+        def get(self, kind: str, record_id: str) -> None:
+            return None
+
+    def unit(number: int, statement: str) -> dict[str, Any]:
+        return {"type": "decision", "statement": statement, "about": ["c"],
+                "provenance": {"fragment": f"sha256:{number}#0"}}  # fmt: skip
+
+    units = {f"K{n:02}": unit(n, f"{n} " + "other words " * n) for n in range(20)}
+    units["Y1"] = unit(91, "the support lasts 2 weeks")
+    units["Y2"] = unit(92, "the support lasts 8 weeks")
+    docs = [bundling.Doc(f"D{n}", f"{n}.txt", f"sha256:{n}") for n in (*range(20), 91, 92)]
+    listed = bundling.ku_pairs(Records(units), docs, [])  # type: ignore[arg-type]
+    assert ("Y1", "Y2") in [pair for found in listed.values() for pair in found]
