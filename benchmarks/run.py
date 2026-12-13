@@ -1,4 +1,4 @@
-"""``uv run python -m benchmarks.run status|tier0|graph|dialogue|ventilation``: run one benchmark, write its report."""
+"""``uv run python -m benchmarks.run status|tier0|graph|dialogue|ventilation|capitalisation``: run one benchmark, write its report."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ import sys
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="benchmarks.run", description=__doc__)
     parser.add_argument(
-        "name", choices=["status", "tier0", "graph", "dialogue", "ventilation"]
-    )  # scan, ... join later
+        "name",
+        choices=["status", "tier0", "graph", "dialogue", "ventilation", "capitalisation"],
+    )
     parser.add_argument("rest", nargs=argparse.REMAINDER, help="options of the benchmark")
     args = parser.parse_args(argv)
     if args.name == "tier0":
@@ -29,6 +30,10 @@ def main(argv: list[str] | None = None) -> int:
         from benchmarks import ventilation
 
         return ventilation.main(args.rest)
+    if args.name == "capitalisation":
+        from benchmarks import capitalisation
+
+        return capitalisation.main(args.rest)
     from benchmarks import status  # imported late: it needs the test support helpers
 
     return status.main()

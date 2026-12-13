@@ -342,6 +342,8 @@ class Versions(_Base):
                 stamp = composer.date(unit, previous.date)
                 unit.paragraphs.insert(0, self.texts(language)["replaces"].format(date=stamp))
             for old in emitted[:-1]:
+                if old.value_class != "no_value":
+                    old.value_class = "contextual"  # an old version is only worth its history
                 for unit in old.units:
                     unit.kus = []
 
@@ -382,6 +384,7 @@ class NearDuplicates(_Base):
         for number, source in enumerate(sources, start=1):
             doc = copy.deepcopy(source)
             doc.key = f"near:{number}"
+            doc.value_class = "no_value"  # a slightly edited copy of what is kept
             for unit in doc.units:
                 unit.kus = []
             _touch(doc, rng.randint(1, 12))
