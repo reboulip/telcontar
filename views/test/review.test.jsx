@@ -69,4 +69,17 @@ describe.each(Object.keys(adapters))("capitalisation, %s adapter", (kind) => {
       { doc_id: "D1", action: "change", value: "useful" },
     ]);
   });
+
+  it("sends with accept the value that was on screen", async () => {
+    const calls = [];
+    render(<BatchReview transport={adapters[kind]("review", "current", worth, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    fireEvent.click(screen.getByTestId("all"));
+    fireEvent.click(screen.getByTestId("accept"));
+    await waitFor(() => expect(calls.at(-1).action).toBe("decide"));
+    const shown = worth.rows.filter((row) => !row.decided && row.proposal);
+    expect(calls.at(-1).args.decisions).toEqual(
+      shown.map((row) => ({ doc_id: row.doc_id, action: "accept", value: row.proposal.value })),
+    );
+  });
 });

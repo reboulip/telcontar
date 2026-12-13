@@ -111,6 +111,7 @@ from telcontar.mcp.strings import (
     APPROVAL_QUESTION,
     ARBITRATION_QUESTION,
     BOTH_VALID,
+    BUNDLE_ENDS,
     BUNDLE_QUESTION,
     BUNDLE_STATUS,
     CONFIRM_QUESTION,
@@ -188,6 +189,12 @@ def plain(text: Any, limit: int = 200) -> str:
     line = "".join(c if c.isprintable() else " " for c in str(text))
     line = " ".join(line.split())
     return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
+def shortened(path: Any, limit: int = 120) -> str:
+    """A path in a form, cut in the middle: the file name, with its version, stays readable."""
+    line = plain(path, 4000)
+    return line if len(line) <= limit else f"{line[: limit // 3]}…{line[-(limit * 2 // 3) :]}"
 
 
 def refused(answer: Any) -> str | None:
@@ -860,9 +867,9 @@ def build_server(
         result = await relay.call(ctx, "plan.preview", wire)
         return await with_view(relay, ctx, result, "plan", plan_id, lang, kb)
 
-    def reason_line(text: str) -> str:
+    def reason_line(text: str, limit: int = 300) -> str:
         """The one line of model text in a form: cleaned, cut, and labelled as the assistant's."""
-        return REASON_LINE[lang].format(reason=plain(text, 300).strip(" .") or NO_REASON[lang])
+        return REASON_LINE[lang].format(reason=plain(text, limit).strip(" .") or NO_REASON[lang])
 
     async def ask_approval(
         plan_id: str, ctx: Context, confirm_token: str | None = None, kb: str | None = None
@@ -1042,29 +1049,44 @@ def build_server(
         if not supports_form(ctx.client_capabilities):
             return None
         try:
-            stored: dict[str, Any] = {}
-            if None in (members, subject, synthesis):
-                wire = {"kb": kb, "bundle_id": bundle_id}
-                stored = await relay.request(ctx, "bundle.get", wire)
+            wire = {"kb": kb, "bundle_id": bundle_id}
+            stored = await relay.request(ctx, "bundle.get", wire)
+            if stored.get("text_withheld") and None in (subject, synthesis):
+                return None  # no one vouches for a text the form cannot show
             named = [(m.doc, m.role) for m in members or []] or [
-                (m["path"], m["role"]) for m in stored.get("members", [])
+                (m["path"] or m["doc_id"], m["role"]) for m in stored.get("members", [])
             ]
             if len(named) > FORM_LIMIT or len(relations or []) > FORM_LIMIT:
                 return None  # too long to read: the tool body refuses it
-            paths = {}
+            ends = stored.get("relations", [])
+            paths, ids = {}, {}
             for ref in [r for r, _ in named] + [
                 end for link in relations or [] for end in (link.from_, link.to)
-            ]:
+            ] + [end for link in ends for end in (link["from"], link["to"])]:  # fmt: skip
                 if ref not in paths:
                     found = await relay.request(ctx, "doc.get", {"kb": kb, "doc": ref})
-                    paths[ref] = plain(found["path"], 120)
+                    paths[ref], ids[ref] = shortened(found["path"] or ref), found["doc_id"]
         except TctError:
             return None  # the tool body reports it
         items = [f"{paths[ref]} ({role})" for ref, role in named]
         items += [f"{paths[x.from_]} {x.type} {paths[x.to]}" for x in relations or []]
-        said = plain(subject or stored.get("subject") or bundle_id, 120)
+        # the recorded links this answer also ends (``bundle.upsert``): the user must see them
+        roles = {ids[ref]: role for ref, role in named}
+        items += [
+            BUNDLE_ENDS[lang].format(
+                link=f"{paths[x['from']]} {x['type']} {paths[x['to']]}",
+            )
+            for x in ends
+            if (status == "rejected" and x["status"] == "proposed")
+            or (
+                status != "rejected"
+                and x["type"] == "SUPERSEDES"
+                and roles.get(x["to"]) in ("canonical", "complementary")
+            )
+        ]
+        said = plain(subject or stored.get("subject") or bundle_id, 300)
         if summary := synthesis or stored.get("synthesis"):
-            said += f" — {plain(summary, 400)}"
+            said += f" — {plain(summary, 4000)}"  # in full: the user vouches for it
         return Elicit(
             BUNDLE_QUESTION[lang].format(
                 status=BUNDLE_STATUS[lang][status],
@@ -1165,7 +1187,7 @@ def build_server(
         decision = STAYS[lang].format(side=side) if outcome == "winner" else BOTH_VALID[lang]
         return Elicit(
             ARBITRATION_QUESTION[lang].format(
-                a=a, b=b, decision=decision, reason=reason_line(justification)
+                a=a, b=b, decision=decision, reason=reason_line(justification, 2000)
             ),
             form_model(ctx),
         )

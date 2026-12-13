@@ -568,7 +568,8 @@ def write_relation(
     now: str,
     changes: list[tuple[str, str]],
 ) -> RelationOutcome:
-    """Write one checked relation; what a person validated is only changed by a person."""
+    """Write one checked relation; what a person validated or rejected is only changed by a
+    person."""
     record_id = f"{relation.type}|{relation.role or ''}|{relation.from_}|{relation.to}"
     existing = kb.records.get("relation", record_id)
     data = dict(existing or {})
@@ -580,7 +581,13 @@ def write_relation(
     _stamp(data, relation, ctx, via, existing)
     protected = (
         existing is not None
-        and existing.get("status") == "validated"
+        and (
+            existing.get("status") == "validated"
+            or (
+                existing.get("status") == "rejected"
+                and existing.get("status_by") in ("user", "elicitation", "view")
+            )
+        )
         and not (ctx.human or via in ("elicitation", "view"))
     )
     changed = False

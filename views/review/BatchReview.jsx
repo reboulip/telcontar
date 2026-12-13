@@ -55,7 +55,16 @@ export function BatchReview({ transport }) {
         <button
           data-testid="accept"
           disabled={busy || !accepted.length}
-          onClick={() => decide(accepted.map((r) => ({ doc_id: r.doc_id, action: "accept" })))}
+          onClick={() =>
+            decide(
+              accepted.map((r) => ({
+                doc_id: r.doc_id,
+                action: "accept",
+                // what was on screen: the server drops it when the proposal changed since
+                ...(worth && { value: r.proposal.value }),
+              })),
+            )
+          }
         >
           {t("review.accept", { count: accepted.length })}
         </button>

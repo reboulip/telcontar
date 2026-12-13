@@ -128,6 +128,12 @@ GRAPH_QUESTION = {
     "de": "Diese Einträge im Wissensgraphen als bestätigt, abgelehnt oder von Ihnen verfasst speichern? {items}\n{reason}",
 }
 
+BUNDLE_ENDS = {
+    "en": "no longer recorded: {link}",
+    "fr": "ne sera plus enregistré : {link}",
+    "de": "wird nicht mehr geführt: {link}",
+}
+
 BUNDLE_QUESTION = {
     "en": "Record this bundle as {status}? {subject}: {items}\n{reason}",
     "fr": "Enregistrer ce lot comme {status} ? {subject} : {items}\n{reason}",

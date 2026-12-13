@@ -46,4 +46,12 @@ describe.each(Object.keys(adapters))("bundle comparison, %s adapter", (kind) => 
       justification: "signed later",
     });
   });
+
+  it("does not let anyone validate a text it cannot show", async () => {
+    const hidden = { ...data, text_withheld: true, synthesis: "" };
+    render(<BundleCompare transport={adapters[kind]("bundle", "B1", hidden, [])} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("validate").disabled).toBe(true);
+    expect(screen.getByTestId("reject").disabled).toBe(false);
+  });
 });

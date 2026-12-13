@@ -155,9 +155,12 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
     paths = placements.live_paths(kb)
     by_path = {path: doc_id for doc_id, path in paths.items()}
     errors: list[str] = []
+    live = dict(kb.records.live("bundle"))
+    # a member trashed since stays one: the bundle can still be saved or rejected
+    held = {str(m.get("doc")) for m in bundles.members(live.get(params.bundle_id or "") or {})}
 
     def resolve(ref: str) -> str:
-        doc_id = ref.upper() if ref.upper() in paths else by_path.get(ref)
+        doc_id = ref.upper() if ref.upper() in paths or ref.upper() in held else by_path.get(ref)
         if doc_id is None:
             errors.append(f"no document {ref} in this base")
         return doc_id or ref
@@ -173,7 +176,6 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
         if sum(m["role"] == "canonical" for m in given) != 1:
             errors.append("exactly one member has the role canonical")
 
-    live = dict(kb.records.live("bundle"))
     bundle_id = params.bundle_id
     if bundle_id is not None and bundle_id not in live:
         errors.append(f"there is no bundle {bundle_id}")
@@ -204,6 +206,11 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
         a, b = resolve(link.from_), resolve(link.to)
         if a == b or a not in inside or b not in inside:
             errors.append(f"relations[{number}]: both ends are two members of the bundle")
+        errors += [
+            f"relations[{number}]: unknown fragment {e.fragment}: read it with doc_text first"
+            for e in link.evidence
+            if kb.records.get("fragment", e.fragment) is None
+        ]
         links.append((link, a, b))
     lead = next((str(m["doc"]) for m in members if m["role"] == "canonical"), "")
     if any(link.type == "SUPERSEDES" and b == lead for link, _, b in links):
@@ -219,15 +226,20 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
             errors.append(
                 f"{member['doc']} is superseded: add the SUPERSEDES relation that says by what"
             )
-    if errors:
-        raise _bad(errors)
-
     person = (
-        params.status != "proposed"
+        ctx.human
+        or params.status != "proposed"
         or params.via == "view"
         or params.source == "human"
         or (existing is not None and existing.get("status_by") in PERSON)
     )
+    if not person and any(
+        d["type"] == "SUPERSEDES" and d["to"] == lead and d.get("status") == "validated"
+        for _, d in bundles.relations_among(kb, inside)
+    ):
+        errors.append("the user validated that another member supersedes the canonical one")
+    if errors:
+        raise _bad(errors)
     who = ctx.require_user_or_form("changing a bundle", params.via) if person else ctx.actor
     now = to_iso(ctx.now())
     data: dict[str, Any] = dict(existing or {})
@@ -272,14 +284,20 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
                     }
                 )
                 outcomes.append(write_relation(kb, ctx, item, who, now, changes))
-            if (
-                person or ctx.human
-            ):  # the user's choice of the one to read ends what said it was replaced
-                for rid, record in bundles.relations_among(kb, inside):
-                    if record["type"] == "SUPERSEDES" and record["to"] == lead:
-                        ended = {**record, "status": "rejected", "status_by": who, "at": now}
-                        kb.records.upsert("relation", rid, ended)
-                        changes.append(("relation", rid))
+            roles = {m["doc"]: m["role"] for m in members}
+            for rid, record in bundles.relations_among(kb, inside):
+                if params.status == "rejected":  # the user's no; what they validated stays
+                    end = record.get("status") == "proposed"
+                elif record["type"] != "SUPERSEDES":
+                    end = False
+                else:  # the document to read, or one that only completes it, replaces nothing
+                    end = record["to"] == lead or (
+                        person and roles.get(record["to"]) == "complementary"
+                    )
+                if end:
+                    ended = {**record, "status": "rejected", "status_by": who, "at": now}
+                    kb.records.upsert("relation", rid, ended)
+                    changes.append(("relation", rid))
         if changes:
             kb.records.flush()
             kb.graph.apply(changes)

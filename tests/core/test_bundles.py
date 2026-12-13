@@ -176,3 +176,64 @@ async def test_the_one_the_user_says_to_read_is_no_longer_superseded(
     await client.call("bundle.upsert", swapped)
     [link] = (await client.call("bundle.get", wire))["relations"]
     assert (link["from"], link["to"]) == (old, new)
+
+
+async def test_a_users_no_holds_and_a_model_cannot_bring_the_link_back(
+    client: InProcessClient, kb: str
+) -> None:
+    made = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    wire = {"kb": kb, "bundle_id": made["bundle_id"]}
+    await client.call("bundle.upsert", {**wire, "status": "rejected"})
+    assert not (await client.call("bundle.get", wire))["relations"]
+    again = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    assert again["created"]  # a new proposal is allowed, the refused link stays refused
+    shown = await client.call("bundle.get", {"kb": kb, "bundle_id": again["bundle_id"]})
+    assert not shown["relations"]
+
+
+async def test_a_member_that_only_completes_is_no_longer_superseded(
+    client: InProcessClient, kb: str
+) -> None:
+    made = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    wire = {"kb": kb, "bundle_id": made["bundle_id"]}
+    new, old = (m["doc_id"] for m in (await client.call("bundle.get", wire))["members"])
+    members = [{"doc": new, "role": "canonical"}, {"doc": old, "role": "complementary"}]
+    await client.call("bundle.upsert", {**wire, "members": members})
+    assert not (await client.call("bundle.get", wire))["relations"]
+
+
+async def test_a_bundle_stays_editable_once_a_member_is_gone(
+    client: InProcessClient, kb: str
+) -> None:
+    made = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    (base_of(client, kb).root / "in/plan v1.txt").rename(base_of(client, kb).root.parent / "gone")
+    await scan_result(client, kb)
+    wire = {"kb": kb, "bundle_id": made["bundle_id"]}
+    members = [
+        {"doc": m["doc_id"], "role": m["role"]}
+        for m in (await client.call("bundle.get", wire))["members"]
+    ]
+    await client.call("bundle.upsert", {**wire, "members": members, "status": "validated"})
+    assert (await client.call("bundle.get", wire))["status"] == "validated"
+
+
+async def test_a_model_cannot_supersede_the_one_to_read_nor_quote_a_made_up_source(
+    client: InProcessClient, kb: str
+) -> None:
+    fake = plan_bundle()
+    fake["relations"][0]["evidence"] = [{"fragment": "sha256:made-up#0", "quote": "q"}]
+    with pytest.raises(TctError) as caught:
+        await model(client, "bundle.upsert", {"kb": kb, **fake})
+    assert "unknown fragment" in str(caught.value.data)
+
+    made = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    wire = {"kb": kb, "bundle_id": made["bundle_id"]}
+    new, old = (m["doc_id"] for m in (await client.call("bundle.get", wire))["members"])
+    swapped = {
+        **wire,
+        "members": [{"doc": new, "role": "superseded"}, {"doc": old, "role": "canonical"}],
+        "relations": [{"type": "SUPERSEDES", "from": old, "to": new}],
+    }
+    await model(client, "bundle.upsert", swapped)  # the model corrects itself
+    [link] = (await client.call("bundle.get", wire))["relations"]
+    assert (link["from"], link["to"]) == (old, new)

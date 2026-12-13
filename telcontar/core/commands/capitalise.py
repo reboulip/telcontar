@@ -24,6 +24,7 @@ from telcontar.core.commands.review import Choice, Decision, Proposal, Review, R
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.current import ku_state, superseded_by
+from telcontar.core.safety.egress import text_withheld
 from telcontar.core.plans.model import (
     ARCHIVE_DIR,
     MAX_OPS_PER_PLAN,
@@ -148,6 +149,13 @@ def _units(kb: KnowledgeBase) -> tuple[Counter[str], Counter[str]]:
         content = str((data.get("provenance") or {}).get("fragment") or "").split("#")[0]
         kept[content] += data.get("type") in durable
         holders[content] += data.get("type") == "decision" and ku_state(data)[0] == "in_force"
+    # an edited file keeps the guard of what was read in its earlier texts
+    found = dict(holders)
+    for row in kb.state.query(
+        "SELECT DISTINCT d.content_id AS now, v.content_id AS old FROM doc_versions v "
+        "JOIN documents d ON d.doc_id = v.doc_id WHERE v.content_id != d.content_id"
+    ):
+        holders[row["now"]] += found.get(row["old"], 0)
     return kept, holders
 
 
@@ -195,6 +203,7 @@ def capitalise_page(ctx: CallContext, params: PageParams) -> Page:
     copies = Counter(d.content_id for d in docs)
     newer = superseded_by(kb.records)
     fields = kb.state.field_rows()
+    withheld = text_withheld(ctx, kb)
     rows = []
     for doc in chosen[params.offset : params.offset + params.limit]:
         record = _current(records, doc)
@@ -203,7 +212,7 @@ def capitalise_page(ctx: CallContext, params: PageParams) -> Page:
             proposal = Stated(
                 value=record["value"],
                 disposition=record["disposition"],
-                justification=_text(record.get("justification")),
+                justification="" if withheld else _text(record.get("justification")),
                 guard=record.get("guard"),
             )
         rows.append(
@@ -286,11 +295,12 @@ def capitalise_review(ctx: CallContext, params: ReviewParams) -> Review:
             pair[0].path,
         ),
     )
+    withheld = text_withheld(ctx, kb)
     rows = [
         ReviewRow(
             doc_id=doc.doc_id,
             path=doc.path,
-            title=_merged(fields, doc).get("title", ""),
+            title="" if withheld else _merged(fields, doc).get("title", ""),
             proposal=Proposal(
                 value=record["disposition"],
                 label=record["disposition"],
@@ -299,7 +309,7 @@ def capitalise_review(ctx: CallContext, params: ReviewParams) -> Review:
             ),
             alternatives=[],
             decided=record["disposition"] if record.get("status") == "validated" else None,
-            note=_text(record.get("justification")),
+            note="" if withheld else _text(record.get("justification")),
         )
         for doc, record in items[params.offset : params.offset + params.limit]
     ]
@@ -321,24 +331,27 @@ def capitalise_decide(ctx: CallContext, params: DecideParams) -> Saved:
     kb = _kb(ctx)
     saved = Saved()
     now = to_iso(ctx.now())
-    records = dict(kb.records.live(KIND))
     docs = {d.doc_id: d for d in documents(kb)}
     with ctx.write_lock():
+        records = dict(kb.records.live(KIND))
         with kb.records.batch():
             for decision in params.decisions:
                 if decision.action == "skip":
                     continue
                 doc = docs.get(decision.doc_id)
                 before = _current(records, doc) if doc else None
-                chosen = decision.value if decision.action == "change" else None
-                if before is None or (chosen is not None and chosen not in DISPOSITIONS):
-                    saved.dropped.append(
-                        placements.Dropped(doc=decision.doc_id, reason="unknown_value")
-                    )
+                reason: Literal["unknown_value", "changed"] | None = None
+                if before is None or decision.value not in DISPOSITIONS:
+                    reason = "unknown_value"
+                elif decision.action == "accept" and decision.value != before["disposition"]:
+                    reason = "changed"  # the proposal is no longer the one the user saw
+                if before is None or reason:
+                    dropped = placements.Dropped(doc=decision.doc_id, reason=reason or "changed")
+                    saved.dropped.append(dropped)
                     continue
                 data = {
                     **before,
-                    "disposition": chosen or before["disposition"],
+                    "disposition": decision.value,
                     "status": "validated",
                     "by": ctx.actor,
                     "at": now,

@@ -20,7 +20,6 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import content_fragments
 from telcontar.core.jobs import JobContext, JobHandler, JobState
 from telcontar.core.plans.model import (
-    ARCHIVE_DIR,
     MAX_OPS_PER_PLAN,
     Mkdir,
     Move,
@@ -159,7 +158,7 @@ def documents(kb: KnowledgeBase) -> list[placement.Doc]:
     for row in kb.state.documents_with_state(latest if isinstance(latest, str) else None):
         if row["missing_since"] or row["ignored"] or row["excluded"] or row["quarantined"]:
             continue
-        if row["path"].startswith(f"{ARCHIVE_DIR}/"):  # archived: nothing left to file or value
+        if placements.archived(row["path"]):  # archived: nothing left to file or value
             continue
         merged = merged_field_rows(
             fields.get(("doc", row["doc_id"]), {}), fields.get(("content", row["content_id"]), {})
@@ -485,7 +484,7 @@ def placement_page(ctx: CallContext, params: PageParams) -> PageResult:
     """The proposals of a placement run, a page at a time."""
     kb = _kb(ctx)
     run = _run_row(kb, params.run_id)
-    paths = placements.live_paths(kb)
+    paths = placements.filed_paths(kb)
     items = sorted(
         (
             item
@@ -525,7 +524,7 @@ def plan_ops(
 
     A plan holds at most ``MAX_OPS_PER_PLAN`` operations: the documents that do not fit are
     counted, and the next plan, after this one is applied, takes them."""
-    paths = placements.live_paths(kb)
+    paths = placements.filed_paths(kb)
     folders = placements.folders_on_disk(kb, tax)
     by_key = placements.folder_keys(tax)
     records = dict(kb.records.live("placement"))

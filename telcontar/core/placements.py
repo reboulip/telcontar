@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from telcontar.core.plans.model import ARCHIVE_DIR
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.collisions import collision_key
 from telcontar.core.taxonomy import Taxonomy
@@ -43,7 +44,7 @@ class Placement(BaseModel):
 
 class Dropped(BaseModel):
     doc: str
-    reason: Literal["unknown_doc", "unknown_category", "confirmed", "unknown_value"]
+    reason: Literal["unknown_doc", "unknown_category", "confirmed", "unknown_value", "changed"]
 
 
 class Saved(BaseModel):
@@ -167,6 +168,16 @@ def folders_on_disk(kb: KnowledgeBase, taxonomy: Taxonomy) -> dict[str, str]:
     return out
 
 
+def archived(path: str) -> bool:
+    """In the archive folder: nothing left to file or value. Any casing: the disk may keep it."""
+    return path.casefold().startswith(f"{ARCHIVE_DIR}/")
+
+
+def filed_paths(kb: KnowledgeBase) -> dict[str, str]:
+    """:func:`live_paths` without the archived documents."""
+    return {doc_id: path for doc_id, path in live_paths(kb).items() if not archived(path)}
+
+
 def folder_keys(taxonomy: Taxonomy) -> dict[str, str]:
     return {collision_key(path): cid for cid, path in taxonomy.paths().items()}
 
@@ -177,7 +188,7 @@ def _rows(kb: KnowledgeBase, taxonomy: Taxonomy) -> list[tuple[str, str, str | N
     by_folder = folder_keys(taxonomy)
     records = dict(kb.records.live("placement"))
     rows = []
-    for doc_id, path in sorted(live_paths(kb).items(), key=lambda item: item[1]):
+    for doc_id, path in sorted(filed_paths(kb).items(), key=lambda item: item[1]):
         location = location_of(path, by_folder)
         record = records.get(doc_id)
         category = record.get("category") if record else None

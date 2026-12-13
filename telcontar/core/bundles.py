@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from telcontar.core.errors import ErrorCode, TctError
-from telcontar.core.plans.model import ARCHIVE_DIR
+from telcontar.core.placements import archived
 from telcontar.core.repository.base import KnowledgeBase
 
 RELATIONS = ("DUPLICATE_OF", "VERSION_OF", "SUPERSEDES", "COMPLEMENTS", "CONTRADICTS")
@@ -70,7 +70,7 @@ def actions(data: dict[str, Any], paths: dict[str, str]) -> list[tuple[str, str]
     for member in members(data):
         doc_id, role = str(member.get("doc")), member.get("role")
         action = {"duplicate": "trash", "superseded": "archive"}.get(str(role), "keep")
-        if action == "archive" and paths.get(doc_id, "").startswith(f"{ARCHIVE_DIR}/"):
+        if action == "archive" and archived(paths.get(doc_id, "")):
             action = "keep"  # already there
         out.append((doc_id, action))
     return out

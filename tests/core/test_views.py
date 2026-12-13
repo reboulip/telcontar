@@ -146,7 +146,7 @@ async def test_the_taxonomy_review_and_policy_views_load_and_act(
     await client.call("capitalise.set", {"kb": kb, "items": [value]})
     [worth] = (await view("capitalisation", "current"))["rows"]
     assert worth["proposal"]["value"] == "no_value" and worth["note"] == "a lock file"
-    accept = [{"doc_id": worth["doc_id"], "action": "accept"}]
+    accept = [{"doc_id": worth["doc_id"], "action": "accept", "value": "no_value"}]
     done = await view("capitalisation", "current", "decide", decisions=accept)
     assert done["rows"][0]["decided"] == "no_value"
 

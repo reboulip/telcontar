@@ -20,13 +20,14 @@ export function BundleCompare({ transport }) {
   const save = async (status) => {
     const lead = canonical[0].doc_id;
     // "superseded" needs to say by what: by the one to read
-    const relations = data.members
+    const added = data.members
       .filter(
         (m) =>
           role(m) === "superseded" &&
-          !data.relations.some((r) => r.type === "SUPERSEDES" && r.from === lead && r.to === m.doc_id),
+          !data.relations.some((r) => r.type === "SUPERSEDES" && r.to === m.doc_id),
       )
       .map((m) => ({ type: "SUPERSEDES", from: lead, to: m.doc_id }));
+    const relations = status === "rejected" ? [] : added; // a "no" records no new link
     const members = data.members.map((m) => ({ doc: m.doc_id, role: role(m), why: m.why || "" }));
     if (await act("save", { members, relations, status }, t("saved"))) setPicked({});
   };
@@ -93,7 +94,10 @@ export function BundleCompare({ transport }) {
           <button
             key={name}
             data-testid={name}
-            disabled={busy || canonical.length !== 1}
+            // no one vouches for a text they cannot read
+            disabled={
+              busy || canonical.length !== 1 || (data.text_withheld && status === "validated")
+            }
             onClick={() => save(status)}
           >
             {t(name)}

@@ -50,6 +50,21 @@ async def test_a_validation_and_an_arbitration_are_confirmed_in_a_form(
         agreed = await client.call_tool("bundle_upsert", {**wire, "status": "validated"})
         assert not agreed.is_error, agreed.structured_content
 
+        long = "word " * 700 + "the last words"
+        only = [{"doc": new, "role": "canonical"}, {"doc": old, "role": "complementary"}]
+        form.reply = types.ElicitResult(action="decline")
+        changed = {
+            "bundle_id": bundle_id,
+            "members": only,
+            "synthesis": long,
+            "status": "validated",
+        }
+        assert (await client.call_tool("bundle_upsert", changed)).is_error
+        said = form.questions[-1].message
+        assert "the last words" in said  # the whole synthesis is shown
+        assert f"no longer recorded: {paths[new]} SUPERSEDES {paths[old]}" in said
+        form.reply = accept()
+
         fragments = []
         for doc in (new, old):
             text = (await client.call_tool("doc_text", {"doc": doc})).structured_content
