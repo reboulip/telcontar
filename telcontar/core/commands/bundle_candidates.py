@@ -181,7 +181,14 @@ def find(kb: KnowledgeBase, ctx: JobContext, selection: PlacementSelection) -> d
     for bundle_id, data in kb.records.live("bundle"):
         for member in data.get("members") or []:
             held.setdefault(str(member.get("doc")), set()).add(bundle_id)
-    found_groups.sort(key=lambda g: (-g.score, min(by_id[d].path for d in g.docs)))
+    # groups that only give units to compare are many: they come after every group of documents
+    found_groups.sort(
+        key=lambda g: (
+            not set(g.signals) - {"ku_pairs"},
+            -g.score,
+            min(by_id[d].path for d in g.docs),
+        )
+    )
     out = [
         {
             **bundling.as_json(group),

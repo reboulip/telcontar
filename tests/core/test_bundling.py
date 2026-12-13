@@ -6,7 +6,7 @@ from benchmarks.corpusgen.cache import ensure_corpus
 from telcontar.core import bundling
 from telcontar.core.client import InProcessClient
 from tests.support.corpora import copy_corpus
-from tests.support.scan import open_client, put, scan_result, start
+from tests.support.scan import base_of, open_client, put, scan_result, start
 
 TEXT = " ".join(f"word{i}" for i in range(300))
 
@@ -100,3 +100,29 @@ async def test_every_planted_pair_of_sirh_is_a_candidate(
             missed.append((kind, path_a, path_b))
     assert not missed, missed
     assert exact  # exact copies carry the exact signal, which no model has to judge
+
+
+async def test_groups_of_statements_to_compare_come_after_groups_of_documents(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    put(base, "x/first.txt", "something said about the budget")
+    put(base, "y/second.txt", "a wholly different note on another day")
+    put(base, "z/plan v1.txt", "one plan")
+    put(base, "z/plan v2.txt", "quite another text")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    records = base_of(client, kb).records
+    docs = (await client.call("doc.list", {"kb": kb}))["items"]
+    for doc in docs:
+        if doc["path"].startswith(("x/", "y/")):
+            records.upsert(
+                "ku",
+                doc["doc_id"],
+                {"type": "decision", "statement": "s", "about": ["c1"],
+                 "provenance": {"fragment": f"{doc['content_id']}#0"}},
+            )  # fmt: skip
+    job = await client.call("bundle.candidates", {"kb": kb})
+    await client.job_wait(job["job_id"])
+    groups = (await client.call("bundle.page", {"kb": kb}))["groups"]
+    assert [g["signals"] == ["ku_pairs"] for g in groups] == [False, True]

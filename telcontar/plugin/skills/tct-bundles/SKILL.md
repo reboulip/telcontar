@@ -15,7 +15,9 @@ description: Gather the documents of a telcontar knowledge base that are about o
 
 1. Call `kb_status`. If files are new or changed, run `kb_scan` and wait with `job_status`.
 2. Call `bundle_candidates`, then `job_status` until the job ends; its result has the `run_id`.
-   Page the groups with `bundle_candidates` and the `run_id`, surest first.
+   Page the groups with `bundle_candidates` and the `run_id`, surest first. Groups whose only
+   signal is `ku_pairs` come last and can be thousands: they are not bundles, only statements to
+   compare. Do them when the user wants contradictions looked for.
 3. For each group that holds together, read its documents (`doc_get`, `doc_text`), then call
    `bundle_upsert`:
    - `subject` and a short `synthesis`;
