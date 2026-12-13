@@ -133,6 +133,9 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
         got = await client.get_prompt("check", {"instructions": "be brief"})
         text = got.messages[0].content.text
         assert "kb_duplicates" in text and "4 documents" in text and "be brief" in text
+        assert "outside_plan ?" in text  # the health check's counts; "?": not checked
+        health = await client.read_resource("tct://kb/check")
+        assert '"nonconforming_names"' in health.contents[0].text
 
 
 async def test_the_server_speaks_the_language_of_the_user_setting(

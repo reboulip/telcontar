@@ -115,13 +115,13 @@ PROMPTS: dict[str, PromptDef] = {
     "check": PromptDef(
         "tct-check",
         {
-            "en": PromptText("Health check", "Find exact duplicates and propose a cleanup plan."),
+            "en": PromptText("Health check", "Say what needs care in the base, and what to do."),
             "fr": PromptText(
-                "Bilan de santé", "Trouver les doublons exacts et proposer un plan de nettoyage."
+                "Bilan de santé", "Dire ce qui demande de l'attention dans la base, et que faire."
             ),
             "de": PromptText(
                 "Gesundheitscheck",
-                "Exakte Duplikate finden und einen Bereinigungsplan vorschlagen.",
+                "Sagen, was in der Basis Pflege braucht, und was zu tun ist.",
             ),
         },
     ),
@@ -133,38 +133,41 @@ CHECK = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
         "1. Call kb_status. If files are new or changed, run kb_scan and wait with job_status.\n"
-        "2. Call kb_duplicates: each group names the copy to keep (canonical) and the copies.\n"
-        "3. Create a plan with plan_create (title, and a rationale: the principle in one or two "
-        "sentences, which the user reads in the approval form), add one trash operation per non-canonical copy with "
-        "plan_add_ops (reason exact_duplicate_non_canonical; at most 10000 per plan), then plan_preview. Read the checks.\n"
-        "4. Tell the user what the plan does and ask them to apply it with plan_apply: they "
-        "approve in a form or in the terminal. Never say a file was removed: it goes to the trash "
-        "and the user can undo it."
+        "2. Read the resource tct://kb/check: each finding has a status, a count, examples and the "
+        "journey that deals with it. Say what was not checked and why.\n"
+        "3. Summarise in a few lines, most useful first, and ask the user what to deal with.\n"
+        "4. For exact duplicates: kb_duplicates, then plan_create (title, and a rationale the user "
+        "reads in the approval form), one trash operation per non-canonical copy with plan_add_ops "
+        "(reason exact_duplicate_non_canonical; at most 10000 per plan), plan_preview, and ask the "
+        "user to apply it with plan_apply. Never say a file was removed: it goes to the trash and "
+        "the user can undo it."
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
         "1. Appeler kb_status. S'il y a des fichiers nouveaux ou modifiés, lancer kb_scan et "
         "attendre avec job_status.\n"
-        "2. Appeler kb_duplicates : chaque groupe nomme la copie à garder (canonical) et les copies.\n"
-        "3. Créer un plan avec plan_create (titre, et une rationale : le principe en une ou "
-        "deux phrases, que l'utilisateur lit dans le formulaire d'approbation), ajouter une opération trash par copie non canonique "
-        "avec plan_add_ops (reason exact_duplicate_non_canonical), puis plan_preview. Lire les "
-        "contrôles.\n"
-        "4. Dire à l'utilisateur ce que fait le plan et lui demander de l'appliquer avec "
-        "plan_apply : il approuve dans un formulaire ou dans le terminal. Ne jamais dire qu'un "
-        "fichier est supprimé : il va à la corbeille et l'utilisateur peut annuler."
+        "2. Lire la ressource tct://kb/check : chaque constat a un statut, un nombre, des exemples "
+        "et le parcours qui le traite. Dire ce qui n'a pas été vérifié et pourquoi.\n"
+        "3. Résumer en quelques lignes, le plus utile d'abord, et demander à l'utilisateur quoi "
+        "traiter.\n"
+        "4. Pour les doublons exacts : kb_duplicates, puis plan_create (titre, et une rationale que "
+        "l'utilisateur lit dans le formulaire d'approbation), une opération trash par copie non "
+        "canonique avec plan_add_ops (reason exact_duplicate_non_canonical), plan_preview, et "
+        "demander à l'utilisateur de l'appliquer avec plan_apply. Ne jamais dire qu'un fichier est "
+        "supprimé : il va à la corbeille et l'utilisateur peut annuler."
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
         "1. kb_status aufrufen. Bei neuen oder geänderten Dateien kb_scan starten und mit "
         "job_status warten.\n"
-        "2. kb_duplicates aufrufen: jede Gruppe nennt die zu behaltende Kopie (canonical) und die Kopien.\n"
-        "3. Mit plan_create einen Plan anlegen (Titel und eine rationale: das Prinzip in ein bis zwei "
-        "Sätzen, die der Benutzer im Genehmigungsformular liest), mit plan_add_ops je nicht kanonischer Kopie eine "
-        "trash-Operation hinzufügen (reason exact_duplicate_non_canonical), dann plan_preview. "
-        "Die Prüfungen lesen.\n"
-        "4. Dem Benutzer sagen, was der Plan tut, und ihn bitten, ihn mit plan_apply anzuwenden: "
-        "er genehmigt im Formular oder im Terminal. Nie sagen, eine Datei sei gelöscht: sie "
+        "2. Die Ressource tct://kb/check lesen: jeder Befund hat Status, Anzahl, Beispiele und den "
+        "Ablauf, der ihn behandelt. Sagen, was nicht geprüft wurde und warum.\n"
+        "3. In wenigen Zeilen zusammenfassen, das Nützlichste zuerst, und den Benutzer fragen, was "
+        "behandelt werden soll.\n"
+        "4. Für exakte Duplikate: kb_duplicates, dann plan_create (Titel und eine rationale, die "
+        "der Benutzer im Genehmigungsformular liest), mit plan_add_ops je nicht kanonischer Kopie "
+        "eine trash-Operation (reason exact_duplicate_non_canonical), plan_preview, und den "
+        "Benutzer bitten, ihn mit plan_apply anzuwenden. Nie sagen, eine Datei sei gelöscht: sie "
         "kommt in den Papierkorb und der Benutzer kann es rückgängig machen."
     ),
 }

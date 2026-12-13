@@ -1,9 +1,9 @@
 ---
 name: tct-check
-description: Health check of a telcontar knowledge base, duplicate-cleanup slice. Use it to find exact duplicate files and propose a plan that moves the extra copies to the trash. Nothing is ever deleted; the user approves the plan and can undo it.
+description: Health check of a telcontar knowledge base: duplicates, old versions, contradictions, filing, names, folders to read again. Use it when the user asks what needs care or to tidy a folder. Nothing is ever deleted; the user approves every plan and can undo it.
 ---
 
-# tct-check — find exact duplicates and propose a cleanup plan
+# tct-check — the health of a base, and the duplicate cleanup
 
 Use this skill when the user asks to tidy a folder of documents, to find duplicates, or runs the
 `check` prompt of the telcontar MCP server.
@@ -15,7 +15,18 @@ Use this skill when the user asks to tidy a folder of documents, to find duplica
   in a terminal. Do not try to get around that, and do not ask the user for the `confirm_token`.
 - Keep the canonical copy of each group. If the user prefers another copy, follow them.
 
-## Steps
+## The check
+
+1. Call `kb_status`. If it says files are new or changed, call `kb_scan` and poll `job_status`
+   until the scan ends.
+2. Read the resource `tct://kb/check`, or run `tct check --json` in a terminal. It changes nothing.
+3. Tell the user, in a few lines, what was found, most useful first, and what was not checked.
+   Each finding names the skill that deals with it: `tct-bundles` for old versions and
+   contradictions, `tct-ventilate` for documents outside the filing plan, `tct-analyse-document`
+   for weakly read folders. Long paths and names: offer a rename plan.
+4. Deal only with what the user chooses. For exact duplicates, follow the steps below.
+
+## Duplicate cleanup
 
 1. Call `kb_status`. If it says files are new or changed, call `kb_scan` and poll `job_status`
    until the scan ends.

@@ -1437,6 +1437,12 @@ def build_server(
                 status = STATUS[lang].format(
                     tracked=shown["documents"]["tracked"], duplicates=shown["files"]["duplicate"]
                 )
+                if prompt_id == "check":  # counts only: no path, no document text
+                    found = await relay.request(ctx, "kb.check", {"limit": 1})
+                    status += "\n" + ", ".join(
+                        f"{f['kind']} {f['count'] if f['status'] != 'not_checked' else '?'}"
+                        for f in found["findings"]
+                    )
                 if prompt_id in ("discover", "ask", "taxonomy"):  # wrapped as untrusted by the core
                     sheet = (await relay.request(ctx, "kb.readme", {})).get("text") or None
                 if prompt_id == "taxonomy":
@@ -1577,7 +1583,15 @@ def build_server(
     )
     async def kb_resource(
         view: Literal[
-            "status", "log", "memory", "profile", "glossary", "readme", "taxonomy", "policy"
+            "status",
+            "log",
+            "memory",
+            "profile",
+            "glossary",
+            "readme",
+            "taxonomy",
+            "policy",
+            "check",
         ],
         ctx: Context,
     ) -> str:
