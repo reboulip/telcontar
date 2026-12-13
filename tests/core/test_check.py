@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 
 from telcontar.core.client import InProcessClient
+from telcontar.core.userconfig import UserConfig
 from tests.support.scan import base_of, open_client, put, scan_result, start
 
 
@@ -74,3 +75,28 @@ async def test_each_finding_says_what_and_who_deals_with_it(
     outside = (await findings(client, kb))["outside_plan"]
     assert outside["status"] == "found"
     assert "archives/older.txt" not in [i["path"] for i in outside["items"]]
+
+
+async def test_a_base_whose_text_stays_local_gives_a_model_no_name_built_from_it(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    put(tmp_path / "base", "a.txt", "text")
+    kb = await start(client, tmp_path / "base", "is_it_project")
+    await scan_result(client, kb)
+    fields = {
+        name: {"value": value, "source": "local_llm", "confidence": 0.9, "producer": "test"}
+        for name, value in (("title", "Secret merger"),)
+    }
+    await client.call("doc.set_metadata", {"kb": kb, "doc": "a.txt", "fields": fields})
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": {
+        "categories": [{"id": "n", "name": "Notes"}],
+        "conventions": {"naming": "{title}"}}})  # fmt: skip
+    await client.call("taxonomy.save", {"kb": kb, "status": "validated"})
+
+    async def names() -> str:
+        result = await client.engine.call("kb.check", {"kb": kb}, actor="mcp:test")
+        return str(next(f for f in result["findings"] if f["kind"] == "nonconforming_names"))
+
+    assert "Secret merger" in await names()
+    client.engine.config = UserConfig.model_validate({"egress": {"mode": "local_only"}})
+    assert "Secret merger" not in await names()

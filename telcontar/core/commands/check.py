@@ -212,6 +212,8 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
     findings.append(_finding("long_paths", long, limit))
 
     names, reason = _names(kb, current)
+    if withheld:  # a conventional name is built from the title and other fields of the document
+        names = [n.model_copy(update={"expected": ""}) for n in names]
     findings.append(_finding("nonconforming_names", names, limit, reason))
 
     status = kb_status(ctx, StatusParams())
