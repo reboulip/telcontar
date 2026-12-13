@@ -59,6 +59,28 @@ def _sha(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _ours(kb: KnowledgeBase) -> dict[str, set[str]]:
+    """Every content we wrote, or planned to write, at each path."""
+    out: dict[str, set[str]] = {}
+    cursor = None
+    while True:
+        page = kb.history.query(kinds=[EVENT], limit=500, cursor=cursor)
+        for event in page.events:
+            for path, sha in (event.data.get("files") or {}).items():
+                out.setdefault(path, set()).add(sha)
+        if not (cursor := page.next_cursor):
+            return out
+
+
+def _record(ctx: CallContext, kb: KnowledgeBase, files: dict[str, str], **data: str) -> None:
+    kb.history.append(
+        EVENT,
+        actor=ctx.actor,
+        summary=f"registers exported: {', '.join(sorted(files))}"[:500],
+        data={"files": files, **data},
+    )
+
+
 def _folder(value: str) -> str:
     path = PurePosixPath(value.replace("\\", "/"))
     parts = path.parts
@@ -88,12 +110,11 @@ def kb_export(ctx: CallContext, params: ExportParams) -> ExportResult:
 
 
 def _write(ctx: CallContext, kb: KnowledgeBase, names: list[Name], lang: str) -> ExportResult:
-    last = kb.history.last(EVENT)
-    ours = dict(last.data.get("files") or {}) if last is not None else {}
+    ours = _ours(kb)
+    wrote: dict[str, str] = {}
     folder = kb.layout.tct / FOLDER
     fsops.make_dirs(folder, kb.layout.tct)
     out = []
-    changed = False
     for name in names:
         payload = registers.RENDERERS[name](kb, lang).encode("utf-8")
         target = folder / registers.FILES[name]
@@ -103,26 +124,19 @@ def _write(ctx: CallContext, kb: KnowledgeBase, names: list[Name], lang: str) ->
             found = target.read_bytes()
             if found == payload:
                 outcome = "unchanged"
-            elif ours.get(rel) != _sha(found):
+            elif _sha(found) not in ours.get(rel, set()):
                 outcome = "edited"  # someone wrote in it: theirs
             else:
                 outcome = "updated"
         if outcome in ("created", "updated"):
             try:
                 write_atomic(target, payload)
-                changed = True
+                wrote[rel] = _sha(payload)
             except PermissionError:  # open in another program, on Windows
                 outcome = "busy"
-        if outcome in ("created", "updated", "unchanged"):
-            ours[rel] = _sha(payload)
         out.append(Exported(name=name, path=rel, outcome=outcome))
-    if changed:
-        kb.history.append(
-            EVENT,
-            actor=ctx.actor,
-            summary=f"registers exported: {', '.join(names)}",
-            data={"files": ours},
-        )
+    if wrote:
+        _record(ctx, kb, wrote)
     return ExportResult(files=out)
 
 
@@ -136,6 +150,8 @@ def _by_plan(
 ) -> ExportResult:
     ops: list[Op] = []
     out = []
+    ours = _ours(kb)
+    planned: dict[str, str] = {}
     for name in names:
         content = registers.RENDERERS[name](kb, lang)
         path = f"{folder}/{registers.FILES[name]}"
@@ -146,13 +162,19 @@ def _by_plan(
                 "Export it into the default folder (leave folder out).",
             )
         target = kb.root / path
-        if target.is_file() and target.read_bytes() == content.encode("utf-8"):
-            out.append(Exported(name=name, path=path, outcome="unchanged"))
-            continue
+        if target.is_file():
+            found = target.read_bytes()
+            if found == content.encode("utf-8"):
+                out.append(Exported(name=name, path=path, outcome="unchanged"))
+                continue
+            if _sha(found) not in ours.get(path, set()):  # someone wrote in it: theirs
+                out.append(Exported(name=name, path=path, outcome="edited"))
+                continue
         if target.exists():  # write_file never overwrites: the old one goes to the trash
             ops.append(Trash(path=path, reason="register_replaced"))
         ops.append(WriteFile(path=path, content=content))
         out.append(Exported(name=name, path=path, outcome="planned"))
+        planned[path] = _sha(content.encode("utf-8"))
     if not ops:
         return ExportResult(files=out)
     now = to_iso(ctx.now())
@@ -166,4 +188,5 @@ def _by_plan(
         ops=ops,
     )
     PlanStore(kb.layout).save(plan)
+    _record(ctx, kb, planned, plan_id=plan.plan_id)
     return ExportResult(files=out, plan_id=plan.plan_id)

@@ -74,6 +74,9 @@ async def test_another_folder_goes_through_a_plan(client: InProcessClient, kb: s
     job = await client.call("plan.apply", apply)
     await client.job_wait(job["job_id"])
     assert "in/note.txt" in (root / "out/INDEX.md").read_text("utf-8")
+    (root / "out/INDEX.md").write_text("my own words", "utf-8")
+    again = await client.call("kb.export", {"kb": kb, "registers": ["index"], "folder": "out"})
+    assert outcomes(again) == ["edited"] and again["plan_id"] is None
     for folder in (".tct/notes", "../up", "/abs"):
         with pytest.raises(TctError):
             await client.call("kb.export", {"kb": kb, "folder": folder})
