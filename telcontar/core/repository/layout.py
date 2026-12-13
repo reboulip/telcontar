@@ -33,6 +33,7 @@ SINGLE_FILES: dict[str, str] = {
     "event": "graph/events.jsonl",
     "contradiction": "graph/contradictions.jsonl",
     "bundle": "bundles.jsonl",
+    "capitalisation": "capitalisation.jsonl",
     "placement": "placements.jsonl",
     "sheet": "sheet.jsonl",
     "discovery": "discovery.jsonl",

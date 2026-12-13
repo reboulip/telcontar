@@ -44,12 +44,14 @@ class ReviewRow(BaseModel):
     proposal: Proposal | None
     alternatives: list[Choice]
     decided: str | None
-    """The category the user already chose."""
+    """The category or disposition the user already chose."""
+    note: str | None = None
+    """One reason, as the model wrote it."""
 
 
 class Review(BaseModel):
     batch_id: str
-    kind: Literal["ventilation"] = "ventilation"
+    kind: Literal["ventilation", "capitalisation"] = "ventilation"
     total: int
     rows: list[ReviewRow]
     options: list[Choice]

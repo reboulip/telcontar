@@ -3,8 +3,8 @@
 The ids are English and the same in every language; title, description and text are translated,
 and the language is chosen when the server starts. Only the prompts of shipped journeys are
 registered (``ENABLED``): ``check`` (the duplicate-cleanup slice of the health check), ``discover``,
-``ask``, ``taxonomy`` and ``ventilate``. The others are written down, tested, and switched on by the phase that ships
-their skill.
+``ask``, ``taxonomy``, ``ventilate`` and ``capitalise``. The others are written down, tested, and
+switched on by the phase that ships their skill.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check", "discover", "ask", "taxonomy", "ventilate"})
+ENABLED = frozenset({"check", "discover", "ask", "taxonomy", "ventilate", "capitalise"})
 
 CHECK = {
     "en": (
@@ -320,7 +320,37 @@ VENTILATE = {
         "Der Benutzer genehmigt den Plan."
     ),
 }
+CAPITALISE = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. capitalise_list with pending_only. For documents with no knowledge units, run analyze "
+        "at depth L3 first.\n"
+        "2. For each document, read it with doc_get or doc_text, then capitalise_set: a value from "
+        "0 to 1 and one sentence why.\n"
+        "3. Ask the user to decide in the view. You cannot decide for them.\n"
+        "4. capitalise_plan, then plan_preview. The user approves the plan."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. capitalise_list avec pending_only. Pour les documents sans unité de connaissance, "
+        "lancer d'abord analyze en profondeur L3.\n"
+        "2. Pour chaque document, le lire avec doc_get ou doc_text, puis capitalise_set : une "
+        "valeur de 0 à 1 et une phrase qui dit pourquoi.\n"
+        "3. Demander à l'utilisateur de décider dans la vue. Vous ne décidez pas à sa place.\n"
+        "4. capitalise_plan, puis plan_preview. L'utilisateur approuve le plan."
+    ),
+    "de": (
+        "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. capitalise_list mit pending_only. Für Dokumente ohne Wissenseinheiten zuerst analyze "
+        "mit Tiefe L3 ausführen.\n"
+        "2. Jedes Dokument mit doc_get oder doc_text lesen, dann capitalise_set: ein Wert von 0 "
+        "bis 1 und ein Satz mit der Begründung.\n"
+        "3. Den Benutzer bitten, in der Ansicht zu entscheiden. Sie entscheiden nicht für ihn.\n"
+        "4. capitalise_plan, dann plan_preview. Der Benutzer genehmigt den Plan."
+    ),
+}
 BODY = {
+    "capitalise": CAPITALISE,
     "check": CHECK,
     "discover": DISCOVER,
     "ask": ASK,

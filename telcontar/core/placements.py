@@ -43,7 +43,7 @@ class Placement(BaseModel):
 
 class Dropped(BaseModel):
     doc: str
-    reason: Literal["unknown_doc", "unknown_category", "confirmed"]
+    reason: Literal["unknown_doc", "unknown_category", "confirmed", "unknown_value"]
 
 
 class Saved(BaseModel):

@@ -1,0 +1,19 @@
+{
+  "title": "Ce qui vaut encore d'être gardé",
+  "summary": "{open} à décider, {shown} affichés sur {total}",
+  "accept": "Accepter {count} propositions",
+  "move_to": "Décider…",
+  "move_selected": "Classer les documents choisis en",
+  "all": "Tout sélectionner",
+  "document": "Document",
+  "proposal": "Proposition",
+  "decision": "Votre choix",
+  "saved": "{count} enregistrés.",
+  "file": "Appliquer",
+  "confidence": "Valeur",
+  "reference": "Référence : garder",
+  "useful": "Utile : garder",
+  "contextual": "Contexte seulement : archiver",
+  "no_value": "Sans valeur : corbeille",
+  "in_force_decision": "Gardé : porte une décision en vigueur"
+}

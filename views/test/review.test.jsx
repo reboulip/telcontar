@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BatchReview } from "../review/BatchReview.jsx";
 import { createTransport } from "../shared/adapter.js";
 import { adapters } from "./adapters.js";
+import worth from "./fixtures/capitalise.json";
 import data from "./fixtures/review.json";
 
 afterEach(cleanup);
@@ -49,5 +50,23 @@ describe("a view opened by a result with nothing to show", () => {
     await waitFor(() =>
       expect(screen.getByTestId("result").textContent).toContain("Nothing to review"),
     );
+  });
+});
+
+describe.each(Object.keys(adapters))("capitalisation, %s adapter", (kind) => {
+  it("shows the reason and the guard, and records another disposition", async () => {
+    const calls = [];
+    render(<BatchReview transport={adapters[kind]("review", "current", worth, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    const row = screen.getByTestId("row-D1").textContent;
+    expect(row).toContain("Context only: archive");
+    expect(row).toContain("holds a decision in force");
+    expect(row).toContain("A draft of the meeting notes.");
+    fireEvent.change(screen.getByTestId("change-D1"), { target: { value: "useful" } });
+    fireEvent.click(screen.getByTestId("change-D1-go"));
+    await waitFor(() => expect(calls.at(-1).action).toBe("decide"));
+    expect(calls.at(-1).args.decisions).toEqual([
+      { doc_id: "D1", action: "change", value: "useful" },
+    ]);
   });
 });

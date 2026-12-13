@@ -72,6 +72,13 @@ VIEWS: dict[str, View] = {
         load_params={"limit": 2000},
         actions={"decide": Action("review.decide", ("decisions",))},
     ),
+    "capitalisation": View(
+        page="review",
+        load="capitalise.review",
+        id_param=None,  # the id is "current"
+        load_params={"limit": 2000},
+        actions={"decide": Action("capitalise.decide", ("decisions",))},
+    ),
 }
 
 

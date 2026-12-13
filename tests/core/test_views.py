@@ -142,6 +142,14 @@ async def test_the_taxonomy_review_and_policy_views_load_and_act(
     assert decided[rows[0]["doc_id"]] == "bills"
     assert after["rows"][-1]["doc_id"] == rows[0]["doc_id"]  # what is chosen goes last
 
+    value = {"doc": rows[0]["doc_id"], "value": 0.1, "justification": "a lock file"}
+    await client.call("capitalise.set", {"kb": kb, "items": [value]})
+    [worth] = (await view("capitalisation", "current"))["rows"]
+    assert worth["proposal"]["value"] == "no_value" and worth["note"] == "a lock file"
+    accept = [{"doc_id": worth["doc_id"], "action": "accept"}]
+    done = await view("capitalisation", "current", "decide", decisions=accept)
+    assert done["rows"][0]["decided"] == "no_value"
+
     rules = {"structure": {"taxonomy_version": 1}}
     await client.call("policy.propose", {"kb": kb, "policy": rules, "rationale": "r"})
     offered = await view("policy", "1")

@@ -9,8 +9,15 @@ export function BatchReview({ transport }) {
   const [selected, setSelected] = useState(() => new Set());
 
   if (!envelope) return <p data-testid="result">{message || "..."}</p>;
-  const t = translator(envelope.lang);
+  const say = translator(envelope.lang);
   const data = envelope.data;
+  // the same list shows where to file a document, or what a document is still worth
+  const worth = data.kind === "capitalisation";
+  const t = (key, values) =>
+    say(worth ? key.replace("review.", "capitalise.") : key, values);
+  const label = (value) =>
+    worth ? say(`capitalise.${value}`) : data.options.find((o) => o.value === value)?.label || value;
+  const options = data.options.map((o) => ({ value: o.value, label: label(o.value) }));
   const open = data.rows.filter((row) => !row.decided);
   const chosen = open.filter((row) => selected.has(row.doc_id));
   const accepted = chosen.filter((row) => row.proposal);
@@ -33,7 +40,7 @@ export function BatchReview({ transport }) {
       placeholder={t("review.move_to")}
       action={t("review.file")}
       disabled={busy || !rows.length}
-      options={data.options}
+      options={options}
       onPick={(value) => changeTo(rows, value)}
     />
   );
@@ -96,8 +103,13 @@ export function BatchReview({ transport }) {
                 {row.title && <div class="muted">{row.title}</div>}
               </td>
               <td>
-                {row.proposal ? row.proposal.label : "–"}
-                {row.proposal?.stage && <div class="muted">{row.proposal.stage}</div>}
+                {row.proposal ? label(row.proposal.value) : "–"}
+                {row.proposal?.stage && (
+                  <div class="muted">
+                    {worth ? say(`capitalise.${row.proposal.stage}`) : row.proposal.stage}
+                  </div>
+                )}
+                {row.note && <div class="muted">{row.note}</div>}
                 {row.alternatives.map((other) => (
                   <div key={other.value} class="muted">
                     {other.label}
@@ -106,7 +118,7 @@ export function BatchReview({ transport }) {
               </td>
               <td>
                 {row.decided
-                  ? `✓ ${data.options.find((o) => o.value === row.decided)?.label || row.decided}`
+                  ? `✓ ${label(row.decided)}`
                   : choose([row], `change-${row.doc_id}`, `${t("review.move_to")} ${row.path}`)}
               </td>
             </tr>

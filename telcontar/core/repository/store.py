@@ -72,6 +72,7 @@ class RecordKind(StrEnum):
     event = "event"
     contradiction = "contradiction"
     bundle = "bundle"
+    capitalisation = "capitalisation"
     placement = "placement"
     sheet = "sheet"
     discovery = "discovery"

@@ -20,6 +20,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import content_fragments
 from telcontar.core.jobs import JobContext, JobHandler, JobState
 from telcontar.core.plans.model import (
+    ARCHIVE_DIR,
     MAX_OPS_PER_PLAN,
     Mkdir,
     Move,
@@ -157,6 +158,8 @@ def documents(kb: KnowledgeBase) -> list[placement.Doc]:
     out = []
     for row in kb.state.documents_with_state(latest if isinstance(latest, str) else None):
         if row["missing_since"] or row["ignored"] or row["excluded"] or row["quarantined"]:
+            continue
+        if row["path"].startswith(f"{ARCHIVE_DIR}/"):  # archived: nothing left to file or value
             continue
         merged = merged_field_rows(
             fields.get(("doc", row["doc_id"]), {}), fields.get(("content", row["content_id"]), {})

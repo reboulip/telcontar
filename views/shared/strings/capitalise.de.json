@@ -1,0 +1,19 @@
+{
+  "title": "Was noch aufbewahrt werden sollte",
+  "summary": "{open} zu entscheiden, {shown} von {total} angezeigt",
+  "accept": "{count} Vorschläge annehmen",
+  "move_to": "Entscheiden…",
+  "move_selected": "Ausgewählte Dokumente festlegen als",
+  "all": "Alle auswählen",
+  "document": "Dokument",
+  "proposal": "Vorschlag",
+  "decision": "Ihre Wahl",
+  "saved": "{count} gespeichert.",
+  "file": "Übernehmen",
+  "confidence": "Wert",
+  "reference": "Referenz: behalten",
+  "useful": "Nützlich: behalten",
+  "contextual": "Nur Kontext: archivieren",
+  "no_value": "Ohne Wert: Papierkorb",
+  "in_force_decision": "Behalten: enthält eine gültige Entscheidung"
+}

@@ -33,6 +33,7 @@ def test_the_seven_prompts_are_written_in_three_languages() -> None:
         "ask",
         "taxonomy",
         "ventilate",
+        "capitalise",
     }  # the others wait for their skill
 
 
@@ -75,7 +76,7 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     assert f"name: {folder}" in front and "description:" in front
     named = set(
         re.findall(
-            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy)_[a-z_]+|analyze|search)`",
+            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle)_[a-z_]+|analyze|search)`",
             text,
         )
     )
@@ -118,7 +119,14 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
     base = await _scanned_base(daemon_home, tmp_path)
     async with Client(server_params(daemon_home, cwd=base)) as client:
         listed = (await client.list_prompts()).prompts
-        assert [p.name for p in listed] == ["ask", "check", "discover", "taxonomy", "ventilate"]
+        assert [p.name for p in listed] == [
+            "ask",
+            "capitalise",
+            "check",
+            "discover",
+            "taxonomy",
+            "ventilate",
+        ]
         assert {p.name: p.title for p in listed}["check"] == "Health check"
         got = await client.get_prompt("check", {"instructions": "be brief"})
         text = got.messages[0].content.text
@@ -139,6 +147,7 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
             "Interroger la base",
             "Construire un plan de classement",
             "Ventiler les nouveaux fichiers",
+            "Capitaliser",
         }
 
 

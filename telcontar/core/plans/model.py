@@ -34,6 +34,8 @@ from telcontar.core.repository.layout import Layout
 PLAN_VERSION = 1
 MAX_OPS_PER_CALL = 1_000
 MAX_OPS_PER_PLAN = 10_000
+ARCHIVE_DIR = "_archive"
+"""Where archived documents go, under the folder they came from. Placement leaves it alone."""
 MAX_FILE_BYTES = 1024 * 1024
 NOTES_PREFIX = ".tct/notes/"
 

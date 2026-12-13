@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from telcontar.core.commands.plan import PreviewResult
+from telcontar.core.commands.review import Review
 from telcontar.core.views import VIEWS
 from telcontar.web import pages
 
@@ -34,3 +35,9 @@ def test_every_view_has_its_built_page() -> None:
 def test_the_plan_fixture_is_a_preview_result() -> None:
     fixture = VIEWS_DIR / "test" / "fixtures" / "plan-preview.json"
     PreviewResult.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
+
+
+def test_the_review_fixtures_are_review_results() -> None:
+    for name in ("review", "capitalise"):
+        fixture = VIEWS_DIR / "test" / "fixtures" / f"{name}.json"
+        Review.model_validate(json.loads(fixture.read_text(encoding="utf-8")))

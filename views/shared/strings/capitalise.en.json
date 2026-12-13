@@ -1,0 +1,19 @@
+{
+  "title": "What is still worth keeping",
+  "summary": "{open} to decide, {shown} of {total} shown",
+  "accept": "Accept {count} proposals",
+  "move_to": "Decide…",
+  "move_selected": "Set the selected documents to",
+  "all": "Select all",
+  "document": "Document",
+  "proposal": "Proposal",
+  "decision": "Your choice",
+  "saved": "{count} recorded.",
+  "file": "Apply",
+  "confidence": "Value",
+  "reference": "Reference: keep",
+  "useful": "Useful: keep",
+  "contextual": "Context only: archive",
+  "no_value": "No value: trash",
+  "in_force_decision": "Kept: holds a decision in force"
+}

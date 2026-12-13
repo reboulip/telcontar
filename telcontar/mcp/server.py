@@ -76,6 +76,11 @@ from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
 from telcontar.core.commands.bundle_candidates import CandidateReply
+from telcontar.core.commands.capitalise import CapitalisePlan
+from telcontar.core.plans.model import ARCHIVE_DIR
+from telcontar.core.commands.capitalise import Item as CapitaliseItem
+from telcontar.core.commands.capitalise import Page as CapitalisePage
+from telcontar.core.commands.capitalise import Saved as CapitaliseSaved
 from telcontar.core.commands.export import ExportResult
 from telcontar.core.commands.export import Name as RegisterName
 from telcontar.core.commands.placement import (
@@ -655,6 +660,70 @@ def build_server(
         left as it is. With folder: a plan the user must approve (plan_preview, then plan_apply)."""
         wire = {"kb": kb, "registers": registers, "folder": folder, "rationale": rationale}
         return await relay.call(ctx, "kb.export", wire)
+
+    @mcp.tool(
+        title="List documents to value",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def capitalise_list(
+        ctx: Context,
+        selection: PlacementSelection | None = None,
+        pending_only: bool = False,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=500)] = 100,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, CapitalisePage]:
+        """The documents and what the records say of each: durable knowledge units, decisions in
+        force, copies, successor, and what you already proposed. Read one with doc_get."""
+        try:
+            wire = {
+                "kb": kb,
+                "selection": selection.model_dump(mode="json") if selection else {},
+                "pending_only": pending_only,
+                "offset": offset,
+                "limit": limit,
+            }
+            page = await relay.request(ctx, "capitalise.page", wire)
+            return await with_view(relay, ctx, ok(page), "capitalisation", "current", lang, kb)
+        except TctError as exc:
+            return failure(exc)
+
+    @mcp.tool(
+        title="Propose what documents are worth",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def capitalise_set(
+        ctx: Context,
+        items: Annotated[list[CapitaliseItem], Field(min_length=1, max_length=200)],
+        model: str | None = None,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, CapitaliseSaved]:
+        """For each document: how much it is still worth (0 to 1) and one sentence why. The server
+        turns the value into reference, useful, contextual or no_value; a document holding a
+        decision in force never becomes no_value. Nothing moves: the user decides in the view."""
+        try:
+            wire = {"kb": kb, "items": [i.model_dump(mode="json") for i in items], "model": model}
+            saved = await relay.request(ctx, "capitalise.set", wire)
+            return await with_view(relay, ctx, ok(saved), "capitalisation", "current", lang, kb)
+        except TctError as exc:
+            return failure(exc)
+
+    @mcp.tool(title="Plan the capitalisation", annotations=WRITE)
+    async def capitalise_plan(
+        ctx: Context,
+        rationale: Annotated[
+            str,
+            Field(max_length=500, description="One or two sentences for the user. No file text."),
+        ],
+        archive_dir: str = ARCHIVE_DIR,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, CapitalisePlan]:
+        """Draft the plan of the choices the user validated: archive what is only context, trash
+        what has no value. Nothing changes: show it with plan_preview."""
+        wire = {"kb": kb, "rationale": rationale, "archive_dir": archive_dir}
+        return await relay.call(ctx, "capitalise.plan", wire)
 
     async def ask_placement(
         ctx: Context, placements: list[SetItem], source: str = "model", kb: str | None = None
