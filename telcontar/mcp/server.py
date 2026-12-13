@@ -1036,13 +1036,14 @@ def build_server(
     ) -> Elicit[BaseModel] | None:
         """A form when the user's own word is recorded: a validation, a rejection, or `human`.
         Every file and relation it covers is in it."""
-        if (status == "proposed" and source != "human") or not supports_form(
-            ctx.client_capabilities
-        ):
+        unnamed = bundle_id is None  # the form would not show what is stored: refused below
+        if (status == "proposed" and source != "human") or unnamed:
+            return None
+        if not supports_form(ctx.client_capabilities):
             return None
         try:
             stored: dict[str, Any] = {}
-            if bundle_id is not None and None in (members, subject, synthesis):
+            if None in (members, subject, synthesis):
                 wire = {"kb": kb, "bundle_id": bundle_id}
                 stored = await relay.request(ctx, "bundle.get", wire)
             named = [(m.doc, m.role) for m in members or []] or [
@@ -1101,9 +1102,16 @@ def build_server(
         them in a form."""
         if (refusal := not_allowed(confirmation, "this bundle")) is not None:
             return refusal
-        if (status != "proposed" or source == "human") and max(
-            len(members or []), len(relations or [])
-        ) > FORM_LIMIT:
+        trusted = status != "proposed" or source == "human"
+        if trusted and bundle_id is None:
+            return failure(
+                TctError(
+                    ErrorCode.invalid_argument,
+                    "pass the bundle_id of the bundle you showed the user",
+                    "Record it as proposed first, then validate it by its bundle_id.",
+                )
+            )
+        if trusted and max(len(members or []), len(relations or [])) > FORM_LIMIT:
             return failure(
                 TctError(
                     ErrorCode.invalid_argument,

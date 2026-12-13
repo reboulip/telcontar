@@ -38,6 +38,9 @@ async def test_a_validation_and_an_arbitration_are_confirmed_in_a_form(
         assert not form.questions
         bundle_id = proposed.structured_content["bundle_id"]
 
+        unnamed = await client.call_tool("bundle_upsert", {**wire, "status": "validated"})
+        assert unnamed.structured_content["code"] == "invalid_argument" and not form.questions
+        wire = {**wire, "bundle_id": bundle_id}
         refused = await client.call_tool("bundle_upsert", {**wire, "status": "validated"})
         assert refused.is_error
         [question] = form.questions
