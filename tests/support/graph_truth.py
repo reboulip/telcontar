@@ -110,8 +110,11 @@ def _nodes(gt: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     return items
 
 
-async def populate(client: InProcessClient, kb: str, gt: dict[str, Any]) -> Truth:
-    """Write the whole truth into the graph. The base must be scanned."""
+async def populate(
+    client: InProcessClient, kb: str, gt: dict[str, Any], *, contradictions: bool = True
+) -> Truth:
+    """Write the whole truth into the graph. The base must be scanned. Without
+    ``contradictions`` the planted clashes are left for a journey to find."""
     truth = Truth(gt)
     await read_documents(client, kb, needed_paths(gt), truth)
     world = gt["world"]
@@ -171,7 +174,7 @@ async def populate(client: InProcessClient, kb: str, gt: dict[str, Any]) -> Trut
     clashes = [
         {"ku_a": truth.kus[c["ku_a"]], "ku_b": truth.kus[c["ku_b"]], "why": "Scripted clash.",
          "confidence": 0.8, "producer": PROV["producer"]}
-        for c in gt["contradictions"]
+        for c in (gt["contradictions"] if contradictions else [])
     ]  # fmt: skip
     for start in range(0, len(clashes), 20):  # at most 20 contradictions per call
         await _call(client, "ku.upsert", kb, contradictions=clashes[start : start + 20])

@@ -172,13 +172,15 @@ on open work.
 - [x] AK3 · Capitalisation UC-CAP: profile criteria, KU extraction or targeted analysis, value score with justification, four dispositions (Q-28), batch validation in `ui://tct/review`, plan (archive after extraction, trash no-value); prompt `capitalise`, skill `tct-capitalise`. **Sprint planning (2026-12-13):** tools `capitalise_list`/`capitalise_set`/`capitalise_plan`; archived documents go to `_archive/<original folder>/`; only a decision in force blocks the trash.
 - [x] AK4 · Derived registers on demand: decisions log, glossary, actors directory, chronology — Markdown exports into `.tct/notes/registers/` (or a chosen folder by plan), regenerable; plus on-demand `INDEX.md`/`manifest.json` exports replacing 1.x systematic outputs. (requires: AK2) **Sprint planning (2026-12-13):** also an MCP tool `kb_export`; a hand-edited register is never overwritten.
 - [x] AK5 · Health check `tct check` / prompt `check`, full version: superseded docs in reference zones, open contradictions, docs outside plan, long paths, non-conforming names, low-reliability zones, each finding linked to its journey. (requires: AK2)
-- [ ] AK6 · Phase 36 acceptance — bundles: 100 % exact duplicates, pairwise relation F1 ≥ 0.85 at 10 % scripted error, all planted contradictions surfaced; capitalisation agreement ≥ 80 % and no in-force-decision holder proposed for trash; a scripted "beta scenario" runs all six journeys in sequence on `sirh` M; bundles benchmark report. (requires: AK3, AK4, AK5)
+- [x] AK6 · Phase 36 acceptance — bundles: 100 % exact duplicates, pairwise relation F1 ≥ 0.85 at 10 % scripted error, all planted contradictions surfaced; capitalisation agreement ≥ 80 % and no in-force-decision holder proposed for trash; a scripted "beta scenario" runs all six journeys in sequence on `sirh` M; bundles benchmark report. (requires: AK3, AK4, AK5)
 - [ ] AK7 · ◆ Gate G4 — Beta 2.0.0b1: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G4 — Beta 2.0.0b1 (the six journeys complete)
 >
 > - Carried over from Phase 35: in Claude Desktop, check that the views receive their decision token, that Approve works, and that drag and drop and the keyboard path work inside the frame.
 > - Run the six journeys on `sirh` M and one other corpus in a supported runtime, including taxonomy apply + full undo, ventilation inside a policy, bundles and capitalisation reviews in the views.
+> - Run the slow Phase 36 acceptance, beta scenario included: `uv run --group test pytest -m slow tests/journeys/test_phase36_acceptance.py`.
+> - After a capitalisation with a real client on a generated corpus: `uv run python -m benchmarks.run capitalisation --base <path>` (agreement with the corpus truth).
 > - Review all benchmark reports; decide the embedded runtime's 2.0 scope is still the minimal one (or widen it).
 > - If satisfied: `/release` as `2.0.0b1`.
 >
