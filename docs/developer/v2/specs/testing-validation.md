@@ -633,7 +633,7 @@ contradiction when its two units are side by side. Relations are compared pair b
 (exact and near) and versions (through whole chains); `complements`, `contradicts` and reused
 fragments are left out. The figures measure the engine around the model, not the model. Results:
 `sirh` S F1 0.87 and 6 of 6 exact duplicates; `sirh` M precision 0.92, recall 0.88, F1 0.90, 80 of
-80 exact duplicates, about 6,200 candidate groups.
+80 exact duplicates, about 6,000 candidate groups, and all 53 planted contradictions among them.
 
 ### Phase 36 acceptance
 
