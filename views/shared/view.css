@@ -21,3 +21,6 @@ td.failed, li.error { color: light-dark(#b91c1c, #f87171); }
 .muted { opacity: 0.7; }
 select, input { font: inherit; }
 td select { max-width: 100%; }
+th.wide, td.wide, th.wide:first-child, td.wide:first-child { width: 40%; }
+fieldset { margin: 8px 0; }
+.choice { display: block; overflow-wrap: anywhere; }

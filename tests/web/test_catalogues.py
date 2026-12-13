@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from telcontar.core.commands.bundles import BundleView
 from telcontar.core.commands.plan import PreviewResult
 from telcontar.core.commands.review import Review
 from telcontar.core.views import VIEWS
@@ -41,3 +42,8 @@ def test_the_review_fixtures_are_review_results() -> None:
     for name in ("review", "capitalise"):
         fixture = VIEWS_DIR / "test" / "fixtures" / f"{name}.json"
         Review.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
+
+
+def test_the_bundle_fixture_is_a_bundle() -> None:
+    fixture = VIEWS_DIR / "test" / "fixtures" / "bundle.json"
+    BundleView.model_validate(json.loads(fixture.read_text(encoding="utf-8")))

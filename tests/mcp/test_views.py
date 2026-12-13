@@ -63,12 +63,13 @@ async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(
         tools = {t.name: t for t in (await client.list_tools()).tools}
         uris = {
             name: tools[name].meta["ui"]["resourceUri"]
-            for name in ("taxonomy_save", "policy_propose", "placement_set")
+            for name in ("taxonomy_save", "policy_propose", "placement_set", "bundle_upsert")
         }
         assert uris == {
             "taxonomy_save": "ui://tct/taxonomy",
             "policy_propose": "ui://tct/plan",
             "placement_set": "ui://tct/review",
+            "bundle_upsert": "ui://tct/bundle",
         }
         body = {"categories": [{"id": "text", "name": "Text"}]}
         saved = await client.call_tool("taxonomy_save", {"taxonomy": body})

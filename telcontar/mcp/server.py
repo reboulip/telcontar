@@ -1026,6 +1026,7 @@ def build_server(
         ctx: Context,
         bundle_id: str | None = None,
         subject: str | None = None,
+        synthesis: str | None = None,
         members: list[BundleMember] | None = None,
         relations: list[BundleLink] | None = None,
         status: BundleStatus = "proposed",
@@ -1041,7 +1042,7 @@ def build_server(
             return None
         try:
             stored: dict[str, Any] = {}
-            if bundle_id is not None and (members is None or subject is None):
+            if bundle_id is not None and None in (members, subject, synthesis):
                 wire = {"kb": kb, "bundle_id": bundle_id}
                 stored = await relay.request(ctx, "bundle.get", wire)
             named = [(m.doc, m.role) for m in members or []] or [
@@ -1060,17 +1061,24 @@ def build_server(
             return None  # the tool body reports it
         items = [f"{paths[ref]} ({role})" for ref, role in named]
         items += [f"{paths[x.from_]} {x.type} {paths[x.to]}" for x in relations or []]
+        said = plain(subject or stored.get("subject") or bundle_id, 120)
+        if summary := synthesis or stored.get("synthesis"):
+            said += f" — {plain(summary, 400)}"
         return Elicit(
             BUNDLE_QUESTION[lang].format(
                 status=BUNDLE_STATUS[lang][status],
-                subject=plain(subject or stored.get("subject") or bundle_id, 120),
+                subject=said,
                 items="; ".join(items),
                 reason=reason_line(reason),
             ),
             form_model(ctx),
         )
 
-    @mcp.tool(title="Record a bundle", annotations=WRITE_IDEMPOTENT)
+    @mcp.tool(
+        title="Record a bundle",
+        annotations=WRITE_IDEMPOTENT,
+        meta={"ui": {"resourceUri": "ui://tct/bundle"}},
+    )
     async def bundle_upsert(
         ctx: Context,
         confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_bundle)],
@@ -1117,7 +1125,11 @@ def build_server(
             "reason": reason,
             "via": "elicitation" if asked(confirmation) else None,
         }
-        return await relay.call(ctx, "bundle.upsert", wire)
+        result = await relay.call(ctx, "bundle.upsert", wire)
+        if result.is_error or not result.structured_content:
+            return result
+        made = str(result.structured_content["bundle_id"])
+        return await with_view(relay, ctx, result, "bundle", made, lang, kb)
 
     async def ask_arbitration(
         ctx: Context,

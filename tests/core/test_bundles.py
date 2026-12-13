@@ -137,3 +137,42 @@ async def test_a_contradiction_of_a_bundle_is_arbitrated_by_the_user_only(
     await model(client, "contradiction.resolve", {**resolve, "via": "elicitation"})
     [settled] = (await client.call("bundle.get", wire))["contradictions"]
     assert (settled["status"], settled["winner"]) == ("resolved", "KA")
+
+
+async def test_the_view_saves_roles_and_settles_as_the_user(
+    client: InProcessClient, kb: str
+) -> None:
+    made = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    asked = {"kb": kb, "view": "bundle", "id": made["bundle_id"]}
+    token = (await model(client, "view.token", {**asked, "scope": "bridge"}))["token"]
+    shown = (await model(client, "view.load", asked))["data"]
+    members = [{"doc": m["doc_id"], "role": m["role"]} for m in shown["members"]]
+    args = {"members": members, "status": "validated"}
+    saved = await model(
+        client, "view.act", {**asked, "action": "save", "args": args, "token": token}
+    )
+    assert saved["data"]["status"] == "validated"
+    assert [m["why"] for m in saved["data"]["members"]] == [None, "older"]
+    record = base_of(client, kb).records.get("bundle", made["bundle_id"])
+    assert record["status_by"] == "view" and record["producer"].startswith("mcp:")
+    with pytest.raises(TctError) as caught:  # without the view's token it is just the model
+        await model(client, "view.act", {**asked, "action": "save", "args": args})
+    assert caught.value.code == ErrorCode.approval_required
+
+
+async def test_the_one_the_user_says_to_read_is_no_longer_superseded(
+    client: InProcessClient, kb: str
+) -> None:
+    made = await model(client, "bundle.upsert", {"kb": kb, **plan_bundle()})
+    wire = {"kb": kb, "bundle_id": made["bundle_id"]}
+    shown = await client.call("bundle.get", wire)
+    new, old = (m["doc_id"] for m in shown["members"])
+    assert [(r["from"], r["to"]) for r in shown["relations"]] == [(new, old)]
+    swapped = {
+        **wire,
+        "members": [{"doc": new, "role": "superseded"}, {"doc": old, "role": "canonical"}],
+        "relations": [{"type": "SUPERSEDES", "from": old, "to": new}],
+    }
+    await client.call("bundle.upsert", swapped)
+    [link] = (await client.call("bundle.get", wire))["relations"]
+    assert (link["from"], link["to"]) == (old, new)

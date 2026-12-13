@@ -102,9 +102,11 @@ class Quote(BaseModel):
 
 
 class LinkView(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
     id: str
     type: str
-    from_: str
+    from_: str = Field(alias="from")
     to: str
     status: str
     evidence: list[Quote] = Field(default_factory=list)
@@ -193,6 +195,9 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
         raise _bad(errors)
 
     members = given if given is not None else bundles.members(existing or {})
+    # a reason is never erased by an empty one (a view that may not read it sends none)
+    whys = {m["doc"]: m.get("why") for m in bundles.members(existing or {})}
+    members = [{**m, "why": m.get("why") or whys.get(m["doc"]) or ""} for m in members]
     inside = {str(m["doc"]) for m in members}
     links = []
     for number, link in enumerate(params.relations):
@@ -200,6 +205,11 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
         if a == b or a not in inside or b not in inside:
             errors.append(f"relations[{number}]: both ends are two members of the bundle")
         links.append((link, a, b))
+    lead = next((str(m["doc"]) for m in members if m["role"] == "canonical"), "")
+    if any(link.type == "SUPERSEDES" and b == lead for link, _, b in links):
+        errors.append(
+            "the canonical member is the one to read: nothing in the bundle supersedes it"
+        )
     superseded = {b for link, _, b in links if link.type == "SUPERSEDES"}
     superseded |= {
         d["to"] for _, d in bundles.relations_among(kb, inside) if d["type"] == "SUPERSEDES"
@@ -214,6 +224,7 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
 
     person = (
         params.status != "proposed"
+        or params.via == "view"
         or params.source == "human"
         or (existing is not None and existing.get("status_by") in PERSON)
     )
@@ -224,8 +235,10 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
         members=members,
         status=params.status,
         status_by=who,
-        source=params.source,
-        producer=params.producer or ctx.actor,
+        source=data.get("source")
+        if "source" not in params.model_fields_set and existing
+        else params.source,
+        producer=params.producer or data.get("producer") or ctx.actor,
         confidence=params.confidence
         if params.confidence is not None
         else data.get("confidence", 1.0 if params.source == "human" else 0.6),
@@ -259,6 +272,14 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
                     }
                 )
                 outcomes.append(write_relation(kb, ctx, item, who, now, changes))
+            if (
+                person or ctx.human
+            ):  # the user's choice of the one to read ends what said it was replaced
+                for rid, record in bundles.relations_among(kb, inside):
+                    if record["type"] == "SUPERSEDES" and record["to"] == lead:
+                        ended = {**record, "status": "rejected", "status_by": who, "at": now}
+                        kb.records.upsert("relation", rid, ended)
+                        changes.append(("relation", rid))
         if changes:
             kb.records.flush()
             kb.graph.apply(changes)
@@ -319,16 +340,18 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
             )
         )
     links = [
-        LinkView(
-            id=rid,
-            type=record["type"],
-            from_=record["from"],
-            to=record["to"],
-            status=record.get("status") or "proposed",
-            evidence=[
-                Quote(fragment=str(e.get("fragment")), quote=said(e.get("quote"), 500))
-                for e in record.get("evidence") or []
-            ],
+        LinkView.model_validate(
+            {
+                "id": rid,
+                "type": record["type"],
+                "from": record["from"],
+                "to": record["to"],
+                "status": record.get("status") or "proposed",
+                "evidence": [
+                    {"fragment": str(e.get("fragment")), "quote": said(e.get("quote"), 500)}
+                    for e in record.get("evidence") or []
+                ],
+            }
         )
         for rid, record in bundles.relations_among(kb, {m.doc_id for m in members})
     ]
