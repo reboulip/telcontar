@@ -94,6 +94,12 @@ lists them). A base uses one by id, or its own `.tct/profile.md` (`profile = "lo
 
 ## Rules
 
+- **Capitalisation** (Phase 36, AK3). `capitalisation.dispositions` takes the keys `reference`,
+  `useful` and `contextual` only, each a value from 0 to 1, in non-increasing order: the value from
+  which each disposition starts; below `contextual` it is `no_value`. A key left out takes its
+  default (0.75, 0.5, 0.2); the order is checked together with the defaults. `capitalisation.durable`
+  names the knowledge unit types counted as durable (default: `decision`, `definition`,
+  `requirement`, `principle`, `lesson`, `commitment`).
 - Validation on load; an invalid profile is refused with `profile_validation`. Its `data` is
   `{profile, errors}`; each error is `{pointer, message}`, the pointer an RFC 6901 JSON pointer into
   the header, plus `line` and `column` for a YAML syntax error. At most 50 errors are kept, and for

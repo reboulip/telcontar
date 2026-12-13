@@ -92,6 +92,33 @@ the person sidecar. The measured criteria (accuracy, docs/s, RAM) are the job of
 `benchmarks.run tier0`, not of the test suite; see
 [Testing & validation](testing-validation.md#tier-0-benchmark-phase-33-ah11).
 
+### Measured results (AH12, 2026-12-13, synthetic)
+
+`benchmarks.run tier0 --size M --docs 100` on the three corpora, on a Windows 11 ARM64 laptop (about
+30 minutes in all). Model `gliner25-multi-int4` for entities and PII, thresholds of the manifest
+(fitted on S), exact match on (kind, normalised value), bootstrap of 500 rounds (95 % interval).
+Docs/s is at 1,000 tokens with 2 threads; peak RSS is with both models. The run is to be repeated
+after AH4b swaps the models.
+
+| Corpus | Entities micro F1 | Entities macro | PII micro F1 | PII macro | Docs/s | Classification accuracy (opt-in) | Peak RSS MB |
+|---|---|---|---|---|---|---|---|
+| `sirh` M | 0.881 (0.848–0.908) | 0.864 | 0.890 (0.874–0.905) | 0.961 | 0.268 | 0.240 (9 labels) | 1456 |
+| `household` M | 0.941 (0.934–0.947) | 0.868 | 0.955 (0.945–0.963) | 0.942 | 0.251 | 0.510 (8 labels) | 1978 |
+| `labo` M | 0.927 (0.896–0.950) | 0.897 | 0.962 (0.952–0.972) | 0.989 | 0.471 | 0.390 (7 labels) | 1808 |
+
+| F1 per kind | `sirh` | `household` | `labo` |
+|---|---|---|---|
+| date | 0.911 | 0.979 | 0.983 |
+| organisation | 0.795 | 0.673 | 0.750 |
+| person | 0.886 | 0.953 | 0.958 |
+| email | 1.000 | 1.000 | 1.000 |
+| iban | 1.000 | 0.847 | 1.000 |
+| phone | 0.957 | 0.967 | 1.000 |
+
+Expected calibration error (`sirh` / `household` / `labo`): entities 0.025 / 0.082 / 0.068, PII
+0.030 / 0.059 / 0.069. The floor of 0.2 docs/s is met on all three, and peak RAM is under the 3 GB
+of criterion 3.
+
 ## Implementation (Phase 33, AH4)
 
 *Implemented in `telcontar/core/inference/` and `telcontar/cli/commands/models.py`. Only the two
@@ -142,6 +169,7 @@ the `kb.analyze` job (AH5, see "Local stages in analyze" below).*
 - **Packaging.** The extra is `telcontar[local]` = `onnxruntime>=1.22`, `tokenizers>=0.21`,
   `numpy>=2`; `tokenizers` and `numpy` are also in the dev and test groups, so the stages' unit
   tests run with fakes. A test with the real weights runs only when `TCT_TEST_MODELS` is set.
+  Since Phase 36 `numpy` is also a main dependency (the MinHash of the bundle candidates).
 - **CLI.** `tct models list|pull|verify` (see [Daemon and CLI](daemon-cli.md#cli-tct)).
   They need no base and no daemon.
 - **Benchmark** (AH11). `uv run --extra local python -m benchmarks.run tier0` measures quality

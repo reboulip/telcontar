@@ -383,7 +383,8 @@ path relative to `tree/` (POSIX, NFC); a fragment reference is `<path>#<locator>
   `complements`, `contradicts`, `reuses_fragment`. Bundle roles: `canonical`, `complementary`,
   `superseded`, `duplicate`.
 - `expected_failure`: `null`, `encrypted`, `corrupt`. `value_class`: `reference`, `useful`,
-  `contextual`, `no_value`.
+  `contextual`, `no_value`. A superseded version is `contextual` (unless it was already
+  `no_value`), and a near-duplicate copy is `no_value`.
 - `clutter.kind`: `system_file`, `lock_file`. Plan-check violations: `path_too_long`,
   `path_too_long_sharepoint`, `forbidden_character`, `reserved_name`, `trailing_dot_or_space`,
   `name_collision`.
@@ -496,13 +497,14 @@ committed under `docs/developer/v2/poc/` or attached to the gate's roadmap note:
 | graph | rebuild time, query p50/p95 for the journey query set, disk size, peak memory (`benchmarks/graph.py`, see below) |
 | tier 0 | accuracy and calibration per task and language; docs/s; peak RAM |
 | ventilation | AMI, accuracy and decided share per stage (`benchmarks/ventilation.py`, see below); cost per stage is not measured |
-| bundles | pairwise relation precision / recall / F1 |
+| bundles | pairwise relation precision / recall / F1; exact duplicates found (`benchmarks/bundles.py`, see below; prints JSON) |
+| capitalisation | agreement of the proposed dispositions with the value classes; in-force decision holders proposed for trash (`benchmarks/capitalisation.py`, see below; prints JSON) |
 | dialogue | answer correctness, source match, superseded-citation count (`benchmarks/dialogue.py`, see below) |
 
 ### Status benchmark (Phase 30)
 
 `uv run python -m benchmarks.run status` (`benchmarks/run.py` takes the benchmark name: `status`,
-`tier0`, `graph`, `dialogue` or `ventilation`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
+`tier0`, `graph`, `dialogue`, `ventilation`, `capitalisation` or `bundles`) runs `benchmarks/status.py`. For `sirh` S with the `default`, `relocations` and
 `contents` mutation sets, and `household` S and `labo` S with `default`, it copies the corpus,
 initialises and scans the base, applies the seeded mutations, scans again, and compares every path
 (its `state` and `duplicate` flag, from `doc.list`) with the mutation oracle. It also records the
@@ -606,6 +608,52 @@ models scripted:
 
 `household` and `labo` are marked `slow`. The token and `Origin` refusals of the view server are in
 `tests/web/test_http.py`. Real tier-0 numbers are not measured.
+
+### Capitalisation benchmark (Phase 36, AK6)
+
+`uv run python -m benchmarks.run capitalisation [--corpus sirh|household|labo] [--size S|M]
+[--base <path>]` (defaults `sirh`, `S`) runs `benchmarks/capitalisation.py` and prints its report as
+JSON. It initialises and scans a copy of the corpus, writes the ground truth into the graph, then a
+model scripted from the value classes with a 10 % error rate calls `capitalise.set`; a scripted user
+decides as the truth says and `capitalise.plan` drafts the plan. The report holds the agreement, the
+confusion counts, `guarded`, `holders_proposed_for_trash` and `plan_guarded`. The figures measure
+the engine around the model, not the model. `--base` scores the proposals already recorded in a base
+made from that corpus (for example after a real client ran the journey there) and writes nothing.
+Result on `sirh` S: agreement 0.94, no holder of a decision in force proposed for trash.
+
+### Bundles benchmark (Phase 36, AK6)
+
+`uv run python -m benchmarks.run bundles [--corpus sirh|household] [--size S|M]` (defaults `sirh`,
+`M`) runs `benchmarks/bundles.py` and prints its report as JSON. It scans a copy of the corpus,
+writes the ground truth into the graph without the planted contradictions, and runs the product's
+`bundle.candidates`. A model scripted from the truth with a 10 % error rate only relates documents
+that the candidates put together: it misses one true relation in ten, invents as many between
+unrelated candidates, records the bundles with `bundle.upsert`, and declares a planted
+contradiction when its two units are side by side. Relations are compared pair by pair: duplicates
+(exact and near) and versions (through whole chains); `complements`, `contradicts` and reused
+fragments are left out. The figures measure the engine around the model, not the model. Results:
+`sirh` S F1 0.87 and 6 of 6 exact duplicates; `sirh` M precision 0.92, recall 0.88, F1 0.90, 80 of
+80 exact duplicates, about 6,200 candidate groups.
+
+### Phase 36 acceptance
+
+`tests/journeys/test_phase36_acceptance.py` runs on the S corpora, with the judgement of bundles and
+of value scripted at 10 % error:
+
+- **Bundles** (`sirh`, `household`): every exact duplicate is found, the pairwise F1 is at least
+  0.85, and every planted contradiction is open and listed by the health check.
+- **Capitalisation** (the three corpora): at least 80 % of the proposals are the class of the truth,
+  and no document that holds a decision in force is proposed for the trash. The approved plan
+  trashes no such document, applies with no failed or skipped operation, and the undo gives the
+  tree back byte for byte.
+
+`household` and `labo` are marked `slow`. `labo` has no bundles step, and its `risk` units are left
+out, because the `research_papers` profile does not define that type.
+
+The beta scenario, also `slow`, runs the journeys in turn on one `sirh` M base: discovery, bundles
+and their plan (trash duplicates, archive superseded), capitalisation, ventilation (its report is
+printed, not gated), dialogue, then the health check. Every plan is then undone and the tree is back
+byte for byte.
 
 ### Phase 30 journeys and golden files
 

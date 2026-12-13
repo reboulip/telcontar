@@ -81,7 +81,7 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `search` | Full-text over records, KUs, fragment text (FTS5, BM25). `search(query, limit?, mode?, kb?)` goes to `kb.search` (`query` 1 to 500 characters; `mode` `all` (default: every word must match) or `any` (at least one, best first); `limit` 1 to 100, default 20; result `{query, hits}`, each hit `{kind, doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}` with `kind` `content`, `fragment`, `note`, `concept`, `entity` or `ku`). A fragment hit gives `fragment_id` and `locator`, never its text: read it with `doc_text` (`fragments=[locator]`). Implemented in Phase 33 (AH7) over field values, fragments and notes; since Phase 34 (AI6) also concepts, entities and knowledge units, see [Dialogue tools](#dialogue-tools). See [Safety and policy](safety-policy.md#search-ah7) | read-only | — | 33 |
 | `graph_query` | Bounded read-only Cypher; returns rows + traversed subgraph. `graph_query(cypher, params?, limit?, kb?)` goes to `graph.query` (`cypher` 1 to 4,000 characters; `params` at most 50 values, names are plain words; `limit` 1 to 200, default 200; `view` `paths` or `mermaid` (AI6); result `{engine, columns, rows, truncated, subgraph {nodes, relations}, paths, view_text}`). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | read-only | — | 34 |
 | `graph_upsert` | Entities, concepts, events, relations with provenance. `graph_upsert(nodes?, relations?, reason?, kb?)` goes to `graph.upsert` (at most 500 items in all; result `{nodes [{id, type, created, changed}], relations [{id, created, changed}]}`); `validated`, `rejected` and `human` ask the user in a form (see [Elicitation](#elicitation)). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | write, idempotent | — | 34 |
-| `ku_upsert` | Sourced knowledge units. `ku_upsert(units?, contradictions?, reason?, kb?)` goes to `ku.upsert` (at most 50 units and 20 contradictions; result `{units [{id, created, changed, validity}], contradictions [{id, status, created, changed}]}`); no form, a model never validates a unit. Implemented in Phase 34 (AI4), see [Graph tools](#graph-tools). There is no MCP tool to resolve a contradiction: the user does it with `tct contradictions resolve` | write, idempotent | — | 34 |
+| `ku_upsert` | Sourced knowledge units. `ku_upsert(units?, contradictions?, reason?, kb?)` goes to `ku.upsert` (at most 50 units and 20 contradictions; result `{units [{id, created, changed, validity}], contradictions [{id, status, created, changed}]}`); no form, a model never validates a unit. Implemented in Phase 34 (AI4), see [Graph tools](#graph-tools). Only the user resolves a contradiction: `contradiction_resolve` (Phase 36) or `tct contradictions resolve` | write, idempotent | — | 34 |
 | `discovery_sample` | Open or resume the discovery session and get the next round of documents to read. `discovery_sample(session_id?, kb?)` goes to `discovery.sample`. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
 | `discovery_save` | Save what a round read, the hypotheses and the sheet sections; the sheet is shown in the root `README.md`. `discovery_save(session_id, read?, skipped?, hypotheses?, sections?, close?, reason?, kb?)` goes to `discovery.save`; `confirmed` and `human` ask the user in a form. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
 | `taxonomy_save` | Save a taxonomy version. `taxonomy_save(version?, taxonomy?, template?, status?, reason?, kb?)` goes to `taxonomy.save`; a validation asks the user in a form. Implemented in Phase 35 (AJ1), see [Taxonomy tools](#taxonomy-tools) | write, idempotent | — | 35 |
@@ -89,16 +89,22 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `placement_suggest` | Propose a category for each document (rules, neighbours, then the local classifier), or read a page of a run; no file moves. `placement_suggest(run_id?, selection?, taxonomy_version?, undecided_only?, offset?, limit?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write, idempotent | yes | 35 |
 | `placement_plan` | Draft the plan of a placement run: folders, moves and categories for the decided documents. `placement_plan(rationale, run_id?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write | — | 35 |
 | `policy_propose` | Store a policy proposal for user approval (approval itself is user-only). `policy_propose(policy, rationale, kb?)`. Implemented in Phase 35 (AJ2), see [Policy tool](#policy-tool) | write, idempotent | — | 35 |
-| `bundle_candidates` | Candidate groups: duplicates, versions, neighbours | read-only | yes | 36 |
-| `bundle_upsert` | Create/update a bundle, member roles, relations | write, idempotent | — | 36 |
+| `bundle_candidates` | Candidate groups: copies, versions, name families, shared subjects. `bundle_candidates(run_id?, selection?, offset?, limit?, kb?)`. Implemented in Phase 36 (AK1), see [Bundle candidates and registers](#bundle-candidates-and-registers) | write, idempotent | yes | 36 |
+| `bundle_upsert` | Create/update a bundle, member roles, relations. `bundle_upsert(bundle_id?, subject?, synthesis?, members?, relations?, status?, source?, producer?, confidence?, reason?, kb?)`. Implemented in Phase 36 (AK2), see [Bundle tools](#bundle-tools) | write, idempotent | — | 36 |
+| `contradiction_resolve` | Record the user's decision on a contradiction. `contradiction_resolve(id, outcome, justification, winner?, kb?)`; an addition to the specification's catalogue. Implemented in Phase 36 (AK2), see [Bundle tools](#bundle-tools) | write, idempotent | — | 36 |
+| `capitalise_list` | The documents to value, with what the records say of each. `capitalise_list(selection?, pending_only?, offset?, limit?, kb?)`. Implemented in Phase 36 (AK3), see [Capitalisation tools](#capitalisation-tools) | read-only | — | 36 |
+| `capitalise_set` | State what each document is still worth. `capitalise_set(items, model?, kb?)` | write, idempotent | — | 36 |
+| `capitalise_plan` | Draft the plan of the user's choices. `capitalise_plan(rationale, kb?)` | write | — | 36 |
+| `kb_export` | Write the derived registers, the index or the manifest. `kb_export(registers?, folder?, rationale?, kb?)`; an addition to the specification's catalogue. Implemented in Phase 36 (AK4), see [Bundle candidates and registers](#bundle-candidates-and-registers) | write, idempotent | — | 36 |
 
 *Phase 35 (AJ5, AJ6)* adds tools that are not in this table, `view_plan`, `view_taxonomy` and
-`view_review`: they serve the views, not the model (see [MCP Apps](#mcp-apps)).
+`view_review`: they serve the views, not the model (see [MCP Apps](#mcp-apps)). Phase 36 adds
+`view_bundle`.
 
-31 tools for a model at 2.0 (the specification's "about 25"), 29 of which exist after Phase 35's
-AJ4; `bundle_candidates` and `bundle_upsert` do not. `policy_propose` is an addition to the specification's catalogue: the agent may
+36 tools for a model at 2.0 (the specification's "about 25"), all of which exist after Phase 36's
+AK2. `policy_propose` is an addition to the specification's catalogue: the agent may
 propose a policy, but approving one is a user action (app, CLI, or an elicitation answered by the
-user). `kb_duplicates` is the other addition (Phase 32, AG5): it backs the duplicate-cleanup
+user). `kb_export` (Phase 36, AK4) and `contradiction_resolve` (AK2) are two more. `kb_duplicates` is the fourth (Phase 32, AG5): it backs the duplicate-cleanup
 journey. It calls the core command `kb.duplicates`, which has no argument and is read-only. The
 result is `{groups, files, extra}`; a group is `{content_id, canonical {doc_id, path}, copies
 [{doc_id, path}], paths}`, and `extra` counts the copies beyond the canonical ones (what a cleanup
@@ -108,7 +114,7 @@ would trash). See [Workflows](workflows.md#health-check-tct-check-prompt-check-p
 
 *Implemented in Phase 31 (AF4):* `tct://kb/status`, `tct://kb/log`, `tct://doc/{doc}`,
 `tct://doc/{doc}/text` and `tct://job/{job_id}`. All return JSON text for the default base. The two
-`kb` resources are one template, `tct://kb/{view}` (`status`, `log`, and since later phases `memory`, `profile`, `glossary`, `readme`, `taxonomy` and `policy`): the SDK refuses a `Context`
+`kb` resources are one template, `tct://kb/{view}` (`status`, `log`, and since later phases `memory`, `profile`, `glossary`, `readme`, `taxonomy`, `policy` and `check`): the SDK refuses a `Context`
 on a static resource, and the `Context` is how a resource reaches the client name and the listen
 bus. `{doc}` is a document id or a base-relative path.
 
@@ -141,6 +147,10 @@ it is true, and keeps the labels (see [Security model](../../security-model.md),
 command `kb.taxonomy` (read-only). It returns JSON for the latest version, draft or not (see
 [Taxonomy tools](#taxonomy-tools)).
 
+*`tct://kb/check` implemented in Phase 36 (AK5):* the view `check` is the core command `kb.check`
+(read-only) with its default limit of 50 items per finding (see
+[Workflows](workflows.md#health-check-tct-check-prompt-check-phase-32-partial-phase-36-full)).
+
 **Subscriptions.** `tct://kb/status` is subscribable in both protocol eras. The 2026-07-28 era
 (`subscriptions/listen`) is served by the SDK. The 2025-11-25 era (`resources/subscribe`) has no
 public hook in SDK v2, so the facade registers its handlers through the private
@@ -156,12 +166,13 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
 | `tct://kb/taxonomy` | latest taxonomy version, document counts and gaps with the disk (JSON, `kb.taxonomy`) | 35 |
 | `tct://kb/glossary` | validated concepts and aliases (JSON, `kb.glossary`) | 34 |
 | `tct://kb/memory` | working memory (`memory.md`) | 32 |
+| `tct://kb/check` | health check: one finding per kind with status, count, examples and the journey that deals with it (JSON, `kb.check`) | 36 |
 | `tct://kb/log` | recent history | 31 |
 | `tct://kb/profile` | profile view: document types, fields to produce, guidance (JSON, `kb.profile`) | 33 |
 | `tct://kb/policy` | approval mode, the policy in force (else the newest) and the versions (JSON, `kb.policy`) | 35 |
 | `tct://doc/{doc_id}` | document record | 31 |
 | `tct://doc/{doc_id}/text` | extracted text (policy-checked) | 31 |
-| `tct://bundle/{id}`, `tct://concept/{id}`, `tct://plan/{id}`, `tct://job/{id}` | object views (`tct://concept/{concept}` since Phase 34, `concept.get`) | 32–36 |
+| `tct://bundle/{id}`, `tct://concept/{id}`, `tct://plan/{id}`, `tct://job/{id}` | object views (`tct://concept/{concept}` since Phase 34, `concept.get`; `tct://bundle/{bundle_id}` since Phase 36, `bundle.get`) | 32–36 |
 | `ui://tct/…` | MCP App views (see below; `ui://tct/plan` since Phase 35) | 35+ |
 
 ## Prompts
@@ -188,8 +199,16 @@ emits when it sees a disk change (see [File watching](daemon-cli.md#file-watchin
 French and German title and description (tested), but only `check` was registered on the server
 at first (`ENABLED`). Since Phase 34 `discover` (AI5, skill `tct-discover`) and `ask` (AI6, skill
 `tct-dialogue`) are registered too, and since Phase 35 `taxonomy` (AJ3, skill `tct-taxonomy`) and
-`ventilate` (AJ4, skill `tct-ventilate`); `bundles` and `capitalise` wait for their skills
-(Phase 36).
+`ventilate` (AJ4, skill `tct-ventilate`), and since Phase 36 `bundles` (AK2, skill
+`tct-bundles`) and `capitalise` (AK3, skill `tct-capitalise`): all seven are registered.
+`bundles` says: follow the skill if installed; otherwise `bundle_candidates`, `job_status`, read
+the groups; for each real group read the documents, then `bundle_upsert`, and declare clashing
+units with `ku_upsert`; show each bundle, ask the user about each contradiction, then
+`contradiction_resolve`; actions go by plan, which the user approves.
+`capitalise` says: follow the skill if installed; otherwise `capitalise_list` with `pending_only`
+(`analyze` at `L3` first for documents with no knowledge units); read each with `doc_get` or
+`doc_text` and call `capitalise_set`; ask the user to decide in the view; `capitalise_plan`,
+`plan_preview`; the user approves the plan.
 `ventilate` embeds the status line only. Its steps: read `tct://kb/taxonomy` (without a validated
 one, use `taxonomy` first); `placement_suggest`, `job_status`; for the undecided documents,
 `analyze` with `selection` `{placement_run}`, `doc_text`, `placement_set`; `placement_plan`,
@@ -205,14 +224,15 @@ small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job
 
 - **`check`** has the optional argument `instructions` (free text, added to the prompt as "Extra
   instructions"). Its text, in the three languages, says: follow the skill `tct-check` if it is
-  installed; otherwise `kb_status`, then `kb_scan` if needed, then `kb_duplicates`, then
-  `plan_create` and `plan_add_ops` (one `trash` op per non-canonical copy, with the reason
-  `exact_duplicate_non_canonical`), then `plan_preview`; tell the user, then `plan_apply` (the user
-  approves in a form or at the terminal). It tells the model never to say a file is removed, since
-  it goes to the trash.
+  installed; otherwise `kb_status` (and `kb_scan` if needed), read `tct://kb/check`, say what was
+  found and what was not checked, and ask what to deal with. For exact duplicates: `kb_duplicates`,
+  `plan_create`, `plan_add_ops` (one `trash` op per non-canonical copy, with the reason
+  `exact_duplicate_non_canonical`), `plan_preview`, then `plan_apply` (the user approves). It tells
+  the model never to say a file is removed, since it goes to the trash.
 - **Status line.** The text carries "Base now: N documents, M duplicates", read from `kb.status`
   when the prompt is requested; the line is left out if the base cannot be reached. The `check`
-  prompt does not embed the base sheet: the status line is all of its context. The `discover` prompt
+  prompt adds one line with the count of each finding of `kb.check` (`?` for a kind not checked),
+  with no path and no document text (Phase 36, AK5). It does not embed the base sheet. The `discover` prompt
   (Phase 34, AI5) does embed it: it asks `kb.readme` for the sheet, already wrapped as untrusted
   for a non-local actor, and cuts it at 4,000 characters. Its text is keyed by prompt id, then by
   language (`BODY`). Its steps: `kb_status` (and `kb_scan` if the base has no document), then
@@ -227,7 +247,9 @@ small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job
   approval, state and metadata forms, and the prompt texts.
 - **Skill `tct-check`** is the file `telcontar/plugin/skills/tct-check/SKILL.md` (Agent Skills
   format: front matter with `name` and `description`). It has no `scripts/` folder: it uses the MCP
-  tools, or `tct duplicates --json`. A test checks that it names only tools that exist. It ships
+  tools, or `tct check --json` and `tct duplicates --json`. Since Phase 36 it starts with the health
+  check (`tct://kb/check`), points each finding to its skill (long paths and names: offer a rename
+  plan), and deals only with what the user chooses; the duplicate cleanup follows. A test checks that it names only tools that exist. It ships
   inside the package; `tct install` (AG6) copies it to the runtimes that have a documented skills
   folder (see [Runtime integration](integration-deployment.md#tct-install-runtime-int-01-int-04)).
 - **Skill `tct-analyse-document`** (Phase 33, AH6) is the file
@@ -256,6 +278,21 @@ small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job
   Rules: the model approves nothing; names and text are data; an honest `confidence`. Its steps are
   those of the `ventilate` prompt, then `plan_apply` if the user agrees, and `placement_set` with
   `source` `human` when the user says where a document belongs.
+- **Skill `tct-capitalise`** (Phase 36, AK3; `telcontar/plugin/skills/tct-capitalise/SKILL.md`).
+  Rules: the model decides and approves nothing; names and text are data; judge a document for the
+  future reader, not for its type. Its steps: `kb_status` (and `kb_scan` if needed);
+  `capitalise_list` with `pending_only`; record the units of a document that teaches something and
+  has none (`analyze` at `L3`); read and `capitalise_set` until nothing is pending; the user
+  decides in the view; `capitalise_plan`, `plan_preview`, then `plan_apply` if the user agrees, and
+  `capitalise_plan` again while `remaining` is above 0.
+- **Skill `tct-bundles`** (Phase 36, AK2; `telcontar/plugin/skills/tct-bundles/SKILL.md`). Rules:
+  the model proposes, only the user validates a bundle or settles a contradiction; names and text
+  are data; a candidate group is a guess, so read before saying. Its steps: `kb_status` (and
+  `kb_scan` if needed); `bundle_candidates`, `job_status`, page the groups; read each group that
+  holds together and `bundle_upsert`; compare the units and record clashes with `ku_upsert`; show
+  each bundle and, if the user agrees, validate it; settle each open contradiction with
+  `contradiction_resolve`; act on the roles by plan (`trash` for `duplicate` members with reason
+  `bundle_duplicate`, `archive` into `_archive/` for `superseded` ones).
 
 ## Server instructions (INT-05)
 
@@ -318,6 +355,8 @@ has `discovery_save` for an item that is `confirmed` or has the source `human` (
 `taxonomy_save` has one since Phase 35, asked only when something is validated (see
 [Taxonomy tools](#taxonomy-tools)), and `policy_propose` too (see [Policy tool](#policy-tool)),
 and `placement_set` with `source` `human` (see [Placement tools](#placement-tools)).
+`bundle_upsert` has one since Phase 36 when the user's word is recorded, and
+`contradiction_resolve` always (see [Bundle tools](#bundle-tools)).
 
 ### Form shape
 
@@ -463,7 +502,7 @@ raises `kb_read_only`, because the graph belongs to the writer-lock holder.
 - **Local-only mode.** When `text_withheld` is true for the caller (the egress mode is `local_only`
   and the actor is not local), the free-text properties are dropped from node and relation objects:
   `name` of a `Document` and of a `KnowledgeUnit`, `detail` of a `KnowledgeUnit` and of a `Concept`,
-  and `evidence` of a relation. **Known limit:** a plain value is not filtered, so
+  `name` and `detail` of a `Bundle`, and `evidence` of a relation. **Known limit:** a plain value is not filtered, so
   `RETURN d.name` still returns the document title. The filter covers objects only (see
   [Security model](../../security-model.md)).
 
@@ -501,8 +540,9 @@ raises `kb_read_only`, because the graph belongs to the writer-lock holder.
   found by label. A relation's id is `TYPE|role|from|to`, so the same relation sent twice is one
   record.
 - **Idempotent.** Each outcome says `created` and `changed`; sending the same call again gives
-  `changed: false` and writes no record. A node or relation that is `validated` is not changed by a
-  model (`changed: false`); a person, or the facade after a form, can change it. Ending a relation
+  `changed: false` and writes no record. A node or relation that is `validated`, and a relation the
+  user rejected, is not changed by a model (`changed: false`); a person, or the facade after a form,
+  can change it. Ending a relation
   is `valid_to`; nothing is erased.
 - **Order of writes.** The items go to the records (`graph/concepts.jsonl`, `entities.jsonl`,
   `events.jsonl`, `relations.jsonl`), then `GraphStore.apply` follows them in the open graph (it
@@ -538,7 +578,8 @@ raises `kb_read_only`, because the graph belongs to the writer-lock holder.
   `human`), `status` is `proposed` or `rejected` (never `validated`), `producer` and `confidence`
   are required, and `type` is one of `kb.profile`'s `ku_types`.
 - A contradiction is `{ku_a, ku_b, why, evidence?, proposed_rule?, proposed_winner?, confidence,
-  producer}`. The model only declares it; resolving is for the user and has no MCP tool.
+  producer}`. The model only declares it; resolving is for the user (`contradiction_resolve` since
+  Phase 36, or `tct contradictions resolve`).
 - There is no form and no `via`: nothing in a `ku_upsert` call raises trust. Rejecting a unit needs
   no person (a rejection only hides a proposal); a unit a person set is not changed by a model.
 - The result carries ids, flags and validity only, no text.
@@ -668,6 +709,139 @@ and the passages, with sources; there is no new tool, only wider `search` and `g
   `note_save` kind `memory` and cite the document only with a warning; a passage says "annule et
   remplace", so propose `SUPERSEDES` with status `proposed`, source `fulltext` and the quote as
   evidence.
+
+## Bundle candidates and registers
+
+*Implemented in Phase 36 (AK1, AK4; `telcontar.core.bundling`,
+`telcontar.core.commands.bundle_candidates`, `telcontar.core.registers`,
+`telcontar.core.commands.export`). The signals are described in
+[Workflows](workflows.md#uc-bun-bundles-phase-36), the registers in
+[Repository](repository.md#derived-registers-tctnotesregisters).*
+
+**`bundle_candidates`** has two forms. Nothing it finds is recorded as a fact: the model judges each
+group.
+
+- **Start** (no `run_id`): `bundle.candidates {selection {docs?, path_prefix?}}` starts a job
+  (`bundle_candidates`, task-capable) and returns `{job_id}`. It calls no model. It may write the
+  text cache and `fragment` records. `job_status` gives the result `{run_id, counts, warnings}`.
+  It raises `job_running` when a `bundle_candidates`, `scan` or `plan_apply` job runs, and
+  `kb_read_only` on a read-only base. The job is not resumable.
+- **Page** (with `run_id`): `bundle.page {run_id?, offset, limit}` (`limit` 1 to 500, default 50)
+  returns `{page: {run_id, counts, warnings, total, groups}}`, the surest group first. A group is
+  `{seq, score, signals, docs, pairs, bundles}`; a doc is `{doc_id, path, content_id, title, date,
+  version}`; a pair is `{a, b, exact, jaccard, name, shared_fragments, kus}`; `bundles` are the
+  bundles that already hold a member. When `text_withheld` is true for the caller, `title` is null.
+  The core command (not the tool) reads the newest run when `run_id` is absent. An unknown run is
+  `invalid_argument`.
+
+**`kb_export`** calls `kb.export {registers?, folder?, rationale?}`. `registers` are `decisions`,
+`glossary`, `actors`, `chronology` (the default: these four), `index` and `manifest`. The result is
+`{files [{name, path, outcome}], plan_id}`.
+
+- **Without `folder`** the files are written in `.tct/notes/registers/`, with no plan and no
+  approval: a model may do it (user decision). `outcome` is `created`, `updated`, `unchanged`,
+  `edited` (changed by hand since the last export: left as it is) or `busy` (open in another
+  program).
+- **With `folder`** (a sub-folder of the base; not the root, not under `.tct/`) a plan is drafted
+  and nothing is written: one `write_file` per changed register, preceded by a `trash` of the file
+  it replaces. The outcome is `planned`, `unchanged` or `edited` (changed by hand: left as it is,
+  with no op), and `plan_id` goes to `plan_preview` then `plan_apply`. A register above 1 MiB is
+  `invalid_argument`.
+
+## Bundle tools
+
+*Implemented in Phase 36 (AK2; `telcontar.core.bundles`, `telcontar.core.commands.bundles`). The
+journey is in [Workflows](workflows.md#uc-bun-bundles-phase-36), the record in
+[Repository](repository.md#record-files).*
+
+**`bundle_upsert`** calls `bundle.upsert`.
+
+- **Input.** `members` are `{doc, role, why}` (`doc` an id or a path; `role` `canonical`,
+  `complementary`, `superseded` or `duplicate`; 2 to 100; the list replaces the old one).
+  `relations` are `{type, from, to, evidence}` (`type` `DUPLICATE_OF`, `VERSION_OF`, `SUPERSEDES`,
+  `COMPLEMENTS` or `CONTRADICTS`; both ends are two members; versions go from the newer to the
+  older; at most 200). `status` is `proposed` (default), `validated` or `rejected`; `source`
+  defaults to `fulltext`. The relations sent are written to the graph records with the bundle's
+  `status`.
+- **Which bundle.** `bundle_id`, else the bundle that is not rejected and has the same canonical
+  document, else a new one, which needs `subject` and `members`. A member trashed since the bundle
+  was recorded is still accepted, by its id, in a call that names the `bundle_id`.
+- **Checks.** Exactly one `canonical`, no document twice, and a `superseded` member needs a
+  `SUPERSEDES` relation that points to it (in this call or recorded). A `SUPERSEDES` of the call
+  cannot point to the `canonical` member, and an evidence `fragment` must exist. A model's write is
+  also refused when the user validated a `SUPERSEDES` that points to its `canonical` member. Any
+  problem is `invalid_argument` with `data.errors`, and nothing is written.
+- **What is kept.** An empty `why` does not erase the recorded one. A call that names no `source`
+  or `producer` keeps the recorded one.
+- **Trust.** A `status` other than `proposed`, a `source` `human`, a save from the view, or a change
+  to a bundle the user settled (`status_by` `user`, `elicitation` or `view`) needs a person, a form
+  or the view (`approval_required` otherwise). Any save from the view makes the bundle the user's
+  (`status_by` `view`), a plain one that stays `proposed` included.
+- **Links a write ends** (marked `rejected`, among the members only). With `status` `rejected`, the
+  `proposed` ones; validated ones stay. Otherwise the recorded `SUPERSEDES` that point to the
+  `canonical` member, and on a person's write also those that point to a `complementary` one. A
+  relation the user rejected is closed to a model.
+- **Form.** The hidden `Resolve(ask_bundle)` form is asked, of a client with form support, when the
+  call has a `status` other than `proposed` or the source `human`. Such a call needs a `bundle_id`
+  (`invalid_argument` otherwise: record it as `proposed` first). The form shows the subject, the
+  synthesis in full, each member's path (a long one cut in the middle) and role, the relations of
+  the call, the recorded links among the stored members that the answer also ends ("no longer
+  recorded") and the reason, not the quotes. It confirms at most 20 members and 20 relations. When
+  the text is withheld and the call does not give both `subject` and `synthesis`, no form is asked
+  and the call gets `approval_required`. A `proposed` change to a bundle the user settled shows no
+  form and is refused.
+- **Result** `{bundle_id, created, changed, status, relations [{id, created, changed}]}`. A change
+  writes a `bundle.upsert` history event.
+
+**`tct://bundle/{bundle_id}`** (core `bundle.get`, read-only) returns `{bundle_id, subject,
+synthesis, status, members, relations, contradictions, text_withheld}`. A member is `{doc_id, path,
+title, date, type, version, role, why, action}`, with `action` `trash` for a `duplicate`, `archive`
+for a `superseded` member not yet under `_archive/`, else `keep`. A relation is `{id, type, from,
+to, status, evidence}`. `contradictions` are those with a unit from a member's text. When
+`text_withheld` is true, subject, synthesis, titles, `why`, quotes and statements are null. An
+unknown bundle is `invalid_argument`.
+
+**`contradiction_resolve`** calls `contradiction.resolve {id, outcome, winner?, justification}`
+(`outcome` `winner` or `both_valid`). The hidden `Resolve(ask_arbitration)` form is asked of every
+client with form support: it shows the two statements as A and B (each cut at 300 characters), the
+decision and the justification in full.
+Declined or cancelled, nothing changes. A client without forms gets `approval_required`: the user
+runs `tct contradictions resolve`.
+
+## Capitalisation tools
+
+*Implemented in Phase 36 (AK3; `telcontar.core.commands.capitalise`). The journey is in
+[Workflows](workflows.md#uc-cap-working-documents-vs-documents-to-capitalise-phase-36), the record
+in [Repository](repository.md#record-files).*
+
+The model states a value and one reason; the server derives the disposition; only the user decides.
+
+- **`capitalise_list`** calls `capitalise.page` (`limit` 1 to 500, default 100). It returns `{total,
+  rows}`; a row is `{doc_id, path, type, date, features {durable_kus, in_force_decisions, copies,
+  superseded_by}, proposal {value, disposition, justification, guard} | null, decided}`. It gives no
+  title and no summary, and `justification` is empty when the text is withheld. A record holds the `content_id` it was made for: a document that changed
+  since has no proposal and is in no plan until it is valued and decided again. `pending_only` keeps
+  the documents with no current record. Documents that are
+  excluded, quarantined, missing, ignored or under `_archive/` are not listed.
+- **`capitalise_set`** calls `capitalise.set`: 1 to 200 items `{doc, value, justification}` (`value`
+  0 to 1, `justification` 1 to 300 characters). It returns `{written, unchanged, guarded, dropped}`
+  (`dropped` reasons: `unknown_doc`, `confirmed`, the user already chose). The disposition is
+  `reference`, `useful`, `contextual` or `no_value`, from the profile's thresholds (see
+  [Profiles](profiles.md#rules)). A document that holds a decision in force, in its current text or
+  an earlier one, never gets `no_value`: it gets `contextual` with `guard` `in_force_decision`,
+  counted in `guarded`.
+- **Deciding** has no MCP tool. The `capitalisation` view (or the app) calls `capitalise.decide`,
+  which needs a person or a form and marks the record `validated`. An `accept` carries the
+  disposition the user saw, and is dropped (`changed`) if the proposal changed since. The user can
+  change a disposition in the view until the plan is made.
+- **`capitalise_plan`** calls `capitalise.plan` (`rationale` 1 to 500 characters). It reads
+  validated records only:
+  `contextual` gives an `archive` op into `_archive/<original folder>/`, `no_value` a `trash`
+  op (reason `no_capitalisation_value`), `reference` and `useful` none. A document that holds a
+  decision in force is not trashed, even if the user chose `no_value`, and is counted in `guarded`.
+  The result is the plan information with `remaining` (documents left beyond 10,000 operations) and
+  `guarded`. With nothing to do it is `invalid_argument` (`data.reason` `nothing_to_do`,
+  `data.guarded`). Nothing moves before `plan_preview`, approval and `plan_apply`.
 
 ## Taxonomy tools
 
@@ -825,9 +999,10 @@ that shows no views, a tool that opens a view also returns a local link
 (`http://127.0.0.1:<port>/ui/<view>/<id>?t=<token>`).
 
 *Implemented in Phase 35 (AJ5 and AJ6; `telcontar/mcp/apps.py`, `telcontar.core.views`). The
-plan, policy, taxonomy and batch review views exist; the other three do not.*
+plan, policy, taxonomy and batch review views exist, and since Phase 36 (AK2) the bundle
+comparison view; the other two do not.*
 
-- **Resources** `ui://tct/plan`, `ui://tct/taxonomy` and `ui://tct/review`: one per built page of
+- **Resources** `ui://tct/plan`, `ui://tct/taxonomy`, `ui://tct/review` and `ui://tct/bundle`: one per built page of
   `telcontar/web/views/`. A *view* is what a page shows:
 
   | View | Page | `id` | Data | Actions (`args`) |
@@ -836,17 +1011,20 @@ plan, policy, taxonomy and batch review views exist; the other three do not.*
   | `policy` | `plan` | policy version | `kb.policy` | `approve` (`digest`) |
   | `taxonomy` | `taxonomy` | `current` (the newest version) | `kb.taxonomy` | `save` (`taxonomy`, `version`, `status`, `updated_at`) |
   | `review` | `review` | placement run id | `review.get`, `limit` 2,000 | `decide` (`decisions`) |
+  | `capitalisation` | `review` | `current` | `capitalise.review`, `limit` 2,000 | `decide` (`decisions`) |
+  | `bundle` | `bundle` | bundle id | `bundle.get` | `save` (`members`, `relations`, `status`), `resolve` (`id`, `outcome`, `winner`, `justification`) |
 
 - **Opening.** `plan_preview` opens `plan`, `policy_propose` opens `policy`, `taxonomy_save` opens
   `taxonomy`, and `placement_set` with a `run_id` or a page of a run read with `placement_suggest`
-  opens `review`; those five tools carry `_meta.ui.resourceUri`. A result with nothing to show (a
+  opens `review`, `capitalise_list` and `capitalise_set` open `capitalisation`, and
+  `bundle_upsert` opens `bundle`; those eight tools carry `_meta.ui.resourceUri`. A result with nothing to show (a
   refused call, or a job that only started) leaves the page at "Nothing to review here". A
   successful result gets `_meta["telcontar/view"]`,
   `{view, id, token, kb, lang}`, where `token` is the bridge token. The view reads it; the model is
   not meant to. For a client without MCP Apps support the text content gets one more line with the
   browser link, so the model sees that link (`en`, `fr`, `de`). If the token or the link cannot be
   obtained, the result is returned as it was.
-- **App-only tools** `view_plan`, `view_taxonomy` and `view_review`
+- **App-only tools** `view_plan`, `view_taxonomy`, `view_review` and `view_bundle`
   (`(view, id, action?, args?, token?, kb?)`, `visibility` `["app"]`): what the pages call; each
   goes to `view.act`. A middleware leaves them out of `tools/list` for a client without MCP Apps
   support (`visibility` is only a hint to a host). `action` `load` (default) returns the data and
@@ -859,7 +1037,14 @@ plan, policy, taxonomy and batch review views exist; the other three do not.*
   categories, save, discard, validate; definitions are shown, and are edited in the YAML file. A
   save or a validation of a taxonomy written since it was read is refused. Review: the least sure
   first, the documents the user already chose last; accept the proposals of the selected
-  documents, or file documents in another category. On the plan and review pages, choosing in a
+  documents, or file documents in another category. The same page serves capitalisation (Phase 36):
+  it shows each proposed disposition with the model's reason, what would go or move first, and lets
+  the user accept or choose another. Bundle: each member with its date, version, role and action,
+  the relations with their quotes and the contradictions; change the roles, then save, validate or
+  reject (only with exactly one `canonical`); settle a contradiction with a reason. Validating and
+  settling are disabled when the text is withheld. Saving or validating sends a `SUPERSEDES` from
+  the canonical to each `superseded` member that no recorded `SUPERSEDES` points to; rejecting adds
+  no link. On the plan and review pages, choosing in a
   list does nothing until the button is pressed. The views are not yet checked in Claude Desktop
   (gate G4).
 - **Tokens** (`telcontar.core.views`): an HMAC with a key of the daemon process (a restart voids

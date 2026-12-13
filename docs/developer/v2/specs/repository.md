@@ -19,6 +19,7 @@ Q-03, Q-04, Q-12, Q-21, ADR-07, ADR-08, ADR-24–26. Implemented in Phases 29–
 <directory>/
 ├── README.md              base identity sheet, generated then editable (Q-12)
 ├── .tctignore             exclusions, gitignore syntax (MEC-13)
+├── _archive/              documents set aside by capitalisation, under their original folders
 └── .tct/                  shared with the directory
     ├── kb.toml            identity, profile, settings of the base
     ├── memory.md          durable instructions and decisions (MEC-15)
@@ -29,6 +30,7 @@ Q-03, Q-04, Q-12, Q-21, ADR-07, ADR-08, ADR-24–26. Implemented in Phases 29–
     │   └── taxonomy-v<N>.yaml
     ├── records/           records and knowledge units (JSONL shards)
     ├── notes/             notes and syntheses from dialogue (Q-21), Markdown
+    │   └── registers/     exported registers, index and manifest (tct export)
     ├── plans/             one plan per file: <plan_id>.json (see Safety spec)
     ├── journal/           base history and undo journal (JSONL)
     ├── bin/               trash: <batch-id>/<original relative path> (MEC-18)
@@ -161,6 +163,7 @@ Rules:
 ├── sheet.jsonl              versions of the base identity sheet, and the README pointer
 ├── discovery.jsonl          discovery sessions (rounds, hypotheses)
 ├── placements.jsonl         document → category assignments with confidence
+├── capitalisation.jsonl     what each document is still worth, and the user's choice
 └── embeddings/              optional, closed Parquet files only (ADR-08)
 ```
 
@@ -168,7 +171,7 @@ Rules:
 ULID starts with its timestamp), hence the hash. The shard key is the record id, except for a
 fragment, which follows its content id (the part of the `fragment_id` before `#`): a content and
 its fragments get the same `<xx>`. Four kinds are sharded: `doc`, `content`, `fragment` and `ku`.
-The other kinds (`concept`, `entity`, `relation`, `event`, `contradiction`, `bundle`, `sheet`, `discovery`, `placement`) are one file each,
+The other kinds (`concept`, `entity`, `relation`, `event`, `contradiction`, `bundle`, `sheet`, `discovery`, `placement`, `capitalisation`) are one file each,
 as the tree shows. Rationale: a few hundred mid-size files instead of thousands of tiny ones (sync,
 antivirus, NTFS) or one huge file (sync conflicts, full rewrites).
 
@@ -218,6 +221,18 @@ objects in [Knowledge model](knowledge-model.md) (since Phase 34 that page also 
 `ku` records: `type`, `statement`, `provenance`, `about`, `validity`, `status`, `status_by`,
 `replaced_by`; and of `contradiction` records, whose id is the two unit ids sorted and joined by
 `|`).
+
+**Capitalisation** (Phase 36, AK3). One `capitalisation` record per document (the record id is the
+`doc_id`): `{value, disposition (reference, useful, contextual or no_value), justification, guard
+(in_force_decision or null), model, content_id, status (proposed or validated), by, at}`. A record
+counts only while the document has that `content_id`. `capitalise.set` writes `proposed` and never
+replaces a `validated` record of the current content; `capitalise.decide` writes `validated`
+(see [MCP surface](mcp-surface.md#capitalisation-tools)).
+
+**Bundles** (Phase 36, AK2). One `bundle` record per bundle (a ULID) in `bundles.jsonl`: `{subject,
+synthesis, members [{doc, role, why, rank}], status, status_by, source, producer, confidence, at}`.
+Relations between members are ordinary `relation` records and contradictions ordinary
+`contradiction` records: the bundle copies neither (see [MCP surface](mcp-surface.md#bundle-tools)).
 
 ## Taxonomy
 
@@ -338,8 +353,8 @@ when `plan.undo` runs. It is appended and `fsync`ed, and a torn last line is ski
 - **Kinds.** A kind is a free string matching `^[a-z][a-z0-9_.]*$`. The known kinds are `init`,
   `scan`, `records`, `migration` and `repair`; other kinds are accepted and read back unchanged.
   Only `init`, `scan`, `repair`, `migration`, `archived_1x`, `plan.applied`, `plan.undone`,
-  `plan.approved`, `trash.restored`, `trash.purged`, `doc.metadata`, `doc.state`, `note.saved` and
-  `memory.added` are emitted so far (`migration` and `archived_1x` by
+  `plan.approved`, `trash.restored`, `trash.purged`, `doc.metadata`, `doc.state`, `note.saved`,
+  `memory.added`, `registers.exported` and `bundle.upsert` are emitted so far (`migration` and `archived_1x` by
   `kb.migrate`, see [Migration from 1.x](migration-1x.md#implementation-phase-30)). `kb.init` appends `init` when it creates a
   base (`data`: `kb_id`, `name`, `profile`, `schema`; summary `Base created: <name>`). A writable
   open that repaired or merged something appends one `repair` event. Its `data` is the record repair
@@ -445,6 +460,27 @@ are plain Markdown files that a colleague can edit by hand.
 - **`kb.memory`** is read-only and returns `{text, chars}` for `.tct/memory.md` (empty text when the
   file does not exist). The MCP resource `tct://kb/memory` serves it.
 
+## Derived registers (`.tct/notes/registers/`)
+
+*Implemented in Phase 36 (AK4; `telcontar.core.registers`, `telcontar.core.commands.export`,
+command `kb.export`).*
+
+- **Files.** `decisions.md`, `glossary.md`, `actors.md`, `chronology.md`, `INDEX.md` and
+  `manifest.json` (`{v: 1, kb, scan, documents}`). They are written only when asked for.
+- **Content.** A pure function of the records and the latest scan: the same base gives the same
+  bytes. Markdown headings are in the base's language (`kb.toml lang`, else the user's `language`,
+  else `en`; `en`, `fr`, `de`). Text from documents is kept on one line and cut; in the tables it
+  cannot break a cell, link or open a tag, and in `INDEX.md` it sits in a fenced block.
+  `manifest.json` holds the raw field values.
+- **Never over a hand edit.** A file that differs from what would be written is replaced only if its
+  hash is among those a `registers.exported` history event recorded for that path (`data.files`:
+  path to sha256). Otherwise the outcome is `edited` and the file stays. The event is appended when
+  files were written, or when a plan that writes them was drafted (then with `data.plan_id`), and
+  lists only those files.
+- **Not searched.** The search index reads `notes/*.md` only, not `notes/registers/`.
+- **Into a folder of the base** the files go by a plan instead, with the same hand-edit rule (see
+  [MCP surface](mcp-surface.md#bundle-candidates-and-registers)).
+
 ## Local state
 
 *Accepted — ADR-26 (implemented in Phase 29).*
@@ -456,6 +492,7 @@ are plain Markdown files that a colleague can edit by hand.
 │   ├── graph/<engine>/               graph engine files (engine: relate or ladybug)
 │   ├── graph/<engine>.json           stamps of that graph (state, versions, record file stamps)
 │   ├── cache/text/<xx>/<hex>.txt     extracted text (and <hex>.fragments.json, its fragments)
+│   ├── bundles/bc-<job_id>.json      bundle candidate runs
 │   ├── kb.json                       last known root path(s) of the base, last open time
 │   ├── policy.json                   the policy approved on this machine: version, digests, date, by
 │   ├── calibration.json              measured stage thresholds, per taxonomy version
@@ -538,8 +575,9 @@ are plain Markdown files that a colleague can edit by hand.
   mapped network drive. Not available yet: `kb.init` with `portable` raises `not_supported`.
 - Everything here is rebuildable: `tct rebuild [--graph|--index|--all]` reconstructs from `.tct/`
   without model cost. The exceptions are the local-only tables of `state.db` (see below),
-  `policy.json` (if it is lost, the user approves the policy again) and `calibration.json` (if it is
-  lost, calibrate again).
+  `policy.json` (if it is lost, the user approves the policy again), `calibration.json` (if it is
+  lost, calibrate again) and the candidate runs in `bundles/` (run `bundle.candidates` again). Old
+  runs are never pruned.
 - **Graph** (Phase 34, `telcontar.core.graph`). `kbs/<kb_id>/graph/<engine>/` holds the engine files
   and `graph/<engine>.json` the stamps that say whether they are fresh. Only the holder of
   `writer.lock` opens it. A stale or missing graph rebuilds on the next read, and an engine folder

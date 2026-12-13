@@ -122,6 +122,10 @@ does.*
   `quarantine_plan` stays `pending`.
 - **Root generated files.** `INDEX.md`, `manifest.json` and `SUMMARY.md` are not typed
   `generated_1x`: the scan records them as new documents (a later health check can type them).
+  In 2.x an index and a manifest are written on demand (Phase 36, AK4: `tct export index manifest`,
+  into `.tct/notes/registers/`, or with `--to` into a sub-folder of the base by a plan); the 1.x
+  files at the root are not updated, and `SUMMARY.md` has no export. See
+  [Repository](repository.md#derived-registers-tctnotesregisters).
 - **Idempotence.** A second run on a migrated folder returns `nothing_to_do` and changes nothing.
 - **Model settings and key (`tct migrate` only).** The CLI reads `config.env` in the 1.x user
   folder (`~/.telcontar`, `telcontar.core.home.legacy_1x_config_dir()`): `LLM_BASE_URL`, `LLM_MODEL`,

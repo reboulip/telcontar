@@ -234,9 +234,10 @@ It sets `status` `resolved` and `resolution {outcome, winner?, by: user, via, at
 With a winner, the loser gets `replaced_by` the winner and validity `replaced`; the winner is
 `in_force` unless another open contradiction holds it. With `both_valid`, both go back to `in_force`
 by the same rule, and a winner that an earlier resolution had replaced is back in force. The same
-resolution again changes nothing. A `contradiction.resolved` history event is written. There is no
-MCP tool to resolve a contradiction; `tct contradictions resolve` is the way (see
-[Daemon & CLI](daemon-cli.md#cli-tct)).*
+resolution again changes nothing. A `contradiction.resolved` history event is written. The user
+resolves with `tct contradictions resolve` (see [Daemon & CLI](daemon-cli.md#cli-tct)) or, since
+Phase 36, by accepting the form of the MCP tool `contradiction_resolve` (see
+[MCP surface](mcp-surface.md#bundle-tools)); `resolution.via` is then `elicitation`.*
 
 ## Domain history (MEC-07, part 2)
 
@@ -295,7 +296,8 @@ code is the rule:*
   entry points come from FTS5 in `state.db`.
 - **Freshness.** `kbs/<kb_id>/graph/<engine>.json` holds the `state` (`building`, `ready` or
   `stale`), the engine and its version, `GRAPH_SCHEMA` and the size and mtime of every record file
-  the graph is projected from (`docs/`, `contents/`, `fragments/`, `ku/`, `graph/`). A read that
+  the graph is projected from (`docs/`, `contents/`, `fragments/`, `ku/`, `graph/`,
+  `bundles.jsonl`). A read that
   finds any difference rebuilds first, so a new engine version or a bumped `GRAPH_SCHEMA` also
   rebuilds. A rebuild writes `building` first, so a crash cannot leave a half-loaded graph that
   looks fresh. A writer of records calls `apply([(kind, id)])` after it flushed them (`graph.upsert`
@@ -305,9 +307,11 @@ code is the rule:*
   A change to a `doc`, `content` or `fragment` file is never applied in place. `apply` never opens
   the store, and `invalidate()` marks it `stale`. The rebuild and the in-place path call the same
   projection functions, so the two graphs are equal.
-- **Ontology** (`ontology.py`, `GRAPH_SCHEMA` 1). Labels: `Document`, `Fragment`, `Folder`,
+- **Ontology** (`ontology.py`, `GRAPH_SCHEMA` 2). Labels: `Document`, `Fragment`, `Folder`,
   `Category`, `Concept`, `Person`, `Organisation`, `Event`, `KnowledgeUnit`, `Bundle` (`Category`
-  and `Bundle` are declared; nothing projects them before Phases 35 and 36). Relation types:
+  is declared but nothing projects it; since Phase 36 a `bundle` record gives a `Bundle` node, the
+  subject as `name` and the synthesis as `detail`, and `MEMBER_OF` from each member document with
+  its role; `graph_upsert` refuses a bundle as a relation end). Relation types:
   `PART_OF`, `LOCATED_IN`, `SUPERSEDES`, `VERSION_OF`, `DUPLICATE_OF`, `COMPLEMENTS`,
   `CONTRADICTS`, `CLASSIFIED_IN`, `BROADER`, `RELATED`, `ABOUT`, `AUTHOR_OF`, `MENTIONED_IN`,
   `MEMBER_OF`, `INVOLVES`, `SOURCED_BY`, `EXTRACTED_FROM`, `REPLACES`, `DECIDED_BY`, `LEADS` and

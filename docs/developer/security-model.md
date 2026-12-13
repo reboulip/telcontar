@@ -749,7 +749,8 @@ Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
   are stored as the model gave them, `ku_upsert` returns no text (only ids, validity and flags), and
   `contradiction.list` keeps each string to one line, cuts it and removes forged delimiters. Source
   `human` and status `validated` are refused for a unit (a model proposes or rejects only), and only
-  the user resolves a contradiction (`contradiction.resolve` is user-only; no MCP tool exists for it).
+  the user resolves a contradiction (at a terminal, or since Phase 36 through an MCP form: see
+  below).
 - **The README is a trust path the server cannot police.** The root `README.md` between the `tct:`
   markers is the identity sheet, and an edit inside it is read back as a confirmation by the user
   (source `human`, producer `user`). A model with a file tool could edit that block, and the server
@@ -823,6 +824,48 @@ Recorded in Phase 35 (the shared views and the local view server):
 - **Field sources are declarations.** An automatic rename needs every field of the pattern to come
   from `human`, `embedded`, `filename` or `path`, so a model-written value waits for a person. The
   check reads the recorded source. A field record synced in can claim any source.
+
+Recorded in Phase 36 (bundle candidates and registers):
+
+- **A model may export registers with no approval.** This is a user decision: `kb_export` without a
+  folder writes into `.tct/notes/registers/` only, never over a file edited by hand. Any other
+  folder goes by a plan.
+- **Registers and candidate pages carry document-derived text.** `kb_export` returns paths and
+  outcomes only, but the files it writes hold unit statements, names and titles, with no
+  `text_withheld` check: a runtime with its own file access can read them. `bundle.page` nulls
+  titles when `text_withheld` is true; paths are still returned.
+- **The capitalisation view link acts as the user.** As for the Phase 35 views, `capitalise_list`
+  and `capitalise_set` put a browser link in their text result for a client without MCP Apps, so a
+  model with an HTTP tool could record dispositions as the user's choice. The plan made from them
+  still follows the approval mode. `capitalise.review`, which the view loads, and `capitalise.page`
+  leave titles and justifications empty when `text_withheld` is true; paths are still returned.
+- **The decision guard is in the capitalisation commands only.** A document holding a decision in
+  force, in its current text or an earlier one, is not proposed for, or sent to, the trash by
+  `capitalise.set` and `capitalise.plan`. A `trash` op added by another route is not checked for it.
+- **A contradiction can be settled in an MCP form.** `contradiction_resolve` records the user's
+  decision when they accept a form, so this no longer needs a terminal. The form is always asked of
+  a client with form support and shows both statements (cut at 300 characters), the decision and the
+  model's justification in full; other clients get `approval_required`. It rests, like every form,
+  on the host showing it to the user.
+- **The bundle form does not show everything it vouches for.** Accepting it records the bundle as
+  validated, rejected or written by the user. It shows the subject, the synthesis in full, members,
+  roles, the relations of the call, the links among the stored members that the answer ends, and
+  the reason, but not the quotes. A recorded link with a member that the call adds can be ended
+  without being listed. No form is asked when the text is withheld and the call does not give both
+  subject and synthesis.
+- **The bundle view link acts as the user.** `bundle_upsert` opens the `bundle` view (app-only tool
+  `view_bundle`, same bridge-token rule as the other views). For a client without MCP Apps its text
+  result carries a browser link, so a model with an HTTP tool could validate or reject the bundle
+  and settle its contradictions as the user.
+- **The health check follows local-only mode.** `kb.check` (`tct://kb/check`) empties a
+  contradiction's `why` and the `expected` name of `nonconforming_names` when `text_withheld` is
+  true; paths are still returned. The counts line of the `check` prompt holds no path and no text.
+- **The placement review rows carry titles under local-only mode.** `review.get` (the `review`
+  view, Phase 35) returns each document's title with no `text_withheld` check.
+- **Bundle text comes from documents.** `tct://bundle/{id}` nulls subject, synthesis, titles,
+  reasons, quotes and statements when `text_withheld` is true. Otherwise they are stripped of
+  forged delimiters (the synthesis keeps its lines) and not wrapped in the untrusted-content
+  delimiter.
 
 ---
 

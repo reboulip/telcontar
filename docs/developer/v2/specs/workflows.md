@@ -157,7 +157,7 @@ installed; the report's per-stage cost matches the budget ledger.
 that hides the complexity.
 
 **Steps.** candidates without a model (exact duplicates by hash; near-duplicates by MinHash on text;
-name families: v1, v2, final, dates; graph communities; optional semantic similarity) → model
+name families: v1, v2, final, dates; graph communities; pairs of units that could clash) → model
 judgement group by group (common subject; relation per pair: duplicate, version of, supersedes,
 complements, contradicts; with evidence: dates, "cancels and replaces", content) → contradictions
 at KU level with a proposed resolution submitted to the user (Q-29) → role and rank of each
@@ -168,7 +168,52 @@ may be virtual. Merging into a consolidated document is after 2.0 (Q-11).
 
 **Primitives.** Prompt `bundles`; skill `tct-bundles`; tools `bundle_candidates` (job),
 `bundle_upsert`, `ku_upsert`, `plan_*`; elicitation for arbitration; MCP App member comparison.
-Bricks: datasketch (MinHash/LSH), RapidFuzz, graph communities, optional tier-0 reranker.
+Bricks: MinHash/LSH written on `numpy`, RapidFuzz, `networkx` (Louvain). No `datasketch`, no
+semantic similarity, no reranker and no tier-0 pre-sort ([ADR-14](../decisions.md#adr-14-local-inference-as-an-optional-extra-telcontarlocal-q-31)).
+
+*Implemented in Phase 36 (AK1, AK2): prompt `bundles`, skill
+`tct-bundles`, tools `bundle_candidates`, `bundle_upsert`, `ku_upsert` and
+`contradiction_resolve`, resource `tct://bundle/{id}`, and the member comparison view
+`ui://tct/bundle`, where the user changes roles, validates or rejects, and settles contradictions
+(see
+[MCP surface](mcp-surface.md#bundle-tools)).* A bundle records its subject, synthesis and members
+with their role (one `canonical`); relations and contradictions stay in their own records, and each
+role asks for an action (`duplicate`: trash; `superseded`: archive), which goes by a plan. The
+model proposes; validating, rejecting and settling a contradiction are the user's. The graph has a
+`Bundle` node with `MEMBER_OF` from each document.
+
+*Links when a bundle is written* (among its members only; an ended link is marked `rejected`). A
+rejection ends the `proposed` links and keeps the validated ones. Any other write ends the
+`SUPERSEDES` links that point to the `canonical` member, and a person's write also those that point
+to a `complementary` one. A model's write is refused when the user validated that another member
+supersedes its `canonical` one, and a model never brings back a link the user rejected. A member
+trashed since stays one, so the bundle can still be saved or rejected.
+
+*Candidates (AK1; `telcontar.core.bundling`, see
+[MCP surface](mcp-surface.md#bundle-candidates-and-registers)).* The
+same base gives the same groups. The signals of a pair:
+
+- `exact`: same content (the groups of `kb.duplicates`).
+- `near`: estimated Jaccard of the word 5-grams of 0.5 or more (MinHash, 128 permutations, 32
+  bands). A content with no text is compared by name only, and a warning says so.
+- `name`: the same name once dates, version marks and copy words are removed, for a family of at
+  most 12 documents (a longer one is a series, such as dated minutes); or, in the same folder with
+  the same extension, a RapidFuzz `token_sort_ratio` of 90 or more (names that differ by numbers
+  only are a series, not copies).
+- `community`: a Louvain community of 2 to 12 documents on the graph of documents and the concepts
+  and entities they speak of. Without knowledge units or relations there is none, and a warning asks
+  for an `L3` analysis.
+- `ku_pairs`: two units in force, of one type, about one concept, from two different texts, that no
+  contradiction or replacement links yet. Identical statements (case and spacing aside) are skipped.
+  At most 50 pairs per concept and unit type are kept, the closest wordings first (RapidFuzz
+  `ratio`): a clash is most often the same sentence with another value. Every pair of a concept is
+  compared, which takes minutes from some thousands of units.
+
+`exact`, `near` and `name` join documents into groups of at most 30. Unit pairs and communities stay
+groups of their own. A group lists at most 100 pairs. The groups of documents come first, surest
+first; the groups whose only signal is `ku_pairs` can be many and come after all of them. A run is
+kept in the local state of the machine, not in the base. Documents under `_archive/` are not
+compared.
 
 **Acceptance.** Against planted bundles: pairwise relation F1 ≥ 0.85 (duplicate, version of,
 supersedes) with the scripted runtime at 10 % error; 100 % of exact duplicates found; planted
@@ -194,11 +239,54 @@ disposition by batch: reference, useful, contextual (archive after extraction), 
 **Acceptance.** Disposition agreement with the generator's planted value classes ≥ 80 %; no
 document holding an in-force decision KU is proposed for trash.
 
+*Implemented in Phase 36 (AK3): prompt `capitalise`, skill `tct-capitalise`, tools
+`capitalise_list`, `capitalise_set` and `capitalise_plan`, and the batch review view (see
+[MCP surface](mcp-surface.md#capitalisation-tools)).* The model states a value and one reason per
+document; the profile's thresholds turn the value into a disposition; the user decides in the view;
+the plan is built from those choices only. Accepting sends the disposition that was on screen, and
+is dropped if the proposal changed since. `contextual` documents go to
+`_archive/<original folder>/`, `no_value` ones to the trash, and a document holding a decision in
+force is never proposed for the trash or sent there by this plan; the guard also covers the
+decisions read in earlier texts of an edited file. A document that changed since it was valued or
+decided is in no plan until both are done again. Ventilation (its earlier runs and their plans
+included) and bundle candidates ignore `_archive/`.
+
+## Derived registers — `tct export` (Phase 36)
+
+*Implemented in Phase 36 (AK4).* Four registers are views of the records, built on demand with no
+model: the **decisions** log (decision units that are not rejected, with who decided, validity and
+source), the **glossary** (validated concepts), the **actors** directory (people and organisations)
+and the **chronology** (events and dated decisions). The index of the tree (`INDEX.md`) and the
+manifest (`manifest.json`) are exported the same way. They are written into
+`.tct/notes/registers/`, or into a folder of the base by a plan (`tct export`, tool `kb_export`; see
+[MCP surface](mcp-surface.md#bundle-candidates-and-registers) and
+[Repository](repository.md#derived-registers-tctnotesregisters)).
+
 ## Health check — `tct check` / prompt `check` (Phase 32 partial, Phase 36 full)
 
 Reports, without re-reading content: duplicates; superseded documents still in a reference zone;
 open contradictions; documents outside the plan; paths too long; non-conforming names; low-
 reliability zones. Each finding links to the journey that fixes it.
+
+*Implemented in Phase 36 (AK5; `telcontar.core.commands.check`): command `kb.check`, CLI
+`tct check`, resource `tct://kb/check`, prompt `check` and skill `tct-check`.* It reads records and
+state, proposes nothing and writes nothing. A finding is `{kind, status, count, reason, journey,
+prompt, command, items, truncated}`, an item `{ref, path, detail, expected}`. `status` is `ok`,
+`found` or `not_checked`; `reason` says why it was not checked, or checked only in part. With no
+scan, every finding is `not_checked` (`no_scan`).
+
+| `kind` | What it lists | Fixed by |
+|---|---|---|
+| `duplicates` | the copies beyond the canonical one | `check` (`tct duplicates`) |
+| `superseded_in_reference` | superseded documents outside an archive folder (a folder named `_archive` or starting with `archiv` is not a reference zone) | `bundles` |
+| `open_contradictions` | unresolved contradictions, with their `why` (empty when the text is withheld) | `bundles` (`tct contradictions`) |
+| `outside_plan` | documents that do not fit the applied, else validated, taxonomy (`no_taxonomy` without one) | `ventilate` (`tct ventilate`) |
+| `long_paths` | paths over 260 characters absolute or 400 relative | — |
+| `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or do not follow the naming convention (`expected` is empty when the text is withheld) | — |
+| `low_reliability` | folders with a reliability below 0.5 and at least 3 documents | the skill `tct-analyse-document` (`tct analyze`) |
+
+The naming convention is that of the approved policy, else of the applied or validated taxonomy,
+else of the profile. With none, only the other name checks run (`no_naming_convention`).
 
 Phase 32 ships the **duplicate-cleanup** slice (exact duplicates → trash plan for non-canonical
 copies, canonical = oldest path in the most populated folder, or user choice). It is the first

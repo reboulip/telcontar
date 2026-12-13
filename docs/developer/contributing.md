@@ -58,7 +58,7 @@ npm --prefix views test        # component tests, both transports
 npm --prefix views run build   # rewrites telcontar/web/views/*.html: commit the result
 ```
 
-A page is a folder of `views/` with an `index.html` (today `plan`, `taxonomy` and `review`): the build writes it to `telcontar/web/views/<page>.html`, and the MCP server registers each built page as `ui://tct/<page>` with its app-only tool `view_<page>`. What a page may load and do is declared in `VIEWS` (`telcontar/core/views.py`).
+A page is a folder of `views/` with an `index.html` (today `plan`, `taxonomy`, `review` and `bundle`): the build writes it to `telcontar/web/views/<page>.html`, and the MCP server registers each built page as `ui://tct/<page>` with its app-only tool `view_<page>`. What a page may load and do is declared in `VIEWS` (`telcontar/core/views.py`).
 
 `.github/workflows/views.yml` runs the three steps and fails when a committed page differs from a rebuild (on pull requests to `main`, by hand, and on pushes to `develop` or `feat/**` that touch `views/`, `telcontar/web/views/` or the workflow).
 
