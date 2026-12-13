@@ -65,7 +65,12 @@ from telcontar.core.commands.discovery import (
     SkippedItem,
 )
 from telcontar.core.commands.history import LogResult
-from telcontar.core.commands.ku import ContradictionItem, KuItem, KuUpsertResult
+from telcontar.core.commands.ku import (
+    ContradictionResolveResult,
+    ContradictionItem,
+    KuItem,
+    KuUpsertResult,
+)
 from telcontar.core.commands.job import JobInfo
 from telcontar.core.commands.notes import NoteSaved
 from telcontar.core.commands.kb import KbInitResult
@@ -76,6 +81,10 @@ from telcontar.core.commands.status import KbStatus
 from telcontar.core.commands.taxonomy import TaxonomySaved
 from telcontar.core.commands.policy import Proposed
 from telcontar.core.commands.bundle_candidates import CandidateReply
+from telcontar.core.commands.bundles import BundleStatus
+from telcontar.core.commands.bundles import Link as BundleLink
+from telcontar.core.commands.bundles import Member as BundleMember
+from telcontar.core.commands.bundles import UpsertResult as BundleUpsertResult
 from telcontar.core.commands.capitalise import CapitalisePlan
 from telcontar.core.commands.capitalise import Item as CapitaliseItem
 from telcontar.core.commands.capitalise import Page as CapitalisePage
@@ -100,6 +109,10 @@ from telcontar.mcp.apps import build_apps, hide_app_tools, with_view
 from telcontar.mcp.prompts import ENABLED, PROMPTS, STATUS, prompt_text
 from telcontar.mcp.strings import (
     APPROVAL_QUESTION,
+    ARBITRATION_QUESTION,
+    BOTH_VALID,
+    BUNDLE_QUESTION,
+    BUNDLE_STATUS,
     CONFIRM_QUESTION,
     INSTRUCTIONS,
     GRAPH_QUESTION,
@@ -110,6 +123,7 @@ from telcontar.mcp.strings import (
     PRINCIPLES,
     REASON_LINE,
     STATE_QUESTION,
+    STAYS,
     TAXONOMY_QUESTION,
 )
 
@@ -1008,6 +1022,158 @@ def build_server(
         }
         return await relay.call(ctx, "graph.upsert", wire)
 
+    async def ask_bundle(
+        ctx: Context,
+        bundle_id: str | None = None,
+        subject: str | None = None,
+        members: list[BundleMember] | None = None,
+        relations: list[BundleLink] | None = None,
+        status: BundleStatus = "proposed",
+        source: str = "fulltext",
+        reason: str = "",
+        kb: str | None = None,
+    ) -> Elicit[BaseModel] | None:
+        """A form when the user's own word is recorded: a validation, a rejection, or `human`.
+        Every file and relation it covers is in it."""
+        if (status == "proposed" and source != "human") or not supports_form(
+            ctx.client_capabilities
+        ):
+            return None
+        try:
+            stored: dict[str, Any] = {}
+            if bundle_id is not None and (members is None or subject is None):
+                wire = {"kb": kb, "bundle_id": bundle_id}
+                stored = await relay.request(ctx, "bundle.get", wire)
+            named = [(m.doc, m.role) for m in members or []] or [
+                (m["path"], m["role"]) for m in stored.get("members", [])
+            ]
+            if len(named) > FORM_LIMIT or len(relations or []) > FORM_LIMIT:
+                return None  # too long to read: the tool body refuses it
+            paths = {}
+            for ref in [r for r, _ in named] + [
+                end for link in relations or [] for end in (link.from_, link.to)
+            ]:
+                if ref not in paths:
+                    found = await relay.request(ctx, "doc.get", {"kb": kb, "doc": ref})
+                    paths[ref] = plain(found["path"], 120)
+        except TctError:
+            return None  # the tool body reports it
+        items = [f"{paths[ref]} ({role})" for ref, role in named]
+        items += [f"{paths[x.from_]} {x.type} {paths[x.to]}" for x in relations or []]
+        return Elicit(
+            BUNDLE_QUESTION[lang].format(
+                status=BUNDLE_STATUS[lang][status],
+                subject=plain(subject or stored.get("subject") or bundle_id, 120),
+                items="; ".join(items),
+                reason=reason_line(reason),
+            ),
+            form_model(ctx),
+        )
+
+    @mcp.tool(title="Record a bundle", annotations=WRITE_IDEMPOTENT)
+    async def bundle_upsert(
+        ctx: Context,
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_bundle)],
+        bundle_id: str | None = None,
+        subject: str | None = None,
+        synthesis: str | None = None,
+        members: list[BundleMember] | None = None,
+        relations: list[BundleLink] | None = None,
+        status: BundleStatus = "proposed",
+        source: str = "fulltext",
+        producer: str | None = None,
+        confidence: float | None = None,
+        reason: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, BundleUpsertResult]:
+        """Record the documents about one subject: each member's role (canonical: the one to read;
+        complementary; superseded: add the SUPERSEDES relation; duplicate) and the relations between
+        them with quotes as evidence. Versions go from the newer to the older, adjacent ones only.
+        You propose. Send status validated or rejected only when the user says so: the server asks
+        them in a form."""
+        if (refusal := not_allowed(confirmation, "this bundle")) is not None:
+            return refusal
+        if (status != "proposed" or source == "human") and max(
+            len(members or []), len(relations or [])
+        ) > FORM_LIMIT:
+            return failure(
+                TctError(
+                    ErrorCode.invalid_argument,
+                    f"a form confirms at most {FORM_LIMIT} members and relations",
+                    "Let the user validate it in the bundle view.",
+                )
+            )
+        wire = {
+            "kb": kb,
+            "bundle_id": bundle_id,
+            "subject": subject,
+            "synthesis": synthesis,
+            "members": None if members is None else [m.model_dump(mode="json") for m in members],
+            "relations": [r.model_dump(mode="json", by_alias=True) for r in relations or []],
+            "status": status,
+            "source": source,
+            "producer": producer,
+            "confidence": confidence,
+            "reason": reason,
+            "via": "elicitation" if asked(confirmation) else None,
+        }
+        return await relay.call(ctx, "bundle.upsert", wire)
+
+    async def ask_arbitration(
+        ctx: Context,
+        id: str,
+        outcome: str,
+        winner: str | None = None,
+        justification: str = "",
+        kb: str | None = None,
+    ) -> Elicit[BaseModel] | None:
+        """Always a form: settling a contradiction is the user's word."""
+        if not supports_form(ctx.client_capabilities):
+            return None
+        try:
+            wire = {"kb": kb, "status": "all", "id": id}
+            listed = await relay.request(ctx, "contradiction.list", wire)
+        except TctError:
+            return None
+        found = next(iter(listed["items"]), None)
+        if found is None or len(found["kus"]) != 2:
+            return None  # the tool body reports it
+        a, b = (f"«{plain(k['statement'] or k['id'], 300)}»" for k in found["kus"])
+        side = {found["kus"][0]["id"]: "A", found["kus"][1]["id"]: "B"}.get(winner or "")
+        if outcome == "winner" and side is None:
+            return None
+        decision = STAYS[lang].format(side=side) if outcome == "winner" else BOTH_VALID[lang]
+        return Elicit(
+            ARBITRATION_QUESTION[lang].format(
+                a=a, b=b, decision=decision, reason=reason_line(justification)
+            ),
+            form_model(ctx),
+        )
+
+    @mcp.tool(title="Settle a contradiction", annotations=WRITE_IDEMPOTENT)
+    async def contradiction_resolve(
+        ctx: Context,
+        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_arbitration)],
+        id: str,
+        outcome: Literal["winner", "both_valid"],
+        justification: Annotated[str, Field(min_length=1, max_length=2000)],
+        winner: str | None = None,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, ContradictionResolveResult]:
+        """Record the user's decision on a contradiction: which unit stays (`winner`, its id) or
+        that both do. Call it only after the user decided; they confirm in a form."""
+        if (refusal := not_allowed(confirmation, "this decision")) is not None:
+            return refusal
+        wire = {
+            "kb": kb,
+            "id": id,
+            "outcome": outcome,
+            "winner": winner,
+            "justification": justification,
+            "via": "elicitation" if asked(confirmation) else None,
+        }
+        return await relay.call(ctx, "contradiction.resolve", wire)
+
     @mcp.tool(title="Record knowledge units", annotations=WRITE_IDEMPOTENT)
     async def ku_upsert(
         ctx: Context,
@@ -1020,8 +1186,9 @@ def build_server(
         principle, a lesson, a commitment, a reference figure; the resource `tct://kb/profile` lists the types) with the
         fragment you read, a quote, source, producer and confidence. A unit with the same fragment,
         type and statement is updated, not duplicated. `replaces` marks an older unit as replaced.
-        When two units clash, declare it in `contradictions`: only the user resolves it, in a
-        terminal (`tct contradictions`). You propose; you never validate a unit."""
+        When two units clash, declare it in `contradictions`: only the user resolves it
+        (`contradiction_resolve` asks them, or `tct contradictions`). You propose; you never
+        validate a unit."""
         wire = {
             "kb": kb,
             "units": [u.model_dump(mode="json", exclude_unset=True) for u in units or []],
@@ -1411,6 +1578,12 @@ def build_server(
     )
     async def concept_resource(concept: str, ctx: Context) -> str:
         return await read(ctx, "concept.get", {"concept": concept})
+
+    @mcp.resource(
+        "tct://bundle/{bundle_id}", name="bundle", title="Bundle", mime_type="application/json"
+    )
+    async def bundle_resource(bundle_id: str, ctx: Context) -> str:
+        return await read(ctx, "bundle.get", {"bundle_id": bundle_id})
 
     @mcp.resource("tct://job/{job_id}", name="job", title="Job", mime_type="application/json")
     async def job_resource(job_id: str, ctx: Context) -> str:

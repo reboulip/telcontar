@@ -128,6 +128,25 @@ GRAPH_QUESTION = {
     "de": "Diese Einträge im Wissensgraphen als bestätigt, abgelehnt oder von Ihnen verfasst speichern? {items}\n{reason}",
 }
 
+BUNDLE_QUESTION = {
+    "en": "Record this bundle as {status}? {subject}: {items}\n{reason}",
+    "fr": "Enregistrer ce lot comme {status} ? {subject} : {items}\n{reason}",
+    "de": "Dieses Bündel als {status} speichern? {subject}: {items}\n{reason}",
+}
+BUNDLE_STATUS = {
+    "en": {"proposed": "written by you", "validated": "validated", "rejected": "rejected"},
+    "fr": {"proposed": "écrit par vous", "validated": "validé", "rejected": "rejeté"},
+    "de": {"proposed": "von Ihnen verfasst", "validated": "bestätigt", "rejected": "abgelehnt"},
+}
+
+ARBITRATION_QUESTION = {
+    "en": "Settle this contradiction? A: {a} B: {b} Decision: {decision}.\n{reason}",
+    "fr": "Trancher cette contradiction ? A : {a} B : {b} Décision : {decision}.\n{reason}",
+    "de": "Diesen Widerspruch entscheiden? A: {a} B: {b} Entscheidung: {decision}.\n{reason}",
+}
+BOTH_VALID = {"en": "both stay", "fr": "les deux restent", "de": "beide bleiben"}
+STAYS = {"en": "{side} stays", "fr": "{side} reste", "de": "{side} bleibt"}
+
 TAXONOMY_QUESTION = {
     "en": "Validate this taxonomy? {count} categories: {names}\n{reason}",
     "fr": "Valider ce plan de classement ? {count} catégories : {names}\n{reason}",

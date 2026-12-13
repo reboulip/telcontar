@@ -34,7 +34,7 @@ from telcontar.core.repository.store import RecordStore
 T = TypeVar("T")
 
 # The record folders and files the graph is projected from (``records/<first part>/...``).
-SOURCES = frozenset({"docs", "contents", "fragments", "ku", "graph"})
+SOURCES = frozenset({"docs", "contents", "fragments", "ku", "graph", "bundles.jsonl"})
 
 
 @dataclass(frozen=True)
@@ -275,7 +275,9 @@ class GraphStore:
                 engine.delete_rels_starting(f"EXTRACTED_FROM:{rid}>")
                 engine.delete_rels_starting(f"ABOUT:{rid}>")
                 engine.delete_rels_starting(f"REPLACES:{rid}>")
-            if kind in ("relation", "contradiction", "ku"):
+            if kind == "bundle":
+                engine.delete_rels_starting(f"MEMBER_OF:{rid}>")
+            if kind in ("relation", "contradiction", "ku", "bundle"):
                 rows, _ = relation_rows(kind, rid, data or {}, lookup)
                 for key, row in rows:
                     engine.upsert_rels(key, [row])

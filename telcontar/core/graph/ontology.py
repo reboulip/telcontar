@@ -6,7 +6,7 @@ pair of a relation table up front, so a pair that is not listed here cannot be s
 
 from __future__ import annotations
 
-GRAPH_SCHEMA = 1
+GRAPH_SCHEMA = 2
 """Bump when the projection changes shape: a store with another value is rebuilt on the next read."""
 
 DERIVED_PRODUCER = f"tct-graph@{GRAPH_SCHEMA}"
@@ -23,7 +23,7 @@ NODE_LABELS: tuple[str, ...] = (
     "KnowledgeUnit",
     "Bundle",
 )
-"""``Category`` and ``Bundle`` are declared but nothing projects them before Phase 35 / 36."""
+"""``Category`` is declared but nothing projects it yet."""
 
 # Every node has the same string columns. Lists are canonical JSON text; an empty value is NULL.
 NODE_COLUMNS: tuple[str, ...] = (

@@ -184,6 +184,8 @@ TOOLS = {
     "capitalise_list",
     "capitalise_set",
     "capitalise_plan",
+    "bundle_upsert",
+    "contradiction_resolve",
 }  # fmt: skip
 
 
@@ -218,6 +220,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "tct://doc/{doc}/text",
             "tct://job/{job_id}",
             "tct://concept/{concept}",
+            "tct://bundle/{bundle_id}",
         }
 
 

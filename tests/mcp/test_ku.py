@@ -17,7 +17,9 @@ async def test_a_bad_unit_is_refused_and_no_tool_resolves_contradictions(
     base = await _scanned_base(daemon_home, tmp_path)
     async with Client(server_params(daemon_home, cwd=base)) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
-        assert "ku_upsert" in tools and not [n for n in tools if "contradiction" in n]
+        assert "ku_upsert" in tools
+        # a model settles one only through the user's yes in a form
+        assert [n for n in tools if "contradiction" in n] == ["contradiction_resolve"]
         assert tools["ku_upsert"].annotations.read_only_hint is False
         assert set(tools["ku_upsert"].input_schema["properties"]) == {
             "units", "contradictions", "reason", "kb",

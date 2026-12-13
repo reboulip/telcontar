@@ -204,6 +204,13 @@ def node_of(kind: str, record_id: str, data: dict[str, Any]) -> tuple[str, Row] 
             validity=_text(data.get("validity")) or "in_force",
             detail=_text(data.get("rationale")),
         )
+    if kind == "bundle":
+        return "Bundle", _node(
+            id=record_id,
+            name=_text(data.get("subject")) or record_id,
+            status=status,
+            detail=_text(data.get("synthesis")),
+        )
     return None
 
 
@@ -224,7 +231,7 @@ class Lookup:
         if "#" in record_id:
             data = self._records.get("fragment", record_id)
             return ("fragment", data) if data is not None else None
-        for kind in (*NODE_KINDS, "doc"):
+        for kind in (*NODE_KINDS, "doc", "bundle"):
             data = self._records.get(kind, record_id)
             if data is not None:
                 return kind, data
@@ -242,6 +249,7 @@ class Lookup:
                     "concept": "Concept",
                     "event": "Event",
                     "ku": "KnowledgeUnit",
+                    "bundle": "Bundle",
                 }.get(kind) or _ENTITY_LABEL.get(str(data.get("kind")), "Person")
                 self._merged[record_id] = _text(data.get("merged_into"))
             self._labels[record_id] = label
@@ -325,6 +333,11 @@ def relation_rows(
                 add(rel_type, f"{record_id}>{doc_id}", source, doc_id, template)
         else:
             add(rel_type, record_id, source, target, template)
+    elif kind == "bundle":
+        for member in data.get("members") or []:
+            doc_id, role = str(member.get("doc")), member.get("role")
+            template = _relation_row("", {**data, "evidence": None, "role": role}, "", "")
+            add("MEMBER_OF", f"MEMBER_OF:{record_id}>{doc_id}", doc_id, record_id, template)
     elif kind == "contradiction":
         kus = data.get("kus")
         if isinstance(kus, list) and len(kus) == 2 and all(isinstance(ku, str) for ku in kus):
@@ -365,13 +378,13 @@ def project_all(records: RecordStore) -> Projection:
     """The whole graph of a base, from its records."""
     out = Projection()
     _document_projection(records, out)
-    for kind in NODE_KINDS:
+    for kind in (*NODE_KINDS, "bundle"):
         for record_id, data in records.live(kind):
             found = node_of(kind, record_id, data)
             if found is not None:
                 out.add_node(found[0], found[1])
     lookup = Lookup(records)
-    for kind in (*RELATION_KINDS, "ku"):
+    for kind in (*RELATION_KINDS, "ku", "bundle"):
         for record_id, data in records.live(kind):
             rows, skipped = relation_rows(kind, record_id, data, lookup)
             out.skipped += skipped

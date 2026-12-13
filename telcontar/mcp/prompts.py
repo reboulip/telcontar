@@ -3,7 +3,7 @@
 The ids are English and the same in every language; title, description and text are translated,
 and the language is chosen when the server starts. Only the prompts of shipped journeys are
 registered (``ENABLED``): ``check`` (the duplicate-cleanup slice of the health check), ``discover``,
-``ask``, ``taxonomy``, ``ventilate`` and ``capitalise``. The others are written down, tested, and
+``ask``, ``taxonomy``, ``ventilate``, ``bundles`` and ``capitalise``. The others are written down, tested, and
 switched on by the phase that ships their skill.
 """
 
@@ -127,7 +127,7 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check", "discover", "ask", "taxonomy", "ventilate", "capitalise"})
+ENABLED = frozenset({"check", "discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise"})
 
 CHECK = {
     "en": (
@@ -349,7 +349,43 @@ CAPITALISE = {
         "4. capitalise_plan, dann plan_preview. Der Benutzer genehmigt den Plan."
     ),
 }
+BUNDLES = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. bundle_candidates, then job_status; read the groups with the run_id.\n"
+        "2. For each real group, read the documents with doc_get or doc_text, then bundle_upsert: "
+        "subject, synthesis, one canonical member, the role of the others and the relations with "
+        "quotes. When two units clash, declare it with ku_upsert.\n"
+        "3. Show each bundle. For a contradiction, show both statements and ask the user; then "
+        "contradiction_resolve with their decision.\n"
+        "4. Actions go by plan: plan_create, plan_add_ops, plan_preview. The user approves."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. bundle_candidates, puis job_status ; lire les groupes avec le run_id.\n"
+        "2. Pour chaque vrai groupe, lire les documents avec doc_get ou doc_text, puis "
+        "bundle_upsert : sujet, synthèse, un membre canonical, le rôle des autres et les "
+        "relations avec des citations. Quand deux unités se contredisent, le déclarer avec "
+        "ku_upsert.\n"
+        "3. Montrer chaque lot. Pour une contradiction, montrer les deux énoncés et demander à "
+        "l'utilisateur ; puis contradiction_resolve avec sa décision.\n"
+        "4. Les actions passent par un plan : plan_create, plan_add_ops, plan_preview. "
+        "L'utilisateur approuve."
+    ),
+    "de": (
+        "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. bundle_candidates, dann job_status; die Gruppen mit der run_id lesen.\n"
+        "2. Für jede echte Gruppe die Dokumente mit doc_get oder doc_text lesen, dann "
+        "bundle_upsert: Thema, Zusammenfassung, ein canonical-Mitglied, die Rolle der anderen und "
+        "die Beziehungen mit Zitaten. Widersprechen sich zwei Einheiten, mit ku_upsert melden.\n"
+        "3. Jedes Bündel zeigen. Bei einem Widerspruch beide Aussagen zeigen und den Benutzer "
+        "fragen; dann contradiction_resolve mit seiner Entscheidung.\n"
+        "4. Aktionen laufen über einen Plan: plan_create, plan_add_ops, plan_preview. Der "
+        "Benutzer genehmigt."
+    ),
+}
 BODY = {
+    "bundles": BUNDLES,
     "capitalise": CAPITALISE,
     "check": CHECK,
     "discover": DISCOVER,

@@ -52,6 +52,7 @@ _FREE_TEXT = {
     "KnowledgeUnit": {"name", "detail"},
     "Concept": {"detail"},
     "Event": {"name"},  # a migrated 1.x event takes its name from a sentence of the document
+    "Bundle": {"name", "detail"},
 }
 
 
@@ -543,7 +544,7 @@ def _problems_relation(
     labels = []
     for end in (item.from_, item.to):
         label = None if end.startswith("sha256:") and "#" not in end else lookup.label(end)
-        if label is None or label == "Folder":
+        if label is None or label in ("Folder", "Bundle"):  # a bundle has its own write
             bad(
                 f"{end} is not a node, document or fragment of this base (use a document id, not a content id)"
             )
@@ -557,6 +558,39 @@ def _problems_relation(
         if kb.records.get("fragment", evidence.fragment) is None:
             bad(f"unknown fragment {evidence.fragment}: read it with doc_text first")
     return problems
+
+
+def write_relation(
+    kb: KnowledgeBase,
+    ctx: CallContext,
+    relation: RelationItem,
+    via: str,
+    now: str,
+    changes: list[tuple[str, str]],
+) -> RelationOutcome:
+    """Write one checked relation; what a person validated is only changed by a person."""
+    record_id = f"{relation.type}|{relation.role or ''}|{relation.from_}|{relation.to}"
+    existing = kb.records.get("relation", record_id)
+    data = dict(existing or {})
+    data.update({"type": relation.type, "from": relation.from_, "to": relation.to})
+    for key, value in (("role", relation.role), ("valid_from", relation.valid_from),
+                       ("valid_to", relation.valid_to)):  # fmt: skip
+        if value is not None:
+            data[key] = value
+    _stamp(data, relation, ctx, via, existing)
+    protected = (
+        existing is not None
+        and existing.get("status") == "validated"
+        and not (ctx.human or via in ("elicitation", "view"))
+    )
+    changed = False
+    if not protected:
+        data["at"] = now
+        changed = _without_at(data) != _without_at(existing)
+        if changed:
+            kb.records.upsert("relation", record_id, data)
+            changes.append(("relation", record_id))
+    return RelationOutcome(id=record_id, created=existing is None, changed=changed)
 
 
 def _stamp(
@@ -702,30 +736,7 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
                     )
                 )
             for relation in params.relations:
-                record_id = f"{relation.type}|{relation.role or ''}|{relation.from_}|{relation.to}"
-                existing = kb.records.get("relation", record_id)
-                data = dict(existing or {})
-                data.update({"type": relation.type, "from": relation.from_, "to": relation.to})
-                for key, value in (("role", relation.role), ("valid_from", relation.valid_from),
-                                   ("valid_to", relation.valid_to)):  # fmt: skip
-                    if value is not None:
-                        data[key] = value
-                _stamp(data, relation, ctx, via, existing)
-                protected = (
-                    existing is not None
-                    and existing.get("status") == "validated"
-                    and not (ctx.human or via == "elicitation")
-                )
-                changed = False
-                if not protected:
-                    data["at"] = now
-                    changed = _without_at(data) != _without_at(existing)
-                    if changed:
-                        kb.records.upsert("relation", record_id, data)
-                        changes.append(("relation", record_id))
-                relations_out.append(
-                    RelationOutcome(id=record_id, created=existing is None, changed=changed)
-                )
+                relations_out.append(write_relation(kb, ctx, relation, via, now, changes))
         for outcome, node in zip(nodes_out, params.nodes, strict=True):
             if (
                 node.type in ("person", "organisation")

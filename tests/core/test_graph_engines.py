@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from telcontar.core.graph.ontology import GRAPH_SCHEMA
 from telcontar.core.graph.ontology import EDGE_COLUMNS, NODE_COLUMNS
 from telcontar.core.graph.projection import project_all
 from telcontar.core.graph.store import GraphStore
@@ -198,7 +199,8 @@ def test_a_second_run_with_unchanged_records_does_not_rebuild(
     try:
         assert second.counts() == first_counts(world)
         stamps = json.loads((tmp_path / "local" / "graph" / f"{engine}.json").read_text())
-        assert stamps["state"] == "ready" and stamps["engine"] == engine and stamps["schema"] == 1
+        assert stamps["state"] == "ready" and stamps["engine"] == engine
+        assert stamps["schema"] == GRAPH_SCHEMA
     finally:
         second.close()
 

@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from telcontar.core import bundles
 from telcontar.core.clock import to_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.graph import EvidenceItem, _without_at
@@ -330,6 +331,7 @@ class ContradictionListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["open", "resolved", "all"] = "open"
+    id: str | None = Field(default=None, max_length=500, description="Only this contradiction.")
     limit: int = Field(default=50, ge=1, le=200)
 
 
@@ -374,8 +376,11 @@ def contradiction_list(
     rows = [
         (cid, data)
         for cid, data in kb.records.live("contradiction")
-        if params.status == "all"
-        or (data.get("status") == "resolved") == (params.status == "resolved")
+        if params.id in (None, cid)
+        and (
+            params.status == "all"
+            or (data.get("status") == "resolved") == (params.status == "resolved")
+        )
     ]
     items = []
     for cid, data in rows[: params.limit]:
@@ -417,6 +422,12 @@ class ContradictionResolveParams(BaseModel):
     outcome: Literal["winner", "both_valid"]
     winner: str | None = Field(default=None, max_length=200, description="The unit that stays.")
     justification: str = Field(min_length=1, max_length=2000)
+    bundle_id: str | None = Field(
+        default=None, description="The bundle view acting: the contradiction must be one of it."
+    )
+    via: Literal["elicitation", "view"] | None = Field(
+        default=None, description="Set by the MCP facade or a view. It is not a tool argument."
+    )
 
 
 class ContradictionResolveResult(BaseModel):
@@ -436,7 +447,7 @@ def contradiction_resolve(
     ctx: CallContext, params: ContradictionResolveParams
 ) -> ContradictionResolveResult:
     """Resolve a contradiction. Only the user does: the losing unit becomes `replaced`."""
-    ctx.require_user("resolving a contradiction")
+    ctx.require_user_or_form("resolving a contradiction", params.via)
     kb = _kb(ctx)
     record = kb.records.get("contradiction", params.id)
     if record is None:
@@ -446,6 +457,12 @@ def contradiction_resolve(
             "List them with `tct contradictions`.",
         )
     kus: list[str] = list(record.get("kus") or [])
+    if params.bundle_id is not None:
+        bundle = bundles.get(kb, params.bundle_id)
+        if params.id not in {cid for cid, _ in bundles.contradictions_of(kb, bundle)}:
+            raise TctError(
+                ErrorCode.invalid_argument, f"{params.id} is not a contradiction of this bundle"
+            )
     if params.outcome == "winner" and params.winner not in kus:
         raise TctError(
             ErrorCode.invalid_argument,
@@ -459,7 +476,7 @@ def contradiction_resolve(
         "outcome": params.outcome,
         **({"winner": params.winner} if params.winner else {}),
         "by": "user",
-        "via": ctx.actor,
+        "via": ctx.actor if ctx.human else params.via,
         "at": now,
         "justification": params.justification,
     }

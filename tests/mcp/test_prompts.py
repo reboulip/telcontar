@@ -34,6 +34,7 @@ def test_the_seven_prompts_are_written_in_three_languages() -> None:
         "taxonomy",
         "ventilate",
         "capitalise",
+        "bundles",
     }  # the others wait for their skill
 
 
@@ -65,7 +66,7 @@ def test_the_discover_prompt_names_only_tools_that_exist_and_cuts_the_sheet(lang
 SKILLS = Path(prompts.__file__).parents[1] / "plugin/skills"
 NOT_TOOLS = {  # parameters, error codes, resources and fields a skill names in backticks
     "plan_id", "plan_not_approved", "approval_required", "job_running", "budget_exceeded",
-    "egress_blocked", "doc_id", "job_id", "worklist_id", "confirm_token", "next_cursor",
+    "egress_blocked", "doc_id", "job_id", "worklist_id", "confirm_token", "next_cursor", "bundle_id", "run_id", "bundle_duplicate",
 }  # fmt: skip
 
 
@@ -76,7 +77,7 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     assert f"name: {folder}" in front and "description:" in front
     named = set(
         re.findall(
-            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle)_[a-z_]+|analyze|search)`",
+            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle|contradiction)_[a-z_]+|analyze|search)`",
             text,
         )
     )
@@ -121,6 +122,7 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
         listed = (await client.list_prompts()).prompts
         assert [p.name for p in listed] == [
             "ask",
+            "bundles",
             "capitalise",
             "check",
             "discover",
@@ -148,6 +150,7 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
             "Construire un plan de classement",
             "Ventiler les nouveaux fichiers",
             "Capitaliser",
+            "Constituer des bundles",
         }
 
 

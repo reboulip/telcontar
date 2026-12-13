@@ -1,0 +1,364 @@
+"""``bundle.upsert`` and ``bundle.get``: record a bundle and read it with what the records know."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from telcontar.core import bundles, bundling, placements
+from telcontar.core.clock import to_iso
+from telcontar.core.commands import command
+from telcontar.core.commands.graph import (
+    EvidenceItem,
+    RelationItem,
+    RelationOutcome,
+    Source,
+    write_relation,
+)
+from telcontar.core.commands.plan import _kb
+from telcontar.core.context import CallContext
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.ids import new_ulid
+from telcontar.core.safety.delimiter import neutralise_markers, one_line
+from telcontar.core.safety.egress import text_withheld
+from telcontar.core.state.knowledge import merged_field_rows
+
+Role = Literal["canonical", "complementary", "superseded", "duplicate"]
+BundleStatus = Literal["proposed", "validated", "rejected"]
+PERSON = ("user", "elicitation", "view")
+
+
+class Member(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    doc: str = Field(description="Document id or path.")
+    role: Role = Field(description="Exactly one member is `canonical`: the one to read.")
+    why: str = Field(default="", max_length=300)
+
+
+class Link(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    type: Literal["DUPLICATE_OF", "VERSION_OF", "SUPERSEDES", "COMPLEMENTS", "CONTRADICTS"]
+    from_: str = Field(alias="from", description="Document id or path; for versions, the newer.")
+    to: str = Field(description="Document id or path; for versions, the older.")
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=10)
+
+
+class UpsertParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bundle_id: str | None = Field(
+        default=None, description="Without it: the bundle of the canonical document, or a new one."
+    )
+    subject: str | None = Field(default=None, min_length=1, max_length=300)
+    synthesis: str | None = Field(default=None, max_length=4000)
+    members: list[Member] | None = Field(
+        default=None, min_length=2, max_length=100, description="Replaces the whole list."
+    )
+    relations: list[Link] = Field(default_factory=list, max_length=200)
+    status: BundleStatus = "proposed"
+    source: Source = "fulltext"
+    producer: str | None = Field(default=None, max_length=200)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    reason: str = Field(default="", max_length=500)
+    via: Literal["elicitation", "view"] | None = Field(
+        default=None, description="Set by the MCP facade or a view. It is not a tool argument."
+    )
+
+
+class UpsertResult(BaseModel):
+    bundle_id: str
+    created: bool
+    changed: bool
+    status: str
+    relations: list[RelationOutcome] = Field(default_factory=list)
+
+
+class GetParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bundle_id: str
+
+
+class MemberView(BaseModel):
+    doc_id: str
+    path: str
+    title: str | None = None
+    date: str | None = None
+    type: str = ""
+    version: str = ""
+    role: str
+    why: str | None = None
+    action: str
+    """What the roles ask for: trash, archive or keep."""
+
+
+class Quote(BaseModel):
+    fragment: str
+    quote: str | None = None
+
+
+class LinkView(BaseModel):
+    id: str
+    type: str
+    from_: str
+    to: str
+    status: str
+    evidence: list[Quote] = Field(default_factory=list)
+
+
+class Statement(BaseModel):
+    id: str
+    type: str
+    statement: str | None = None
+
+
+class ClashView(BaseModel):
+    id: str
+    status: str
+    why: str | None = None
+    kus: list[Statement]
+    proposed_winner: str | None = None
+    winner: str | None = None
+
+
+class BundleView(BaseModel):
+    bundle_id: str
+    subject: str | None = None
+    synthesis: str | None = None
+    status: str
+    members: list[MemberView]
+    relations: list[LinkView]
+    contradictions: list[ClashView]
+    text_withheld: bool = False
+
+
+def _bad(errors: list[str]) -> TctError:
+    return TctError(
+        ErrorCode.invalid_argument,
+        f"{len(errors)} problem(s) found; nothing was written",
+        "Fix the items listed in data.errors and send them again.",
+        {"errors": errors[:20]},
+    )
+
+
+@command("bundle.upsert", params=UpsertParams, result=UpsertResult, read_only=False)
+def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
+    """Record a bundle: its subject, its synthesis, each member's role and the relations between
+    them. A bundle the user validated or rejected is theirs."""
+    kb = _kb(ctx)
+    paths = placements.live_paths(kb)
+    by_path = {path: doc_id for doc_id, path in paths.items()}
+    errors: list[str] = []
+
+    def resolve(ref: str) -> str:
+        doc_id = ref.upper() if ref.upper() in paths else by_path.get(ref)
+        if doc_id is None:
+            errors.append(f"no document {ref} in this base")
+        return doc_id or ref
+
+    given = None
+    if params.members is not None:
+        given = [
+            {"doc": resolve(m.doc), "role": m.role, "why": m.why, "rank": rank}
+            for rank, m in enumerate(params.members)
+        ]
+        if len({m["doc"] for m in given}) != len(given):
+            errors.append("a document is listed twice")
+        if sum(m["role"] == "canonical" for m in given) != 1:
+            errors.append("exactly one member has the role canonical")
+
+    live = dict(kb.records.live("bundle"))
+    bundle_id = params.bundle_id
+    if bundle_id is not None and bundle_id not in live:
+        errors.append(f"there is no bundle {bundle_id}")
+    elif bundle_id is None and given is not None:
+        lead = next((m["doc"] for m in given if m["role"] == "canonical"), None)
+        bundle_id = next(
+            (
+                bid
+                for bid, data in sorted(live.items())
+                if data.get("status") != "rejected"
+                and any(m["doc"] == lead and m["role"] == "canonical" for m in data["members"])
+            ),
+            None,
+        )
+    existing = live.get(bundle_id or "")
+    if existing is None and (params.subject is None or given is None):
+        errors.append("a new bundle needs a subject and its members")
+    if errors:
+        raise _bad(errors)
+
+    members = given if given is not None else bundles.members(existing or {})
+    inside = {str(m["doc"]) for m in members}
+    links = []
+    for number, link in enumerate(params.relations):
+        a, b = resolve(link.from_), resolve(link.to)
+        if a == b or a not in inside or b not in inside:
+            errors.append(f"relations[{number}]: both ends are two members of the bundle")
+        links.append((link, a, b))
+    superseded = {b for link, _, b in links if link.type == "SUPERSEDES"}
+    superseded |= {
+        d["to"] for _, d in bundles.relations_among(kb, inside) if d["type"] == "SUPERSEDES"
+    }
+    for member in members:
+        if member["role"] == "superseded" and member["doc"] not in superseded:
+            errors.append(
+                f"{member['doc']} is superseded: add the SUPERSEDES relation that says by what"
+            )
+    if errors:
+        raise _bad(errors)
+
+    person = (
+        params.status != "proposed"
+        or params.source == "human"
+        or (existing is not None and existing.get("status_by") in PERSON)
+    )
+    who = ctx.require_user_or_form("changing a bundle", params.via) if person else ctx.actor
+    now = to_iso(ctx.now())
+    data: dict[str, Any] = dict(existing or {})
+    data.update(
+        members=members,
+        status=params.status,
+        status_by=who,
+        source=params.source,
+        producer=params.producer or ctx.actor,
+        confidence=params.confidence
+        if params.confidence is not None
+        else data.get("confidence", 1.0 if params.source == "human" else 0.6),
+    )
+    for key in ("subject", "synthesis"):
+        if (value := getattr(params, key)) is not None:
+            data[key] = value
+    changed = {k: v for k, v in data.items() if k != "at"} != {
+        k: v for k, v in (existing or {}).items() if k != "at"
+    }
+    created = bundle_id is None
+    bundle_id = bundle_id or new_ulid()
+    changes: list[tuple[str, str]] = []
+    outcomes = []
+    with ctx.write_lock():
+        with kb.records.batch():
+            if changed:
+                kb.records.upsert("bundle", bundle_id, {**data, "at": now})
+                changes.append(("bundle", bundle_id))
+            for link, a, b in links:
+                item = RelationItem.model_validate(
+                    {
+                        "type": link.type,
+                        "from": a,
+                        "to": b,
+                        "status": params.status,
+                        "source": params.source,
+                        "producer": params.producer,
+                        "confidence": params.confidence,
+                        "evidence": [e.model_dump() for e in link.evidence],
+                    }
+                )
+                outcomes.append(write_relation(kb, ctx, item, who, now, changes))
+        if changes:
+            kb.records.flush()
+            kb.graph.apply(changes)
+            kb.history.append(
+                "bundle.upsert",
+                actor=ctx.actor,
+                summary=f"bundle {bundle_id}: {len(members)} members, {params.status}",
+                data={"bundle_id": bundle_id, "reason": params.reason, "status": params.status},
+            )
+    return UpsertResult(
+        bundle_id=bundle_id,
+        created=created,
+        changed=bool(changes),
+        status=params.status,
+        relations=outcomes,
+    )
+
+
+@command("bundle.get", params=GetParams, result=BundleView, read_only=True)
+def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
+    """A bundle with its members, relations, contradictions and what the roles ask for."""
+    kb = _kb(ctx)
+    data = bundles.get(kb, params.bundle_id)
+    withheld = text_withheld(ctx, kb)
+
+    def said(value: object, limit: int = 300) -> str | None:
+        if withheld or not value:
+            return None
+        return one_line(neutralise_markers(str(value)), limit)
+
+    paths = placements.live_paths(kb)
+    fields = kb.state.field_rows()
+    actions = dict(bundles.actions(data, paths))
+    members = []
+    for member in bundles.members(data):
+        doc_id = str(member["doc"])
+        rows = kb.state.query("SELECT content_id FROM documents WHERE doc_id = ?", (doc_id,))
+        merged = merged_field_rows(
+            fields.get(("doc", doc_id), {}),
+            fields.get(("content", rows[0]["content_id"] if rows else ""), {}),
+        )
+        values = {
+            name: str(json.loads(merged[name]["value_json"])) if name in merged else ""
+            for name in ("title", "date", "type")
+        }
+        path = paths.get(doc_id, "")
+        members.append(
+            MemberView(
+                doc_id=doc_id,
+                path=path,
+                title=said(values["title"], 200),
+                date=values["date"][:10] or None,
+                type=values["type"],
+                version=bundling.version_hint(path) if path else "",
+                role=member["role"],
+                why=said(member.get("why")),
+                action=actions[doc_id],
+            )
+        )
+    links = [
+        LinkView(
+            id=rid,
+            type=record["type"],
+            from_=record["from"],
+            to=record["to"],
+            status=record.get("status") or "proposed",
+            evidence=[
+                Quote(fragment=str(e.get("fragment")), quote=said(e.get("quote"), 500))
+                for e in record.get("evidence") or []
+            ],
+        )
+        for rid, record in bundles.relations_among(kb, {m.doc_id for m in members})
+    ]
+    clashes = []
+    for cid, record in bundles.contradictions_of(kb, data):
+        units = [(ku, kb.records.get("ku", ku) or {}) for ku in record.get("kus") or []]
+        clashes.append(
+            ClashView(
+                id=cid,
+                status=record.get("status") or "open",
+                why=said(record.get("why")),
+                kus=[
+                    Statement(
+                        id=ku, type=str(u.get("type") or ""), statement=said(u.get("statement"))
+                    )
+                    for ku, u in units
+                ],
+                proposed_winner=(record.get("proposed") or {}).get("winner"),
+                winner=(record.get("resolution") or {}).get("winner"),
+            )
+        )
+    return BundleView(
+        bundle_id=params.bundle_id,
+        subject=said(data.get("subject")),
+        synthesis=None
+        if withheld
+        else neutralise_markers(str(data.get("synthesis") or "")) or None,
+        status=data.get("status") or "proposed",
+        members=members,
+        relations=links,
+        contradictions=clashes,
+        text_withheld=withheld,
+    )
