@@ -46,7 +46,8 @@ whole base.
    put it in `skipped` with a reason.
 4. Call `discovery_save` with the `session_id`, the `doc_id`s you `read`, your `hypotheses`
    (`about` is a section name or `zone:<folder>`) and the `sections` of the sheet: for example
-   `purpose`, `audience`, `scope` (the slugs are listed in the tool description). Give a `producer` (your model id) and a `source` (`excerpt` or
+   `purpose`, `audience`, `scope` (the slugs are listed in the tool description; `organisation`
+   is about the companies and bodies involved, not the folders). Give a `producer` (your model id) and a `source` (`excerpt` or
    `fulltext`).
 5. Look at `stop`. If a zone is not covered (`uncovered`), or the last round changed a hypothesis,
    go back to step 2. A round you have not saved is given again.

@@ -27,6 +27,7 @@ from telcontar.core.plans.model import (
     Plan,
     PlanState,
     PlanStore,
+    SetCategory,
     WriteFile,
 )
 from telcontar.core.plans.preview import Change, Check, Counts, simulate
@@ -116,6 +117,19 @@ class PreviewResult(BaseModel):
     rejected: bool = False
     folders: list[str] = Field(default_factory=list)
     """The category folders a move may be sent to (plans that file under a taxonomy)."""
+    intents: list[Intent] = Field(default_factory=list)
+    """A plan that files under a taxonomy: what each category receives and how many documents."""
+
+
+class Intent(BaseModel):
+    category: str
+    name: str
+    folder: str
+    definition: str = ""
+    why: str = ""
+    unless: list[dict[str, str | None]] = Field(default_factory=list)
+    """Each exception: ``when`` in words, ``to`` the name of the category they go to (or none)."""
+    documents: int
 
 
 def _info(plan: Plan) -> PlanInfo:
@@ -232,10 +246,74 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
         rationale=plan.rationale,
         rejected=plan.rejection is not None,
         folders=_folders(kb, plan),
+        intents=_intents(kb, plan),
     )
+
+
+def _intents(kb: KnowledgeBase, plan: Plan) -> list[Intent]:
+    """The categories this plan files documents into, largest first, with their intent."""
+    if plan.taxonomy_version is None:
+        return []
+    filed = taxonomy.get(kb.layout, plan.taxonomy_version)
+    names = {c.id: c.name for c in filed.categories}
+    folders = folders_on_disk(kb, filed)
+    counts: dict[str, int] = {}
+    for op in plan.ops:
+        if isinstance(op, SetCategory):
+            counts[op.category] = counts.get(op.category, 0) + 1
+    return [
+        Intent(
+            category=c.id,
+            name=c.name,
+            folder=folders.get(c.id, c.folder_name),
+            definition=c.definition,
+            why=c.why,
+            unless=[{"when": u.when, "to": names.get(u.to or "")} for u in c.unless],
+            documents=counts[c.id],
+        )
+        for c in sorted(filed.categories, key=lambda c: -counts.get(c.id, 0))
+        if counts.get(c.id)
+    ]
 
 
 def _folders(kb: KnowledgeBase, plan: Plan) -> list[str]:
     if plan.taxonomy_version is None:
         return []
     return sorted(folders_on_disk(kb, taxonomy.get(kb.layout, plan.taxonomy_version)).values())
+
+
+class PlanStateParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plan_id: str
+
+
+class PlanStatus(BaseModel):
+    """Where a plan stands, without previewing it again (``plan_wait`` polls this)."""
+
+    plan_id: str
+    revision: int
+    state: PlanState
+    rejection: dict[str, Any] | None = None
+    approved_via: str | None = None
+    job_id: str | None = None
+
+
+@command("plan.state", params=PlanStateParams, result=PlanStatus, read_only=True)
+def plan_state(ctx: CallContext, params: PlanStateParams) -> PlanStatus:
+    """The state of a plan, its rejection note and its apply job. Changes nothing."""
+    plan = PlanStore(_kb(ctx).layout).get(params.plan_id)
+    return PlanStatus(
+        plan_id=plan.plan_id,
+        revision=plan.revision,
+        state=plan.state,
+        rejection=plan.rejection,
+        approved_via=(plan.approval or {}).get("via"),
+        job_id=(plan.apply or {}).get("job_id"),
+    )
+
+
+class PlanWaited(PlanStatus):
+    """What ``plan_wait`` returns: ``answered`` is False when the user has not acted yet."""
+
+    answered: bool

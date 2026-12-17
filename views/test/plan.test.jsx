@@ -11,9 +11,13 @@ const meta = { view: "plan", id: plan.plan_id, kb: "kb-1", lang: "en", token: "b
 const envelope = (data) => ({ view: "plan", id: plan.plan_id, kb: "kb-1", lang: "en", data });
 const approved = envelope({ ...plan, state: "approved" });
 
+const told = [];
 const adapters = {
   bridge(calls) {
     class FakeApp {
+      async sendMessage(message) {
+        told.push(message.content[0].text);
+      }
       async connect() {
         queueMicrotask(() => this.ontoolresult({ _meta: { "telcontar/view": meta } }));
       }
@@ -53,6 +57,33 @@ describe.each(Object.keys(adapters))("plan review, %s adapter", (kind) => {
     expect(sent.args.confirm_token).toBe("token-1");
     if (kind === "bridge") expect([sent.name, sent.token]).toEqual(["view_plan", "bridge-token"]);
     else expect(sent.url).toBe(`/api/plan/${plan.plan_id}/approve`);
+    // In a client, the conversation hears of it so the model goes on.
+    if (kind === "bridge") await waitFor(() => expect(told.at(-1)).toContain(plan.plan_id));
+  });
+});
+
+describe("plan intents", () => {
+  it("shows what each category receives before the operations", async () => {
+    const intents = [
+      {
+        category: "contracts",
+        name: "Contracts",
+        folder: "Contracts",
+        documents: 2,
+        definition: "Signed contracts.",
+        why: "they bind the household",
+        unless: [{ when: "drafts", to: null }],
+      },
+    ];
+    const calls = [];
+    const transport = shared.local("plan", plan.plan_id, { ...plan, intents }, calls);
+    render(<PlanReview transport={transport} />);
+    await waitFor(() => screen.getByTestId("intents"));
+    const text = screen.getByTestId("intent-contracts").textContent;
+    expect(text).toContain("2 documents to Contracts: Signed contracts.");
+    expect(text).toContain("because they bind the household");
+    expect(text).toContain("Except drafts: to left for you to sort.");
+    expect(screen.getByTestId("operations").open).toBe(true); // a small plan stays open
   });
 });
 

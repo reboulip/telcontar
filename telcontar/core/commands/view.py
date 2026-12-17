@@ -128,4 +128,6 @@ def view_act(ctx: CallContext, params: ActParams) -> ViewData:
             )
         wire["via"] = "view"
     _run(ctx, action.method, wire)
+    if action.then is not None and (then := commands.get(action.then)) is not None:
+        _run(ctx, action.then, {k: v for k, v in wire.items() if k in then.params.model_fields})
     return _data(ctx, params.view, params.id)

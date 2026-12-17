@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { translator } from "../shared/i18n.js";
+import { loading, translator } from "../shared/i18n.js";
 import { useView } from "../shared/useView.js";
 
 const ROLES = ["canonical", "complementary", "superseded", "duplicate"];
@@ -9,7 +9,7 @@ export function BundleCompare({ transport }) {
   const { envelope, message, busy, act } = useView(transport);
   const [picked, setPicked] = useState({}); // doc_id -> role the user chose, not saved yet
 
-  if (!envelope) return <p data-testid="result">{message || "..."}</p>;
+  if (!envelope) return <p data-testid="result">{message || loading()}</p>;
   const say = translator(envelope.lang);
   const t = (key, values) => say(`bundle.${key}`, values);
   const data = envelope.data;
@@ -64,9 +64,7 @@ export function BundleCompare({ transport }) {
                   data-testid={`role-${member.doc_id}`}
                   disabled={busy}
                   value={role(member)}
-                  onChange={(e) =>
-                    setPicked({ ...picked, [member.doc_id]: e.currentTarget.value })
-                  }
+                  onChange={(e) => setPicked({ ...picked, [member.doc_id]: e.currentTarget.value })}
                 >
                   {ROLES.map((r) => (
                     <option key={r} value={r}>

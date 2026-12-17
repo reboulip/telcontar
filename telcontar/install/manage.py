@@ -21,7 +21,7 @@ from typing import Any
 
 import yaml
 
-from telcontar.core.home import TctHome, ensure_private_dir
+from telcontar.core.home import ENV_VAR, TctHome, ensure_private_dir
 from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv, Runtime
 
 BEGIN = "# >>> telcontar (tct install) >>>"
@@ -100,7 +100,9 @@ def entry_text(runtime: Runtime, command: str) -> str:
     return json.dumps(nested, indent=2)
 
 
-def _json_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, str]:
+def _json_edit(
+    runtime: Runtime, raw: str, command: str, home: str | None = None
+) -> tuple[str | None, str]:
     """The new file text, or ``None`` and the reason it cannot be edited safely."""
     assert runtime.entry is not None
     try:
@@ -117,13 +119,18 @@ def _json_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, st
             return None, f"{key!r} is not an object"
         node = child
     entry = build(command)
+    if home is not None:
+        entry[runtime.env_key] = {ENV_VAR: home}
     if node.get(SERVER_NAME) == entry:
         return raw, ""
     node[SERVER_NAME] = entry
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n", ""
 
 
-def _text_edit(runtime: Runtime, raw: str, command: str) -> tuple[str | None, str]:
+def _text_edit(
+    runtime: Runtime, raw: str, command: str, home: str | None = None
+) -> tuple[str | None, str]:
+    # shortcut: a TOML/YAML entry does not carry TCT_HOME; add it when such a runtime needs it
     if BEGIN in raw:
         return (raw, "") if END in raw else (None, "a telcontar block is cut short")
     if runtime.fmt == "yaml_hermes" and any(
@@ -176,7 +183,7 @@ def install(
         result.snippet = entry_text(runtime, command)
         return result
     edit = _json_edit if runtime.fmt == "json" else _text_edit
-    new, why = edit(runtime, raw, command)
+    new, why = edit(runtime, raw, command, env.tct_home)
     if new is None:
         result.snippet = entry_text(runtime, command)
         result.notes.append(f"{config} left alone: {why}. Add the entry below by hand.")

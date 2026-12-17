@@ -293,7 +293,12 @@ class HypothesisItem(BaseModel):
 class SectionItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(max_length=50, description="One of: " + ", ".join(SECTION_NAMES))
+    name: str = Field(
+        max_length=50,
+        description="One of: "
+        + ", ".join(SECTION_NAMES)
+        + ". `organisation` names the companies and bodies involved, not the folder structure.",
+    )
     text: str = Field(max_length=4000, description="Markdown. No `tct:` marker.")
     status: Literal["hypothesis", "confirmed"] = Field(
         default="hypothesis", description="`confirmed` is for the user."

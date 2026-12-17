@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from telcontar.core.home import user_home
+from telcontar.core.home import ENV_VAR, user_home
 
 SERVER_NAME = "telcontar"
 Format = Literal["json", "toml_vibe", "yaml_hermes"]
@@ -51,6 +51,9 @@ class InstallEnv:
     platform: str
     appdata: Path | None = None
     xdg_config: Path | None = None
+    tct_home: str | None = None
+    """``TCT_HOME`` when set: written into the server entry, since a runtime does not always pass
+    its own environment to the servers it starts (gate G4: opencode read another home)."""
 
     @classmethod
     def from_os(cls) -> InstallEnv:
@@ -60,6 +63,7 @@ class InstallEnv:
             sys.platform,
             Path(appdata) if appdata else None,
             Path(xdg) if xdg else None,
+            os.environ.get(ENV_VAR) or None,
         )
 
     @property
@@ -93,6 +97,8 @@ class Runtime:
     old_container: tuple[str, ...] = ()
     old_entry: Callable[[str], dict[str, Any]] | None = None
     skills: Callable[[InstallEnv], Path] | None = None
+    env_key: str = "env"
+    """JSON only: the key of the entry that holds the server's environment variables."""
     deny: tuple[str, ...] = ()
     deny_where: str = ""
 
@@ -178,6 +184,7 @@ RUNTIMES: dict[str, Runtime] = {
         old_container=("mcp",),
         old_entry=_opencode_v1,
         skills=lambda e: e.config_home / "opencode" / "skills",
+        env_key="environment",
         deny=tuple(f"{name} *" for name in DENY_SHELL),
         deny_where='"permission": {"bash": {"<pattern>": "deny"}} in opencode.json',
     ),

@@ -1,1 +1,4 @@
-{ "approve": "Approuver" }
+{
+  "approve": "Approuver",
+  "loading": "Chargement…"
+}

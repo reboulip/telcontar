@@ -1,7 +1,7 @@
 // One interface for the two places a view runs: inside an MCP client (bridge) and on the local
 // page the daemon serves (local). Both give the same envelope { view, id, kb, lang, data }.
 //
-//   createTransport(env) -> { kind, load(), onData(cb), act(action, args) }
+//   createTransport(env) -> { kind, load(), onData(cb), act(action, args), tell(text) }
 
 const POLL_MS = 30_000; // the local page refreshes, which also keeps the daemon from idling out
 
@@ -66,6 +66,11 @@ export function bridgeTransport({ page, App }) {
       listeners.push(cb);
     },
     act: call,
+    // A message in the conversation, as the user: the model goes on after a gesture in the view.
+    tell: (text) =>
+      Promise.resolve()
+        .then(() => app.sendMessage({ role: "user", content: [{ type: "text", text }] }))
+        .catch(() => {}), // a host that refuses messages: the user writes in the chat
   };
 }
 
@@ -99,5 +104,6 @@ export function localTransport({ location, history, fetch }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ args }),
       }),
+    tell: async () => {}, // the page cannot reach the conversation: the model waits with plan_wait
   };
 }

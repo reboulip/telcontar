@@ -17,5 +17,18 @@
   "validate": "Bestätigen",
   "saved": "Entwurf gespeichert.",
   "validated": "Ablageplan bestätigt.",
-  "changed_elsewhere": "Der Plan wurde währenddessen geändert. Speichern ersetzt ihn."
+  "changed_elsewhere": "Der Plan wurde währenddessen geändert. Speichern ersetzt ihn.",
+  "intro": "Jede Kategorie sagt, was sie aufnimmt und warum. Korrigieren Sie die Worte: der Assistent macht daraus Regeln.",
+  "max_depth": "Höchstens {depth} Ebenen.",
+  "receives": "Nimmt auf:",
+  "why": "Weil:",
+  "unless": "Außer {when}: sie kommen nach {to}.",
+  "undecided": "von Ihnen zu sortieren",
+  "rules": "Angewandte Regeln",
+  "and": "und",
+  "or": "oder",
+  "rule_folders": "im Ordner {values}",
+  "rule_names": "Name mit {values}",
+  "rule_extensions": "Endung {values}",
+  "rule_types": "Typ {values}"
 }

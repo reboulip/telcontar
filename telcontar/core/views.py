@@ -29,6 +29,8 @@ class Action:
 
     method: str
     args: tuple[str, ...] = ()
+    then: str | None = None
+    """A command run right after, with the arguments it takes: approving a plan applies it."""
 
 
 @dataclass(frozen=True)
@@ -48,7 +50,7 @@ VIEWS: dict[str, View] = {
         id_param="plan_id",
         load_params={"limit": 5000},
         actions={
-            "approve": Action("plan.approve", ("confirm_token",)),
+            "approve": Action("plan.approve", ("confirm_token",), then="plan.apply"),
             "amend": Action("plan.amend", ("revision", "remove", "retarget")),
             "reject": Action("plan.reject", ("revision", "note")),
         },

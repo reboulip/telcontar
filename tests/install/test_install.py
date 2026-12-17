@@ -347,3 +347,21 @@ def test_a_windows_path_is_valid_in_toml_and_yaml(env: InstallEnv, tct: TctHome)
         yaml.safe_load(config.read_text(encoding="utf-8"))["mcp_servers"]["telcontar"]["command"]
         == path
     )
+
+
+@pytest.mark.parametrize(
+    ("runtime_id", "where"),
+    [("opencode", ("mcp", "servers", "telcontar", "environment")),
+     ("claude-desktop", ("mcpServers", "telcontar", "env"))],
+)  # fmt: skip
+def test_a_set_tct_home_goes_into_the_entry(
+    runtime_id: str, where: tuple[str, ...], tmp_path: Path, tct: TctHome
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    env = InstallEnv(home, "linux", tct_home=str(tmp_path / "g4-home"))
+    install(runtime_id, tct, env)
+    node = json.loads(RUNTIMES[runtime_id].config(env).read_text(encoding="utf-8"))
+    for key in where:
+        node = node[key]
+    assert node == {"TCT_HOME": str(tmp_path / "g4-home")}

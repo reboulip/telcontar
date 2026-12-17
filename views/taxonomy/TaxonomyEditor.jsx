@@ -1,9 +1,18 @@
 import { useState } from "preact/hooks";
-import { translator } from "../shared/i18n.js";
+import { loading, translator } from "../shared/i18n.js";
 import { useView } from "../shared/useView.js";
-import { descendants, moveUnder, newId, treeOf } from "./edit.js";
+import { descendants, fits, moveUnder, newId, treeOf } from "./edit.js";
 
 const ROOT = "";
+
+// A rule in words: its keys all hold ("and"); several rules are alternatives ("or").
+const rulesOf = (match) => (match ? (Array.isArray(match) ? match : [match]) : []);
+function ruleText(rule, t) {
+  const parts = ["folders", "names", "extensions", "types"]
+    .filter((key) => rule[key]?.length)
+    .map((key) => t(`taxonomy.rule_${key}`, { values: rule[key].join(", ") }));
+  return parts.join(` ${t("taxonomy.and")} `);
+}
 
 // `data` is the result of kb.taxonomy. Edits stay here until they are saved.
 export function TaxonomyEditor({ transport }) {
@@ -11,7 +20,7 @@ export function TaxonomyEditor({ transport }) {
   const [edit, setEdit] = useState(null); // {categories, from} once the user changed something
   const [name, setName] = useState("");
 
-  if (!envelope) return <p data-testid="result">{message || "..."}</p>;
+  if (!envelope) return <p data-testid="result">{message || loading()}</p>;
   const t = translator(envelope.lang);
   const data = envelope.data;
   if (!data.taxonomy) return <p data-testid="result">{message || t("taxonomy.none")}</p>;
@@ -20,6 +29,10 @@ export function TaxonomyEditor({ transport }) {
   const stamp = `${data.version}:${saved.updated_at}`;
   const categories = edit ? edit.categories : saved.categories;
   const counts = Object.fromEntries((data.summary?.by_category || []).map((c) => [c.id, c]));
+  const maxDepth = saved.conventions?.max_depth ?? 3;
+  const nameOf = Object.fromEntries(categories.map((c) => [c.id, c.name]));
+  const set = (id, key, value) =>
+    change(categories.map((c) => (c.id === id ? { ...c, [key]: value } : c)));
   const change = (next) => {
     const read = edit?.read ?? saved.updated_at;
     if (next !== categories) setEdit({ categories: next, from: edit?.from ?? stamp, read });
@@ -30,7 +43,7 @@ export function TaxonomyEditor({ transport }) {
     onDrop: (event) => {
       event.preventDefault();
       event.stopPropagation();
-      change(moveUnder(categories, event.dataTransfer.getData("text/plain"), parent));
+      change(moveUnder(categories, event.dataTransfer.getData("text/plain"), parent, maxDepth));
     },
   });
   const add = (event) => {
@@ -55,6 +68,9 @@ export function TaxonomyEditor({ transport }) {
         {data.summary && ` · ${t("taxonomy.summary", data.summary)}`}
       </p>
       {edit && edit.from !== stamp && <p class="warn">{t("taxonomy.changed_elsewhere")}</p>}
+      <p class="muted" data-testid="depth">
+        {t("taxonomy.intro")} {t("taxonomy.max_depth", { depth: maxDepth })}
+      </p>
       <ul class="tree" data-testid="categories">
         <li class="muted" data-testid="root-drop" {...dropOn(ROOT)}>
           {t("taxonomy.top")}
@@ -77,13 +93,7 @@ export function TaxonomyEditor({ transport }) {
                 data-testid={`name-${category.id}`}
                 value={category.name}
                 maxLength={120}
-                onInput={(event) =>
-                  change(
-                    categories.map((c) =>
-                      c.id === category.id ? { ...c, name: event.currentTarget.value } : c,
-                    ),
-                  )
-                }
+                onInput={(event) => set(category.id, "name", event.currentTarget.value)}
               />{" "}
               <span class="muted" data-testid={`count-${category.id}`}>
                 {count ? t("taxonomy.count", count) : t("taxonomy.new")}
@@ -93,12 +103,12 @@ export function TaxonomyEditor({ transport }) {
                 data-testid={`parent-${category.id}`}
                 value={category.parent || ROOT}
                 onChange={(event) =>
-                  change(moveUnder(categories, category.id, event.currentTarget.value))
+                  change(moveUnder(categories, category.id, event.currentTarget.value, maxDepth))
                 }
               >
                 <option value={ROOT}>{t("taxonomy.top")}</option>
                 {categories
-                  .filter((c) => !below.has(c.id))
+                  .filter((c) => !below.has(c.id) && fits(categories, category.id, c.id, maxDepth))
                   .map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -114,7 +124,44 @@ export function TaxonomyEditor({ transport }) {
                   {t("taxonomy.remove")}
                 </button>
               )}
-              {category.definition && <div class="muted">{category.definition}</div>}
+              <div class="intent" data-testid={`intent-${category.id}`}>
+                <label>
+                  {t("taxonomy.receives")}{" "}
+                  <input
+                    data-testid={`definition-${category.id}`}
+                    value={category.definition || ""}
+                    maxLength={1000}
+                    onInput={(event) => set(category.id, "definition", event.currentTarget.value)}
+                  />
+                </label>
+                <label>
+                  {t("taxonomy.why")}{" "}
+                  <input
+                    data-testid={`why-${category.id}`}
+                    value={category.why || ""}
+                    maxLength={500}
+                    onInput={(event) => set(category.id, "why", event.currentTarget.value)}
+                  />
+                </label>
+                {(category.unless || []).map((u, i) => (
+                  <div key={i} data-testid={`unless-${category.id}-${i}`}>
+                    {t("taxonomy.unless", {
+                      when: u.when,
+                      to: u.to ? nameOf[u.to] || u.to : t("taxonomy.undecided"),
+                    })}
+                  </div>
+                ))}
+                {rulesOf(category.match).length > 0 && (
+                  <details>
+                    <summary>{t("taxonomy.rules")}</summary>
+                    <ul>
+                      {rulesOf(category.match).map((rule, i) => (
+                        <li key={i}>{(i ? `${t("taxonomy.or")} ` : "") + ruleText(rule, t)}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
             </li>
           );
         })}

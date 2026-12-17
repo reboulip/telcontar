@@ -29,18 +29,54 @@ describe.each(Object.keys(adapters))("taxonomy editor, %s adapter", (kind) => {
     fireEvent.click(screen.getByTestId("save"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("saved"));
     const { action, args } = calls.at(-1);
-    expect([action, args.version, args.updated_at]).toEqual([
-      "save", 2, "2026-12-12T10:00:00Z",
-    ]);
+    expect([action, args.version, args.updated_at]).toEqual(["save", 2, "2026-12-12T10:00:00Z"]);
     expect(args.taxonomy.categories.map((c) => c.parent)).toEqual([null, "admin", "admin"]);
     expect(Object.keys(args.taxonomy).sort()).toEqual([
-      "categories", "conventions", "physical", "root",
+      "categories",
+      "conventions",
+      "physical",
+      "root",
     ]);
   });
 });
 
+describe.each(Object.keys(adapters))("taxonomy intents, %s adapter", (kind) => {
+  it("shows each intent, its exceptions and rules, and keeps the depth limit", async () => {
+    const calls = [];
+    const flat = structuredClone(data);
+    flat.taxonomy.conventions.max_depth = 1; // gate G4: the model chose one level
+    const bills = flat.taxonomy.categories.find((c) => c.id === "bills");
+    Object.assign(bills, {
+      definition: "Invoices of suppliers",
+      why: "paid by the household",
+      match: [{ types: ["invoice"] }, { names: ["facture"] }],
+      unless: [{ when: "travel invoices", to: "travel" }],
+    });
+    render(<TaxonomyEditor transport={adapters[kind]("taxonomy", "current", flat, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("depth").textContent).toContain("At most 1 levels");
+    const intent = screen.getByTestId("intent-bills").textContent;
+    expect(intent).toContain("Except travel invoices: they go to Travel");
+    expect(intent).toContain("type invoice");
+    expect(intent).toContain("or name with facture");
+    // no nesting is offered, and a drop does nothing
+    expect([...screen.getByTestId("parent-bills").options].map((o) => o.value)).toEqual([""]);
+    const carried = { getData: () => "travel", setData() {} };
+    fireEvent.drop(screen.getByTestId("category-admin"), { dataTransfer: carried });
+    expect(screen.getByTestId("category-travel").dataset.depth).toBe("0");
+    fireEvent.input(screen.getByTestId("why-bills"), { target: { value: "for the taxes" } });
+    fireEvent.click(screen.getByTestId("save"));
+    await waitFor(() => expect(calls.at(-1)?.action).toBe("save"));
+    const saved = calls.at(-1).args.taxonomy.categories.find((c) => c.id === "bills");
+    expect(saved.why).toBe("for the taxes");
+  });
+});
+
 describe("taxonomy edits", () => {
-  const two = [{ id: "a", parent: null }, { id: "b", parent: "a" }];
+  const two = [
+    { id: "a", parent: null },
+    { id: "b", parent: "a" },
+  ];
 
   it("never puts a category under its own child", () => {
     expect(moveUnder(two, "a", "b")).toBe(two);

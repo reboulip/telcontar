@@ -15,3 +15,7 @@ export function translator(lang) {
     return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ""));
   };
 }
+
+// Before the data comes, the view only knows the browser's language.
+export const loading = () =>
+  translator((globalThis.navigator?.language || "en").slice(0, 2))("common.loading");

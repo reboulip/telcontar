@@ -6,7 +6,7 @@
   "before": "Vorher",
   "after": "Nachher",
   "truncated": "Die Liste ist gekürzt: Der Plan enthält mehr Vorgänge.",
-  "approved": "Plan genehmigt. Der Assistent oder `tct plan apply` kann ihn anwenden.",
+  "approved": "Plan genehmigt: er wird angewendet. `tct undo` macht ihn weiterhin rückgängig.",
   "state_draft": "Entwurf",
   "state_previewed": "Wartet auf Ihre Genehmigung",
   "state_approved": "Genehmigt",
@@ -20,8 +20,17 @@
   "remove": "Entfernen",
   "reject": "Ablehnen",
   "note": "Warum (freiwillig)",
-  "rejected": "Plan abgelehnt. Nichts wendet ihn an.",
+  "rejected": "Plan abgelehnt. Der Assistent liest Ihre Notiz und macht weiter.",
   "state_rejected": "Abgelehnt",
   "state_abandoned": "Verworfen",
-  "move": "Verschieben"
+  "move": "Verschieben",
+  "approve_apply": "Genehmigen und anwenden",
+  "told_approved": "Ich habe Plan {id} in der Ansicht genehmigt: er wird angewendet. Verfolge ihn.",
+  "told_rejected": "Ich habe Plan {id} in der Ansicht abgelehnt. Meine Notiz: {note}. Mach einen besseren Plan, wenn die Notiz den Grund nennt, sonst frag mich, was zu tun ist.",
+  "intents": "Was dieser Plan tut",
+  "intent": "{documents} Dokumente nach {folder}:",
+  "because": "weil {why}",
+  "unless": "Außer {when}: nach {to}.",
+  "undecided": "von Ihnen zu sortieren",
+  "operations": "Die {ops} Operationen"
 }

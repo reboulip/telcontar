@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { translator } from "../shared/i18n.js";
+import { loading, translator } from "../shared/i18n.js";
 import { Picker } from "../shared/Picker.jsx";
 import { useView } from "../shared/useView.js";
 
@@ -8,15 +8,16 @@ export function BatchReview({ transport }) {
   const { envelope, message, busy, act } = useView(transport);
   const [selected, setSelected] = useState(() => new Set());
 
-  if (!envelope) return <p data-testid="result">{message || "..."}</p>;
+  if (!envelope) return <p data-testid="result">{message || loading()}</p>;
   const say = translator(envelope.lang);
   const data = envelope.data;
   // the same list shows where to file a document, or what a document is still worth
   const worth = data.kind === "capitalisation";
-  const t = (key, values) =>
-    say(worth ? key.replace("review.", "capitalise.") : key, values);
+  const t = (key, values) => say(worth ? key.replace("review.", "capitalise.") : key, values);
   const label = (value) =>
-    worth ? say(`capitalise.${value}`) : data.options.find((o) => o.value === value)?.label || value;
+    worth
+      ? say(`capitalise.${value}`)
+      : data.options.find((o) => o.value === value)?.label || value;
   const options = data.options.map((o) => ({ value: o.value, label: label(o.value) }));
   const open = data.rows.filter((row) => !row.decided);
   const chosen = open.filter((row) => selected.has(row.doc_id));

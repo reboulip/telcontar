@@ -34,7 +34,8 @@ class _Strict(BaseModel):
 
 
 class Match(_Strict):
-    """Stage 1 rules, as case-folded globs: AND across the keys, OR within one key."""
+    """A stage 1 rule, as case-folded globs: AND across the keys, OR within one key. A name
+    pattern without ``*``, ``?`` or ``[`` matches a name that contains it (``paie``)."""
 
     folders: list[str] = Field(default_factory=list, max_length=50)
     names: list[str] = Field(default_factory=list, max_length=50)
@@ -42,22 +43,44 @@ class Match(_Strict):
     types: list[str] = Field(default_factory=list, max_length=50)
 
 
+class Unless(_Strict):
+    """An exception of a category's intent: these documents go elsewhere."""
+
+    when: str = Field(min_length=1, max_length=300, description="The exception, in plain words.")
+    to: str | None = Field(
+        default=None, description="The category id they go to; none: they stay undecided."
+    )
+    match: Match | None = Field(default=None, description="The rule that finds them.")
+
+
 class Category(_Strict):
     id: str = Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=64, description="Stable slug.")
     name: str = Field(min_length=1, max_length=120)
     folder: str | None = Field(default=None, description="Folder name; the name if absent.")
     parent: str | None = None
-    definition: str = Field(default="", max_length=1000)
+    definition: str = Field(
+        default="", max_length=1000, description="The intent: what this category receives."
+    )
+    why: str = Field(default="", max_length=500, description="Why these documents go here.")
     include: list[str] = Field(default_factory=list, max_length=20)
     exclude: list[str] = Field(default_factory=list, max_length=20)
     examples: list[str] = Field(default_factory=list, max_length=10, description="Document ids.")
     estimated_count: int | None = Field(default=None, ge=0)
-    match: Match | None = None
+    match: Match | list[Match] | None = Field(
+        default=None, description="One rule, or several: a document that meets any of them."
+    )
+    unless: list[Unless] = Field(default_factory=list, max_length=20)
     status: Literal["proposed", "validated"] = "proposed"
 
     @property
     def folder_name(self) -> str:
         return self.folder or self.name
+
+    @property
+    def rules(self) -> list[Match]:
+        if self.match is None:
+            return []
+        return self.match if isinstance(self.match, list) else [self.match]
 
 
 class Conventions(_Strict):
@@ -98,6 +121,9 @@ class TaxonomyBody(_Strict):
                 parent = by_id[parent].parent
             if len(chain) > self.conventions.max_depth:
                 raise ValueError(f"{category.id}: deeper than {self.conventions.max_depth} levels")
+            for exception in category.unless:
+                if exception.to is not None and exception.to not in by_id:
+                    raise ValueError(f"{category.id}: unless goes to {exception.to!r}, no category")
             _check_folder(category.folder_name)
             key = (category.parent, collision_key(category.folder_name))
             if key in siblings:

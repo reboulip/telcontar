@@ -19,7 +19,7 @@ from rapidfuzz import fuzz
 
 from telcontar.core.calibration import DECIDE
 from telcontar.core.safety.collisions import collision_key
-from telcontar.core.taxonomy import Category, Taxonomy
+from telcontar.core.taxonomy import Category, Match, Taxonomy
 
 RULE_CONFIDENCE = 0.95
 PROPOSED_RULE_CONFIDENCE = 0.7
@@ -58,18 +58,33 @@ def _any(value: str, patterns: Sequence[str]) -> bool:
     return any(fnmatch.fnmatchcase(value.casefold(), p.casefold()) for p in patterns)
 
 
-def _matches(doc: Doc, category: Category) -> bool:
+def _contained(patterns: Sequence[str]) -> list[str]:
+    """A name pattern without a wildcard is a word the name contains (gate G4: ``paie``)."""
+    return [p if any(c in p for c in "*?[") else f"*{p}*" for p in patterns]
+
+
+def _rule(doc: Doc, rule: Match) -> bool:
     """AND across the keys of the rule, OR within one. An empty rule matches nothing."""
-    rule = category.match
-    if rule is None or not (rule.folders or rule.names or rule.extensions or rule.types):
+    if not (rule.folders or rule.names or rule.extensions or rule.types):
         return False
     extension = splitext(doc.path)[1].lstrip(".")
     return (
         (not rule.folders or _any(dirname(doc.path), rule.folders))
-        and (not rule.names or _any(basename(doc.path), rule.names))
+        and (not rule.names or _any(basename(doc.path), _contained(rule.names)))
         and (not rule.extensions or _any(extension, [e.lstrip(".") for e in rule.extensions]))
         and (not rule.types or _any(doc.type, rule.types))
     )
+
+
+def _target(doc: Doc, category: Category) -> str | None:
+    """The category a document goes to by this category's rules: itself, the one an exception
+    names, or none (no rule matches, or an exception keeps it undecided)."""
+    if not any(_rule(doc, rule) for rule in category.rules):
+        return None
+    for exception in category.unless:
+        if exception.match is not None and _rule(doc, exception.match):
+            return exception.to
+    return category.id
 
 
 def match_rules(doc: Doc, taxonomy: Taxonomy) -> Proposal | None:
@@ -80,7 +95,7 @@ def match_rules(doc: Doc, taxonomy: Taxonomy) -> Proposal | None:
         parent = by_id[category_id].parent
         return [category_id, *(chain(parent) if parent else [])]
 
-    found = [c.id for c in taxonomy.categories if _matches(doc, c)]
+    found = list(dict.fromkeys(t for c in taxonomy.categories if (t := _target(doc, c))))
     if not found:
         return None
     best = max(found, key=lambda cid: len(chain(cid)))

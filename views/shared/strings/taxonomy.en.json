@@ -17,5 +17,18 @@
   "validate": "Validate",
   "saved": "Draft saved.",
   "validated": "Classification plan validated.",
-  "changed_elsewhere": "The plan changed while you were editing. Saving replaces it."
+  "changed_elsewhere": "The plan changed while you were editing. Saving replaces it.",
+  "intro": "Each category says what it receives and why. Correct the words: the assistant turns them into rules.",
+  "max_depth": "At most {depth} levels.",
+  "receives": "Receives:",
+  "why": "Because:",
+  "unless": "Except {when}: they go to {to}.",
+  "undecided": "left for you to sort",
+  "rules": "Rules used",
+  "and": "and",
+  "or": "or",
+  "rule_folders": "in folder {values}",
+  "rule_names": "name with {values}",
+  "rule_extensions": "extension {values}",
+  "rule_types": "type {values}"
 }

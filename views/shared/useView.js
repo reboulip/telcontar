@@ -32,5 +32,5 @@ export function useView(transport) {
     setBusy(false);
     return ok;
   };
-  return { envelope, message, busy, act };
+  return { envelope, message, busy, act, tell: transport.tell };
 }

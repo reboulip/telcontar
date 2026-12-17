@@ -5,6 +5,7 @@ violation, no eval and no request to another origin. Skipped without a browser, 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -66,6 +67,9 @@ async def test_the_local_page_shows_the_plan_and_approves_it(
             await playwright.expect(page.get_by_test_id("title")).to_have_text("tidy")
             assert "?t=" not in page.url
             await page.get_by_test_id("approve").click()
-            await playwright.expect(page.get_by_test_id("state")).to_have_text("Approved")
+            # approving applies: the reload may already see the job
+            await playwright.expect(page.get_by_test_id("state")).to_have_text(
+                re.compile("Approved|Being applied|Applied")
+            )
             assert problems == []
         await browser.close()

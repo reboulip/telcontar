@@ -24,3 +24,6 @@ td select { max-width: 100%; }
 th.wide, td.wide, th.wide:first-child, td.wide:first-child { width: 40%; }
 fieldset { margin: 8px 0; }
 .choice { display: block; overflow-wrap: anywhere; }
+.intent { margin: 2px 0 6px 0; }
+.intent label { display: block; }
+.intent input { width: 70%; }

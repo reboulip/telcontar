@@ -44,6 +44,26 @@ def test_a_rule_needs_every_key_and_the_deepest_match_wins() -> None:
     assert match_rules(doc("C", "in/invoice-1.txt"), plan) is None
 
 
+def test_rules_are_alternatives_words_are_contained_and_exceptions_redirect() -> None:
+    plan = tax(
+        cat(
+            "bills",
+            match=[{"types": ["invoice"]}, {"names": ["facture"]}],  # gate G4, R-07 and R-06
+            unless=[
+                {"when": "Copies for the bank", "to": "bank", "match": {"names": ["*banque*"]}}
+            ],
+        ),
+        cat("bank"),
+    )
+    by_name = match_rules(doc("A", "inbox/g4-facture-1.txt"), plan)  # no type yet: OR, not AND
+    assert by_name and by_name.category == "bills"
+    by_type = match_rules(doc("B", "inbox/x.pdf", kind="invoice"), plan)
+    assert by_type and by_type.category == "bills"
+    elsewhere = match_rules(doc("C", "inbox/facture banque.pdf"), plan)
+    assert elsewhere and elsewhere.category == "bank"
+    assert match_rules(doc("D", "inbox/letter.pdf"), plan) is None
+
+
 def test_two_branches_and_unvalidated_rules_are_not_sure() -> None:
     plan = tax(cat("a", match={"folders": ["in"]}), cat("b", match={"types": ["report"]}))
     both = match_rules(doc("A", "in/x.pdf", kind="Report"), plan)

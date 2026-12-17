@@ -17,5 +17,18 @@
   "validate": "Valider",
   "saved": "Brouillon enregistré.",
   "validated": "Plan de classement validé.",
-  "changed_elsewhere": "Le plan a changé pendant vos modifications. Enregistrer le remplace."
+  "changed_elsewhere": "Le plan a changé pendant vos modifications. Enregistrer le remplace.",
+  "intro": "Chaque catégorie dit ce qu'elle reçoit et pourquoi. Corrigez les mots : l'assistant en tire les règles.",
+  "max_depth": "Au plus {depth} niveaux.",
+  "receives": "Reçoit :",
+  "why": "Parce que :",
+  "unless": "Sauf {when} : ils vont dans {to}.",
+  "undecided": "à trier par vous",
+  "rules": "Règles appliquées",
+  "and": "et",
+  "or": "ou",
+  "rule_folders": "dans le dossier {values}",
+  "rule_names": "nom avec {values}",
+  "rule_extensions": "extension {values}",
+  "rule_types": "type {values}"
 }

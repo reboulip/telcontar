@@ -6,7 +6,7 @@
   "before": "Before",
   "after": "After",
   "truncated": "The list is cut: the plan holds more operations than shown.",
-  "approved": "Plan approved. The assistant or `tct plan apply` can now apply it.",
+  "approved": "Plan approved: it is being applied. Undo stays possible with `tct undo`.",
   "state_draft": "Draft",
   "state_previewed": "Waiting for your approval",
   "state_approved": "Approved",
@@ -20,8 +20,17 @@
   "remove": "Remove",
   "reject": "Reject",
   "note": "Why (optional)",
-  "rejected": "Plan rejected. Nothing will apply it.",
+  "rejected": "Plan rejected. The assistant reads your note and goes on.",
   "state_rejected": "Rejected",
   "state_abandoned": "Abandoned",
-  "move": "Move"
+  "move": "Move",
+  "approve_apply": "Approve and apply",
+  "told_approved": "I approved plan {id} in the view: it is being applied. Follow it.",
+  "told_rejected": "I rejected plan {id} in the view. My note: {note}. Make a better plan if the note says why, otherwise ask me what to do.",
+  "intents": "What this plan does",
+  "intent": "{documents} documents to {folder}:",
+  "because": "because {why}",
+  "unless": "Except {when}: to {to}.",
+  "undecided": "left for you to sort",
+  "operations": "The {ops} operations"
 }

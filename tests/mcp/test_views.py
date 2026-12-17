@@ -40,7 +40,26 @@ async def test_a_client_with_views_gets_the_token_in_meta_and_can_approve(
         refused = await client.call_tool("view_plan", act)
         assert refused.is_error and refused.structured_content["code"] == "approval_required"
         done = await client.call_tool("view_plan", {**act, "token": view["token"]})
-        assert done.structured_content["data"]["state"] == "approved"
+        assert done.structured_content["data"]["state"] in ("approved", "applying", "applied")
+        # approving in the view applies the plan; the model learns it with plan_wait
+        waited = (await client.call_tool("plan_wait", {"plan_id": plan_id})).structured_content
+        assert (
+            waited["answered"] and waited["state"] in ("applying", "applied") and waited["job_id"]
+        )
+
+
+async def test_plan_wait_returns_the_rejection_note(daemon_home: TctHome, tmp_path: Path) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        plan_id, _ = await previewed(client)
+        shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
+        view: dict[str, Any] = shown.meta["telcontar/view"]
+        asked = {"view": "plan", "id": plan_id, "kb": view["kb"], "token": view["token"]}
+        revision = shown.structured_content["revision"]
+        args = {"revision": revision, "note": "keep the 2025 files"}
+        await client.call_tool("view_plan", {**asked, "action": "reject", "args": args})
+        waited = (await client.call_tool("plan_wait", {"plan_id": plan_id})).structured_content
+        assert waited["answered"] and waited["rejection"]["note"] == "keep the 2025 files"
 
 
 async def test_a_client_without_views_gets_a_browser_link_and_no_view_tool(
@@ -53,6 +72,7 @@ async def test_a_client_without_views_gets_a_browser_link_and_no_view_tool(
         shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
         text = " ".join(c.text for c in shown.content)
         assert "http://127.0.0.1:" in text and f"/ui/plan/{plan_id}?t=" in text
+        assert f"/ui/plan/{plan_id}?t=" in shown.structured_content["view_link"]  # code mode
 
 
 async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(

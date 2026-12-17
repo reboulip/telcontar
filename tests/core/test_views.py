@@ -50,7 +50,7 @@ async def test_a_view_loads_and_only_its_token_lets_a_model_approve(
 
     bridge = await client.call("view.token", {**asked, "scope": "bridge"})
     done = await client.engine.call("view.act", {**act, "token": bridge["token"]}, actor=MODEL)
-    assert done["data"]["state"] == "approved"
+    assert done["data"]["state"] in ("approved", "applying", "applied")  # approving applies
     assert stored(client, kb, plan_id).approval["via"] == "view"
 
 
@@ -72,7 +72,7 @@ async def test_a_person_needs_no_token_and_only_listed_acts_exist(
     done = await client.engine.call(
         "view.act", {**asked, "action": "approve", "args": {"confirm_token": confirm}}, actor="app"
     )
-    assert done["data"]["state"] == "approved"
+    assert done["data"]["state"] in ("approved", "applying", "applied")  # approving applies
     with pytest.raises(TctError):
         await client.call("view.load", {**asked, "view": "nope"})
 

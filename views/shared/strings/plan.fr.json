@@ -6,7 +6,7 @@
   "before": "Avant",
   "after": "Après",
   "truncated": "La liste est coupée : le plan contient plus d'opérations.",
-  "approved": "Plan approuvé. L'assistant ou `tct plan apply` peut l'appliquer.",
+  "approved": "Plan approuvé : son application est lancée. `tct undo` permet toujours d'annuler.",
   "state_draft": "Brouillon",
   "state_previewed": "En attente de votre approbation",
   "state_approved": "Approuvé",
@@ -20,8 +20,17 @@
   "remove": "Retirer",
   "reject": "Rejeter",
   "note": "Pourquoi (facultatif)",
-  "rejected": "Plan rejeté. Rien ne l'appliquera.",
+  "rejected": "Plan rejeté. L'assistant lit votre note et poursuit.",
   "state_rejected": "Rejeté",
   "state_abandoned": "Abandonné",
-  "move": "Déplacer"
+  "move": "Déplacer",
+  "approve_apply": "Approuver et appliquer",
+  "told_approved": "J'ai approuvé le plan {id} dans la vue : son application est lancée. Suis-la.",
+  "told_rejected": "J'ai rejeté le plan {id} dans la vue. Ma note : {note}. Fais un meilleur plan si la note dit pourquoi, sinon demande-moi quoi faire.",
+  "intents": "Ce que fait ce plan",
+  "intent": "{documents} documents vers {folder} :",
+  "because": "parce que {why}",
+  "unless": "Sauf {when} : vers {to}.",
+  "undecided": "à trier par vous",
+  "operations": "Les {ops} opérations"
 }

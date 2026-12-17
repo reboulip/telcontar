@@ -74,7 +74,7 @@ from telcontar.core.commands.ku import (
 from telcontar.core.commands.job import JobInfo
 from telcontar.core.commands.notes import NoteSaved
 from telcontar.core.commands.kb import KbInitResult
-from telcontar.core.commands.plan import PlanInfo, PreviewResult
+from telcontar.core.commands.plan import PlanInfo, PlanWaited, PreviewResult
 from telcontar.core.commands.plan_apply import ApplyStarted
 from telcontar.core.commands.scan import ScanStarted
 from telcontar.core.commands.status import KbStatus
@@ -334,6 +334,8 @@ class Relay:
                 print(f"dropping subscriber: {exc!r}", file=sys.stderr)
                 self._legacy.pop(key, None)
 
+
+WAIT_SECONDS, WAIT_POLLS = 2.0, 60  # about two minutes: under the usual tool timeouts
 
 NO_KB = {"kb.init", "job.status", "job.cancel"}
 """Commands that take no base: the relay never adds ``kb`` to them."""
@@ -862,7 +864,9 @@ def build_server(
     ) -> Annotated[CallToolResult, PreviewResult]:
         """Show what a plan would do and what to check (collisions, long paths, bad names).
         Returns the confirm_token of this revision. Read the checks before asking for approval.
-        The user can also read and approve the plan in the view that opens with the result."""
+        The user can also read and approve the plan in the view that opens with the result. If the
+        result has `view_link` (your client shows no views), give that link to the user as it is,
+        then call plan_wait for their answer."""
         wire = {"kb": kb, "plan_id": plan_id, "limit": limit}
         result = await relay.call(ctx, "plan.preview", wire)
         return await with_view(relay, ctx, result, "plan", plan_id, lang, kb)
@@ -946,6 +950,29 @@ def build_server(
         return await relay.call(
             ctx, "plan.apply", {"kb": kb, "plan_id": plan_id, "confirm_token": confirm_token}
         )
+
+    @mcp.tool(title="Wait for the user's answer to a plan", annotations=READ_ONLY)
+    async def plan_wait(
+        ctx: Context, plan_id: str, kb: str | None = None
+    ) -> Annotated[CallToolResult, PlanWaited]:
+        """After giving the user the plan's link (`view_link`), wait until they approve or reject
+        it in the page: at most about two minutes, then `answered` is false: call again. Approved
+        in the page means applying (`job_id`: follow it with job_status). Rejected: read
+        `rejection.note`; make a better plan if it says why, else ask the user what to do."""
+        wire = {"kb": kb, "plan_id": plan_id}
+        try:
+            for _ in range(WAIT_POLLS):
+                now = await relay.request(ctx, "plan.state", wire)
+                # a rejection of an older revision is not an answer to this one
+                rejected = (now["rejection"] or {}).get("revision") == now["revision"]
+                # approved in the page: the apply starts with it, so wait for the job
+                started = now["state"] != "approved" or now["approved_via"] != "view"
+                if rejected or (now["state"] not in ("draft", "previewed") and started):
+                    return ok({**now, "answered": True})
+                await asyncio.sleep(WAIT_SECONDS)
+        except TctError as exc:
+            return failure(exc)
+        return ok({**now, "answered": False})
 
     @mcp.tool(title="Find duplicates", annotations=READ_ONLY)
     async def kb_duplicates(

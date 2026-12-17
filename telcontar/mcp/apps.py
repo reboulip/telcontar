@@ -92,6 +92,9 @@ async def with_view(
             link = await relay.request(ctx, "view.link", asked)
             text = VIEW_LINK[lang].format(url=link["url"])
             result.content = [*result.content, TextContent(type="text", text=text)]
+            # Code-mode clients (opencode) hand the model only the structured part.
+            if isinstance(result.structured_content, dict):
+                result.structured_content = {**result.structured_content, "view_link": text}
     except TctError:
         pass  # no daemon (in process), or a base that cannot be reached
     return result
