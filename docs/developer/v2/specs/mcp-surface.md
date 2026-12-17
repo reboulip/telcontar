@@ -75,6 +75,7 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `plan_create` | Open an operation plan. `plan_create(title, rationale, taxonomy_version?, kb?)`: `rationale` is required (at most 500 characters; the principle of the change in one or two sentences, shown to the user in the approval form); `taxonomy_version` (Phase 35) is the taxonomy version the plan applies | write | — | 32 |
 | `plan_add_ops` | Add typed ops (see [Safety & policy](safety-policy.md#operations)) | write | — | 32 |
 | `plan_preview` | Before/after diff and checks | write, idempotent (it stores the state and the `confirm_token`) | — | 32 |
+| `plan_wait` | `plan_wait(plan_id, kb?)`: after giving the user a plan's `view_link`, wait (about two minutes, polling the read-only `plan.state`) until they approve it in the page (the apply starts with it: `job_id`) or reject it (`rejection.note`); `answered` false means call again. A rejection of an older revision is not an answer | read-only | — | G4 |
 | `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no model tool (the user can approve in the plan view, see [MCP Apps](#mcp-apps)) | **destructive** | yes | 32 |
 | `job_status`, `job_cancel` | Track long work while the Tasks extension is missing | read-only / write | — | 31 |
 | `analyze` | Run local stages on a batch at a depth; return the worklist. `analyze(depth?, selection?, worklist_id?, batch_tokens?, model?, kb?)`: without `worklist_id` it starts the job `kb.analyze` and returns `{job_id}`; with `worklist_id` it returns `{batch}` (`worklist.next`). Implemented in Phase 33 (AH5), see [Analysis contract](#analysis-contract). Annotated write, not read-only (it records offers) | write | yes | 33 |
@@ -921,8 +922,10 @@ rows [{doc_id, path, category, confidence, stage, decided, candidates}]}`, sorte
   are not computed again, with a confidence of at least 0.6. A `validated` one gets the stage
   `human`; an applied one keeps its own stage and confidence, so the
   [policy](safety-policy.md#policy-mec-21) still judges a guess as a guess.
-- **Stage `rules`:** the `match` rule of a category (case-insensitive globs, AND across keys, OR
-  within one; an empty rule matches nothing). The deepest matching category wins: 0.95 if the
+- **Stage `rules`:** the `match` rules of a category (alternatives; each with case-insensitive
+  globs, AND across keys, OR within one; a name pattern without a wildcard is a word the name
+  contains; an empty rule matches nothing). A document an `unless` rule of the category finds goes
+  to that exception's `to` category, or stays undecided. The deepest matching category wins: 0.95 if the
   category is validated, else 0.7. Matches in two branches divide the confidence by the number of
   matches, which at the 0.6 threshold leaves the document undecided.
 - **Stage `neighbours`:** learns from the confirmed placements, the decided rule matches and the
@@ -1007,7 +1010,7 @@ comparison view; the other two do not.*
 
   | View | Page | `id` | Data | Actions (`args`) |
   |---|---|---|---|---|
-  | `plan` | `plan` | plan id | `plan.preview`, `limit` 5,000 | `approve` (`confirm_token`), `amend` (`revision`, `remove`, `retarget`), `reject` (`revision`, `note`) |
+  | `plan` | `plan` | plan id | `plan.preview`, `limit` 5,000 | `approve` (`confirm_token`, then `plan.apply`), `amend` (`revision`, `remove`, `retarget`), `reject` (`revision`, `note`) |
   | `policy` | `plan` | policy version | `kb.policy` | `approve` (`digest`) |
   | `taxonomy` | `taxonomy` | `current` (the newest version) | `kb.taxonomy` | `save` (`taxonomy`, `version`, `status`, `updated_at`) |
   | `review` | `review` | placement run id | `review.get`, `limit` 2,000 | `decide` (`decisions`) |
@@ -1022,15 +1025,19 @@ comparison view; the other two do not.*
   successful result gets `_meta["telcontar/view"]`,
   `{view, id, token, kb, lang}`, where `token` is the bridge token. The view reads it; the model is
   not meant to. For a client without MCP Apps support the text content gets one more line with the
-  browser link, so the model sees that link (`en`, `fr`, `de`). If the token or the link cannot be
-  obtained, the result is returned as it was.
+  browser link (`en`, `fr`, `de`), and the structured content gets the same line as `view_link`:
+  opencode's code mode passes only the structured part to the model (gate G4). If the token or the
+  link cannot be obtained, the result is returned as it was.
 - **App-only tools** `view_plan`, `view_taxonomy`, `view_review` and `view_bundle`
   (`(view, id, action?, args?, token?, kb?)`, `visibility` `["app"]`): what the pages call; each
   goes to `view.act`. A middleware leaves them out of `tools/list` for a client without MCP Apps
   support (`visibility` is only a hint to a host). `action` `load` (default) returns the data and
   needs no token. Every other action needs the bridge token of that view from an MCP client, else
-  `approval_required`, and reaches the command with `via` `view`. Approving a plan does not apply
-  it: `plan_apply` or `tct plan apply` does.
+  `approval_required`, and reaches the command with `via` `view`. Approving a plan in its view
+  also applies it (`plan.apply` right after, gate G4): the user does not go back to the chat to
+  say "apply". In an MCP client the page then sends a message to the conversation (`ui/message`)
+  after an approval or a rejection, so the model goes on; the local page cannot, so the model
+  waits with `plan_wait`.
 - **What the pages do.** Plan: approve, reject with a note, remove an operation, or send a move to
   another category folder (by a list and a button, or by dragging onto the tree); the controls to
   amend are hidden when the preview is truncated. Taxonomy: rename, re-parent, add and remove

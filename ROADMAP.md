@@ -234,6 +234,12 @@ on open work.
 - Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
 - Windows, other-user refusal of the daemon named pipe: never checked (needs a second account); check it at Gate G5 at the latest.
 - Duplicate groups: the canonical copy is sometimes the one named "Copie de …" (Gates G2 and G3); prefer the original name.
+- `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Measure on Windows first (fsync of the undo journal at each step, record store writes, `Path.resolve`), then batch what can be batched without losing the crash guarantee; undo too.
+- First `search` of a session takes minutes on `sirh` M (Gates G3 and G4).
+- Plan view readability (Gate G4 first run): long paths hard to read, drag and drop only from the table to the tree, Enter on a row reached « Remove ».
+- Discovery: one correction round cost 210 tool calls on `sirh` M (Gate G4 first run); bound it.
+- `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced three (Gate G4 first run, R-05 Q3); check the generator's dates.
+- View links die with the daemon (the signing key and the port are per process); keep them across a restart if users keep pages open.
 - Code signing of Windows builds through SignPath Foundation, and the MSIX package with it. The application was refused on 2026-11-29: the project is not yet adopted widely enough. Apply again when adoption has grown; the steps are in the SignPath setup checklist of `specs/integration-deployment.md` (ADR-20, Q-17).
 - Review of the SDK v2 workarounds (error codes, subscriptions, approval path, startup) at each SDK release; keep the list current (D-02).
 - Retry `pydantic-ai-skills` if the package is patched and starts on Windows (D-05).

@@ -260,8 +260,13 @@ categories:
   `updated_by`, `validated_at`, `validated_by` and `applied_by` (plan ids).
 - A category also takes `folder` (the folder name; the `name` if absent), `parent` (a category id),
   `include` and `exclude` (at most 20 each), `examples` (at most 10 document ids),
-  `estimated_count` and `match` (`folders`, `names`, `extensions`, `types`: case-folded globs, AND
-  across keys, OR within one). `placement.suggest` evaluates them (see
+  `estimated_count`, `why` (the reason of the intent, at most 500 characters; `definition` says
+  what the category receives), `unless` (at most 20 exceptions `{when, to, match}`: in words, the
+  category id they go to or none, the rule that finds them; `to` must be a category) and `match`
+  (one rule or a list of alternatives; a rule has `folders`, `names`, `extensions`, `types`:
+  case-folded globs, AND across keys, OR within one; a name pattern without a wildcard matches a
+  name that contains it). The view shows each category as its intent (receives, because, except),
+  the rules folded below (gate G4). `placement.suggest` evaluates them (see
   [Placement tools](mcp-surface.md#placement-tools)). A plan files into an existing directory
   whose name differs from the folder only in case, with that spelling
   (`placements.folders_on_disk`).

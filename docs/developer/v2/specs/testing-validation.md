@@ -691,3 +691,32 @@ Gates are user validation points (◆ in `ROADMAP.md`); a sprint never crosses o
 
 Each gate's checklist lives in the roadmap's gate block. Known limit: model-quality numbers are
 synthetic (ADR-22).
+
+### Gate G4, first run (x86 work PC, opencode, 2026-12-15 to 2026-12-17)
+
+The first edition of the G4 test book (artifact `ec14fde6…`, code at `b462ac0`) was run on the
+managed x86 PC with opencode, tests R-00 to R-07. The book was then rewritten (full run on the ARM64
+laptop with Claude, short run on the x86 PC with opencode), so its answers are summed up here.
+
+| Test | Verdict | What was seen |
+|---|---|---|
+| R-00 install, R-01 bases | ok | `sirh` M: 2069 files, 160 duplicates, graph seeded in 890 s (17973 nodes, 3897 KUs). `household` S: 157 files, seeded in 29 s. |
+| R-02 plan view, Approve | ko | No link given by the runtime; the user had to insist, and the model found the URL by reading the code. Approve worked in the page; a changed token was refused. Asked: approving in the page should apply at once; a rejection should make the runtime go on (new plan, or ask the user). |
+| R-03 drag and drop, keyboard | ko | Drag and drop worked from the table to the tree only. A folder emptied by a change left the choices. Enter on the row removed the line. Paths hard to read. |
+| R-04 discovery | ok | Right subject, organisations and actors. The `organisation` section was first read as the folder structure. One correction round cost 210 tool calls. |
+| R-05 dialogue | ok | Q1 and Q2 right with sources. Q3 answered three years (truth: five). The `ask` arguments were split on spaces by opencode (`combien` / `le`). The first `search` took several minutes (as at G3). |
+| R-06 taxonomy, apply, undo | ko | `ui://` link given instead of the local URL. Saving failed with "deeper than 1 levels": the model had set `max_depth = 1`, the view still allowed nesting. Rules written as plain words (`paie`) matched nothing. 1707 moves took 15 minutes to apply (8 ms a move on Linux); undo was slow too; files identical after undo. Asked: the taxonomy is approved by its intents ("these documents go here because…, unless…"), not by its rules. |
+| R-07 ventilation under policy | ko | Forms worked (one asked twice). `match names g4-facture*` added to a category that already had another key: keys combine with AND, so nothing matched. Links "expired" quickly. |
+
+Causes found and fixed after the run: the view link was only in the text part of the result,
+and opencode's code mode passes only the structured part to the model (now also `view_link`);
+`tct install` did not write `TCT_HOME` into the runtime's server entry, so the server read another
+home (English texts, another daemon whose restart voids the links); a category had a single rule
+whose keys combine with AND (now a list of alternatives, and a name pattern without a wildcard is a
+contained word); the taxonomy view allowed nesting beyond `max_depth`; an emptied folder left the
+plan view's choices. Changed on the user's request: approving in a view applies the plan; after a
+gesture in the page the runtime goes on by itself (`ui/message` in a client with views, the
+`plan_wait` tool otherwise); the taxonomy reads as intents (receives, because, except) and a plan
+under a taxonomy shows them first. Left as measures for later (ROADMAP backlog): `plan.apply` speed
+on Windows, the first `search`, the discovery tool-call count, plan view readability, links that die
+with the daemon, the R-05 Q3 truth.
