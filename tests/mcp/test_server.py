@@ -78,6 +78,8 @@ async def test_kb_status_relays_to_the_daemon_for_a_named_base(
         assert reply.structured_content["documents"]["tracked"] == 4
         assert reply.structured_content["v"] == 1
         assert "4 documents" in reply.content[0].text
+        # clients that show the model only the text part still get every fact
+        assert json.loads(reply.content[0].text.split("\n", 1)[1]) == reply.structured_content
 
 
 async def test_a_call_that_names_no_base_uses_the_base_of_the_current_folder(

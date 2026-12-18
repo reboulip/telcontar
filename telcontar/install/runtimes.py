@@ -9,8 +9,9 @@ Gate G2 checklist lists them):
   ``~/.claude.json``: install while it is closed, or run it again afterwards.
 - Claude Desktop: ``claude_desktop_config.json`` (macOS ``~/Library/Application Support/Claude``,
   Windows ``%APPDATA%\\Claude``, Linux ``~/.config/Claude``, the last one not documented), top-level
-  ``mcpServers`` with ``command`` and ``args``. A Microsoft Store install may read a virtualised
-  copy of the Windows file. No skills: Desktop takes them from the plugin or an upload.
+  ``mcpServers`` with ``command`` and ``args``. The Microsoft Store build reads
+  ``%LOCALAPPDATA%\\Claude-Data\\claude_*`` (or its ``Packages`` copy) instead. No skills:
+  Desktop takes them from the plugin or an upload.
 - opencode: ``~/.config/opencode/opencode.json``. v2 (seen in the field, 2.4.3, 2026-12-08): the
   ``mcp.servers`` table, entry ``type local``, ``command`` as an array, ``enabled`` and
   ``protocol`` (without it, v2 refuses the connection). A file whose ``mcp`` object already holds
@@ -137,6 +138,19 @@ def _opencode(command: str) -> dict[str, Any]:
     return {**_opencode_v1(command), "protocol": "2026-07-28"}
 
 
+def _claude_desktop_dir(env: InstallEnv) -> Path:
+    """Where Claude Desktop reads its config. The Windows Store (MSIX) build keeps its data under
+    ``%LOCALAPPDATA%`` and ignores ``%APPDATA%\\Claude`` (gate G4; anthropics/claude-code#26073)."""
+    if env.platform == "win32":
+        local = (env.appdata.parent if env.appdata else env.home / "AppData") / "Local"
+        for found in [
+            *sorted((local / "Claude-Data").glob("claude_*")),
+            *sorted((local / "Packages").glob("Claude_*/LocalCache/Roaming/Claude")),
+        ]:
+            return found
+    return env.app_support / "Claude"
+
+
 def _opencode_is_v1(data: dict[str, Any]) -> bool:
     mcp = data.get("mcp")
     return (
@@ -166,8 +180,8 @@ RUNTIMES: dict[str, Runtime] = {
         "claude-desktop",
         "Claude Desktop",
         "json",
-        config=lambda e: e.app_support / "Claude" / "claude_desktop_config.json",
-        detect=lambda e: e.app_support / "Claude",
+        config=lambda e: _claude_desktop_dir(e) / "claude_desktop_config.json",
+        detect=_claude_desktop_dir,
         container=("mcpServers",),
         entry=_plain,
     ),

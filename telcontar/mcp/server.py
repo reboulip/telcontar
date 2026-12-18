@@ -343,7 +343,8 @@ NO_KB = {"kb.init", "job.status", "job.cancel"}
 
 def ok(result: dict[str, Any], text: str | None = None) -> CallToolResult:
     return CallToolResult(
-        content=[TextContent(type="text", text=text or summarise(result))],
+        # The JSON too: Claude Desktop hands the model only the text part (gate G4, second run).
+        content=[TextContent(type="text", text=text or f"{summarise(result)}\n{as_json(result)}")],
         structured_content=result,
     )
 
@@ -388,6 +389,10 @@ def failure(error: TctError) -> CallToolResult:
         structured_content=wire,
         is_error=True,
     )
+
+
+def as_json(result: dict[str, Any]) -> str:
+    return json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
 def summarise(result: dict[str, Any]) -> str:

@@ -47,7 +47,7 @@ the CLI is `telcontar/cli/commands/install.py`).*
   | Runtime | Config file | Entry |
   |---|---|---|
   | Claude Code | `~/.claude.json` | `mcpServers.telcontar` = `{type: stdio, command, args}` |
-  | Claude Desktop | `claude_desktop_config.json` in `Claude` under the app-data folder (macOS `~/Library/Application Support`, Windows `%APPDATA%`, Linux `~/.config`) | `mcpServers.telcontar` = `{command, args}` |
+  | Claude Desktop | `claude_desktop_config.json` in `Claude` under the app-data folder (macOS `~/Library/Application Support`, Windows `%APPDATA%`, Linux `~/.config`); the Windows Store build reads `%LOCALAPPDATA%\Claude-Data\claude_*` (or `Packages\Claude_*\LocalCache\Roaming\Claude`), and install writes there when it exists | `mcpServers.telcontar` = `{command, args}` |
   | opencode | `~/.config/opencode/opencode.json` (`$XDG_CONFIG_HOME` honoured) | v2: `mcp.servers.telcontar` = `{type: local, command: [tct, mcp], enabled: true, protocol: "2026-07-28"}`; a file whose `mcp` holds v1 entries and no `servers` key keeps `mcp.telcontar` without `protocol` |
   | VS Code | `Code/User/mcp.json` under the app-data folder | `servers.telcontar` = `{type: stdio, command, args}` |
   | Hermes Agent | `~/.hermes/config.yaml` | a marked text block with a `mcp_servers:` mapping |

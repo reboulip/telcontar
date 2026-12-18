@@ -6,7 +6,7 @@ ADR-02–05, ADR-28, ADR-29. Implemented in Phases 31–32, extended by each jou
 ## Rules for every tool
 
 - Technical and atomic. One verb, one object.
-- Declares an **output schema** and returns structured content plus a short text summary.
+- Declares an **output schema** and returns structured content, and a text part with a short summary line then the same result as JSON (Claude Desktop hands the model only the text part, gate G4).
 - Carries **annotations**: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint=false`.
 - Returns **identifiers and resource links** (`tct://…`), never large blobs inline when a resource
   exists. Lists are paginated (`cursor`, `limit`, default 50, max 500).

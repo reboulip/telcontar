@@ -365,3 +365,16 @@ def test_a_set_tct_home_goes_into_the_entry(
     for key in where:
         node = node[key]
     assert node == {"TCT_HOME": str(tmp_path / "g4-home")}
+
+
+def test_claude_desktop_from_the_store_gets_its_own_config(tmp_path: Path, tct: TctHome) -> None:
+    home = tmp_path / "home"
+    data = home / "AppData" / "Local" / "Claude-Data" / "claude_pzs8sxrjxfjjc"
+    data.mkdir(parents=True)
+    env = InstallEnv(home, "win32", appdata=home / "AppData" / "Roaming")
+    assert RUNTIMES["claude-desktop"].config(env) == data / "claude_desktop_config.json"
+    install("claude-desktop", tct, env)
+    assert (
+        "telcontar" in json.loads((data / "claude_desktop_config.json").read_text())["mcpServers"]
+    )
+    assert not (home / "AppData" / "Roaming" / "Claude").exists()
