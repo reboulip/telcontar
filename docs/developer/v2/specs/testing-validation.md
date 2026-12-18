@@ -767,9 +767,10 @@ Causes found and fixed after the run:
 Left for the next sprint: the plan view's graphics and drag and drop in the Claude Desktop frame
 (R-03); a link to a cited document (R-05); an easier install for Claude Desktop (R-00); why the MCP
 form failed in Claude Desktop (R-04: the other trust writes outside the views still use forms); the
-approval relaxations below, to be decided by the user.
+approval relaxations below, approved by the user on 2026-12-18 and planned in Phase 37 (AL8 to
+AL11). The user then validated the gate (decisions D-01 to D-04 in the ROADMAP, AK7).
 
-#### Approvals the user meets, and relaxations proposed (decision pending)
+#### Approvals the user meets, and relaxations proposed (approved 2026-12-18)
 
 | Gesture | Where | Proposed |
 |---|---|---|
