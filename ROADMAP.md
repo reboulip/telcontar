@@ -237,6 +237,12 @@ on open work.
 - `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Measure on Windows first (fsync of the undo journal at each step, record store writes, `Path.resolve`), then batch what can be batched without losing the crash guarantee; undo too.
 - First `search` of a session takes minutes on `sirh` M (Gates G3 and G4).
 - Plan view readability (Gate G4 first run): long paths hard to read, drag and drop only from the table to the tree, Enter on a row reached « Remove ».
+- Plan view graphics (Gate G4 second run, R-03): the "after" tree must show the files each folder will hold; drag and drop does not work in the Claude Desktop frame (the keyboard path does).
+- Dialogue: a clickable link to each cited document (Gate G4 second run, R-05).
+- Claude Desktop install is laborious (Gate G4 second run, R-00): Store version config path, menus that differ from the docs; consider a Desktop extension bundle (`.mcpb`) installed in one click.
+- MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
+- Approval relaxations proposed at Gate G4 (second run), user decision pending: see `specs/testing-validation.md`, "Approvals the user meets, and relaxations proposed".
+- Capitalisation agreement 0.518 on `sirh` M with Claude (Gate G4 second run): contextual and no_value are confused both ways; review the value guidance.
 - Discovery: one correction round cost 210 tool calls on `sirh` M (Gate G4 first run); bound it.
 - `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced three (Gate G4 first run, R-05 Q3); check the generator's dates.
 - View links die with the daemon (the signing key and the port are per process); keep them across a restart if users keep pages open.

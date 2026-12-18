@@ -75,7 +75,7 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `plan_create` | Open an operation plan. `plan_create(title, rationale, taxonomy_version?, kb?)`: `rationale` is required (at most 500 characters; the principle of the change in one or two sentences, shown to the user in the approval form); `taxonomy_version` (Phase 35) is the taxonomy version the plan applies | write | — | 32 |
 | `plan_add_ops` | Add typed ops (see [Safety & policy](safety-policy.md#operations)) | write | — | 32 |
 | `plan_preview` | Before/after diff and checks | write, idempotent (it stores the state and the `confirm_token`) | — | 32 |
-| `plan_wait` | `plan_wait(plan_id, kb?)`: after giving the user a plan's `view_link`, wait (about two minutes, polling the read-only `plan.state`) until they approve it in the page (the apply starts with it: `job_id`) or reject it (`rejection.note`); `answered` false means call again. A rejection of an older revision is not an answer | read-only | — | G4 |
+| `plan_wait` | `plan_wait(plan_id, kb?)`: right after `plan_preview` (view or link), wait, polling the read-only `plan.state`, until the user approves the plan there (the apply starts with it: `job_id`) or rejects it (`rejection.note`); `answered` false means call again at once. One call lasts 50 s for a client with views (Claude Desktop likely keeps the SDK's 60 s request timeout) and 5 min otherwise (opencode allows 12 h), with a progress notification every poll (gate G4). A rejection of an older revision is not an answer | read-only | — | G4 |
 | `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no model tool (the user can approve in the plan view, see [MCP Apps](#mcp-apps)) | **destructive** | yes | 32 |
 | `job_status`, `job_cancel` | Track long work while the Tasks extension is missing | read-only / write | — | 31 |
 | `analyze` | Run local stages on a batch at a depth; return the worklist. `analyze(depth?, selection?, worklist_id?, batch_tokens?, model?, kb?)`: without `worklist_id` it starts the job `kb.analyze` and returns `{job_id}`; with `worklist_id` it returns `{batch}` (`worklist.next`). Implemented in Phase 33 (AH5), see [Analysis contract](#analysis-contract). Annotated write, not read-only (it records offers) | write | yes | 33 |
@@ -84,7 +84,7 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `graph_upsert` | Entities, concepts, events, relations with provenance. `graph_upsert(nodes?, relations?, reason?, kb?)` goes to `graph.upsert` (at most 500 items in all; result `{nodes [{id, type, created, changed}], relations [{id, created, changed}]}`); `validated`, `rejected` and `human` ask the user in a form (see [Elicitation](#elicitation)). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | write, idempotent | — | 34 |
 | `ku_upsert` | Sourced knowledge units. `ku_upsert(units?, contradictions?, reason?, kb?)` goes to `ku.upsert` (at most 50 units and 20 contradictions; result `{units [{id, created, changed, validity}], contradictions [{id, status, created, changed}]}`); no form, a model never validates a unit. Implemented in Phase 34 (AI4), see [Graph tools](#graph-tools). Only the user resolves a contradiction: `contradiction_resolve` (Phase 36) or `tct contradictions resolve` | write, idempotent | — | 34 |
 | `discovery_sample` | Open or resume the discovery session and get the next round of documents to read. `discovery_sample(session_id?, kb?)` goes to `discovery.sample`. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
-| `discovery_save` | Save what a round read, the hypotheses and the sheet sections; the sheet is shown in the root `README.md`. `discovery_save(session_id, read?, skipped?, hypotheses?, sections?, close?, reason?, kb?)` goes to `discovery.save`; `confirmed` and `human` ask the user in a form. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
+| `discovery_save` | Save what a round read, the hypotheses and the sheet sections; the sheet is shown in the root `README.md`. `discovery_save(session_id, read?, skipped?, hypotheses?, sections?, close?, reason?, kb?)` goes to `discovery.save`; `confirmed` and `human` are the user's answer in the chat, relayed (no form since gate G4). Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
 | `taxonomy_save` | Save a taxonomy version. `taxonomy_save(version?, taxonomy?, template?, status?, reason?, kb?)` goes to `taxonomy.save`; a validation asks the user in a form. Implemented in Phase 35 (AJ1), see [Taxonomy tools](#taxonomy-tools) | write, idempotent | — | 35 |
 | `placement_set` | Record the category of documents, a model's proposal or the user's own choice. `placement_set(placements, source?, run_id?, model?, kb?)`. Implemented in Phase 35 (AJ4), see [Placement tools](#placement-tools) | write, idempotent | — | 35 |
 | `placement_suggest` | Propose a category for each document (rules, neighbours, then the local classifier), or read a page of a run; no file moves. `placement_suggest(run_id?, selection?, taxonomy_version?, undecided_only?, offset?, limit?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write, idempotent | yes | 35 |
@@ -238,7 +238,7 @@ small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job
   for a non-local actor, and cuts it at 4,000 characters. Its text is keyed by prompt id, then by
   language (`BODY`). Its steps: `kb_status` (and `kb_scan` if the base has no document), then
   `discovery_sample`, `doc_text` on each pick, `discovery_save`, repeat until the stop state allows,
-  then ask which sections the user confirms, send those with the status `confirmed` (the user answers the form) and call `discovery_save` with `close`, which confirms nothing. It tells the model
+  then ask which sections the user confirms, send those with the status `confirmed` (their answer is the confirmation) and call `discovery_save` with `close`, which confirms nothing. It tells the model
   never to edit `README.md` itself.
 - **Language as built** (`telcontar.mcp.run.resolve_language`): `--lang` if given, else `lang` in
   the `.tct/kb.toml` of the base (looked up from `--kb`, or from the current folder, upward), else
@@ -317,7 +317,7 @@ limit (a test checks it).
 
 ## Elicitation
 
-Used for: plan approval when no policy covers it, hypothesis confirmation (discovery),
+Used for: plan approval when no policy covers it,
 contradiction arbitration, policy approval. Form schemas are flat (the common subset clients
 render). URL-mode elicitation points to the local app view for rich reviews. A declined or
 cancelled elicitation leaves the plan pending; it never approves.
@@ -350,9 +350,9 @@ characters; `(none given)` when empty). Model-supplied values are shown on purpo
 sees what they vouch for (`STATE_QUESTION` and `METADATA_QUESTION`, `en`/`fr`/`de`). Accepting
 sends `via` `elicitation` to the core, which no tool input carries. Decline or cancel:
 `approval_required` with `data.reason` `declined` or `cancelled`; nothing changes. The rule behind this is in [Safety and policy](safety-policy.md#trust-rule).
-`graph_upsert` has the same kind of form since Phase 34 (see [Graph tools](#graph-tools)), and so
-has `discovery_save` for an item that is `confirmed` or has the source `human` (see
-[Discovery tools](#discovery-tools)).
+`graph_upsert` has the same kind of form since Phase 34 (see [Graph tools](#graph-tools)).
+`discovery_save` had one until gate G4: Claude Desktop shows no form, so the user's answer in the
+chat now confirms (see [Discovery tools](#discovery-tools)).
 `taxonomy_save` has one since Phase 35, asked only when something is validated (see
 [Taxonomy tools](#taxonomy-tools)), and `policy_propose` too (see [Policy tool](#policy-tool)),
 and `placement_set` with `source` `human` (see [Placement tools](#placement-tools)).
@@ -633,13 +633,11 @@ reason}], hypotheses, sections, close, reason, via}`.
   `invalid_argument` with `data.errors` and nothing is saved: a `read` or `skipped` doc id that is
   not a pick of this session, an unknown hypothesis id, a bad `about`, an unknown fragment, an
   unknown section name, a text the sheet refuses. A closed session is read-only.
-- **Trust.** Status `confirmed` or source `human` raises trust: a person (the CLI user), or the MCP
-  facade after the user answered a form (`approval_required`, `person_needed`, otherwise). The
-  stored source and producer then become `human` and `user` (or `elicitation`). A model never
-  overwrites a confirmed or human section or hypothesis: the item is left out and listed in
-  `dropped`. The form is a hidden `Resolve(ask_discovery)` parameter, asked only when an item is
-  `confirmed` or `human`, for a client with form support; it lists those items with `plain()`
-  (at most 10) and the labelled reason line (`CONFIRM_QUESTION`, `en`/`fr`/`de`).
+- **Trust.** Status `confirmed` or source `human` raises trust: a person (the CLI user), or a
+  model relaying the user's answer in the chat (gate G4, user decision 2026-12-18: Claude Desktop
+  shows no form, and a form after a chat answer asked twice). The stored source and producer then
+  become `human` and `user` (or `chat`). A model never overwrites a confirmed or human section or
+  hypothesis with a plain hypothesis: the item is left out and listed in `dropped`.
 - **Effects.** The picks named in `read` become `read`; those in `skipped` become `skipped` with the
   reason. The sections are saved as a new sheet version unless the same words are saved again, and
   the README block is rendered (see the README rules). `close` ends the session (history
@@ -883,8 +881,8 @@ The model states a value and one reason; the server derives the disposition; onl
 **`kb.taxonomy`** (read-only; `version?`, default the latest; `limit` 1 to 5,000 gaps, default 200)
 returns `{version, status, taxonomy, versions [{version, status, updated_at}], target_version,
 templates, summary, gaps, truncated, problems}`. `version` is 0 when the base has no taxonomy.
-`target_version` is the version the tree is meant to follow (the highest applied, else the highest
-validated). `problems` has one line per taxonomy file that cannot be read. A gap is `{doc_id, path,
+`target_version` is the version the tree is meant to follow: the highest validated or applied one (a
+version validated after an applied one wins, gate G4). `problems` has one line per taxonomy file that cannot be read. A gap is `{doc_id, path,
 category, expected, kind}`, `kind` being:
 
 | Kind | Meaning |
@@ -1019,8 +1017,10 @@ comparison view; the other two do not.*
 
 - **Opening.** `plan_preview` opens `plan`, `policy_propose` opens `policy`, `taxonomy_save` opens
   `taxonomy`, and `placement_set` with a `run_id` or a page of a run read with `placement_suggest`
-  opens `review`, `capitalise_list` and `capitalise_set` open `capitalisation`, and
-  `bundle_upsert` opens `bundle`; those eight tools carry `_meta.ui.resourceUri`. A result with nothing to show (a
+  opens `review`, `capitalise_set` opens `capitalisation`, and
+  `bundle_upsert` opens `bundle`; those seven tools carry `_meta.ui.resourceUri`. `capitalise_list`
+  opened `capitalisation` too until gate G4: the model pages through it, and Claude Desktop showed
+  the view, empty, at each call (R-09). A result with nothing to show (a
   refused call, or a job that only started) leaves the page at "Nothing to review here". A
   successful result gets `_meta["telcontar/view"]`,
   `{view, id, token, kb, lang}`, where `token` is the bridge token. The view reads it; the model is
@@ -1035,9 +1035,12 @@ comparison view; the other two do not.*
   needs no token. Every other action needs the bridge token of that view from an MCP client, else
   `approval_required`, and reaches the command with `via` `view`. Approving a plan in its view
   also applies it (`plan.apply` right after, gate G4): the user does not go back to the chat to
-  say "apply". In an MCP client the page then sends a message to the conversation (`ui/message`)
-  after an approval or a rejection, so the model goes on; the local page cannot, so the model
-  waits with `plan_wait`.
+  say "apply". The model waits with `plan_wait` right after `plan_preview`, with a view too: in
+  Claude Desktop a `ui/message` sent while the model's turn runs came late or not at all (gate G4,
+  R-02 and R-06). The MCP facade counts the running `plan_wait` calls per plan; an approval or a
+  rejection in the view then carries `heard: true`, and the page sends the conversation no
+  message. Without a running `plan_wait`, the page sends one (`ui/message`), so the model goes on.
+  Validating a taxonomy in its view also sends one. The local page cannot reach the conversation.
 - **What the pages do.** Plan: approve, reject with a note, remove an operation, or send a move to
   another category folder (by a list and a button, or by dragging onto the tree); the controls to
   amend are hidden when the preview is truncated. Taxonomy: rename, re-parent, add and remove

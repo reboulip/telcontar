@@ -280,7 +280,7 @@ scan, every finding is `not_checked` (`no_scan`).
 | `duplicates` | the copies beyond the canonical one | `check` (`tct duplicates`) |
 | `superseded_in_reference` | superseded documents outside an archive folder (a folder named `_archive` or starting with `archiv` is not a reference zone) | `bundles` |
 | `open_contradictions` | unresolved contradictions, with their `why` (empty when the text is withheld) | `bundles` (`tct contradictions`) |
-| `outside_plan` | documents that do not fit the applied, else validated, taxonomy (`no_taxonomy` without one) | `ventilate` (`tct ventilate`) |
+| `outside_plan` | documents that do not fit the highest validated or applied taxonomy (`no_taxonomy` without one) | `ventilate` (`tct ventilate`) |
 | `long_paths` | paths over 260 characters absolute or 400 relative | — |
 | `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or do not follow the naming convention (`expected` is empty when the text is withheld) | — |
 | `low_reliability` | folders with a reliability below 0.5 and at least 3 documents | the skill `tct-analyse-document` (`tct analyze`) |

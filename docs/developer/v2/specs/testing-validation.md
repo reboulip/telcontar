@@ -154,10 +154,10 @@ left alone, a crash between the sheet and the README not taken for an edit, the 
 document of the base, a closed session being read-only, the README text wrapped for a model and plain
 for a person, and the same section saved again making no new version. `tests/cli/test_cli_sample.py`
 tests `tct sample` (a session and a round; before a scan it says what to do).
-`tests/mcp/test_discovery.py` runs the two tools through the stdio client (both are writes with the
-confirmation hidden; a scripted discovery writes the sheet between the markers and closes; a model
-without a form cannot confirm a section; the README resource and the `discover` prompt carry the
-wrapped sheet). Additions: `test_identity` (the hypothesis line and its read-back), `test_kbtoml`
+`tests/mcp/test_discovery.py` runs the two tools through the stdio client (both are writes; a scripted
+discovery writes the sheet between the markers and closes; a section sent as confirmed is the user's
+chat answer, with no form, and a claim in `reason` confirms nothing; the README resource and the
+`discover` prompt carry the wrapped sheet). Additions: `test_identity` (the hypothesis line and its read-back), `test_kbtoml`
 (`[discovery]`), `test_tctignore` and `test_watcher` (a README with markers is not a document and its
 writes are not changes), `test_cli_status` (the `README:` line), `test_prompts` and `test_server`
 (the `discover` prompt, the Discovery instructions line, the tool list).
@@ -720,3 +720,64 @@ gesture in the page the runtime goes on by itself (`ui/message` in a client with
 under a taxonomy shows them first. Left as measures for later (ROADMAP backlog): `plan.apply` speed
 on Windows, the first `search`, the discovery tool-call count, plan view readability, links that die
 with the daemon, the R-05 Q3 truth.
+
+### Gate G4, second run (ARM64 laptop, Claude Desktop, 2026-12-18)
+
+Edition `e2` of the test book, code at `884ef68`, full run R-00 to R-09 on `sirh` M and `household`
+S with Claude Desktop (Store version). The short x86 run with opencode was still going on.
+
+| Test | Verdict | What was seen |
+|---|---|---|
+| R-00 install | ok | Laborious: the Store version reads its config in `%LOCALAPPDATA%\Claude-Data\…` (fixed in `884ef68`), and its menu is not the documented one. |
+| R-01 bases | ok | `sirh` M seeded in 166 s, `household` S in 8 s. |
+| R-02 plan view | ok | The view showed, with no link. After Approve the runtime went on; after Reject it did not, and the message reached the conversation much later. Claude Desktop asks once to let telcontar send messages. |
+| R-03 drag and drop, keyboard | ko (not blocking) | Drag and drop does not work in the Claude Desktop frame; the keyboard path works. The "after" tree does not show the files of each folder. |
+| R-04 discovery | ko | About thirty tool calls. The user confirmed sections in a form and saving failed. |
+| R-05 dialogue | ok | Q1 to Q3 right, with sources; Q3 states the 3-or-5-years conflict. Asked: a clickable link to a cited document. |
+| R-06 taxonomy, apply, undo | ok | Classifying did not start after « Valider », nor the follow-up after « Approuver et appliquer »: the user had to write. Apply and undo took seconds. |
+| R-07 ventilation under policy | ko | `tct ventilate` answered `approval_required` for 3 moves the rule had decided. |
+| R-08 bundles, contradictions | ok | 53 open contradictions, 54 after one was resolved (52 expected). Asked: a plan made of decisions the user already took should not need another approval. |
+| R-09 capitalisation | ok | The view showed several times with an empty list. Agreement 0.518 on 56 documents (contextual and no_value confused 10 times each way), no holder proposed for the trash; files back to the start after undo. |
+
+General remark of the user: the experience is too complex. Answers are verbose and approvals come
+from everywhere; telcontar should hide the approval logic and rely on the model's judgement, asking
+only when it is unsure.
+
+Causes found and fixed after the run:
+
+- R-07: the target taxonomy was the highest *applied* version before a newer *validated* one. After
+  R-06 applied v1, the v2 that added the `g4-facture` rule was ignored: the run placed by v1, and the
+  policy covered v2, so every move deviated (`deviation:structure`). The target is now the highest
+  validated or applied version (`taxonomy.target`).
+- R-04: Claude Desktop did not complete the confirmation form. On the user's decision (2026-12-18),
+  the user's answer in the chat confirms a discovery section or hypothesis: `discovery_save` has no
+  form any more, and the item is stored with producer `chat`. A claim in `reason` still confirms
+  nothing, and a hypothesis never overwrites a confirmed section.
+- R-02 and R-06: a `ui/message` sent while the model's turn runs came late or not at all, and
+  `plan_wait` gave up after two minutes. The model now calls `plan_wait` after every `plan_preview`,
+  with a view too (50 s a call with views, 5 min otherwise, progress notifications); an act in the
+  view carries `heard` when a `plan_wait` runs, and the page then sends no message. Validating a
+  taxonomy in its view now sends a message, so the model goes on.
+- R-09: `capitalise_list` carried the capitalisation view, and the model pages through it: each
+  call showed the view, empty before any proposal. Only `capitalise_set` opens it now.
+- R-08: no code path adds a contradiction when one is resolved. The likely cause is the bundles
+  skill, whose step 4 records new contradictions with `ku_upsert`: 53 − 1 + 2. To be checked in the
+  base with `tct log --kind ku.upsert --kind contradiction.resolved`.
+
+Left for the next sprint: the plan view's graphics and drag and drop in the Claude Desktop frame
+(R-03); a link to a cited document (R-05); an easier install for Claude Desktop (R-00); why the MCP
+form failed in Claude Desktop (R-04: the other trust writes outside the views still use forms); the
+approval relaxations below, to be decided by the user.
+
+#### Approvals the user meets, and relaxations proposed (decision pending)
+
+| Gesture | Where | Proposed |
+|---|---|---|
+| Approve a plan | view, form or `tct plan approve` | Keep for a plan the user has not decided. A plan made only of decisions already taken (validated bundle roles, accepted capitalisation choices, a validated taxonomy's placements at or above the threshold) runs at once, with a one-line summary and `tct undo`. |
+| Approve a policy | view or form | Put the default policy (no trash, quarantine of failed extractions, placement at 0.9, 10 % control sample) in force when the taxonomy is validated: one gesture instead of two. |
+| Placement by the model | `below_threshold` until calibrated | Trust the model's own confidence at or above the policy threshold, the control sample still listing operations to check by hand. |
+| Validate a bundle, resolve a contradiction | view or form | Validate the surest bundles in one gesture; show a contradiction only where it changes what to read. |
+| Validate a taxonomy | view or form | Keep: it is the user's intent. |
+| Confirm a discovery section | chat (since this run) | Done. |
+| Human values in the graph, metadata, placements | form | Same rule as discovery: the user's answer in the chat, relayed by the model. |
+| Verbose answers | prompts and skills | Ask for a short summary, lists only on request. |
