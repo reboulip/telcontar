@@ -114,21 +114,21 @@ async def test_the_session_and_the_sheet_survive_a_reopen_of_the_records(
     assert back["sheet_version"] == 1
 
 
-async def test_a_model_cannot_confirm_and_a_person_can(client: InProcessClient, kb: str) -> None:
+async def test_a_person_confirms_and_a_model_relays_their_chat_answer(
+    client: InProcessClient, kb: str
+) -> None:
     opened = await sample(client, kb)
     sid = opened["session_id"]
-    with pytest.raises(TctError) as caught:
-        await save(client, kb, sid, sections=[section("purpose", "x", status="confirmed")])
-    assert caught.value.code == ErrorCode.approval_required
-    with pytest.raises(TctError):
-        await save(client, kb, sid, hypotheses=[hypothesis("purpose", "x", source="human")])
-    assert base_of(client, kb).records.get("sheet", "v1") is None  # nothing was written
     done = await save(
         client, kb, sid, actor="cli", sections=[section("purpose", "HR.", status="confirmed")]
     )
     stored = base_of(client, kb).records.get("sheet", "v1")["sections"][0]
     assert stored["status"] == "confirmed" and stored["source"] == "human"
     assert stored["producer"] == "user" and done["sheet_version"] == 1
+    # Gate G4, R-04: no form in Claude Desktop; the user's answer in the chat confirms.
+    done = await save(client, kb, sid, sections=[section("audience", "HR.", status="confirmed")])
+    stored = base_of(client, kb).records.get("sheet", f"v{done['sheet_version']}")["sections"]
+    assert {s["name"]: s["producer"] for s in stored} == {"purpose": "user", "audience": "chat"}
 
 
 async def test_a_model_never_overwrites_what_the_user_confirmed(
@@ -146,17 +146,17 @@ async def test_a_model_never_overwrites_what_the_user_confirmed(
     assert base_of(client, kb).records.get("sheet", "v2") is None
 
 
-async def test_a_form_approval_covers_only_the_items_it_showed(
+async def test_a_relayed_answer_covers_only_the_items_sent_as_confirmed(
     client: InProcessClient, kb: str
 ) -> None:
-    """The user confirmed "audience" earlier. A model gets a form for "purpose" accepted and slips
-    in a plain "audience" in the same call: the form never showed it, so the old text stays."""
+    """The user confirmed "audience" earlier. A model relays a confirmed "purpose" and slips in a
+    plain "audience" in the same call: that one is a hypothesis, so the old text stays."""
     sid = (await sample(client, kb))["session_id"]
     await save(
         client, kb, sid, actor="cli", sections=[section("audience", "HR team.", status="confirmed")]
     )
     result = await save(
-        client, kb, sid, via="elicitation",
+        client, kb, sid,
         sections=[section("purpose", "Shown.", status="confirmed"), section("audience", "Evil.")],
     )  # fmt: skip
     assert result["dropped"] == ["audience"]

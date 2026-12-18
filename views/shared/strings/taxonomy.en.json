@@ -17,6 +17,7 @@
   "validate": "Validate",
   "saved": "Draft saved.",
   "validated": "Classification plan validated.",
+  "told_validated": "I validated classification plan v{version} in the view. Go on with the task.",
   "changed_elsewhere": "The plan changed while you were editing. Saving replaces it.",
   "intro": "Each category says what it receives and why. Correct the words: the assistant turns them into rules.",
   "max_depth": "At most {depth} levels.",

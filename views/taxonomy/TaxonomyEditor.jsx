@@ -16,7 +16,7 @@ function ruleText(rule, t) {
 
 // `data` is the result of kb.taxonomy. Edits stay here until they are saved.
 export function TaxonomyEditor({ transport }) {
-  const { envelope, message, busy, act } = useView(transport);
+  const { envelope, message, busy, act, tell } = useView(transport);
   const [edit, setEdit] = useState(null); // {categories, from} once the user changed something
   const [name, setName] = useState("");
 
@@ -187,13 +187,12 @@ export function TaxonomyEditor({ transport }) {
         <button
           data-testid="validate"
           disabled={busy || Boolean(edit) || data.status !== "draft"}
-          onClick={() =>
-            act(
-              "save",
-              { status: "validated", version: data.version, updated_at: saved.updated_at },
-              t("taxonomy.validated"),
-            )
-          }
+          onClick={async () => {
+            const args = { status: "validated", version: data.version, updated_at: saved.updated_at };
+            // Gate G4, R-06: the model goes on (e.g. files the documents) without a word from the user.
+            if (await act("save", args, t("taxonomy.validated")))
+              tell(t("taxonomy.told_validated", { version: data.version }));
+          }}
         >
           {t("taxonomy.validate")}
         </button>

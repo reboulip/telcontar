@@ -17,6 +17,7 @@
   "validate": "Valider",
   "saved": "Brouillon enregistré.",
   "validated": "Plan de classement validé.",
+  "told_validated": "J'ai validé le plan de classement v{version} dans la vue. Poursuis la tâche.",
   "changed_elsewhere": "Le plan a changé pendant vos modifications. Enregistrer le remplace.",
   "intro": "Chaque catégorie dit ce qu'elle reçoit et pourquoi. Corrigez les mots : l'assistant en tire les règles.",
   "max_depth": "Au plus {depth} niveaux.",

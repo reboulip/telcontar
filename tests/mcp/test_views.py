@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,26 @@ async def test_plan_wait_returns_the_rejection_note(daemon_home: TctHome, tmp_pa
         assert waited["answered"] and waited["rejection"]["note"] == "keep the 2025 files"
 
 
+async def test_an_act_heard_by_a_running_plan_wait_says_so(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    """Gate G4, R-02: the view sends the conversation no message when plan_wait answers."""
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        plan_id, _ = await previewed(client)
+        shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
+        view: dict[str, Any] = shown.meta["telcontar/view"]
+        asked = {"view": "plan", "id": plan_id, "kb": view["kb"], "token": view["token"]}
+        args = {"revision": shown.structured_content["revision"], "note": "no"}
+        alone = await client.call_tool("view_plan", {**asked, "action": "load"})
+        assert "heard" not in alone.structured_content
+        waiting = asyncio.create_task(client.call_tool("plan_wait", {"plan_id": plan_id}))
+        await asyncio.sleep(0.5)
+        done = await client.call_tool("view_plan", {**asked, "action": "reject", "args": args})
+        assert done.structured_content["heard"] is True
+        assert (await waiting).structured_content["answered"]
+
+
 async def test_a_client_without_views_gets_a_browser_link_and_no_view_tool(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
@@ -91,6 +112,7 @@ async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(
             "placement_set": "ui://tct/review",
             "bundle_upsert": "ui://tct/bundle",
         }
+        assert "ui" not in (tools["capitalise_list"].meta or {})  # paged by the model: no view
         body = {"categories": [{"id": "text", "name": "Text"}]}
         saved = await client.call_tool("taxonomy_save", {"taxonomy": body})
         view: dict[str, Any] = saved.meta["telcontar/view"]

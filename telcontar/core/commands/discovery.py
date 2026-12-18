@@ -6,8 +6,9 @@ identity sheet and asks the user to confirm. The session and the sheet live in t
 shown in the root ``README.md`` between two markers (``core/sheet.py``).
 
 Trust: a model writes hypotheses and sections with a source that is not ``human``. Marking one
-``confirmed`` raises trust: the user does it (``CallContext.require_user_or_form``), and the stored
-source and producer become ``human``. A model never overwrites a confirmed or human section.
+``confirmed`` raises trust: the user does it in ``tct`` or the app, or answers in the chat and the
+model relays it (producer ``chat``, gate G4: Claude Desktop shows no form). The stored source
+becomes ``human``. A model never overwrites a confirmed or human section with a mere hypothesis.
 """
 
 from __future__ import annotations
@@ -47,7 +48,6 @@ from telcontar.core.sheet import (
 )
 from telcontar.core.state.status import is_live
 
-Via = Literal["elicitation"]
 _ZONE = re.compile(r"^zone:.{1,300}$")
 MAX_ITEMS = 50
 
@@ -317,7 +317,6 @@ class SaveParams(BaseModel):
     sections: list[SectionItem] = Field(default_factory=list, max_length=len(SECTION_NAMES))
     close: bool = Field(default=False, description="Close the session: the user agrees it is done.")
     reason: str = Field(default="", max_length=500)
-    via: Via | None = Field(default=None, description="Set by the MCP facade, not by a caller.")
 
 
 class SavedHypothesis(BaseModel):
@@ -402,10 +401,8 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
                 "Fix the items listed in data.errors and send them again.",
                 {"errors": errors[:20]},
             )
-        via = "user"
-        if raises_trust(params):
-            via = ctx.require_user_or_form("confirming a hypothesis or a section", params.via)
-        who = via if raises_trust(params) else ("user" if ctx.human else ctx.actor)
+        # Gate G4 (user decision 2026-12-18): the user's answer in the chat confirms; no form.
+        who = "user" if ctx.human else "chat" if raises_trust(params) else ctx.actor
         dropped: list[str] = []
         saved_h = _save_hypotheses(session, params, who, now, dropped)
         sheet_version = _save_sections(kb, ctx, params, who, now, session_id, dropped)
@@ -462,9 +459,9 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
 
 
 def _person(who: str, human: bool) -> bool:
-    """A person speaks for an item. The form lists only the items that raise trust, so its approval
-    covers those and nothing else in the call."""
-    return who == "user" or (who == "elicitation" and human)
+    """A person speaks for an item. Relayed from the chat, only for the items sent as confirmed:
+    a plain hypothesis in the same call does not ride on them."""
+    return who == "user" or (who == "chat" and human)
 
 
 def _save_hypotheses(
@@ -513,7 +510,7 @@ def _save_sections(
     found = current_sheet(kb)
     sheet = with_edits(found[1], inspect(kb)) if found else IdentitySheet()
     by_name = {s.name: s for s in sheet.sections}
-    person = who in ("user", "elicitation")
+    person = who in ("user", "chat")
     for item in params.sections:
         existing = by_name.get(item.name)
         human = item.status == "confirmed" or item.source == "human"

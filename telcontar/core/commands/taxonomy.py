@@ -221,7 +221,7 @@ class TaxonomyView(BaseModel):
     taxonomy: dict[str, Any] | None
     versions: list[VersionInfo]
     target_version: int | None
-    """The version the tree is meant to follow (applied, else validated)."""
+    """The version the tree is meant to follow: the highest validated or applied."""
     templates: list[str]
     summary: placements.Summary | None
     gaps: list[placements.Gap]

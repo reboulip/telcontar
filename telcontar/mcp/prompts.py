@@ -182,7 +182,7 @@ DISCOVER = {
         "Mark nothing as confirmed on your own.\n"
         "5. Repeat from 2 until the stop block says every zone is covered and a round changed "
         "nothing. Then show the sheet and ask which sections the user confirms; send those again with "
-        "status confirmed (the user answers a form). discovery_save with close ends the session; it "
+        "status confirmed: their answer is the confirmation. discovery_save with close ends the session; it "
         "confirms nothing."
     ),
     "fr": (
@@ -196,7 +196,7 @@ DISCOVER = {
         "Ne rien marquer comme confirmé de vous-même.\n"
         "5. Recommencer à 2 jusqu'à ce que le bloc stop indique que chaque zone est couverte et "
         "qu'une série n'a rien changé. Puis montrer la fiche et demander quelles sections "
-        "l'utilisateur confirme ; les renvoyer avec le statut confirmed (il répond à un formulaire). "
+        "l'utilisateur confirme ; les renvoyer avec le statut confirmed : sa réponse vaut confirmation. "
         "discovery_save avec close termine la session ; il ne confirme rien."
     ),
     "de": (
@@ -211,7 +211,7 @@ DISCOVER = {
         "aufrufen. Nichts von sich aus als bestätigt markieren.\n"
         "5. Ab 2 wiederholen, bis der stop-Block meldet, dass jede Zone abgedeckt ist und eine Runde "
         "nichts geändert hat. Dann den Steckbrief zeigen und fragen, welche Abschnitte der Benutzer "
-        "bestätigt; diese mit dem Status confirmed erneut senden (er beantwortet ein Formular). "
+        "bestätigt; diese mit dem Status confirmed erneut senden: seine Antwort ist die Bestätigung. "
         "discovery_save mit close beendet die Sitzung; es bestätigt nichts."
     ),
 }

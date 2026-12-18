@@ -215,12 +215,11 @@ def get(layout: Layout, version: int) -> Taxonomy:
 
 
 def target(layout: Layout) -> Taxonomy | None:
-    """The version the tree is meant to follow: the highest applied, else validated."""
+    """The version the tree is meant to follow: the highest validated or applied one. A version
+    validated after an applied one wins: the user validated it to file by it (gate G4)."""
     versions, _ = load_all(layout)
-    for status in ("applied", "validated"):
-        if matching := [v for v, t in versions.items() if t.status == status]:
-            return versions[max(matching)]
-    return None
+    kept = [v for v, t in versions.items() if t.status != "draft"]
+    return versions[max(kept)] if kept else None
 
 
 def _text(taxonomy: Taxonomy) -> bytes:

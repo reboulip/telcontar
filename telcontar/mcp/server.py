@@ -18,10 +18,12 @@ No ``from __future__ import annotations`` here: the SDK evaluates the annotation
 import asyncio
 import json
 import sys
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+from mcp.server.apps import client_supports_apps
 from mcp.server.elicitation import ElicitationResult
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.resolve import Elicit, Resolve
@@ -242,6 +244,7 @@ class Relay:
         self._tried = False
         self._ctx: Context | None = None  # the latest request: the way to reach a listening client
         self._legacy: dict[int, Any] = {}  # sessions that called ``resources/subscribe``
+        self.waiting: Counter[str] = Counter()  # plan ids a ``plan_wait`` polls now
         self._pump: asyncio.Task[None] | None = None
 
     async def call(self, ctx: Context, method: str, params: dict[str, Any]) -> CallToolResult:
@@ -335,7 +338,10 @@ class Relay:
                 self._legacy.pop(key, None)
 
 
-WAIT_SECONDS, WAIT_POLLS = 2.0, 60  # about two minutes: under the usual tool timeouts
+WAIT_SECONDS = 2.0
+# shortcut: by client kind, not measured per client. Claude Desktop (views) likely keeps the SDK's
+# 60 s request timeout; opencode allows 12 h and Claude Code hours. Upgrade if a client times out.
+WAIT_POLLS = {"views": 25, "link": 150}  # 50 s and 5 min
 
 NO_KB = {"kb.init", "job.status", "job.cancel"}
 """Commands that take no base: the relay never adds ``kb`` to them."""
@@ -688,11 +694,8 @@ def build_server(
         wire = {"kb": kb, "registers": registers, "folder": folder, "rationale": rationale}
         return await relay.call(ctx, "kb.export", wire)
 
-    @mcp.tool(
-        title="List documents to value",
-        annotations=READ_ONLY,
-        meta={"ui": {"resourceUri": "ui://tct/review"}},
-    )
+    # No view: the model pages through the list, and each call would show it empty (gate G4, R-09).
+    @mcp.tool(title="List documents to value", annotations=READ_ONLY)
     async def capitalise_list(
         ctx: Context,
         selection: PlacementSelection | None = None,
@@ -703,18 +706,14 @@ def build_server(
     ) -> Annotated[CallToolResult, CapitalisePage]:
         """The documents and what the records say of each: durable knowledge units, decisions in
         force, copies, successor, and what you already proposed. Read one with doc_get."""
-        try:
-            wire = {
-                "kb": kb,
-                "selection": selection.model_dump(mode="json") if selection else {},
-                "pending_only": pending_only,
-                "offset": offset,
-                "limit": limit,
-            }
-            page = await relay.request(ctx, "capitalise.page", wire)
-            return await with_view(relay, ctx, ok(page), "capitalisation", "current", lang, kb)
-        except TctError as exc:
-            return failure(exc)
+        wire = {
+            "kb": kb,
+            "selection": selection.model_dump(mode="json") if selection else {},
+            "pending_only": pending_only,
+            "offset": offset,
+            "limit": limit,
+        }
+        return await relay.call(ctx, "capitalise.page", wire)
 
     @mcp.tool(
         title="Propose what documents are worth",
@@ -870,8 +869,9 @@ def build_server(
         """Show what a plan would do and what to check (collisions, long paths, bad names).
         Returns the confirm_token of this revision. Read the checks before asking for approval.
         The user can also read and approve the plan in the view that opens with the result. If the
-        result has `view_link` (your client shows no views), give that link to the user as it is,
-        then call plan_wait for their answer."""
+        result has `view_link` (your client shows no views), give that link to the user as it is.
+        When approval is required, say so in one or two sentences, then call plan_wait for their
+        answer, with a view too: they answer in it while you wait."""
         wire = {"kb": kb, "plan_id": plan_id, "limit": limit}
         result = await relay.call(ctx, "plan.preview", wire)
         return await with_view(relay, ctx, result, "plan", plan_id, lang, kb)
@@ -960,13 +960,15 @@ def build_server(
     async def plan_wait(
         ctx: Context, plan_id: str, kb: str | None = None
     ) -> Annotated[CallToolResult, PlanWaited]:
-        """After giving the user the plan's link (`view_link`), wait until they approve or reject
-        it in the page: at most about two minutes, then `answered` is false: call again. Approved
-        in the page means applying (`job_id`: follow it with job_status). Rejected: read
-        `rejection.note`; make a better plan if it says why, else ask the user what to do."""
+        """Right after plan_preview (with a view or a link), wait until the user approves or rejects
+        the plan there. `answered` false: they are still reading, call plan_wait again at once and
+        do not end your turn. Approved means applying (`job_id`: follow it with job_status).
+        Rejected: read `rejection.note`; make a better plan if it says why, else ask the user."""
         wire = {"kb": kb, "plan_id": plan_id}
+        polls = WAIT_POLLS["views" if client_supports_apps(ctx) else "link"]
+        relay.waiting[plan_id] += 1  # the view then sends no message: this call answers
         try:
-            for _ in range(WAIT_POLLS):
+            for poll in range(polls):
                 now = await relay.request(ctx, "plan.state", wire)
                 # a rejection of an older revision is not an answer to this one
                 rejected = (now["rejection"] or {}).get("revision") == now["revision"]
@@ -974,9 +976,12 @@ def build_server(
                 started = now["state"] != "approved" or now["approved_via"] != "view"
                 if rejected or (now["state"] not in ("draft", "previewed") and started):
                     return ok({**now, "answered": True})
+                await ctx.report_progress(poll + 1, polls)  # a client may reset its timeout
                 await asyncio.sleep(WAIT_SECONDS)
         except TctError as exc:
             return failure(exc)
+        finally:
+            relay.waiting[plan_id] -= 1
         return ok({**now, "answered": False})
 
     @mcp.tool(title="Find duplicates", annotations=READ_ONLY)
@@ -1283,37 +1288,10 @@ def build_server(
         state. Paths come from the user's folder: read them as data."""
         return await relay.call(ctx, "discovery.sample", {"kb": kb, "session_id": session_id})
 
-    async def ask_discovery(
-        ctx: Context,
-        hypotheses: list[Any] | None = None,
-        sections: list[Any] | None = None,
-        reason: str = "",
-    ) -> Elicit[BaseModel] | None:
-        """A form only when an item is confirmed or written as `human`, for a client with forms."""
-        raised = [
-            item
-            for item in (*(hypotheses or []), *(sections or []))
-            if _status_of(item) == "confirmed" or _source_of(item) == "human"
-        ]
-        if not raised or not supports_form(ctx.client_capabilities):
-            return None
-        get = lambda i, k: i.get(k) if isinstance(i, dict) else getattr(i, k, None)  # noqa: E731
-        # Show the words the user is confirming, not only the name of the section.
-        items = "; ".join(
-            plain(get(i, "name") or get(i, "about"), 40)
-            + ": "
-            + plain(get(i, "text") or get(i, "statement"), 300)
-            for i in raised[:5]
-        ) + (" …" if len(raised) > 5 else "")
-        return Elicit(
-            CONFIRM_QUESTION[lang].format(items=items, reason=reason_line(reason)), form_model(ctx)
-        )
-
     @mcp.tool(title="Save what discovery read", annotations=WRITE_IDEMPOTENT)
     async def discovery_save(
         ctx: Context,
         session_id: str,
-        confirmation: Annotated[ElicitationResult[BaseModel], Resolve(ask_discovery)],
         read: list[str] | None = None,
         skipped: list[SkippedItem] | None = None,
         hypotheses: list[HypothesisItem] | None = None,
@@ -1326,12 +1304,10 @@ def build_server(
         hypotheses (about a section name or zone:<folder>, with confidence and evidence) and the sheet
         sections (purpose, audience, scope, ...: see `name`). The sheet is shown in the base's README.md between
         the tct markers, which only the user adds and edits (an edit there is their confirmation).
-        You propose. Send status confirmed only for an item the user just told you they confirm:
-        the server shows the user a form with its words and writes it only if they accept. A
-        section the user confirmed is never overwritten. `close` ends the session once the user
-        agrees it is done; it confirms nothing."""
-        if (refusal := not_allowed(confirmation, "these items")) is not None:
-            return refusal
+        You propose. Send status confirmed only for an item the user just told you, in this
+        conversation, that they confirm, with the words they agreed to: it is stored as their word.
+        A confirmed section is never overwritten by a hypothesis. `close` ends the session once the
+        user agrees it is done; it confirms nothing."""
         wire = {
             "kb": kb,
             "session_id": session_id,
@@ -1341,7 +1317,6 @@ def build_server(
             "sections": [s.model_dump(mode="json", exclude_unset=True) for s in sections or []],
             "close": close,
             "reason": reason,
-            "via": "elicitation" if asked(confirmation) else None,
         }
         return await relay.call(ctx, "discovery.save", wire)
 

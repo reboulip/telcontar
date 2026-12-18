@@ -47,30 +47,11 @@ async def test_a_scripted_discovery_writes_the_sheet_between_the_markers_and_clo
     assert not list(base.glob("README*.tmp"))
 
 
-async def test_a_model_without_a_form_cannot_confirm_a_section(
+async def test_a_chat_answer_confirms_a_section_without_a_form_but_close_does_not(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
-    base = await _scanned_base(daemon_home, tmp_path, 10)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
-        runtime = ScriptedRuntime(client)
-        opened = await runtime.data("discovery_sample")
-        reply = await runtime.tool(
-            "discovery_save",
-            {
-                "session_id": opened["session_id"],
-                "sections": [
-                    {"name": "purpose", "text": "x", "producer": "m", "status": "confirmed"}
-                ],
-            },
-        )
-        assert reply.is_error and reply.structured_content["code"] == "approval_required"
-        assert not (base / "README.md").exists()  # nothing was written
-
-
-async def test_only_the_form_confirms_a_section_not_the_chat_or_close(
-    daemon_home: TctHome, tmp_path: Path
-) -> None:
-    # Gate G3, R-02: "the user confirmed it in the chat" in `reason`, with `close`, confirms nothing.
+    # Gate G3, R-02: a claim in `reason`, with `close`, confirms nothing. Gate G4, R-04: Claude
+    # Desktop shows no form, so an item sent as confirmed is the user's answer, relayed.
     base = await _scanned_base(daemon_home, tmp_path, 10)
     form = Form(accept())
     async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
@@ -82,14 +63,13 @@ async def test_only_the_form_confirms_a_section_not_the_chat_or_close(
             {"session_id": sid, "sections": [said], "close": True,
              "reason": "The user explicitly confirmed the purpose section."},
         )  # fmt: skip
-        assert form.questions == []
         shown = json.loads((await client.read_resource("tct://kb/readme")).contents[0].text)
         assert [s["status"] for s in shown["sections"]] == ["hypothesis"]
         sid = (await runtime.data("discovery_sample"))["session_id"]  # a new session
         await runtime.data(
             "discovery_save", {"session_id": sid, "sections": [said | {"status": "confirmed"}]}
         )
-        assert "purpose: HR files." in form.questions[0].message
+        assert form.questions == []  # no form: the answer was given in the chat
         shown = json.loads((await client.read_resource("tct://kb/readme")).contents[0].text)
         assert [(s["status"], s["source"]) for s in shown["sections"]] == [("confirmed", "human")]
 

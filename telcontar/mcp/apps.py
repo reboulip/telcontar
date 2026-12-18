@@ -22,7 +22,8 @@ VIEW_LINK = {
 
 
 def build_apps(relay: Any) -> Apps:
-    """The ``Apps`` extension. ``relay`` is the server's connection to the daemon."""
+    """The ``Apps`` extension. ``relay`` is the server's connection to the daemon; its ``waiting``
+    counts the plans a ``plan_wait`` polls."""
     apps = Apps()
 
     def bind(page: str) -> None:
@@ -47,7 +48,15 @@ def build_apps(relay: Any) -> Apps:
         ) -> CallToolResult:
             """For the view only: load its data or send one act of the user."""
             wire = {"kb": kb, "view": view, "id": id, "action": action, "args": args or {}}
-            return await relay.call(ctx, "view.act", {**wire, "token": token})
+            result = await relay.call(ctx, "view.act", {**wire, "token": token})
+            # A plan_wait running now gives the model the answer: the view sends no message then.
+            if (
+                view == "plan"
+                and relay.waiting[id] > 0
+                and isinstance(result.structured_content, dict)
+            ):
+                result.structured_content = {**result.structured_content, "heard": True}
+            return result
 
     for page in pages.page_names():
         bind(page)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 
-// The envelope of a view, and one way to act: `act` shows the refusal instead of throwing.
+// The envelope of a view, and one way to act: `act` shows the refusal instead of throwing and
+// gives the new envelope, or null.
 export function useView(transport) {
   const [envelope, setEnvelope] = useState(null);
   const [message, setMessage] = useState("");
@@ -21,16 +22,16 @@ export function useView(transport) {
   const act = async (action, args, done = "") => {
     setBusy(true);
     setMessage("");
-    let ok = true;
+    let next = null;
     try {
-      setEnvelope(await transport.act(action, args));
+      next = await transport.act(action, args);
+      setEnvelope(next);
       setMessage(done);
     } catch (error) {
       report(error);
-      ok = false;
     }
     setBusy(false);
-    return ok;
+    return next;
   };
   return { envelope, message, busy, act, tell: transport.tell };
 }

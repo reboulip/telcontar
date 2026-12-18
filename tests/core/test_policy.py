@@ -14,7 +14,7 @@ from telcontar.core.plans.model import PlanState, PlanStore
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.userconfig import update_user_config
-from tests.support.plans import apply_plan, doc_id, make_plan, preview, stored
+from tests.support.plans import apply_plan, approve, doc_id, make_plan, preview, stored
 from tests.support.scan import base_of, open_client, put, scan_result, start
 
 TAXONOMY = {"categories": [{"id": "bills", "name": "Bills", "match": {"names": ["invoice*"]}}]}
@@ -195,6 +195,23 @@ async def test_an_applied_placement_keeps_the_evidence_that_backed_it(
     shown = await preview(client, kb, plan_id)
     labels = {c["doc_id"]: c["conformance"] for c in shown["changes"] if c["op"] == "move"}
     assert labels[letter] == "below_threshold" and shown["approval"]["required"]
+
+
+async def test_a_newer_validated_taxonomy_files_under_its_policy_alone(
+    client: InProcessClient, kb: str
+) -> None:
+    """Gate G4 R-07: v1 applied, v2 adds a rule and is validated, the policy covers v2."""
+    plan_id = await run_plan(client, kb)
+    await apply_plan(client, kb, plan_id, (await approve(client, kb, plan_id)))
+    rule = [{"names": ["invoice*"]}, {"names": ["g4-facture*"]}]
+    body = {"categories": [{"id": "bills", "name": "Bills", "match": rule}]}
+    await client.call("taxonomy.save", {"kb": kb, "taxonomy": body})
+    await client.call("taxonomy.save", {"kb": kb, "status": "validated"})
+    await approved_policy(client, kb, {**RULES, "structure": {"taxonomy_version": 2}})
+    put(base_of(client, kb).root, "inbox/g4-facture-1.txt", "Facture G4")
+    await scan_result(client, kb)
+    shown = await preview(client, kb, await run_plan(client, kb))
+    assert shown["approval"]["required"] is False, shown["changes"]
 
 
 async def test_the_approval_covers_the_taxonomy_it_was_given_for(

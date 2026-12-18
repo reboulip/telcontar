@@ -17,6 +17,7 @@
   "validate": "Bestätigen",
   "saved": "Entwurf gespeichert.",
   "validated": "Ablageplan bestätigt.",
+  "told_validated": "Ich habe den Ablageplan v{version} in der Ansicht bestätigt. Mach mit der Aufgabe weiter.",
   "changed_elsewhere": "Der Plan wurde währenddessen geändert. Speichern ersetzt ihn.",
   "intro": "Jede Kategorie sagt, was sie aufnimmt und warum. Korrigieren Sie die Worte: der Assistent macht daraus Regeln.",
   "max_depth": "Höchstens {depth} Ebenen.",

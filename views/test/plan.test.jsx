@@ -13,7 +13,7 @@ const approved = envelope({ ...plan, state: "approved" });
 
 const told = [];
 const adapters = {
-  bridge(calls) {
+  bridge(calls, after = approved) {
     class FakeApp {
       async sendMessage(message) {
         told.push(message.content[0].text);
@@ -23,7 +23,7 @@ const adapters = {
       }
       async callServerTool({ name, arguments: args }) {
         calls.push({ name, ...args });
-        return { structuredContent: args.action === "load" ? envelope(plan) : approved };
+        return { structuredContent: args.action === "load" ? envelope(plan) : after };
       }
     }
     return createTransport({ page: "plan", App: FakeApp, location: { search: "" } });
@@ -59,6 +59,17 @@ describe.each(Object.keys(adapters))("plan review, %s adapter", (kind) => {
     else expect(sent.url).toBe(`/api/plan/${plan.plan_id}/approve`);
     // In a client, the conversation hears of it so the model goes on.
     if (kind === "bridge") await waitFor(() => expect(told.at(-1)).toContain(plan.plan_id));
+  });
+});
+
+describe("plan answer heard by plan_wait", () => {
+  it("sends no message when the model already waits for the answer", async () => {
+    told.length = 0;
+    render(<PlanReview transport={adapters.bridge([], { ...approved, heard: true })} />);
+    await waitFor(() => screen.getByTestId("title"));
+    fireEvent.click(screen.getByTestId("approve"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("approved"));
+    expect(told).toEqual([]);
   });
 });
 

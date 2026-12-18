@@ -154,8 +154,9 @@ export function PlanReview({ transport }) {
           data-testid="approve"
           disabled={busy || !WAITING.includes(plan.state) || !plan.ok}
           onClick={async () => {
-            if (await act("approve", { confirm_token: plan.confirm_token }, t("plan.approved")))
-              tell(t("plan.told_approved", { id: plan.plan_id }));
+            const done = await act("approve", { confirm_token: plan.confirm_token }, t("plan.approved"));
+            // `heard`: the model waits with plan_wait and gets the answer there.
+            if (done && !done.heard) tell(t("plan.told_approved", { id: plan.plan_id }));
           }}
         >
           {t("plan.approve_apply")}
@@ -171,8 +172,8 @@ export function PlanReview({ transport }) {
           data-testid="reject"
           disabled={busy || !EDITABLE.includes(plan.state) || plan.rejected}
           onClick={async () => {
-            if (await act("reject", { revision: plan.revision, note }, t("plan.rejected")))
-              tell(t("plan.told_rejected", { id: plan.plan_id, note: note || "-" }));
+            const done = await act("reject", { revision: plan.revision, note }, t("plan.rejected"));
+            if (done && !done.heard) tell(t("plan.told_rejected", { id: plan.plan_id, note: note || "-" }));
           }}
         >
           {t("plan.reject")}
