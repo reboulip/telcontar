@@ -18,6 +18,7 @@ from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.clock import to_iso
 from telcontar.core.conformance import assess
+from telcontar.core.decided import wholly_decided
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import JobHandler, JobState
@@ -91,27 +92,33 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
                 "Wait for it, or cancel it.",
                 {"job_id": other["job_id"]},
             )
-    if (plan.approval or {}).get("via") == "policy":  # it covered that run, not a later one
+    if (plan.approval or {}).get("via") in ("policy", "decided"):  # that run, not a later one
         if plan.state is PlanState.approved:
             plan.judge_again()
             store.save(plan)
         elif plan.state in (PlanState.partially_applied, PlanState.failed):
             raise TctError(
                 ErrorCode.plan_not_approved,
-                f"plan {plan.plan_id} was approved by the policy for one run",
+                f"plan {plan.plan_id} was approved without a person, for one run",
                 "Make a new plan for what is left.",
                 {"plan_id": plan.plan_id, "reason": "policy_approval_spent"},
             )
     mode = effective_mode(ctx.config, kb)
     found = None
-    if mode == "policy" and plan.state is PlanState.previewed:
-        found = assess(kb, plan, simulate(kb, plan))
-    required = needs_approval(mode, plan, found)
+    decided = False
+    if mode in ("policy", "destructive_only") and plan.state is PlanState.previewed:
+        simulation = simulate(kb, plan)
+        decided = wholly_decided(kb, plan, simulation)  # judged again: a decision may have changed
+        if mode == "policy" and not decided:
+            found = assess(kb, plan, simulation)
+    required = needs_approval(mode, plan, found, decided=decided)
     if ensure_approved(
         plan, params.confirm_token, mode=mode, required=required
     ):  # the mode needs no approval for this plan: record that, so the history says why it ran
         by, via, extra = f"mode:{mode}", "mode", None
-        if found is not None:
+        if decided:
+            by, via = "decisions", "decided"
+        elif found is not None:
             policy = approved_policy(kb)
             by, via = f"policy:v{found.version}", "policy"
             extra = {

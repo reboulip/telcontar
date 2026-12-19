@@ -1,6 +1,6 @@
 """When does a plan need a person's approval? (ADR-30, D-03)
 
-The mode comes from the user's ``config.toml`` (``[approval] mode``, default ``always``). A base can
+The mode comes from the user's ``config.toml`` (``[approval] mode``, default ``policy``). A base can
 ask for more with ``approval_mode`` in its ``kb.toml``, never for less: a base shared with a
 colleague cannot switch the protection off. No environment variable and no tool argument is read.
 
@@ -11,6 +11,9 @@ colleague cannot switch the protection off. No environment variable and no tool 
 - ``never``: no plan needs approval, for any caller (an explicit choice of the user).
 - ``policy``: a plan runs without approval when every operation conforms to the policy the user
   approved (``core/conformance.py``). Without an approved policy, every plan needs approval.
+
+In every mode except ``always``, a plan made only of the user's own decisions (validated bundle
+roles, capitalisation choices) needs no other approval (ADR-40).
 """
 
 from __future__ import annotations
@@ -45,7 +48,13 @@ def _risky(op: Any) -> bool:
     return bool(op.op in DESTRUCTIVE_OPS)
 
 
-def needs_approval(mode: str, plan: Plan, conformance: Conformance | None = None) -> bool:
+def needs_approval(
+    mode: str, plan: Plan, conformance: Conformance | None = None, *, decided: bool = False
+) -> bool:
+    """``decided``: every operation carries out a decision the user already took
+    (``core/decided.py``), which runs without another approval in every mode except ``always``."""
+    if decided and mode != "always":
+        return False
     if mode == "policy":
         return conformance is None or not conformance.conforming
     if mode == "never":

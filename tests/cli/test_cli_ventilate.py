@@ -29,7 +29,8 @@ def _taxonomy(base: Path) -> None:
 def test_a_plan_waits_for_the_user_and_runs_when_no_approval_is_asked(
     base: Path, tct_home: Path
 ) -> None:
-    _taxonomy(base)
+    _taxonomy(base)  # it puts the default policy in force: `always` makes the plan wait
+    update_user_config(TctHome(tct_home), {"approval": {"mode": "always"}})
     waiting = as_json("ventilate", "--kb", str(base), code=3)
     assert waiting["error"]["data"]["plan_id"]
     assert not (base / "Text").exists()

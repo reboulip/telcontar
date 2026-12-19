@@ -170,7 +170,7 @@ async def test_the_never_mode_applies_a_previewed_plan_with_its_token(
     async with Client(server_params(daemon_home, cwd=base)) as client:  # no form either
         plan_id, token = await previewed(client)
         shown = (await client.call_tool("plan_preview", {"plan_id": plan_id})).structured_content
-        assert shown["approval"] == {"mode": "never", "required": False}
+        assert shown["approval"] == {"mode": "never", "required": False, "decided": False}
         no_token = await client.call_tool("plan_apply", {"plan_id": plan_id})
         assert (
             no_token.is_error and no_token.structured_content["data"]["reason"] == "stale_preview"

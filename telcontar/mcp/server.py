@@ -760,7 +760,9 @@ def build_server(
     ) -> Annotated[CallToolResult, PlacementPlan]:
         """Draft the plan of a placement run (the newest by default): folders, moves and categories
         for the decided documents. Nothing changes: show it with plan_preview. `remaining` > 0:
-        once this plan is applied, call again with the same run_id for the next documents."""
+        once this plan is applied, call again with the same run_id for the next documents.
+        `unsure` > 0: those documents are below the policy threshold and wait for the user in the
+        review view of placement_suggest (pass the run_id); the sure ones are in the plan."""
         wire = {"kb": kb, "run_id": run_id, "rationale": rationale}
         return await relay.call(ctx, "placement.plan", wire)
 
@@ -802,13 +804,17 @@ def build_server(
         ctx: Context, plan_id: str, limit: int | None = None, kb: str | None = None
     ) -> Annotated[CallToolResult, PreviewResult]:
         """Show what a plan would do and what to check (collisions, long paths, bad names).
-        Returns the confirm_token of this revision. Read the checks before asking for approval.
-        The user can also read and approve the plan in the view that opens with the result. If the
-        result has `view_link` (your client shows no views), give that link to the user as it is.
-        When approval is required, say so in one or two sentences, then call plan_wait for their
-        answer, with a view too: they answer in it while you wait."""
+        Returns the confirm_token of this revision. When `approval.required` is false (the user's
+        own decisions, or a plan the policy covers), call plan_apply at once, then say in one line
+        what changed: the user can take it back from a terminal. When approval is required, the user reads
+        and approves the plan in the view that opens with the result; if the result has
+        `view_link` (your client shows no views), give that link to the user as it is. Say so in
+        one or two sentences, then call plan_wait for their answer."""
         wire = {"kb": kb, "plan_id": plan_id, "limit": limit}
         result = await relay.call(ctx, "plan.preview", wire)
+        shown = result.structured_content if isinstance(result.structured_content, dict) else {}
+        if not result.is_error and not (shown.get("approval") or {}).get("required", True):
+            return result  # nothing to approve: no view (ADR-40)
         return await with_view(relay, ctx, result, "plan", plan_id, lang, kb)
 
     def reason_line(text: str, limit: int = 300) -> str:
@@ -1347,7 +1353,9 @@ def build_server(
         """Write the whole taxonomy (categories, rules, naming), or start a draft from a `template`
         of the profile. Read tct://kb/taxonomy first and pass its `version`. A validated version is
         never rewritten: a change makes the next draft. Send status validated (or a category as
-        validated) only when the user says so: the server asks the user in a form."""
+        validated) only when the user says so: the server asks the user in a form. Validating also
+        puts a policy in force for that version (`policy` in the result): sure filings then run
+        without another approval."""
         if (refusal := not_allowed(confirmation, "this taxonomy")) is not None:
             return refusal
         wire = {

@@ -94,27 +94,7 @@ class _Check:
         return "deviation:op_not_covered"
 
     def placement(self, doc_id: str, category: str) -> str:
-        record = self.kb.records.get("placement", doc_id) or {}
-        if record.get("status") == "validated":
-            return CONFORMS if record.get("category") == category else "deviation:no_placement"
-        evidence: dict[str, Any] = record
-        if self.plan.placement_run:
-            rows = self.kb.state.query(
-                "SELECT category, stage, confidence FROM placement_item "
-                "WHERE run_id = ? AND doc_id = ?",
-                (self.plan.placement_run, doc_id),
-            )
-            evidence = dict(rows[0]) if rows else {}
-        stage = evidence.get("stage")
-        if evidence.get("category") != category or stage is None:
-            return "deviation:no_placement"
-        if stage == "human":
-            return CONFORMS
-        measured = calibration.floor(self.kb, self.taxonomy.version, str(stage))
-        if measured is None:  # this stage was never measured here
-            return BELOW
-        floor = max(self.policy.thresholds.placement_min_confidence, measured)
-        return CONFORMS if float(evidence.get("confidence") or 0) >= floor else BELOW
+        return placement_label(self.kb, self.policy, self.plan.placement_run, doc_id, category)
 
     def _fields(self, doc_id: str) -> dict[str, Any]:
         rows = self.kb.state.query("SELECT content_id FROM documents WHERE doc_id = ?", (doc_id,))
@@ -190,6 +170,35 @@ class _Check:
         record = self.kb.records.get("content", rows[0]["content_id"]) if rows else None
         failed = bool(record and (record.get("markers") or {}).get("failed"))
         return CONFORMS if failed else "deviation:criterion"
+
+
+def placement_label(
+    kb: KnowledgeBase, policy: Policy, run_id: str | None, doc_id: str, category: str
+) -> str:
+    """Filing ``doc_id`` into ``category``: the user's validated choice or a person's placement
+    conforms; a stage's placement conforms from the policy threshold, or from the stage's measured
+    floor when higher. A stage measured and found imprecise never does."""
+    record = kb.records.get("placement", doc_id) or {}
+    if record.get("status") == "validated":
+        return CONFORMS if record.get("category") == category else "deviation:no_placement"
+    evidence: dict[str, Any] = record
+    if run_id:
+        rows = kb.state.query(
+            "SELECT category, stage, confidence FROM placement_item WHERE run_id = ? AND doc_id = ?",
+            (run_id, doc_id),
+        )
+        evidence = dict(rows[0]) if rows else {}
+    stage = evidence.get("stage")
+    if evidence.get("category") != category or stage is None:
+        return "deviation:no_placement"
+    if stage == "human":
+        return CONFORMS
+    version = policy.structure.taxonomy_version
+    measured = calibration.floor(kb, version, str(stage))
+    if measured is None:  # not trusted here: no default, or measured and found imprecise
+        return BELOW
+    floor = max(policy.thresholds.placement_min_confidence, measured)
+    return CONFORMS if float(evidence.get("confidence") or 0) >= floor else BELOW
 
 
 def _sample(plan: Plan, seqs: list[int], ratio: float) -> list[int]:

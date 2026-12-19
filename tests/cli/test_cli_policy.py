@@ -36,4 +36,4 @@ def test_a_proposal_is_approved_only_at_a_terminal(
     assert "approved" not in tct("policy", "show", "--kb", str(base)).output
     assert as_json("policy", "approve", "--kb", str(base), input="y\n")["status"] == "approved"
     assert "in force" in tct("policy", "show", "--kb", str(base)).output
-    assert as_json("policy", "revoke", "--kb", str(base))["revoked"] == [1]
+    assert as_json("policy", "revoke", "--kb", str(base))["revoked"] == [2]  # v1: the default

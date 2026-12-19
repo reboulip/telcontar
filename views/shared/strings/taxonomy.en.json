@@ -15,6 +15,7 @@
   "save": "Save the draft",
   "discard": "Discard my edits",
   "validate": "Validate",
+  "validate_hint": "Validating also puts its policy in force: sure filings then run without asking you. The default policy sends nothing to the trash, and tct undo puts a change back.",
   "saved": "Draft saved.",
   "validated": "Classification plan validated.",
   "told_validated": "I validated classification plan v{version} in the view. Go on with the task.",

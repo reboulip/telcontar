@@ -16,6 +16,7 @@ from telcontar.core.clock import to_iso
 from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
 from telcontar.core.conformance import BELOW, CONFORMS, assess
+from telcontar.core.decided import wholly_decided
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.placements import folders_on_disk
@@ -83,6 +84,8 @@ class ApprovalInfo(BaseModel):
 
     mode: str
     required: bool
+    decided: bool = False
+    """Every operation carries out a decision the user already took (ADR-40)."""
 
 
 class PolicyCheck(BaseModel):
@@ -229,6 +232,7 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
                     simulation.checks.append(
                         Check(code=code, level="warning", seq=seq, detail=label)
                     )
+    decided = mode in ("policy", "destructive_only") and wholly_decided(kb, plan, simulation)
     cap = params.limit
     return PreviewResult(
         plan_id=plan.plan_id,
@@ -240,7 +244,9 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
         changes=simulation.changes[:cap],
         checks=simulation.checks[:cap],
         truncated=len(simulation.changes) > cap or len(simulation.checks) > cap,
-        approval=ApprovalInfo(mode=mode, required=needs_approval(mode, plan, found)),
+        approval=ApprovalInfo(
+            mode=mode, required=needs_approval(mode, plan, found, decided=decided), decided=decided
+        ),
         policy=None if found is None else PolicyCheck(**found.model_dump(exclude={"labels"})),
         title=plan.title,
         rationale=plan.rationale,

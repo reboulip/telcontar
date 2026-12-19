@@ -3,7 +3,8 @@
 ``calibrate`` measures it against the placements the user validated: the smallest threshold with a
 precision of at least 95 % on at least 20 decisions. A measured stage decides from that threshold,
 and never when enough decisions show no confidence is precise enough. A stage with too few
-decisions keeps its default; the classifier and the model have none for unattended runs.
+decisions keeps its default: the model's is 0, so the policy threshold alone decides (ADR-40);
+the classifier has none for unattended runs.
 
 The result lets plans run unattended, so it is kept per machine, like the policy approval: a file
 that travels with the folder can never grant it.
@@ -25,7 +26,7 @@ DEFAULTS: dict[str, float | None] = {
     "rules": 0.9,
     "neighbours": 0.9,
     "classifier": None,
-    "llm": None,
+    "llm": 0.0,  # ADR-40: at or above the policy threshold; the control sample still lists some
 }
 PRECISION = 0.95
 MIN_DECISIONS = 20

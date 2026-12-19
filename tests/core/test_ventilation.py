@@ -197,10 +197,10 @@ def test_calibration_is_kept_on_this_machine_only(tmp_path: Path) -> None:
     from types import SimpleNamespace
 
     here: Any = SimpleNamespace(local_dir=tmp_path / "here")
-    calibration.save(here, 1, {"thresholds": {"llm": 0.9}})
-    assert calibration.floor(here, 1, "llm") == 0.9
+    calibration.save(here, 1, {"thresholds": {"classifier": 0.9}})
+    assert calibration.floor(here, 1, "classifier") == 0.9
     elsewhere: Any = SimpleNamespace(local_dir=tmp_path / "other-machine")
-    assert calibration.floor(elsewhere, 1, "llm") is None
+    assert calibration.floor(elsewhere, 1, "classifier") is None
 
 
 def test_a_stage_decides_from_its_measured_threshold_or_never(tmp_path: Path) -> None:

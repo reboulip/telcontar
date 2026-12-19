@@ -49,8 +49,9 @@ def test_which_plans_need_approval_in_each_mode(mode: str, benign: bool, destruc
     assert needs_approval(effective, plan_of(DESTRUCTIVE)) is destructive
 
 
-def test_a_missing_setting_means_always() -> None:
-    assert effective_mode(UserConfig(), kb_asking(None)) == "always"
+def test_a_missing_setting_means_policy() -> None:
+    """ADR-40: with no policy in force, ``policy`` still asks for every plan."""
+    assert effective_mode(UserConfig(), kb_asking(None)) == "policy"
 
 
 @pytest.mark.parametrize(
@@ -78,7 +79,7 @@ def test_the_mode_is_read_from_the_config_file_only(
 
     monkeypatch.setenv("APPROVAL_MODE", "never")
     monkeypatch.setenv("TCT_APPROVAL_MODE", "never")
-    assert load_user_config(TctHome(tct_home)).approval.mode == "always"
+    assert load_user_config(TctHome(tct_home)).approval.mode == "policy"
     update_user_config(TctHome(tct_home), {"approval": {"mode": "destructive_only"}})
     assert load_user_config(TctHome(tct_home)).approval.mode == "destructive_only"
 
@@ -103,7 +104,7 @@ async def test_the_gate_follows_the_mode_end_to_end(
         await scan_result(client, kb)
         plan_id = await make_plan(client, kb, ops)
         shown = await preview(client, kb, plan_id)
-        assert shown["approval"] == {"mode": mode, "required": needs}
+        assert shown["approval"] == {"mode": mode, "required": needs, "decided": False}
         token = shown["confirm_token"]
         if needs:
             with pytest.raises(TctError) as caught:

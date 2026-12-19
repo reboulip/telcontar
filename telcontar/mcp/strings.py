@@ -143,9 +143,17 @@ BOTH_VALID = {"en": "both stay", "fr": "les deux restent", "de": "beide bleiben"
 STAYS = {"en": "{side} stays", "fr": "{side} reste", "de": "{side} bleibt"}
 
 TAXONOMY_QUESTION = {
-    "en": "Validate this taxonomy? {count} categories: {names}\n{reason}",
-    "fr": "Valider ce plan de classement ? {count} catégories : {names}\n{reason}",
-    "de": "Diesen Ablageplan bestätigen? {count} Kategorien: {names}\n{reason}",
+    "en": "Validate this taxonomy? {count} categories: {names}\n"
+    "Validating also puts its policy in force: sure filings then run without asking you (the "
+    "default policy sends nothing to the trash; `tct undo` puts a change back).\n{reason}",
+    "fr": "Valider ce plan de classement ? {count} catégories : {names}\n"
+    "Valider met aussi sa politique en vigueur : les classements sûrs s'exécutent alors sans vous "
+    "demander (la politique par défaut n'envoie rien à la corbeille ; `tct undo` annule un "
+    "changement).\n{reason}",
+    "de": "Diesen Ablageplan bestätigen? {count} Kategorien: {names}\n"
+    "Die Bestätigung setzt auch seine Richtlinie in Kraft: sichere Ablagen laufen dann ohne "
+    "Rückfrage (die Standardrichtlinie legt nichts in den Papierkorb; `tct undo` macht eine "
+    "Änderung rückgängig).\n{reason}",
 }
 
 POLICY_QUESTION = {

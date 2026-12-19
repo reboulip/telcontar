@@ -15,6 +15,7 @@
   "save": "Entwurf speichern",
   "discard": "Änderungen verwerfen",
   "validate": "Bestätigen",
+  "validate_hint": "Die Bestätigung setzt auch seine Richtlinie in Kraft: sichere Ablagen laufen dann ohne Rückfrage. Die Standardrichtlinie legt nichts in den Papierkorb, und tct undo macht eine Änderung rückgängig.",
   "saved": "Entwurf gespeichert.",
   "validated": "Ablageplan bestätigt.",
   "told_validated": "Ich habe den Ablageplan v{version} in der Ansicht bestätigt. Mach mit der Aufgabe weiter.",

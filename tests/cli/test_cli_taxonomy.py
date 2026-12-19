@@ -35,3 +35,23 @@ def test_a_template_draft_is_shown_and_validated_only_at_a_terminal(
     tct("taxonomy", "validate", "--kb", str(base), input="n\n", code=3)
     done = as_json("taxonomy", "validate", "--kb", str(base), input="y\n")
     assert done["status"] == "validated"
+
+
+def test_validating_at_the_terminal_says_it_puts_a_policy_in_force(
+    base: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+
+    from telcontar.cli.app import make_client
+
+    async def draft() -> None:
+        async with make_client() as client:
+            kb = (await client.open_kb(str(base)))["kb_id"]
+            body = {"categories": [{"id": "docs", "name": "docs"}]}
+            await client.call("taxonomy.save", {"kb": kb, "taxonomy": body})
+
+    asyncio.run(draft())
+    monkeypatch.setattr(plan_cli, "interactive", lambda: True)
+    done = tct("taxonomy", "validate", "--kb", str(base), input="y\n")
+    assert "sure filings then run without asking you" in " ".join(done.stderr.split())
+    assert "taxonomy v1 is validated; policy v1 in force" in done.stdout

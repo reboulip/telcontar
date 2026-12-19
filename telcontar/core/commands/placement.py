@@ -5,16 +5,19 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core import budget, calibration, placement, placements, taxonomy
 from telcontar.core.analysis import stages
+from telcontar.core.approval import effective_mode
 from telcontar.core.clock import to_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.commands.plan import PlanInfo, _info, _kb
+from telcontar.core.conformance import CONFORMS, placement_label
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import content_fragments
@@ -28,6 +31,7 @@ from telcontar.core.plans.model import (
     PlanStore,
     SetCategory,
 )
+from telcontar.core.policy import approved_policy
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.state.knowledge import merged_field_rows
 
@@ -517,26 +521,33 @@ def placement_page(ctx: CallContext, params: PageParams) -> PageResult:
 
 
 def plan_ops(
-    kb: KnowledgeBase, tax: taxonomy.Taxonomy, items: list[dict[str, Any]]
-) -> tuple[list[Op], int]:
+    kb: KnowledgeBase,
+    tax: taxonomy.Taxonomy,
+    items: list[dict[str, Any]],
+    sure: Callable[[str, str], bool] | None = None,
+) -> tuple[list[Op], int, int]:
     """Folders to create, then a move and a category per decided document. A document already in
     its folder is not moved, and one already applied to its category is left alone.
 
     A plan holds at most ``MAX_OPS_PER_PLAN`` operations: the documents that do not fit are
-    counted, and the next plan, after this one is applied, takes them."""
+    counted, and the next plan, after this one is applied, takes them. With ``sure``, a document
+    whose filing it rejects is left out and counted as unsure."""
     paths = placements.filed_paths(kb)
     folders = placements.folders_on_disk(kb, tax)
     by_key = placements.folder_keys(tax)
     records = dict(kb.records.live("placement"))
     ops: list[Op] = []
     used: set[str] = set()
-    remaining = 0
+    remaining = unsure = 0
     for item in sorted(items, key=lambda i: paths.get(i["doc_id"], "")):
         doc_id, category, decided = item["doc_id"], item["category"], item["decided"]
         record = records.get(doc_id) or {}
         if record.get("status") == "validated":  # the user's answer beats the run's guess
             category, decided = record.get("category"), True
         if not decided or category not in folders or doc_id not in paths:
+            continue
+        if sure is not None and not sure(doc_id, category):
+            unsure += 1
             continue
         mine: list[Op] = []
         if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
@@ -552,12 +563,15 @@ def plan_ops(
         if moved:
             used.add(folders[category])
     new = sorted(folder for folder in used if not (kb.root / folder).is_dir())
-    return [*(Mkdir(path=folder) for folder in new), *ops], remaining
+    return [*(Mkdir(path=folder) for folder in new), *ops], remaining, unsure
 
 
 class PlacementPlan(PlanInfo):
     remaining: int = 0
     """Documents left for the next plan, made after this one is applied."""
+    unsure: int = 0
+    """Decided documents left out because their placement is below the policy threshold (``policy``
+    mode, a policy in force): a person files them (placement.page, the review view)."""
 
 
 @command("placement.plan", params=PlanParams, result=PlacementPlan, read_only=False)
@@ -566,8 +580,23 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
     kb = _kb(ctx)
     run = _run_row(kb, params.run_id)
     tax = taxonomy.get(kb.layout, run["taxonomy_version"])
-    ops, remaining = plan_ops(kb, tax, _items(kb, run["run_id"]))
+    sure = None
+    in_force = approved_policy(kb) if effective_mode(ctx.config, kb) == "policy" else None
+    if in_force is not None and in_force.structure.taxonomy_version == tax.version:
+        # ADR-40: the sure filings run at once; the unsure ones wait for a person, not the plan
+        def sure(doc_id: str, category: str) -> bool:
+            return placement_label(kb, in_force, run["run_id"], doc_id, category) == CONFORMS
+
+    ops, remaining, unsure = plan_ops(kb, tax, _items(kb, run["run_id"]), sure)
     if not ops:
+        if unsure:
+            raise TctError(
+                ErrorCode.invalid_argument,
+                f"nothing is sure enough to run: {unsure} decided documents are below the policy"
+                " threshold",
+                "Let the user file them (placement.page, the review view), then plan again.",
+                {"reason": "nothing_to_do", "unsure": unsure},
+            )
         raise TctError(
             ErrorCode.invalid_argument,
             "nothing to do: every decided document is already in its place",
@@ -587,7 +616,7 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
         ops=ops,
     )
     PlanStore(kb.layout).save(plan)
-    return PlacementPlan(**_info(plan).model_dump(), remaining=remaining)
+    return PlacementPlan(**_info(plan).model_dump(), remaining=remaining, unsure=unsure)
 
 
 @command("placement.set", params=SetParams, result=placements.Saved, read_only=False)

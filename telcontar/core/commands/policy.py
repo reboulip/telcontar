@@ -146,30 +146,7 @@ def policy_approve(ctx: CallContext, params: ApproveParams) -> Approved:
             {"reason": "stale_digest"},
         )
     _check_taxonomy(kb, found.body(), validated=True)
-    at = to_iso(ctx.now())
-    for other in versions.values():
-        if other.version != found.version and other.status == "approved":
-            policy.write(kb.layout, other.model_copy(update={"status": "superseded"}))
-    policy.write(
-        kb.layout,
-        found.model_copy(
-            update={"status": "approved", "approved_by": ctx.actor, "approved_at": at}
-        ),
-    )
-    held = {
-        "version": found.version,
-        "digest": found.digest,
-        "taxonomy": policy.taxonomy_digest(kb.layout, found.structure.taxonomy_version),
-        "approved_at": at,
-        "by": ctx.actor,
-    }
-    policy.set_anchor(kb, held)
-    kb.history.append(
-        "policy.approved",
-        actor=ctx.actor,
-        summary=f"policy v{found.version} approved via {via}",
-        data={"version": found.version, "digest": found.digest, "via": via},
-    )
+    policy.put_in_force(kb, found, actor=ctx.actor, via=via, at=to_iso(ctx.now()))
     return Approved(version=found.version, digest=found.digest, status="approved")
 
 
@@ -204,12 +181,20 @@ def kb_policy(ctx: CallContext, params: ShowParams) -> ShowResult:
     wanted = params.version or (in_force.version if in_force else max(versions, default=0))
     shown = policy.get(kb.layout, wanted) if wanted else None
     mode = effective_mode(ctx.config, kb)
-    if in_force is None:
-        note = "No policy is in force on this machine: every plan waits for a person."
+    if mode == "always":
+        note = "The approval mode is always: every plan waits for a person."
+    elif in_force is None:
+        note = (
+            "No policy is in force on this machine: every plan waits for a person, unless it only"
+            " carries out the user's own decisions."
+        )
     elif mode != "policy":
         note = f"The approval mode is {mode}: the policy only informs the preview."
     else:
-        note = "A plan that conforms in every operation runs without approval."
+        note = (
+            "A plan that conforms in every operation, or only carries out the user's own decisions,"
+            " runs without approval."
+        )
     return ShowResult(
         version=wanted,
         mode=mode,

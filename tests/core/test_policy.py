@@ -62,7 +62,8 @@ async def run_plan(client: InProcessClient, kb: str) -> str:
 async def test_only_a_person_puts_a_policy_in_force(client: InProcessClient, kb: str) -> None:
     wire = {"kb": kb, "policy": RULES, "rationale": "tidy"}
     made = await client.engine.call("policy.propose", wire, actor=MODEL)
-    assert (made["version"], made["status"], made["created"]) == (1, "proposed", True)
+    # v1 is the default policy the taxonomy validation put in force (ADR-40)
+    assert (made["version"], made["status"], made["created"]) == (2, "proposed", True)
     assert not (await client.engine.call("policy.propose", wire, actor=MODEL))["created"]
     with pytest.raises(TctError) as caught:
         await client.engine.call(
@@ -74,13 +75,13 @@ async def test_only_a_person_puts_a_policy_in_force(client: InProcessClient, kb:
     assert caught.value.data["reason"] == "stale_digest"
     await client.call("policy.approve", {"kb": kb, "digest": made["digest"]})
     shown = await client.call("kb.policy", {"kb": kb})
-    assert (shown["approved"], shown["mode"]) == (1, "policy")
+    assert (shown["approved"], shown["mode"]) == (2, "policy")
 
     opened = base_of(client, kb)
-    file = opened.layout.policy / "policy-v1.yaml"
+    file = opened.layout.policy / "policy-v2.yaml"
     file.write_text(file.read_text("utf-8").replace("temp_office_file", "system_file"), "utf-8")
     assert policy.approved_policy(opened) is None  # edited since the approval
-    assert (await client.engine.call("policy.revoke", {"kb": kb}, actor=MODEL))["revoked"] == [1]
+    assert (await client.engine.call("policy.revoke", {"kb": kb}, actor=MODEL))["revoked"] == [2]
 
 
 async def test_a_draft_taxonomy_cannot_back_a_policy(client: InProcessClient, kb: str) -> None:
@@ -93,21 +94,22 @@ async def test_a_draft_taxonomy_cannot_back_a_policy(client: InProcessClient, kb
 
 
 async def test_a_conforming_plan_runs_without_a_person(client: InProcessClient, kb: str) -> None:
+    await client.call("policy.revoke", {"kb": kb})  # the default one, from the validation
     plan_id = await run_plan(client, kb)
     shown = await preview(client, kb, plan_id)
     assert shown["approval"]["required"] and shown["policy"] is None
     await approved_policy(client, kb)
     shown = await preview(client, kb, plan_id)
-    assert shown["approval"] == {"mode": "policy", "required": False}
+    assert shown["approval"] == {"mode": "policy", "required": False, "decided": False}
     assert shown["policy"]["conforming"] and len(shown["policy"]["sample"]) == 3
     assert {c["conformance"] for c in shown["changes"]} == {"conforms"}
     job = await apply_plan(client, kb, plan_id, shown["confirm_token"])
     assert job["result"]["state"] == "applied"
     approval = stored(client, kb, plan_id).approval
     assert (approval["by"], approval["via"], approval["policy_version"]) == (
-        "policy:v1",
+        "policy:v2",
         "policy",
-        1,
+        2,
     )
 
 
@@ -162,12 +164,13 @@ async def test_an_extra_copy_conforms_only_while_one_copy_stays(
     assert shown["policy"]["deviations"] == 2 and shown["approval"]["required"]
 
 
-async def test_a_models_placement_is_below_the_threshold_until_calibrated(
+async def test_a_models_placement_below_the_threshold_waits_for_a_person(
     client: InProcessClient, kb: str
 ) -> None:
+    """ADR-40: uncalibrated, the model's placement conforms from the policy threshold (0.9)."""
     await approved_policy(client, kb)
     letter = await doc_id(client, kb, "in/letter.txt")
-    record = {"category": "bills", "stage": "llm", "confidence": 0.99, "status": "proposed"}
+    record = {"category": "bills", "stage": "llm", "confidence": 0.85, "status": "proposed"}
     opened = base_of(client, kb)
     opened.records.upsert("placement", letter, record)
     plan_id = await make_plan(
@@ -194,7 +197,8 @@ async def test_an_applied_placement_keeps_the_evidence_that_backed_it(
     plan_id = await run_plan(client, kb)  # moves the letter back to Bills
     shown = await preview(client, kb, plan_id)
     labels = {c["doc_id"]: c["conformance"] for c in shown["changes"] if c["op"] == "move"}
-    assert labels[letter] == "below_threshold" and shown["approval"]["required"]
+    # the model's 0.99 of the applied record backs the move (ADR-40: no calibration needed)
+    assert labels[letter] == "conforms" and not shown["approval"]["required"]
 
 
 async def test_a_newer_validated_taxonomy_files_under_its_policy_alone(

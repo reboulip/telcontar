@@ -89,3 +89,17 @@ describe("taxonomy edits", () => {
     expect(newId(two, "2026")).toBe("c_2026");
   });
 });
+
+describe.each(Object.keys(adapters))("taxonomy consent, %s adapter", (kind) => {
+  it("says next to the button that validating puts its policy in force", async () => {
+    const draft = { ...structuredClone(data), status: "draft" };
+    render(<TaxonomyEditor transport={adapters[kind]("taxonomy", "current", draft, [])} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("validate-hint").textContent).toContain("without asking you");
+    cleanup();
+    const done = { ...structuredClone(data), status: "validated" };
+    render(<TaxonomyEditor transport={adapters[kind]("taxonomy", "current", done, [])} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.queryByTestId("validate-hint")).toBeNull();
+  });
+});

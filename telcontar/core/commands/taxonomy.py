@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from telcontar.core import placements, taxonomy, yamlfile
+from telcontar.core import placements, policy, taxonomy, yamlfile
 from telcontar.core.clock import to_iso
 from telcontar.core.commands import command
 from telcontar.core.context import CallContext
@@ -51,6 +51,10 @@ class TaxonomySaved(BaseModel):
     file: str
     summary: placements.Summary
     warnings: list[str]
+    policy: int | None = Field(
+        default=None,
+        description="The policy version this validation put in force: sure filings run at once.",
+    )
 
 
 def templates_of(kb: KnowledgeBase) -> list[str]:
@@ -144,6 +148,7 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
     validated = {"status": "validated", "validated_at": now, "validated_by": who}
     same = latest is not None and body == latest.body()
     created = changed = False
+    in_force = None
     if latest is not None and same and not validating:
         saved = latest
     else:
@@ -190,6 +195,10 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
                 "via": who,
             },
         )
+        if validating:  # one gesture: the person vouches for the categories and their policy
+            in_force = policy.follow_taxonomy(
+                kb, saved.version, actor=ctx.actor, via=str(who), at=now
+            )
     return TaxonomySaved(
         version=saved.version,
         status=saved.status,
@@ -198,6 +207,7 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
         file=f".tct/taxonomy/taxonomy-v{saved.version}.yaml",
         summary=placements.summary(kb, saved),
         warnings=warnings,
+        policy=in_force.version if in_force else None,
     )
 
 

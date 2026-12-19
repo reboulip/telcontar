@@ -15,6 +15,7 @@
   "save": "Enregistrer le brouillon",
   "discard": "Abandonner mes changements",
   "validate": "Valider",
+  "validate_hint": "Valider met aussi sa politique en vigueur : les classements sûrs s'exécutent alors sans vous demander. La politique par défaut n'envoie rien à la corbeille, et tct undo annule un changement.",
   "saved": "Brouillon enregistré.",
   "validated": "Plan de classement validé.",
   "told_validated": "J'ai validé le plan de classement v{version} dans la vue. Poursuis la tâche.",

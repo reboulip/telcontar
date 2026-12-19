@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from posixpath import dirname
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,11 +21,11 @@ from telcontar.core.commands.placement import FORM_LIMIT, PlacementSelection, do
 from telcontar.core.commands.plan import PlanInfo, _info, _kb
 from telcontar.core.commands.review import Choice, Decision, Proposal, Review, ReviewRow
 from telcontar.core.context import CallContext
+from telcontar.core.decided import archive_dest
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.current import ku_state, superseded_by
 from telcontar.core.safety.egress import text_withheld
 from telcontar.core.plans.model import (
-    ARCHIVE_DIR,
     MAX_OPS_PER_PLAN,
     Archive,
     Op,
@@ -376,8 +375,7 @@ def capitalise_plan(ctx: CallContext, params: CapitalisePlanParams) -> Capitalis
             continue
         op: Op
         if record["disposition"] == "contextual":
-            parent = dirname(doc.path)
-            op = Archive(doc=doc.doc_id, dest=f"{ARCHIVE_DIR}/{parent}" if parent else ARCHIVE_DIR)
+            op = Archive(doc=doc.doc_id, dest=archive_dest(doc.path))
         elif record["disposition"] == "no_value":
             if holders[doc.content_id]:
                 guarded += 1

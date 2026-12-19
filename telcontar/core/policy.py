@@ -202,4 +202,83 @@ def approved_policy(kb: KnowledgeBase) -> Policy | None:
     return policy
 
 
+DEFAULT_CONTROL_SAMPLE = 0.10
+
+
+def default_body(taxonomy_version: int) -> PolicyBody:
+    """The policy a taxonomy validation puts in force when none is (ADR-40): nothing goes to the
+    trash, failed extractions are only marked, a placement runs from the field threshold (0.9), and
+    one automatic operation in ten is listed to check by hand."""
+    return PolicyBody(
+        structure=Structure(taxonomy_version=taxonomy_version),
+        quarantine_criteria=["failed_extraction"],
+        control_sample=DEFAULT_CONTROL_SAMPLE,  # explicit: the field default stays 0.05
+    )
+
+
+def put_in_force(kb: KnowledgeBase, found: Policy, *, actor: str, via: str, at: str) -> Policy:
+    """Approve ``found`` on this machine: any other approved version is superseded and the anchor
+    holds its digest and its taxonomy's."""
+    versions, _ = load_all(kb.layout)
+    for other in versions.values():
+        if other.version != found.version and other.status == "approved":
+            write(kb.layout, other.model_copy(update={"status": "superseded"}))
+    approved = found.model_copy(
+        update={"status": "approved", "approved_by": actor, "approved_at": at}
+    )
+    write(kb.layout, approved)
+    held = {
+        "version": found.version,
+        "digest": found.digest,
+        "taxonomy": taxonomy_digest(kb.layout, found.structure.taxonomy_version),
+        "approved_at": at,
+        "by": actor,
+    }
+    set_anchor(kb, held)
+    kb.history.append(
+        "policy.approved",
+        actor=actor,
+        summary=f"policy v{found.version} approved via {via}",
+        data={"version": found.version, "digest": found.digest, "via": via},
+    )
+    return approved
+
+
+def follow_taxonomy(
+    kb: KnowledgeBase, version: int, *, actor: str, via: str, at: str
+) -> Policy | None:
+    """The person who validates taxonomy ``version`` also puts a policy in force for it, in the
+    same gesture (ADR-40): the policy in force carried over to the new version, else the default
+    one. ``None`` when the newest policy was revoked: an explicit revocation wins."""
+    versions, _ = load_all(kb.layout)
+    if versions and versions[max(versions)].status == "revoked":
+        return None
+    current = approved_policy(kb)
+    if current is not None and current.structure.taxonomy_version == version:
+        return current
+    if current is not None:
+        body = current.body().model_copy(update={"structure": Structure(taxonomy_version=version)})
+        why = f"Carried over from policy v{current.version} when taxonomy v{version} was validated."
+    else:
+        body = default_body(version)
+        why = f"The default policy, put in force when taxonomy v{version} was validated."
+    digest = digest_of(body)
+    same = [p for p in versions.values() if p.digest == digest and p.status == "proposed"]
+    found = (
+        same[0]
+        if same
+        else create(
+            kb.layout,
+            Policy(
+                **dict(body),
+                version=max(versions, default=0) + 1,
+                rationale=why,
+                proposed_by=actor,
+                proposed_at=at,
+            ),
+        )
+    )
+    return put_in_force(kb, found, actor=actor, via=via, at=at)
+
+
 __all__ = ["TCT_DIR", "Policy", "PolicyBody", "approved_policy", "digest_of"]

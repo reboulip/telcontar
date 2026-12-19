@@ -67,7 +67,7 @@ async def test_the_plans_are_listed_newest_first_and_filtered(
 
 async def test_the_settings_change_and_the_engine_sees_them(client: InProcessClient) -> None:
     shown = await client.call("settings.get")
-    assert shown["language"] is None and shown["approval_mode"] == "always"
+    assert shown["language"] is None and shown["approval_mode"] == "policy"
     saved = await client.call(
         "settings.save",
         {"language": "fr", "routing": {"classify": "local"}, "egress": {"mode": "local_only"}},

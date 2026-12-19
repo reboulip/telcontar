@@ -197,6 +197,11 @@ export function TaxonomyEditor({ transport }) {
           {t("taxonomy.validate")}
         </button>
       </div>
+      {data.status === "draft" && (
+        <p class="muted" data-testid="validate-hint">
+          {t("taxonomy.validate_hint")}
+        </p>
+      )}
       <p role="status" data-testid="result">
         {message}
       </p>

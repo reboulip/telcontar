@@ -70,6 +70,10 @@ def validate(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
         if not shown["version"]:
             raise TctError(ErrorCode.invalid_argument, "there is no taxonomy to validate yet")
         _render(shown, stderr=True)
+        console(stderr=True).print(
+            "Validating also puts its policy in force: sure filings then run without asking you"
+            " (the default policy sends nothing to the trash; `tct undo` puts a change back)."
+        )
         if not typer.confirm("Validate this taxonomy?", default=False, err=True):
             raise TctError(ErrorCode.approval_required, "not validated", "It stays a draft.")
         return await client.call(
@@ -85,5 +89,8 @@ def validate(kb: KbOpt = None, as_json: JsonOpt = False) -> None:
     run(
         as_json,
         work,
-        lambda r: console().print(f"taxonomy v{r['version']} is {r['status']}"),
+        lambda r: console().print(
+            f"taxonomy v{r['version']} is {r['status']}"
+            + (f"; policy v{r['policy']} in force" if r.get("policy") else "")
+        ),
     )

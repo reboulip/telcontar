@@ -45,7 +45,8 @@ class ApprovalSettings(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    mode: ApprovalMode = "always"
+    mode: ApprovalMode = "policy"
+    """ADR-40: with no policy in force it asks for every plan, like ``always``."""
 
 
 EgressMode = Literal["allowed", "local_only"]

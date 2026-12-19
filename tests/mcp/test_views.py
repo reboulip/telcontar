@@ -141,3 +141,20 @@ async def test_only_the_view_pages_are_mcp_apps_never_the_app_page() -> None:
     pages = {view.page for view in views.VIEWS.values()}
     assert tools == {f"view_{page}" for page in pages} and "view_app" not in tools
     assert "ui://tct/app" not in uris and {f"ui://tct/{page}" for page in pages} <= uris
+
+
+async def test_a_plan_with_nothing_to_approve_opens_no_view(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    """ADR-40: the model applies it at once and reports in one line, with no view or link."""
+    from telcontar.core.userconfig import update_user_config
+
+    update_user_config(daemon_home, {"approval": {"mode": "never"}})
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base)) as client:
+        plan_id, _ = await previewed(client)
+        shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
+        assert shown.structured_content["approval"]["required"] is False
+        assert not (shown.meta or {}).get("telcontar/view")
+        assert "view_link" not in shown.structured_content
+        assert "127.0.0.1" not in " ".join(c.text for c in shown.content)
