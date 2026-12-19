@@ -38,7 +38,7 @@ async def test_the_resources_serve_the_glossary_and_a_concept(
         assert one["id"] == node and one["status"] == "validated"
 
 
-async def test_a_weak_merge_asks_the_user_and_a_sure_one_does_not(
+async def test_a_weak_merge_is_the_users_word_and_asks_no_form(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
@@ -55,8 +55,7 @@ async def test_a_weak_merge_asks_the_user_and_a_sure_one_does_not(
         weak = {"type": "concept", "id": ids[2], "merge_into": ids[1], "merge_confidence": 0.5}
         reply = await client.call_tool("graph_upsert", {"nodes": [{**weak, **PROV}]})
         assert not reply.is_error, reply.structured_content
-        assert len(form.questions) == 1
-    async with Client(server_params(daemon_home, cwd=base)) as client:  # no form support
+        assert form.questions == []  # Gate G4 (AL10): relayed from the chat, with no form
         unmerge = {"type": "concept", "id": ids[2], "unmerge": True, **PROV}
-        refused = await client.call_tool("graph_upsert", {"nodes": [unmerge]})
-        assert refused.is_error and refused.structured_content["code"] == "approval_required"
+        reply = await client.call_tool("graph_upsert", {"nodes": [unmerge]})
+        assert not reply.is_error and form.questions == []

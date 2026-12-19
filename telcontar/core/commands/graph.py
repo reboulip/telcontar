@@ -6,8 +6,9 @@ A write goes to the records first (``.tct/records/graph/``), then the open graph
 on an engine that can classify, by ``EXPLAIN``. Nothing here imports a graph engine.
 
 Trust: a model may propose. Writing a value as ``human``, or setting ``validated`` or ``rejected``,
-raises trust: the user, or the MCP facade after the user answered a form, does it
-(``CallContext.require_user_or_form``). A node a person validated is not changed by a model.
+raises trust: the user does it, or the MCP facade after the user answered a form, or a model
+relaying what the user just said in the chat (``chat``, Gate G4, AL10;
+``CallContext.person_or_chat``). A node a person validated is not changed by a model alone.
 """
 
 from __future__ import annotations
@@ -588,7 +589,11 @@ def write_relation(
                 and existing.get("status_by") in ("user", "elicitation", "view")
             )
         )
-        and not (ctx.human or via in ("elicitation", "view"))
+        and not (
+            ctx.human
+            or via in ("elicitation", "view")
+            or (via == "chat" and raises_trust(relation))
+        )
     )
     changed = False
     if not protected:
@@ -684,9 +689,11 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
         )
     items: list[NodeItem | RelationItem] = [*params.nodes, *params.relations]
     via = "user"
-    person = any(_needs_person(kb, item) for item in items)
+    # Items that need a person; a chat relay may change a protected node only for these.
+    needs_person = {id(item) for item in items if _needs_person(kb, item)}
+    person = bool(needs_person)
     if person:
-        via = ctx.require_user_or_form(
+        via = ctx.person_or_chat(
             "writing a validated, rejected or human value, or a merge only a person may do",
             params.via,
         )
@@ -727,7 +734,11 @@ def graph_upsert(ctx: CallContext, params: GraphUpsertParams) -> GraphUpsertResu
                 protected = (
                     existing is not None
                     and existing.get("status") == "validated"
-                    and not (ctx.human or via == "elicitation")
+                    and not (
+                        ctx.human
+                        or via == "elicitation"
+                        or (via == "chat" and id(node) in needs_person)
+                    )
                 )
                 if protected:
                     changed = False

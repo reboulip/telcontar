@@ -79,23 +79,19 @@ async def test_a_form_the_user_does_not_accept_changes_nothing(
         assert (await markers(client))["excluded"]
 
 
-async def test_a_human_value_needs_the_form_and_shows_the_values(
+async def test_a_human_value_is_the_users_word_relayed_from_the_chat(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    human = {"summary": {"value": "Mine\nline two", "source": "human"}}
-    async with Client(server_params(daemon_home, cwd=base)) as client:  # no form support
-        refused = await client.call_tool("doc_set_metadata", {"doc": DOC, "fields": human})
-        assert refused.is_error and refused.structured_content["code"] == "approval_required"
+    human = {"summary": {"value": "Mine", "source": "human"}}
     form = Form(accept())
     async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
         reply = await client.call_tool("doc_set_metadata", {"doc": DOC, "fields": human})
         assert not reply.is_error, reply.structured_content
-        text = form.questions[0].message
-        first, reason = text.split("\n")  # the values stay on one line, then the reason line
-        assert "summary = Mine line two" in first and reason.startswith("Reason given")
+        assert form.questions == []  # Gate G4 (AL10): no form
         read = await client.call_tool("doc_get", {"doc": DOC})
-        assert read.structured_content["fields"]["summary"]["source"] == "human"
+        stored = read.structured_content["fields"]["summary"]
+        assert stored["source"] == "human" and stored["producer"] == "chat"
 
 
 async def test_a_model_value_needs_no_form_and_is_validated(

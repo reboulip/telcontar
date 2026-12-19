@@ -11,12 +11,14 @@ from typing import Any
 import pytest
 
 from telcontar.core.client import InProcessClient
+from telcontar.core.context import EMBEDDED_JOB_CLIENT
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.userconfig import UserConfig
 from tests.support.graph import require_engine
 from tests.support.scan import base_of, build_tree, open_client, scan_result, start
 
 MODEL = "mcp:test"
+JOB = f"mcp:{EMBEDDED_JOB_CLIENT}"  # a headless run: a model alone, no user to relay
 PROV = {"source": "fulltext", "producer": "m / skill@1", "confidence": 0.9}
 
 
@@ -38,6 +40,10 @@ async def kb(client: InProcessClient, tmp_path: Path) -> str:
 
 async def model(client: InProcessClient, kb: str, **items: Any) -> dict[str, Any]:
     return await client.engine.call("graph.upsert", {"kb": kb, **items}, actor=MODEL)
+
+
+async def job(client: InProcessClient, kb: str, **items: Any) -> dict[str, Any]:
+    return await client.engine.call("graph.upsert", {"kb": kb, **items}, actor=JOB)
 
 
 async def user(client: InProcessClient, kb: str, **items: Any) -> dict[str, Any]:
@@ -104,7 +110,7 @@ async def test_a_model_merges_alone_only_when_sure(client: InProcessClient, kb: 
     for confidence in (None, 0.79):
         extra = {} if confidence is None else {"merge_confidence": confidence}
         with pytest.raises(TctError) as caught:
-            await model(client, kb, nodes=[{**merge, **extra}])
+            await job(client, kb, nodes=[{**merge, **extra}])
         assert caught.value.code == ErrorCode.approval_required
     assert "merged_into" not in base_of(client, kb).records.get("concept", a)  # type: ignore[operator]
     done = await model(client, kb, nodes=[{**merge, "merge_confidence": 0.8}])
@@ -116,6 +122,12 @@ async def test_a_model_merges_alone_only_when_sure(client: InProcessClient, kb: 
     assert events[0]["data"]["into"] == b and events[0]["data"]["confidence"] == 0.8
     again = await model(client, kb, nodes=[{**merge, "merge_confidence": 0.8}])
     assert again["nodes"][0]["changed"] is False
+    # Gate G4 (AL10): a weak merge the user asks for in the chat is relayed by the model.
+    c = await one(model(client, kb, nodes=[concept("C")]))
+    relayed = await model(client, kb, nodes=[{"type": "concept", "id": c, "merge_into": b,
+                                              "merge_confidence": 0.5, **PROV}])  # fmt: skip
+    assert relayed["nodes"][0]["changed"] is True
+    assert (base_of(client, kb).records.get("concept", c) or {})["merged_by"] == "chat"
 
 
 async def test_what_a_person_validated_is_not_merged_by_a_model_alone(
@@ -125,8 +137,8 @@ async def test_what_a_person_validated_is_not_merged_by_a_model_alone(
     b = await one(model(client, kb, nodes=[concept("B")]))
     for loser, target in ((a, b), (b, a)):
         with pytest.raises(TctError) as caught:
-            await model(client, kb, nodes=[{"type": "concept", "id": loser, "merge_into": target,
-                                            "merge_confidence": 0.99, **PROV}])  # fmt: skip
+            await job(client, kb, nodes=[{"type": "concept", "id": loser, "merge_into": target,
+                                          "merge_confidence": 0.99, **PROV}])  # fmt: skip
         assert caught.value.code == ErrorCode.approval_required
     done = await user(client, kb, nodes=[{"type": "concept", "id": b, "merge_into": a,
                                           "merge_confidence": 0.99, **PROV}])  # fmt: skip
@@ -146,8 +158,10 @@ async def test_an_unmerge_is_free_for_a_model_merge_and_not_for_a_person_merge(
     got = base_of(client, kb).records.get("concept", a) or {}
     assert "merged_into" not in got and got["status"] == "proposed"
     with pytest.raises(TctError) as caught:
-        await model(client, kb, nodes=[{"type": "concept", "id": c, "unmerge": True, **PROV}])
+        await job(client, kb, nodes=[{"type": "concept", "id": c, "unmerge": True, **PROV}])
     assert caught.value.code == ErrorCode.approval_required
+    relayed = await model(client, kb, nodes=[{"type": "concept", "id": c, "unmerge": True, **PROV}])
+    assert relayed["nodes"][0]["changed"] is True  # the user's word, relayed from the chat
 
 
 @pytest.mark.parametrize(

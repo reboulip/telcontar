@@ -38,6 +38,13 @@ USER_ACTORS = frozenset({"cli", "app", "in-process"})
 actor ``mcp:<client>``, so a model cannot pass for one of these. A command that only a person may
 run (undo, restore, purge) checks ``CallContext.human``."""
 
+EMBEDDED_JOB_CLIENT = "tct-embedded-job"
+"""MCP client name of the embedded runtime's headless runs (bulk analysis, ventilation): no user
+watches them, so they never relay the user's word (``person_or_chat`` refuses them)."""
+EMBEDDED_CHAT_CLIENT = "tct-embedded-chat"
+"""MCP client name of the embedded runtime's dialogue in the app: a user is in the chat."""
+HEADLESS_CLIENTS = frozenset({EMBEDDED_JOB_CLIENT})
+
 
 @dataclass(frozen=True)
 class CallContext:
@@ -89,6 +96,23 @@ class CallContext:
             ErrorCode.approval_required,
             f"{what} raises trust: only the user can do it, not {self.actor}",
             "Ask the user to confirm in the form, or to do it in `tct` or the app.",
+            {"actor": self.actor, "reason": "person_needed"},
+        )
+
+    def person_or_chat(self, what: str, via: str | None) -> str:
+        """For a human value the user may give in the chat (Gate G4, AL10): a person, a form or a
+        view as in ``require_user_or_form``, and also an MCP runtime relaying what the user just
+        said, which is recorded as ``chat``. A headless run has no user to relay, so it is refused,
+        as is any other actor. Returns ``user``, ``elicitation``, ``view`` or ``chat``."""
+        if self.human:
+            return "user"
+        client = self.actor.removeprefix("mcp:")
+        if self.actor.startswith("mcp:") and client not in HEADLESS_CLIENTS:
+            return str(via) if via in ("elicitation", "view") else "chat"
+        raise TctError(
+            ErrorCode.approval_required,
+            f"{what} raises trust: only the user can do it, not {self.actor}",
+            "Ask the user, in the chat or in `tct` or the app.",
             {"actor": self.actor, "reason": "person_needed"},
         )
 

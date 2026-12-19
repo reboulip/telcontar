@@ -290,7 +290,7 @@ async def test_a_policy_is_approved_in_the_form_or_stays_a_proposal(
         assert '"approved": 1' in shown.contents[0].text.replace('":1', '": 1')
 
 
-async def test_a_form_of_placements_names_the_files_and_is_short(
+async def test_human_placements_are_relayed_from_the_chat_with_no_form(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
@@ -299,10 +299,7 @@ async def test_a_form_of_placements_names_the_files_and_is_short(
         body = {"categories": [{"id": "text", "name": "Text"}]}
         await client.call_tool("taxonomy_save", {"taxonomy": body})
         one = {"doc": "docs/file-0.txt", "category": "text"}
+        asked = len(form.questions)
         said = await client.call_tool("placement_set", {"placements": [one], "source": "human"})
         assert not said.is_error, said.structured_content
-        assert "docs/file-0.txt" in form.questions[0].message
-        many = {"placements": [one] * 21, "source": "human"}
-        refused = await client.call_tool("placement_set", many)
-        assert refused.is_error and refused.structured_content["code"] == "invalid_argument"
-        assert len(form.questions) == 1
+        assert len(form.questions) == asked  # Gate G4 (AL10): the user's word, no form

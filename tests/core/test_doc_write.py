@@ -11,6 +11,7 @@ import pytest
 
 from telcontar.core.client import InProcessClient
 from telcontar.core.commands.doc_write import FieldInput, _problem
+from telcontar.core.context import EMBEDDED_JOB_CLIENT
 from telcontar.core.errors import ErrorCode, TctError
 from tests.support.plans import doc_id
 from tests.support.scan import base_of, build_tree, open_client, scan_result, start
@@ -93,15 +94,25 @@ def test_a_field_that_needs_evidence_is_refused_without_it() -> None:
     assert _problem(profile, "title", backed) is None
 
 
-async def test_a_model_cannot_write_a_human_value_but_a_person_can(
+async def test_a_human_value_comes_from_a_person_or_the_chat_never_a_headless_run(
     client: InProcessClient, kb: str
 ) -> None:
     d = await doc_id(client, kb, "docs/file-0.txt")
     human = {"summary": {"value": "Mine", "source": "human"}}
-    with pytest.raises(TctError) as caught:
-        await as_model(client, "doc.set_metadata", {"kb": kb, "doc": d, "fields": human})
+    with pytest.raises(TctError) as caught:  # a headless embedded run has no user to relay
+        await client.engine.call(
+            "doc.set_metadata",
+            {"kb": kb, "doc": d, "fields": human},
+            actor=f"mcp:{EMBEDDED_JOB_CLIENT}",
+        )
     assert caught.value.code == ErrorCode.approval_required
     assert "summary" not in await fields_of(client, kb, d)
+    # Gate G4 (AL10): the model relays what the user just said in the chat, with no form.
+    await as_model(client, "doc.set_metadata", {"kb": kb, "doc": d, "fields": human})
+    stored = (await fields_of(client, kb, d))["summary"]
+    assert stored["source"] == "human" and stored["producer"] == "chat"
+    log = (await client.call("kb.log", {"kb": kb}))["events"]
+    assert next(e for e in log if e["kind"] == "doc.metadata")["data"]["via"] == "chat"
     await client.call(
         "doc.set_metadata", {"kb": kb, "doc": d, "fields": human}
     )  # in-process = a person

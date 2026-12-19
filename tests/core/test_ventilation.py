@@ -11,6 +11,7 @@ import pytest
 from telcontar.core import calibration
 from telcontar.core.analysis import stages
 from telcontar.core.client import InProcessClient
+from telcontar.core.context import EMBEDDED_JOB_CLIENT
 from telcontar.core.commands import placement as placement_commands
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.userconfig import UserConfig
@@ -120,6 +121,17 @@ async def test_a_model_places_the_residue_from_a_worklist(client: InProcessClien
     assert (await rows(client, kb, again["run_id"]))["in/zzz.txt"]["stage"] == "llm"
 
 
+async def test_the_model_relays_the_users_choice_from_the_chat(
+    client: InProcessClient, kb: str
+) -> None:
+    await job(client, "placement.suggest", {"kb": kb})
+    letter = await doc_id(client, kb, "in/zzz.txt")
+    wire = {"kb": kb, "placements": [{"doc": letter, "category": "travel"}], "source": "human"}
+    await client.engine.call("placement.set", wire, actor=MODEL)  # Gate G4 (AL10): no form
+    stored = base_of(client, kb).records.get("placement", letter) or {}
+    assert (stored["stage"], stored["status"], stored["producer"]) == ("human", "validated", "chat")
+
+
 async def test_only_a_person_validates_and_the_validated_choice_wins(
     client: InProcessClient, kb: str
 ) -> None:
@@ -127,8 +139,8 @@ async def test_only_a_person_validates_and_the_validated_choice_wins(
     letter = await doc_id(client, kb, "in/zzz.txt")
     choice = {"doc": letter, "category": "travel"}
     wire = {"kb": kb, "placements": [choice], "source": "human"}
-    with pytest.raises(TctError) as caught:
-        await client.engine.call("placement.set", wire, actor=MODEL)
+    with pytest.raises(TctError) as caught:  # a headless run has no user to relay
+        await client.engine.call("placement.set", wire, actor=f"mcp:{EMBEDDED_JOB_CLIENT}")
     assert caught.value.code == ErrorCode.approval_required
 
     batch = await client.call("review.get", {"kb": kb, "batch_id": run})

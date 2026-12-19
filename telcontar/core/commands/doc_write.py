@@ -4,8 +4,9 @@ The trust rule: a model may **lower** trust, never **raise** it. Writing a field
 (``excerpt``, ``fulltext``, ``local_*``) and setting the ``excluded`` or ``quarantined`` marker are
 open to every actor. Writing a ``human`` value, validating a document, including it again or
 releasing it from quarantine raise trust: a person does them, or the MCP facade after the user
-answered a form (``via="elicitation"``; ``CallContext.require_user_or_form``). There is no ``tct
-mark`` command yet: until the app of Phase 37, those transitions come from a form or in code.
+answered a form (``via="elicitation"``; ``CallContext.require_user_or_form``). A ``human`` value
+may also come from the chat: the model relays what the user just said, stored with producer
+``chat`` (Gate G4, AL10; ``CallContext.person_or_chat``). The state transitions keep the form.
 
 Provenance is kept: the basis (content id, field version) is computed here, a field outside the
 profile is refused, and a field that needs evidence has none refused.
@@ -108,7 +109,7 @@ def doc_set_metadata(ctx: CallContext, params: SetMetadataParams) -> SetMetadata
         )
     via = "user"
     if any(f.source == "human" for f in params.fields.values()):
-        via = ctx.require_user_or_form("writing a human value", params.via)
+        via = ctx.person_or_chat("writing a human value", params.via)
     now = to_iso(ctx.now())
     content_id = row["content_id"]
     contents = ContentRepository(kb.records, clock=ctx.engine.clock)
@@ -122,7 +123,7 @@ def doc_set_metadata(ctx: CallContext, params: SetMetadataParams) -> SetMetadata
                 confidence=1.0 if human else float(field.confidence or 0),
                 evidence=[Evidence(fragment=e.fragment, quote=e.quote) for e in field.evidence],
                 basis=Basis(content_id=content_id, profile_version=profile.field_version(name)),
-                producer=field.producer or ctx.actor,
+                producer="chat" if human and via == "chat" else field.producer or ctx.actor,
                 at=now,
             )
             results.append(

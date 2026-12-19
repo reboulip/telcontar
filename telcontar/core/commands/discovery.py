@@ -402,7 +402,14 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
                 {"errors": errors[:20]},
             )
         # Gate G4 (user decision 2026-12-18): the user's answer in the chat confirms; no form.
-        who = "user" if ctx.human else "chat" if raises_trust(params) else ctx.actor
+        # A headless run or a `system` actor has no user to relay: person_or_chat refuses them.
+        who = (
+            "user"
+            if ctx.human
+            else ctx.person_or_chat("confirming discovery", None)
+            if raises_trust(params)
+            else ctx.actor
+        )
         dropped: list[str] = []
         saved_h = _save_hypotheses(session, params, who, now, dropped)
         sheet_version = _save_sections(kb, ctx, params, who, now, session_id, dropped)

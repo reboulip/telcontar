@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from telcontar.core.client import InProcessClient
+from telcontar.core.context import EMBEDDED_JOB_CLIENT
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.userconfig import UserConfig
 from tests.support.graph import require_engine
@@ -187,16 +188,24 @@ async def test_a_pair_the_ontology_forbids_is_refused(client: InProcessClient, k
     assert "cannot join" in caught.value.data["errors"][0]["message"]
 
 
-async def test_a_model_cannot_raise_trust_but_a_form_or_the_user_can(
+async def test_trust_is_raised_by_the_user_a_form_or_the_chat_never_a_headless_run(
     client: InProcessClient, kb: str
 ) -> None:
     for raised in ({"status": "validated"}, {"status": "rejected"}, {"source": "human"}):
         item = {"type": "concept", "label": "Risk", **prov(**raised)}
         with pytest.raises(TctError) as caught:
-            await as_model(client, "graph.upsert", {"kb": kb, "nodes": [item]})
+            await client.engine.call(
+                "graph.upsert", {"kb": kb, "nodes": [item]}, actor=f"mcp:{EMBEDDED_JOB_CLIENT}"
+            )
         assert caught.value.code == ErrorCode.approval_required
         assert caught.value.data["reason"] == "person_needed"
     assert records(client, kb) == {}
+    # Gate G4 (AL10): the model relays the user's word from the chat, with no form.
+    chat = await as_model(
+        client, "graph.upsert", {"kb": kb, "nodes": [{"type": "concept", "label": "Scope",
+                                                      **prov(status="validated")}]},
+    )  # fmt: skip
+    assert records(client, kb)[f"concept:{chat['nodes'][0]['id']}"]["status_by"] == "chat"
     item = {"type": "concept", "label": "Risk", **prov(status="validated")}
     asked = await as_model(
         client, "graph.upsert", {"kb": kb, "nodes": [item], "via": "elicitation"}
@@ -222,6 +231,13 @@ async def test_a_model_does_not_change_what_a_person_validated(
     )
     assert tried["nodes"][0]["changed"] is False
     assert records(client, kb)[f"concept:{node_id}"]["definition"] == "A"
+    # The user's own word, relayed from the chat, may change it (Gate G4, AL10).
+    relayed = await as_model(
+        client, "graph.upsert", {"kb": kb, "nodes": [{"type": "concept", "id": node_id,
+                                                      "definition": "C", **prov(status="validated")}]},
+    )  # fmt: skip
+    assert relayed["nodes"][0]["changed"] is True
+    assert records(client, kb)[f"concept:{node_id}"]["status_by"] == "chat"
 
 
 async def test_the_open_graph_follows_a_write_without_a_rebuild(

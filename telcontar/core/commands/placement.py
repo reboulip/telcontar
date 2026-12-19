@@ -593,7 +593,8 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
 @command("placement.set", params=SetParams, result=placements.Saved, read_only=False)
 def placement_set(ctx: CallContext, params: SetParams) -> placements.Saved:
     """Record placements: a model's proposals (never over a confirmed one), or the user's own
-    choices (a person, a form or a view), which count as validated."""
+    choices (a person, a form, a view, or the chat relayed by the model), which count as
+    validated."""
     kb = _kb(ctx)
     human = params.source == "human"
     if params.via == "elicitation" and len(params.placements) > FORM_LIMIT:
@@ -602,11 +603,14 @@ def placement_set(ctx: CallContext, params: SetParams) -> placements.Saved:
             f"a form confirms at most {FORM_LIMIT} placements",
             "Send fewer, or let the user decide in the review view.",
         )
-    if human:
-        ctx.require_user_or_form("placement", params.via)
+    who = ctx.person_or_chat("placement", params.via) if human else None
     run = _run_row(kb, params.run_id) if params.run_id else None
     tax = _taxonomy(kb, run["taxonomy_version"] if run else None)
-    producer = "human" if human else f"{params.model or 'runtime'} / tct-ventilate@1"
+    producer = (
+        ("chat" if who == "chat" else "human")
+        if human
+        else f"{params.model or 'runtime'} / tct-ventilate@1"
+    )
     items = [
         placements.Placement(
             doc=item.doc,

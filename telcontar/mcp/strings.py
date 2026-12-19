@@ -116,17 +116,6 @@ STATE_QUESTION = {
     "fr": "Marquer le document {doc} comme {state} ? Cela renforce la confiance : vous seul pouvez l'autoriser.\n{reason}",
     "de": "Dokument {doc} als {state} markieren? Das erhöht das Vertrauen: nur Sie dürfen das erlauben.\n{reason}",
 }
-METADATA_QUESTION = {
-    "en": "Record these values on document {doc} as written by you (human)? {values}\n{reason}",
-    "fr": "Enregistrer ces valeurs sur le document {doc} comme écrites par vous (humain) ? {values}\n{reason}",
-    "de": "Diese Werte für Dokument {doc} als von Ihnen verfasst (human) speichern? {values}\n{reason}",
-}
-
-GRAPH_QUESTION = {
-    "en": "Record these items in the knowledge graph as validated, rejected or written by you? {items}\n{reason}",
-    "fr": "Enregistrer ces éléments dans le graphe de connaissances comme validés, rejetés ou écrits par vous ? {items}\n{reason}",
-    "de": "Diese Einträge im Wissensgraphen als bestätigt, abgelehnt oder von Ihnen verfasst speichern? {items}\n{reason}",
-}
 
 BUNDLE_ENDS = {
     "en": "no longer recorded: {link}",
@@ -208,10 +197,4 @@ POLICY_CRITERIA = {
         "superseded_after_capitalisation": "ersetzte Dokumente",
         "none": "keine",
     },
-}
-
-CONFIRM_QUESTION = {
-    "en": "Confirm these items as written by you (human)? {items}\n{reason}",
-    "fr": "Confirmer ces éléments comme écrits par vous (humain) ? {items}\n{reason}",
-    "de": "Diese Einträge als von Ihnen verfasst (human) bestätigen? {items}\n{reason}",
 }
