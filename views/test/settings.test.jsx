@@ -175,3 +175,78 @@ describe("profile editor", () => {
     expect(Object.keys(value.source_weights)).toEqual(["new_1"]);
   });
 });
+
+describe("setup wizard", () => {
+  it("runs again from the settings with the machine's defaults, a key and a base", async () => {
+    const calls = [];
+    let stale = true;
+    const facts = {
+      language: "en",
+      runtimes: [
+        { id: "claude-code", label: "Claude Code", detected: true, connected: false },
+        { id: "opencode", label: "opencode", detected: true, connected: true },
+        { id: "cursor", label: "Cursor", detected: false, connected: false },
+      ],
+      provider: null,
+      model_lines: ["this machine: x86_64"],
+      fits: { small: true, big: false },
+      profiles: ["generic", "personal"],
+      default_profile: "generic",
+    };
+    const session = world(calls, {
+      "setup.facts": facts,
+      "setup.plan": () => ({ steps: [{ name: "base", changes: ["create a base in /docs"], notes: ["deny rules"] }], digest: "d1" }),
+      "setup.apply": () => {
+        if (stale) {
+          stale = false;
+          throw Object.assign(new Error("changed"), { code: "invalid_argument", data: { reason: "stale_digest" } });
+        }
+        return { job_id: "J1" };
+      },
+      "job.status": { job_id: "J1", state: "succeeded", result: { steps: [{ name: "base", changes: [], notes: ["a first discovery reads about 8 of its 8 documents"] }] } },
+    });
+    const where = env("#/-/settings");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("rerun-setup"));
+    fireEvent.click(screen.getByTestId("rerun-setup"));
+    await waitFor(() => screen.getByTestId("setup"));
+    expect(screen.getByTestId("runtime-claude-code").checked).toBe(true); // found: on by default
+    expect(screen.getByTestId("runtime-opencode").disabled).toBe(true); // already connected
+    expect(screen.queryByTestId("runtime-cursor")).toBe(null); // not on this machine
+    expect(screen.getByTestId("model-small").checked).toBe(true);
+    expect(screen.getByTestId("model-big").checked).toBe(false); // short for this machine
+    fireEvent.click(screen.getByTestId("own-model"));
+    fireEvent.input(screen.getByTestId("setup-url"), { target: { value: "https://llm.example/v1" } });
+    fireEvent.input(screen.getByTestId("setup-model"), { target: { value: "m-1" } });
+    fireEvent.input(screen.getByTestId("setup-key"), { target: { value: "sk-secret" } });
+    fireEvent.input(screen.getByTestId("setup-base"), { target: { value: "/docs" } });
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    expect(screen.getByTestId("setup-changes").textContent).toContain("base: create a base in /docs");
+    const sent = {
+      answers: {
+        language: "en",
+        runtimes: ["claude-code"],
+        models: ["small"],
+        provider: { id: "default", base_url: "https://llm.example/v1", model: "m-1" },
+        base: "/docs",
+        profile: "generic",
+      },
+      key: "sk-secret",
+    };
+    expect(calls).toContainEqual({ method: "setup.plan", params: sent });
+    fireEvent.click(screen.getByTestId("setup-apply"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("show the changes again"));
+    expect(screen.queryByTestId("setup-changes")).toBe(null); // the user looks at a new plan
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-apply"));
+    fireEvent.click(screen.getByTestId("setup-apply"));
+    await waitFor(() => screen.getByTestId("setup-done"));
+    for (const call of calls.filter((c) => c.method === "setup.apply")) {
+      expect(call.params).toEqual({ ...sent, digest: "d1" });
+    }
+    expect(screen.getByTestId("setup-done").textContent).toContain("a first discovery reads about 8");
+    fireEvent.click(screen.getByTestId("setup-finish"));
+    await waitFor(() => expect(where.location.hash).toBe("#/-/settings"));
+  });
+});

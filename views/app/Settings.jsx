@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { Profile } from "./Profile.jsx";
+import { Setup } from "./Setup.jsx";
 
 const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
 const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_version: "", price_input_per_m: "", price_output_per_m: "", use: true };
@@ -8,6 +9,13 @@ const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_ve
 // opens from here. The approval mode is shown, never changed: it lives in config.toml only.
 export function Settings(props) {
   if (props.route.obj === "profile" && props.kb) return <Profile {...props} />;
+  if (props.route.obj === "setup") {
+    const done = async () => {
+      await Promise.all([props.refresh(), props.refreshBases()]);
+      props.navigate({ obj: "" });
+    };
+    return <Setup session={props.session} language={props.lang} done={done} />;
+  }
   return <SettingsForm {...props} />;
 }
 
@@ -121,6 +129,11 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
           </div>
         )}
         <p class="muted">{t("settings.approval", { mode: settings.approval_mode })}</p>
+        <div class="actions">
+          <button type="button" data-testid="rerun-setup" onClick={() => navigate({ obj: "setup" })}>
+            {t("setup.rerun")}
+          </button>
+        </div>
       </fieldset>
 
       <h2>{t("settings.routing")}</h2>

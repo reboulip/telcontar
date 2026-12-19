@@ -1,0 +1,273 @@
+import { useEffect, useState } from "preact/hooks";
+import { translator } from "../shared/i18n.js";
+import { runJob } from "./jobs.js";
+
+const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
+
+// The setup wizard (AL5b): the steps of `tct setup`, in the app. Step 1 is the language, each
+// choice in its own language (the user may not read the browser's one); the rest of the wizard
+// speaks the chosen language. Nothing changes until the user has seen the plan and applied it.
+// The key stays in this page only until the changes are made, then leaves its state.
+export function Setup({ session, language, done }) {
+  const [lang, setLang] = useState(language || null);
+  const [facts, setFacts] = useState(null);
+  const [answers, setAnswers] = useState(null);
+  const [own, setOwn] = useState(false); // a model of the user's own for the embedded runtime
+  const [key, setKey] = useState("");
+  const [plan, setPlan] = useState(null);
+  const [applied, setApplied] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    session.call("setup.facts").then((found) => {
+      setFacts(found);
+      setOwn(Boolean(found.provider));
+      setAnswers({
+        runtimes: found.runtimes.filter((r) => r.detected && !r.connected).map((r) => r.id),
+        provider: { id: found.provider || "default", base_url: "", model: "", price_input_per_m: "", price_output_per_m: "" },
+        models: Object.entries(found.fits).filter(([, fits]) => fits).map(([name]) => name),
+        base: "",
+        profile: found.default_profile,
+      });
+    }, (error) => setNote(`${error.code}: ${error.message}`));
+  }, [session]);
+
+  if (!lang) return <Languages choose={setLang} />;
+  const t = translator(lang);
+  if (!facts || !answers) return <p>{note || t("app.loading")}</p>;
+
+  const wire = () => {
+    const sent = { language: lang, runtimes: answers.runtimes, models: answers.models };
+    if (own) {
+      const p = answers.provider;
+      const provider = { id: p.id.trim(), base_url: p.base_url.trim(), model: p.model.trim() };
+      for (const side of ["price_input_per_m", "price_output_per_m"]) {
+        if (String(p[side]).trim()) provider[side] = Number(p[side]);
+      }
+      sent.provider = provider;
+    }
+    if (answers.base.trim()) Object.assign(sent, { base: answers.base.trim(), profile: answers.profile });
+    return { answers: sent, ...(own && key ? { key } : {}) };
+  };
+  const act = async (work) => {
+    setBusy(true);
+    setNote("");
+    try {
+      await work();
+    } catch (error) {
+      const stale = error.data?.reason === "stale_digest";
+      if (stale) setPlan(null); // the user looks at the new plan first
+      setNote(stale ? t("setup.stale") : `${error.code}: ${error.message}`);
+    }
+    setBusy(false);
+  };
+  const change = (next) => {
+    setAnswers({ ...answers, ...next });
+    setPlan(null); // a changed answer needs a new plan
+  };
+  const toggle = (list, item, on) => (on ? [...list, item] : list.filter((x) => x !== item));
+  const provider = (name) => ({
+    value: answers.provider[name],
+    onInput: (event) => change({ provider: { ...answers.provider, [name]: event.currentTarget.value } }),
+  });
+
+  if (applied) {
+    return (
+      <section class="setup" data-testid="setup-done" lang={lang}>
+        <h1>{t("setup.done")}</h1>
+        <ul>
+          {applied.steps
+            .filter((step) => step.name === "base" || step.name === "check")
+            .flatMap((step) => step.notes)
+            .map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+        </ul>
+        <button type="button" data-testid="setup-finish" onClick={done}>
+          {t("setup.finish")}
+        </button>
+      </section>
+    );
+  }
+
+  const changes = plan ? plan.steps.flatMap((step) => step.changes.map((c) => `${step.name}: ${c}`)) : [];
+  const notes = plan ? plan.steps.flatMap((step) => step.notes.map((n) => `${step.name}: ${n}`)) : [];
+  return (
+    <section class="setup" data-testid="setup" lang={lang}>
+      <h1>{t("setup.title")}</h1>
+      <p>{t("setup.intro")}</p>
+      <fieldset disabled={busy}>
+        <legend>{t("setup.runtimes")}</legend>
+        {facts.runtimes.filter((r) => r.detected || r.connected).length === 0 && <p>{t("setup.no_runtime")}</p>}
+        {facts.runtimes
+          .filter((r) => r.detected || r.connected)
+          .map((r) => (
+            <label class="choice" key={r.id}>
+              <input
+                type="checkbox"
+                data-testid={`runtime-${r.id}`}
+                disabled={r.connected}
+                checked={r.connected || answers.runtimes.includes(r.id)}
+                onChange={(event) => change({ runtimes: toggle(answers.runtimes, r.id, event.currentTarget.checked) })}
+              />{" "}
+              {r.connected ? t("setup.connected", { runtime: r.label }) : t("setup.connect", { runtime: r.label })}
+            </label>
+          ))}
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>{t("setup.provider")}</legend>
+        <label class="choice">
+          <input
+            type="checkbox"
+            data-testid="own-model"
+            checked={own}
+            onChange={(event) => {
+              setOwn(event.currentTarget.checked);
+              setPlan(null);
+            }}
+          />{" "}
+          {t("setup.own_model")}
+        </label>
+        {own && (
+          <>
+            <label class="choice">
+              {t("settings.id")} <input required {...provider("id")} />
+            </label>
+            <label class="choice">
+              {t("settings.base_url")} <input required type="url" data-testid="setup-url" {...provider("base_url")} />
+            </label>
+            <label class="choice">
+              {t("settings.model")} <input required data-testid="setup-model" {...provider("model")} />
+            </label>
+            <label class="choice">
+              {t("setup.key")}{" "}
+              <input
+                type="password"
+                autocomplete="off"
+                data-testid="setup-key"
+                value={key}
+                onInput={(event) => {
+                  setKey(event.currentTarget.value);
+                  setPlan(null);
+                }}
+              />
+            </label>
+            <label class="choice">
+              {t("settings.price_in")} <input type="number" min="0" step="any" {...provider("price_input_per_m")} />
+            </label>
+            <label class="choice">
+              {t("settings.price_out")} <input type="number" min="0" step="any" {...provider("price_output_per_m")} />
+            </label>
+          </>
+        )}
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>{t("setup.models")}</legend>
+        <ul class="muted">
+          {facts.model_lines.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ul>
+        {Object.keys(facts.fits).map((name) => (
+          <label class="choice" key={name}>
+            <input
+              type="checkbox"
+              data-testid={`model-${name}`}
+              checked={answers.models.includes(name)}
+              onChange={(event) => change({ models: toggle(answers.models, name, event.currentTarget.checked) })}
+            />{" "}
+            {t("setup.download", { model: name })}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>{t("setup.base")}</legend>
+        <label class="choice">
+          {t("setup.folder")}{" "}
+          <input
+            data-testid="setup-base"
+            value={answers.base}
+            onInput={(event) => change({ base: event.currentTarget.value })}
+          />
+        </label>
+        {answers.base.trim() && (
+          <label class="choice">
+            {t("setup.profile")}{" "}
+            <select value={answers.profile} onChange={(event) => change({ profile: event.currentTarget.value })}>
+              {facts.profiles.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </fieldset>
+      <div class="actions">
+        <button
+          type="button"
+          data-testid="setup-plan"
+          disabled={busy}
+          onClick={() => act(async () => setPlan(await session.call("setup.plan", wire())))}
+        >
+          {t("setup.show_plan")}
+        </button>
+      </div>
+      {plan && (
+        <section data-testid="setup-changes">
+          <h2>{t("setup.changes")}</h2>
+          {changes.length === 0 && <p>{t("setup.nothing")}</p>}
+          <ul>
+            {changes.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+          {notes.length > 0 && (
+            <ul class="muted">
+              {notes.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            data-testid="setup-apply"
+            disabled={busy}
+            onClick={() =>
+              act(async () => {
+                const result = await runJob(session.call, "setup.apply", { ...wire(), digest: plan.digest });
+                setKey(""); // the key leaves the page's state once the changes are made
+                setApplied(result);
+              })
+            }
+          >
+            {changes.length ? t("setup.apply") : t("setup.finish")}
+          </button>
+        </section>
+      )}
+      <p role="status" data-testid="result">
+        {busy ? t("setup.working") : note}
+      </p>
+    </section>
+  );
+}
+
+function Languages({ choose }) {
+  return (
+    <section class="first-run" data-testid="first-run">
+      {Object.entries(LANGUAGES).map(([lang, name]) => {
+        const t = translator(lang);
+        return (
+          <div key={lang} lang={lang}>
+            <h2>{t("app.first_run")}</h2>
+            <p>{t("app.first_run_hint")}</p>
+            <button type="button" onClick={() => choose(lang)}>
+              {name}
+            </button>
+          </div>
+        );
+      })}
+    </section>
+  );
+}

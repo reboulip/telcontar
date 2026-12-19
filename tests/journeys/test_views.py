@@ -76,10 +76,15 @@ async def test_the_local_page_shows_the_plan_and_approves_it(
 
 
 async def test_the_app_page_runs_under_its_csp_and_opens_a_plan(
-    daemon_home: TctHome, tmp_path: Path
+    daemon_home: TctHome, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     base = tmp_path / "base"
     build_tree(base, 4)
+    fake = tmp_path / "fakehome"  # the setup wizard looks for AI runtimes in the home folder
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(fake))
+    monkeypatch.setenv("APPDATA", str(fake / "AppData"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(fake / ".config"))
     async with playwright.async_playwright() as driver:
         try:
             browser = await driver.chromium.launch(**_launch_options())
@@ -107,7 +112,16 @@ async def test_the_app_page_runs_under_its_csp_and_opens_a_plan(
                 " e => console.error('CSP ' + e.violatedDirective))"
             )
             await page.goto(url)
-            await page.get_by_role("button", name="English").click()  # the first run
+            await page.get_by_role("button", name="English").click()  # the first run: the wizard
+            boxes = page.locator('[data-testid="setup"] input[type="checkbox"]:not(:disabled)')
+            for box in await boxes.all():  # no runtime, no download: the language only
+                await box.uncheck()
+            await page.get_by_test_id("setup-plan").click()
+            await playwright.expect(page.get_by_test_id("setup-changes")).to_contain_text(
+                "language = en"
+            )
+            await page.get_by_test_id("setup-apply").click()
+            await page.get_by_test_id("setup-finish").click()
             await page.get_by_test_id("base-picker").select_option(kb)
             await page.get_by_test_id("nav-plans").click()
             await page.get_by_text("tidy: draft, 0 operations").click()

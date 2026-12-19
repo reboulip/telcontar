@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
-import { FirstRun } from "./FirstRun.jsx";
+import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
 
 const NO_KB = "-";
@@ -21,7 +21,6 @@ export function App({ open, env = window }) {
   const [state, setState] = useState({ session: null, settings: null, bases: [], error: null });
   const [route, setRoute] = useState(() => parseRoute(env.location.hash));
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
-  const [busy, setBusy] = useState(false);
   const { session, settings, bases, error } = state;
 
   useEffect(() => {
@@ -62,20 +61,6 @@ export function App({ open, env = window }) {
       </p>
     );
   if (!session) return <p>{t("app.loading")}</p>;
-  if (!settings.language) {
-    const choose = async (language) => {
-      setBusy(true);
-      try {
-        const saved = await session.call("settings.save", { language });
-        setState((before) => ({ ...before, settings: saved }));
-      } catch (failure) {
-        setState((before) => ({ ...before, error: failure }));
-      }
-      setBusy(false);
-    };
-    return <FirstRun choose={choose} busy={busy} />;
-  }
-
   // After a change of settings or of the base's pin: read both again.
   const refresh = async () => {
     const found = await session.call("settings.get");
@@ -87,6 +72,11 @@ export function App({ open, env = window }) {
   };
   const refreshBases = () =>
     session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
+  // The first run: the setup wizard, its first step the language (AL5b).
+  if (!settings.language) {
+    return <Setup session={session} language={null} done={() => Promise.all([refresh(), refreshBases()])} />;
+  }
+
   const navigate = (change) => {
     env.location.hash = routeOf({ ...route, obj: "", ...change });
   };

@@ -129,7 +129,7 @@ APP_METHODS = frozenset(
         "kb.log", "kb.set_lang", "plan.list", "plan.undo", "trash.list", "trash.restore",
         "job.status", "view.load", "view.act", "settings.get", "settings.save", "profile.get",
         "profile.save", "runtime.providers", "runtime.provider_set", "runtime.key_set",
-        "runtime.check",
+        "runtime.check", "setup.facts", "setup.plan", "setup.apply",
     }
 )  # fmt: skip
 """What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the

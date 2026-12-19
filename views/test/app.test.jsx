@@ -77,6 +77,13 @@ function fakeSession(language, calls) {
   const answers = {
     "settings.get": () => settings,
     "settings.save": (params) => (settings = { ...settings, ...params }),
+    "setup.facts": () => ({ language, runtimes: [], provider: null, model_lines: [], fits: {}, profiles: ["generic"], default_profile: "generic" }),
+    "setup.plan": (params) => ({ steps: [{ name: "language", changes: [`set language = ${params.answers.language}`], notes: [] }], digest: "d1" }),
+    "setup.apply": (params) => {
+      settings = { ...settings, language: params.answers.language };
+      return { job_id: "J1" };
+    },
+    "job.status": () => ({ job_id: "J1", state: "succeeded", result: { steps: [{ name: "check", changes: [], notes: ["egress mode: allowed"] }] } }),
     "kb.list": () => ({ bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true, open: false }] }),
     "kb.open": () => ({ kb_id: "K1" }),
     "plan.list": () => ({ plans: [{ plan_id: plan.plan_id, title: "Tidy", state: "previewed", ops: 3 }], skipped: 0 }),
@@ -91,13 +98,22 @@ function fakeSession(language, calls) {
 }
 
 describe("app", () => {
-  it("asks the language at the first run and saves it", async () => {
+  it("runs the setup wizard at the first run, its first step the language", async () => {
     const calls = [];
     render(<App open={async () => fakeSession(null, calls)} env={env("")} />);
     await waitFor(() => screen.getByTestId("first-run"));
     fireEvent.click(screen.getByText("Français"));
+    await waitFor(() => screen.getByTestId("setup"));
+    expect(screen.getByText("Configurer telcontar")).toBeTruthy(); // the wizard speaks French now
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    fireEvent.click(screen.getByTestId("setup-apply"));
+    await waitFor(() => screen.getByTestId("setup-done"));
+    fireEvent.click(screen.getByTestId("setup-finish"));
     await waitFor(() => screen.getByTestId("nav-plans"));
-    expect(calls).toContainEqual({ method: "settings.save", params: { language: "fr" } });
+    const answers = { language: "fr", runtimes: [], models: [] };
+    expect(calls).toContainEqual({ method: "setup.plan", params: { answers } });
+    expect(calls).toContainEqual({ method: "setup.apply", params: { answers, digest: "d1" } });
     expect(screen.getByTestId("nav-plans").textContent).toBe("Plans");
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages");
   });
