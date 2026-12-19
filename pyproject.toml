@@ -40,6 +40,10 @@ dependencies = [
     "rapidfuzz>=3.9",
     "numpy>=2",              # MinHash of the bundle candidates (already pulled in by markitdown)
     "networkx>=3.4",         # communities of the knowledge graph, run as a job
+    # 2.x embedded runtime (AL3a, D-05): exact pin, re-run tests/agent/test_contract.py on a bump.
+    # Not the [openai] extra: it adds tiktoken (embeddings/realtime only), with no win_arm64 wheel.
+    "pydantic-ai-slim[mcp]==2.82.0",
+    "openai>=3.67,<4",
 ]
 
 [project.optional-dependencies]
@@ -140,7 +144,9 @@ python-version = "3.12"
 # magika 0.6.3 pins onnxruntime<=1.20.1 on win32, and no onnxruntime that old has a win_arm64
 # wheel (D-14). 0.6.1 and 0.6.2 do not pin it, so uv can take onnxruntime>=1.29 on ARM64.
 # Drop this when markitdown allows a magika that lifts the pin.
-constraint-dependencies = ["magika<0.6.3"]
+# aiofile 3.14 needs caio 1.0, a Rust build with no win_arm64 wheel; caio 0.13 (aiofile 3.13) has a
+# pure py3-none-any wheel. Pulled in by fastmcp-slim[client] (pydantic-ai-slim[mcp]), unused here.
+constraint-dependencies = ["magika<0.6.3", "aiofile<3.14"]
 # Lock a version that has a wheel for Windows ARM64 too (the lock holds one onnxruntime for all).
 required-environments = [
     "sys_platform == 'win32' and platform_machine == 'ARM64' and python_full_version < '3.15'",

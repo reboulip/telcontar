@@ -44,6 +44,8 @@ watches them, so they never relay the user's word (``person_or_chat`` refuses th
 EMBEDDED_CHAT_CLIENT = "tct-embedded-chat"
 """MCP client name of the embedded runtime's dialogue in the app: a user is in the chat."""
 HEADLESS_CLIENTS = frozenset({EMBEDDED_JOB_CLIENT})
+EMBEDDED_ACTORS = frozenset({f"mcp:{EMBEDDED_JOB_CLIENT}", f"mcp:{EMBEDDED_CHAT_CLIENT}"})
+"""The embedded runtime (``telcontar.agent``): an AI client like any other, logged apart in egress."""
 
 
 @dataclass(frozen=True)

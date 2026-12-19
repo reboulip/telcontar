@@ -24,7 +24,7 @@ import sys
 from typing import Any
 
 from telcontar.core.clock import now_iso
-from telcontar.core.context import CallContext
+from telcontar.core.context import EMBEDDED_ACTORS, CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.embedded import read_labels
 from telcontar.core.extraction.fragments import Fragment, Fragmented
@@ -149,7 +149,13 @@ def serve(
     texts, decision, reason = _decide(ctx.actor, ctx.config, kb, row, fragmented, page, local)
     blocked = decision == "blocked"
     at = now_iso(ctx.engine.clock)
-    destination = "local_runtime" if local else "runtime_llm"
+    destination = (
+        "local_runtime"
+        if local
+        else "embedded_runtime"
+        if ctx.actor in EMBEDDED_ACTORS
+        else "runtime_llm"
+    )
     with ctx.write_lock(), kb.state.transaction() as conn:
         conn.executemany(
             "INSERT INTO egress(at, actor, destination, doc_id, content_id, chars, decision, "

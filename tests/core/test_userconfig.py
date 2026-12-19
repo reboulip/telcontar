@@ -28,9 +28,27 @@ def test_typed_keys_load(home: TctHome) -> None:
 
 
 def test_other_tables_stay_as_raw_data(home: TctHome) -> None:
-    _write(home, "language = 'de'\n[providers]\nname = 'y'\n[runtime]\nname = 'x'\n")
+    _write(home, "language = 'de'\n[later]\nname = 'y'\n[runtime]\nname = 'x'\n")
     config = load_user_config(home)
-    assert config.model_extra == {"providers": {"name": "y"}, "runtime": {"name": "x"}}
+    assert config.model_extra == {"later": {"name": "y"}}
+    assert config.runtime.model_extra == {"name": "x"} and config.runtime.provider is None
+
+
+def test_runtime_and_providers_are_typed(home: TctHome) -> None:
+    _write(
+        home,
+        "[runtime]\nprovider = 'azure'\n[providers.azure]\nbase_url = 'https://a'\n"
+        "api_version = '2025-01-01'\nprice_input_per_m = 1.25\n[providers.mammouth]\nmodel = 'm'\n",
+    )
+    config = load_user_config(home)
+    azure, mammouth = config.providers["azure"], config.providers["mammouth"]
+    assert (config.runtime.provider, azure.api, azure.price_input_per_m) == (
+        "azure", "chat_completions", 1.25,
+    )  # fmt: skip
+    assert mammouth.base_url is None  # checked when used, not when loaded
+    _write(home, "[providers.x]\napi = 'websocket'\n")
+    with pytest.raises(TctError):
+        load_user_config(home)
 
 
 def test_routing_and_models_are_typed_with_the_g0_defaults(home: TctHome) -> None:
@@ -69,18 +87,15 @@ def test_update_creates_the_file_and_merges_tables_without_losing_the_rest(home:
     from telcontar.core.userconfig import update_user_config
 
     update_user_config(home, {"providers": {"azure": {"base_url": "https://x", "model": "gpt-5"}}})
-    assert load_user_config(home).model_extra == {
-        "providers": {"azure": {"base_url": "https://x", "model": "gpt-5"}}
-    }
+    azure = load_user_config(home).providers["azure"]
+    assert (azure.base_url, azure.model) == ("https://x", "gpt-5")
     _write(home, "# mine\nlanguage = 'fr'\n[providers.azure]\nmodel = 'old'\n")
     update_user_config(home, {"providers": {"mammouth": {"model": "m"}, "azure": {"model": "new"}}})
     text = home.config_file.read_text(encoding="utf-8")
     assert "# mine" in text and "language = 'fr'" in text  # comments and keys survive
     config = load_user_config(home)
     assert config.language == "fr"
-    assert config.model_extra == {
-        "providers": {"azure": {"model": "new"}, "mammouth": {"model": "m"}}
-    }
+    assert {k: v.model for k, v in config.providers.items()} == {"azure": "new", "mammouth": "m"}
 
 
 def test_update_refuses_a_broken_file_and_leaves_it(home: TctHome) -> None:

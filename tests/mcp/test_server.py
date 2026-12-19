@@ -136,7 +136,7 @@ def test_the_server_imports_nothing_heavy() -> None:
     code = (
         "import sys, telcontar.mcp.server;"
         "heavy = [m for m in ('telcontar.core.engine', 'duckdb', 'markitdown', 'onnxruntime', "
-        "'magika', 'pypdf') if m in sys.modules];"
+        "'magika', 'pypdf', 'pydantic_ai', 'openai', 'fastmcp') if m in sys.modules];"
         "print(heavy)"
     )
     out = subprocess.run(

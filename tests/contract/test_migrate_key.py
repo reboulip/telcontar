@@ -82,14 +82,13 @@ def test_a_confirmed_copy_writes_the_entry_and_the_key_and_leaves_1x_alone(
     assert keyring_backend.entries[("telcontar.provider.azure", "api_key")] == "sk-legacy"
     assert keyring_backend.entries[LEGACY_KEY] == "sk-legacy"  # copied, not moved
     assert (legacy_dir / "config.env").read_bytes() == before
-    assert load_user_config(home).model_extra == {
-        "providers": {
-            "azure": {
-                "base_url": "https://acme.openai.azure.com/",
-                "model": "gpt-5",
-                "api_version": "2025-01-01",
-                "api": "chat_completions",
-            }
+    providers = load_user_config(home).providers
+    assert {k: v.model_dump(exclude_none=True) for k, v in providers.items()} == {
+        "azure": {
+            "base_url": "https://acme.openai.azure.com/",
+            "model": "gpt-5",
+            "api_version": "2025-01-01",
+            "api": "chat_completions",
         }
     }
     assert keyring_backend.writes() == [("set", "telcontar.provider.azure", "api_key")]

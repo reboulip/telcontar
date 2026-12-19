@@ -19,3 +19,6 @@ def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TCT_HOME", str(tct_home))
     # The CLI tests run the core in the test process. Tests of the daemon delete this variable.
     monkeypatch.setenv("TCT_IN_PROCESS", "1")
+    # No test reaches the real OS keyring (a daemon subprocess inherits this too): tests that need
+    # keys pass an InMemoryKeyring (tests/support/keyring.py).
+    monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.fail.Keyring")

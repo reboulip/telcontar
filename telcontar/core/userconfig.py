@@ -1,7 +1,7 @@
 """User settings: ``<TCT_HOME>/config.toml``.
 
-Phase 29 types only the keys it needs. The other tables (``routing``, ``runtime``, providers,
-approval mode) stay as raw data until the phase that owns them types them. A missing file gives
+Each phase types the keys it owns (``runtime`` and ``providers``: the embedded runtime, Phase 37);
+unknown tables stay as raw data. A missing file gives
 the defaults and is never created by a read. A broken file fails closed with ``config_invalid``.
 """
 
@@ -125,6 +125,39 @@ class GraphSettings(BaseModel):
     """The graph is local and rebuildable, so changing this only costs one rebuild."""
 
 
+ProviderApi = Literal["chat_completions", "responses"]
+
+
+class ProviderSettings(BaseModel):
+    """``[providers.<id>]`` in ``config.toml``: an OpenAI-compatible endpoint the embedded runtime
+    may call (AL3a). The key is never here: it lives in the OS keyring, one entry per provider id
+    (``core/safety/keystore.py``)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    base_url: str | None = None
+    """Checked when the runtime uses it, so a half-written entry never breaks every command."""
+    model: str | None = None
+    api: ProviderApi = "chat_completions"
+    """Chat Completions (the default) or the Responses API (G0 point 1)."""
+    api_version: str | None = None
+    """Azure OpenAI only: setting it selects the Azure client."""
+    price_input_per_m: float | None = Field(default=None, ge=0)
+    """The user's own price, per million input tokens: shown as theirs, never as a verified price."""
+    price_output_per_m: float | None = Field(default=None, ge=0)
+
+
+class RuntimeSettings(BaseModel):
+    """``[runtime]`` in ``config.toml``: the embedded runtime (ADR-05). No provider: none."""
+
+    model_config = ConfigDict(extra="allow")
+
+    provider: str | None = None
+    """The ``[providers.<id>]`` entry the embedded runtime uses."""
+    reasoning_effort: str | None = None
+    """Sent as ``reasoning_effort`` when set; dropped for good if the endpoint refuses it."""
+
+
 class UserConfig(BaseModel):
     """The user settings. Unknown keys are kept, so a newer file still loads."""
 
@@ -139,11 +172,13 @@ class UserConfig(BaseModel):
     routing: RoutingSettings = Field(default_factory=RoutingSettings)
     models: ModelSettings = Field(default_factory=ModelSettings)
     graph: GraphSettings = Field(default_factory=GraphSettings)
+    runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
+    providers: dict[str, ProviderSettings] = Field(default_factory=dict)
 
 
 def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:
-    """Merge ``changes`` into ``config.toml`` (tables merge key by key; the other keys, their
-    comments and their order stay) and write it atomically. A broken file fails closed."""
+    """Merge ``changes`` into ``config.toml`` (tables merge key by key, a ``None`` value removes its
+    key; the other keys, their comments and their order stay) and write it atomically. A broken file fails closed."""
     path = home.config_file
     document = (
         load_toml_document(path, error_code=ErrorCode.config_invalid)
@@ -156,7 +191,9 @@ def update_user_config(home: TctHome, changes: dict[str, Any]) -> None:
 
 def _merge_into(table: Any, changes: dict[str, Any]) -> None:
     for key, value in changes.items():
-        if isinstance(value, dict):
+        if value is None:  # None removes the key
+            table.pop(key, None)
+        elif isinstance(value, dict):
             if key not in table:
                 table[key] = tomlkit.table()
             _merge_into(table[key], value)

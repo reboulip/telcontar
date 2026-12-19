@@ -16,6 +16,8 @@ on:
       - "telcontar/mcp/**"
       - "telcontar/core/**"
       - "telcontar/web/**"
+      - "telcontar/agent/**"
+      - "tests/agent/**"
       - "tests/web/**"
       - "tests/daemon/**"
       - "tests/mcp/**"
@@ -63,7 +65,7 @@ jobs:
         run: uv sync --group dev --group test --python-preference only-managed
 
       - name: Test the 2.x core, daemon, MCP and contract suites
-        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web --tb=short -q
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent --tb=short -q
 
       - name: Smoke test the tct entry point
         run: |

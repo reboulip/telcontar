@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from telcontar.core.client import InProcessClient
+from telcontar.core.context import EMBEDDED_ACTORS
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.embedded import read_labels
 from telcontar.core.extraction.text import _cache_path
@@ -112,6 +113,15 @@ async def test_by_default_a_runtime_gets_wrapped_text_and_one_row_per_fragment(e
     assert row["fragment_id"] == fragment["fragment_id"] and row["decision"] == "allowed"
     assert row["reason"] is None and row["destination"] == "runtime_llm"
     assert row["chars"] == fragment["chars"]
+
+
+async def test_the_embedded_runtime_is_logged_as_its_own_destination(env: Any) -> None:
+    client, kb = env
+    for actor in sorted(EMBEDDED_ACTORS):
+        await read(client, kb, "other/plain.txt", actor)
+    assert {(r["actor"], r["destination"]) for r in rows(client, kb)} == {
+        (actor, "embedded_runtime") for actor in EMBEDDED_ACTORS
+    }
 
 
 async def test_a_local_actor_gets_the_raw_text_and_no_row(env: Any) -> None:

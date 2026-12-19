@@ -125,6 +125,12 @@ class Engine:
 
     # -- events -------------------------------------------------------------------------------
 
+    @property
+    def loop(self) -> asyncio.AbstractEventLoop | None:
+        """The loop events are delivered on (the daemon's, once a call ran). Code on another
+        thread calls the engine on this loop (``telcontar.agent.client.EngineClient``)."""
+        return self._loop
+
     def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         """Deliver events on ``loop``. ``call`` and ``subscribe`` bind the running loop."""
         self._loop = loop

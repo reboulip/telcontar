@@ -1,0 +1,64 @@
+"""``EngineClient``: the core as the embedded runtime's MCP facade sees it (AL3a).
+
+The runtime runs the telcontar MCP server in process, over this client. Every call runs on the
+engine's own loop (the daemon's), whatever loop the runtime runs on, under a fixed ``mcp:*`` actor:
+the runtime is an AI client like any other, with no more rights than one.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator, Coroutine
+from typing import Any
+
+from telcontar.core.client import ClientBase, _json_round_trip  # pyright: ignore[reportPrivateUsage]
+from telcontar.core.engine import Engine
+from telcontar.core.errors import ErrorCode, TctError
+
+
+class EngineClient(ClientBase):
+    """Calls ``engine`` as ``actor``. Closing it never closes the engine, which is not its own."""
+
+    def __init__(self, engine: Engine, actor: str) -> None:
+        if not actor.startswith("mcp:"):
+            raise ValueError("the embedded runtime is an mcp:<client> actor")
+        self.engine = engine
+        self.actor = actor
+
+    async def _on_engine_loop(self, work: Coroutine[Any, Any, dict[str, Any]]) -> dict[str, Any]:
+        loop = self.engine.loop
+        if loop is None or loop is asyncio.get_running_loop():
+            return await work
+        if loop.is_closed():
+            work.close()
+            raise TctError(ErrorCode.internal, "the engine's event loop is closed")
+        return await asyncio.wrap_future(asyncio.run_coroutine_threadsafe(work, loop))
+
+    async def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        sent = _json_round_trip(params or {}, "params", ErrorCode.invalid_argument)
+        result = await self._on_engine_loop(self.engine.call(method, sent, actor=self.actor))
+        return _json_round_trip(result, "result", ErrorCode.internal)
+
+    async def subscribe(self) -> AsyncIterator[dict[str, Any]]:
+        # Unlike InProcessClient, never bind the engine to this loop: its events stay on its own.
+        queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+
+        def listener(event: dict[str, Any]) -> None:
+            try:
+                loop.call_soon_threadsafe(queue.put_nowait, event)
+            except RuntimeError:  # this subscriber's loop is closed
+                pass
+
+        self.engine.add_listener(listener)
+        try:
+            while True:
+                yield await queue.get()
+        finally:
+            self.engine.remove_listener(listener)
+
+    async def aclose(self) -> None:
+        return None
+
+    async def __aenter__(self) -> EngineClient:
+        return self

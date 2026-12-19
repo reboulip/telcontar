@@ -67,10 +67,10 @@ def copy_model_key(
         return None
     pid = provider_id(base_url)
     outcome: dict[str, Any] = {"provider": pid, "copied": False, "reason": ""}
-    providers = (load_user_config(home).model_extra or {}).get("providers")
+    providers = load_user_config(home).providers
     store = make_keystore()
     try:
-        if isinstance(providers, dict) and pid in providers or store.has(pid):
+        if pid in providers or store.has(pid):
             outcome["reason"] = "a 2.x entry for this provider already exists"
             return outcome
         secret = store.read_legacy_1x()

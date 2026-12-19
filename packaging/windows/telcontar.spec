@@ -42,8 +42,12 @@ for pkg in collect:
     binaries += b
     hiddenimports += h
 
-# importlib.metadata lookups at runtime (version string, keyring/markitdown entry points).
-for dist in ("telcontar", "keyring", "markitdown"):
+# importlib.metadata lookups at runtime (version string, keyring/markitdown entry points; the
+# embedded runtime's packages read their own version, and the MCP SDK's, at import).
+for dist in (
+    "telcontar", "keyring", "markitdown",
+    "pydantic-ai-slim", "genai-prices", "fastmcp-slim", "mcp", "openai",
+):  # fmt: skip
     datas += copy_metadata(dist)
 
 a = Analysis(  # noqa: F821
