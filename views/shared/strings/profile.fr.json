@@ -1,0 +1,14 @@
+{
+  "title": "Profil de la base",
+  "new": "L'enregistrement crée .tct/profile.md, qui étend le profil {parent}, et en fait le profil de cette base.",
+  "local": "Cette base utilise son propre profil, .tct/profile.md.",
+  "header": "Réglages du profil",
+  "body": "Consignes pour l'analyse (Markdown)",
+  "save": "Enregistrer le profil",
+  "saved": "Profil enregistré.",
+  "stale": "Le fichier a changé depuis son ouverture : ouvrez-le à nouveau.",
+  "invalid": "Le profil n'est pas valide :",
+  "add": "Ajouter",
+  "remove": "Retirer",
+  "none": "(aucun)"
+}

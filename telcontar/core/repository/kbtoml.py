@@ -133,9 +133,13 @@ def create_kb_toml(layout: Layout, settings: KbSettings) -> None:
 
 
 def update_kb_toml(path: Path, changes: dict[str, Any]) -> TOMLDocument:
-    """Rewrite top-level keys of a ``kb.toml``; comments, order and unknown keys survive."""
+    """Rewrite top-level keys of a ``kb.toml`` (``None`` removes one); comments, order and unknown
+    keys survive."""
     document = load_toml_document(path, error_code=ErrorCode.kb_invalid)
     for key, value in changes.items():
-        document[key] = value
+        if value is None:
+            document.pop(key, None)
+        else:
+            document[key] = value
     write_atomic(path, tomlkit.dumps(document).encode("utf-8"))
     return document

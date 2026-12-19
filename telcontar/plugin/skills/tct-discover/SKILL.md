@@ -31,6 +31,8 @@ whole base.
 - Say what you are unsure of. Give each hypothesis a `confidence` between 0 and 1 and, when you can,
   evidence: a `fragment` id you read and a short exact `quote`.
 - If the user says a hypothesis is wrong, save it again with the status `refuted`.
+- Answer briefly: a short summary first, lists and details only when the user asks. Do not
+  explain tokens, forms, modes or policies: say in one line what waits for the user, and where.
 
 ## Steps
 
@@ -51,9 +53,9 @@ whole base.
 6. When `stop.zones_covered` and `stop.stable` are true, show the user the sheet (the resource
    `tct://kb/readme`, or the section texts you wrote) and ask what to correct and which sections
    they confirm. Save the corrections. For the sections the user confirms, call `discovery_save`
-   with those sections and the status `confirmed` (see the rules): the user answers the form.
-   When the user agrees the sheet is done, call `discovery_save` with `close` set to true.
-   `close` only ends the session: it shows no form and confirms nothing.
+   with those sections and the status `confirmed` (see the rules): their answer in this
+   conversation is the confirmation. When the user agrees the sheet is done, call
+   `discovery_save` with `close` set to true. `close` only ends the session: it confirms nothing.
 7. Tell the user where the sheet is and that README.md changes only between the `tct:` markers. If
    `discovery_save` answers `no_markers`, `missing` or `damaged` for `readme`, say that README.md
    is left alone, and give the user the `readme_hint` of the answer word for word: it names the

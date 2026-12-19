@@ -20,7 +20,7 @@ const browserLang = () => (globalThis.navigator?.language || "en").slice(0, 2);
 export function App({ open, env = window }) {
   const [state, setState] = useState({ session: null, settings: null, bases: [], error: null });
   const [route, setRoute] = useState(() => parseRoute(env.location.hash));
-  const [opened, setOpened] = useState({}); // base id -> true, or the error of kb.open
+  const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
   const [busy, setBusy] = useState(false);
   const { session, settings, bases, error } = state;
 
@@ -44,12 +44,12 @@ export function App({ open, env = window }) {
   useEffect(() => {
     if (!session || !route.kb || route.kb in opened) return;
     session.call("kb.open", { path: route.kb }).then(
-      () => setOpened((before) => ({ ...before, [route.kb]: true })),
+      (found) => setOpened((before) => ({ ...before, [route.kb]: found })),
       (failure) => setOpened((before) => ({ ...before, [route.kb]: failure })),
     );
   }, [session, route.kb]);
 
-  const lang = settings?.language || browserLang();
+  const lang = settings?.language || browserLang(); // the app's chrome
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -76,6 +76,15 @@ export function App({ open, env = window }) {
     return <FirstRun choose={choose} busy={busy} />;
   }
 
+  // After a change of settings or of the base's pin: read both again.
+  const refresh = async () => {
+    const found = await session.call("settings.get");
+    setState((before) => ({ ...before, settings: found }));
+    if (route.kb) {
+      const again = await session.call("kb.open", { path: route.kb });
+      setOpened((before) => ({ ...before, [route.kb]: again }));
+    }
+  };
   const refreshBases = () =>
     session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   const navigate = (change) => {
@@ -83,22 +92,26 @@ export function App({ open, env = window }) {
   };
   const current = screenOf(route.screen) || screenOf(route.kb ? "dashboard" : "bases");
   const state_of_kb = route.kb ? opened[route.kb] : undefined;
+  // A base's language pin wins on that base's screens (the user chose it for the base).
+  const pinned = current.needsKb && state_of_kb && !(state_of_kb instanceof Error) ? state_of_kb.lang : null;
+  const screenLang = pinned || lang;
   let body;
   if (current.needsKb && !route.kb) body = <p data-testid="no-base">{t("app.no_base")}</p>;
   else if (current.needsKb && state_of_kb instanceof Error)
     body = <p role="alert">{`${state_of_kb.code}: ${state_of_kb.message}`}</p>;
-  else if (current.needsKb && state_of_kb !== true) body = <p>{t("app.loading")}</p>;
+  else if (current.needsKb && !state_of_kb) body = <p>{t("app.loading")}</p>;
   else {
     const Screen = current.component;
     body = (
       <Screen
         session={session}
         kb={route.kb}
-        lang={lang}
+        lang={screenLang}
         route={route}
         navigate={navigate}
         refreshBases={refreshBases}
-        t={t}
+        refresh={refresh}
+        t={translator(screenLang)}
       />
     );
   }
@@ -143,7 +156,9 @@ export function App({ open, env = window }) {
           ))}
         </nav>
       </header>
-      <main data-testid={`screen-${current.id}`}>{body}</main>
+      <main data-testid={`screen-${current.id}`} lang={screenLang}>
+        {body}
+      </main>
     </div>
   );
 }

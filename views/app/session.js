@@ -7,6 +7,7 @@ const KEY = "tct.app.token";
 function fail(body, status) {
   const error = new Error(body?.message || `HTTP ${status}`);
   error.code = body?.code || "app_error";
+  error.data = body?.data;
   return error;
 }
 

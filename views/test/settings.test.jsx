@@ -1,0 +1,177 @@
+// The settings screen, the base's language pin, the providers and the profile editor.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../app/App.jsx";
+import { SchemaForm } from "../shared/SchemaForm.jsx";
+import { appTransport } from "../shared/adapter.js";
+import schema from "../../telcontar/core/profiles/schema-v1.json";
+
+afterEach(cleanup);
+
+function env(hash) {
+  const target = new EventTarget();
+  let current = hash;
+  target.location = {
+    get hash() {
+      return current;
+    },
+    set hash(value) {
+      current = value;
+      target.dispatchEvent(new Event("hashchange"));
+    },
+  };
+  return target;
+}
+
+function scripted(answers, calls) {
+  const call = async (method, params = {}) => {
+    calls.push({ method, params });
+    const answer = answers[method];
+    if (answer instanceof Error) throw answer;
+    return typeof answer === "function" ? answer(params) : answer;
+  };
+  return { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
+}
+
+function world(calls, more = {}) {
+  let settings = {
+    language: "en",
+    routing: { classify: "runtime", entities: "local" },
+    egress: { mode: "allowed", local_runtimes: [] },
+    approval_mode: "policy",
+  };
+  let pin = null;
+  let providers = { providers: [], active: null };
+  return scripted(
+    {
+      "settings.get": () => settings,
+      "settings.save": (p) => {
+        settings = { ...settings, ...p, routing: { ...settings.routing, ...p.routing }, egress: { ...settings.egress, ...p.egress } };
+        return settings;
+      },
+      "kb.list": { bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true }] },
+      "kb.open": () => ({ kb_id: "K1", lang: pin }),
+      "kb.set_lang": (p) => {
+        pin = p.lang;
+        return { kb_id: "K1", lang: pin };
+      },
+      "runtime.providers": () => providers,
+      "runtime.provider_set": (p) => {
+        providers = { providers: [{ ...p, has_key: false, active: p.use, price_input_per_m: null, price_output_per_m: null, api_version: null, model: p.model ?? null }], active: p.use ? p.id : null };
+        return providers;
+      },
+      "runtime.key_set": (p) => ({ provider: p.provider, stored: true }),
+      "runtime.check": (p) => ({ provider: p.provider, model: "m-1", reasoning_effort: null }),
+      "plan.list": { plans: [] },
+      "trash.list": { batches: [] },
+      "kb.log": { events: [], next_cursor: null },
+      ...more,
+    },
+    calls,
+  );
+}
+
+describe("settings", () => {
+  it("saves the language, routing and egress, and pins the base's language", async () => {
+    const calls = [];
+    render(<App open={async () => world(calls)} env={env("#/K1/settings")} />);
+    await waitFor(() => screen.getByTestId("language"));
+    fireEvent.change(screen.getByTestId("routing-classify"), { target: { value: "local" } });
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Saved."));
+    expect(calls).toContainEqual({ method: "settings.save", params: { routing: { classify: "local" } } });
+    fireEvent.change(screen.getByTestId("egress"), { target: { value: "local_only" } });
+    await waitFor(() => expect(calls.some((c) => c.params.egress?.mode === "local_only")).toBe(true));
+
+    await waitFor(() => screen.getByTestId("pin"));
+    fireEvent.change(screen.getByTestId("pin"), { target: { value: "de" } });
+    await waitFor(() => expect(calls).toContainEqual({ method: "kb.set_lang", params: { kb: "K1", lang: "de" } }));
+    fireEvent.change(screen.getByTestId("language"), { target: { value: "fr" } });
+    await waitFor(() => expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages"));
+    fireEvent.click(screen.getByTestId("nav-journal")); // a screen of the base: its pin wins
+    await waitFor(() => screen.getByTestId("no-applied"));
+    expect(screen.getByTestId("no-applied").textContent).toBe("Kein angewendeter Plan.");
+    expect(screen.getByTestId("screen-journal").lang).toBe("de");
+    expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages"); // the chrome does not
+  });
+
+  it("adds a provider, stores its key without keeping it, and checks it", async () => {
+    const calls = [];
+    render(<App open={async () => world(calls)} env={env("#/-/settings")} />);
+    await waitFor(() => screen.getByTestId("provider-form"));
+    expect(screen.queryByTestId("pin")).toBe(null); // no base, no pin
+    fireEvent.input(screen.getByTestId("provider-id"), { target: { value: "mine" } });
+    fireEvent.input(screen.getByTestId("provider-url"), { target: { value: "https://llm.example/v1" } });
+    fireEvent.input(screen.getByTestId("provider-model"), { target: { value: "m-1" } });
+    fireEvent.submit(screen.getByTestId("provider-form"));
+    await waitFor(() => expect(screen.getByTestId("providers").textContent).toContain("mine: m-1"));
+    expect(calls.find((c) => c.method === "runtime.provider_set").params).toEqual({
+      id: "mine", base_url: "https://llm.example/v1", api: "chat_completions", use: true, model: "m-1",
+    });
+    fireEvent.input(screen.getByTestId("key"), { target: { value: "sk-secret" } });
+    fireEvent.submit(screen.getByTestId("key-form"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Key stored for mine."));
+    expect(calls).toContainEqual({ method: "runtime.key_set", params: { provider: "mine", key: "sk-secret" } });
+    expect(screen.getByTestId("key").value).toBe("");
+    fireEvent.click(screen.getByTestId("check-mine"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("mine answers with m-1."));
+  });
+});
+
+describe("profile editor", () => {
+  it("edits the header from the schema and the body, then shows what the server refuses", async () => {
+    const calls = [];
+    const invalid = Object.assign(new Error("bad"), {
+      code: "profile_validation",
+      data: { errors: [{ pointer: "/document_types/0/id", message: "bad id" }] },
+    });
+    let refuse = true;
+    const header = { schema: 1, id: "generic_local", version: 1, extends: "generic" };
+    const file = { profile: "generic", header, body: "", digest: null, builtins: ["generic"], json_schema: schema };
+    const session = world(calls, {
+      "profile.get": file,
+      "profile.save": (p) => {
+        if (refuse) {
+          refuse = false;
+          throw invalid;
+        }
+        return { ...file, profile: "local", header: p.header, body: p.body, digest: "d1" };
+      },
+    });
+    render(<App open={async () => session} env={env("#/K1/settings")} />);
+    await waitFor(() => screen.getByTestId("edit-profile"));
+    fireEvent.click(screen.getByTestId("edit-profile"));
+    await waitFor(() => screen.getByTestId("profile-state"));
+    expect(screen.getByTestId("profile-state").textContent).toContain("extends the profile generic");
+    fireEvent.input(screen.getByTestId("profile-body"), { target: { value: "Our notes." } });
+    fireEvent.click(screen.getByTestId("save-profile"));
+    await waitFor(() => screen.getByTestId("profile-errors"));
+    expect(screen.getByTestId("profile-errors").textContent).toContain("/document_types/0/id bad id");
+    fireEvent.click(screen.getByTestId("save-profile"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Profile saved."));
+    const sent = calls.filter((c) => c.method === "profile.save").at(-1).params;
+    expect(sent).toEqual({ kb: "K1", header, body: "Our notes.", digest: null });
+    expect(screen.getByTestId("profile-state").textContent).toContain(".tct/profile.md");
+  });
+
+  it("builds lists, maps and either-or fields from the schema", () => {
+    let value = { schema: 1, id: "p", version: 1 };
+    const words = { add: "Add", remove: "Remove", none: "(none)" };
+    const draw = () =>
+      render(<SchemaForm schema={schema} value={value} onChange={(next) => (value = next)} words={words} />);
+    const { unmount } = draw();
+    const legend = (name) => [...document.querySelectorAll("legend")].find((l) => l.textContent === name);
+    fireEvent.click(legend("Document Types").parentElement.querySelector(":scope > button"));
+    expect(value.document_types).toEqual([{ id: "" }]);
+    unmount();
+    const again = draw();
+    const label = [...legend("Document Types").parentElement.querySelectorAll("label")]
+      .find((l) => l.textContent.startsWith("Label"))
+      .querySelector("select");
+    fireEvent.change(label, { target: { value: "1" } }); // the label as translations
+    expect(value.document_types[0].label).toEqual({});
+    again.unmount();
+    draw();
+    fireEvent.click(legend("Source Weights").parentElement.querySelector(":scope > button"));
+    expect(Object.keys(value.source_weights)).toEqual(["new_1"]);
+  });
+});

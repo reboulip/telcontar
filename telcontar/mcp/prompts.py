@@ -136,11 +136,11 @@ CHECK = {
         "2. Read the resource tct://kb/check: each finding has a status, a count, examples and the "
         "journey that deals with it. Say what was not checked and why.\n"
         "3. Summarise in a few lines, most useful first, and ask the user what to deal with.\n"
-        "4. For exact duplicates: kb_duplicates, then plan_create (title, and a rationale the user "
-        "reads in the approval form), one trash operation per non-canonical copy with plan_add_ops "
-        "(reason exact_duplicate_non_canonical; at most 10000 per plan), plan_preview, and ask the "
-        "user to apply it with plan_apply. Never say a file was removed: it goes to the trash and "
-        "the user can undo it."
+        "4. For exact duplicates: kb_duplicates, then plan_create (a title and a rationale), one "
+        "trash operation per non-canonical copy with plan_add_ops (reason "
+        "exact_duplicate_non_canonical; at most 10000 per plan), plan_preview, then plan_apply: "
+        "the user approves it. Never say a file was removed: it goes to the trash and the user "
+        "can undo it."
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
@@ -150,11 +150,11 @@ CHECK = {
         "et le parcours qui le traite. Dire ce qui n'a pas été vérifié et pourquoi.\n"
         "3. Résumer en quelques lignes, le plus utile d'abord, et demander à l'utilisateur quoi "
         "traiter.\n"
-        "4. Pour les doublons exacts : kb_duplicates, puis plan_create (titre, et une rationale que "
-        "l'utilisateur lit dans le formulaire d'approbation), une opération trash par copie non "
-        "canonique avec plan_add_ops (reason exact_duplicate_non_canonical), plan_preview, et "
-        "demander à l'utilisateur de l'appliquer avec plan_apply. Ne jamais dire qu'un fichier est "
-        "supprimé : il va à la corbeille et l'utilisateur peut annuler."
+        "4. Pour les doublons exacts : kb_duplicates, puis plan_create (un titre et une "
+        "rationale), une opération trash par copie non canonique avec plan_add_ops (reason "
+        "exact_duplicate_non_canonical), plan_preview, puis plan_apply : l'utilisateur "
+        "l'approuve. Ne jamais dire qu'un fichier est supprimé : il va à la corbeille et "
+        "l'utilisateur peut annuler."
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
@@ -164,11 +164,11 @@ CHECK = {
         "Ablauf, der ihn behandelt. Sagen, was nicht geprüft wurde und warum.\n"
         "3. In wenigen Zeilen zusammenfassen, das Nützlichste zuerst, und den Benutzer fragen, was "
         "behandelt werden soll.\n"
-        "4. Für exakte Duplikate: kb_duplicates, dann plan_create (Titel und eine rationale, die "
-        "der Benutzer im Genehmigungsformular liest), mit plan_add_ops je nicht kanonischer Kopie "
-        "eine trash-Operation (reason exact_duplicate_non_canonical), plan_preview, und den "
-        "Benutzer bitten, ihn mit plan_apply anzuwenden. Nie sagen, eine Datei sei gelöscht: sie "
-        "kommt in den Papierkorb und der Benutzer kann es rückgängig machen."
+        "4. Für exakte Duplikate: kb_duplicates, dann plan_create (ein Titel und eine rationale), "
+        "mit plan_add_ops je nicht kanonischer Kopie eine trash-Operation (reason "
+        "exact_duplicate_non_canonical), plan_preview, dann plan_apply: der Benutzer gibt ihn "
+        "frei. Nie sagen, eine Datei sei gelöscht: sie kommt in den Papierkorb und der Benutzer "
+        "kann es rückgängig machen."
     ),
 }
 DISCOVER = {
@@ -260,7 +260,7 @@ TAXONOMY = {
         "2. Ask the user how they look for their documents. Propose a small taxonomy (a template of "
         "tct://kb/taxonomy helps): a definition and a match rule per category.\n"
         "3. Save it with taxonomy_save as a draft, show it, then save it as validated: the user "
-        "answers a form.\n"
+        "validates it.\n"
         "4. placement_suggest, job_status, then placement_plan and plan_preview. Show what moves "
         "and what stays undecided. The user approves the plan."
     ),
@@ -272,7 +272,7 @@ TAXONOMY = {
         "classement (un modèle de tct://kb/taxonomy aide) : une définition et une règle match par "
         "catégorie.\n"
         "3. L'enregistrer avec taxonomy_save en brouillon, le montrer, puis l'enregistrer comme "
-        "validé : l'utilisateur répond à un formulaire.\n"
+        "validé : l'utilisateur le valide.\n"
         "4. placement_suggest, job_status, puis placement_plan et plan_preview. Montrer ce qui "
         "bouge et ce qui reste indécis. L'utilisateur approuve le plan."
     ),
@@ -284,7 +284,7 @@ TAXONOMY = {
         "(eine Vorlage aus tct://kb/taxonomy hilft): je Kategorie eine Definition und eine "
         "match-Regel.\n"
         "3. Mit taxonomy_save als Entwurf speichern, zeigen, dann als validiert speichern: der "
-        "Benutzer beantwortet ein Formular.\n"
+        "Benutzer bestätigt ihn.\n"
         "4. placement_suggest, job_status, dann placement_plan und plan_preview. Zeigen, was "
         "verschoben wird und was offen bleibt. Der Benutzer genehmigt den Plan."
     ),
@@ -402,6 +402,14 @@ STATUS = {
     "de": "Basis jetzt: {tracked} Dokumente, {duplicates} Duplikate",
 }
 EXTRA = {"en": "Extra instructions", "fr": "Consignes en plus", "de": "Zusätzliche Hinweise"}
+SHORT = {  # every journey answers the same way (Gate G4: short answers)
+    "en": "Answer briefly: a short summary first, lists and details only when the user asks. "
+    "When something waits for the user, say what and where in one line.",
+    "fr": "Répondre brièvement : un résumé court d'abord, listes et détails seulement sur demande. "
+    "Quand une chose attend l'utilisateur, dire laquelle et où en une ligne.",
+    "de": "Kurz antworten: zuerst eine kurze Zusammenfassung, Listen und Details nur auf Wunsch. "
+    "Wartet etwas auf den Benutzer, in einer Zeile sagen, was und wo.",
+}
 
 
 SHEET_LIMIT = 4000
@@ -423,7 +431,7 @@ def prompt_text(
     unwrapped."""
     definition = PROMPTS[prompt_id]
     body = BODY[prompt_id][lang].format(skill=definition.skill)
-    parts = [body]
+    parts = [f"{body}\n{SHORT[lang]}"]
     if status:
         parts.append(status)
     if sheet:

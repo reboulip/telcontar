@@ -126,8 +126,10 @@ def _sign(payload: bytes) -> str:
 APP_METHODS = frozenset(
     {
         "kb.list", "kb.open", "kb.init", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
-        "kb.log", "plan.list", "plan.undo", "trash.list", "trash.restore", "job.status",
-        "view.load", "view.act", "settings.get", "settings.save",
+        "kb.log", "kb.set_lang", "plan.list", "plan.undo", "trash.list", "trash.restore",
+        "job.status", "view.load", "view.act", "settings.get", "settings.save", "profile.get",
+        "profile.save", "runtime.providers", "runtime.provider_set", "runtime.key_set",
+        "runtime.check",
     }
 )  # fmt: skip
 """What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the

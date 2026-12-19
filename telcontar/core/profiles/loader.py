@@ -244,18 +244,29 @@ def _read(ref: str, root: Path | None) -> tuple[str, str]:
 
 def _load(ref: str, root: Path | None, chain: tuple[str, ...]) -> Profile:
     text, name = _read(ref, root)
+    return _resolve(text, name, (*chain, ref))
+
+
+def local_profile(text: str, name: str = "profile.md") -> Profile:
+    """The profile a ``.tct/profile.md`` holding ``text`` would give, checked as ``load_profile``
+    checks it (header, ``extends``, merge, types), before anything is written."""
+    return _resolve(text, name, (LOCAL,))
+
+
+def _resolve(text: str, name: str, chain: tuple[str, ...]) -> Profile:
+    """``chain``: the refs loaded so far, this one last."""
     doc, body, raw = parse_document(text, name)
     lineage: tuple[str, ...]
     if doc.extends is None:
         effective, merged_body, lineage = doc, body, (doc.id,)
     else:
-        if doc.extends in chain or len(chain) >= MAX_DEPTH or doc.extends == LOCAL:
+        if doc.extends in chain or len(chain) > MAX_DEPTH or doc.extends == LOCAL:
             raise _invalid(
                 name,
                 [{"pointer": "/extends", "message": f"cannot extend {doc.extends!r} here"}],
                 "A profile extends a built-in one, to a depth of 8, with no cycle.",
             )
-        parent = _load(doc.extends, None, (*chain, ref))
+        parent = _load(doc.extends, None, chain)
         merged = _merge(
             parent.doc.model_dump(mode="json", by_alias=True, exclude_defaults=True), raw
         )

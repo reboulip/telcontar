@@ -797,7 +797,7 @@ def build_server(
         kb: str | None = None,
     ) -> Annotated[CallToolResult, PlanInfo]:
         """Start an empty plan for file changes (move, rename, trash, ...). Nothing changes yet.
-        The user reads the title and the rationale in the approval form."""
+        The user reads the title and the rationale."""
         wire = {"kb": kb, "title": title, "rationale": rationale}
         return await relay.call(ctx, "plan.create", {**wire, "taxonomy_version": taxonomy_version})
 
@@ -1106,8 +1106,8 @@ def build_server(
         """Record the documents about one subject: each member's role (canonical: the one to read;
         complementary; superseded: add the SUPERSEDES relation; duplicate) and the relations between
         them with quotes as evidence. Versions go from the newer to the older, adjacent ones only.
-        You propose. Send status validated or rejected only when the user says so: the server asks
-        them in a form."""
+        You propose. Send status validated or rejected only when the user says so: the user confirms
+        it."""
         if (refusal := not_allowed(confirmation, "this bundle")) is not None:
             return refusal
         trusted = status != "proposed" or source == "human"

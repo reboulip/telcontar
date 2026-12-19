@@ -72,7 +72,7 @@ async def test_a_turn_streams_its_text_tools_and_views_and_the_chat_goes_on(
         assert said["requests"] == 4 and said["total_tokens"] > 0
         first = fake.requests[0]
         assert first["stream"] and "load_capability" in first["tools"]
-        assert "tct_view" not in " ".join(first["tools"])  # the views' own tools stay hidden
+        assert not any(name.startswith("view_") for name in first["tools"])  # app-only tools
         body = "answer from the base, with sources"
         assert body not in first["body"]  # a skill's body comes only once it is loaded
         assert body in fake.requests[1]["body"]

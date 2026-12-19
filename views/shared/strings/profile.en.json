@@ -1,0 +1,14 @@
+{
+  "title": "Profile of the base",
+  "new": "Saving creates .tct/profile.md, which extends the profile {parent}, and makes it the profile of this base.",
+  "local": "This base uses its own profile, .tct/profile.md.",
+  "header": "Settings of the profile",
+  "body": "Guidance for the analysis (Markdown)",
+  "save": "Save the profile",
+  "saved": "Profile saved.",
+  "stale": "The file changed since you opened it: open it again.",
+  "invalid": "The profile is not valid:",
+  "add": "Add",
+  "remove": "Remove",
+  "none": "(none)"
+}

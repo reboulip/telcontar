@@ -12,7 +12,9 @@ from telcontar.core.profiles.loader import (
     builtin_ids,
     dump_document,
     load_profile,
+    local_profile,
     parse_document,
+    split_front_matter,
 )
 from telcontar.core.profiles.model import ProfileDoc, label_text, schema_text
 
@@ -25,6 +27,8 @@ __all__ = [
     "dump_document",
     "label_text",
     "load_profile",
+    "local_profile",
     "parse_document",
+    "split_front_matter",
     "schema_text",
 ]

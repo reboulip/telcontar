@@ -25,6 +25,8 @@ every limit; you never choose which documents to read.
 - When a field needs evidence (see the profile), give the `fragment` id and a short exact `quote`.
 - Do not read the same item again on your own. The worklist decides what comes next.
 - Show the user the estimate before the model pass, and let the user stop there.
+- Answer briefly: a short summary first, lists and details only when the user asks. Do not
+  explain tokens, forms, modes or policies: say in one line what waits for the user, and where.
 - At depth `L3` only, after the fields of an item, record what you read about the base with
   `graph_upsert` and `ku_upsert` (step 6.5; each `L3` batch repeats it). Do it for each
   item: the server does not serve an `L3` document again, so a skipped item stays out of the graph.

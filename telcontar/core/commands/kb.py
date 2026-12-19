@@ -24,9 +24,10 @@ from telcontar.core.repository.base import (
     open_base,
     resolve_base,
 )
-from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, read_kb_toml
+from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, read_kb_toml, update_kb_toml
 from telcontar.core.repository.layout import LEGACY_DIR, Layout
 from telcontar.core.state.jobstore import RoutingJobStore, SqliteJobStore
+from telcontar.core.userconfig import Language
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,8 @@ class KbOpenResult(BaseModel):
     schema_version: int
     read_only: bool
     read_only_reason: str | None = None
+    lang: str | None = None
+    """The base's language pin: its screens and texts use it instead of the user's language."""
 
 
 class KbCloseResult(BaseModel):
@@ -114,7 +117,35 @@ def _open_result(handle: KnowledgeBase) -> KbOpenResult:
         schema_version=handle.settings.schema,
         read_only=handle.read_only,
         read_only_reason=handle.read_only_reason,
+        lang=handle.settings.lang,
     )
+
+
+class SetLangParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lang: Language | None
+    """``None`` removes the pin: the base follows the user's language again."""
+
+
+class LangSet(BaseModel):
+    kb_id: str
+    lang: str | None
+
+
+@command("kb.set_lang", params=SetLangParams, result=LangSet, read_only=False)
+def kb_set_lang(ctx: CallContext, params: SetLangParams) -> LangSet:
+    """Pin the base's language (in ``kb.toml``, shared with the folder), or remove the pin."""
+    ctx.require_user("pinning the base's language")
+    kb = ctx.kb
+    if not isinstance(kb, KnowledgeBase):
+        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
+    if kb.read_only:
+        raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
+    with ctx.write_lock():
+        update_kb_toml(kb.layout.kb_toml, {"lang": params.lang})
+        kb.settings = read_kb_toml(kb.layout.kb_toml)
+    return LangSet(kb_id=kb.kb_id, lang=kb.settings.lang)
 
 
 @command("kb.open", params=KbOpenParams, result=KbOpenResult, read_only=True, needs_kb=False)
