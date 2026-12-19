@@ -1,0 +1,17 @@
+{
+  "title": "Bundles to validate",
+  "summary": "{open} to decide, {shown} of {total} shown",
+  "accept": "Validate {count} bundles",
+  "move_to": "Decide…",
+  "move_selected": "Set the selected bundles to",
+  "all": "Select all",
+  "document": "Document to read",
+  "proposal": "Proposal",
+  "decision": "Your choice",
+  "saved": "{count} recorded.",
+  "file": "Apply",
+  "confidence": "Confidence",
+  "validated": "Validate",
+  "rejected": "Reject",
+  "sure": "Sure: copies, or a confident bundle"
+}

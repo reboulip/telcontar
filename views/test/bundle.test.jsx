@@ -55,3 +55,14 @@ describe.each(Object.keys(adapters))("bundle comparison, %s adapter", (kind) => 
     expect(screen.getByTestId("reject").disabled).toBe(false);
   });
 });
+
+describe("contradictions that do not matter", () => {
+  it("are counted in one line, not shown", async () => {
+    const shown = { ...data, others: 2 };
+    render(<BundleCompare transport={adapters[Object.keys(adapters)[0]]("bundle", "B1", shown, [])} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("others").textContent).toBe(
+      "2 other contradictions do not change which document to read.",
+    );
+  });
+});

@@ -107,11 +107,13 @@ async def test_what_the_user_validated_is_not_changed_by_a_model(
 async def test_a_contradiction_of_a_bundle_is_arbitrated_by_the_user_only(
     client: InProcessClient, kb: str
 ) -> None:
-    made = await client.call("bundle.upsert", {"kb": kb, **plan_bundle()})
+    note = {"doc": "in/note.txt", "role": "complementary"}  # read too, unlike the old version
+    bundle = {**plan_bundle(), "members": [*plan_bundle()["members"], note]}
+    made = await client.call("bundle.upsert", {"kb": kb, **bundle})
     wire = {"kb": kb, "bundle_id": made["bundle_id"]}
     members = (await client.call("bundle.get", wire))["members"]
     unit(client, kb, members[0]["doc_id"], "KA", "we go in May")
-    unit(client, kb, members[1]["doc_id"], "KB", "we go in June")
+    unit(client, kb, members[2]["doc_id"], "KB", "we go in June")
     records = base_of(client, kb).records
     records.upsert("contradiction", "KA|KB", {"kus": ["KA", "KB"], "status": "open"})
     records.upsert("contradiction", "KC|KD", {"kus": ["KC", "KD"], "status": "open"})
@@ -135,8 +137,11 @@ async def test_a_contradiction_of_a_bundle_is_arbitrated_by_the_user_only(
              "bundle_id": made["bundle_id"]},
         )  # fmt: skip
     await model(client, "contradiction.resolve", {**resolve, "via": "elicitation"})
-    [settled] = (await client.call("bundle.get", wire))["contradictions"]
-    assert (settled["status"], settled["winner"]) == ("resolved", "KA")
+    shown = await client.call("bundle.get", wire)  # settled: no longer shown, only counted
+    assert (shown["contradictions"], shown["others"]) == ([], 1)
+    listed = await client.call("contradiction.list", {"kb": kb, "status": "all", "id": clash["id"]})
+    [settled] = listed["items"]
+    assert (settled["status"], settled["resolution"]["winner"]) == ("resolved", "KA")
 
 
 async def test_the_view_saves_roles_and_settles_as_the_user(

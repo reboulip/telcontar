@@ -101,3 +101,13 @@ def test_a_person_resolves_after_answering_the_question(
     shown = as_json("contradictions", "--all", "--kb", str(root))
     assert shown["items"][0]["resolution"]["justification"] == "A is newer."
     assert {k["validity"] for k in shown["items"][0]["kus"]} == {"in_force", "replaced"}
+
+
+def test_the_list_keeps_what_does_not_change_which_document_to_read(
+    base: tuple[Path, str, str, str],
+) -> None:
+    root, _, _, cid = base
+    [item] = as_json("contradictions", "--kb", str(root))["items"]
+    assert item["id"] == cid and not item["matters"]  # both units come from one text
+    listed = tct("contradictions", "--kb", str(root)).stdout
+    assert cid in listed and "changes which document to read" not in listed

@@ -57,7 +57,10 @@ async def check_bundles(client: InProcessClient, kb: str, read: Truth) -> None:
     assert planted and planted <= {frozenset(k["id"] for k in c["kus"]) for c in opened}
     found = (await client.call("kb.check", {"kb": kb, "limit": 200}))["findings"]
     listed = next(f for f in found if f["kind"] == "open_contradictions")
-    assert {c["id"] for c in opened} <= {i["ref"] for i in listed["items"]}
+    # AL9: the health check shows only those that change which document to read
+    shown = {i["ref"] for i in listed["items"]}
+    assert {c["id"] for c in opened if c["matters"]} <= shown
+    assert not {c["id"] for c in opened if not c["matters"]} & shown
 
 
 async def carried_out(client: InProcessClient, kb: str, root: Path, plan_id: str) -> None:
@@ -161,7 +164,11 @@ async def test_the_six_journeys_run_in_turn_on_one_base(tct_home: Path, tmp_path
         await check_dialogue(client, kb, read)
         found = (await client.call("kb.check", {"kb": kb}))["findings"]
         clashes = next(f for f in found if f["kind"] == "open_contradictions")
-        assert clashes["count"] >= len(gt["contradictions"])
+        # AL9: `tct contradictions` keeps them all; the check shows those still between two
+        # documents a reader opens (the plans archived or trashed the others' texts)
+        listed = await client.call("contradiction.list", {"kb": kb, "limit": 200})
+        assert listed["count"] >= len(gt["contradictions"]) and not listed["truncated"]
+        assert clashes["count"] == sum(c["matters"] for c in listed["items"]) > 0
 
         for plan_id in reversed(plans):
             await undo(client, kb, plan_id)

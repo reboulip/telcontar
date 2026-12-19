@@ -158,3 +158,16 @@ async def test_a_plan_with_nothing_to_approve_opens_no_view(
         assert not (shown.meta or {}).get("telcontar/view")
         assert "view_link" not in shown.structured_content
         assert "127.0.0.1" not in " ".join(c.text for c in shown.content)
+
+
+async def test_the_bundle_review_opens_the_review_view_once(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        assert tools["bundle_review"].meta["ui"]["resourceUri"] == "ui://tct/review"
+        shown = await client.call_tool("bundle_review", {})
+        assert not shown.is_error, shown.structured_content
+        assert shown.structured_content["kind"] == "bundles"
+        assert shown.meta["telcontar/view"]["token"]

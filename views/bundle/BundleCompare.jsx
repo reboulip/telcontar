@@ -124,6 +124,11 @@ export function BundleCompare({ transport }) {
         </>
       )}
       {data.contradictions.length > 0 && <h2>{t("contradictions")}</h2>}
+      {data.others > 0 && (
+        <p class="muted" data-testid="others">
+          {t("others", { count: data.others })}
+        </p>
+      )}
       {data.contradictions.map((clash) => (
         <Clash
           key={clash.id}

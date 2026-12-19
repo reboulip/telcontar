@@ -87,6 +87,7 @@ from telcontar.core.commands.bundles import BundleStatus
 from telcontar.core.commands.bundles import Link as BundleLink
 from telcontar.core.commands.bundles import Member as BundleMember
 from telcontar.core.commands.bundles import UpsertResult as BundleUpsertResult
+from telcontar.core.commands.review import Review as BundleReview
 from telcontar.core.commands.capitalise import CapitalisePlan
 from telcontar.core.commands.capitalise import Item as CapitaliseItem
 from telcontar.core.commands.capitalise import Page as CapitalisePage
@@ -1111,6 +1112,27 @@ def build_server(
             return result
         made = str(result.structured_content["bundle_id"])
         return await with_view(relay, ctx, result, "bundle", made, lang, kb)
+
+    @mcp.tool(
+        title="Let the user validate the proposed bundles",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def bundle_review(
+        ctx: Context,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=200)] = 50,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, BundleReview]:
+        """Call it once, after you proposed the bundles: the list, the surest first (stage `sure`:
+        byte copies, or a confident bundle), opens where the user validates them in one gesture.
+        Then plan what the validated bundles ask for (plan_create, plan_add_ops)."""
+        try:
+            wire = {"kb": kb, "offset": offset, "limit": limit}
+            listed = await relay.request(ctx, "bundle.review", wire)
+            return await with_view(relay, ctx, ok(listed), "bundles", "current", lang, kb)
+        except TctError as exc:
+            return failure(exc)
 
     async def ask_arbitration(
         ctx: Context,

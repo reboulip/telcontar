@@ -9,7 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core import bundles, bundling, placements
 from telcontar.core.clock import to_iso
-from telcontar.core.commands import command
+from telcontar.core.commands import command, review
+from telcontar.core.commands.capitalise import DecideParams, ReviewParams
 from telcontar.core.commands.graph import (
     EvidenceItem,
     RelationItem,
@@ -21,6 +22,7 @@ from telcontar.core.commands.plan import _kb
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import new_ulid
+from telcontar.core.policy import approved_policy
 from telcontar.core.safety.delimiter import neutralise_markers, one_line
 from telcontar.core.safety.egress import text_withheld
 from telcontar.core.state.knowledge import merged_field_rows
@@ -135,6 +137,9 @@ class BundleView(BaseModel):
     members: list[MemberView]
     relations: list[LinkView]
     contradictions: list[ClashView]
+    """Only those that change which document to read (:func:`bundles.matters`)."""
+    others: int = 0
+    """The bundle's other contradictions: settled, or between texts nobody needs to open."""
     text_withheld: bool = False
 
 
@@ -374,7 +379,11 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
         for rid, record in bundles.relations_among(kb, {m.doc_id for m in members})
     ]
     clashes = []
-    for cid, record in bundles.contradictions_of(kb, data):
+    found = bundles.contradictions_of(kb, data)
+    readable = bundles.to_read(kb) if found else set()
+    for cid, record in found:
+        if not bundles.matters(kb, record, readable):
+            continue
         units = [(ku, kb.records.get("ku", ku) or {}) for ku in record.get("kus") or []]
         clashes.append(
             ClashView(
@@ -401,5 +410,126 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
         members=members,
         relations=links,
         contradictions=clashes,
+        others=len(found) - len(clashes),
         text_withheld=withheld,
     )
+
+
+SURE = 0.9
+"""The bundle confidence that makes a bundle sure when no policy is in force."""
+
+
+def _sure(data: dict[str, Any], contents: dict[str, str], floor: float) -> bool:
+    """Every other member is a byte copy of the canonical one, or the bundle is confident."""
+    lead = next((m for m in bundles.members(data) if m.get("role") == "canonical"), {})
+    others = [m for m in bundles.members(data) if m is not lead]
+    if others and all(
+        contents.get(str(m.get("doc"))) == contents.get(str(lead.get("doc"))) for m in others
+    ):
+        return True
+    return float(data.get("confidence") or 0) >= floor
+
+
+@command("bundle.review", params=ReviewParams, result=review.Review, read_only=True)
+def bundle_review(ctx: CallContext, params: ReviewParams) -> review.Review:
+    """The proposed bundles as one list, the surest first and marked `sure`: every other member
+    is a byte copy of the canonical one, or the bundle is at least as confident as the policy's
+    placement threshold (0.9 without a policy)."""
+    kb = _kb(ctx)
+    withheld = text_withheld(ctx, kb)
+    in_force = approved_policy(kb)
+    floor = in_force.thresholds.placement_min_confidence if in_force else SURE
+    paths = placements.live_paths(kb)
+    contents = {
+        row["doc_id"]: row["content_id"]
+        for row in kb.state.query("SELECT doc_id, content_id FROM documents")
+    }
+    found = []
+    for bundle_id, data in kb.records.live("bundle"):
+        decided = data.get("status") if data.get("status_by") in PERSON else None
+        if data.get("status") != "proposed" and decided is None:
+            continue
+        sure = decided is None and _sure(data, contents, floor)
+        found.append((bundle_id, data, decided, sure))
+    found.sort(  # what the user already decided goes last, so the rest is reachable
+        key=lambda f: (f[2] is not None, not f[3], -float(f[1].get("confidence") or 0), f[0])
+    )
+    rows = []
+    for bundle_id, data, decided, sure in found[params.offset : params.offset + params.limit]:
+        lead = next((m for m in bundles.members(data) if m.get("role") == "canonical"), {})
+        rows.append(
+            review.ReviewRow(
+                doc_id=bundle_id,
+                path=paths.get(str(lead.get("doc")), str(lead.get("doc") or "")),
+                title=""
+                if withheld
+                else one_line(neutralise_markers(str(data.get("subject") or "")), 200),
+                proposal=review.Proposal(
+                    value="validated",
+                    label="validated",
+                    confidence=float(data.get("confidence") or 0),
+                    stage="sure" if sure else None,
+                ),
+                alternatives=[  # the other members: value is the role, label the path
+                    review.Choice(
+                        value=str(m.get("role")),
+                        label=paths.get(str(m.get("doc")), str(m.get("doc"))),
+                    )
+                    for m in bundles.members(data)
+                    if m is not lead
+                ],
+                decided=decided,
+            )
+        )
+    return review.Review(
+        batch_id="current",
+        kind="bundles",
+        total=len(found),
+        rows=rows,
+        options=[review.Choice(value=s, label=s) for s in ("validated", "rejected")],
+    )
+
+
+@command("bundle.decide", params=DecideParams, result=placements.Saved, read_only=False)
+def bundle_decide(ctx: CallContext, params: DecideParams) -> placements.Saved:
+    """The user's answers on the proposed bundles: accept (validate), choose `validated` or
+    `rejected`, or skip. Each one is a ``bundle.upsert`` by the user."""
+    ctx.require_user_or_form("bundle review", params.via)
+    kb = _kb(ctx)
+    saved = placements.Saved()
+    live = dict(kb.records.live("bundle"))
+    for decision in params.decisions:
+        if decision.action == "skip":
+            continue
+        data = live.get(decision.doc_id)
+        status = "validated" if decision.action == "accept" else decision.value
+        if data is None or status not in ("validated", "rejected"):
+            saved.dropped.append(placements.Dropped(doc=decision.doc_id, reason="unknown_value"))
+            continue
+        # shortcut: an accept checks only that the bundle is still proposed, not that its members
+        # are those on screen; compare a revision if the model edits bundles while a person reviews.
+        if decision.action == "accept" and data.get("status") != "proposed":
+            saved.dropped.append(placements.Dropped(doc=decision.doc_id, reason="changed"))
+            continue
+        try:
+            done = bundle_upsert(
+                ctx,
+                UpsertParams.model_validate(
+                    {
+                        "bundle_id": decision.doc_id,
+                        "status": status,
+                        "via": params.via,
+                        "reason": "decided in the bundle review",
+                    }
+                ),
+            )
+        except TctError as error:  # the bundle no longer holds (a member gone, a rule broken)
+            if error.code != ErrorCode.invalid_argument:
+                raise
+            saved.dropped.append(placements.Dropped(doc=decision.doc_id, reason="changed"))
+            continue
+        if done.changed:
+            saved.written += 1
+        else:
+            saved.unchanged += 1
+    return saved

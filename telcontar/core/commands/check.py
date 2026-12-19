@@ -13,7 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pathvalidate import ValidationError, validate_filename
 
-from telcontar.core import placements, taxonomy
+from telcontar.core import bundles, placements, taxonomy
 from telcontar.core.commands import command
 from telcontar.core.commands.placement import documents
 from telcontar.core.commands.plan import _kb
@@ -75,14 +75,6 @@ class CheckResult(BaseModel):
     v: int = 1
     last_scan: str | None
     findings: list[Finding]
-
-
-def _archived(path: str) -> bool:
-    """Whether a folder of the path is an archive: its old documents are where they belong."""
-    return any(
-        part.casefold() == "_archive" or part.casefold().startswith("archiv")
-        for part in path.split("/")[:-1]
-    )
 
 
 def _finding(kind: str, items: Iterable[Item], limit: int, reason: str = "") -> Finding:
@@ -159,7 +151,7 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
             findings=[_finding(kind, [], limit, "no_scan") for kind in KINDS],
         )
     docs = documents(kb)
-    current = [d for d in docs if not _archived(d.path)]
+    current = [d for d in docs if not placements.in_archive(d.path)]
     paths = placements.live_paths(kb)
     findings = []
 
@@ -179,7 +171,8 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
     findings.append(_finding("superseded_in_reference", old, limit))
 
     withheld = text_withheld(ctx, kb)
-    clashes = [
+    readable = bundles.to_read(kb)
+    clashes = [  # only those that change which document to read; `tct contradictions` has all
         Item(
             ref=cid,
             detail=""
@@ -187,7 +180,7 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
             else one_line(neutralise_markers(str(data.get("why") or "")), 200),
         )
         for cid, data in sorted(kb.records.live("contradiction"))
-        if data.get("status") != "resolved"
+        if bundles.matters(kb, data, readable)
     ]
     findings.append(_finding("open_contradictions", clashes, limit))
 

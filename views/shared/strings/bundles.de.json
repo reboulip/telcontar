@@ -1,0 +1,17 @@
+{
+  "title": "Zu bestätigende Bündel",
+  "summary": "{open} zu entscheiden, {shown} von {total} angezeigt",
+  "accept": "{count} Bündel bestätigen",
+  "move_to": "Entscheiden…",
+  "move_selected": "Ausgewählte Bündel festlegen als",
+  "all": "Alle auswählen",
+  "document": "Zu lesendes Dokument",
+  "proposal": "Vorschlag",
+  "decision": "Ihre Wahl",
+  "saved": "{count} gespeichert.",
+  "file": "Übernehmen",
+  "confidence": "Sicherheit",
+  "validated": "Bestätigen",
+  "rejected": "Ablehnen",
+  "sure": "Sicher: Kopien oder ein sicheres Bündel"
+}

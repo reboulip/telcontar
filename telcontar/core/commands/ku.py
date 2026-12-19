@@ -350,6 +350,9 @@ class ContradictionView(BaseModel):
     kus: list[KuView]
     proposed: dict[str, str]
     resolution: dict[str, Any] | None
+    matters: bool = False
+    """Whether it changes which document to read: open, and between two texts a reader would
+    both open. The bundle view, the bundle resource and the health check show only these."""
 
 
 class ContradictionListResult(BaseModel):
@@ -383,6 +386,7 @@ def contradiction_list(
         )
     ]
     items = []
+    readable = bundles.to_read(kb) if rows else set()
     for cid, data in rows[: params.limit]:
         kus = []
         for ku_id in data.get("kus") or []:
@@ -410,6 +414,7 @@ def contradiction_list(
                     if isinstance(resolution, dict)
                     else None
                 ),
+                matters=bundles.matters(kb, data, readable),
             )
         )
     return ContradictionListResult(items=items, count=len(rows), truncated=len(rows) > params.limit)

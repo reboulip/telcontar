@@ -173,6 +173,15 @@ def archived(path: str) -> bool:
     return path.casefold().startswith(f"{ARCHIVE_DIR}/")
 
 
+def in_archive(path: str) -> bool:
+    """Whether a folder of the path is an archive (``_archive``, ``Archives``...): its old
+    documents are where they belong."""
+    return any(
+        part.casefold() == "_archive" or part.casefold().startswith("archiv")
+        for part in path.split("/")[:-1]
+    )
+
+
 def filed_paths(kb: KnowledgeBase) -> dict[str, str]:
     """:func:`live_paths` without the archived documents."""
     return {doc_id: path for doc_id, path in live_paths(kb).items() if not archived(path)}

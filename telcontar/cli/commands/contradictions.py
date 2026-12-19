@@ -29,7 +29,9 @@ def _render(result: dict[str, Any]) -> None:
         out.print("no contradictions", markup=False)
         return
     for item in result["items"]:
-        out.print(f"{item['id']}  [{item['status']}]", markup=False, style="bold")
+        # the bundle view and `tct check` show only these: they change which document to read
+        mark = "  (changes which document to read)" if item.get("matters") else ""
+        out.print(f"{item['id']}  [{item['status']}]{mark}", markup=False, style="bold")
         out.print(f"  why: {item['why']}", markup=False)
         for ku in item["kus"]:
             out.print(
@@ -50,7 +52,8 @@ def list_contradictions(
     as_json: JsonOpt = False,
     all_: Annotated[bool, typer.Option("--all", help="Include the resolved ones.")] = False,
 ) -> None:
-    """List the open contradictions (all of them with --all)."""
+    """List the open contradictions (all of them with --all). Those that change which document
+    to read are marked: the bundle view and `tct check` show only them."""
     if ctx.invoked_subcommand is not None:
         return
 

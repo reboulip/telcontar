@@ -64,6 +64,8 @@ async def test_a_validation_and_an_arbitration_are_confirmed_in_a_form(
         assert "the last words" in said  # the whole synthesis is shown
         assert f"no longer recorded: {paths[new]} SUPERSEDES {paths[old]}" in said
         form.reply = accept()
+        # agreed: the old one is a complement, read too, so what it says against the new matters
+        assert not (await client.call_tool("bundle_upsert", changed)).is_error
 
         fragments = []
         for doc in (new, old):

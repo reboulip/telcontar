@@ -51,7 +51,7 @@ class ReviewRow(BaseModel):
 
 class Review(BaseModel):
     batch_id: str
-    kind: Literal["ventilation", "capitalisation"] = "ventilation"
+    kind: Literal["ventilation", "capitalisation", "bundles"] = "ventilation"
     total: int
     rows: list[ReviewRow]
     options: list[Choice]

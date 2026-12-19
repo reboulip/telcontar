@@ -28,6 +28,7 @@
   "COMPLEMENTS": "complements",
   "CONTRADICTS": "contradicts",
   "contradictions": "Contradictions",
+  "others": "{count} other contradictions do not change which document to read.",
   "both": "Both stay",
   "proposed_winner": "proposed",
   "why": "Why",

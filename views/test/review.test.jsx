@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BatchReview } from "../review/BatchReview.jsx";
 import { createTransport } from "../shared/adapter.js";
 import { adapters } from "./adapters.js";
+import bundles from "./fixtures/bundles.json";
 import worth from "./fixtures/capitalise.json";
 import data from "./fixtures/review.json";
 
@@ -81,5 +82,34 @@ describe.each(Object.keys(adapters))("capitalisation, %s adapter", (kind) => {
     expect(calls.at(-1).args.decisions).toEqual(
       shown.map((row) => ({ doc_id: row.doc_id, action: "accept", value: row.proposal.value })),
     );
+  });
+});
+
+describe.each(Object.keys(adapters))("bundles, %s adapter", (kind) => {
+  it("comes with the sure bundles checked and validates them in one gesture", async () => {
+    const calls = [];
+    render(<BatchReview transport={adapters[kind]("bundles", "current", bundles, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getByTestId("title").textContent).toBe("Bundles to validate");
+    expect(screen.getByTestId("select-B1").checked).toBe(true);
+    expect(screen.getByTestId("select-B2").checked).toBe(false);
+    const row = screen.getByTestId("row-B1").textContent;
+    expect(row).toContain("Sure: copies, or a confident bundle");
+    expect(row).toContain("Copy: copies/spec-v3.docx");
+    fireEvent.click(screen.getByTestId("accept"));
+    await waitFor(() => expect(calls.at(-1).action).toBe("decide"));
+    expect(calls.at(-1).args.decisions).toEqual([{ doc_id: "B1", action: "accept" }]);
+  });
+
+  it("rejects one bundle", async () => {
+    const calls = [];
+    render(<BatchReview transport={adapters[kind]("bundles", "current", bundles, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    fireEvent.change(screen.getByTestId("change-B2"), { target: { value: "rejected" } });
+    fireEvent.click(screen.getByTestId("change-B2-go"));
+    await waitFor(() => expect(calls.at(-1).action).toBe("decide"));
+    expect(calls.at(-1).args.decisions).toEqual([
+      { doc_id: "B2", action: "change", value: "rejected" },
+    ]);
   });
 });

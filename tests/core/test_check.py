@@ -53,6 +53,9 @@ async def test_each_finding_says_what_and_who_deals_with_it(
         }
         await client.call("graph.upsert", {"kb": kb, "relations": [relation]})
     records = base_of(client, kb).records
+    for ku_id, path in (("a", "work/plan v2.txt"), ("b", "work/draft .txt")):  # two texts read
+        fragment = f"{records.get('doc', ids[path])['content_id']}#0"
+        records.upsert("ku", ku_id, {"type": "decision", "provenance": {"fragment": fragment}})
     records.upsert("contradiction", "a|b", {"kus": ["a", "b"], "status": "open", "why": "dates"})
     before = sorted(p.as_posix() for p in root.rglob("*"))
 

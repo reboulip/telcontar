@@ -6,26 +6,31 @@ import { useView } from "../shared/useView.js";
 // `data` is the result of review.get: the least sure rows first.
 export function BatchReview({ transport }) {
   const { envelope, message, busy, act } = useView(transport);
-  const [selected, setSelected] = useState(() => new Set());
+  const [picked, setSelected] = useState(null); // null: what the list preselects
 
   if (!envelope) return <p data-testid="result">{message || loading()}</p>;
   const say = translator(envelope.lang);
   const data = envelope.data;
-  // the same list shows where to file a document, or what a document is still worth
+  // the same list shows where to file a document, what a document is still worth, or which
+  // proposed bundles to validate (a row is then a bundle: its id, its document to read)
   const worth = data.kind === "capitalisation";
-  const t = (key, values) => say(worth ? key.replace("review.", "capitalise.") : key, values);
+  const area = { capitalisation: "capitalise", bundles: "bundles" }[data.kind] || "review";
+  const t = (key, values) => say(key.replace("review.", `${area}.`), values);
   const label = (value) =>
-    worth
-      ? say(`capitalise.${value}`)
+    area !== "review"
+      ? say(`${area}.${value}`)
       : data.options.find((o) => o.value === value)?.label || value;
   const options = data.options.map((o) => ({ value: o.value, label: label(o.value) }));
   const open = data.rows.filter((row) => !row.decided);
+  // the sure bundles come checked: validating them is one gesture
+  const selected =
+    picked ?? new Set(open.filter((r) => r.proposal?.stage === "sure").map((r) => r.doc_id));
   const chosen = open.filter((row) => selected.has(row.doc_id));
   const accepted = chosen.filter((row) => row.proposal);
 
   const decide = async (decisions) => {
     if (await act("decide", { decisions }, t("review.saved", { count: decisions.length })))
-      setSelected(new Set());
+      setSelected(null);
   };
   const changeTo = (rows, value) =>
     decide(rows.map((row) => ({ doc_id: row.doc_id, action: "change", value })));
@@ -116,13 +121,14 @@ export function BatchReview({ transport }) {
                 {row.proposal ? label(row.proposal.value) : "–"}
                 {row.proposal?.stage && (
                   <div class="muted">
-                    {worth ? say(`capitalise.${row.proposal.stage}`) : row.proposal.stage}
+                    {area !== "review" ? say(`${area}.${row.proposal.stage}`) : row.proposal.stage}
                   </div>
                 )}
                 {row.note && <div class="muted">{row.note}</div>}
                 {row.alternatives.map((other) => (
-                  <div key={other.value} class="muted">
-                    {other.label}
+                  <div key={other.label} class="muted">
+                    {data.kind === "bundles" && `${say(`bundle.${other.value}`)}: `}
+                    <bdi>{other.label}</bdi>
                   </div>
                 ))}
               </td>

@@ -28,6 +28,7 @@
   "COMPLEMENTS": "ergänzt",
   "CONTRADICTS": "widerspricht",
   "contradictions": "Widersprüche",
+  "others": "{count} weitere Widersprüche ändern nicht, welches Dokument zu lesen ist.",
   "both": "Beide bleiben",
   "proposed_winner": "vorgeschlagen",
   "why": "Begründung",

@@ -187,6 +187,7 @@ TOOLS = {
     "capitalise_set",
     "capitalise_plan",
     "bundle_upsert",
+    "bundle_review",
     "contradiction_resolve",
 }  # fmt: skip
 
@@ -208,6 +209,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
         assert read_only == {
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
+            "bundle_review",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         assert destructive == {

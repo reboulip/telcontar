@@ -84,6 +84,13 @@ VIEWS: dict[str, View] = {
         load_params={"limit": 2000},
         actions={"decide": Action("capitalise.decide", ("decisions",))},
     ),
+    "bundles": View(
+        page="review",
+        load="bundle.review",
+        id_param=None,  # the id is "current": the proposed bundles of the base
+        load_params={"limit": 2000},
+        actions={"decide": Action("bundle.decide", ("decisions",))},
+    ),
     "bundle": View(
         page="bundle",
         load="bundle.get",
