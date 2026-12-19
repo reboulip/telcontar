@@ -11,7 +11,8 @@ from telcontar.core.graph.fold import fold
 from telcontar.core.repository.store import RecordStore
 
 MERGE_MIN_CONFIDENCE = 0.8
-PERSON = ("user", "elicitation")
+# The user's word, relayed from the chat (AL10), counts too: a headless run cannot undo it.
+PERSON = ("user", "elicitation", "chat")
 _MAX_HOPS = 16
 
 

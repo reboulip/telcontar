@@ -162,6 +162,13 @@ async def test_an_unmerge_is_free_for_a_model_merge_and_not_for_a_person_merge(
     assert caught.value.code == ErrorCode.approval_required
     relayed = await model(client, kb, nodes=[{"type": "concept", "id": c, "unmerge": True, **PROV}])
     assert relayed["nodes"][0]["changed"] is True  # the user's word, relayed from the chat
+    # A merge relayed from the chat is the user's word too: a headless run cannot undo it.
+    await model(client, kb, nodes=[{"type": "concept", "id": c, "merge_into": b,
+                                    "merge_confidence": 0.5, **PROV}])  # fmt: skip
+    assert (base_of(client, kb).records.get("concept", c) or {})["merged_by"] == "chat"
+    with pytest.raises(TctError) as caught:
+        await job(client, kb, nodes=[{"type": "concept", "id": c, "unmerge": True, **PROV}])
+    assert caught.value.code == ErrorCode.approval_required
 
 
 @pytest.mark.parametrize(
