@@ -1,6 +1,6 @@
 ---
 name: tct-check
-description: Health check of a telcontar knowledge base: duplicates, old versions, contradictions, filing, names, folders to read again. Use it when the user asks what needs care or to tidy a folder. Nothing is ever deleted; the user approves every plan and can undo it.
+description: Health check of a telcontar knowledge base (duplicates, old versions, contradictions, filing, names, folders to read again). Use it when the user asks what needs care or to tidy a folder. Nothing is ever deleted; the user approves every plan and can undo it.
 ---
 
 # tct-check — the health of a base, and the duplicate cleanup

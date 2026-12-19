@@ -76,6 +76,8 @@ export function App({ open, env = window }) {
     return <FirstRun choose={choose} busy={busy} />;
   }
 
+  const refreshBases = () =>
+    session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   const navigate = (change) => {
     env.location.hash = routeOf({ ...route, obj: "", ...change });
   };
@@ -88,7 +90,17 @@ export function App({ open, env = window }) {
   else if (current.needsKb && state_of_kb !== true) body = <p>{t("app.loading")}</p>;
   else {
     const Screen = current.component;
-    body = <Screen session={session} kb={route.kb} lang={lang} route={route} navigate={navigate} t={t} />;
+    body = (
+      <Screen
+        session={session}
+        kb={route.kb}
+        lang={lang}
+        route={route}
+        navigate={navigate}
+        refreshBases={refreshBases}
+        t={t}
+      />
+    );
   }
 
   return (

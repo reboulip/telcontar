@@ -446,6 +446,19 @@ def build_server(
             ctx, "kb.status", {"kb": kb, "path": path, "state": state or None, "type": type}
         )
 
+    @mcp.tool(
+        title="Show the base's dashboard",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/dashboard"}},
+    )
+    async def kb_dashboard(
+        ctx: Context, kb: str | None = None
+    ) -> Annotated[CallToolResult, KbStatus]:
+        """Only when the user asks to see the base: its status, the reliability of each folder and
+        the next steps, as a page they read. For your own answers, use kb_status."""
+        result = await relay.call(ctx, "kb.status", {"kb": kb})
+        return await with_view(relay, ctx, result, "dashboard", "current", lang, kb)
+
     @mcp.tool(title="Base history", annotations=READ_ONLY)
     async def kb_log(
         ctx: Context,

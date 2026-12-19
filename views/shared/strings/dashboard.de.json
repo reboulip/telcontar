@@ -1,0 +1,19 @@
+{
+  "title": "Übersicht: {name}",
+  "documents": "{live} Dokumente ({tracked} verfolgt)",
+  "last_scan": "Letzter Scan: {at}",
+  "never_scanned": "Noch nie gescannt.",
+  "job": "Läuft: {kind} ({done} erledigt)",
+  "reliability": "Verlässlichkeit nach Ordner",
+  "base_value": "Ganze Basis: {value}",
+  "not_measured": "nicht gemessen",
+  "folder": "Ordner",
+  "count": "Dokumente",
+  "value": "Verlässlichkeit",
+  "too_many": "Zu viele Ordner zum Zeichnen: die Tabelle listet die ersten {count}.",
+  "suggestions": "Nächste Schritte",
+  "scan": "Jetzt scannen",
+  "scanning": "Scan läuft…",
+  "scanned": "Scan fertig.",
+  "busy": "Ein Auftrag läuft: versuchen Sie es danach erneut."
+}

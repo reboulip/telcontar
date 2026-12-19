@@ -1,19 +1,22 @@
 // The app's screens, in their order (app-runtime.md: the seven screens). A screen is
-// { id, area, component, needsKb } and gets { session, kb, lang, route, navigate, t }.
+// { id, area, component, needsKb } and gets { session, kb, lang, route, navigate, refreshBases, t }.
 // `area` names its strings (views/shared/strings/<area>.*.json, lower-case letters only).
 // The dialogue screen joins this list later.
+import { Bases } from "./Bases.jsx";
+import { Journal } from "./Journal.jsx";
 import { Placeholder } from "./Placeholder.jsx";
 import { Plans } from "./Plans.jsx";
 import { Reviews } from "./Reviews.jsx";
+import { Status } from "./Status.jsx";
 import { Taxonomy } from "./Taxonomy.jsx";
 
 export const SCREENS = [
-  { id: "bases", area: "app", component: Placeholder, needsKb: false },
-  { id: "dashboard", area: "app", component: Placeholder, needsKb: true },
+  { id: "bases", area: "bases", component: Bases, needsKb: false },
+  { id: "dashboard", area: "dashboard", component: Status, needsKb: true },
   { id: "plans", area: "app", component: Plans, needsKb: true },
   { id: "taxonomy", area: "taxonomy", component: Taxonomy, needsKb: true },
   { id: "reviews", area: "app", component: Reviews, needsKb: true },
-  { id: "journal", area: "app", component: Placeholder, needsKb: true },
+  { id: "journal", area: "journal", component: Journal, needsKb: true },
   { id: "settings", area: "app", component: Placeholder, needsKb: false },
 ];
 

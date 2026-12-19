@@ -34,5 +34,6 @@ export function useView(transport) {
     setBusy(false);
     return next;
   };
-  return { envelope, message, busy, act, tell: transport.tell };
+  const reload = () => transport.load().then(setEnvelope, report);
+  return { envelope, message, busy, act, reload, tell: transport.tell };
 }

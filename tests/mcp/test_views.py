@@ -188,3 +188,18 @@ async def test_graph_show_opens_the_subgraph_of_the_cited_ids(
         assert shown.meta["telcontar/view"]["view"] == "subgraph"
         too_many = await client.call_tool("graph_show", {"ids": [str(n) for n in range(51)]})
         assert too_many.is_error
+
+
+async def test_kb_dashboard_opens_the_dashboard_of_the_base(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        assert tools["kb_dashboard"].meta["ui"]["resourceUri"] == "ui://tct/dashboard"
+        assert "ui" not in (tools["kb_status"].meta or {})  # the status a model reads opens nothing
+        shown = await client.call_tool("kb_dashboard", {})
+        assert not shown.is_error, shown.structured_content
+        assert shown.structured_content["documents"]["tracked"] > 0
+        assert shown.meta["telcontar/view"]["view"] == "dashboard"
+        assert shown.meta["telcontar/view"]["id"] == "current"

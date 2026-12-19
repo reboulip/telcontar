@@ -1,0 +1,12 @@
+{
+  "title": "Basen",
+  "none": "Noch keine Basis.",
+  "missing": "Ordner fehlt",
+  "new": "Neue Basis",
+  "path": "Ordner (vollständiger Pfad)",
+  "name": "Name (optional)",
+  "profile": "Profil",
+  "create": "Anlegen und scannen",
+  "creating": "Anlegen und scannen…",
+  "migrate": "Dieser Ordner enthält eine telcontar-1.x-Basis: führen Sie zuerst tct migrate darauf aus."
+}

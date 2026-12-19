@@ -1,0 +1,12 @@
+{
+  "title": "Bases",
+  "none": "Aucune base pour l'instant.",
+  "missing": "dossier absent",
+  "new": "Nouvelle base",
+  "path": "Dossier (chemin complet)",
+  "name": "Nom (facultatif)",
+  "profile": "Profil",
+  "create": "Créer et scanner",
+  "creating": "Création et scan…",
+  "migrate": "Ce dossier contient une base telcontar 1.x : lancez d'abord tct migrate dessus."
+}

@@ -1,0 +1,14 @@
+{
+  "history": "Verlauf",
+  "more": "Ältere Einträge",
+  "applied": "Angewendete Pläne",
+  "undo": "Rückgängig",
+  "undone": "Rückgängig gemacht: {title}",
+  "no_plan": "Kein angewendeter Plan.",
+  "trash": "Papierkorb",
+  "restore": "Wiederherstellen",
+  "restored": "Wiederhergestellt: {count} Dateien.",
+  "empty_trash": "Der Papierkorb ist leer.",
+  "plan_line": "{title}: {state}, {ops} Vorgänge",
+  "batch_line": "{at}: {count} Dateien ({reason})"
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Dashboard: {name}",
+  "documents": "{live} documents ({tracked} tracked)",
+  "last_scan": "Last scan: {at}",
+  "never_scanned": "Never scanned.",
+  "job": "Running: {kind} ({done} done)",
+  "reliability": "Reliability by folder",
+  "base_value": "Whole base: {value}",
+  "not_measured": "not measured",
+  "folder": "Folder",
+  "count": "Documents",
+  "value": "Reliability",
+  "too_many": "Too many folders to draw: the table lists the first {count}.",
+  "suggestions": "Next steps",
+  "scan": "Scan now",
+  "scanning": "Scanning…",
+  "scanned": "Scan done.",
+  "busy": "A job is running: try again when it ends."
+}

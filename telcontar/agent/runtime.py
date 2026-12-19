@@ -41,10 +41,12 @@ def build_toolset(
     kb: str | None = None,
     lang: str = "en",
     elicitation_handler: Any = decline,
+    seen_view: Any = None,
 ) -> MCPToolset[Any]:
     """telcontar's MCP server, in process, over ``engine`` as ``actor``. ``kb``: a base id or root.
-    A handler is always registered (G0): the server then asks its forms, and gets an answer."""
-    client = EngineClient(engine, actor)
+    A handler is always registered (G0): the server then asks its forms, and gets an answer.
+    ``seen_view`` is told each view a tool opens."""
+    client = EngineClient(engine, actor, seen_view)
 
     async def factory(_client_name: str) -> KbClient:
         return client  # the actor is fixed: whatever name the MCP client gives does not count

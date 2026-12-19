@@ -172,7 +172,7 @@ async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
 # -- AF4 / AF5: the read surface, jobs, resources, subscriptions ------------------------------
 
 TOOLS = {
-    "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
+    "kb_init", "kb_scan", "kb_status", "kb_dashboard", "kb_log", "doc_list", "doc_get", "doc_text",
     "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview", "plan_apply", "plan_wait",
     "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search", "analyze",
     "graph_query", "graph_show", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
@@ -209,7 +209,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
         assert read_only == {
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
-            "bundle_review", "graph_show",
+            "bundle_review", "graph_show", "kb_dashboard",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         assert destructive == {

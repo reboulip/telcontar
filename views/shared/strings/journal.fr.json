@@ -1,0 +1,14 @@
+{
+  "history": "Historique",
+  "more": "Entrées plus anciennes",
+  "applied": "Plans appliqués",
+  "undo": "Annuler",
+  "undone": "Annulé : {title}",
+  "no_plan": "Aucun plan appliqué.",
+  "trash": "Corbeille",
+  "restore": "Restaurer",
+  "restored": "Restauré : {count} fichiers.",
+  "empty_trash": "La corbeille est vide.",
+  "plan_line": "{title} : {state}, {ops} opérations",
+  "batch_line": "{at} : {count} fichiers ({reason})"
+}

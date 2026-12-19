@@ -155,3 +155,20 @@ async def test_the_taxonomy_review_and_policy_views_load_and_act(
     offered = await view("policy", "1")
     approved = await view("policy", "1", "approve", digest=offered["digest"])
     assert approved["approved"] == 1
+
+
+async def test_the_dashboard_view_loads_the_status_and_offers_no_action(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    put(base, "a/one.txt", "one")
+    put(base, "a/b/two.txt", "two")
+    kb = await start(client, base)
+    await scan_result(client, kb)
+    asked = {"kb": kb, "view": "dashboard", "id": "current"}
+    shown = await client.engine.call("view.load", asked, actor="app")
+    assert shown["data"]["documents"]["live"] == 2
+    assert [b["key"] for b in shown["data"]["reliability"]["by_folder"]] == ["a", "a/b"]
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("view.act", {**asked, "action": "scan", "args": {}}, actor="app")
+    assert caught.value.code == ErrorCode.invalid_argument

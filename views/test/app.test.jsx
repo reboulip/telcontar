@@ -7,6 +7,7 @@ import { openSession } from "../app/session.js";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { appTransport } from "../shared/adapter.js";
 import plan from "./fixtures/plan-preview.json";
+import status from "./fixtures/status.json";
 
 afterEach(cleanup);
 
@@ -144,4 +145,95 @@ it("a view the app leaves stops its polling", async () => {
   await waitFor(() => screen.getByTestId("title"));
   unmount();
   await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+});
+
+describe("bases and journal", () => {
+  function scripted(answers, calls) {
+    const call = async (method, params = {}) => {
+      calls.push({ method, params });
+      const answer = answers[method];
+      if (answer instanceof Error) throw answer;
+      return typeof answer === "function" ? answer(params) : answer;
+    };
+    return { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
+  }
+  const base = {
+    "settings.get": { language: "en", routing: {}, egress: {}, approval_mode: "policy" },
+    "kb.open": { kb_id: "K2" },
+  };
+
+  it("creates a base, scans it and opens its dashboard", async () => {
+    const calls = [];
+    let listed = [];
+    const session = scripted(
+      {
+        ...base,
+        "kb.list": () => ({ bases: listed }),
+        "kb.init": () => {
+          listed = [{ kb_id: "K2", name: "New", root: "/n", exists: true }];
+          return { kb_id: "K2" };
+        },
+        "kb.scan": { job_id: "J1" },
+        "job.status": { job_id: "J1", state: "succeeded", result: {} },
+        "view.load": (p) => ({ view: p.view, id: p.id, kb: p.kb, lang: "en", data: status }),
+      },
+      calls,
+    );
+    const where = env("#/-/bases");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("no-bases"));
+    fireEvent.input(screen.getByTestId("base-path"), { target: { value: "/n" } });
+    fireEvent.submit(screen.getByTestId("new-base"));
+    await waitFor(() => expect(where.location.hash).toBe("#/K2/dashboard"));
+    expect(calls.map((c) => c.method)).toEqual(
+      expect.arrayContaining(["kb.init", "kb.open", "kb.scan", "job.status"]),
+    );
+    expect(calls.find((c) => c.method === "kb.init").params).toEqual({ path: "/n", profile: "generic" });
+    await waitFor(() => screen.getByTestId("scan"));
+    expect(screen.getByTestId("base-picker").textContent).toContain("New");
+  });
+
+  it("tells the user to migrate a 1.x folder", async () => {
+    const old = Object.assign(new Error("1.x"), { code: "migration_required" });
+    const session = scripted({ ...base, "kb.list": { bases: [] }, "kb.init": old }, []);
+    render(<App open={async () => session} env={env("#/-/bases")} />);
+    await waitFor(() => screen.getByTestId("no-bases"));
+    fireEvent.input(screen.getByTestId("base-path"), { target: { value: "/old" } });
+    fireEvent.submit(screen.getByTestId("new-base"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("tct migrate"));
+  });
+
+  it("undoes an applied plan and restores a trash batch, never purges", async () => {
+    const calls = [];
+    let applied = [{ plan_id: "P1", title: "Tidy", state: "applied", ops: 2 }];
+    const session = scripted(
+      {
+        ...base,
+        "kb.list": { bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true }] },
+        "plan.list": () => ({ plans: applied, skipped: 0 }),
+        "trash.list": { batches: [{ batch: "B1", at: "2026-12-01", reason: "dup", plan_id: null, entries: 3 }] },
+        "kb.log": (p) =>
+          p.cursor
+            ? { events: [{ id: "E2", at: "t2", summary: "older" }], next_cursor: null }
+            : { events: [{ id: "E1", at: "t1", summary: "newer" }], next_cursor: "c1" },
+        "plan.undo": () => {
+          applied = [];
+          return { plan_id: "P1", state: "undone", counts: {} };
+        },
+        "trash.restore": { batch: "B1", restored: [{ original: "a", to: "a" }], skipped: 0 },
+      },
+      calls,
+    );
+    render(<App open={async () => session} env={env("#/K1/journal")} />);
+    await waitFor(() => screen.getByTestId("undo-P1"));
+    fireEvent.click(screen.getByTestId("more"));
+    await waitFor(() => expect(screen.getByTestId("history").textContent).toContain("older"));
+    fireEvent.click(screen.getByTestId("undo-P1"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Undone: Tidy"));
+    expect(calls).toContainEqual({ method: "plan.undo", params: { kb: "K1", plan_id: "P1" } });
+    await waitFor(() => screen.getByTestId("no-applied"));
+    fireEvent.click(screen.getByTestId("restore-B1"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Restored: 1 files."));
+    expect(calls.some((c) => c.method === "trash.purge")).toBe(false);
+  });
 });

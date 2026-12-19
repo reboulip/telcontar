@@ -66,6 +66,7 @@ class Daemon:
         self.draining = False
         self.views: Any = None
         """The local web server of the views, started by the first ``view.link``."""
+        engine.view_link = self.view_link  # the embedded dialogue links to the views too
         settings = engine.config.daemon
         self.watchers = Watchers(engine, settings.watch_debounce) if settings.watch else None
 

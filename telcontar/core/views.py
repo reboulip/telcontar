@@ -87,6 +87,7 @@ VIEWS: dict[str, View] = {
         load_params={"limit": 2000},
         actions={"decide": Action("capitalise.decide", ("decisions",))},
     ),
+    "dashboard": View(page="dashboard", load="kb.status", id_param=None),  # id "current"
     "subgraph": View(
         page="subgraph",
         load="graph.subgraph",
@@ -124,8 +125,9 @@ def _sign(payload: bytes) -> str:
 
 APP_METHODS = frozenset(
     {
-        "kb.list", "kb.open", "kb.status", "kb.policy", "kb.taxonomy", "kb.log", "plan.list",
-        "job.status", "view.load", "view.act", "settings.get", "settings.save",
+        "kb.list", "kb.open", "kb.init", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
+        "kb.log", "plan.list", "plan.undo", "trash.list", "trash.restore", "job.status",
+        "view.load", "view.act", "settings.get", "settings.save",
     }
 )  # fmt: skip
 """What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the

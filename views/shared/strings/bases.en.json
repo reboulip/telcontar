@@ -1,0 +1,12 @@
+{
+  "title": "Bases",
+  "none": "No base yet.",
+  "missing": "folder missing",
+  "new": "New base",
+  "path": "Folder (full path)",
+  "name": "Name (optional)",
+  "profile": "Profile",
+  "create": "Create and scan",
+  "creating": "Creating and scanning…",
+  "migrate": "This folder holds a telcontar 1.x base: run tct migrate on it first."
+}

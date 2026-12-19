@@ -14,6 +14,7 @@ import asyncio
 import logging
 import os
 import threading
+from collections.abc import Callable, Coroutine
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager, nullcontext
 from functools import partial
@@ -72,6 +73,10 @@ class Engine:
         # own job table attached, so jobs survive a restart.
         self.job_store = job_store
         self.jobs = JobRunner(clock=clock, emit=self.emit, store=job_store, write_lock=self.kb_lock)
+        # The daemon's ``view.link`` (it serves the views), for the embedded runtime's facade.
+        self.view_link: Callable[[dict[str, Any]], Coroutine[Any, Any, dict[str, Any]]] | None = (
+            None
+        )
 
     # -- open bases ---------------------------------------------------------------------------
 

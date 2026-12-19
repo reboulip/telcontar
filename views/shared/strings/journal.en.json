@@ -1,0 +1,14 @@
+{
+  "history": "History",
+  "more": "Older entries",
+  "applied": "Applied plans",
+  "undo": "Undo",
+  "undone": "Undone: {title}",
+  "no_plan": "No applied plan.",
+  "trash": "Trash",
+  "restore": "Restore",
+  "restored": "Restored: {count} files.",
+  "empty_trash": "The trash is empty.",
+  "plan_line": "{title}: {state}, {ops} operations",
+  "batch_line": "{at}: {count} files ({reason})"
+}
