@@ -244,7 +244,7 @@ def serve_handler(engine: Engine) -> JobHandler:
     "runtime.serve", params=ServeParams, result=ServeStarted, read_only=False, task_capable=True
 )
 def runtime_serve(ctx: CallContext, params: ServeParams) -> ServeStarted:
-    """Serve a worklist with the embedded runtime, as a job: one agent run per batch, with the
+    """Serve a worklist with the embedded runtime, as a job: one agent run per document, with the
     journey's skill and tools only. For the user only: the model never starts a paid run."""
     ctx.require_user("running the embedded runtime")
     from telcontar.agent import providers

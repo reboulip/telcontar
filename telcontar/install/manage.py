@@ -239,7 +239,10 @@ def detect(env: InstallEnv) -> dict[str, bool]:
 
 
 def installed(home: TctHome) -> dict[str, dict[str, Any]]:
-    return {rid: data for rid, data in read_manifest(home).items() if isinstance(data, dict)}
+    manifest = read_manifest(home)  # it also holds the setup wizard's record
+    return {
+        rid: data for rid, data in manifest.items() if rid in RUNTIMES and isinstance(data, dict)
+    }
 
 
 __all__ = ["Result", "detect", "install", "installed"]

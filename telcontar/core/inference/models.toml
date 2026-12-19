@@ -20,6 +20,7 @@ quantisation = "int4 weight-only"
 provenance = "third-party 4-bit re-quantisation of DanKau/gliner2.5-multi-v1-onnx, itself exported from fastino/gliner2.5-multi-v1"
 docs_per_s = 0.20
 ram_mb = 700
+quality = "entity micro-F1 0.88 (French), 0.92 to 0.94 (English), 0.96 (German) on synthetic corpora (POC-3)"
 files = [
   { path = "onnx/encoder_int4.onnx", size = 232746135, sha256 = "1e7141e31207c1643c81f2949b9522e73ba682bfb8296762fcf7b838bfc6ab40" },
   { path = "onnx/boundary.onnx", size = 4923085, sha256 = "131f64aa024ea46a991de880562ffc94c02f8fa7886b8afe03c55d927c9e33e2" },
@@ -58,6 +59,7 @@ quantisation = "8-bit weight-only"
 provenance = "third-party export of fastino/GLiNER2.5-multi-Decide, classification path only"
 docs_per_s = 0.13
 ram_mb = 900
+quality = "document type macro-F1 0.86 (German labels), 0.71 and 0.43 (English labels) on synthetic corpora (POC-3): weak on types that differ by function"
 files = [
   { path = "onnx/model_q8b.onnx", size = 348835929, sha256 = "c20a3d17b117322cd1f8562f3b38026fa75a85c272a1d19d4bd5ebbe82625634" },
   { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },

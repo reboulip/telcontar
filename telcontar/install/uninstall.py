@@ -1,8 +1,8 @@
 """Take telcontar back out of a runtime: remove exactly what ``manage.install`` wrote.
 
 This is the second module of the package allowed to delete (with ``core/repository/purge.py``):
-it removes telcontar's own files (a skill it copied, a config file it created), never a user
-document. A config file the user edited since the install is not restored from the backup: only
+it removes telcontar's own files (a skill it copied, a config file it created, model files the
+setup wizard downloaded), never a user document. A config file the user edited since the install is not restored from the backup: only
 telcontar's entry is taken out of it.
 """
 
@@ -13,6 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from telcontar.core.home import TctHome
+from telcontar.core.inference import store
+from telcontar.core.inference.manifest import load_manifest
+from telcontar.core.userconfig import update_user_config
 from telcontar.install.manage import (
     BEGIN,
     END,
@@ -111,5 +114,44 @@ def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
         if not any(path.parent.iterdir()):
             path.parent.rmdir()
     del manifest[runtime_id]
+    write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
+    return result
+
+
+def uninstall_setup(home: TctHome) -> Result:
+    """Take out what ``tct setup`` recorded: its config keys, its keyring entries, the model
+    files it downloaded. A base it created is left in place: it holds the user's documents."""
+    result = Result("setup")
+    manifest = read_manifest(home)
+    record = manifest.get("setup")
+    if not isinstance(record, dict) or not any(record.get(k) for k in record):
+        result.notes.append("nothing recorded: tct setup changed nothing here")
+        return result
+    for name in record.get("config", []):
+        *tables, leaf = str(name).split(".")
+        change: dict[str, Any] = {leaf: None}
+        for table in reversed(tables):
+            change = {table: change}
+        update_user_config(home, change)
+        result.changes.append(f"remove {name} from {home.config_file}")
+    from telcontar.agent import providers  # the keyring goes through the runtime's own seam
+
+    keys = providers.make_keystore()
+    for provider in record.get("keyring", []):
+        if keys.delete(str(provider)):
+            result.changes.append(f"remove the key of provider {provider} from the OS keyring")
+    models = load_manifest()
+    for key in record.get("models", []):
+        entry = models.get(str(key))
+        if entry is None:
+            continue
+        for file in entry.files:  # only the pinned files, inside the model's own folder
+            path = store.file_path(home, entry, file)
+            if path.is_file() and path.resolve().is_relative_to(home.models_dir.resolve()):
+                path.unlink()
+        result.changes.append(f"remove the files of {key} from {store.model_dir(home, entry)}")
+    for root in record.get("bases", []):
+        result.notes.append(f"{root}: the base stays, with your documents and its .tct folder")
+    del manifest["setup"]
     write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
     return result

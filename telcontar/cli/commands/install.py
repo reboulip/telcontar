@@ -13,12 +13,12 @@ from telcontar.cli.app import JsonOpt, app, console
 from telcontar.core.home import TctHome
 from telcontar.install.manage import Result, detect, install as install_runtime, installed
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
-from telcontar.install.uninstall import uninstall as uninstall_runtime
+from telcontar.install.uninstall import uninstall as uninstall_runtime, uninstall_setup
 
 
 def _show(result: Result, *, dry_run: bool) -> None:
     out = console()
-    label = RUNTIMES[result.runtime].label
+    label = RUNTIMES[result.runtime].label if result.runtime in RUNTIMES else result.runtime
     if result.unchanged and result.snippet is None:
         out.print(f"{label}: already set up, nothing to change", markup=False)
     for change in result.changes:
@@ -90,16 +90,22 @@ def install_command(
 
 @app.command()
 def uninstall(
-    runtimes: Annotated[list[str], typer.Argument(help="Runtime(s) to take telcontar out of.")],
+    runtimes: Annotated[
+        list[str],
+        typer.Argument(help="Runtime(s) to take telcontar out of; `setup`: what tct setup did."),
+    ],
     as_json: JsonOpt = False,
 ) -> None:
     """Remove exactly what `tct install` wrote (a file you edited since is left as it is)."""
-    unknown = [n for n in runtimes if n not in RUNTIMES]
+    unknown = [n for n in runtimes if n not in RUNTIMES and n != "setup"]
     if unknown:
         raise typer.BadParameter(f"unknown runtime {unknown[0]!r}", param_hint="RUNTIME")
     home = TctHome.from_env()
     env = InstallEnv.from_os()
-    results = [uninstall_runtime(name, home, env) for name in runtimes]
+    results = [
+        uninstall_setup(home) if name == "setup" else uninstall_runtime(name, home, env)
+        for name in runtimes
+    ]
     if as_json:
         typer.echo(json.dumps({"results": [asdict(r) for r in results]}, indent=2))
         return

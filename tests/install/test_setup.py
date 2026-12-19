@@ -1,0 +1,151 @@
+"""``tct setup`` (AL5a): the plan first, then the changes, recorded for ``tct uninstall setup``;
+the same answers twice change nothing the second time. Everything happens in a fake home."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from click.testing import Result
+from typer.testing import CliRunner
+
+from telcontar.agent import providers
+from telcontar.cli.commands import plan
+from telcontar.cli.main import app
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.home import TctHome
+from telcontar.core.safety.keystore import KeyStore
+from telcontar.core.userconfig import load_user_config
+from telcontar.install.manage import manifest_path
+from telcontar.install.setup import read_answers
+from tests.support.fake_llm import FakeLLM
+from tests.support.keyring import InMemoryKeyring
+from tests.support.scan import build_tree
+
+KEY = "sk-test-not-a-real-key"
+runner = CliRunner()
+
+
+@pytest.fixture
+def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    fake = tmp_path / "fakehome"
+    (fake / ".claude").mkdir(parents=True)  # Claude Code is found
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(fake))
+    monkeypatch.setenv("APPDATA", str(fake / "AppData"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(fake / ".config"))
+    return fake
+
+
+@pytest.fixture
+def keys(monkeypatch: pytest.MonkeyPatch) -> KeyStore:
+    store = KeyStore(InMemoryKeyring())
+    monkeypatch.setattr(providers, "make_keystore", lambda: store)
+    return store
+
+
+def tct(*args: str, code: int = 0, input: str | None = None) -> Result:
+    result = runner.invoke(app, list(args), input=input)
+    assert result.exit_code == code, result.output
+    return result
+
+
+def answers_file(tmp_path: Path, url: str, base: Path) -> Path:
+    path = tmp_path / "answers.toml"
+    path.write_text(
+        f"""language = "fr"
+runtimes = ["claude-code"]
+base = {json.dumps(str(base))}
+profile = "generic"
+
+[provider]
+id = "fake"
+base_url = "{url}"
+model = "fake-model"
+price_input_per_m = 1.0
+price_output_per_m = 2.0
+key_env = "TCT_TEST_PROVIDER_KEY"
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_an_answer_file_never_holds_a_key(tmp_path: Path) -> None:
+    path = tmp_path / "a.toml"
+    for body in (
+        '[provider]\nbase_url = "https://x"\nmodel = "m"\nkey = "sk-1"\n',
+        'language = "fr"\nnope = 1\n',
+    ):
+        path.write_text(body, encoding="utf-8")
+        with pytest.raises(TctError) as caught:
+            read_answers(path)
+        assert caught.value.code == ErrorCode.invalid_argument
+    assert "key_env" in str(caught.value.message) or "nope" in caught.value.message
+
+
+def test_a_silent_setup_lists_makes_records_and_takes_back_its_changes(
+    tmp_path: Path, tct_home: Path, fake_home: Path, keys: KeyStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = tmp_path / "base"
+    build_tree(base, 3)
+    monkeypatch.setenv("TCT_TEST_PROVIDER_KEY", KEY)
+    home = TctHome(tct_home)
+    with FakeLLM(key=KEY) as fake:
+        answers = str(answers_file(tmp_path, fake.url, base))
+        planned = json.loads(tct("setup", "--answers", answers, "--dry-run", "--json").stdout)
+        changes = {s["name"]: s["changes"] for s in planned["plan"]}
+        assert changes["language"] and changes["runtimes"] and len(changes["provider"]) == 3
+        assert changes["base"] and not changes["models"]
+        assert not home.config_file.exists() and not (base / ".tct").exists()
+        assert not (fake_home / ".claude.json").exists() and not keys.has("fake")
+
+        done = json.loads(tct("setup", "--answers", answers, "--json").stdout)["done"]
+        notes = {s["name"]: " ".join(s["notes"]) for s in done}
+        assert "deny rules" in notes["runtimes"] and "Bash(rm:*)" in notes["runtimes"]
+        assert "first discovery reads about 3 of its 3 documents" in notes["base"]
+        assert "USD at your price" in notes["base"]
+        assert "fake-model answers" in notes["check"] and "Claude Code" in notes["check"]
+        assert fake.requests and fake.requests[0]["authorization"] == f"Bearer {KEY}"
+        before = manifest_path(home).read_bytes()
+        again = json.loads(tct("setup", "--answers", answers, "--dry-run", "--json").stdout)
+        assert not [c for s in again["plan"] for c in s["changes"]]
+        tct("setup", "--answers", answers, "--json")
+        assert manifest_path(home).read_bytes() == before
+    config = load_user_config(home)
+    assert config.language == "fr" and config.runtime.provider == "fake"
+    assert keys.get("fake") == KEY and (base / ".tct").is_dir()
+    assert not (fake_home / ".claude" / "settings.json").exists()  # deny rules: printed only
+    record = json.loads(manifest_path(home).read_text(encoding="utf-8"))["setup"]
+    assert record == {
+        "config": ["language", "providers.fake", "runtime.provider"],
+        "keyring": ["fake"],
+        "models": [],
+        "bases": [str(base.resolve())],
+    }
+
+    out = " ".join(tct("uninstall", "setup", "claude-code").output.split())
+    assert "remove the key of provider fake" in out and "the base stays" in out
+    config = load_user_config(home)
+    assert config.language is None and config.runtime.provider is None and not config.providers
+    assert not keys.has("fake") and (base / ".tct").is_dir()
+    assert "setup" not in json.loads(manifest_path(home).read_text(encoding="utf-8"))
+    assert "nothing recorded" in tct("uninstall", "setup").output
+
+
+def test_setup_asks_at_a_terminal_and_needs_an_answer_file_elsewhere(
+    tct_home: Path, fake_home: Path, keys: KeyStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refused = tct("setup", code=2)
+    assert "--answers" in refused.output
+    monkeypatch.setattr(plan, "interactive", lambda: True)
+    # language, Claude Code, own model, two local models, base folder, then the agreement
+    declining = "de\ny\nn\nn\nn\n\nn\n"
+    declined = tct("setup", input=declining, code=3)
+    flat = " ".join(declined.output.split())
+    assert "this machine:" in flat and "quality:" in flat and "licence" in flat
+    assert "would set language = de" in flat and "would Claude Code" in flat
+    assert not TctHome(tct_home).config_file.exists()
+    tct("setup", input=declining[:-2] + "y\n")
+    assert load_user_config(TctHome(tct_home)).language == "de"

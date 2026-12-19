@@ -42,6 +42,8 @@ class ModelEntry(BaseModel):
     provenance: str
     docs_per_s: float
     ram_mb: int
+    quality: str = ""
+    """The measured quality, in one line (``""``: not measured). The setup wizard shows it."""
     files: list[ModelFile] = Field(min_length=1)
     labels: dict[str, str] = Field(default_factory=dict)
     """Model label -> the kind telcontar records (``person``, ``email``, ...)."""
