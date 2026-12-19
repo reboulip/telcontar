@@ -117,3 +117,50 @@ async def test_the_app_page_runs_under_its_csp_and_opens_a_plan(
             await playwright.expect(page.get_by_test_id("title")).to_have_text("tidy")
             assert problems == []
         await browser.close()
+
+
+async def test_the_subgraph_draws_under_its_csp_and_opens_a_record(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    from telcontar.core.commands.subgraph import seed_of
+
+    base = tmp_path / "base"
+    build_tree(base, 3)
+    async with playwright.async_playwright() as driver:
+        try:
+            browser = await driver.chromium.launch(**_launch_options())
+        except playwright.Error as exc:
+            if os.environ.get("TCT_REQUIRE_BROWSER"):
+                raise
+            pytest.skip(f"no browser: {str(exc).splitlines()[0]}")
+        async with DaemonClient(daemon_home, client="cli") as client:
+            await client.call("kb.init", {"path": str(base)})
+            kb = (await client.open_kb(base))["kb_id"]
+            job = await client.call("kb.scan", {"kb": kb})
+            await client.job_wait(job["job_id"])
+            docs = (await client.call("doc.list", {"kb": kb, "limit": 10}))["items"]
+            seed = seed_of([d["doc_id"] for d in docs])
+            url = (await client.call("view.link", {"kb": kb, "view": "subgraph", "id": seed}))[
+                "url"
+            ]
+
+            page = await browser.new_page()
+            problems: list[str] = []
+            origin = url.split("/ui/")[0]
+            page.on("console", lambda m: m.type == "error" and problems.append(m.text))
+            page.on("pageerror", lambda e: problems.append(str(e)))
+            page.on(
+                "request",
+                lambda r: r.url.startswith(origin) or problems.append(f"request to {r.url}"),
+            )
+            await page.add_init_script(
+                "document.addEventListener('securitypolicyviolation',"
+                " e => console.error('CSP ' + e.violatedDirective))"
+            )
+            await page.goto(url)
+            first = docs[0]
+            await page.get_by_test_id(f"node-{first['doc_id']}").click()
+            await playwright.expect(page.get_by_test_id("panel")).to_contain_text(first["path"])
+            assert await page.locator(".graph canvas").count() > 0  # Cytoscape drew
+            assert problems == []
+        await browser.close()

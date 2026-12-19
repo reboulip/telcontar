@@ -175,7 +175,7 @@ TOOLS = {
     "kb_init", "kb_scan", "kb_status", "kb_log", "doc_list", "doc_get", "doc_text",
     "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview", "plan_apply", "plan_wait",
     "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search", "analyze",
-    "graph_query", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
+    "graph_query", "graph_show", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
     "taxonomy_save",
     "placement_suggest",
     "placement_plan",
@@ -209,7 +209,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
         assert read_only == {
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
-            "bundle_review",
+            "bundle_review", "graph_show",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         assert destructive == {

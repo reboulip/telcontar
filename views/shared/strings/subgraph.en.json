@@ -1,0 +1,17 @@
+{
+  "title": "The graph of this answer",
+  "nodes": "What the answer cites, and around it",
+  "relations": "Relations",
+  "truncated": "Only part of the graph is shown.",
+  "empty": "The graph holds none of these ids.",
+  "Document": "Document",
+  "Fragment": "Passage",
+  "Folder": "Folder",
+  "Category": "Category",
+  "Concept": "Concept",
+  "Person": "Person",
+  "Organisation": "Organisation",
+  "Event": "Event",
+  "KnowledgeUnit": "Statement",
+  "Bundle": "Bundle"
+}

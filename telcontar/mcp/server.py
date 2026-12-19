@@ -88,6 +88,7 @@ from telcontar.core.commands.bundles import Link as BundleLink
 from telcontar.core.commands.bundles import Member as BundleMember
 from telcontar.core.commands.bundles import UpsertResult as BundleUpsertResult
 from telcontar.core.commands.review import Review as BundleReview
+from telcontar.core.commands.subgraph import SubgraphResult, seed_of
 from telcontar.core.commands.capitalise import CapitalisePlan
 from telcontar.core.commands.capitalise import Item as CapitaliseItem
 from telcontar.core.commands.capitalise import Page as CapitalisePage
@@ -954,6 +955,26 @@ def build_server(
             "graph.query",
             {"kb": kb, "cypher": cypher, "params": params, "limit": limit, "view": view},
         )
+
+    @mcp.tool(
+        title="Show the graph an answer used",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/subgraph"}},
+    )
+    async def graph_show(
+        ctx: Context,
+        ids: Annotated[list[str], Field(min_length=1, max_length=50)],
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, SubgraphResult]:
+        """Once per answer, after you answered from the graph: the ids of the nodes you cited
+        (documents, units, concepts, fragments). The user sees them and their neighbours, and
+        opens a record or a passage with a click."""
+        try:
+            seed = seed_of(ids)
+            shown = await relay.request(ctx, "graph.subgraph", {"kb": kb, "seed": seed})
+            return await with_view(relay, ctx, ok(shown), "subgraph", seed, lang, kb)
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Write to the knowledge graph", annotations=WRITE_IDEMPOTENT)
     async def graph_upsert(

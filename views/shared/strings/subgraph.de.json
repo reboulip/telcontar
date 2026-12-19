@@ -1,0 +1,17 @@
+{
+  "title": "Der Graph dieser Antwort",
+  "nodes": "Was die Antwort zitiert, und das Umfeld",
+  "relations": "Beziehungen",
+  "truncated": "Nur ein Teil des Graphen wird angezeigt.",
+  "empty": "Der Graph enthält keine dieser Kennungen.",
+  "Document": "Dokument",
+  "Fragment": "Abschnitt",
+  "Folder": "Ordner",
+  "Category": "Kategorie",
+  "Concept": "Begriff",
+  "Person": "Person",
+  "Organisation": "Organisation",
+  "Event": "Ereignis",
+  "KnowledgeUnit": "Aussage",
+  "Bundle": "Bündel"
+}

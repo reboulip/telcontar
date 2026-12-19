@@ -171,3 +171,20 @@ async def test_the_bundle_review_opens_the_review_view_once(
         assert not shown.is_error, shown.structured_content
         assert shown.structured_content["kind"] == "bundles"
         assert shown.meta["telcontar/view"]["token"]
+
+
+async def test_graph_show_opens_the_subgraph_of_the_cited_ids(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        assert tools["graph_show"].meta["ui"]["resourceUri"] == "ui://tct/subgraph"
+        listed = (await client.call_tool("doc_list", {"limit": 5})).structured_content
+        cited = [d["doc_id"] for d in listed["items"]][:2]
+        shown = await client.call_tool("graph_show", {"ids": cited})
+        assert not shown.is_error, shown.structured_content
+        assert shown.structured_content["seeds"] == cited
+        assert shown.meta["telcontar/view"]["view"] == "subgraph"
+        too_many = await client.call_tool("graph_show", {"ids": [str(n) for n in range(51)]})
+        assert too_many.is_error

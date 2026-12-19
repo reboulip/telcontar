@@ -1,5 +1,8 @@
 """``tct ventilate``: place the documents with the rules and the local models, then apply what
-needs no one. It never approves: what waits for you stays a previewed plan (exit code 3)."""
+needs no one. It never approves: what waits for you stays a previewed plan (exit code 3).
+
+With ``--llm`` the embedded runtime places the documents the local stages left undecided, after
+the estimate is shown and agreed to (``--yes`` without a terminal)."""
 
 from __future__ import annotations
 
@@ -8,6 +11,7 @@ from typing import Annotated, Any
 import typer
 
 from telcontar.cli.app import JsonOpt, KbOpt, app, console, open_kb, run
+from telcontar.cli.commands.analyze import YesOpt, finished, serve, served_lines
 from telcontar.core.client import KbClient
 from telcontar.core.errors import ErrorCode, TctError
 
@@ -15,16 +19,7 @@ RATIONALE = "File the documents in their categories (tct ventilate)."
 
 
 async def _job(client: KbClient, job_id: str) -> dict[str, Any]:
-    status = await client.job_wait(job_id)
-    if status["state"] != "succeeded":
-        error = status.get("error") or {}
-        code = error.get("code")
-        raise TctError(
-            ErrorCode(code) if code in list(ErrorCode) else ErrorCode.internal,
-            str(error.get("message") or f"the job ended {status['state']}"),
-            str(error.get("hint") or "Run `tct ventilate` again."),
-        )
-    return dict(status["result"])
+    return await finished(client, job_id, "Run `tct ventilate` again.")
 
 
 def _report(result: dict[str, Any]) -> None:
@@ -62,6 +57,11 @@ def ventilate(
         bool,
         typer.Option("--calibrate", help="Measure the confidence each stage can be trusted from."),
     ] = False,
+    llm: Annotated[
+        bool,
+        typer.Option("--llm", help="Have the embedded runtime place the undecided documents."),
+    ] = False,
+    yes: YesOpt = False,
     kb: KbOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
@@ -77,6 +77,19 @@ def ventilate(
         if calibrate:
             return done
         result = {**done, "stages": ["rules", "neighbours", "classifier", "llm", "human"]}
+        if llm and done["counts"].get("undecided"):
+            selection = {**wire.get("selection", {}), "placement_run": done["run_id"]}
+            started = await client.call("kb.analyze", {"kb": kb_id, "selection": selection})
+            prepared = await _job(client, started["job_id"])
+            result["served"] = await serve(client, kb_id, prepared, yes, done["run_id"])
+            left = await client.call(
+                "placement.page",
+                {"kb": kb_id, "run_id": done["run_id"], "undecided_only": True, "limit": 1},
+            )
+            counts = result["counts"] = dict(done["counts"])  # the run's counts are frozen
+            placed = counts["undecided"] - left["total"]
+            counts |= {"undecided": left["total"], "llm": counts.get("llm", 0) + placed}
+            counts["decided"] = counts.get("decided", 0) + placed
         try:
             made = await client.call(
                 "placement.plan", {"kb": kb_id, "run_id": done["run_id"], "rationale": RATIONALE}
@@ -110,6 +123,8 @@ def ventilate(
         return result
 
     def render(result: dict[str, Any]) -> None:
+        for line in served_lines(result["served"]) if result.get("served") else []:
+            console().print(line, markup=False)
         _report(result)
         if result.get("check_by_hand"):
             numbers = ", ".join(map(str, result["check_by_hand"]))

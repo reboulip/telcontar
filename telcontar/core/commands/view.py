@@ -43,6 +43,8 @@ class ViewData(BaseModel):
     kb: str
     lang: str
     data: dict[str, Any]
+    opened: dict[str, Any] | None = None
+    """What a read action opened (a record, a text); ``data`` is then empty: the view keeps its."""
 
 
 def _kb(ctx: CallContext) -> KnowledgeBase:
@@ -115,7 +117,7 @@ def view_act(ctx: CallContext, params: ActParams) -> ViewData:
             ErrorCode.invalid_argument,
             f"the view {params.view!r} has no action {params.action!r} with these arguments",
         )
-    wire: dict[str, Any] = {**params.args, **_target(view, params.id)}
+    wire: dict[str, Any] = {**params.args, **({} if action.read else _target(view, params.id))}
     if ctx.actor.startswith("mcp:"):
         now = ctx.now().timestamp()
         kb_id = _kb(ctx).kb_id
@@ -126,7 +128,12 @@ def view_act(ctx: CallContext, params: ActParams) -> ViewData:
                 "Ask the user to use the view, `tct` or the app.",
                 {"actor": ctx.actor, "reason": "person_needed"},
             )
-        wire["via"] = "view"
+        if not action.read:
+            wire["via"] = "view"
+    if action.read:
+        opened = _run(ctx, action.method, wire)
+        kb_id, lang = _kb(ctx).kb_id, _lang(ctx)
+        return ViewData(view=params.view, id=params.id, kb=kb_id, lang=lang, data={}, opened=opened)
     _run(ctx, action.method, wire)
     if action.then is not None and (then := commands.get(action.then)) is not None:
         _run(ctx, action.then, {k: v for k, v in wire.items() if k in then.params.model_fields})

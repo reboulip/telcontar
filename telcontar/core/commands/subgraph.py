@@ -1,0 +1,104 @@
+"""``graph.subgraph``: the part of the graph an answer used, for the subgraph view (AL4).
+
+The seed names the nodes an answer cited; the view shows them and their direct neighbours. The
+seed travels in a view link and a token, so it is short: base64url JSON of at most 50 ids.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from telcontar.core.commands import command
+from telcontar.core.commands.graph import (
+    QUERY_TIMEOUT,
+    GraphNode,
+    GraphRelation,
+    _Collector,
+    _kb,
+)
+from telcontar.core.context import CallContext
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.graph.cypher import check, refuse
+from telcontar.core.safety.egress import text_withheld
+
+MAX_IDS, MAX_ID, MAX_SEED, LIMIT = 50, 200, 8192, 200
+# Both engines read these two shapes. The second keeps a cited node that has no relation.
+AROUND = "MATCH (a)-[r]-(b) WHERE a.id IN $ids RETURN a, r, b"
+ALONE = "MATCH (a) WHERE a.id IN $ids RETURN a"
+
+
+def _bad(message: str) -> TctError:
+    return TctError(
+        ErrorCode.invalid_argument, message, f"Show at most {MAX_IDS} ids of graph nodes."
+    )
+
+
+def seed_of(ids: list[str]) -> str:
+    """The seed of these node ids (duplicates dropped, order kept)."""
+    kept = list(dict.fromkeys(ids))
+    if not kept or len(kept) > MAX_IDS or any(not i or len(i) > MAX_ID for i in kept):
+        raise _bad(f"a subgraph shows 1 to {MAX_IDS} ids of at most {MAX_ID} characters")
+    seed = base64.urlsafe_b64encode(json.dumps(kept, separators=(",", ":")).encode()).decode()
+    if len(seed) > MAX_SEED:
+        raise _bad("these ids are too long to show together")
+    return seed.rstrip("=")
+
+
+def ids_of(seed: str) -> list[str]:
+    try:
+        found = json.loads(base64.urlsafe_b64decode(seed + "=" * (-len(seed) % 4)))
+    except (binascii.Error, ValueError) as exc:
+        raise _bad("this subgraph seed is damaged") from exc
+    if not isinstance(found, list) or not all(isinstance(i, str) for i in found):
+        raise _bad("this subgraph seed is damaged")
+    seed_of(found)  # the same limits as when it was made
+    return found
+
+
+class SubgraphParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seed: str = Field(min_length=1, max_length=MAX_SEED)
+
+
+class SubgraphResult(BaseModel):
+    seed: str
+    engine: str
+    seeds: list[str]
+    """The ids the answer cited."""
+    nodes: list[GraphNode]
+    relations: list[GraphRelation]
+    truncated: bool
+
+
+@command("graph.subgraph", params=SubgraphParams, result=SubgraphResult, read_only=True)
+def graph_subgraph(ctx: CallContext, params: SubgraphParams) -> SubgraphResult:
+    """The cited nodes and their direct neighbours, read-only."""
+    kb = _kb(ctx)
+    ids = ids_of(params.seed)
+    store = kb.graph
+    collector = _Collector(text_withheld(ctx, kb))
+    truncated = False
+    for cypher, limit in ((AROUND, LIMIT), (ALONE, MAX_IDS)):
+        checked = check(cypher, limit=limit)
+        try:
+            _, rows = store.run(checked.text, {"ids": ids}, limit=limit + 1, timeout=QUERY_TIMEOUT)
+        except Exception as exc:
+            message = " ".join(str(exc).split())[:300]
+            raise refuse("timeout", f"the engine stopped the subgraph: {message}", "") from exc
+        truncated |= len(rows) > limit
+        for row in rows[:limit]:
+            for cell in row:
+                collector.cell(cell)
+    return SubgraphResult(
+        seed=params.seed,
+        engine=store.engine,
+        seeds=ids,
+        nodes=list(collector.nodes.values()),
+        relations=list(collector.relations.values()),
+        truncated=truncated,
+    )

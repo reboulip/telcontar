@@ -37,6 +37,8 @@ and answer with sources. You do not answer from memory.
    `paths` or `mermaid` to show the user a subgraph in text.
 4. Read the passages you will cite with `doc_text` and `fragments` set to the locator.
 5. Answer in the user's language. Name each source (path and locator). Mention what was replaced.
+   Then call `graph_show` once with the ids you cite: the user sees them in the graph and opens a
+   record or a passage with a click.
 6. If the user asks to keep the answer, call `note_save` with `kind` `note` (question, answer,
    sources). A rule to follow in every session goes in `kind` `memory`.
 

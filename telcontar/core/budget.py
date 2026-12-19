@@ -85,6 +85,27 @@ def estimate(
     )
 
 
+RUNTIME_OVERHEAD_TOKENS = 3000
+"""What each request of the embedded runtime sends besides the document: its skill, the server's
+instructions and the tool schemas (about 2 500 tokens with the shipped skills, 2026-12-19)."""
+RUNTIME_REQUESTS = {"L2": 3, "L3": 8, "P2": 3, "P3": 3}
+"""Requests per document: read it, write, answer. At L3 it also queries and records the graph."""
+
+
+def runtime_tokens(estimate: Estimate, depth: str) -> int:
+    """What the embedded runtime spends on a worklist, one run per document: every request after
+    the read sends the document again, and every request sends the overhead.
+
+    shortcut: a fixed overhead and request count per depth, measured on the shipped skills; count
+    the real requests of past runs if the shown figure drifts from what runs spend."""
+    requests = RUNTIME_REQUESTS.get(depth, RUNTIME_REQUESTS["L3"])
+    return (
+        (requests - 1) * estimate.input_tokens
+        + requests * estimate.items * RUNTIME_OVERHEAD_TOKENS
+        + estimate.output_tokens
+    )
+
+
 def check_cap(kb: Any, estimate: Estimate) -> bool:
     """Refuse a run that would pass the cap of the base; say whether it is near it.
 

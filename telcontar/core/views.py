@@ -34,6 +34,9 @@ class Action:
     args: tuple[str, ...] = ()
     then: str | None = None
     """A command run right after, with the arguments it takes: approving a plan applies it."""
+    read: bool = False
+    """It only reads: it gets no ``via`` nor the view's target, and its result comes back as
+    ``opened`` (a click in the subgraph view opens a record)."""
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,16 @@ VIEWS: dict[str, View] = {
         id_param=None,  # the id is "current"
         load_params={"limit": 2000},
         actions={"decide": Action("capitalise.decide", ("decisions",))},
+    ),
+    "subgraph": View(
+        page="subgraph",
+        load="graph.subgraph",
+        id_param="seed",
+        actions={
+            "doc": Action("doc.get", ("doc",), read=True),
+            "text": Action("doc.text", ("doc", "fragments"), read=True),
+            "concept": Action("concept.get", ("concept",), read=True),
+        },
     ),
     "bundles": View(
         page="review",
