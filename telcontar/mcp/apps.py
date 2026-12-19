@@ -10,6 +10,7 @@ from mcp.server.apps import Apps, ResourceCsp, client_supports_apps
 from mcp.server.mcpserver import Context
 from mcp_types import CallToolResult, TextContent, ToolAnnotations
 
+from telcontar.core import views
 from telcontar.core.errors import TctError
 from telcontar.web import pages
 
@@ -58,7 +59,7 @@ def build_apps(relay: Any) -> Apps:
                 result.structured_content = {**result.structured_content, "heard": True}
             return result
 
-    for page in pages.page_names():
+    for page in sorted({view.page for view in views.VIEWS.values()}):  # never the app page
         bind(page)
     return apps
 

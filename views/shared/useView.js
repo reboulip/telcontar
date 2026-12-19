@@ -15,8 +15,9 @@ export function useView(transport) {
   }, [lang]);
 
   useEffect(() => {
-    transport.onData(setEnvelope);
+    const stop = transport.onData(setEnvelope);
     transport.load().then(setEnvelope, report);
+    return stop; // a screen the app leaves stops polling
   }, [transport]);
 
   const act = async (action, args, done = "") => {

@@ -305,6 +305,14 @@ class PlanStore:
             )
         return self._dir / f"{plan_id.upper()}.json"
 
+    def ids(self) -> list[str]:
+        """Every plan id, newest first (a ULID sorts by time)."""
+        try:
+            names = [p.stem for p in self._dir.glob("*.json")]
+        except OSError:
+            return []
+        return sorted((n for n in names if is_ulid(n)), reverse=True)
+
     def get(self, plan_id: str) -> Plan:
         path = self.path(plan_id)
         try:

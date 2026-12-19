@@ -1,0 +1,31 @@
+/* The app's frame only: the views keep their own style (shared/view.css). */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #ccc;
+  margin-bottom: 1rem;
+}
+.app-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.app-header nav button[aria-current="page"] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+.app-list {
+  list-style: none;
+  padding: 0;
+}
+.app-list li {
+  margin: 0.25rem 0;
+}
+.first-run {
+  display: grid;
+  gap: 1rem;
+  max-width: 32rem;
+}

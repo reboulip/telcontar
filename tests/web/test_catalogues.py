@@ -47,3 +47,16 @@ def test_the_review_fixtures_are_review_results() -> None:
 def test_the_bundle_fixture_is_a_bundle() -> None:
     fixture = VIEWS_DIR / "test" / "fixtures" / "bundle.json"
     BundleView.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
+
+
+def test_every_server_string_has_the_three_languages() -> None:
+    from telcontar.mcp import strings
+    from telcontar.mcp.apps import VIEW_LINK
+
+    tables = {name: value for name, value in vars(strings).items() if name.isupper()}
+    tables["VIEW_LINK"] = VIEW_LINK
+    for name, table in tables.items():
+        if isinstance(table, dict) and {"en", "fr", "de"} & set(table):
+            assert set(table) == {"en", "fr", "de"}, name
+            inner = [set(v) for v in table.values() if isinstance(v, dict)]
+            assert all(keys == inner[0] for keys in inner), name

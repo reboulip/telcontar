@@ -4,6 +4,8 @@ asks.
 A token is an HMAC with a key of this process (a restart voids it) and binds one scope, view, base
 and object for 12 hours. ``link`` goes in the local page URL; ``bridge`` goes to the view of an MCP
 client in the result ``_meta`` and is what lets a view act for the user of a model's session.
+``boot`` (60 s, used once) is in the URL ``tct app`` opens; the page trades it for an ``app``
+token, bound to no base, that calls the commands of ``APP_METHODS`` as the user.
 """
 
 from __future__ import annotations
@@ -18,8 +20,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-Scope = Literal["link", "bridge"]
+Scope = Literal["link", "bridge", "boot", "app"]
 TTL_SECONDS = 12 * 3600
+BOOT_TTL_SECONDS = 60
 _KEY = secrets.token_bytes(32)
 
 
@@ -99,8 +102,21 @@ def _sign(payload: bytes) -> str:
     return base64.urlsafe_b64encode(hmac.new(_KEY, payload, hashlib.sha256).digest()).decode()
 
 
-def mint(scope: Scope, view: str, kb_id: str, obj_id: str, now: float) -> str:
-    claims = {"s": scope, "v": view, "kb": kb_id, "id": obj_id, "exp": int(now) + TTL_SECONDS}
+APP_METHODS = frozenset(
+    {
+        "kb.list", "kb.open", "kb.status", "kb.policy", "kb.taxonomy", "kb.log", "plan.list",
+        "job.status", "view.load", "view.act", "settings.get", "settings.save",
+    }
+)  # fmt: skip
+"""What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the
+terminal, with its confirmation), nor ``plan.approve`` or ``policy.approve`` directly: an approval
+goes through ``view.act``, from the view that showed what is approved."""
+
+
+def mint(
+    scope: Scope, view: str, kb_id: str, obj_id: str, now: float, ttl: int = TTL_SECONDS
+) -> str:
+    claims = {"s": scope, "v": view, "kb": kb_id, "id": obj_id, "exp": int(now) + ttl}
     payload = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":")).encode())
     return f"{payload.decode()}.{_sign(payload)}"
 

@@ -1,6 +1,6 @@
 // The two transports of a view over a scripted answer: `calls` receives what the view sends.
 import { expect } from "vitest";
-import { createTransport } from "../shared/adapter.js";
+import { appTransport, createTransport } from "../shared/adapter.js";
 
 export const adapters = {
   bridge(view, id, data, calls, after = data) {
@@ -27,5 +27,16 @@ export const adapters = {
     };
     const location = { search: "?t=link-token", pathname: `/ui/${view}/${id}` };
     return createTransport({ page: view, location, fetch });
+  },
+  app(view, id, data, calls, after = data) {
+    const envelope = (of) => ({ view, id, kb: "kb-1", lang: "en", data: of });
+    const call = async (method, params) => {
+      expect(params).toMatchObject({ kb: "kb-1", view, id });
+      if (method === "view.load") return envelope(data);
+      expect(method).toBe("view.act");
+      calls.push({ action: params.action, ...params });
+      return envelope(after);
+    };
+    return appTransport({ view, id, kb: "kb-1", call });
   },
 };

@@ -73,3 +73,47 @@ async def test_the_local_page_shows_the_plan_and_approves_it(
             )
             assert problems == []
         await browser.close()
+
+
+async def test_the_app_page_runs_under_its_csp_and_opens_a_plan(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    build_tree(base, 4)
+    async with playwright.async_playwright() as driver:
+        try:
+            browser = await driver.chromium.launch(**_launch_options())
+        except playwright.Error as exc:
+            if os.environ.get("TCT_REQUIRE_BROWSER"):
+                raise
+            pytest.skip(f"no browser: {str(exc).splitlines()[0]}")
+        async with DaemonClient(daemon_home, client="cli") as client:
+            await client.call("kb.init", {"path": str(base)})
+            kb = (await client.open_kb(base))["kb_id"]
+            await client.call("plan.create", {"kb": kb, "title": "tidy"})
+            url = (await client.call("app.link", {}))["url"]
+
+            page = await browser.new_page()
+            problems: list[str] = []
+            origin = url.split("/app")[0]
+            page.on("console", lambda m: m.type == "error" and problems.append(m.text))
+            page.on("pageerror", lambda e: problems.append(str(e)))
+            page.on(
+                "request",
+                lambda r: r.url.startswith(origin) or problems.append(f"request to {r.url}"),
+            )
+            await page.add_init_script(
+                "document.addEventListener('securitypolicyviolation',"
+                " e => console.error('CSP ' + e.violatedDirective))"
+            )
+            await page.goto(url)
+            await page.get_by_role("button", name="English").click()  # the first run
+            await page.get_by_test_id("base-picker").select_option(kb)
+            await page.get_by_test_id("nav-plans").click()
+            await page.get_by_text("tidy: draft, 0 operations").click()
+            await playwright.expect(page.get_by_test_id("title")).to_have_text("tidy")
+            assert "?t=" not in page.url and f"#/{kb}/plans/" in page.url
+            await page.reload()  # the tab keeps its session, the code is spent
+            await playwright.expect(page.get_by_test_id("title")).to_have_text("tidy")
+            assert problems == []
+        await browser.close()

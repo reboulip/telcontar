@@ -37,7 +37,7 @@ log = logging.getLogger("telcontar.daemon")
 
 # Methods whose ``path`` must be absolute: the daemon's working folder means nothing to a client.
 PATH_METHODS = frozenset({"kb.init", "kb.open", "kb.migrate"})
-DAEMON_READ_ONLY = ("daemon.status", "view.link")
+DAEMON_READ_ONLY = ("daemon.status", "view.link", "app.link")  # a resent link is only a new code
 
 
 def in_job_object() -> bool | None:
@@ -184,6 +184,8 @@ class Daemon:
             return self.subscribe(writer, session)
         if method == "view.link":
             return await self.view_link(params)
+        if method == "app.link":
+            return self.app_link(session["client"])
         command = commands.get(method)
         if self.draining and command is not None and command.task_capable:
             raise TctError(
@@ -204,12 +206,30 @@ class Daemon:
             self.views = self._start_views()
         return {"url": self.views.url(asked["view"], asked["id"], signed["token"])}
 
+    def app_link(self, client: str) -> dict[str, Any]:
+        """The URL ``tct app`` opens: the app page with a boot code (60 s, used once) that the page
+        trades for its session. For the user's own programs only, never an AI client."""
+        if client.startswith("mcp:"):
+            raise TctError(
+                ErrorCode.approval_required,
+                f"the app is for the user: it is not available to {client}",
+                "Ask the user to run `tct app`.",
+                {"actor": client},
+            )
+        from telcontar.core import views
+
+        if self.views is None:
+            self.views = self._start_views()
+        code = views.mint("boot", "app", "", "", time.time(), ttl=views.BOOT_TTL_SECONDS)
+        return {"url": f"{self.views.origin}/app?t={code}"}
+
     def _start_views(self) -> Any:
         from telcontar.web.server import ViewServer
 
         loop = asyncio.get_running_loop()
 
         def call(method: str, params: dict[str, Any]) -> dict[str, Any]:
+            _require_absolute(method, params)  # the page's folder means nothing here either
             future = asyncio.run_coroutine_threadsafe(
                 self.engine.call(method, params, actor="app"), loop
             )

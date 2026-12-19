@@ -48,12 +48,15 @@ class ApprovalSettings(BaseModel):
     mode: ApprovalMode = "always"
 
 
+EgressMode = Literal["allowed", "local_only"]
+
+
 class EgressSettings(BaseModel):
     """``[egress]`` in ``config.toml``: which runtimes may receive document text (DEP-03)."""
 
     model_config = ConfigDict(extra="allow")
 
-    mode: Literal["allowed", "local_only"] = "allowed"
+    mode: EgressMode = "allowed"
     """``local_only``: ``doc.text`` serves no text to an MCP runtime that is not declared local."""
 
     local_runtimes: list[str] = Field(default_factory=list)

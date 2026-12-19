@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ from telcontar.core.commands import NoParams, command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
-from telcontar.core.ids import new_ulid
+from telcontar.core.ids import is_ulid, new_ulid
 from telcontar.core.jobs import TERMINAL_STATES, Job, JobState
 from telcontar.core.profiles import builtin_ids
 from telcontar.core.repository.base import (
@@ -23,7 +24,7 @@ from telcontar.core.repository.base import (
     open_base,
     resolve_base,
 )
-from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
+from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, read_kb_toml
 from telcontar.core.repository.layout import LEGACY_DIR, Layout
 from telcontar.core.state.jobstore import RoutingJobStore, SqliteJobStore
 
@@ -204,3 +205,57 @@ def _resume(ctx: CallContext, handle: KnowledgeBase, recovered: list[Job]) -> No
             ctx.jobs.resume(job.job_id)
         except TctError:  # for instance a second job of the kind already runs: leave it
             logger.warning("could not resume job %s (%s)", job.job_id, job.kind, exc_info=True)
+
+
+class KbListEntry(BaseModel):
+    kb_id: str
+    root: str | None
+    name: str | None
+    last_open: str | None
+    exists: bool
+    """The folder still holds the base (``.tct/kb.toml``)."""
+    open: bool
+
+
+class KbList(BaseModel):
+    bases: list[KbListEntry]
+
+
+@command("kb.list", params=NoParams, result=KbList, read_only=True, needs_kb=False)
+def kb_list(ctx: CallContext, params: NoParams) -> KbList:
+    """The bases this machine has opened, the most recently opened first."""
+    opened = {handle.kb_id for handle in ctx.engine.open_kbs()}
+    found = []
+    try:
+        folders = [p for p in ctx.home.kbs_dir.iterdir() if p.is_dir() and is_ulid(p.name)]
+    except OSError:
+        folders = []
+    for folder in folders:
+        try:
+            info = json.loads((folder / "kb.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            info = {}
+        if not isinstance(info, dict):
+            info = {}
+        roots = [r for r in info.get("roots") or [] if isinstance(r, str)]
+        root = roots[0] if roots else None
+        name = None
+        exists = bool(root) and Layout(Path(str(root))).kb_toml.is_file()
+        if exists:
+            try:
+                name = read_kb_toml(Layout(Path(str(root))).kb_toml).name
+            except TctError:
+                pass  # a broken kb.toml: listed, without its name
+        last = info.get("last_open")
+        found.append(
+            KbListEntry(
+                kb_id=folder.name,
+                root=root,
+                name=name,
+                last_open=last if isinstance(last, str) else None,
+                exists=exists,
+                open=folder.name in opened,
+            )
+        )
+    found.sort(key=lambda entry: entry.last_open or "", reverse=True)
+    return KbList(bases=found)

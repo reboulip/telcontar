@@ -126,3 +126,18 @@ async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(
         asked = {"view": view["view"], "id": view["id"], "kb": view["kb"]}
         loaded = await client.call_tool("view_plan", asked)
         assert loaded.structured_content["view"] == "policy"
+
+
+async def test_only_the_view_pages_are_mcp_apps_never_the_app_page() -> None:
+    from telcontar.core import views
+    from telcontar.mcp.server import build_server
+
+    async def factory(_name: str) -> Any:
+        raise AssertionError("listing needs no base")
+
+    async with Client(build_server(factory), extensions=[APPS]) as client:
+        tools = {t.name for t in (await client.list_tools()).tools if t.name.startswith("view_")}
+        uris = {str(r.uri) for r in (await client.list_resources()).resources}
+    pages = {view.page for view in views.VIEWS.values()}
+    assert tools == {f"view_{page}" for page in pages} and "view_app" not in tools
+    assert "ui://tct/app" not in uris and {f"ui://tct/{page}" for page in pages} <= uris
