@@ -16,7 +16,7 @@ journey-level tests, high coverage kept.
 | Contract tests | the MCP surface: annotations, schemas, errors, pagination, fallbacks; the IPC protocol; the CLI `--json` schemas | `tests/contract/` | every commit |
 | Journey scenarios | each workflow end to end on a synthetic corpus with the scripted runtime | `tests/journeys/` | every commit (small corpus), nightly (medium) |
 | Benchmarks | accuracy, cost, latency on medium/large corpora; produce a report | `benchmarks/` | on demand, and at each gate |
-| View tests | component tests of the shared views in both adapters | `views/` (JS toolchain) | CI job |
+| View tests | component tests of the shared views in both adapters (since Phase 37 four: bridge, local, app, and the ext-apps `AppBridge` host) | `views/` (JS toolchain) | CI job |
 | Runtime checks | real runtimes driving the server | manual checklists + scripted opencode / Claude Code headless where possible | at gates |
 
 Targets: core line coverage ≥ 90 %, overall ≥ 85 % (CI gate from Phase 31; see
@@ -456,6 +456,106 @@ the `tct-analyse-document` skill with fixed values and no model: `analyze` (a jo
 written and the fragment ids offered. Since Phase 34 (AI5) it also has `discover(max_rounds=)`, the
 loop of the `tct-discover` skill (see the Phase 34 tests above). There is no error-rate injection yet.
 
+### Fake provider and runtime tests (Phase 37, AL3a)
+
+The embedded runtime is tested against a fake model provider, never a real one.
+
+- **`tests/support/fake_llm.py`** (`FakeLLM`, from the POC-4 stub) is a stdlib HTTP server on
+  `127.0.0.1` that speaks the OpenAI wire formats: `/chat/completions`, streamed or not (the Azure
+  path ends the same way), and `/responses`, not streamed. It returns `usage` and records every
+  request (path, `Authorization` and `api-key` headers, tools offered, the reasoning effort sent,
+  whether it streamed, the body). A pluggable policy reads the conversation (`Turn`: the tools
+  offered, the first user message, the tool results so far) and returns the next tool call or the
+  final text; `script(*steps, final=)` is the usual one. With `key` set, any other key gets a 401.
+  `reject` makes the endpoint answer the 400s that the `reasoning_effort` ladder must survive:
+  `param` (while an effort is sent), `tools` (while tools come with an effort other than `none`),
+  `always-tools` (`none` too) and `needs-none` (a model that reasons by default and needs `none`
+  with tools).
+- **No real keyring.** An autouse fixture in `tests/conftest.py` sets `PYTHON_KEYRING_BACKEND` to
+  `keyring.backends.fail.Keyring` (a daemon subprocess inherits it): no test reaches the OS keyring.
+  A test that needs keys uses `InMemoryKeyring` (`tests/support/keyring.py`), as the
+  `keyring_backend` fixture of `tests/agent/conftest.py` does.
+- **No real network.** An autouse fixture in `tests/agent/conftest.py` makes `socket.connect` and
+  `connect_ex` fail for any IPv4 or IPv6 address outside `127.0.0.1`, `::1` and `localhost`, so a
+  test that tries to reach a real provider fails instead of spending money.
+- **Contract test** (`tests/agent/test_contract.py`, D-05): the installed `pydantic-ai-slim` is
+  exactly 2.82.0 (`openai` 3.x, `mcp` 2.3.x, `fastmcp-slim` 4.2.x); the toolset the model sees has
+  exactly the tools of any MCP client (`TOOLS` of `tests/mcp/test_server.py`: no app-only tool,
+  nothing of its own); and the core and the CLI import none of `pydantic_ai`, `openai`, `fastmcp`,
+  `keyring` or `telcontar.agent.model`. On a bump of `pydantic-ai-slim`, run `tests/agent` and update
+  the versions.
+- **Headless runs** (Phase 37, AL3b): `tests/agent/test_driver.py` runs the driver against `FakeLLM`
+  (the tools each depth offers, one run per document, usage summed, the stop at the limit, the
+  cancel check), and `tests/cli/test_cli_runtime_run.py` covers `tct analyze --run` and
+  `tct ventilate --llm` (the estimate, the question, `--yes`, exit 3 without a terminal or on a no,
+  the report lines and the `served` object).
+- **Subgraph** (Phase 37, AL4): `tests/core/test_commands_subgraph.py` covers `graph.subgraph` (the
+  seed, the limits, neighbours, a cited node with no relation, local-only mode) and the read actions
+  of the view, and the subgraph journey of `tests/journeys/test_views.py` opens the page in a real
+  browser through Playwright.
+- **Dialogue screen** (Phase 37, AL12): `tests/agent/test_chat.py` also has
+  `test_a_page_polls_the_events_of_a_chat_with_a_cursor` (`runtime.chat_events` returns the events
+  numbered in order with `next`, the text deltas add up to the job's text, a second call from `next`
+  gives nothing, an unknown chat gives no events, and the chat actor's own call is refused with
+  `approval_required`). `views/test/dialogue.test.jsx` covers the screen: a turn streams its tools and
+  text, a view button opens its screen, the chat goes on with the same `chat_id` and the cursor
+  carries over; a server question shows its form (the default ticked) and Accept sends the answer; a
+  `job_running` refusal is explained; and each view maps to its screen, the subgraph to the dialogue.
+  `views/test/app.test.jsx` has the new screen list.
+- **Dialogue** (Phase 37, AL3c): `tests/agent/test_chat.py` runs `runtime.chat` against `FakeLLM`
+  in an in-process client: a turn streams its text, tools and views as `runtime.chat.*` events (the
+  view link comes from `Engine.view_link`, the skill's body reaches the model only once it is
+  loaded) and a second turn with the `chat_id` sees the first; a journey starts from its prompt
+  (`Journey` equals the server's enabled prompts); a form goes to the user as `runtime.chat.ask`,
+  the chat actor's own `runtime.answer` is refused (`approval_required`), the user's accepted answer
+  approves the plan (`via` `elicitation`) and an unknown request is `invalid_argument`; a model
+  starts no turn and a URL form is declined without an event; a turn stops at 30 requests
+  (`stopped` `limit`); and every skill of the plugin loads as a deferred capability.
+- **Dashboard** (Phase 37, AL2a): `views/test/dashboard.test.jsx` tests the treemap (the documents
+  counted directly in each folder; nothing drawn that cannot be, grey for no value), the page (the
+  counts, the folders, the next steps) and the scan button; `views/test/app.test.jsx` covers the app
+  screens; `tests/mcp/test_views.py` checks that
+  `kb_dashboard` carries `ui://tct/dashboard` and opens the `dashboard` view; and the dashboard
+  journey of `tests/journeys/test_views.py` opens the page in a real browser through Playwright
+  under the CSP, with the map drawn (`rect` elements) and no console error.
+- **Settings and profile editor** (Phase 37, AL2b): `views/test/settings.test.jsx` covers the
+  settings screen (saving the language, routing and egress and pinning the base's language; adding a
+  provider, storing its key without keeping it, and checking it) and the profile editor (editing
+  the header from the schema and the body, then showing what the server refuses; lists, maps and
+  either-or fields built from the schema). `tests/core/test_commands_profile.py` has two tests: saving
+  over a built-in profile creates a local one that extends it (`profile.get` and `profile.save`, the
+  `profile = "local"` switch, the merged `kb.profile`, the `profile.saved` event, and a stale digest,
+  an `extends: local` and an unknown key refused with the file left as it was), and a base pins its
+  language and a `mcp:*` actor cannot (`kb.set_lang` writes and removes `lang`, `kb.open` returns
+  it).
+- **Short answers** (Phase 37, AL11): the instructions test still checks at most 1,200 characters
+  per language; `tests/agent/test_chat.py` was also touched in this wave (no new
+  scenario).
+- **Setup wizard** (Phase 37, AL5a): `tests/install/test_setup.py` runs `tct setup` and the steps of
+  `telcontar/install/setup.py` against a fake home, an in-memory keyring and a fake provider on
+  `127.0.0.1` (the plan before any change, `--dry-run`, an answer file, the refusal of a `key` field
+  and of an unset `key_env`, the same answers twice giving an empty plan and the same manifest bytes,
+  and `tct uninstall setup`).
+- **App wizard** (Phase 37, AL5b): `tests/core/test_commands_setup.py` runs `setup.plan` and
+  `setup.apply` and checks that the wizard applies the plan it showed and keeps the key out of the
+  jobs (no file under the home or the base holds it). `views/test/app.test.jsx` runs the wizard at the
+  first run (the language first, the wizard then in French, plan, apply, done) and
+  `views/test/settings.test.jsx` the re-run from Settings (the answers sent; every `setup.apply` call
+  carries the key and the digest, also after a stale digest cleared the shown plan and the user
+  looked at it again; the discovery estimate on the done screen). The app journey of
+  `tests/journeys/test_views.py` now drives the wizard in a real browser under a fake home, since the
+  wizard looks for AI runtimes in the home folder.
+- The other modules of `tests/agent/` cover the providers, the model (the ladder, Chat Completions
+  and Responses, Azure), the engine client and the runtime (a `plan_apply` that needs approval gets
+  `plan_not_approved`, reason `declined`; since Phase 37 AL7, `tests/agent/test_runtime.py::
+  test_an_invented_tool_and_refused_calls_reach_the_model_and_the_run_goes_on`: a tool the model
+  invents ("shell") is not offered and never reaches the server, the model gets "Unknown tool name",
+  and three refused calls (`job_status` on an unknown job, `job_not_found`) reach the model without
+  ending the run, since `tool_error_behavior="failed"`). The POC-2 and POC-4 spikes were removed from
+  `develop` in AL7 (they stay at the tag `g0-spikes`); their checks are covered by `tests/mcp/`,
+  `tests/agent/`, `tests/install/test_install.py` and `tests/support/` (see the
+  [POC-2](../poc/mcp-sdk-v2.md) and [POC-4](../poc/embedded-runtime.md) reports).
+
 ### Phase 33 acceptance
 
 `tests/mcp/test_phase33_acceptance.py` drives a real `tct mcp` and a real daemon with the scripted
@@ -655,6 +755,48 @@ and their plan (trash duplicates, archive superseded), capitalisation, ventilati
 printed, not gated), dialogue, then the health check. Every plan is then undone and the tree is back
 byte for byte.
 
+### Phase 37 acceptance
+
+`tests/journeys/test_phase37_acceptance.py` runs in process on `sirh` S, with a fake provider and a
+user price of 1.0 and 2.0 USD per million tokens (the criteria are listed in
+[App & runtime](app-runtime.md#acceptance-criteria)):
+
+- **Headless** (`test_headless_runs_analyse_then_file_the_sirh_corpus_with_their_cost`):
+  `tct analyze --run --yes` serves its worklist to the end (`stopped` `done`, `remaining` 0, a price
+  above 0); then a validated two-category taxonomy and `tct ventilate --llm --yes`: every document the
+  model was given is placed (the `llm` count equals the items served and the moves, over 100), the
+  default approval mode applies the plan, and the 14 documents of 157 left undecided (system files,
+  protected files, pictures) have no text a model can read, so a second placement analysis offers no
+  item.
+- **Interactive journey** (`test_the_check_journey_runs_in_the_apps_dialogue_and_is_undone`): the
+  `check` prompt as the app's dialogue screen runs it (`runtime.chat`, `job.status` and
+  `runtime.chat_events` polled, `runtime.answer` as the `app` actor): `kb_status`, `kb_duplicates`,
+  `plan_create`, `plan_add_ops`, `plan_preview`, `plan_apply`; the server asks the user once and the
+  user accepts; the copies are gone and the canonical files stay; `plan.undo` restores the tree byte
+  for byte; the turn reports a price.
+- **Language** (`test_one_language_switch_moves_the_app_the_prompts_and_both_instructions`):
+  `settings.save {language: fr}` as the app, then a new MCP session resolves `fr`, has the French
+  instructions and prompt titles, and a headless run sends the French instructions; then
+  `kb.set_lang de` (the base's pin) wins over the user's `fr`.
+
+The rest is tested where the code is: the wizard's answer-file run then a second run with no change
+(`tests/install/test_setup.py`, Ubuntu CI), the app's wizard (`tests/core/test_commands_setup.py`),
+the catalogues (`tests/web/test_catalogues.py`) and the HTTP refusals (`tests/web/test_http.py`).
+
+**View tests in four adapters** (`views/test/adapters.js`). The `describe.each(Object.keys(adapters))`
+view tests (bundle, dashboard, review, capitalisation, bundles, subgraph, taxonomy, policy) run in
+`bridge` (a fake MCP Apps `App`), `local`, `app` and `host`. `host` is the view's real
+`@modelcontextprotocol/ext-apps` `App` talking to the SDK's own host side, `AppBridge`
+(`@modelcontextprotocol/ext-apps/app-bridge`), over an in-memory link with no iframe; the host
+answers `tools/call` (`oncalltool`) and records the messages the view sends to the conversation
+(`heard`). `plan.test.jsx` has its own adapter list, with `app` and `host` added (the host also
+checks the message to the conversation), and `app.test.jsx` has a test that opens a bundle from the
+Reviews screen and the taxonomy from the Taxonomy screen through the full app with `view.load`.
+
+**Placement copies.** `tests/core/test_ventilation.py::test_each_copy_left_undecided_is_an_item_of_its_own`
+checks that a placement worklist offers every copy of identical files (the `duplicate` count is never
+set when placing).
+
 ### Phase 30 journeys and golden files
 
 `tests/journeys/test_phase30_acceptance.py` drives the real Typer app on copies of the three S
@@ -782,3 +924,15 @@ AL11). The user then validated the gate (decisions D-01 to D-04 in the ROADMAP, 
 | Confirm a discovery section | chat (since this run) | Done. |
 | Human values in the graph, metadata, placements | form | Same rule as discovery: the user's answer in the chat, relayed by the model. |
 | Verbose answers | prompts and skills | Ask for a short summary, lists only on request. |
+
+*Implemented in Phase 37 so far (ADR-40):* the human values in the chat (AL10) and, in AL8, the
+rows "Approve a plan" (a plan only of decided operations: validated bundle roles and capitalisation
+choices; the validated taxonomy's placements run through the policy, below), "Approve a policy" (the
+default policy, or the one in force carried over, comes in force with the taxonomy validation, with a
+consent sentence) and "Placement by the model" (the `llm` stage has a floor of 0, so a placement at or
+above the policy threshold conforms). `placement.plan` also leaves the unsure filings out. The default
+approval mode is `policy`. The bundle row (AL9) is built too: the tool `bundle_review` lists the proposed
+bundles, the sure ones first and checked, in the batch review page, so the user validates them in one
+click (`bundle.decide`); a contradiction is shown only where it changes which document to read (the
+bundle view, `tct check`), and `tct contradictions` still lists them all. Rules:
+[Safety and policy](safety-policy.md#approval).

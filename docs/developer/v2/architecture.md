@@ -78,10 +78,23 @@ default; `--in-process` keeps the core in the CLI process); the commands and the
 [Daemon & CLI](specs/daemon-cli.md#cli-tct).
 
 **Web app (`telcontar.web`).** Seven screens served by the daemon on `127.0.0.1`; each screen except
-settings is also an MCP App. See [App & embedded runtime](specs/app-runtime.md).
+settings is also an MCP App. Since Phase 37 (AL1) the same view server also serves the app shell
+(`GET /app`, opened by `tct app` with a one-use boot code that the page trades for an `app` token;
+`POST /api/call/<method>` runs a fixed list of commands as the user), with the plan, taxonomy and
+review screens built, and since AL2a the bases, dashboard and journal screens, and since AL2b the settings screen and the profile editor; since AL5b the first run is the setup wizard (`setup.*`); since AL12 a dialogue screen chats with the embedded runtime (`runtime.chat`, polled through `runtime.chat_events`). See [App & embedded runtime](specs/app-runtime.md#the-app-shell-al1)
+and [Daemon & CLI](specs/daemon-cli.md#the-app-phase-37-al1).
 
 **Embedded runtime (`telcontar.agent`).** A Pydantic AI agent restricted to the telcontar MCP server
-(no shell, no file tools). Gives an LLM to contexts without an existing runtime.
+(no shell, no file tools). Gives an LLM to contexts without an existing runtime. Since Phase 37
+(AL3a) its core is in `telcontar/agent/`: `providers.py` (the `[providers.<id>]` entries and their
+keys in the OS keyring), `model.py` (an OpenAI-compatible Chat Completions or Responses model, with
+the `reasoning_effort` retry), `client.py` (`EngineClient`: the core as the in-process MCP facade
+sees it, under a fixed `mcp:tct-embedded-*` actor) and `runtime.py` (the MCP toolset and the agent).
+The user-only `runtime.*` commands that manage providers are in `telcontar/core/commands/runtime.py`.
+The headless jobs (AL3b, `driver.py`) and the dialogue (AL3c: `chat.py`, the chat turn with the
+skills as capabilities; `runtime.chat` and `runtime.answer` in `telcontar/core/commands/chat.py`) are
+built. It is imported only when it runs; the
+core and the CLI never import it at start. See [App & embedded runtime](specs/app-runtime.md#embedded-runtime-adr-05-adr-15).
 
 ## Process model
 

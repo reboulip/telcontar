@@ -204,6 +204,11 @@ the `kb.analyze` job (AH5, see "Local stages in analyze" below).*
   floors: entities and PII at least 0.2 docs/s at 1,000 tokens on 2 vCPU. Classification by tier 0
   is opt-in and reports its accuracy; the model-routed default stays (D-04, POC-3).
 - The setup wizard shows hardware check, size, measured speed, quality, licence and origin before
-  any model download, so the user decides.
+  any model download, so the user decides. *Implemented in Phase 37 (AL5a):* the `quality` field of
+  `models.toml` (`ModelEntry.quality`, a one-line string, empty when not measured) holds the figure
+  the wizard shows: the entities model "entity micro-F1 0.88 (French), 0.92 to 0.94 (English), 0.96
+  (German) on synthetic corpora (POC-3)", and the decide model "document type macro-F1 0.86 (German
+  labels), 0.71 and 0.43 (English labels) on synthetic corpora (POC-3): weak on types that differ
+  by function". See [Integration & deployment](integration-deployment.md#setup-wizard-int-06-phase-37).
 - Windows ARM64 runs the same models natively (`onnxruntime` 1.32 has a `win_arm64` wheel):
   0.54 docs/s for entities on a Snapdragon X laptop.

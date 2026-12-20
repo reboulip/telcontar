@@ -114,19 +114,22 @@ and `graph`). Where the code differs from the bullets above, the code is the rul
   `merged_into`, `merge_confidence` and `merged_by` and sets `status` `proposed`; it refuses a node
   that is not merged, and it invalidates the graph because the in-place `apply` does not see it.
   Every merge or unmerge also writes a `graph.merge` history event: `{kind, id, into (null for an
-  unmerge), confidence (null for an unmerge), via, reason}`. `via` is `user`, `elicitation`, or the
-  actor when a model merged alone.
+  unmerge), confidence (null for an unmerge), via, reason}`. `via` is `user`, `elicitation`, `chat` (a model relaying the
+  user's word, gate G4) or the actor when a model merged alone.
 - **Who may merge.**
 
-  | Action | A model alone | Needs a person (the CLI user, or an MCP form) |
+  | Action | A model alone | Needs a person (the CLI user, an MCP form, or the user's word relayed in the chat) |
   |---|---|---|
   | `validated`, `rejected`, source `human` | no | always |
   | merge | confidence at least 0.8, and neither node validated by a person | confidence below 0.8 (0.6 when none is given), or either node validated by a person |
   | unmerge | the merge was made by a model | the merge was made by a person |
 
-  "Validated by a person" means `status` `validated` with `status_by` `user` or `elicitation`. Without
+  "Validated by a person" means `status` `validated` with `status_by` `user`, `elicitation` or `chat` (the
+  user's word relayed by a model, gate G4; `telcontar.core.graph.lifecycle.PERSON`), so a merge over
+  such a node, or an unmerge of a merge made from the chat, needs a person too. Without
   a person the core raises `approval_required` with `data.reason` `person_needed`. A node that a
-  person validated is not changed by a model, merge or not.
+  person validated is not changed by a model, merge or not; a `validated` node is also left alone
+  by a chat relay, except for an item that itself raises trust.
 - **Effective aliases and root.** `lifecycle.root_id` follows `merged_into` (at most 16 hops).
   A root's effective aliases are its own aliases, then the names of everything merged into it,
   directly or through other merges, without duplicates (compared folded) and without its own
@@ -190,7 +193,7 @@ code differs from the text above, the code is the rule:*
 - **Which unit.** With `id`, that unit is updated. Without it, the unit with the same fragment, type
   and folded statement is updated and keeps its spelling, else a new ULID is made. The call is
   idempotent: compared without `at`, a repeat gives `changed: false` and no history event. A unit
-  whose `status_by` is `user` or `elicitation` is not changed by a model. The record carries
+  whose `status_by` is `user`, `elicitation` or `chat` is not changed by a model. The record carries
   `status_by` (the actor), `provenance` `{fragment, quote?, source, producer, confidence}` and
   `validity`.
 - **`replaces`.** The old unit gets `replaced_by` the new id and validity `replaced`. It is refused
@@ -227,8 +230,8 @@ both units become `contradicted`. Declaring a pair that is already resolved chan
 
 *`contradiction.list` (`status` `open` (default), `resolved` or `all`; `limit` 1 to 200, default 50)
 returns `{items [{id, status, why, kus [{id, type, statement, validity, fragment}], proposed,
-resolution}], count, truncated}`, with every string on one line, cut and stripped of forged
-delimiters. `contradiction.resolve` (`id`, `outcome` `winner` or `both_valid`, `winner`,
+resolution, matters}], count, truncated}`, with every string on one line, cut and stripped of forged
+delimiters (`matters`: see below). `contradiction.resolve` (`id`, `outcome` `winner` or `both_valid`, `winner`,
 `justification` 1 to 2,000 characters) is for the user only: a model actor gets `approval_required`.
 It sets `status` `resolved` and `resolution {outcome, winner?, by: user, via, at, justification}`.
 With a winner, the loser gets `replaced_by` the winner and validity `replaced`; the winner is
@@ -238,6 +241,17 @@ resolution again changes nothing. A `contradiction.resolved` history event is wr
 resolves with `tct contradictions resolve` (see [Daemon & CLI](daemon-cli.md#cli-tct)) or, since
 Phase 36, by accepting the form of the MCP tool `contradiction_resolve` (see
 [MCP surface](mcp-surface.md#bundle-tools)); `resolution.via` is then `elicitation`.*
+
+*Which contradictions matter (Phase 37, AL9; `telcontar.core.bundles.matters`).* A contradiction
+**matters** when it changes which document to read: it is open (not `resolved`), none of its units
+has been replaced (`replaced_by`), and its units come from at least two different contents that a
+reader would both open. Those contents (`bundles.to_read`) are the documents live at the latest
+scan, outside an archive folder (a folder named `_archive` or starting with `archiv`,
+`placements.in_archive`), that no `SUPERSEDES` replaces, and that no non-rejected bundle calls a
+`duplicate` or a `superseded` member. The bundle view and the `tct://bundle/{id}` resource list only
+the contradictions that matter and give the number of the others in `others`; `kb.check` reports
+only those under `open_contradictions`. `contradiction.list` and `tct contradictions` still list
+them all, with the flag `matters` (the CLI marks them "(changes which document to read)").
 
 ## Domain history (MEC-07, part 2)
 

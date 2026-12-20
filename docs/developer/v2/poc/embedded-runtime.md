@@ -14,7 +14,8 @@ skill, and nothing else the model can reach?
 
 ## Protocol as run and deviations
 
-The agent (`spikes/embedded-runtime/runtime.py`) connects to the
+The agent ([`spikes/embedded-runtime/runtime.py`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/embedded-runtime/runtime.py);
+tag `g0-spikes`, the folder was removed from `develop` in Phase 37) connects to the
 [POC-2](mcp-sdk-v2.md) server, used unchanged, through `MCPToolset`. It loads a skill, then does
 status, plan, preview and apply. The server only simulates plans.
 
@@ -123,7 +124,20 @@ other tool. It does need a few lines to read the front matter.
 
 ## Maintainer checks
 
-Commands are in `spikes/embedded-runtime/README.md`.
+Commands are in [`spikes/embedded-runtime/README.md`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/embedded-runtime/README.md)
+(tag `g0-spikes`).
+
+*Where the spike's checks live now (Phase 37, AL7).* The stub provider and the fake provider are
+`tests/support/fake_llm.py` (ported from the stub in AL3a). `scripted_checks.py` is covered by
+`tests/agent/`: the `reasoning_effort` ladder in `test_model.py`, the declined approval and URL
+forms in `test_chat.py`, and `test_runtime.py` (the runtime never approves a plan). Two checks had no
+product test and are ported to `test_runtime.py::test_an_invented_tool_and_refused_calls_reach_the_model_and_the_run_goes_on`:
+a tool name the model invents is not offered and never reaches the server (the model gets "Unknown
+tool name"), and refused calls (`job_status` on an unknown job: `job_not_found`) reach the model
+without ending the run (`tool_error_behavior="failed"`). `keystore.py` is covered by
+`tests/core/test_safety_keystore.py` and `tests/contract/test_migrate_key.py`. The HTTP transport
+runs were not carried over (the MCP facade is stdio); `measure_weight.py` and `stream_run.py` were
+manual measures, and their numbers stay in this report.
 
 **Warning:** telcontar 1.x keeps its key in the same entry (service `telcontar`, key
 `llm_api_key`). Run `keystore.py check` first. `set` and `delete` refuse an existing key without
@@ -198,7 +212,8 @@ Proposals only; AC11 and gate G0 decide.
   `approval_required`, and the user approves with `tct plan approve`.
 - Spec [app and embedded runtime](../specs/app-runtime.md): replace "skills through
   `pydantic-ai-skills`" with the core deferred capability.
-- AL6: the fake provider of the acceptance test can start from this stub.
+- AL6: the fake provider of the acceptance test can start from this stub. Done: `tests/support/fake_llm.py`
+  is ported from it, and the Phase 37 acceptance uses it.
 - AM3: check that the Windows build collects `pydantic_ai` and `fastmcp` (not tried).
 
 ## Reproduce
@@ -206,6 +221,7 @@ Proposals only; AC11 and gate G0 decide.
 From the repository root:
 
 ```bash
+git checkout g0-spikes
 S=spikes/embedded-runtime
 uv sync --project spikes/mcp-sdk-v2
 uv sync --project $S
@@ -214,4 +230,5 @@ $S/.venv/bin/python $S/stream_run.py
 $S/.venv/bin/python $S/measure_weight.py
 ```
 
-Results are written to `spikes/embedded-runtime/.cache/` (not committed).
+The spike lives only at the tag `g0-spikes` (the product suite replaced it, see above). Results are
+written to `spikes/embedded-runtime/.cache/` (not committed).

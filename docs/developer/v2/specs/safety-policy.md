@@ -184,7 +184,7 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
   and the real folders. It touches no file. It returns `{plan_id, revision, state,
   confirm_token, ok, counts, changes, checks, truncated, approval}`:
     - `ok` is true when no check has level `error`;
-    - `approval` is `{mode, required}`: the effective [approval mode](#approval) and whether this
+    - `approval` is `{mode, required, decided}`: the effective [approval mode](#approval) and whether this
       plan needs a person's approval under it;
     - `counts` is `{ops (a count per op name), suffixed, skipped, errors, warnings}`;
     - `changes` has one entry per op: `{seq, op, doc_id, from, to, outcome, reason, docs, bytes}`.
@@ -323,9 +323,35 @@ approval modes, `plan.approve`, the elicitation form and `tct plan`. See [Approv
 The mode is set per base in `kb.toml` or per user; an enterprise policy can impose a minimum
 (DEP-04).
 
+Since Phase 37 (AL8, [ADR-40](../decisions.md#adr-40-approval-relaxations-after-gate-g4)) the user
+default is `policy`, not `always`. With no policy in force that mode behaves like `always`: every
+plan waits for a person, except a plan that only carries out the user's own decisions (below). A
+policy comes in force when the user validates a taxonomy (see [Policy](#policy-mec-21)).
+
+**Decided plans.** In every mode except `always`, a plan made only of operations that carry out a
+decision the user already took needs no other approval (`telcontar.core.decided.wholly_decided`;
+it is judged in `policy` and `destructive_only`, and `never` needs none anyway). Nothing on a plan
+says where it came from, so each operation is checked again against the records at preview and at
+apply. The plan holds only `trash` and `archive` operations, its preview has no error, and each one
+is:
+
+- a `trash` of a `duplicate` member of a bundle that a person validated, or of a document that a
+  person judged `no_value` and that holds no decision in force;
+- an `archive`, to exactly `_archive/<its folder>`, of a `superseded` member of such a bundle, or of
+  a document that a person judged `contextual`.
+
+A bundle counts only when it was validated by `user`, `elicitation` or `view` (never `chat`: a
+model's word alone sends nothing to the trash or the archive) and has a live `canonical` member
+that the plan leaves alone. A document that a bundle that is not rejected still keeps (`canonical`
+or `complementary`) is never decided away. The preview reports `approval.decided`. The apply
+recomputes it, records the approval as `by` `decisions`, `via` `decided`, and it holds for one run
+only (the rule of the policy approval); the `confirm_token` of the preview is still required, so a
+decision changed after the preview stops the apply.
+
 ### Approval paths (ARCH-03)
 
-1. **Policy** (`policy` mode): automatic for conforming ops.
+1. **Policy** (`policy` mode): automatic for conforming ops, and (Phase 37, AL8) for a plan that
+   only carries out the user's own decisions (see "Decided plans" under the mode table).
 2. **Elicitation**: the server asks the user through the client with a compact summary and the
    counts; accepting approves the plan id.
 3. **MCP App / local app**: the plan review view; the decision is recorded by the daemon; the
@@ -349,7 +375,8 @@ policy of path 1 (AJ2, see [Policy](#policy-mec-21)).*
   [Daemon and CLI](daemon-cli.md#local-view-server).
 
 - **Mode.** `effective_mode(config, kb)` reads `[approval] mode` of the user's `config.toml`
-  (`always`, `destructive_only`, `never` or `policy`; the default is `always`). The `kb.toml`
+  (`always`, `destructive_only`, `never` or `policy`; the default is `policy` since Phase 37, `always`
+  before). The `kb.toml`
   top-level `approval_mode` can only make the mode **stricter** (strictness: `always`, then
   `destructive_only`, then `policy`, then `never`); an unknown value counts as `always`. No
   environment variable and no tool argument is read, so a base shared by a colleague cannot switch
@@ -358,15 +385,16 @@ policy of path 1 (AJ2, see [Policy](#policy-mec-21)).*
   `destructive_only` needs it only when the plan has a `move`, `rename`, `archive`, `trash` or
   `quarantine` op (a plan of `mkdir`, `write_file` and `set_category` alone runs without it);
   `never` needs none, for any caller; `policy` needs none only for a plan that conforms to the
-  policy in force (with no policy in force, every plan needs it). `plan.preview` reports the answer
-  as `approval {mode, required}`.
+  policy in force (with no policy in force, every plan needs it). Since Phase 37, a plan that is
+  `decided` needs none in any mode except `always` (`needs_approval(mode, plan, conformance,
+  decided=)`). `plan.preview` reports the answer as `approval {mode, required, decided}`.
 - **`plan.approve {plan_id, confirm_token, via?}`** (a write command) is the only
   `previewed` to `approved` transition. It returns `{plan_id, state, approved_by, via}`, stores
   `approval` `{by, via, at, revision}` in the plan file and appends a `plan.approved` event to the
   base history (`data`: `plan_id`, `by`, `via`, `at`, `revision`). Every approval writes that event,
   including the automatic one of `plan.apply` (`by` `mode:<mode>`, `via` `mode`; under a policy,
   `by` `policy:v<N>`, `via` `policy`, and `approval` also holds `policy_version`, `digest` and
-  `sample`).
+  `sample`; for a decided plan, `by` `decisions`, `via` `decided`).
     - An actor `cli`, `app` or `in-process` (a person) approves with its own actor as `via`.
     - An `mcp:*` actor is refused with `approval_required` (`reason` `person_needed`) unless `via`
       is `elicitation` (set by the MCP facade after the user accepted the form) or `view` (set by
@@ -420,10 +448,22 @@ a person: writing a `human` value, `doc.set_state` with `include`, `release` or 
 (`placement.set` with `source` `human`, `review.decide`), and amending or rejecting a plan.
 
 - A human actor (`cli`, `app`, `in-process`) may do everything.
-- An `mcp:*` actor may raise trust only with `via` `elicitation` or (Phase 35) `view`. The MCP
+- An `mcp:*` actor may raise trust only with `via` `elicitation` or (Phase 35) `view`, except for
+  the chat relay below. The MCP
   facade sets the first after the user accepted a form, `view.act` sets the second after it checked
   the bridge token, and neither is in a tool input schema (see
   [MCP surface](mcp-surface.md#elicitation)).
+- *Gate G4 (AL10, `CallContext.person_or_chat`).* For a human value, an `mcp:*` actor with no `via`
+  may also relay what the user just said in the chat; the value is recorded with producer or
+  `status_by` `chat` (history `data.via` `chat` for `doc.set_metadata` and `graph.upsert`; a placement
+  has no history event, its record carries producer `chat`). This covers `doc.set_metadata` with a `human`
+  field, `graph.upsert` (`validated`, `rejected`, `human`, and the merges and unmerges only a person
+  may do), `placement.set` with source `human` and `discovery.save` (`confirmed`, `human`). A relay
+  does not change a node or relation a person validated, unless the item itself raises trust. A
+  headless run of the embedded runtime (`tct-embedded-job`) and the `system` and `daemon` actors
+  cannot relay: they get `approval_required` as below. Every other write that raises trust
+  (`doc.set_state`, capitalisation, knowledge units, reviews, bundles, taxonomy, policy) still needs
+  a person or a form ([ADR-40](../decisions.md#adr-40-approval-relaxations-after-gate-g4)).
 - Anything else gets `approval_required` (`data`: `actor`, `reason` `person_needed`). A non-human
   actor that does not start with `mcp:` and passes a `via` is refused too.
 - There is no `tct mark` command: until the app of Phase 37, a person's way to include, release or
@@ -447,7 +487,21 @@ file format is in [Repository](repository.md#approval-policy).
   or the policy view.
   The taxonomy must be validated or applied (`data.reason` `taxonomy_draft`), and `digest` must be
   that of the rules now in the file (`stale_digest`). Another approved version becomes
-  `superseded`.
+  `superseded`. Since Phase 37 the approval goes through `policy.put_in_force`, which the next
+  bullet's default policy also uses.
+- **Default policy on taxonomy validation** (Phase 37, AL8, ADR-40). `taxonomy.save` with status
+  `validated` also puts a policy in force for that version, in the same gesture
+  (`policy.follow_taxonomy`; the result has `policy`, the version, or `null`). If the policy in
+  force already names that version, nothing changes. If another version's policy is in force, its
+  rules are carried over to the new taxonomy version. With none, the default body applies:
+  `quarantine_criteria` `["failed_extraction"]`, no trash criteria, the default thresholds
+  (placement from 0.9) and a `control_sample` of 0.10. A `proposed` version with the same digest is
+  reused, else a new version is written (proposed by the actor, with a rationale that says it was
+  carried over or is the default). If the newest policy was revoked, nothing is put in force: an
+  explicit revocation wins. The consent is the validation itself: the sentence "Validating also
+  puts its policy in force: sure filings then run without asking you (the default policy sends
+  nothing to the trash; `tct undo` puts a change back)" is shown in the MCP form, on stderr before
+  `tct taxonomy validate` asks, and under the validate button of the taxonomy editor.
 - **In force.** The approval writes an anchor `{version, digest, taxonomy, approved_at, by}` in the
   local state of this machine; `taxonomy` is a digest of `physical`, `root` and `categories` of the
   policy's taxonomy version. A policy is in force only if the anchor names it, its file says
@@ -472,9 +526,16 @@ file format is in [Repository](repository.md#approval-policy).
 - **Thresholds of a stage** (`telcontar.core.calibration`), per taxonomy version. A measured
   threshold rules both uses: the stage decides a document from it, and it is the floor for an
   unattended run. A stage that was not measured decides from 0.6, and its floor is 0.9 for `rules`
-  and `neighbours`, none for `classifier` and `llm`. A stage with 20 decisions or more and no
-  precise enough confidence never decides and has no floor. A stage with no floor is always
-  `below_threshold`.
+  and `neighbours`, 0 for `llm` (ADR-40: the policy threshold alone decides, where it was none
+  before, so a model's placement never conformed) and none for `classifier`. A stage with 20
+  decisions or more and no precise enough confidence never decides and has no floor. A stage with
+  no floor is always `below_threshold`. The control sample still lists operations to check.
+- **Sure and unsure placements** (Phase 37, AL8). `conformance.placement_label` is the check of a
+  filing, shared by the conformance of a plan and by `placement.plan`. In the `policy` mode, with a
+  policy in force for the run's taxonomy version, `placement.plan` keeps only the filings that
+  conform and returns the others as `unsure` (a count); with none sure it raises
+  `invalid_argument`, `data.reason` `nothing_to_do`, `data.unsure`. A document left out waits for
+  the user in the review view.
 - **Calibration** (`placement.calibrate`, `tct ventilate --calibrate`) compares each stage with the
   placements the user chose (`validated`, or of the stage `human`, before or after a plan filed
   them): rules, neighbours (leaving the document out, the first 200), the classifier (the first
@@ -497,15 +558,17 @@ report and full undo
   (`state.db` egress table + history summary): destination class (runtime LLM / embedded runtime
   provider / model mirror), document, fragment, bytes, policy decision. *As built (Phase 33):* the
   decision and the row are per fragment, there is no history summary event, and only the
-  destinations `runtime_llm` and `local_runtime` exist (the embedded runtime and the model mirror
-  are Phase 37).
+  destinations `runtime_llm` and `local_runtime` existed (the model mirror is not built yet). Since
+  Phase 37 (AL3a) a third one, `embedded_runtime`, is the destination of the embedded runtime's
+  own actors (see [Embedded runtime](#embedded-runtime)).
 - Closed destination list for the embedded runtime: the configured provider endpoint and the model
   mirror. **Local-only mode**: `doc_text` serves only to the local inference stages and to local
   runtimes declared as local; everything else gets `egress_blocked`.
 - *Implemented in Phase 31 and 33 (AH2, `telcontar.core.safety.egress.serve`, called by
   `doc.text`):* an actor in `LOCAL_ACTORS` (`in-process`, `cli`, `app`, `daemon`) gets the raw text
   and nothing is logged. `app` is local, so the embedded runtime of Phase 37 must not call as `app`
-  (the code says so next to the constant). Any other actor (an `mcp:<client>` name; the client picks it, so the safe
+  (the code says so next to the constant): it calls as `mcp:tct-embedded-job` or
+  `mcp:tct-embedded-chat`, which are not in `LOCAL_ACTORS`. Any other actor (an `mcp:<client>` name; the client picks it, so the safe
   default is to treat what is not known to be local as a runtime) goes through these checks, in this
   order, and every fragment of the page gets one `egress` row whatever the outcome (see
   [MCP surface](mcp-surface.md#rules-for-every-tool) and [`state.db`](repository.md#statedb)):
@@ -611,7 +674,8 @@ cannot relax a machine-imposed value; the app shows locked settings as such.
 ## Secrets (DEP-05)
 
 Only the embedded runtime holds a model key, in the OS keyring (ported from 1.x credential code).
-The MCP server and the daemon's core never read it.
+The MCP server and the daemon's core never read it, except through `telcontar.agent` in the
+user-only `runtime.key_set` and `runtime.check` commands (see [Embedded runtime](#embedded-runtime)).
 
 *Implemented in Phase 29 (`telcontar.core.safety.keystore`).*
 
@@ -630,6 +694,52 @@ The MCP server and the daemon's core never read it.
 - `telcontar.core.safety` does not re-export the keystore, and `keyring` is imported lazily, so
   importing the safety package never loads it. Only `telcontar.agent`, `telcontar.cli` and the
   keystore itself may import the keystore (a test enforces it).
+
+## Embedded runtime
+
+*Implemented in Phase 37 (AL3a, `telcontar.agent`, `telcontar.core.commands.runtime`). Design:
+[App & embedded runtime](app-runtime.md#embedded-runtime-adr-05-adr-15).* The runtime is an AI client
+like any other, with no more right than one.
+
+- **Actor and egress.** It calls the facade as `mcp:tct-embedded-job` (headless runs) or
+  `mcp:tct-embedded-chat` (the dialogue). Both are non-local: `doc.text` applies every egress and
+  sensitivity check to them, and logs each fragment with destination `embedded_runtime` (not
+  `runtime_llm`), so a run of the runtime is told apart in the `egress` table. `LOCAL_ACTORS` is
+  unchanged. A user who lists one of them in `[egress] local_runtimes` gets `local_runtime` rows,
+  as for any client. The text it reads goes to the configured provider endpoint.
+- **Provider endpoint.** Only the user sets it (`runtime.provider_set`, or `config.toml`). The
+  `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1`, so a key never travels in
+  clear text over a network. The four `runtime.*` commands refuse every `mcp:*` actor and the
+  `system` and `daemon` actors (`approval_required`), and no MCP tool exposes them: a model never
+  chooses where its own calls go, nor with which key.
+- **Key.** One keyring entry per provider (above). It is read only to build the model client. It is
+  never returned (`runtime.providers` says only `has_key`, `null` when the keyring cannot tell),
+  logged or put in an error message.
+- **Headless runs (AL3b).** `runtime.serve` is user-only (`require_user`), so a model never starts a
+  paid run, and it is refused with `egress_blocked` (`local_only`) under local-only mode unless the
+  embedded job client is declared local. The driver serves the batches itself and gives each
+  document's run only the tools of its journey (L2 `doc_text`, `doc_set_metadata`; L3 adds
+  `graph_query`, `graph_upsert`, `ku_upsert`; placement `doc_text`, `placement_set`): no `analyze`,
+  no plan, no trash and no trust-raising tool, so a document cannot steer the run to them. The run
+  stops at twice the estimate the user agreed to, or at the base's `cap_tokens`. See
+  [App & embedded runtime](app-runtime.md#headless-runs-al3b).
+- **No approval by the model.** In a headless run the elicitation handler declines every request,
+  form or URL. A `plan_apply` that needs approval gets `plan_not_approved` with `data.reason`
+  `declined`.
+- **Dialogue (AL3c).** `runtime.chat` is user-only (`require_user`: a model never starts a paid
+  turn) and is refused with `egress_blocked` (`local_only`) under local-only mode unless the
+  dialogue client is declared local. The turn has the whole facade as tools, under the actor
+  `mcp:tct-embedded-chat`: it has no more right than any MCP client, and the limits are 30 requests
+  and the base's `cap_tokens`. A form of the server (a plan to approve) goes to the user as the event
+  `runtime.chat.ask` and is answered only by `runtime.answer`, which is user-only: the model never
+  answers a form. A request that sends the user to a URL is declined without asking. An unanswered
+  form is cancelled after 15 minutes. In the app, the dialogue screen (AL12) shows the form and answers
+  it as the user; the page reads the events through the user-only `runtime.chat_events`. The history of a chat is kept in the daemon's memory only
+  (10 turns of 20 chats) and is lost when it stops. See
+  [App & embedded runtime](app-runtime.md#dialogue-al3c).
+- **Human values.** `mcp:tct-embedded-job` is headless: it cannot relay the user's word
+  (`CallContext.person_or_chat` refuses it, see [Trust rule](#trust-rule)). The dialogue client
+  `mcp:tct-embedded-chat` can.
 
 ## Acceptance criteria
 

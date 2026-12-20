@@ -64,34 +64,37 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 | `kb_init` | Create `.tct/`, choose profile | write | — | 31 |
 | `kb_scan` | Refresh inventory: new, modified, moved, missing | write, idempotent | yes | 31 |
 | `kb_status` | Git-like state, filters by folder / state | read-only | — | 31 |
+| `kb_dashboard` | Show the user the base's dashboard. `kb_dashboard(kb?)` calls `kb.status` and opens `ui://tct/dashboard`; title "Show the base's dashboard"; its description says to use it only when the user asks to see the base, and `kb_status` for the model's own answers (`kb_status` opens no view); an addition to the specification's catalogue. Implemented in Phase 37 (AL2a), see [MCP Apps](#mcp-apps) | read-only | — | 37 |
 | `kb_log` | Base history, paginated | read-only | — | 31 |
 | `kb_duplicates` | Groups of identical files from the latest scan, each with the copy to keep (`kb_duplicates(kb?)`; an addition to the specification's catalogue, see below) | read-only | — | 32 |
 | `doc_list` | Filtered list: state, level, type, folder, period | read-only | — | 31 |
 | `doc_get` | Document record with per-field provenance | read-only | — | 31 |
 | `doc_text` | Extracted text by fragment or range; applies egress + sensitivity policy | read-only | — | 31 (whole text), 33 (fragments) |
-| `doc_set_metadata` | Write profile-validated fields with source, confidence, evidence. `doc_set_metadata(doc, fields, reason?, kb?)` (`reason`: at most 500 characters, kept in the `doc.metadata` history entry); a `human` value asks the user in a form (see [Elicitation](#elicitation)) | write, idempotent | — | 32 |
+| `doc_set_metadata` | Write profile-validated fields with source, confidence, evidence. `doc_set_metadata(doc, fields, reason?, kb?)` (`reason`: at most 500 characters, kept in the `doc.metadata` history entry); a `human` value is the user's answer in the chat, relayed, with no form (since gate G4, see [Elicitation](#elicitation)) | write, idempotent | — | 32 |
 | `doc_set_state` | Validate, exclude, mark stale, quarantine marker. `doc_set_state(doc, state, reason?, kb?)` with `state` `exclude`, `quarantine` (a model may), `include`, `release`, `validate` (a form); `stale` is not offered | write, idempotent | — | 32 |
 | `note_save` | Save a note, synthesis or durable instruction (`.tct/notes/`, `memory.md`). `note_save(kind, text, name?, kb?)` with `kind` `note` or `memory` | write | — | 32 |
 | `plan_create` | Open an operation plan. `plan_create(title, rationale, taxonomy_version?, kb?)`: `rationale` is required (at most 500 characters; the principle of the change in one or two sentences, shown to the user in the approval form); `taxonomy_version` (Phase 35) is the taxonomy version the plan applies | write | — | 32 |
 | `plan_add_ops` | Add typed ops (see [Safety & policy](safety-policy.md#operations)) | write | — | 32 |
-| `plan_preview` | Before/after diff and checks | write, idempotent (it stores the state and the `confirm_token`) | — | 32 |
+| `plan_preview` | Before/after diff and checks. When `approval.required` is false (a plan only of the user's own decisions, or one the policy covers) the result has no view and no link: the model calls `plan_apply` at once and says in one line what changed (ADR-40, Phase 37 AL8) | write, idempotent (it stores the state and the `confirm_token`) | — | 32 |
 | `plan_wait` | `plan_wait(plan_id, kb?)`: right after `plan_preview` (view or link), wait, polling the read-only `plan.state`, until the user approves the plan there (the apply starts with it: `job_id`) or rejects it (`rejection.note`); `answered` false means call again at once. One call lasts 50 s for a client with views (Claude Desktop likely keeps the SDK's 60 s request timeout) and 5 min otherwise (opencode allows 12 h), with a progress notification every poll (gate G4). A rejection of an older revision is not an answer | read-only | — | G4 |
 | `plan_apply` | Execute after approval; journal. `plan_apply(plan_id, confirm_token?, kb?)` returns `{plan_id, job_id, state}`; the only tool with `destructiveHint` true (also idempotent); it asks the user through an elicitation form when approval is needed (see [Elicitation](#elicitation)). Approve, undo, restore and purge have no model tool (the user can approve in the plan view, see [MCP Apps](#mcp-apps)) | **destructive** | yes | 32 |
 | `job_status`, `job_cancel` | Track long work while the Tasks extension is missing | read-only / write | — | 31 |
 | `analyze` | Run local stages on a batch at a depth; return the worklist. `analyze(depth?, selection?, worklist_id?, batch_tokens?, model?, kb?)`: without `worklist_id` it starts the job `kb.analyze` and returns `{job_id}`; with `worklist_id` it returns `{batch}` (`worklist.next`). Implemented in Phase 33 (AH5), see [Analysis contract](#analysis-contract). Annotated write, not read-only (it records offers) | write | yes | 33 |
 | `search` | Full-text over records, KUs, fragment text (FTS5, BM25). `search(query, limit?, mode?, kb?)` goes to `kb.search` (`query` 1 to 500 characters; `mode` `all` (default: every word must match) or `any` (at least one, best first); `limit` 1 to 100, default 20; result `{query, hits}`, each hit `{kind, doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}` with `kind` `content`, `fragment`, `note`, `concept`, `entity` or `ku`). A fragment hit gives `fragment_id` and `locator`, never its text: read it with `doc_text` (`fragments=[locator]`). Implemented in Phase 33 (AH7) over field values, fragments and notes; since Phase 34 (AI6) also concepts, entities and knowledge units, see [Dialogue tools](#dialogue-tools). See [Safety and policy](safety-policy.md#search-ah7) | read-only | — | 33 |
+| `graph_show` | Show the user the graph an answer used. `graph_show(ids, kb?)` (`ids`: 1 to 50 node ids) goes to `graph.subgraph`; opens `ui://tct/subgraph`; an addition to the specification's catalogue. Implemented in Phase 37 (AL4), see [Graph tools](#graph-tools) | read-only | — | 37 |
 | `graph_query` | Bounded read-only Cypher; returns rows + traversed subgraph. `graph_query(cypher, params?, limit?, kb?)` goes to `graph.query` (`cypher` 1 to 4,000 characters; `params` at most 50 values, names are plain words; `limit` 1 to 200, default 200; `view` `paths` or `mermaid` (AI6); result `{engine, columns, rows, truncated, subgraph {nodes, relations}, paths, view_text}`). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | read-only | — | 34 |
-| `graph_upsert` | Entities, concepts, events, relations with provenance. `graph_upsert(nodes?, relations?, reason?, kb?)` goes to `graph.upsert` (at most 500 items in all; result `{nodes [{id, type, created, changed}], relations [{id, created, changed}]}`); `validated`, `rejected` and `human` ask the user in a form (see [Elicitation](#elicitation)). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | write, idempotent | — | 34 |
+| `graph_upsert` | Entities, concepts, events, relations with provenance. `graph_upsert(nodes?, relations?, reason?, kb?)` goes to `graph.upsert` (at most 500 items in all; result `{nodes [{id, type, created, changed}], relations [{id, created, changed}]}`); `validated`, `rejected` and `human` are the user's answer in the chat, relayed, with no form (since gate G4, see [Elicitation](#elicitation)). Implemented in Phase 34 (AI2), see [Graph tools](#graph-tools) | write, idempotent | — | 34 |
 | `ku_upsert` | Sourced knowledge units. `ku_upsert(units?, contradictions?, reason?, kb?)` goes to `ku.upsert` (at most 50 units and 20 contradictions; result `{units [{id, created, changed, validity}], contradictions [{id, status, created, changed}]}`); no form, a model never validates a unit. Implemented in Phase 34 (AI4), see [Graph tools](#graph-tools). Only the user resolves a contradiction: `contradiction_resolve` (Phase 36) or `tct contradictions resolve` | write, idempotent | — | 34 |
 | `discovery_sample` | Open or resume the discovery session and get the next round of documents to read. `discovery_sample(session_id?, kb?)` goes to `discovery.sample`. Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
 | `discovery_save` | Save what a round read, the hypotheses and the sheet sections; the sheet is shown in the root `README.md`. `discovery_save(session_id, read?, skipped?, hypotheses?, sections?, close?, reason?, kb?)` goes to `discovery.save`; `confirmed` and `human` are the user's answer in the chat, relayed (no form since gate G4). Implemented in Phase 34 (AI5), see [Discovery tools](#discovery-tools) | write, idempotent | — | 34 |
-| `taxonomy_save` | Save a taxonomy version. `taxonomy_save(version?, taxonomy?, template?, status?, reason?, kb?)` goes to `taxonomy.save`; a validation asks the user in a form. Implemented in Phase 35 (AJ1), see [Taxonomy tools](#taxonomy-tools) | write, idempotent | — | 35 |
+| `taxonomy_save` | Save a taxonomy version. `taxonomy_save(version?, taxonomy?, template?, status?, reason?, kb?)` goes to `taxonomy.save`; a validation asks the user in a form and puts a policy in force (result field `policy`, Phase 37 AL8). Implemented in Phase 35 (AJ1), see [Taxonomy tools](#taxonomy-tools) | write, idempotent | — | 35 |
 | `placement_set` | Record the category of documents, a model's proposal or the user's own choice. `placement_set(placements, source?, run_id?, model?, kb?)`. Implemented in Phase 35 (AJ4), see [Placement tools](#placement-tools) | write, idempotent | — | 35 |
 | `placement_suggest` | Propose a category for each document (rules, neighbours, then the local classifier), or read a page of a run; no file moves. `placement_suggest(run_id?, selection?, taxonomy_version?, undecided_only?, offset?, limit?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write, idempotent | yes | 35 |
 | `placement_plan` | Draft the plan of a placement run: folders, moves and categories for the decided documents. `placement_plan(rationale, run_id?, kb?)`. Implemented in Phase 35 (AJ3), see [Placement tools](#placement-tools) | write | — | 35 |
 | `policy_propose` | Store a policy proposal for user approval (approval itself is user-only). `policy_propose(policy, rationale, kb?)`. Implemented in Phase 35 (AJ2), see [Policy tool](#policy-tool) | write, idempotent | — | 35 |
 | `bundle_candidates` | Candidate groups: copies, versions, name families, shared subjects. `bundle_candidates(run_id?, selection?, offset?, limit?, kb?)`. Implemented in Phase 36 (AK1), see [Bundle candidates and registers](#bundle-candidates-and-registers) | write, idempotent | yes | 36 |
 | `bundle_upsert` | Create/update a bundle, member roles, relations. `bundle_upsert(bundle_id?, subject?, synthesis?, members?, relations?, status?, source?, producer?, confidence?, reason?, kb?)`. Implemented in Phase 36 (AK2), see [Bundle tools](#bundle-tools) | write, idempotent | — | 36 |
+| `bundle_review` | List the proposed bundles, the surest first, in the batch review where the user validates them in one gesture. `bundle_review(offset?, limit?, kb?)` (`limit` 1 to 200, default 50) goes to `bundle.review`; the result is a `Review` of kind `bundles`; opens `ui://tct/review`. An addition to the specification's catalogue. Implemented in Phase 37 (AL9), see [Bundle tools](#bundle-tools) | read-only | — | 37 |
 | `contradiction_resolve` | Record the user's decision on a contradiction. `contradiction_resolve(id, outcome, justification, winner?, kb?)`; an addition to the specification's catalogue. Implemented in Phase 36 (AK2), see [Bundle tools](#bundle-tools) | write, idempotent | — | 36 |
 | `capitalise_list` | The documents to value, with what the records say of each. `capitalise_list(selection?, pending_only?, offset?, limit?, kb?)`. Implemented in Phase 36 (AK3), see [Capitalisation tools](#capitalisation-tools) | read-only | — | 36 |
 | `capitalise_set` | State what each document is still worth. `capitalise_set(items, model?, kb?)` | write, idempotent | — | 36 |
@@ -100,7 +103,7 @@ document. The text a runtime receives is wrapped in the untrusted-content delimi
 
 *Phase 35 (AJ5, AJ6)* adds tools that are not in this table, `view_plan`, `view_taxonomy` and
 `view_review`: they serve the views, not the model (see [MCP Apps](#mcp-apps)). Phase 36 adds
-`view_bundle`.
+`view_bundle`, and Phase 37 `view_subgraph`.
 
 36 tools for a model at 2.0 (the specification's "about 25"), all of which exist after Phase 36's
 AK2. `policy_propose` is an addition to the specification's catalogue: the agent may
@@ -217,7 +220,8 @@ one, use `taxonomy` first); `placement_suggest`, `job_status`; for the undecided
 `taxonomy` embeds the status line, the current folders with their document counts (`kb.stats` at
 depth 2, at most 80 folders, wrapped as untrusted) and the base sheet. Its steps: read
 `tct://kb/taxonomy` and varied documents; ask how the user looks for documents and propose a
-small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job_status`,
+small taxonomy; save a draft, then the user validates it (a form before gate G4; the prompt no
+longer names the form, AL11); `placement_suggest`, `job_status`,
 `placement_plan`, `plan_preview`; the user approves the plan.
 `ask` has the arguments `question` and `instructions`: its text embeds the wrapped sheet (from
 `kb.readme`), the status line and the question, and names only tools that exist (see
@@ -230,6 +234,17 @@ small taxonomy; save a draft, then validate it (form); `placement_suggest`, `job
   `plan_create`, `plan_add_ops` (one `trash` op per non-canonical copy, with the reason
   `exact_duplicate_non_canonical`), `plan_preview`, then `plan_apply` (the user approves). It tells
   the model never to say a file is removed, since it goes to the trash.
+- **Short answers (Phase 37, AL11).** Every prompt body ends with one shared line, `prompts.SHORT`
+  (`en`, `fr`, `de`): answer briefly, a short summary first, lists and details only on request; when
+  something waits for the user, say what and where in one line. `prompt_text` adds it right after
+  the body, before the status line. The `check` text no longer mentions the approval form: "`plan_create`
+  (a title and a rationale) ... then `plan_apply`: the user approves it". The tool descriptions follow:
+  `plan_create` says "The user reads the title and the rationale", and `bundle_upsert` says to send
+  `validated` or `rejected` only when the user says so: "the user confirms it". The eight skills each
+  carry the same rule, and on `approval_required` say in one line where the approval waits (the app,
+  `tct app`, or `tct plan approve <plan_id>`; for a taxonomy the view or `tct taxonomy validate`; for
+  a bundle the view `bundle_review` or the app; for a contradiction the view, the app or
+  `tct contradictions`). A human value the user gives in the conversation is "stored as their word".
 - **Status line.** The text carries "Base now: N documents, M duplicates", read from `kb.status`
   when the prompt is requested; the line is left out if the base cannot be reached. The `check`
   prompt adds one line with the count of each finding of `kb.check` (`?` for a kind not checked),
@@ -315,6 +330,15 @@ quarantine with `doc_set_state`, and the user decides the rest; durable instruct
 "skill tct-discover (discovery_sample). Questions: skill tct-dialogue, cite sources.". The whole texts stay under the 1,200
 limit (a test checks it).
 
+*Short answers (Phase 37, AL11).* The texts were reworded to fit an "Answers:" line (`en` 1,153,
+`fr` 1,193, `de` 1,188 characters): a short summary first, lists and details only when the user
+asks; do not explain tokens, modes, policies or forms; say in one line what waits for the user and
+where. The plans line now reads "Plans: plan_create, plan_add_ops, plan_preview (changes and
+checks), then plan_apply; the user approves." (`fr` and `de` without the parenthesis). The "Ids:"
+line covers `kb`, `job_id` and cursors, and one "Skills:" line names `tct-analyse-document`,
+`tct-discover` and `tct-dialogue`, followed by the graph tools. The "Discover:" line above is
+replaced by it.
+
 ## Elicitation
 
 Used for: plan approval when no policy covers it,
@@ -337,25 +361,31 @@ or `cancelled`. A client without form support gets
 `approval_required` from `plan.apply`; the `confirm_token` alone never approves. Details and the
 known limit: [Safety and policy](safety-policy.md#approval).
 
-*Forms for writes that raise trust, implemented in Phase 32 (AG4).* `doc_set_state` and
-`doc_set_metadata` have a hidden `Resolve(...)` parameter too, so their input schemas are unchanged.
+*Forms for writes that raise trust, implemented in Phase 32 (AG4).* `doc_set_state` has a hidden
+`Resolve(...)` parameter too, so its input schema is unchanged.
 The form is the same as the plan form (see [Form shape](#form-shape)): accept means yes.
 `doc_set_state` asks only for `include`, `release` and
-`validate`; `doc_set_metadata` asks only when a field has the source `human`. Neither asks a client
+`validate`. It does not ask a client
 without form support (the core then answers `approval_required`). The form text is the document
-reference and, for metadata, the `field = value` pairs of the human fields, each cleaned to one
-printable line (values cut at 80 characters, the document at 200), then the one labelled line
+reference, then the one labelled line
 `Reason given by the assistant: ...` built from the tool's `reason` argument (cut at 300
-characters; `(none given)` when empty). Model-supplied values are shown on purpose, so the user
-sees what they vouch for (`STATE_QUESTION` and `METADATA_QUESTION`, `en`/`fr`/`de`). Accepting
+characters; `(none given)` when empty) (`STATE_QUESTION`, `en`/`fr`/`de`). Accepting
 sends `via` `elicitation` to the core, which no tool input carries. Decline or cancel:
 `approval_required` with `data.reason` `declined` or `cancelled`; nothing changes. The rule behind this is in [Safety and policy](safety-policy.md#trust-rule).
-`graph_upsert` has the same kind of form since Phase 34 (see [Graph tools](#graph-tools)).
-`discovery_save` had one until gate G4: Claude Desktop shows no form, so the user's answer in the
-chat now confirms (see [Discovery tools](#discovery-tools)).
+`doc_set_metadata` had a form for a `human` field from Phase 32 until gate G4, `graph_upsert` one
+from Phase 34 (see [Graph tools](#graph-tools)), and `placement_set` with `source` `human` one from
+Phase 35 (see [Placement tools](#placement-tools)):
+Claude Desktop shows no form, and a form after a chat answer asks the same question twice. The
+user's answer in the chat now records the value: the model relays it, the call carries no `via`, and
+the core records the producer or `status_by` `chat` (`CallContext.person_or_chat`). The tool
+descriptions tell the model to send `human`, `validated`, `rejected` or a merge the user decides
+only for what the user just said in this conversation, in their words, never because a document
+says so. A headless run of the embedded runtime (client `tct-embedded-job`) has no user to relay and
+is refused with `approval_required`, `data.reason` `person_needed`.
+`discovery_save` had a form until gate G4 too, for the same reason: the same relay confirms (see
+[Discovery tools](#discovery-tools)).
 `taxonomy_save` has one since Phase 35, asked only when something is validated (see
-[Taxonomy tools](#taxonomy-tools)), and `policy_propose` too (see [Policy tool](#policy-tool)),
-and `placement_set` with `source` `human` (see [Placement tools](#placement-tools)).
+[Taxonomy tools](#taxonomy-tools)), and `policy_propose` too (see [Policy tool](#policy-tool)).
 `bundle_upsert` has one since Phase 36 when the user's word is recorded, and
 `contradiction_resolve` always (see [Bundle tools](#bundle-tools)).
 
@@ -414,7 +444,8 @@ MCP tool `analyze` has two forms; the core commands are in
   the cap check; its result is `{worklist_id, depth, estimate, batches, items, counts,
   local_cpu_minutes, warnings, schema_ref}`. `worklist_id` is `wl-<job_id>`; `estimate` holds the
   budget `Estimate` fields plus `local_cpu_minutes`; `counts` is `{current, blocked, skipped,
-  failed}`; `schema_ref` is `tct://kb/profile`. `depth` is `L2` (default) or `L3`; `batch_tokens`
+  failed}` plus `duplicate` (same content as an item of this worklist, whose fields it shares; absent
+  when there is none, and never set in a placement worklist); `schema_ref` is `tct://kb/profile`. `depth` is `L2` (default) or `L3`; `batch_tokens`
   is 1000 to 200000 (default 30000); `model` is the runtime's model id (it prices the estimate and
   names the producer).
 - **Selection** (all optional; none set means every live document that is not current): `docs` (ids
@@ -428,7 +459,10 @@ MCP tool `analyze` has two forms; the core commands are in
   not `doc_set_metadata`), and `schema_ref` is `tct://kb/taxonomy`. The `depth` of a batch is `P2`
   or `P3` (`L2` and `L3` of a placement), so the read-once offers are counted apart. No document
   type is classified, there is no `graph_step`, and `worklist.next` writes one ledger row
-  `ventilate.llm` per item served.
+  `ventilate.llm` per item served. Outside placement, identical files make one item (they share
+  their fields) and the others are counted in `counts.duplicate`; a placement worklist is the
+  exception, since a category belongs to each document: every copy is an item and `duplicate` is
+  never set (Phase 37, AL6; before, the copies stayed undecided until a second run).
 - **Next batch.** `analyze(worklist_id)` calls `worklist.next` and returns `{batch}`: `{worklist_id,
   depth, source, producer, schema_ref, items, tokens, remaining, graph_step}`. `graph_step` is set
   on a non-empty `L3` batch only: it tells the runtime to record each item's knowledge with
@@ -507,6 +541,17 @@ raises `kb_read_only`, because the graph belongs to the writer-lock holder.
   `RETURN d.name` still returns the document title. The filter covers objects only (see
   [Security model](../../security-model.md)).
 
+**`graph_show`** (Phase 37, AL4) calls `graph.subgraph {seed}` (read-only) and opens the subgraph
+view. The model calls it once per answer, with the ids it cited (documents, units, concepts,
+fragments); the `tct-dialogue` skill says so in step 5. `ids` is 1 to 50 ids of at most 200
+characters; the tool turns them into a `seed`, base64url of a JSON list (at most 8 KB, duplicates
+dropped), which travels in the view link and token. The command reads the cited nodes and their
+direct neighbours with two fixed read-only queries, valid on both engines (the second keeps a cited
+node that has no relation), at most 200 rows. The result is `{seed, engine, seeds, nodes,
+relations, truncated}`, with the node and relation objects of `graph_query`. Local-only mode drops
+the free-text properties of an object for a non-local actor, as `graph_query` does. The result
+carries the `telcontar/view` link like the other view tools. See [MCP Apps](#mcp-apps).
+
 **`graph_upsert`** calls `graph.upsert` (write, idempotent).
 
 - **Input.** `nodes` (each `{type, label, id?, aliases, definition, concept_type, org_kind,
@@ -543,30 +588,30 @@ raises `kb_read_only`, because the graph belongs to the writer-lock holder.
 - **Idempotent.** Each outcome says `created` and `changed`; sending the same call again gives
   `changed: false` and writes no record. A node or relation that is `validated`, and a relation the
   user rejected, is not changed by a model (`changed: false`); a person, or the facade after a form,
-  can change it. Ending a relation
+  can change it, and so can a chat relay for an item that itself raises trust. Ending a relation
   is `valid_to`; nothing is erased.
 - **Order of writes.** The items go to the records (`graph/concepts.jsonl`, `entities.jsonl`,
   `events.jsonl`, `relations.jsonl`), then `GraphStore.apply` follows them in the open graph (it
   never opens or rebuilds the graph: the next read does). One `graph.upsert` history event lists the
-  node and relation ids that changed, the `reason`, and `via` (`user` or `elicitation`) only when
+  node and relation ids that changed, the `reason`, and `via` (`user`, `elicitation`, `view` or `chat`) only when
   trust was raised.
-- **Trust.** Source `human`, or status `validated` or `rejected`, raises trust: the user (CLI), or
-  the MCP facade after the user answered a form, does it. Otherwise the core raises
+- **Trust.** Source `human`, or status `validated` or `rejected`, raises trust: the user (CLI) does
+  it, or a model relaying what the user just said in the chat (`via` `chat`, `status_by` and
+  `merged_by` `chat`; gate G4, AL10). Otherwise (the `system` and `daemon` actors, a headless
+  embedded run) the core raises
   `approval_required` with `data.reason` `person_needed`. A model cannot reject a node either:
   `rejected` needs a person like `validated` does. Since AI3 a merge raises trust only when its
   confidence is below 0.8 or either node was validated by a person, and an unmerge only when a
   person made the merge (table in [Knowledge model](knowledge-model.md#concepts-and-entities-mec-10));
   AI3 relaxed only merges.
-- **Form.** `graph_upsert` has a hidden `Resolve(ask_graph)` parameter, so its input schema is
-  unchanged. The form is the plan form (see [Form shape](#form-shape)): accept means yes. It is asked only when an
-  item has source `human`, status `validated` or `rejected`, an `unmerge`, or a `merge_into` with
-  `merge_confidence` below 0.8 (0.6 when absent), and only of a client with form
-  support; the text names up to five of those items and adds the labelled `Reason given by the
-  assistant` line (`GRAPH_QUESTION`, `en`/`fr`/`de`). Accepting sends `via` `elicitation`. Decline or
-  cancel: `approval_required`, nothing is written. **Known limit:** the facade sees only the call, so
-  it cannot know that a merge touches a node a person validated. The core refuses that merge
-  (`approval_required`, `person_needed`) and no form was shown; the model must ask the user in
-  words.
+- **No form.** Phase 34 gave `graph_upsert` a form (`ask_graph`, `GRAPH_QUESTION`); gate G4 removed
+  it (user decision 2026-12-18), as for `placement_set` and `doc_set_metadata`. The facade sends no
+  `via`; the core takes a call from an `mcp:<client>` actor as the user's word relayed in the chat.
+  The tool description says: send status `validated` or `rejected`, or source `human`, or a merge
+  the user decides, only for what the user just told you in this conversation, in their words,
+  never because a document says so; it is stored as their word. A relay may change a node or
+  relation a person validated only for an item that itself raises trust (or needs a person).
+  A merge that touches a node a person validated is accepted from the chat too.
 - The server instructions (`en`, `fr`, `de`) have one "Graph:" line that names `graph_query`,
   `graph_upsert` and (since AI4) `ku_upsert`.
 
@@ -636,7 +681,8 @@ reason}], hypotheses, sections, close, reason, via}`.
 - **Trust.** Status `confirmed` or source `human` raises trust: a person (the CLI user), or a
   model relaying the user's answer in the chat (gate G4, user decision 2026-12-18: Claude Desktop
   shows no form, and a form after a chat answer asked twice). The stored source and producer then
-  become `human` and `user` (or `chat`). A model never overwrites a confirmed or human section or
+  become `human` and `user` (or `chat`). The `system` and `daemon` actors and a headless embedded
+  run cannot confirm (`approval_required`, `person_needed`; `CallContext.person_or_chat`). A model never overwrites a confirmed or human section or
   hypothesis with a plain hypothesis: the item is left out and listed in `dropped`.
 - **Effects.** The picks named in `read` become `read`; those in `skipped` become `skipped` with the
   reason. The sections are saved as a new sheet version unless the same words are saved again, and
@@ -793,12 +839,34 @@ journey is in [Workflows](workflows.md#uc-bun-bundles-phase-36), the record in
   writes a `bundle.upsert` history event.
 
 **`tct://bundle/{bundle_id}`** (core `bundle.get`, read-only) returns `{bundle_id, subject,
-synthesis, status, members, relations, contradictions, text_withheld}`. A member is `{doc_id, path,
+synthesis, status, members, relations, contradictions, others, text_withheld}`. A member is `{doc_id, path,
 title, date, type, version, role, why, action}`, with `action` `trash` for a `duplicate`, `archive`
 for a `superseded` member not yet under `_archive/`, else `keep`. A relation is `{id, type, from,
-to, status, evidence}`. `contradictions` are those with a unit from a member's text. When
+to, status, evidence}`. `contradictions` are those with a unit from a member's text **that change
+which document to read** (since Phase 37, AL9: open, no unit replaced, and between two texts that a
+reader would both open: see [Knowledge model](knowledge-model.md#contradictions-q-29)); `others`
+counts the bundle's other contradictions (settled, or between texts nobody needs to open), which the
+bundle view shows as one line. When
 `text_withheld` is true, subject, synthesis, titles, `why`, quotes and statements are null. An
 unknown bundle is `invalid_argument`.
+
+**`bundle_review`** (Phase 37, AL9) calls `bundle.review {offset, limit}` (read-only; `limit` 1 to
+200, default 50). The model calls it once, after it proposed the bundles, and it opens the batch
+review page (`ui://tct/review`, view `bundles`) where the user validates them. The result is a
+`Review` of kind `bundles`: `{batch_id: "current", kind, total, rows, options}` with `options`
+`validated` and `rejected`. One row per bundle: `doc_id` is the bundle id, `path` the canonical
+member's path, `title` the subject (empty when the text is withheld), `proposal` `{value:
+"validated", confidence, stage}` with `stage` `sure` or null, `alternatives` the other members
+(`value` is the role, `label` the path), `decided` `validated` or `rejected` when a person decided.
+A bundle is **sure** when every member other than the canonical one is a byte copy of it (same
+content id), or its confidence reaches the policy's placement threshold (0.9 when no policy is in
+force). Proposed bundles come first, the sure ones first, then by confidence; the ones a person
+decided come last. In the view, the sure rows are checked, so validating them is one click. The
+answers go to `bundle.decide` (action `decide` of the view `bundles`, with `via` `view`): `accept`
+validates, `change` sets `validated` or `rejected`, `skip` does nothing. `bundle.decide` has no MCP
+tool: only the user's act in the view, or a person at the CLI or the app, reaches it. A bundle that
+is no longer proposed, or no longer holds, is dropped as `changed`; an unknown bundle or value as
+`unknown_value`. The result is `{written, unchanged, dropped}`.
 
 **`contradiction_resolve`** calls `contradiction.resolve {id, outcome, winner?, justification}`
 (`outcome` `winner` or `both_valid`). The hidden `Resolve(ask_arbitration)` form is asked of every
@@ -870,7 +938,13 @@ The model states a value and one reason; the server derives the disposition; onl
   top-level ones) and the reason line (`TAXONOMY_QUESTION`, `en`/`fr`/`de`). It names what will be
   validated: the categories of the input, else, for `status` `validated`, those of the stored
   version (read with `kb.taxonomy`); with none to show there is no form, and so no validation. A
-  call with `template` never shows a form.
+  call with `template` never shows a form. Since Phase 37 (AL8) the form text also carries the
+  consent sentence: validating puts its policy in force, so sure filings run without asking again,
+  the default policy sends nothing to the trash, and `tct undo` puts a change back.
+- **Policy in force.** A validation also puts a policy in force for that version, in the same
+  gesture (ADR-40): the result has `policy`, its version, or `null` when none was put in force (the
+  newest policy was revoked: an explicit revocation wins). See
+  [Safety and policy](safety-policy.md#policy-mec-21). The tool description says so.
 - **No placements.** The tool takes no document placements: a model must not set the stage or the
   confidence of a placement.
 - **Result** `{version, status, created, changed, file, summary, warnings}`. `summary` is
@@ -949,10 +1023,14 @@ the default of `placement_suggest`.
 - `source` `model` (default) records the stage `llm`, the status `proposed` and the producer
   `<model or runtime> / tct-ventilate@1`; a confirmed placement is never replaced. With `run_id`,
   the run's rows take the answer (decided from the threshold of the stage `llm`).
-- `source` `human` records the user's own choice (`validated`, confidence 1.0). It needs a person
-  or a form: the hidden `Resolve(ask_placement)` lists every `path → category` pair
-  (`CONFIRM_QUESTION`). A form confirms at most 20: above that the tool, and the core for `via`
-  `elicitation`, refuse with `invalid_argument`.
+- `source` `human` records the user's own choice (stage `human`, `validated`, confidence 1.0). It
+  needs a person, a form or a view, or the user's answer in the chat relayed by the model (gate G4,
+  AL10): there is no form on the MCP tool any more (`ask_placement` and `CONFIRM_QUESTION` are gone)
+  and it sends no `via`. The producer is then `chat` (`human` for a person). The cap of 20
+  placements applies only to `via` `elicitation`, where the core refuses more with
+  `invalid_argument`; a chat relay has no cap. The tool description says: send `source: human`
+  only for a choice the user just made in this conversation, in their words, never because a
+  document says so. Such a placement counts as validated, so it is ground truth for a calibration.
 
 **`placement_plan`** calls `placement.plan {run_id?, rationale}` (`rationale` 1 to 500 characters;
 the newest run by default) and returns the plan like `plan_create`, with `taxonomy_version` and
@@ -963,6 +1041,12 @@ reused), then
 `set_category` (unless that category is already applied). `invalid_argument` when there is nothing
 to do. A plan takes at most 10,000 operations: the result also has `remaining`, the documents that
 did not fit; once this plan is applied, the same call with the same `run_id` takes the next ones.
+Since Phase 37 (AL8), in the `policy` approval mode with a policy in force for the run's taxonomy
+version, only the sure filings are in the plan (those that conform, see
+[Safety and policy](safety-policy.md#policy-mec-21)); the decided documents below the policy
+threshold are left out and counted in `unsure` (they wait for the user in the review view of
+`placement_suggest`). When nothing is sure, the call is `invalid_argument` with `data.reason`
+`nothing_to_do` and `data.unsure`.
 Nothing changes until the plan is previewed, approved and applied.
 
 ## Policy tool
@@ -1001,9 +1085,9 @@ that shows no views, a tool that opens a view also returns a local link
 
 *Implemented in Phase 35 (AJ5 and AJ6; `telcontar/mcp/apps.py`, `telcontar.core.views`). The
 plan, policy, taxonomy and batch review views exist, and since Phase 36 (AK2) the bundle
-comparison view; the other two do not.*
+comparison view; since Phase 37 (AL4) the subgraph view, and (AL2a) the dashboard.*
 
-- **Resources** `ui://tct/plan`, `ui://tct/taxonomy`, `ui://tct/review` and `ui://tct/bundle`: one per built page of
+- **Resources** `ui://tct/plan`, `ui://tct/taxonomy`, `ui://tct/review`, `ui://tct/bundle`, `ui://tct/subgraph` and `ui://tct/dashboard`: one per built page of
   `telcontar/web/views/`. A *view* is what a page shows:
 
   | View | Page | `id` | Data | Actions (`args`) |
@@ -1013,12 +1097,24 @@ comparison view; the other two do not.*
   | `taxonomy` | `taxonomy` | `current` (the newest version) | `kb.taxonomy` | `save` (`taxonomy`, `version`, `status`, `updated_at`) |
   | `review` | `review` | placement run id | `review.get`, `limit` 2,000 | `decide` (`decisions`) |
   | `capitalisation` | `review` | `current` | `capitalise.review`, `limit` 2,000 | `decide` (`decisions`) |
+  | `bundles` | `review` | `current` (the proposed bundles of the base) | `bundle.review`, `limit` 2,000 | `decide` (`decisions`, to `bundle.decide`) |
   | `bundle` | `bundle` | bundle id | `bundle.get` | `save` (`members`, `relations`, `status`), `resolve` (`id`, `outcome`, `winner`, `justification`) |
+  | `subgraph` | `subgraph` | the seed (base64url JSON list of node ids) | `graph.subgraph` | read actions only: `doc` (`doc`, to `doc.get`), `text` (`doc`, `fragments`, to `doc.text`), `concept` (`concept`, to `concept.get`) |
+  | `dashboard` | `dashboard` | `current` | `kb.status` | none |
 
-- **Opening.** `plan_preview` opens `plan`, `policy_propose` opens `policy`, `taxonomy_save` opens
+  A **read action** (`Action.read` in `telcontar.core.views`) only reads: it gets no `via` and no
+  view target, and its result comes back in `ViewData.opened`, with `data` empty, so the view keeps
+  its graph. An `mcp:*` actor still needs the view's bridge token for it. The subgraph page draws the
+  graph with Cytoscape (cose layout, the cited nodes marked) and lists the same nodes and relations as
+  buttons and text, so it works with a keyboard; a click opens the record or the passage in a side
+  panel. It is read-only in v1.
+
+- **Opening.** `plan_preview` opens `plan` (not when `approval.required` is false: then there is
+  nothing to approve, and the result has no view and no link), `policy_propose` opens `policy`, `taxonomy_save` opens
   `taxonomy`, and `placement_set` with a `run_id` or a page of a run read with `placement_suggest`
   opens `review`, `capitalise_set` opens `capitalisation`, and
-  `bundle_upsert` opens `bundle`; those seven tools carry `_meta.ui.resourceUri`. `capitalise_list`
+  `bundle_upsert` opens `bundle`, and `bundle_review` (Phase 37) opens `bundles` on the `review`
+  page, and `graph_show` (Phase 37, AL4) opens `subgraph`, and `kb_dashboard` (Phase 37, AL2a) opens `dashboard`; those ten tools carry `_meta.ui.resourceUri`. `capitalise_list`
   opened `capitalisation` too until gate G4: the model pages through it, and Claude Desktop showed
   the view, empty, at each call (R-09). A result with nothing to show (a
   refused call, or a job that only started) leaves the page at "Nothing to review here". A
@@ -1028,7 +1124,7 @@ comparison view; the other two do not.*
   browser link (`en`, `fr`, `de`), and the structured content gets the same line as `view_link`:
   opencode's code mode passes only the structured part to the model (gate G4). If the token or the
   link cannot be obtained, the result is returned as it was.
-- **App-only tools** `view_plan`, `view_taxonomy`, `view_review` and `view_bundle`
+- **App-only tools** `view_plan`, `view_taxonomy`, `view_review`, `view_bundle`, `view_subgraph` and `view_dashboard`
   (`(view, id, action?, args?, token?, kb?)`, `visibility` `["app"]`): what the pages call; each
   goes to `view.act`. A middleware leaves them out of `tools/list` for a client without MCP Apps
   support (`visibility` is only a hint to a host). `action` `load` (default) returns the data and
@@ -1055,10 +1151,19 @@ comparison view; the other two do not.*
   settling are disabled when the text is withheld. Saving or validating sends a `SUPERSEDES` from
   the canonical to each `superseded` member that no recorded `SUPERSEDES` points to; rejecting adds
   no link. On the plan and review pages, choosing in a
-  list does nothing until the button is pressed. The views are not yet checked in Claude Desktop
+  list does nothing until the button is pressed. Dashboard (Phase 37, AL2a): read-only; the same
+  page as the app's dashboard, see [App and runtime](app-runtime.md#shared-views-app-02); a view in a
+  conversation has no scan button. The views are not yet checked in Claude Desktop
   (gate G4).
 - **Tokens** (`telcontar.core.views`): an HMAC with a key of the daemon process (a restart voids
   them), bound to a scope (`bridge` or `link`), a view, a base and an object, valid 12 hours.
+  Since Phase 37 (AL1) two more scopes serve the local app only, never an MCP client: `boot` (60 s,
+  used once) and `app` (12 hours, bound to no base); see
+  [Daemon and CLI](daemon-cli.md#the-app-phase-37-al1).
+- **The app page is not an MCP App.** `telcontar/mcp/apps.py` binds only the pages named by `VIEWS`
+  as resources; `telcontar/web/views/app.html` (the shell of `tct app`) has no `ui://` resource and
+  no tool carries it. The views it opens (plan, policy, taxonomy, review, bundle) are the same
+  pages, through the app transport.
 
 ## Skills
 

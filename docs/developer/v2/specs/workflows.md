@@ -72,7 +72,9 @@ obsolete" → a `SUPERSEDES` relation).
 
 **Primitives.** Prompt `ask`; skill `tct-dialogue`; tools `graph_query`, `search`, `doc_get`,
 `doc_text`, `note_save`; resources `concept/{id}`, `doc/{id}`, `kb/glossary`; fallback for the
-subgraph view: list of paths or a Mermaid diagram in the answer.
+subgraph view: list of paths or a Mermaid diagram in the answer. Since Phase 37 (AL4) the skill's
+step 5 ends with `graph_show` once, with the ids the answer cites, which opens the subgraph view
+(`ui://tct/subgraph`): the cited nodes and their neighbours, and a click opens a record or a passage.
 
 **Acceptance.** On the IS/IT corpus question set (generator-made questions with known answers and
 source fragments, e.g. "who validated the target architecture of work package 2?"): answer
@@ -140,6 +142,11 @@ per stage and thresholds set from them (`tct ventilate --calibrate`).
 
 **Autonomous mode (Q-14).** `tct ventilate` succeeds 1.x `--auto-class`: runs from the right-click
 or a scheduled task, without line review, inside the approved policy, with a report and undo.
+Since Phase 37 (AL3b) `tct ventilate --llm` also has the embedded runtime place the documents the
+local stages left undecided (stages 3–4), after showing the estimate and asking (`--yes` for a
+scheduled task); `tct analyze --run` does the same for the analysis worklist. Both are
+[headless runs](app-runtime.md#headless-runs-al3b): one agent run per document, with the skill and only the tools of
+that journey.
 
 **State kept.** Per document: category, confidence, deciding stage, cost. Per base: calibration
 report.
@@ -279,7 +286,7 @@ scan, every finding is `not_checked` (`no_scan`).
 |---|---|---|
 | `duplicates` | the copies beyond the canonical one | `check` (`tct duplicates`) |
 | `superseded_in_reference` | superseded documents outside an archive folder (a folder named `_archive` or starting with `archiv` is not a reference zone) | `bundles` |
-| `open_contradictions` | unresolved contradictions, with their `why` (empty when the text is withheld) | `bundles` (`tct contradictions`) |
+| `open_contradictions` | unresolved contradictions that change which document to read (since Phase 37, AL9; `tct contradictions` lists all), with their `why` (empty when the text is withheld) | `bundles` (`tct contradictions`) |
 | `outside_plan` | documents that do not fit the highest validated or applied taxonomy (`no_taxonomy` without one) | `ventilate` (`tct ventilate`) |
 | `long_paths` | paths over 260 characters absolute or 400 relative | — |
 | `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or do not follow the naming convention (`expected` is empty when the text is withheld) | — |

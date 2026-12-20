@@ -71,6 +71,10 @@ the base read-only with an explicit message.
   strings. A file that is not valid TOML, or that fails one of these checks, raises `kb_invalid`.
   The other keys have defaults: `profile` `generic`, `portable` `false`, `budget.cap_tokens` `0`,
   `budget.warn_ratio` `0.8`; a `lang` that is not a string is ignored.
+- `update_kb_toml(path, changes)` rewrites top-level keys and keeps comments, order and unknown keys;
+  a value of `None` removes the key. Since Phase 37 (AL2b) two user commands write `kb.toml` with it:
+  `kb.set_lang` writes or removes `lang`, and `profile.save` sets `profile = "local"` when the base
+  held a built-in id (see [Daemon and CLI](daemon-cli.md) and [Profiles](profiles.md)).
 - `approval_mode` (optional top-level string; Phase 32) asks for a stricter plan approval mode for
   this base: it can never lower the mode set in the user's `config.toml`, and an unknown value
   counts as `always`. A value that is not a string is ignored. See
@@ -555,7 +559,7 @@ command `kb.export`).*
   raises `config_invalid`. The typed keys are `schema` (integer ≥ 1, default 1) and `language`
   (`en`, `fr` or `de`; unset by default), plus the `[daemon]` table (`idle_timeout`, `watch`,
   `watch_debounce`) and, since Phase 32, `[approval]` with `mode` (`always`, `destructive_only`,
-  `never` or `policy`; default `always`; an invalid value raises `config_invalid`). The approval
+  `never` or `policy`; default `policy` since Phase 37 (ADR-40), `always` before; an invalid value raises `config_invalid`). The approval
   mode is read from this file only: no environment variable and no tool argument sets it. Since
   Phase 33 it also types `[egress]` (`mode`: `allowed` (default) or `local_only`; `local_runtimes`:
   a list of `mcp:<client>` actor names the user declares local) and `[sensitivity]` (`enabled`,
@@ -564,8 +568,14 @@ command `kb.export`).*
   task, `local` or `runtime`) and `[models]` (`mirror`); see
   [Local inference](local-inference.md#implementation-phase-33-ah4). Since Phase 34 it types
   `[graph]` with `engine` (`relate`, the default, or `ladybug`; see
-  [Knowledge model](knowledge-model.md#graph-engine-and-access-layer-mec-08-adr-09)). Other keys
-  and tables are kept as they are, so a newer file still loads.
+  [Knowledge model](knowledge-model.md#graph-engine-and-access-layer-mec-08-adr-09)). Since
+  Phase 37 (AL3a) it types `[runtime]` (`provider`, the id of the embedded runtime's provider, none
+  by default; `reasoning_effort`, dropped for good if the endpoint refuses it) and one
+  `[providers.<id>]` table per OpenAI-compatible endpoint (`base_url`, checked when the runtime
+  uses it; `model`; `api`, `chat_completions` by default or `responses`; `api_version`, Azure OpenAI
+  only; `price_input_per_m` and `price_output_per_m`, the user's own price, at least 0). The key is
+  never in the file: it is in the OS keyring. `update_user_config` removes a key whose value is
+  `None`. Other keys and tables are kept as they are, so a newer file still loads.
 - `kbs/<kb_id>/kb.json` is `{kb_id, roots, last_open}`. `roots` lists the known roots of the base,
   the latest first, one entry per real path; `last_open` is the time of the last open. Every open
   rewrites it atomically; a failed write is logged and does not fail the open. A base id given to

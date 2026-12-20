@@ -737,10 +737,10 @@ Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
   runtime wrote from documents; labels and aliases still come back, a known limit. Text is cut,
   kept on one line in the glossary, and stripped of forged delimiters, but not wrapped in the
   untrusted-content delimiter.
-- **The merge form cannot predict a refusal.** The MCP facade asks the user for an unmerge or a merge
-  below confidence 0.8, but it cannot know that a merge touches a node a person validated. The core
-  refuses that merge (`approval_required`, `person_needed`) with no form shown, and the model must
-  ask the user in words. Entity resolution (`similar`) only lists candidates; a bare surname matches
+- **~~The merge form cannot predict a refusal.~~ No merge form since gate G4 (see the Phase 37
+  entry below).** The MCP facade no longer asks a form for an unmerge or a merge below confidence
+  0.8; the core takes the model's call as the user's word relayed in the chat, including a merge
+  that touches a node a person validated. Entity resolution (`similar`) only lists candidates; a bare surname matches
   every person with it, so a merge at confidence 0.8 or more on such a match goes through without
   a person unless a node was validated by one.
 - **`ku_upsert` checks that a fragment exists, not that it was read.** A unit must name a live
@@ -785,8 +785,9 @@ Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
   given, not an independent reading of the documents. The dialogue benchmark likewise measures
   retrieval and citation by a model-free asker, not the answer quality of a model.
 - **A model cannot reject.** `graph_upsert` treats source `human` and the statuses `validated` and
-  `rejected` as raising trust: they need the user, or a form the user accepted. A node that a
-  person validated is not changed by a model. `ku_upsert` differs on purpose: a model may reject a
+  `rejected` as raising trust: they need the user, or (since gate G4, no form) the user's word relayed
+  in the chat. A node that a person validated is not changed by a model, except by a relay for an
+  item that itself raises trust. `ku_upsert` differs on purpose: a model may reject a
   unit, because it never validates one and a rejection only hides a proposal; a unit a person set is
   not changed by a model.
 
@@ -867,6 +868,287 @@ Recorded in Phase 36 (bundle candidates and registers):
   forged delimiters (the synthesis keeps its lines) and not wrapped in the untrusted-content
   delimiter.
 
+Recorded in Phase 37 (approval relaxations after gate G4, AL10, [ADR-40](v2/decisions.md#adr-40-approval-relaxations-after-gate-g4)):
+
+- **A model can claim the user's word.** This is a user decision (2026-12-18): Claude Desktop shows
+  no form, and a form after a chat answer asks twice. `placement_set` with source `human`,
+  `graph_upsert` (`validated`, `rejected`, source `human`, merges only a person may do) and
+  `doc_set_metadata` with a `human` field take the model's call as what the user just said in the
+  conversation. The core cannot check it: a prompt injection in a document, or a model error, can
+  record a human value, a validation, a rejection or a placement as `chat`, and such a placement
+  counts as validated (ground truth for a calibration, and a decided placement for a plan). The
+  tool descriptions tell the model to send it only for the user's own words, never because a
+  document says so; that is a rule for the model, not a check.
+- **Mitigations.** The producer or `status_by`/`merged_by` is `chat`, not `user`. The history entry
+  of `doc.set_metadata` and `graph.upsert` carries `via` `chat`, and a placement carries producer
+  `chat` in its own record (`placement.set` writes no history event), so `tct log`, the history
+  and the records tell a relayed word from a person's. A node validated or merged from the chat
+  counts as a person's for the merge, unmerge and knowledge-unit rules (`chat` is in
+  `telcontar.core.graph.lifecycle.PERSON`), so a model alone cannot merge over it or unmerge it. The
+  `system` and `daemon` actors and the headless client of the embedded runtime (`tct-embedded-job`)
+  are refused (`approval_required`, `person_needed`), including for `discovery_save`. A relay does
+  not change a node or relation a person validated, unless the item itself raises trust. Every
+  file operation stays behind a plan, journaled and undoable. The other trust-raising writes
+  (`doc_set_state`, capitalisation, knowledge units, reviews, bundles, taxonomy, policy) keep
+  their form.
+
+Recorded in Phase 37 (the embedded runtime core, AL3a, `telcontar.agent`; see
+[Safety and policy](v2/specs/safety-policy.md#embedded-runtime)):
+
+- **A new outbound surface from the daemon process.** The embedded runtime sends HTTPS requests to
+  the provider the user configured (`[providers.<id>]`, an OpenAI-compatible endpoint), carrying the
+  prompts and every tool result the model asked for, so document text and graph content that
+  `doc.text` and the other tools serve reach that provider. The user chooses the provider; telcontar
+  cannot vouch for it. Nothing else is called: the runtime has no shell, no file tool and no web
+  tool, only the telcontar facade in process.
+- **Egress is logged apart.** The runtime's actors, `mcp:tct-embedded-job` and
+  `mcp:tct-embedded-chat`, are not in `LOCAL_ACTORS`: `doc.text` applies local-only mode,
+  `allowlist_dirs` and the sensitivity policy to them, and logs destination `embedded_runtime`.
+  A user who lists one of them in `[egress] local_runtimes` declares it local (a trust decision).
+- **The key stays in the keyring.** It is read only to build the model client, never returned by a
+  command, logged or put in an error. With no OS keyring the store fails closed
+  (`keyring_unavailable`). `runtime.key_set` takes the key as a secret value; the user types it in
+  a terminal or the app, and no MCP tool carries it.
+- **The endpoint is user-only and checked.** `runtime.provider_set`, `runtime.key_set`,
+  `runtime.check` and `runtime.providers` refuse every `mcp:*` actor (`approval_required`), so a
+  model cannot redirect its own calls or read a key. `base_url` must be https, or http to
+  `localhost`, `127.0.0.1` or `::1` (`bad_base_url` otherwise, also when the file was edited by
+  hand); that check looks at the URL's host only, so an https endpoint the user names receives the
+  key and the text whatever it is.
+- **The runtime never approves.** Its elicitation handler declines every form and URL request, so
+  a model cannot accept a form for the user (a test shows `plan_apply` gets `plan_not_approved`,
+  `data.reason` `declined`). The chat relay of ADR-40 is the exception: only the dialogue client
+  can relay the user's word, the headless one is refused.
+- **The 400 retry is bounded.** The `reasoning_effort` ladder retries a request only when the
+  provider's 400 names the parameter, and only downward (the value, then `none`, then left out), so
+  it cannot loop.
+
+Recorded in Phase 37 (the local app, AL1; `tct app`, see
+[Daemon and CLI](v2/specs/daemon-cli.md#the-app-phase-37-al1)):
+
+- **Two new token scopes on the local server.** The `boot` token is in the URL that `tct app` opens:
+  valid 60 s and spent once (the server keeps a locked set of used codes), so a URL seen later in a
+  history or a screen share opens nothing. The page trades it for an `app` token (12 hours, bound to
+  no base, voided by a daemon restart) kept in `sessionStorage`. `app.link`, which mints the boot
+  code, refuses every `mcp:*` client (`approval_required`).
+- **The app token acts as the user, from a fixed list.** `POST /api/call/<method>` runs as the actor
+  `app` and accepts only `APP_METHODS` (`kb.list`, `kb.open`, `kb.init`, `kb.scan`, `kb.status`,
+  `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`, `plan.undo`, `trash.list`,
+  `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
+  `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
+  `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `setup.facts`,
+  `setup.plan`, `setup.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
+  provider commands, AL5b added the three `setup.*`). `runtime.serve` is not on it. `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
+  either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
+  or `bridge` token cannot call it. A relative `path` or `kb` is refused, as on the IPC.
+- **Host and Origin.** Every request needs the server's own `Host` (DNS rebinding). A write needs the
+  page's own `Origin`, so another web page cannot post to it; a read takes no `Origin` or its own.
+  The server listens on `127.0.0.1` only.
+- **The URL is shown only to a person.** `tct app` prints it on stderr only when stdin and stderr are
+  terminals; `--json` never carries it. A model that runs `tct app` through a shell tool gets no URL.
+- **Known limit: a boot URL can be read before the page spends it.** Within its 60 s, anyone who can
+  read it can open a session as the user: the arguments of the browser process that `tct app`
+  starts, a terminal that is shared or recorded, a screen share. The page spends the code at once, so
+  the window is short, and a second use is refused (`bad_token`), which also tells the user that
+  something else got there first. Same-user code is out of scope (it can call `tct`).
+- **Known limit: an app session can change the egress settings.** `settings.save` is on the list: a
+  program that holds an `app` token can set `[egress] mode` back to `allowed`, or list a runtime in
+  `local_runtimes`. It cannot change the approval mode or the model providers. It is the same trust
+  as the view links of Phase 35 (accepted risk above), now with more power for a longer time.
+
+Recorded in Phase 37 (approval relaxations for plans, AL8,
+[ADR-40](v2/decisions.md#adr-40-approval-relaxations-after-gate-g4)):
+
+- **A plan of the user's own decisions runs with no approval.** This is a user decision
+  (2026-12-18). In every mode except `always`, a plan whose operations are only `trash` or
+  `archive` of what a person decided (a `duplicate` or `superseded` member of a bundle validated
+  by `user`, `elicitation` or `view`; a document judged `no_value` or `contextual`) applies when
+  any caller, a model included, calls `plan.apply` with the preview's `confirm_token`. The default
+  mode is now `policy`, so this holds out of the box. The decision is read from the records, not
+  from the plan, and judged again at apply: a bundle validated through `chat` does not count, a
+  document a bundle still keeps never does, and a decision changed after the preview stops the
+  apply. The approval holds for one run. A bundle validated in a form or view is what the user
+  saw there, not the final plan. Every operation stays journaled, and `tct undo` reverts it; a
+  `trash` is a move to the trash folder, never a deletion.
+- **One gesture puts the default policy in force.** Validating a taxonomy also approves a policy for
+  it (carried over, else the default: quarantine of failed extractions only, no trash, placement from
+  0.9, a 10 % control sample), so sure filings then run with no person. The consent is the
+  validation: the sentence is in the terminal, the chat question and the editor, but a user who
+  validates by habit approves a policy too. A revoked policy stays revoked. The default policy never
+  trashes.
+- **Model placements conform without a calibration.** The `llm` stage has no floor above the policy
+  threshold, so a model's placement at or above it (0.9 by default) conforms and runs without a
+  person. Its confidence is the model's own, and `placement.plan` leaves the others out (`unsure`).
+  The control sample lists a tenth of the automatic operations to check by hand, and `tct undo`
+  reverts. A prompt injection in a document can raise a model's stated confidence; the filing is a
+  move inside the base, journaled and undoable.
+
+Recorded in Phase 37 (bundles, AL9,
+[ADR-40](v2/decisions.md#adr-40-approval-relaxations-after-gate-g4)):
+
+- **The bundle review is one click for many bundles.** `bundle_review` lists the proposed bundles,
+  the sure ones checked, in the batch review view; the user validates them together. The core
+  command `bundle.decide` needs a person (`require_user_or_form`: the CLI, the app, a form or the
+  view) and no MCP tool calls it: the model gets only `bundle_review`, which is read-only. A
+  validated bundle is what drives a decided plan (above), so the click is also the decision for
+  the moves and archives it asks for.
+- **Known limit: an accept does not pin the members.** `bundle.decide` checks only that the bundle
+  is still `proposed`, not that its members and roles are those that were on the screen (a marked
+  shortcut in `bundle_decide`). A model that edits a proposed bundle through `bundle_upsert` while
+  the user has the review open could change what the click validates. The model cannot validate by
+  itself, and a plan from such a bundle still needs the decided-plan checks at preview and apply.
+- **Known limit: "sure" is a hint.** A byte copy is judged by the content id, and a confident
+  bundle by the model's own confidence. The sure rows come checked, so a user who clicks without
+  reading validates them. For a client without MCP Apps, `bundle_review` puts a browser link in its
+  text result, with the same limit as the other view links of Phase 35 and 36.
+- **Filtered contradictions are hidden, not deleted.** The bundle view, `tct://bundle/{id}` and
+  `kb.check` show only the contradictions that change which document to read. The others are kept
+  and listed by `contradiction.list` and `tct contradictions`, with the `matters` flag. A reader who
+  relies on the bundle view alone does not see a contradiction between two texts that the rule
+  treats as set aside (archived, duplicate or superseded).
+
+Recorded in Phase 37 (the headless runs, AL3b, and the subgraph view, AL4):
+
+- **A paid run starts only from the user.** `runtime.serve` calls `require_user`; no MCP tool calls
+  it. `tct analyze --run` and `tct ventilate --llm` show the estimate and ask (default no), or take
+  `--yes` for a scheduled task or a right-click action: with `--yes` nothing asks, so the limit is
+  the only brake. The job stops at twice the estimate, or at the base's `cap_tokens`, and a run
+  in progress is cut there. The estimate is a fixed figure per depth (`budget.runtime_tokens`), not a
+  measure, so the real spend may differ; the stop does not.
+- **Each document gets only the tools of its journey.** The driver serves the batches itself and
+  runs one agent per document with an allow-list (L2 `doc_text`, `doc_set_metadata`; L3 adds
+  `graph_query`, `graph_upsert`, `ku_upsert`; placement `doc_text`, `placement_set`). No `analyze`,
+  plan, trash or trust-raising tool is offered, so a prompt injection in a document cannot reach
+  them. Within the allowed tools it can still make the model write wrong metadata, graph content or
+  placements (as `proposed`; a model never validates, and a placement above the policy threshold
+  can run: see the AL8 entry). The skill text is the instructions; document text is passed as data.
+- **Local-only mode refuses the run.** `runtime.serve` fails with `egress_blocked` (`local_only`)
+  when the base or the config is local-only and the embedded job client is not declared local; each
+  `doc_text` call is still checked and logged (`embedded_runtime`). The price shown is the user's
+  own figure, never a verified one.
+- **The subgraph view reads the graph for the user.** `graph_show` and `graph.subgraph` are
+  read-only. The ids come from the model and travel in the view link and token (at most 50, 8 KB);
+  the view shows those nodes and their direct neighbours, so a model can choose what the user sees
+  but cannot write through it. Under local-only mode a non-local actor gets no free-text property,
+  as for `graph_query`, with the same limit (a plain value is not filtered). The view's read
+  actions (`doc.get`, `doc.text`, `concept.get`) go through the same egress and sensitivity checks
+  as the tools; on the local page they run as `app` (a person, so local text), under the
+  accepted risk of the Phase 35 view links.
+
+Recorded in Phase 37 (the setup wizard, AL5a, `tct setup`):
+
+- **It lists every change first, and asks.** The plan of every step is printed before any change.
+  At a terminal the wizard asks "Make these changes?" (default no). With `--answers` the file is the
+  agreement and nothing asks: whoever can write the answer file, and run `tct setup` with it, can
+  have telcontar connect to a runtime, point the embedded runtime at a provider, download models
+  and create a base. It makes the same changes as the user's own commands, as the user.
+- **It never writes the runtime's deny rules.** It prints the rules a runtime can use to block
+  shell deletion, and where they go, and leaves the runtime's own settings alone: it cannot weaken or
+  forge them, and it does not enforce them.
+- **No key in a file.** An answer file never holds a key: a `key` field is refused, and the key
+  comes from the environment variable named by `key_env` (refused if not set) or a hidden prompt, then
+  goes to the OS keyring only. The provider's `base_url` follows the https-or-loopback rule. A key in
+  the environment of the process is visible to same-user code, which is out of scope.
+- **It records what it did.** `manifest.json["setup"]` lists the config keys written, the keyring
+  entries, the downloaded tier-0 models and the bases it created, and `tct uninstall setup` removes
+  exactly those (the pinned model files, inside the models folder). A base it created stays, with
+  the user's documents. The record is in the local state of the machine, not in the shared folder; same-user
+  code that edits it can change what `tct uninstall setup` removes (out of scope). The wizard adds
+  no registry verb and no scheduled task.
+- **The check can send a request.** Unless the answer `check` is false, the last step sends one
+  short request to the provider with its key, as `runtime.check` does; a failure is reported as a
+  note.
+
+Recorded in Phase 37 (the bases, dashboard and journal screens, AL2a, and the embedded dialogue,
+AL3c):
+
+- **The app can create, scan, undo and restore, not purge.** An app session (as the user) can now
+  call `kb.init` and `kb.scan` (the "New base" form and "Scan now"), `plan.undo` and `trash.restore`
+  (the journal screen). Each is journaled and reversible as from the CLI. `trash.purge` is still not
+  on the list: the one deletion stays in the terminal with its confirmation. This widens what a
+  stolen `app` token can do (see the AL1 limit above), not what a model can: no `mcp:*` actor holds
+  an `app` token.
+- **`kb_dashboard` is read-only.** It calls `kb.status`; the dashboard page has no action, and its
+  "Scan now" button exists only in the app, never in a conversation.
+- **A chat turn is a paid turn that only the user starts.** `runtime.chat` calls `require_user`
+  and is refused under local-only mode unless the dialogue client is declared local. The turn runs
+  as `mcp:tct-embedded-chat` with the whole facade as tools and the egress and sensitivity checks of
+  any MCP client; it stops at 30 requests or the base's `cap_tokens`. A document that holds a prompt
+  injection can steer the model among the tools it has (including the write tools that need no
+  approval), the same exposure as in any MCP client; the approvals below still hold. The plugin's
+  skills are loaded as capabilities from the package's own files, never from the base.
+- **The model never answers a form.** A form of the server (for example the approval of a plan)
+  goes to the user as `runtime.chat.ask` and is answered only by `runtime.answer`, which is
+  user-only (`approval_required` for any `mcp:*` actor). A request that sends the user to a URL is
+  declined without asking, so a server cannot send the user to a page of its choice. An unanswered
+  form is cancelled after 15 minutes, and a cancelled turn answers `cancel`. A plan approved in this
+  way is recorded with `via` `elicitation`. The app's dialogue screen (AL12) answers it as the user, see the AL12 block below.
+- **The history stays in memory.** The messages of a chat (10 turns of 20 chats) are kept in the
+  daemon's memory only, never on disk, and are lost when it stops. They include tool results, so they
+  may hold document text for the life of the process. A turn ended by a limit is not kept.
+
+Recorded in Phase 37 (the settings screen and the profile editor, AL2b):
+
+- **The app stores provider keys, and never shows them.** The key form calls `runtime.key_set`,
+  which sends the key to the OS keyring only. The page clears the field from its state as soon as the
+  request is sent, and no command returns the key (`runtime.providers` says only whether one is
+  stored). The key does cross the local HTTP request from the page to the daemon, over loopback with
+  the `app` token and the `Origin` check, so the AL1 limit applies: a program that holds an `app`
+  token can set a key or change the provider's `base_url` (`runtime.provider_set`), and so choose where
+  the runtime sends document text, as it could already choose the egress mode with `settings.save`.
+  It cannot change the approval mode.
+- **The user-only commands stay user-only.** `kb.set_lang`, `profile.save`, `runtime.provider_set`
+  and `runtime.key_set` call `require_user` (`approval_required` for any `mcp:*` actor), and no MCP
+  tool exposes them: a model never changes a base's language or profile.
+- **The profile is checked before it is written.** `profile.save` runs the same checks as loading
+  (header schema, `extends` a built-in with no cycle and a depth of at most 8, the merge, the
+  document types) on the exact text to be written, and writes nothing on a refusal. A stale `digest`
+  is refused, so an edit made in the file meanwhile is not overwritten. The write is atomic and
+  journaled as a `profile.saved` history event. A profile can change what the model is asked to
+  extract and what the guardrails require; it is the user's own file, in the shared folder, so anyone
+  who can write that folder can already edit it by hand.
+
+Recorded in Phase 37 (the setup wizard in the app, AL5b, `setup.*`; same steps as `tct setup`, see
+the AL5a block above):
+
+- **Applying is the user's, and bound to what the user saw.** `setup.apply` calls `require_user`
+  (`approval_required` for any `mcp:*` actor), and no MCP tool exposes it. It computes the plan again
+  and refuses a different digest (`invalid_argument`, `stale_digest`), so the changes made are the
+  ones the page listed. The digest covers the step names and their changes, not the notes. Changes
+  that depend on the machine between the two calls (for example a new runtime detected) change the
+  digest and are refused until the user looks again. `setup.facts` and `setup.plan` only read.
+- **The key travels in memory, not in the job.** The key is typed in the page, sent in the `setup.plan`
+  and `setup.apply` requests (loopback, `app` token), kept in the daemon's memory under a one-shot
+  reference and taken out when the job starts, then stored in the OS keyring only. The job's stored
+  parameters hold the reference, never the key; a test checks that no file under the home or the base
+  holds it. If the job cannot start, the key is dropped. The page removes the key from its state once
+  the changes are made. A program that holds an `app` token can still run the wizard as the user (the
+  AL1 limit): it can connect a runtime, point the embedded runtime at a provider, download models and
+  create a base.
+- **Same limits as `tct setup`.** The wizard never writes the runtimes' deny rules or
+  `~/.claude/settings.json`: the plan prints them. What it did is recorded in `manifest.json["setup"]`
+  and `tct uninstall setup` takes it back. The job's nested calls (`kb.init`, `kb.open`, `kb.scan`,
+  `kb.status`) run as the actor that started it (the app), not as a more powerful one.
+
+Recorded in Phase 37 (the dialogue screen in the app, AL12, Gate G4 D-02):
+
+- **The app can start paid turns and answer forms, as the user.** `runtime.chat`, `runtime.answer`
+  and `runtime.chat_events` are on `APP_METHODS`. A program that holds an `app` token can now start a
+  turn that spends the user's provider tokens (bounded by 30 requests and the base's `cap_tokens`),
+  and can accept a server form, such as the approval of a plan, as the user: a plan the user did not
+  look at can be approved that way. This is the AL1 limit again (an `app` token acts as the user), now
+  with a larger reach; a model still cannot do either, since the three commands are user-only and no
+  `mcp:*` actor holds an `app` token.
+- **Reading the events is user-only.** `runtime.chat_events` calls `require_user`
+  (`approval_required` for any `mcp:*` actor, including the chat's own), because the events carry
+  what the documents say. The buffer is in the daemon's memory only (the last 20 chats, 5,000 events
+  each), numbered per chat, and is lost when the daemon stops. Like the history, it may hold document
+  text for the life of the process.
+- **The form is shown as the server sent it.** The page builds the question's form from the schema in
+  the `runtime.chat.ask` event and sends the user's content to `runtime.answer`. A form's default now starts the field as the schema says (the approval box starts
+  ticked), as accepting with no change sends. A URL request is still declined by the daemon before
+  any event.
 ---
 
 *This page was last revised 2026-08-08 (`feat/phase-21-experience-delivery`, item V2),

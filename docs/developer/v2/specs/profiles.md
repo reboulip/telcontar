@@ -132,6 +132,32 @@ lists them). A base uses one by id, or its own `.tct/profile.md` (`profile = "lo
 - The app edits the header through a form generated from the schema and the body as Markdown
   (Phase 37).
 
+*Implemented in Phase 37 (AL2b; `profile.get` and `profile.save` in
+`telcontar/core/commands/profile.py`, `local_profile` in `telcontar/core/profiles/loader.py`,
+`views/app/Profile.jsx`, `views/shared/SchemaForm.jsx`).* The editor works on the base's own file,
+never on the merged profile.
+
+- **`profile.get {kb}`** (read-only) returns `{profile, header, body, digest, builtins,
+  json_schema}`. `profile` is the `kb.toml` value (a built-in id or `local`); `header` and `body`
+  are those of `.tct/profile.md` as written; `digest` is the SHA-256 of the file, `null` when there
+  is none; `builtins` is `builtin_ids()` and `json_schema` is `schema-v1.json`. With no file, the
+  header is a new child `{schema: 1, id: "<builtin>_local", version: 1, extends: "<builtin>"}`
+  (`generic` when the base says `local` but has no file) and the body is empty.
+- **`profile.save {kb, header, body, digest}`** (user only, refused on a read-only base) returns the
+  same shape. `body` is at most 500,000 characters. Under the base's write lock the `digest` must
+  match the file now (`null` when absent), else `invalid_argument` with `data.reason`
+  `stale_digest`. The text `---\n<yaml header>---\n\n<body>\n` is then checked exactly as loading
+  checks it, by `local_profile(text, name)` (the header schema, `extends` a built-in with no cycle
+  and a depth of at most 8, the merge, the document types): a refusal is `profile_validation` and
+  nothing is written. Then the file is written atomically, `kb.toml` switches to `profile =
+  "local"` when it held a built-in id, and the history gets a `profile.saved` event `{id, version,
+  extends}`. So on a base with a built-in profile, saving creates `.tct/profile.md` that extends
+  it.
+- **The form** follows the schema: `SchemaForm.jsx` covers only what `schema-v1.json` uses (`$ref`,
+  `anyOf` with null, `const`, `enum`, string, integer, number and boolean, arrays, objects with
+  `properties`, maps through `additionalProperties`; a new object starts with its required
+  fields). The server checks everything; the form only shapes the value.
+
 ## Acceptance criteria
 
 1. The three converted profiles validate and round-trip (load → dump → load) unchanged.

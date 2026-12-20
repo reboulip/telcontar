@@ -225,5 +225,6 @@ $V/.venv/bin/python $V/host/fetch_host.py
 $V/.venv/bin/python $V/render_check.py
 ```
 
-The spike lives only at the tag `g0-spikes` (the code of Phase 35 replaced it). Results are written
+The spike lives only at the tag `g0-spikes` (the code of Phase 35 replaced it). So does
+`spikes/mcp-sdk-v2`, used above (removed from `develop` in Phase 37). Results are written
 to `spikes/view-toolchain/.cache/render.json` (not committed).

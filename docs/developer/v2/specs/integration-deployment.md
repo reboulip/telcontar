@@ -119,6 +119,86 @@ plugin comes from convention, and the documentation search did not confirm it.
 Enterprise: an answer file (`tct setup --answers file.toml`) or the managed configuration pre-fills
 or locks steps for a silent install.
 
+*Implemented in Phase 37 (AL5a; `telcontar/install/setup.py`, `telcontar/cli/commands/setup.py`).*
+The CLI wizard is built, and so is the app's first screen using the same steps (AL5b, below); the
+managed configuration is not. Registry verbs and scheduled tasks are not part of it.
+
+`tct setup [--answers FILE.toml] [--dry-run] [--command PROG] [--json]`. The steps run in order:
+
+1. **Language.** `language` of `config.toml` (`en`, `fr`, `de`).
+2. **Runtimes.** Calls `tct install` (`manage.install`) on each chosen runtime id, and notes the
+   detected runtimes it did not connect. It prints the runtime's deny rules and where they go; it
+   never writes them into the runtime's own settings.
+3. **Provider** (model access for the embedded runtime). Writes `[providers.<id>]` and
+   `[runtime] provider` (an unset field is removed, as `runtime.provider_set` does) and stores the
+   key in the OS keyring. The `base_url` follows the rules of the provider (https, or http to this
+   machine).
+4. **Models** (tier 0, optional). Shows "this machine: <architecture>, RAM, AVX2, free disk", then
+   for each model its tasks, size, documents per second at 1,000 tokens on a 2 vCPU host, quality
+   (`quality` of `models.toml`), licence, publisher, base model and origin (a Chinese-origin flag).
+   A model is marked short when the RAM is under twice its `ram_mb` or AVX2 is missing. It notes a
+   missing `[local]` extra with the command `uv tool install 'telcontar[local]'`, lists each
+   download ("download N MB of <key> from <mirror or Hugging Face> to <models dir>"), then pulls.
+5. **Base.** An existing folder (`~` is expanded). It creates the base with `kb.init` and the chosen
+   profile, scans it, and prints "a first discovery reads about R of its N documents: about T
+   tokens[, about P USD at your price]". R is three rounds of the default discovery sample (ratio
+   0.10, cap 30), and T is `budget.runtime_tokens` of R whole excerpts at depth `L2`: a fixed
+   estimate, not a measure.
+6. **Check.** Each installed runtime's entry is in place, each chosen model's files verify, the
+   egress mode, and one short request to the provider unless the answer `check` is false. A
+   provider problem is reported as a note with its reason, not as an error.
+
+- **Plan first.** Every change of every step is printed before any is made ("<step>: would
+  <change>", or "nothing to change"). `--dry-run` stops there. At a terminal the wizard asks its
+  questions, then "Make these changes?" (default no): declining exits 3 (`approval_required`,
+  `data.reason` `declined`) and changes nothing. Without a terminal and without `--answers` it exits
+  2 (`invalid_argument`), with the hint to pass `--answers`. With `--answers` the file is the
+  agreement and the listed changes are applied without a question (a silent install).
+- **Answer file** (TOML; unknown fields are refused): `language`; `runtimes` (a list of runtime
+  ids); a `[provider]` table with `id` (default `default`), `base_url`, `model`, `api`
+  (`chat_completions` or `responses`), `api_version`, `price_input_per_m`, `price_output_per_m` and
+  `key_env` (the name of the environment variable that holds the key); `models` (a list of tier-0
+  keys); `base` (a folder); `profile`; `check` (default true). The file never holds a key: a `key`
+  field is `invalid_argument`, and a `key_env` variable that is not set is refused. At a terminal the
+  key is asked hidden, and empty keeps the one stored.
+- **Replayable.** The same answers twice give an empty plan the second time.
+- **Record.** What it changes is recorded in the install manifest, `manifest.json["setup"] =
+  {config, keyring, models, bases}`: the config keys written (for example `language`,
+  `providers.<id>`, `runtime.provider`), the provider ids whose key it stored, the tier-0 keys it
+  downloaded, the folders where it created a base. The record merges across runs, and the manifest
+  is written only when it changes, so the same answers leave the same bytes.
+  `manage.installed()` lists runtime ids only, since the manifest also holds this record.
+- **Uninstall.** `tct uninstall setup` (alone or beside runtime names) removes the recorded config
+  keys, the recorded keyring entries and the pinned files of the recorded models, then drops the
+  record ("nothing recorded" when there is none). A base it created stays, with the user's
+  documents and its `.tct` folder. It does not remove the MCP runtime entries: those stay with
+  `tct uninstall <runtime>`.
+
+*The app's wizard (Phase 37, AL5b; `telcontar/core/commands/setup.py`, `views/app/Setup.jsx`; design
+in [App & runtime](app-runtime.md#the-setup-wizard-al5b)).* It runs the same `Setup` steps of
+`telcontar/install/setup.py` through three daemon commands, so the plan, the record in
+`manifest.json["setup"]` and `tct uninstall setup` are the same as for `tct setup`. The wizard never
+writes `~/.claude/settings.json`.
+
+- **`setup.facts {}`** (read-only, no base) returns `{language, runtimes, provider, model_lines, fits,
+  profiles, default_profile}`: `runtimes` is each known runtime as `{id, label, detected,
+  connected}`; `provider` is the embedded runtime's provider id or `null`; `model_lines` is the
+  machine line then one line per local model (size, speed, quality, licence, origin); `fits` says per
+  model whether the machine runs it well; `profiles` are the built-in ids.
+- **`setup.plan {answers, key?}`** (read-only, no base) returns `{steps: [{name, changes, notes}],
+  digest}`: every change the answers would make, and nothing changes. `answers` is the model of the
+  `--answers` file; `key` is a separate secret field and is never part of `answers`. The digest covers
+  the step names and their changes only, since the notes hold facts that drift (such as the free disk
+  space).
+- **`setup.apply {answers, key?, digest}`** (user only: `approval_required` for any `mcp:*` actor)
+  returns `{job_id}`. It computes the plan again and refuses a different digest with
+  `invalid_argument` and `data.reason` `stale_digest`. The changes run as a job of kind `setup`
+  (exclusive), whose result is `{steps}`: the changes made, the base's discovery estimate and the
+  final check. The key reaches the job only through the daemon's memory (a one-shot reference in the
+  job's parameters), never in its stored parameters. The nested `kb.init`, `kb.open`, `kb.scan` and
+  `kb.status` calls run as the actor that started the job (the app). The user config is reloaded
+  afterwards.
+
 ## Delivering the engine (9.1, Q-17)
 
 | Channel | For | Phase |
@@ -188,7 +268,7 @@ announce the system changes it makes and to be uninstallable. Telcontar's rules:
 - **Announce.** `tct setup`, `tct install <target>` and `tct models pull` list every change before
   making it (files and config entries written, registry verbs, scheduled tasks, downloads with
   sizes) and record each one in the install manifest (user data dir).
-- **Uninstall per target.** `tct uninstall <runtime|explorer>` removes exactly what the manifest says
+- **Uninstall per target.** `tct uninstall <runtime|explorer>` (and, since Phase 37, `setup`, for what `tct setup` recorded) removes exactly what the manifest says
   that target added (Phase 32 for runtimes, Phase 38 for Explorer).
 - **Uninstall everything (Phase 38, AM7).** `tct uninstall --all`: stops the daemon; removes every
   manifest entry (runtime MCP entries and skills, Explorer verbs, scheduled tasks); deletes the

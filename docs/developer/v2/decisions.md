@@ -129,6 +129,12 @@ server-side endpoint, jev included, is set aside for now.
 embedded runtime reaches the LLM. Interactive and deep analysis run in the runtime, in batches
 and jobs so they do not saturate its context. Jev (TypeSafe) is parked (Q-13 moot).
 
+**Gate G4 outcome (2026-12-18):** the embedded runtime's providers are **OpenAI-compatible endpoints
+only** (Chat Completions by default, the Responses API per provider, Azure OpenAI with
+`api_version`); the other providers Pydantic AI supports natively are not offered. Its scope is
+widened, see ADR-15. Implemented in Phase 37 (AL3a, `telcontar/agent/`): the key stays in the OS
+keyring, the provider commands are user-only and a `base_url` is https or http to this machine.
+
 ### ADR-06 — A local daemon owns the knowledge bases (Q-06, ARCH-05)
 
 **Status:** Accepted.
@@ -310,8 +316,8 @@ emulation, so native ARM64 builds matter.
 
 ### ADR-15 — Local web app plus a minimal embedded runtime (Q-15, Q-16)
 
-**Status:** Accepted; the embedded runtime's scope beyond the 2.0 minimum is decided after
-first user feedback.
+**Status:** Accepted; the embedded runtime's scope beyond the 2.0 minimum was to be decided after
+first user feedback, and Gate G4 widened it (see its outcome below).
 **Decision.** App form B: a light local web app served by the daemon, opened in the browser or a
 pywebview window. Its views are also the MCP Apps (one code base). The embedded runtime is built
 on **Pydantic AI** (fast-agent watched as an alternative); its 2.0 scope is bulk analysis,
@@ -345,6 +351,24 @@ view and records a decision, declares MCP Apps and declares no elicitation, so t
 decision token of its own. The runtime speaks Chat Completions by default and the Responses API
 where the provider selects it. It keeps one keyring entry per provider, own to 2.x; the 1.x entry
 (service `telcontar`, key `llm_api_key`) is read once to migrate and never modified.
+
+**Gate G4 outcome (2026-12-18):** the 2.0 scope of the embedded runtime is widened, by user
+decision: every journey of the specs (discovery, dialogue, taxonomy, ventilation, bundles,
+capitalisation, health check) runs in it, and it takes in the backlog item "full dialogue in the app
+(app option C, Q-15)", so the dialogue is no longer left to feedback after 2.0. Its providers are
+OpenAI-compatible endpoints only (ADR-05). Built in three steps: AL3a (the core, Phase 37), AL3b
+(headless jobs) and AL3c (the dialogue). AL3a is in `telcontar/agent/`: `pydantic-ai-slim[mcp]`
+pinned to 2.82.0 (not the `[openai]` extra, which pulls `tiktoken`, with no win_arm64 wheel), a
+contract test on each bump, and the exact tool set tested. Details:
+[App & runtime](specs/app-runtime.md#embedded-runtime-adr-05-adr-15).
+
+**Phase 37 outcome, AL3b (2026-12-19):** the headless runs serve a worklist with **one agent run per
+document**, not one per batch: a run per batch resent every document read so far with each
+request, so the cost grew with the square of the batch, while one run per document keeps each
+request to one document's text and the cost linear in the corpus. The code serves the batches
+(`worklist.next`), the model gets the journey's skill and only that journey's tools, the user starts
+the run (`runtime.serve` is user-only) after an estimate, and the run stops at twice the estimate or
+at the base's cap. See [App & runtime](specs/app-runtime.md#headless-runs-al3b).
 
 ### ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)
 
@@ -779,6 +803,102 @@ sample. A placement made by a model stays below threshold until a calibration me
 `tct ventilate` is the unattended runner. Details and known limits:
 [Safety & policy](specs/safety-policy.md#policy-mec-21) and the
 [security model](../security-model.md), section 8.
+
+---
+
+### ADR-40 — Approval relaxations after Gate G4
+
+**Status:** Accepted 2026-12-18 (user decision at Gate G4 and at the Phase 37 sprint planning). The
+chat relay (AL10) is implemented in `telcontar.core.context` (`CallContext.person_or_chat`), and the
+plan relaxations (AL8) in `telcontar.core.decided`, `telcontar.core.policy`,
+`telcontar.core.approval`, `telcontar.core.calibration` and `telcontar.core.commands.placement`, and
+the bundles (AL9) in `telcontar.core.bundles` and `telcontar.core.commands.bundles`. It
+amends ADR-36 and ADR-37, the trust rule of [Safety & policy](specs/safety-policy.md#trust-rule),
+and (AL8) ADR-11 (approval modes), ADR-30 (default policy and its anchor) and ADR-39 (calibration
+floors).
+**Context.** Claude Desktop shows no approval form, and a form that follows an answer the user already
+gave in the chat asks the same question twice.
+
+**Decision, part 1: the chat relay (AL10).**
+
+1. A model may relay what the user just said in the conversation. The MCP facade does not ask a form
+   for a human value any more: `placement_set` with source `human`, `graph_upsert` (`validated`,
+   `rejected`, source `human`, and the merges only a person may do) and `doc_set_metadata` with a
+   `human` field. The core records such a write with the producer or `status_by` `chat`, not `user`.
+2. Only an `mcp:<client>` actor may do it. A person (`cli`, `app`, `in-process`) is `user`. The
+   `system` and `daemon` actors are refused, and so is the headless client of the embedded runtime
+   (`tct-embedded-job`): nobody watches such a run, so there is no user's word to relay. The refusal
+   is `approval_required` with `data.reason` `person_needed`. The embedded dialogue
+   (`tct-embedded-chat`) is not headless.
+3. A form stays where a view or the CLI is the gesture, and as the fallback for a client that shows
+   one. Every other write that raises trust keeps `require_user_or_form` (`doc_set_state`,
+   capitalisation, knowledge units, reviews, bundles, taxonomy, policy).
+4. A chat relay may change a node or relation a person validated only for an item that itself raises
+   trust (or needs a person), as `discovery_save` already did since commit 23a34a2.
+
+**Known limits.** A model can claim the user's word: a prompt injection in a document, or a model
+error, records a human value as `chat`. The tool descriptions tell the model to send it only for
+what the user just said, in their words. The mitigations are in the
+[security model](../security-model.md), section 8.
+
+**Decision, part 2: plans (AL8).**
+
+1. **Decided plans.** A plan made only of operations that carry out a decision the user already took
+   runs without another approval in every mode except `always`: a `trash` of a `duplicate` member
+   of a bundle a person validated (`user`, `elicitation` or `view`, never `chat`), a `trash` of a
+   document judged `no_value` that holds no decision in force, an `archive` to `_archive/<folder>` of
+   a `superseded` member or of a `contextual` document. A document that a bundle that is not
+   rejected keeps is never decided away. Each operation is checked again against the records at
+   preview and at apply (a plan file says nothing of where it came from), the approval is recorded
+   as `decisions` / `decided` and holds for one run, and the preview's confirm token is still
+   required.
+2. **Default policy on validation.** Validating a taxonomy also puts a policy in force for that
+   version: the policy in force carried over to the new version, else the default one (quarantine of
+   failed extractions only, no trash, placement from 0.9, a 10 % control sample). One gesture
+   instead of two. A revoked policy stays revoked. The consent sentence is shown where the user
+   validates (MCP form, terminal, editor).
+3. **Model placements without a calibration.** The `llm` stage has a floor of 0, so a placement by a
+   model at or above the policy threshold conforms; it was 1.0 before, so none ever did. The control
+   sample still lists operations to check by hand.
+4. **Default approval mode `policy`.** It was `always`. With no policy in force it behaves like
+   `always`, so nothing changes for a user who has not validated a taxonomy.
+5. **Sure and unsure placements.** In `policy` mode with a policy in force for the taxonomy version,
+   `placement.plan` puts only the sure filings in the plan and returns the rest as `unsure`; the sure
+   part runs at once and the user files the others in the review view.
+6. **No view when nothing needs approval.** `plan_preview` returns no view and no link when approval
+   is not required; the model calls `plan_apply` at once and says in one line what changed.
+
+**Known limits (part 2).** A plan that carries out the user's own decisions now runs with no
+approval and no sight of the final plan; the decisions are the user's, but a bundle validated in a
+form or view still shows only what the form showed. The default policy puts sure filings in force
+after one validation gesture, with a consent sentence and no second step. Model placements above
+0.9 now run without a person: only the control sample, `tct undo` and the history stand between a
+wrong filing and the tree. The default policy never trashes. The mitigations are in the
+[security model](../security-model.md), section 8.
+
+**Decision, part 3: bundles (AL9).**
+
+1. **Only the contradictions that matter.** A contradiction is shown to the user only when it
+   changes which document to read: it is open, no unit of it has been replaced, and it sets two
+   texts against each other that a reader would both open (documents live at the last scan, outside
+   an archive folder, not replaced by a `SUPERSEDES`, and not a `duplicate` or `superseded` member
+   of a standing bundle). The bundle view, the `tct://bundle/{id}` resource and the health check
+   (`kb.check`) show only those, the view adds a line with the number of the others (`others`), and
+   `contradiction.list` and `tct contradictions` still list every one, with a `matters` flag.
+2. **The surest bundles in one gesture.** The new read-only tool `bundle_review` lists the proposed
+   bundles in the batch review page, the sure ones first and checked: every member but the canonical
+   one is a byte copy of it, or the confidence reaches the policy's placement threshold (0.9 with
+   no policy). The user validates them in one click. The answers go to `bundle.decide`, which needs
+   a person (the CLI, the app, a form or the view) and is not an MCP tool. A bundle validated this
+   way is the user's word (`status_by` `user`, `elicitation` or `view`, never `chat`), so it also
+   counts for the decided plans of part 2.
+
+**Known limits (part 3).** An `accept` checks only that the bundle is still `proposed`, not that its
+members are those on the screen (a marked shortcut in `bundle_decide`): a model that edits a bundle
+while the user reviews could change what is validated. Filtering hides a contradiction between two
+texts that nobody is expected to open: a document that is later put back in use shows it again, but a
+filtered one is not listed in the bundle view, only in `tct contradictions`. "Sure" for a byte copy
+rests on the content id, not on a reading.
 
 ---
 

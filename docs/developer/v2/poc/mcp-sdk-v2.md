@@ -13,7 +13,8 @@ Does the MCP Python SDK v2 give us what the [MCP surface spec](../specs/mcp-surf
 
 ## Protocol as run and deviations
 
-A minimal `MCPServer` (`spikes/mcp-sdk-v2/server.py`) provides:
+A minimal `MCPServer` ([`spikes/mcp-sdk-v2/server.py`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/mcp-sdk-v2/server.py);
+tag `g0-spikes`, the folder was removed from `develop` in Phase 37) provides:
 
 - nine tools with output schemas and the four annotations, including a job-returning `kb_scan`
   and a destructive `plan_apply` with form elicitation;
@@ -98,8 +99,17 @@ This is not the manual check. Observed in the server trace and in the reply:
 
 ## Maintainer checks
 
-The runbook is in `spikes/mcp-sdk-v2/README.md`; configurations are in
-`spikes/mcp-sdk-v2/runtime-configs/`.
+The runbook is in [`spikes/mcp-sdk-v2/README.md`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/mcp-sdk-v2/README.md);
+configurations are in [`spikes/mcp-sdk-v2/runtime-configs/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/mcp-sdk-v2/runtime-configs)
+(both at the tag `g0-spikes`).
+
+*Where the spike's checks live now (Phase 37, AL7).* `drive_v2.py` (the SDK v2 client) is covered by
+`tests/mcp/` (`test_server.py`, `test_prompts.py`, `test_views.py`, `test_approval.py`,
+`test_dialogue.py`); `drive_v1.py` (an SDK 1.x client) by `tests/mcp/test_sdk_v1_client.py` with
+`tests/mcp/client_v1/drive.py` (slow, run by CI); the client configuration templates by the golden
+files of `tests/install/test_install.py` (the product writes the real entries). The HTTP transport
+runs and `measure_startup.py` were not carried over: the MCP facade is stdio, and the `tests/mcp`
+startup gate covers startup (see [Testing & validation](../specs/testing-validation.md#mcp-facade-startup)).
 
 | Check | How | Status |
 |---|---|---|
@@ -180,6 +190,7 @@ Proposals only; AC11 and gate G0 decide.
 From the repository root:
 
 ```bash
+git checkout g0-spikes
 S=spikes/mcp-sdk-v2
 uv sync --project $S
 uv sync --project $S/client-v1
@@ -188,5 +199,6 @@ $S/client-v1/.venv/bin/python $S/drive_v1.py
 $S/.venv/bin/python $S/measure_startup.py
 ```
 
-Results are written to `spikes/mcp-sdk-v2/.cache/` (not committed). The smoke command is in
-`spikes/mcp-sdk-v2/README.md`.
+The spike lives only at the tag `g0-spikes` (the product suite replaced it, see above). Results are
+written to `spikes/mcp-sdk-v2/.cache/` (not committed). The smoke command is in the spike's README
+at the tag.
