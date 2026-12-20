@@ -175,3 +175,12 @@ async def test_the_taxonomy_prompt_lists_the_folders_as_untrusted_data(
         text = got.messages[0].content.text
         assert "tct-taxonomy" in text and "placement_suggest" in text
         assert "BEGIN UNTRUSTED DOCUMENT CONTENT" in text and "docs: " in text
+
+
+@pytest.mark.parametrize("name", ["bundles", "capitalise"])
+def test_decided_plans_are_applied_at_once_in_skills_and_prompts(name: str) -> None:
+    skill = (SKILLS / f"tct-{name}/SKILL.md").read_text(encoding="utf-8")
+    assert "`approval.required` is false" in skill
+    for lang, text in prompts.BODY[name].items():
+        assert "approval.required" in text and "plan_apply" in text, lang
+    assert "_archive/<the folder it is in>" in prompts.BODY["bundles"]["en"]

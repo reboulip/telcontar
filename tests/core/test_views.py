@@ -172,3 +172,15 @@ async def test_the_dashboard_view_loads_the_status_and_offers_no_action(
     with pytest.raises(TctError) as caught:
         await client.engine.call("view.act", {**asked, "action": "scan", "args": {}}, actor="app")
     assert caught.value.code == ErrorCode.invalid_argument
+
+
+async def test_a_call_cannot_mint_the_daemons_own_page_tokens(
+    client: InProcessClient, plan: tuple[str, str]
+) -> None:
+    kb, plan_id = plan
+    for scope in ("app", "boot"):
+        with pytest.raises(TctError) as caught:
+            await client.engine.call(
+                "view.token", {"kb": kb, "view": "plan", "id": plan_id, "scope": scope}, actor=MODEL
+            )
+        assert caught.value.code == ErrorCode.invalid_argument

@@ -5,10 +5,10 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.commands import command
+from telcontar.core.commands.plan import _kb
 from telcontar.core.context import CallContext
-from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.errors import TctError
 from telcontar.core.plans.model import PlanState, PlanStore
-from telcontar.core.repository.base import KnowledgeBase
 
 
 class PlanListParams(BaseModel):
@@ -37,9 +37,7 @@ class PlanList(BaseModel):
 @command("plan.list", params=PlanListParams, result=PlanList, read_only=True)
 def plan_list(ctx: CallContext, params: PlanListParams) -> PlanList:
     """List the plans of the base, newest first, optionally only those in some states."""
-    if not isinstance(ctx.kb, KnowledgeBase):
-        raise TctError(ErrorCode.internal, "an open base has an unexpected type")
-    store = PlanStore(ctx.kb.layout)
+    store = PlanStore(_kb(ctx).layout)
     wanted = set(params.states or PlanState)
     found, skipped = [], 0
     for plan_id in store.ids():

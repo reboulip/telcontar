@@ -32,7 +32,8 @@ description: Say what each document of a telcontar knowledge base is still worth
 5. Ask the user to decide in the view (or the link in the answer). Only their choices count.
 6. Call `capitalise_plan` with a `rationale`, then `plan_preview`. Say how many documents go to
    `_archive/`, how many to the trash, and how many stay; list them only when the user asks.
-7. If the user agrees, call `plan_apply` with the `confirm_token`: the user approves it. If the
+7. When `approval.required` is false, call `plan_apply` with the `confirm_token` at once.
+   Otherwise, if the user agrees, call it: the user approves it. If the
    answer is `approval_required`, say in one line where it waits: in the app (`tct app`), or with
    `tct plan approve <plan_id>` in a terminal. If `remaining`
    was above 0, call `capitalise_plan` again once this plan is applied.

@@ -42,6 +42,8 @@ Via = Literal["elicitation"]
 STRING_CUT = 1000
 QUERY_TIMEOUT = 2.0
 MAX_ITEMS = 500
+REJECTED_BY_PERSON = ("user", "elicitation", "view", "chat")
+"""Who may have rejected a relation for it to stay rejected against a model's upsert."""
 _PARAM_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 _DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
@@ -586,7 +588,7 @@ def write_relation(
             existing.get("status") == "validated"
             or (
                 existing.get("status") == "rejected"
-                and existing.get("status_by") in ("user", "elicitation", "view", "chat")
+                and existing.get("status_by") in REJECTED_BY_PERSON
             )
         )
         and not (

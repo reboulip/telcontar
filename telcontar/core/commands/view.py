@@ -3,7 +3,7 @@ local page). No tool exposes them to a model."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -22,7 +22,8 @@ class ViewParams(BaseModel):
 
 
 class TokenParams(ViewParams):
-    scope: views.Scope
+    scope: Literal["link", "bridge"]
+    """``boot`` and ``app`` tokens come from the daemon's own pages, never from a call."""
 
 
 class ActParams(ViewParams):

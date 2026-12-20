@@ -37,6 +37,8 @@ description: Gather the documents of a telcontar knowledge base that are about o
    `contradiction_resolve`: the user confirms it. If the answer is `approval_required`, say in one
    line that it waits in the view or the app, or for `tct contradictions` in a terminal.
 7. Acting on the roles goes by plan: `plan_create`, then `plan_add_ops` (`trash` for `duplicate`
-   members with reason `bundle_duplicate`, `archive` for `superseded` members into `_archive/`),
-   then `plan_preview`. The user approves, then `plan_apply`. A plan holds at most 10,000
+   members with reason `bundle_duplicate`, `archive` for `superseded` members with `dest`
+   `_archive/<the folder it is in>`, e.g. `_archive/contracts` for `contracts/v1.docx`), then
+   `plan_preview`. When `approval.required` is false, call `plan_apply` at once; otherwise the
+   user approves, then `plan_apply`. A plan holds at most 10,000
    operations. Nothing is deleted: `tct undo` brings it back.

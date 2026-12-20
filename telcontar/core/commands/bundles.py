@@ -20,6 +20,7 @@ from telcontar.core.commands.graph import (
 )
 from telcontar.core.commands.plan import _kb
 from telcontar.core.context import CallContext
+from telcontar.core.decided import PERSON
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import new_ulid
 from telcontar.core.policy import approved_policy
@@ -29,7 +30,6 @@ from telcontar.core.state.knowledge import merged_field_rows
 
 Role = Literal["canonical", "complementary", "superseded", "duplicate"]
 BundleStatus = Literal["proposed", "validated", "rejected"]
-PERSON = ("user", "elicitation", "view")
 
 
 class Member(BaseModel):
