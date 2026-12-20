@@ -153,6 +153,20 @@ class Engine:
         thread calls the engine on this loop (``telcontar.agent.client.EngineClient``)."""
         return self._loop
 
+    async def on_loop[T](self, work: Coroutine[Any, Any, T]) -> T:
+        """Await ``work`` on the engine's own loop, from another loop (a job thread's, a client's)."""
+        loop = self._loop
+        if loop is None or loop is asyncio.get_running_loop():
+            return await work
+        try:
+            if loop.is_closed():
+                raise RuntimeError("closed")
+            future = asyncio.run_coroutine_threadsafe(work, loop)
+        except RuntimeError:  # closed before the check, or between the check and the call
+            work.close()
+            raise TctError(ErrorCode.internal, "the engine's event loop is closed") from None
+        return await asyncio.wrap_future(future)
+
     def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         """Deliver events on ``loop``. ``call`` and ``subscribe`` bind the running loop."""
         self._loop = loop

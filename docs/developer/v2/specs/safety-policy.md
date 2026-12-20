@@ -342,7 +342,10 @@ is:
 
 A bundle counts only when it was validated by `user`, `elicitation` or `view` (never `chat`: a
 model's word alone sends nothing to the trash or the archive) and has a live `canonical` member
-that the plan leaves alone. A document that a bundle that is not rejected still keeps (`canonical`
+that the plan leaves alone. It counts for a member only while that member's content and the
+canonical member's content are the ones the person validated (the `content_id` stored on each
+member, Phase 38, RV6): after an edit of either, the plan needs approval until the bundle is
+validated again, and so does a plan on a bundle validated before RV6. A document that a bundle that is not rejected still keeps (`canonical`
 or `complementary`) is never decided away. The preview reports `approval.decided`. The apply
 recomputes it, records the approval as `by` `decisions`, `via` `decided`, and it holds for one run
 only (the rule of the policy approval); the `confirm_token` of the preview is still required, so a

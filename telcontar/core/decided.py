@@ -10,8 +10,9 @@ preview and at apply. An operation is decided when it is:
 - an archive, to exactly ``_archive/<its folder>``, of a ``superseded`` member of such a bundle, or
   of a document a person judged only ``contextual``.
 
-A bundle counts only with a live canonical member the plan leaves alone, and a document that a
-bundle still keeps (canonical or complementary) is never decided away.
+A bundle counts only with a live canonical member the plan leaves alone, and for a member only while
+its text and the canonical's are those the person validated. A document that a bundle still keeps
+(canonical or complementary) is never decided away.
 """
 
 from __future__ import annotations
@@ -50,16 +51,24 @@ def wholly_decided(kb: KnowledgeBase, plan: Plan, simulation: Simulation) -> boo
         docs.get(op.doc) if op.doc is not None else by_path.get(op.path or "") for op in acts
     ]
     touched = {doc.doc_id for doc in targets if doc is not None}
+
+    def seen(member: dict[str, Any]) -> bool:
+        """The person validated this text (a bundle saved before RV6 has none: it fails closed)."""
+        doc = docs.get(str(member.get("doc")))
+        return doc is not None and member.get("content_id") == doc.content_id
+
     roles: dict[str, set[str]] = {}  # doc -> its roles in the bundles a person validated
     kept: set[str] = set()  # the documents a bundle that is not rejected still keeps
     for _, data in kb.records.live("bundle"):
         members = [m for m in data.get("members") or [] if isinstance(m, dict)]
         if data.get("status") != "rejected":
             kept |= {str(m.get("doc")) for m in members if m.get("role") in KEPT}
-        canonical = [str(m.get("doc")) for m in members if m.get("role") == "canonical"]
-        sound = bool(canonical) and all(c in docs and c not in touched for c in canonical)
+        canonical = [m for m in members if m.get("role") == "canonical"]
+        sound = bool(canonical) and all(
+            seen(c) and str(c.get("doc")) not in touched for c in canonical
+        )
         if sound and data.get("status") == "validated" and data.get("status_by") in PERSON:
-            for m in members:
+            for m in filter(seen, members):
                 roles.setdefault(str(m.get("doc")), set()).add(str(m.get("role")))
     choices: dict[str, Any] = dict(kb.records.live(KIND))
     _, holders = _units(kb)

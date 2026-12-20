@@ -144,11 +144,7 @@ class _AsUser(ClientBase):
         self.engine, self.actor = engine, actor
 
     async def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        work = self.engine.call(method, params, actor=self.actor)
-        loop = self.engine.loop
-        if loop is None or loop is asyncio.get_running_loop():
-            return await work
-        return await asyncio.wrap_future(asyncio.run_coroutine_threadsafe(work, loop))
+        return await self.engine.on_loop(self.engine.call(method, params, actor=self.actor))
 
     def subscribe(self) -> AsyncIterator[dict[str, Any]]:
         raise TctError(ErrorCode.not_supported, "the setup job follows its jobs by polling")

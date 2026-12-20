@@ -8,12 +8,12 @@ the runtime is an AI client like any other, with no more rights than one.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from telcontar.core.client import ClientBase, _json_round_trip  # pyright: ignore[reportPrivateUsage]
 from telcontar.core.engine import Engine
-from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.errors import ErrorCode
 
 
 class EngineClient(ClientBase):
@@ -32,23 +32,14 @@ class EngineClient(ClientBase):
         self.seen_view = seen_view
         """Told each view the facade opens (``view.link``): the app shows it in place."""
 
-    async def _on_engine_loop(self, work: Coroutine[Any, Any, dict[str, Any]]) -> dict[str, Any]:
-        loop = self.engine.loop
-        if loop is None or loop is asyncio.get_running_loop():
-            return await work
-        if loop.is_closed():
-            work.close()
-            raise TctError(ErrorCode.internal, "the engine's event loop is closed")
-        return await asyncio.wrap_future(asyncio.run_coroutine_threadsafe(work, loop))
-
     async def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         sent = _json_round_trip(params or {}, "params", ErrorCode.invalid_argument)
         if method == "view.link":  # the daemon's, not a command: it starts the view server
             if self.seen_view is not None:
                 self.seen_view(sent)
             if self.engine.view_link is not None:
-                return await self._on_engine_loop(self.engine.view_link(sent))
-        result = await self._on_engine_loop(self.engine.call(method, sent, actor=self.actor))
+                return await self.engine.on_loop(self.engine.view_link(sent))
+        result = await self.engine.on_loop(self.engine.call(method, sent, actor=self.actor))
         return _json_round_trip(result, "result", ErrorCode.internal)
 
     async def subscribe(self) -> AsyncIterator[dict[str, Any]]:

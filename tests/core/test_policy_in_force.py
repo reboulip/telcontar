@@ -159,3 +159,13 @@ async def test_a_stage_measured_imprecise_never_conforms(client: InProcessClient
     made = await client.call("placement.plan", {"kb": kb, "run_id": run_id, "rationale": "file"})
     shown = await preview(client, kb, made["plan_id"])
     assert {c["from"] for c in shown["changes"] if c["op"] == "move"} == {"in/invoice-1.txt"}
+
+
+@pytest.mark.parametrize("mode", ["never", "destructive_only"])
+async def test_the_note_names_the_mode_when_no_policy_is_in_force(
+    client: InProcessClient, kb: str, mode: str
+) -> None:
+    client.engine.config = UserConfig.model_validate({"approval": {"mode": mode}})
+    shown = await client.call("kb.policy", {"kb": kb})  # no taxonomy validated: no policy
+    assert shown["mode"] == mode and shown["approved"] is None
+    assert mode in shown["note"] and "waits for a person" not in shown["note"]

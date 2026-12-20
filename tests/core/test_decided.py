@@ -14,7 +14,7 @@ from telcontar.core.client import InProcessClient
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.userconfig import UserConfig
 from tests.support.plans import apply_plan, doc_id, make_plan, preview, stored
-from tests.support.scan import base_of, open_client, put, scan_result, start
+from tests.support.scan import LONG_AGO, base_of, open_client, put, scan_result, start
 
 
 @pytest.fixture
@@ -110,6 +110,51 @@ async def test_a_bundle_the_user_validated_archives_its_old_version(
     assert (await preview(client, kb, decided))["approval"]["decided"] is True
     elsewhere = await make_plan(client, kb, [{**ops[0], "dest": "_archive"}])
     assert (await preview(client, kb, elsewhere))["approval"]["required"] is True
+
+
+async def twins(client: InProcessClient, kb: str) -> dict[str, Any]:
+    """The user validates {charter canonical, copy note duplicate}; return the approval of a plan
+    that trashes the copy note."""
+    members = [
+        {"doc": "work/charter.txt", "role": "canonical"},
+        {"doc": "work/copy note.txt", "role": "duplicate"},
+    ]
+    wire = {"kb": kb, "subject": "The charter", "members": members, "status": "validated"}
+    await client.call("bundle.upsert", wire)  # in process: the user
+    return await trash_copy(client, kb)
+
+
+async def trash_copy(client: InProcessClient, kb: str) -> dict[str, Any]:
+    copy = await doc_id(client, kb, "work/copy note.txt")
+    trash = [{"op": "trash", "doc": copy, "reason": "bundle_duplicate"}]
+    approval: dict[str, Any] = (await preview(client, kb, await make_plan(client, kb, trash)))[
+        "approval"
+    ]
+    return approval
+
+
+@pytest.mark.parametrize("edited", ["work/copy note.txt", "work/charter.txt"])
+async def test_a_validated_bundle_decides_only_the_texts_the_user_saw(
+    client: InProcessClient, kb: str, edited: str
+) -> None:
+    assert (await twins(client, kb))["required"] is False
+    put(base_of(client, kb).root, edited, "a new text, never validated", mtime=LONG_AGO + 50)
+    await scan_result(client, kb)
+    assert (await trash_copy(client, kb))["required"] is True
+    assert (await twins(client, kb))["required"] is False  # validated again: the new texts
+
+
+async def test_a_bundle_validated_before_its_texts_were_recorded_needs_a_new_validation(
+    client: InProcessClient, kb: str
+) -> None:
+    await twins(client, kb)
+    records = base_of(client, kb).records
+    for bundle_id, data in list(records.live("bundle")):  # as a bundle validated before RV6
+        old = [{k: v for k, v in m.items() if k != "content_id"} for m in data["members"]]
+        records.upsert("bundle", bundle_id, {**data, "members": old})
+    records.flush()
+    assert (await trash_copy(client, kb))["required"] is True
+    assert (await twins(client, kb))["required"] is False
 
 
 async def test_anything_else_in_the_plan_waits_for_a_person(

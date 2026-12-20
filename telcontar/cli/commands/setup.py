@@ -22,13 +22,14 @@ from telcontar.cli.app import JsonOpt, app, console, fail, make_client
 from telcontar.cli.commands import plan
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
+from telcontar.core.profiles.loader import builtin_ids
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
 from telcontar.core.userconfig import load_user_config
 from telcontar.install.manage import installed
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
 from telcontar.install.setup import Answers, Setup, Step, model_facts, read_answers, run
 
-PROFILES = sorted(p.stem for p in (Path(__file__).parents[2] / "profiles").glob("*.md"))
+PROFILES = builtin_ids()
 
 
 def _key_from_env(answers: Answers) -> str | None:

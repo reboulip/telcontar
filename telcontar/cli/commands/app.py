@@ -18,12 +18,8 @@ import typer
 
 from telcontar.cli import app as cli
 from telcontar.cli.app import JsonOpt, KbOpt, app, console, fail, make_client, open_kb
+from telcontar.cli.commands.plan import interactive
 from telcontar.core.errors import ErrorCode, TctError
-
-
-def interactive() -> bool:
-    """Is a person at a terminal? Tests replace this one function."""
-    return sys.stdin.isatty() and sys.stderr.isatty()
 
 
 def window_possible() -> bool:

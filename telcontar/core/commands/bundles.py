@@ -205,6 +205,10 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
     # a reason is never erased by an empty one (a view that may not read it sends none)
     whys = {m["doc"]: m.get("why") for m in bundles.members(existing or {})}
     members = [{**m, "why": m.get("why") or whys.get(m["doc"]) or ""} for m in members]
+    if params.status == "validated":  # the texts the person saw: an edit since asks again (RV6)
+        for m in members:
+            rows = kb.state.query("SELECT content_id FROM documents WHERE doc_id = ?", (m["doc"],))
+            m["content_id"] = rows[0]["content_id"] if rows else None
     inside = {str(m["doc"]) for m in members}
     links = []
     for number, link in enumerate(params.relations):

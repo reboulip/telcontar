@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from pathlib import Path
@@ -272,3 +273,17 @@ async def test_the_config_is_read_again_once_another_process_changed_it(tmp_path
         assert engine.config.language == "fr"
     finally:
         await engine.aclose()
+
+
+async def test_on_loop_from_a_closed_engine_loop_is_a_clean_error(engine: Engine) -> None:
+    async def work() -> int:
+        return 1
+
+    dead = asyncio.new_event_loop()
+    dead.close()
+    engine.bind_loop(dead)
+    pending = work()
+    with pytest.raises(TctError) as caught:
+        await engine.on_loop(pending)
+    assert caught.value.code == ErrorCode.internal and "closed" in caught.value.message
+    assert pending.cr_frame is None  # the coroutine was closed, never left to warn

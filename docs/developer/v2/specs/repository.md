@@ -234,8 +234,9 @@ replaces a `validated` record of the current content; `capitalise.decide` writes
 (see [MCP surface](mcp-surface.md#capitalisation-tools)).
 
 **Bundles** (Phase 36, AK2). One `bundle` record per bundle (a ULID) in `bundles.jsonl`: `{subject,
-synthesis, members [{doc, role, why, rank}], status, status_by, source, producer, confidence, at}`.
-Relations between members are ordinary `relation` records and contradictions ordinary
+synthesis, members [{doc, role, why, rank, content_id?}], status, status_by, source, producer,
+confidence, at}`. A `validated` save stores on each member the `content_id` the document had then
+(Phase 38, RV6); bundles validated earlier have none. Relations between members are ordinary `relation` records and contradictions ordinary
 `contradiction` records: the bundle copies neither (see [MCP surface](mcp-surface.md#bundle-tools)).
 
 ## Taxonomy

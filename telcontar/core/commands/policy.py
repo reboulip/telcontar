@@ -183,13 +183,13 @@ def kb_policy(ctx: CallContext, params: ShowParams) -> ShowResult:
     mode = effective_mode(ctx.config, kb)
     if mode == "always":
         note = "The approval mode is always: every plan waits for a person."
+    elif mode != "policy":
+        note = f"The approval mode is {mode}: the policy only informs the preview."
     elif in_force is None:
         note = (
             "No policy is in force on this machine: every plan waits for a person, unless it only"
             " carries out the user's own decisions."
         )
-    elif mode != "policy":
-        note = f"The approval mode is {mode}: the policy only informs the preview."
     else:
         note = (
             "A plan that conforms in every operation, or only carries out the user's own decisions,"
