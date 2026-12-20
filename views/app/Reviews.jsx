@@ -4,7 +4,7 @@ import { BatchReview } from "../review/BatchReview.jsx";
 import { Opened } from "./Opened.jsx";
 
 // Route object: <view>-<id>, for the views this screen opens.
-const OPENERS = { review: BatchReview, capitalisation: BatchReview, bundle: BundleCompare };
+const OPENERS = { review: BatchReview, capitalisation: BatchReview, bundles: BatchReview, bundle: BundleCompare };
 
 // Screen 5: the placement runs and the bundles to review, and the capitalisation choices.
 export function Reviews(props) {
@@ -36,7 +36,7 @@ function ReviewList({ session, kb, navigate, t }) {
           seen.add(`${view}-${id}`);
           found.push({ view, id });
         }
-        found.push({ view: "capitalisation", id: "current" });
+        found.push({ view: "capitalisation", id: "current" }, { view: "bundles", id: "current" });
         if (live) setItems(found);
       },
       (error) => live && setItems({ error }),
@@ -49,8 +49,8 @@ function ReviewList({ session, kb, navigate, t }) {
   if (!items) return <p>{t("app.loading")}</p>;
   if (items.error) return <p role="alert">{`${items.error.code}: ${items.error.message}`}</p>;
   const label = ({ view, id }) =>
-    view === "capitalisation"
-      ? t("app.review_capitalisation")
+    view === "capitalisation" || view === "bundles"
+      ? t(view === "bundles" ? "app.review_bundles" : "app.review_capitalisation")
       : t(view === "bundle" ? "app.review_bundle" : "app.review_placement", { id });
   return (
     <ul class="app-list" data-testid="reviews">

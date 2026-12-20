@@ -19,6 +19,7 @@
   "review_placement": "Rangement {id}",
   "review_bundle": "Ensemble {id}",
   "review_capitalisation": "Choix de capitalisation",
+  "review_bundles": "Ensembles à valider",
   "back": "Retour",
   "session_over": "La session est terminée. Relancez tct app.",
   "dialogue": "Dialogue"

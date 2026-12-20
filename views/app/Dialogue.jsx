@@ -11,8 +11,7 @@ export const TIMING = { poll: 400 }; // tests set it lower
 export function routeOfView(view, id) {
   if (view === "plan") return { screen: "plans", obj: id };
   if (view === "policy") return { screen: "plans", obj: `policy-${id}` };
-  if (["review", "capitalisation", "bundle"].includes(view)) return { screen: "reviews", obj: `${view}-${id}` };
-  if (view === "bundles") return { screen: "reviews", obj: "" };
+  if (["review", "capitalisation", "bundle", "bundles"].includes(view)) return { screen: "reviews", obj: `${view}-${id}` };
   if (view === "taxonomy" || view === "dashboard") return { screen: view, obj: "" };
   return null;
 }
@@ -98,7 +97,7 @@ export function Dialogue({ session, kb, navigate, t }) {
   return (
     <section class="dialogue">
       <h1>{t("dialogue.title")}</h1>
-      <ol class="turns" data-testid="turns">
+      <ol class="turns" data-testid="turns" aria-live="polite" aria-busy={busy}>
         {turns.map((turn, index) => (
           <li key={index} class={turn.who} data-testid={`turn-${turn.who}`}>
             <p style={{ whiteSpace: "pre-wrap" }}>{turn.text}</p>
@@ -197,7 +196,7 @@ export function Dialogue({ session, kb, navigate, t }) {
         </fieldset>
       </form>
       <p role="status" data-testid="result">
-        {note}
+        {ask ? t("dialogue.asked", { message: ask.message }) : note}
       </p>
       {graph && (
         <section data-testid="graph">

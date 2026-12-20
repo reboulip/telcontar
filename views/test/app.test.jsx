@@ -7,6 +7,7 @@ import { openSession } from "../app/session.js";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { appTransport } from "../shared/adapter.js";
 import bundle from "./fixtures/bundle.json";
+import bundles from "./fixtures/bundles.json";
 import plan from "./fixtures/plan-preview.json";
 import status from "./fixtures/status.json";
 import taxonomy from "./fixtures/taxonomy.json";
@@ -197,6 +198,44 @@ describe("app", () => {
     expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "taxonomy", id: "current" } });
   });
 
+  it("opens the batch review of the bundles from the reviews", async () => {
+    const calls = [];
+    const base = fakeSession("en", calls);
+    const call = async (method, params = {}) => {
+      if (method === "kb.log") return { events: [] };
+      if (method !== "view.load" || params.view !== "bundles") return base.call(method, params);
+      calls.push({ method, params });
+      return { view: "bundles", id: params.id, kb: params.kb, lang: "en", data: bundles };
+    };
+    const session = { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
+    const where = env("#/K1/reviews");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByText("Bundles to validate"));
+    fireEvent.click(screen.getByText("Bundles to validate"));
+    expect(where.location.hash).toBe("#/K1/reviews/bundles-current");
+    await waitFor(() => expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundles", id: "current" } }));
+  });
+
+  it("opens a base again after its first opening failed", async () => {
+    const calls = [];
+    const base = fakeSession("en", calls);
+    let tries = 0;
+    const call = async (method, params = {}) => {
+      if (method !== "kb.open") return base.call(method, params);
+      tries += 1;
+      if (tries === 1) throw Object.assign(new Error("not mounted"), { code: "not_found" });
+      return { kb_id: params.path, lang: "en" };
+    };
+    const where = env("#/K1/dashboard");
+    render(<App open={async () => ({ call, view: (view, id, kb) => appTransport({ view, id, kb, call }) })} env={where} />);
+    await waitFor(() => screen.getByRole("alert"));
+    where.location.hash = "#/-/bases";
+    await waitFor(() => screen.getByTestId("nav-plans"));
+    where.location.hash = "#/K1/dashboard";
+    await waitFor(() => expect(tries).toBe(2));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBe(null));
+  });
+
   it("tells the user to start again when the session is over", async () => {
     const over = Object.assign(new Error("old"), { code: "bad_token" });
     render(<App open={async () => Promise.reject(over)} env={env("")} />);
@@ -300,7 +339,10 @@ describe("bases and journal", () => {
     render(<App open={async () => session} env={env("#/K1/journal")} />);
     await waitFor(() => screen.getByTestId("undo-P1"));
     fireEvent.click(screen.getByTestId("more"));
+    fireEvent.click(screen.getByTestId("more")); // a second click while the page loads does nothing
     await waitFor(() => expect(screen.getByTestId("history").textContent).toContain("older"));
+    expect(calls.filter((c) => c.method === "kb.log" && c.params.cursor)).toHaveLength(1);
+    expect(screen.getByTestId("history").querySelectorAll("li")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("undo-P1"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Undone: Tidy"));
     expect(calls).toContainEqual({ method: "plan.undo", params: { kb: "K1", plan_id: "P1" } });

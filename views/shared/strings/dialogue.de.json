@@ -20,6 +20,7 @@
   "usage": "{tokens} Tokens.",
   "price": "Etwa {usd} USD zu Ihrem Preis.",
   "asks": "telcontar fragt Sie",
+  "asked": "telcontar fragt Sie: {message}",
   "accept": "Annehmen",
   "decline": "Ablehnen",
   "cancel": "Abbrechen",

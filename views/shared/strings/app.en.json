@@ -19,6 +19,7 @@
   "review_placement": "Placement {id}",
   "review_bundle": "Bundle {id}",
   "review_capitalisation": "Capitalisation choices",
+  "review_bundles": "Bundles to validate",
   "back": "Back",
   "session_over": "The session is over. Run tct app again.",
   "dialogue": "Dialogue"

@@ -106,7 +106,16 @@ export function Journal({ session, kb, t }) {
         ))}
       </ul>
       {events.next && (
-        <button type="button" data-testid="more" onClick={() => more(events.next)}>
+        <button
+          type="button"
+          data-testid="more"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await more(events.next); // never rejects: `said` shows the failure
+            setBusy(false);
+          }}
+        >
           {t("journal.more")}
         </button>
       )}

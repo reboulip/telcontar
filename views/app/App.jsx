@@ -50,7 +50,7 @@ export function App({ open, env = window }) {
 
   // The engine knows a base once it is open: open the route's base (by id) once.
   useEffect(() => {
-    if (!session || !route.kb || route.kb in opened) return;
+    if (!session || !route.kb || (route.kb in opened && !(opened[route.kb] instanceof Error))) return;
     session.call("kb.open", { path: route.kb }).then(
       (found) => setOpened((before) => ({ ...before, [route.kb]: found })),
       (failure) => setOpened((before) => ({ ...before, [route.kb]: failure })),

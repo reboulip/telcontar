@@ -91,6 +91,7 @@ describe("dialogue", () => {
     fireEvent.submit(screen.getByTestId("say"));
     await waitFor(() => screen.getByTestId("ask"));
     expect(screen.getByTestId("ask").textContent).toContain("Apply plan P1 (revision 2)?");
+    expect(screen.getByRole("status").textContent).toBe("telcontar asks you: Apply plan P1 (revision 2)?");
     expect(screen.getByRole("checkbox").checked).toBe(true); // the server's default
     fireEvent.click(screen.getByTestId("accept"));
     await waitFor(() => expect(screen.queryByTestId("ask")).toBe(null));
@@ -109,6 +110,7 @@ describe("dialogue", () => {
     expect(routeOfView("policy", "3")).toEqual({ screen: "plans", obj: "policy-3" });
     expect(routeOfView("bundle", "B1")).toEqual({ screen: "reviews", obj: "bundle-B1" });
     expect(routeOfView("dashboard", "current")).toEqual({ screen: "dashboard", obj: "" });
+    expect(routeOfView("bundles", "current")).toEqual({ screen: "reviews", obj: "bundles-current" });
     expect(routeOfView("subgraph", "D1")).toBe(null);
   });
 });

@@ -165,8 +165,8 @@ since Phase 37 (AL1, below).
   `kb.open` of the route's base.
 - **Built screens.** *Plans* lists draft and previewed plans (`plan.list`) and the newest proposed
   policy, and opens them in the existing plan or policy view. *Reviews* lists placement runs and
-  bundles (from `kb.log`) and the capitalisation choices, and opens the existing review or bundle
-  view. *Taxonomy* embeds the taxonomy editor. *Bases*, *Dashboard* and *Journal* are built in AL2a
+  bundles (from `kb.log`), the capitalisation choices and the bundles to validate in one batch, and
+  opens the existing review, batch or bundle view. *Taxonomy* embeds the taxonomy editor. *Bases*, *Dashboard* and *Journal* are built in AL2a
   and *Settings* with the profile editor in AL2b (see [Seven screens](#seven-screens-app-01)); no
   placeholder is left. The dialogue screen is built in AL12; `SCREENS` is now bases, dashboard,
   dialogue, plans, taxonomy, reviews, journal, settings (the dialogue needs a base).
@@ -388,7 +388,7 @@ seven journeys `ask`, `check`, `discover`, `taxonomy`, `ventilate`, `bundles`, `
   its error, and `job_running` says a turn already runs on this base. The chat goes on with the same
   `chat_id` (the cursor carries over) until New chat.
 - **Views.** `plan` opens the Plans screen (`plans/<id>`), `policy` `plans/policy-<v>`,
-  `review`, `capitalisation` and `bundle` `reviews/<view>-<id>`, `bundles` the Reviews screen,
+  `review`, `capitalisation` and `bundle` `reviews/<view>-<id>`, `bundles` `reviews/bundles-current`,
   `taxonomy` and `dashboard` their screens. The subgraph has no screen: it opens in place, in a panel
   with a Back button, with the Subgraph view and its graph drawing (so `app.html` now holds the graph
   library).

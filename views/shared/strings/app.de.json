@@ -19,6 +19,7 @@
   "review_placement": "Ablage {id}",
   "review_bundle": "Bündel {id}",
   "review_capitalisation": "Kapitalisierungsentscheidungen",
+  "review_bundles": "Zu prüfende Bündel",
   "back": "Zurück",
   "session_over": "Die Sitzung ist beendet. Starten Sie tct app erneut.",
   "dialogue": "Dialog"
