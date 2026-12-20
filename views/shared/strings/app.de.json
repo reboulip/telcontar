@@ -20,5 +20,6 @@
   "review_bundle": "Bündel {id}",
   "review_capitalisation": "Kapitalisierungsentscheidungen",
   "back": "Zurück",
-  "session_over": "Die Sitzung ist beendet. Starten Sie tct app erneut."
+  "session_over": "Die Sitzung ist beendet. Starten Sie tct app erneut.",
+  "dialogue": "Dialog"
 }

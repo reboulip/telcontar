@@ -34,7 +34,7 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 
 from telcontar.agent.driver import SKILLS
 from telcontar.agent.runtime import build_toolset
-from telcontar.core.commands.chat import CHAT_ACTOR, Questions
+from telcontar.core.commands.chat import CHAT_ACTOR, EVENTS, Questions
 from telcontar.core.engine import Engine
 from telcontar.core.jobs import JobCancelled, JobInterrupted
 
@@ -85,6 +85,12 @@ def skills() -> list[Capability[None]]:
     return found
 
 
+def tell(engine: Engine, type: str, kb: str, ids: dict[str, str], **data: Any) -> None:
+    """One event of a turn: to the daemon's subscribers, and to the buffer the app polls."""
+    EVENTS.add(ids["chat_id"], {"type": type, "job_id": ids["job_id"], **data})
+    engine.notify(type, kb, **ids, **data)
+
+
 def asker(
     engine: Engine,
     kb: str,
@@ -102,10 +108,11 @@ def asker(
             return ElicitResult(action="decline")  # never send the user to a page a server picks
         request_id = questions.ask()
         try:
-            engine.notify(
+            tell(
+                engine,
                 "runtime.chat.ask",
                 kb,
-                **ids,
+                ids,
                 request_id=request_id,
                 message=message,
                 schema=params.requested_schema,
@@ -165,7 +172,7 @@ async def turn(
     said = Said()
 
     def seen_view(asked: dict[str, Any]) -> None:
-        engine.notify("runtime.chat.view", kb, **ids, view=asked.get("view"), id=asked.get("id"))
+        tell(engine, "runtime.chat.view", kb, ids, view=asked.get("view"), id=asked.get("id"))
 
     toolset = build_toolset(
         engine,
@@ -181,7 +188,7 @@ async def turn(
     def say(piece: str) -> None:
         if piece:
             said.text += piece
-            engine.notify("runtime.chat.text", kb, **ids, delta=piece)
+            tell(engine, "runtime.chat.text", kb, ids, delta=piece)
 
     async with toolset:
         opening = await _opening(toolset, prompt, text)
@@ -202,7 +209,7 @@ async def turn(
                         say(event.delta.content_delta)
                     elif isinstance(event, FunctionToolCallEvent):
                         said.tools.append(event.part.tool_name)
-                        engine.notify("runtime.chat.tool", kb, **ids, tool=event.part.tool_name)
+                        tell(engine, "runtime.chat.tool", kb, ids, tool=event.part.tool_name)
                     elif isinstance(event, AgentRunResultEvent):
                         remember(kb, chat_id, list(event.result.new_messages()))
         except UsageLimitExceeded:

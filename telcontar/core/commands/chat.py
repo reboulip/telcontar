@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from collections import OrderedDict, deque
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -114,6 +115,52 @@ class Questions:
 QUESTIONS = Questions()
 
 
+class ChatEvents:
+    """The ``runtime.chat.*`` events of the last chats, numbered per chat, for a page that polls
+    (the app has no event stream). Filled when a turn emits, so a turn's events are all here before
+    its job ends."""
+
+    MAX_CHATS = 20
+    MAX_EVENTS = 5_000
+    """Per chat; the oldest go first. shortcut: a page that falls this far behind misses text,
+    the job's result still carries the whole answer."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._chats: OrderedDict[str, tuple[int, deque[dict[str, Any]]]] = OrderedDict()
+
+    def add(self, chat_id: str, event: dict[str, Any]) -> None:
+        with self._lock:
+            count, rows = self._chats.pop(chat_id, (0, deque(maxlen=self.MAX_EVENTS)))
+            rows.append({**event, "seq": count})
+            self._chats[chat_id] = (count + 1, rows)
+            while len(self._chats) > self.MAX_CHATS:
+                self._chats.popitem(last=False)
+
+    def since(self, chat_id: str, seq: int) -> tuple[list[dict[str, Any]], int]:
+        """The events numbered ``seq`` and after, and the number to ask from next time."""
+        with self._lock:
+            count, rows = self._chats.get(chat_id, (0, deque()))
+            return [row for row in rows if row["seq"] >= seq], max(count, seq)
+
+
+EVENTS = ChatEvents()
+
+
+class EventsParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    chat_id: str = Field(max_length=100)
+    since: int = Field(default=0, ge=0)
+    """The ``next`` of the last answer; 0 the first time."""
+
+
+class ChatEventsPage(BaseModel):
+    events: list[dict[str, Any]]
+    """``{type, seq, job_id, ...}``: text deltas, tools, views opened, questions asked."""
+    next: int
+
+
 def chat_handler(engine: Engine) -> JobHandler:
     def handler(job: JobContext) -> dict[str, Any]:
         from telcontar.agent import chat
@@ -208,3 +255,18 @@ def chat_answer(ctx: CallContext, params: ChatAnswerParams) -> ChatAnswered:
     ctx.require_user("answering a question of the dialogue")
     QUESTIONS.answer(params.request_id, params.action, params.content)
     return ChatAnswered(request_id=params.request_id, action=params.action)
+
+
+@command(
+    "runtime.chat_events",
+    params=EventsParams,
+    result=ChatEventsPage,
+    read_only=True,
+    needs_kb=False,
+)
+def chat_events(ctx: CallContext, params: EventsParams) -> ChatEventsPage:
+    """The events of a chat since ``since``, for a page that polls while a turn runs. For the user
+    only: they carry what the documents say."""
+    ctx.require_user("reading the dialogue")
+    events, after = EVENTS.since(params.chat_id, params.since)
+    return ChatEventsPage(events=events, next=after)

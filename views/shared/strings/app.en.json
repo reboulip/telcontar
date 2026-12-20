@@ -20,5 +20,6 @@
   "review_bundle": "Bundle {id}",
   "review_capitalisation": "Capitalisation choices",
   "back": "Back",
-  "session_over": "The session is over. Run tct app again."
+  "session_over": "The session is over. Run tct app again.",
+  "dialogue": "Dialogue"
 }

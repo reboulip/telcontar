@@ -52,7 +52,7 @@ describe("routes", () => {
     expect(parseRoute("#/K1/plans/P1")).toEqual({ kb: "K1", screen: "plans", obj: "P1" });
     expect(parseRoute("")).toEqual({ kb: "", screen: "", obj: "" });
     expect(routeOf({ kb: "", screen: "settings", obj: "" })).toBe("#/-/settings");
-    expect(SCREENS.map((s) => s.id)).toEqual(["bases", "dashboard", "plans", "taxonomy", "reviews", "journal", "settings"]);
+    expect(SCREENS.map((s) => s.id)).toEqual(["bases", "dashboard", "dialogue", "plans", "taxonomy", "reviews", "journal", "settings"]);
     expect(SCREENS.every((s) => /^[a-z]+$/.test(s.area))).toBe(true);
   });
 });

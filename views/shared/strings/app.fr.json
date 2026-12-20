@@ -20,5 +20,6 @@
   "review_bundle": "Ensemble {id}",
   "review_capitalisation": "Choix de capitalisation",
   "back": "Retour",
-  "session_over": "La session est terminée. Relancez tct app."
+  "session_over": "La session est terminée. Relancez tct app.",
+  "dialogue": "Dialogue"
 }

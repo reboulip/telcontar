@@ -25,9 +25,12 @@ const typeOf = (node) => {
 };
 
 // The value a new field starts with.
+const hasDefault = (node) => node.default !== undefined && node.default !== null;
+
 export function initial(root, node) {
   const found = deref(root, node);
   if ("const" in found) return found.const;
+  if (hasDefault(found)) return found.default;
   if (found.anyOf) return initial(root, found.anyOf.find((b) => deref(root, b).type !== "null"));
   if (found.enum) return found.enum[0];
   if (found.type === "string") return "";
@@ -36,7 +39,10 @@ export function initial(root, node) {
   if (found.type === "array") return [];
   if (found.type === "object") {
     const required = found.required || [];
-    return Object.fromEntries(required.map((key) => [key, initial(root, found.properties[key])]));
+    const keys = Object.entries(found.properties || {}).filter(
+      ([key, property]) => required.includes(key) || hasDefault(deref(root, property)),
+    );
+    return Object.fromEntries(keys.map(([key, property]) => [key, initial(root, property)]));
   }
   return null;
 }

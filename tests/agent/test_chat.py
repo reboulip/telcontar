@@ -176,3 +176,24 @@ def test_every_skill_loads_as_a_capability() -> None:
     loaded = skills()
     assert [c.id for c in loaded] == sorted(p.name for p in SKILLS.iterdir() if p.is_dir())
     assert all(c.defer_loading and c.description for c in loaded)
+
+
+async def test_a_page_polls_the_events_of_a_chat_with_a_cursor(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    with FakeLLM(script(("kb_status", {})), key=KEY) as fake:
+        provider(fake)
+        said = await send(client, kb, "How is the base?")
+    chat = said["chat_id"]
+    page = await client.call("runtime.chat_events", {"chat_id": chat})
+    kinds = [event["type"] for event in page["events"]]
+    assert kinds[0] == "runtime.chat.tool" and kinds.count("runtime.chat.tool") == 1
+    assert [event["seq"] for event in page["events"]] == list(range(page["next"]))
+    text = "".join(e["delta"] for e in page["events"] if e["type"] == "runtime.chat.text")
+    assert text == said["text"]  # every delta is there once the job has ended
+    later = await client.call("runtime.chat_events", {"chat_id": chat, "since": page["next"]})
+    assert later == {"events": [], "next": page["next"]}
+    assert (await client.call("runtime.chat_events", {"chat_id": "none"}))["events"] == []
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("runtime.chat_events", {"chat_id": chat}, actor=CHAT_ACTOR)
+    assert caught.value.code == ErrorCode.approval_required
