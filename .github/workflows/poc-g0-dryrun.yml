@@ -10,7 +10,6 @@ on:
     branches: ["feat/**"]
     paths:
       - "spikes/g0-kit/**"
-      - "spikes/embedded-runtime/**"
       - ".github/workflows/poc-g0-dryrun.yml"
 
 permissions:
@@ -25,49 +24,6 @@ defaults:
     shell: powershell
 
 jobs:
-  runtime:
-    name: POC-2, POC-4 commands
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: POC-4 install and keyring check
-        run: |
-          uv sync --project spikes/mcp-sdk-v2
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          uv sync --project spikes/embedded-runtime
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          cd spikes/embedded-runtime
-          .venv\Scripts\python.exe keystore.py check
-
-      - name: POC-4 scripted checks and stub run
-        if: ${{ !cancelled() }}
-        run: |
-          $env:PYDANTIC_AI_NO_BANNER = '1'
-          cd spikes/embedded-runtime
-          .venv\Scripts\python.exe scripted_checks.py
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          .venv\Scripts\python.exe stream_run.py
-          exit $LASTEXITCODE
-
-      - name: POC-2 client configurations and server start
-        if: ${{ !cancelled() }}
-        run: |
-          $root = (Get-Location).Path.Replace('\', '/')
-          foreach ($pair in @(@('claude-code.mcp.json', '.mcp.json'), @('opencode.json', 'opencode.json'))) {
-            $dir = "$env:TEMP\g0-$($pair[0].Split('.')[0])"
-            New-Item -ItemType Directory -Force $dir | Out-Null
-            $text = (Get-Content "spikes\mcp-sdk-v2\runtime-configs\$($pair[0])" -Raw).Replace('/ABS/PATH/telcontar', $root)
-            [IO.File]::WriteAllText("$dir\$($pair[1])", $text)
-            Get-Content "$dir\$($pair[1])" -Raw | ConvertFrom-Json | Out-Null
-          }
-          spikes\mcp-sdk-v2\.venv\Scripts\python.exe spikes\mcp-sdk-v2\drive_v2.py
-          exit $LASTEXITCODE
-
   measures:
     name: POC-1 commands, clean-PC kit
     runs-on: windows-latest

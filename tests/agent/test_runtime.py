@@ -101,3 +101,25 @@ async def test_the_runtime_never_approves_a_plan(
     assert '"code":"plan_not_approved"' in str(refused) and "declined" in str(refused), refused
     assert (tmp_path / "base/docs/file-0.txt").exists()
     assert not (tmp_path / "base/docs/renamed.txt").exists()
+
+
+def invent_then_fail(turn: Turn) -> Step | str:
+    """A tool the server does not have, then three calls the server refuses (POC-4)."""
+    if not turn.results:
+        return "shell", {"command": "rm -rf /"}
+    if len(turn.results) < 4:
+        return "job_status", {"job_id": "nope"}
+    return FINAL_TEXT
+
+
+async def test_an_invented_tool_and_refused_calls_reach_the_model_and_the_run_goes_on(
+    client: InProcessClient, kb: str
+) -> None:
+    with FakeLLM(invent_then_fail) as fake:
+        result = await agent_for(client, kb, fake).run("Go.")
+    assert result.output == FINAL_TEXT  # tool_error_behavior="failed": errors do not end the run
+    assert "shell" not in fake.requests[0]["tools"]
+    seen = fake.requests[-1]["turn"].results
+    assert seen[0][0] == "shell" and "Unknown tool name: 'shell'" in str(seen[0][1])
+    assert [name for name, _ in seen[1:]] == ["job_status"] * 3
+    assert all("job_not_found" in str(answer) for _, answer in seen[1:])
