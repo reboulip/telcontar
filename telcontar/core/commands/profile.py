@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from telcontar.core import yamlfile
+from telcontar.core import machinepolicy, yamlfile
 from telcontar.core.commands import command
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
@@ -177,6 +177,8 @@ def profile_save(ctx: CallContext, params: ProfileSaveParams) -> ProfileFile:
     kb = _kb(ctx)
     if kb.read_only:
         raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
+    # a local profile counts as the built-in one it extends; one that extends none is refused
+    machinepolicy.check_profile(params.header.get("extends"))
     path = kb.layout.profile_md
     body = params.body.strip("\n")
     text = f"---\n{yamlfile.dump(params.header)}---\n" + (f"\n{body}\n" if body else "")

@@ -103,7 +103,11 @@ def pull(
     progress: Callable[[str], None] | None = None,
 ) -> None:
     """Download the files that are not installed. Raise ``model_unavailable`` with a reason
-    (``disk_full``, ``download_failed``, ``hash_mismatch``); a partial file is never kept."""
+    (``disk_full``, ``download_failed``, ``hash_mismatch``); a partial file is never kept.
+    ``policy_locked`` when the machine policy forbids local inference (every download goes here)."""
+    from telcontar.core import machinepolicy  # pydantic: this module stays stdlib at import
+
+    machinepolicy.check_local_inference()
     for file in entry.files:
         target = file_path(home, entry, file)
         if target.is_file() and target.stat().st_size == file.size:

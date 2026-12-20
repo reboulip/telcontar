@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
+from telcontar.core import machinepolicy
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.safety.keystore import PROVIDER_ID, KeyStore
 from telcontar.core.userconfig import ProviderSettings, UserConfig
@@ -62,7 +63,8 @@ def unavailable(message: str, reason: str, hint: str, **data: Any) -> TctError:
 
 def resolve(config: UserConfig, provider_id: str | None = None) -> Provider:
     """The provider to use: ``provider_id``, else ``[runtime] provider``. Fails with
-    ``model_unavailable`` and ``data.reason`` when it is not usable as configured."""
+    ``model_unavailable`` and ``data.reason`` when it is not usable as configured, and with
+    ``policy_locked`` when the machine policy does not allow its host or model."""
     pid = provider_id or config.runtime.provider
     if not pid:
         raise unavailable(
@@ -86,6 +88,7 @@ def resolve(config: UserConfig, provider_id: str | None = None) -> Provider:
         raise unavailable(
             f"provider {pid} names no model", "no_model", "Set its model.", provider=pid
         )
+    machinepolicy.check_provider(settings.base_url, settings.model)  # one set before the policy
     return Provider(pid, settings)
 
 

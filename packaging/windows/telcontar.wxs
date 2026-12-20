@@ -19,8 +19,17 @@
   One UpgradeCode for x64 and ARM64, and same-version upgrades allowed, so installing the other
   architecture's MSI of the same version replaces the installed one.
 
-  To extend: uninstall custom actions (AM7) go in their own Fragment, referenced from the Package
-  (CustomActionRef) and scheduled in InstallExecuteSequence.
+  Uninstall (AM7): two immediate custom actions run the installed tct.exe before InstallValidate,
+  so before any file is replaced or removed (command lines in the "Uninstall" Fragment).
+  StopDaemon stops the daemon on removal and on upgrade, so a running daemon does not hold
+  tct.exe or _internal\ files. RemoveIntegrations runs "tct uninstall" with its all and keep-data
+  options (runtime entries and skills, setup changes, the right-click menu, keyring entries; the
+  user's data folder stays) on removal only: the old package's removal during an upgrade sets
+  UPGRADINGPRODUCTCODE, so an upgrade keeps the integrations. Both ignore the exit code: a failure
+  there never blocks the uninstall, and the user can run the command again by hand. tct.exe is a
+  console program: a console window may flash.
+
+  To extend: more uninstall custom actions go in the "Uninstall" Fragment.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="Telcontar" Manufacturer="telcontar" Version="$(var.Version)"
@@ -41,7 +50,25 @@
       <ComponentRef Id="UserPath" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>
+
+    <CustomActionRef Id="StopDaemon" />
+    <CustomActionRef Id="RemoveIntegrations" />
   </Package>
+
+  <Fragment>
+    <!-- Uninstall (AM7): see the header. Directory + ExeCommand: an EXE run from that folder. -->
+    <CustomAction Id="StopDaemon" Directory="INSTALLFOLDER" Execute="immediate" Return="ignore"
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; daemon --stop" />
+    <CustomAction Id="RemoveIntegrations" Directory="INSTALLFOLDER" Execute="immediate"
+                  Return="ignore"
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; uninstall --all --keep-data" />
+    <InstallExecuteSequence>
+      <Custom Action="StopDaemon" Before="RemoveIntegrations"
+              Condition='REMOVE="ALL" OR WIX_UPGRADE_DETECTED' />
+      <Custom Action="RemoveIntegrations" Before="InstallValidate"
+              Condition='REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+    </InstallExecuteSequence>
+  </Fragment>
 
   <Fragment>
     <!-- The whole bundle: tct.exe and _internal\ (the Python archive, packages, the web views). -->

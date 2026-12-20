@@ -37,5 +37,9 @@
   "key_hint": "Der Schlüssel kommt nur in den Schlüsselbund des Systems. Er wird nie wieder angezeigt.",
   "store_key": "Schlüssel speichern",
   "stored": "Schlüssel für {provider} gespeichert.",
+  "locked": "Von Ihrer Organisation festgelegt.",
+  "approval_locked": "Genehmigungsmodus: {mode} (von Ihrer Organisation festgelegt)",
+  "machine_policy": "Richtlinie Ihrer Organisation: {source}",
+  "remove_note": "Bevor Sie telcontar entfernen, führen Sie `tct uninstall --all` aus, um die Verbindungen zu entfernen.",
   "saved": "Gespeichert."
 }

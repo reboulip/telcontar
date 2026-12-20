@@ -902,6 +902,49 @@ rests on the content id, not on a reading.
 
 ---
 
+### ADR-41 — The machine policy: floors, pins and allowlists an administrator imposes
+
+**Status:** Accepted 2026-12-20 (user decision at the Phase 38 sprint planning), implemented in AM2a
+(`telcontar.core.machinepolicy`). It implements DEP-04. It is called the "machine policy" so it is
+never confused with the approval policy of MEC-21 (`core/policy.py`, `tct policy`).
+**Context.** A company must be able to impose its rules (approval, egress, sensitivity, providers,
+profiles, local inference) on every user of a PC, and a user must not be able to relax them.
+**Decision.**
+
+1. **Sources.** A TOML file that mirrors the keys of `config.toml`, plus `schema = 1` and an
+   `[allow]` table: `/etc/telcontar/policy.toml` (Linux), `/Library/Application
+   Support/telcontar/policy.toml` (macOS), `<ProgramData>\telcontar\policy.toml` (Windows, with
+   ProgramData from `SHGetFolderPathW`, never from `%ProgramData%`). On Windows also the flat values
+   of `HKLM\Software\Policies\telcontar` (GPO, Intune): each value name is the dotted key; per key
+   the registry beats the file. No environment variable, `TCT_HOME` or `platformdirs` path moves a
+   source.
+2. **One effective config.** `load_user_config` applies the policy, so every reader sees the
+   effective values. Precedence: machine policy > user config > base; a base can still only tighten.
+3. **Floors** (the stricter value wins, a user may be stricter): `approval.mode`, `egress.mode`,
+   `sensitivity.*`. **Pins** (the machine value replaces the user's): `egress.local_runtimes`,
+   `routing.<task>`, `models.mirror`. **Allowlists** (`[allow]`): `provider_hosts` (a host or
+   `*.domain`), `models`, `profiles`, `local_inference` (false: every task is routed to the
+   runtime, beating a routing pin, and no model is downloaded).
+4. **Trust.** HKLM is trusted. A file is used only when an administrator owns it (Windows: SYSTEM
+   or Administrators; POSIX: root, not writable by group or others). Another file is ignored, never
+   fatal, so a user can neither impose nor break the policy. A trusted source that is unreadable,
+   broken, holds an unknown key or a newer `schema` fails closed (`config_invalid`).
+5. **Refusals.** A new error code, `policy_locked` (exit code 3), with `data {setting, source}`,
+   is raised before any write: `settings.save` when an asked value would not become the effective
+   one, a provider or model outside the allowlists (set, setup, and use), a profile outside the
+   allowlist (`kb.init`, setup, `profile.save` of a local profile by its `extends`), a model
+   download without local inference (`store.pull`, setup). The floors themselves surface as the
+   existing `approval_required` and `egress_blocked`.
+6. **Live.** The engine reloads the config when the policy file or the registry values change, so a
+   running daemon follows.
+
+**Known limits.** The file's DACL is not walked: only its owner is checked. `local_inference =
+false` with a sensitivity `person` rule of `mask` or `block` blocks every `doc_text` to a non-local
+runtime with `pii_unchecked` (no local entity stage writes the person spans). Details:
+[Safety & policy](specs/safety-policy.md#enterprise-policy-dep-04).
+
+---
+
 ## Minor decisions from the register
 
 | Q | Decision |

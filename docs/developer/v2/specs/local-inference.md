@@ -38,8 +38,8 @@ costlier, lighter in dependencies).
 the code is the rule:* `tct models pull` has no `--tier` option (only tier 0 exists; it takes model
 keys, `--dry-run` and `--json`) and proposes no set: it downloads the models you name (default: all
 of the manifest) and prints a RAM warning. The hardware check reads RAM, AVX2 (Linux only), free disk
-and an NVIDIA GPU. The mirror is `[models] mirror` in the user's `config.toml`; there is no
-enterprise-policy source yet. The manifest holds two models, not the candidate list of the tiers
+and an NVIDIA GPU. The mirror is `[models] mirror` in the user's `config.toml`; the machine policy can
+pin it, and `allow.local_inference = false` refuses every download (`policy_locked`, ADR-41). The manifest holds two models, not the candidate list of the tiers
 table, and no embedding or reranker model exists. The `entities`, `pii` and `pair_presort` tasks are
 routed `local` by default (G0), the others `runtime`. `pair_presort` has no consumer yet.
 

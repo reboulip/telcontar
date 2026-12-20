@@ -33,6 +33,7 @@ jobs:
       mcpb: ${{ steps.version.outputs.mcpb }}
     env:
       WIX_VERSION: "7.0.1"
+      CYCLONEDX_BOM_VERSION: "9.0.2"
       # ARM64: a uv-managed Python, as in ci-windows.yml, so that it is native and not an x64 one
       # under emulation (checked below). x64 keeps the Python the earlier releases were built with.
       UV_PYTHON_PREFERENCE: ${{ matrix.arch == 'arm64' && 'only-managed' || 'managed' }}
@@ -128,6 +129,18 @@ jobs:
             "| $name.zip | $(& $mb "dist/$name.zip") |"
           ) | Add-Content $env:GITHUB_STEP_SUMMARY
 
+      # What was frozen, as CycloneDX: the packages of the build environment (a superset: it also
+      # lists the build tools). On ARM64 it includes relate-db built from its pinned sdist.
+      - name: SBOM (CycloneDX)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $sbom = "dist/telcontar-$env:VERSION-windows-${{ matrix.arch }}.cdx.json"
+          uvx --from "cyclonedx-bom==$env:CYCLONEDX_BOM_VERSION" cyclonedx-py environment (Resolve-Path .venv/Scripts/python.exe).Path --of JSON -o $sbom
+          if ($LASTEXITCODE -ne 0) { throw "cyclonedx-py failed" }
+          $hash = (Get-FileHash $sbom -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path $sbom -Leaf)" | Out-File "$sbom.sha256" -Encoding ascii
+
       # Install for this user without admin, tct on PATH, the smoke test of the installed program
       # (MCP handshake included), upgrade to the "next" MSI, uninstall, no residue.
       - name: Install, check, upgrade and uninstall the MSI
@@ -143,6 +156,7 @@ jobs:
           subject-path: |
             dist/${{ steps.package.outputs.name }}.zip
             dist/${{ steps.package.outputs.name }}.msi
+            dist/*.cdx.json
 
       - name: Upload packages
         uses: actions/upload-artifact@v4
@@ -153,6 +167,8 @@ jobs:
             dist/${{ steps.package.outputs.name }}.zip.sha256
             dist/${{ steps.package.outputs.name }}.msi
             dist/${{ steps.package.outputs.name }}.msi.sha256
+            dist/*.cdx.json
+            dist/*.cdx.json.sha256
           if-no-files-found: error
 
       - name: Upload the MSI check evidence

@@ -24,7 +24,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 from pydantic_core import PydanticSerializationError
 
-from telcontar.core import commands
+from telcontar.core import commands, machinepolicy
 from telcontar.core.clock import Clock, now_iso, utc_now
 from telcontar.core.commands import Command
 from telcontar.core.context import CallContext, KbHandle, Listener
@@ -52,7 +52,7 @@ class Engine:
         auto_resume: bool = False,
     ) -> None:
         self.home = home if home is not None else TctHome.from_env()
-        self._config_stamp: tuple[int, int] | None = None
+        self._config_stamp: object = None
         self._config = UserConfig()
         self.config = config if config is not None else load_user_config(self.home)
         self.clock = clock
@@ -134,16 +134,19 @@ class Engine:
 
     @property
     def config(self) -> UserConfig:
-        """The user's ``config.toml``, read again once it changed on disk: ``tct setup`` or an
-        editor writes it from another process while the daemon runs."""
-        stamp = _stamp(self.home.config_file)
+        """The user's ``config.toml`` with the machine policy applied, read again once either
+        changed: ``tct setup``, an editor or an administrator writes them while the daemon runs."""
+        stamp = self._stamp_config()
         if stamp != self._config_stamp:
             self._config, self._config_stamp = load_user_config(self.home), stamp
         return self._config
 
     @config.setter
     def config(self, value: UserConfig) -> None:
-        self._config, self._config_stamp = value, _stamp(self.home.config_file)
+        self._config, self._config_stamp = value, self._stamp_config()
+
+    def _stamp_config(self) -> object:
+        return _stamp(self.home.config_file), machinepolicy.stamp()
 
     # -- events -------------------------------------------------------------------------------
 

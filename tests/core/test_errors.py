@@ -30,6 +30,7 @@ PINNED_CODES = {
     "config_invalid",
     "keyring_unavailable",
     "daemon_unavailable",
+    "policy_locked",
 }
 
 

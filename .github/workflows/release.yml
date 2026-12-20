@@ -33,6 +33,24 @@ jobs:
       - name: Build
         run: uv build
 
+      # Everything the locked runtime closure holds, both graph engines and every extra included
+      # (the Windows packages carry their own SBOM, written by windows-build.yml).
+      - name: Source SBOM (CycloneDX)
+        run: |
+          version=$(uv version --short)
+          uv export --frozen --all-extras --no-dev --no-emit-project --format cyclonedx1.5 \
+            -o "dist/telcontar-${version}-source.cdx.json"
+          (cd dist && for f in *.whl *.tar.gz *.cdx.json; do sha256sum "$f" > "$f.sha256"; done)
+
+      # Check a download: gh attestation verify <file> --repo reboulip/telcontar
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.cdx.json
+
       - name: Upload dist
         uses: actions/upload-artifact@v4
         with:

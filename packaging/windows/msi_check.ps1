@@ -1,7 +1,11 @@
-# Check the per-user MSI on a Windows runner: install, verify, upgrade, uninstall.
+# Check the per-user MSI on a Windows runner: install, verify, connect integrations, upgrade,
+# uninstall.
 #   msi_check.ps1 -Msi <release msi> -MsiNext <same bundle, higher version> -OutDir <evidence>
 # Run from the repository root, in the project env (the smoke test needs it). Writes
 # msi-check.json and the msiexec logs in -OutDir and exits 1 when a check fails.
+# The integrations (Claude Code entry and skills, the right-click menu) go to the real user
+# profile and HKCU of the runner, in the default data folder: the MSI's own uninstall action runs
+# without TCT_HOME, so this check does too.
 # To extend: add a check to $checks in the phase it belongs to (install, upgrade or uninstall).
 param(
     [Parameter(Mandatory)][string]$Msi,
@@ -15,6 +19,9 @@ $MsiNext = (Resolve-Path $MsiNext).Path
 
 $target = Join-Path $env:LOCALAPPDATA 'Programs\Telcontar'
 $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Telcontar.lnk'
+$claudeConfig = Join-Path $env:USERPROFILE '.claude.json'
+$menuKeys = @('HKCU:\Software\Classes\Directory\shell\Telcontar',
+    'HKCU:\Software\Classes\Directory\Background\shell\Telcontar')
 $checks = [ordered]@{}
 $facts = [ordered]@{}
 
@@ -40,6 +47,19 @@ function Test-UserPath {
     $value = [Environment]::GetEnvironmentVariable('Path', 'User')
     [bool](($value -split ';') | Where-Object { $_.TrimEnd('\') -ieq $target })
 }
+
+# The SHA-256 of a file, or 'absent': "byte-identical" also covers a file tct created, then removed.
+function Get-FileState([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return 'absent' }
+    (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+}
+
+function Test-ClaudeEntry {
+    (Test-Path -LiteralPath $claudeConfig) -and
+        ((Get-Content -Raw -LiteralPath $claudeConfig) -match '"telcontar"')
+}
+
+function Get-MenuCount { @($menuKeys | Where-Object { Test-Path $_ }).Count }
 
 try {
     # Bit 8 of the summary "Word Count" property: the package needs no elevation.
@@ -75,7 +95,9 @@ try {
             ($link.Arguments -eq 'app')
     }
     $checks.one_uninstall_entry = @(Get-Entry).Count -eq 1
-    $checks.entry_is_per_user = @(Get-Entry | Where-Object { $_.PSPath -like '*HKEY_CURRENT_USER*' }).Count -eq 1
+    # A fact, not a check: an elevated runner may register a per-user package under HKLM (the first
+    # dry run did); only a standard user's install proves the HKCU entry, and that is a Gate G5 test.
+    $facts.entry_key = (@(Get-Entry) | ForEach-Object { $_.PSPath -replace '^.*Registry::', '' }) -join '; '
 
     # Resolve "tct" through the PATH a new terminal would get, then restore the session's own.
     $sessionPath = $env:Path
@@ -97,6 +119,16 @@ try {
     while ((Get-Process tct -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$target\*" }) -and
         (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
 
+    # --- integrations (AM7): what the package's removal must take back with "tct uninstall --all" ---
+    $facts.claude_config_before = Get-FileState $claudeConfig
+    $facts.menu_keys_before = Get-MenuCount
+    Remove-Item Env:TCT_HOME, Env:TCT_REGISTRY_ROOT -ErrorAction SilentlyContinue
+    $tct = Join-Path $target 'tct.exe'
+    & $tct install claude-code explorer --command $tct 2>&1 |
+        Tee-Object (Join-Path $OutDir 'install-integrations.log')
+    $checks.integrations_installed = ($LASTEXITCODE -eq 0) -and (Test-ClaudeEntry) -and
+        ((Get-MenuCount) -eq 2)
+
     # --- upgrade ---
     Invoke-Msi '/i' $MsiNext 'upgrade'
     $entries = @(Get-Entry)
@@ -105,6 +137,7 @@ try {
     $checks.upgrade_keeps_program = Test-Path (Join-Path $target 'tct.exe')
     $checks.upgrade_keeps_path_once = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' |
         Where-Object { $_.TrimEnd('\') -ieq $target }).Count -eq 1
+    $checks.upgrade_keeps_integrations = (Test-ClaudeEntry) -and ((Get-MenuCount) -eq 2)
 
     # --- uninstall ---
     Invoke-Msi '/x' $MsiNext 'uninstall'
@@ -117,6 +150,12 @@ try {
     $checks.uninstall_removes_shortcut = -not (Test-Path $shortcut)
     $checks.uninstall_removes_entry = @(Get-Entry).Count -eq 0
     $checks.uninstall_removes_setup_key = -not (Test-Path 'HKCU:\Software\Telcontar\Setup')
+    # Evidence of the uninstall action's run: its install record ({} once everything was taken out).
+    $manifest = Join-Path $env:LOCALAPPDATA 'telcontar\install\manifest.json'
+    if (Test-Path $manifest) { $facts.install_record_after = Get-Content -Raw $manifest }
+    $facts.claude_config_after = Get-FileState $claudeConfig
+    $checks.uninstall_restores_claude_config = $facts.claude_config_after -eq $facts.claude_config_before
+    $checks.uninstall_removes_explorer_menu = (Get-MenuCount) -eq 0
 }
 catch {
     $facts.error = "$_"

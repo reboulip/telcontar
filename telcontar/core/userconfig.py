@@ -37,6 +37,7 @@ class DaemonSettings(BaseModel):
 
 
 ApprovalMode = Literal["always", "destructive_only", "never", "policy"]
+STRICTNESS = {"always": 3, "destructive_only": 2, "policy": 1, "never": 0}
 
 
 class ApprovalSettings(BaseModel):
@@ -206,13 +207,16 @@ def _merge_into(table: Any, changes: dict[str, Any]) -> None:
 
 
 def load_user_config(home: TctHome) -> UserConfig:
-    """Read ``config.toml`` under ``home``. A missing file gives the defaults."""
+    """Read ``config.toml`` under ``home`` with the machine policy applied (``core/machinepolicy.py``):
+    every reader sees the effective values. A missing file gives the defaults."""
+    from telcontar.core import machinepolicy  # it imports this module
+
     path = home.config_file
     if not path.is_file():
-        return UserConfig()
+        return machinepolicy.apply(UserConfig())
     data = read_toml(path)
     try:
-        return UserConfig.model_validate(data)
+        return machinepolicy.apply(UserConfig.model_validate(data))
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"

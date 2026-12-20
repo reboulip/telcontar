@@ -1,34 +1,51 @@
 """Take telcontar back out of a runtime: remove exactly what ``manage.install`` wrote (and the
-Explorer menu ``explorer.install`` wrote, and what ``tct setup`` recorded).
+Explorer menu ``explorer.install`` wrote, and what ``tct setup`` recorded); ``uninstall_all`` does
+every target, then the local data dir when asked (AM7).
 
 This is the second module of the package allowed to delete (with ``core/repository/purge.py``):
 it removes telcontar's own files (a skill it copied, a config file it created, model files the
-setup wizard downloaded), never a user document. A config file the user edited since the install is not restored from the backup: only
-telcontar's entry is taken out of it.
+setup wizard downloaded, the known entries of its data dir), never a user document. A config file
+the user edited since the install is not restored from the backup: only telcontar's entry is taken
+out of it.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+import shutil
+import sys
+import time
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-from telcontar.core.home import TctHome
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.home import TctHome, legacy_1x_config_dir, user_home
 from telcontar.core.inference import store
 from telcontar.core.inference.manifest import load_manifest
-from telcontar.core.userconfig import update_user_config
+from telcontar.core.locks import FileLock
+from telcontar.core.userconfig import load_user_config, update_user_config
+from telcontar.daemon.endpoint import resolve
 from telcontar.install import explorer
 from telcontar.install.manage import (
     BEGIN,
     END,
     SKILLS_SOURCE,
     Result,
+    installed,
     read_manifest,
     sha,
     write_atomic,
     manifest_path,
 )
 from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv
+
+DATA_ENTRIES = ("config.toml", "config.toml.tmp", "kbs", "models", "daemon", "install")
+"""Everything telcontar writes at the top of its data dir (``.tmp``: a write cut short).
+``--remove-data`` removes these, then the folder only if nothing else is left in it."""
+STOP_WAIT = 10.0
+"""Seconds to wait for a stopped daemon to exit: ``daemon.stop`` answers before the process ends."""
 
 
 def _drop_block(raw: str) -> str:
@@ -136,12 +153,7 @@ def uninstall_setup(home: TctHome) -> Result:
             change = {table: change}
         update_user_config(home, change)
         result.changes.append(f"remove {name} from {home.config_file}")
-    from telcontar.agent import providers  # the keyring goes through the runtime's own seam
-
-    keys = providers.make_keystore()
-    for provider in record.get("keyring", []):
-        if keys.delete(str(provider)):
-            result.changes.append(f"remove the key of provider {provider} from the OS keyring")
+    _delete_keys(record.get("keyring", []), result)
     models = load_manifest()
     for key in record.get("models", []):
         entry = models.get(str(key))
@@ -189,3 +201,225 @@ def uninstall_explorer(home: TctHome) -> Result:
     del manifest[explorer.TARGET]
     write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
     return result
+
+
+def _delete_keys(provider_ids: Iterable[object], result: Result) -> Result:
+    """Remove telcontar's keyring entry of each provider. The 1.x entry is never named here, and
+    the key store refuses it anyway."""
+    from telcontar.agent import providers  # the keyring goes through the runtime's own seam
+
+    keys = providers.make_keystore()
+    for provider in provider_ids:
+        try:
+            if keys.delete(str(provider)):
+                result.changes.append(f"remove the key of provider {provider} from the OS keyring")
+        except TctError as exc:
+            if exc.code != ErrorCode.keyring_unavailable:
+                result.notes.append(f"provider {provider}: {exc.message}")
+                continue
+            result.notes.append(
+                "the OS keyring is not available: if it holds entries named "
+                "telcontar.provider.<id>, remove them by hand"
+            )
+            break
+    return result
+
+
+async def _send_stop(home: TctHome) -> int | None:
+    """Ask the daemon of ``home`` to stop. Return its pid, ``None`` when none answered."""
+    from telcontar.daemon.client import DaemonClient
+
+    async with DaemonClient(home, autostart=False, client="cli") as client:
+        try:
+            info = await client.connect()
+        except TctError:
+            return None  # one that holds daemon.lock without answering shows in _daemon_gone
+        await client.call("daemon.stop")
+    return int(info["pid"])
+
+
+def _daemon_gone(home: TctHome) -> bool:
+    """No daemon of ``home`` is left. A daemon takes ``daemon.lock`` before it serves and keeps it
+    until its process ends, so a free lock also means that none answers."""
+    path = resolve(home).daemon_lock
+    if not path.exists():
+        return True
+    lock = FileLock(path)
+    try:
+        if not lock.try_acquire():
+            return False
+    except OSError:
+        return False
+    lock.release()
+    return True
+
+
+def _stop_daemon(home: TctHome, result: Result) -> bool:
+    """Stop the daemon of ``home`` and wait for its process to end (``daemon.stop`` answers first).
+    Return whether none is left."""
+    from telcontar.daemon.spawn import pid_alive
+
+    pid = None
+    try:
+        pid = asyncio.run(_send_stop(home))
+        if pid is not None:
+            result.changes.append("stop the daemon")
+    except (TctError, OSError) as exc:
+        result.notes.append(f"the daemon did not take the stop request: {exc}")
+    deadline = time.monotonic() + STOP_WAIT
+    # The process too: it frees the lock first, and Windows refuses to delete its open log file.
+    while not _daemon_gone(home) or (pid is not None and pid_alive(pid)):
+        if time.monotonic() >= deadline:
+            result.notes.append(
+                f"a daemon still runs after {STOP_WAIT:g} s: close your AI apps, run "
+                "`tct daemon --stop`, then `tct uninstall --all` again"
+            )
+            return False
+        time.sleep(0.1)
+    if not result.changes:
+        result.notes.append("no daemon was running")
+    return True
+
+
+def _remove_socket(home: TctHome, *, daemon_gone: bool) -> Result:
+    """The fallback socket of this home (``/tmp/telcontar-<uid>/<digest>.sock``, POSIX), and the
+    folder only when it is then empty: every home of the user shares it."""
+    result = Result("socket")
+    address = Path(resolve(home).address)
+    if sys.platform == "win32" or address.is_relative_to(home.root):
+        result.notes.append("none outside the data folder")  # a named pipe, or daemon/daemon.sock
+        return result
+    if not daemon_gone:
+        result.notes.append(f"{address} stays: the daemon still uses it")
+        return result
+    if address.is_socket():
+        address.unlink()
+        result.changes.append(f"remove {address}")
+    try:
+        address.parent.rmdir()  # refused while another home's socket is in it
+        result.changes.append(f"remove {address.parent}")
+    except OSError:
+        pass
+    if not result.changes:
+        result.notes.append(f"none left in {address.parent}")
+    return result
+
+
+def _data_refusal(root: Path) -> str | None:
+    real = root.resolve()
+    if user_home().resolve().is_relative_to(real):
+        return "it is your home folder or holds it"
+    if real.is_relative_to(legacy_1x_config_dir().resolve()):
+        return "it is the telcontar 1.x folder"
+    if ".tct" in real.parts or (real / ".tct").exists():
+        return "it is a base's .tct folder or holds one"
+    return None
+
+
+def _remove_data(home: TctHome, *, remove: bool, blocked: str | None) -> Result:
+    """The known entries of the data dir, then the folder only when nothing else is in it."""
+    result = Result("data")
+    root = home.root
+    if not remove:
+        result.notes.append(
+            f"kept {root} (settings, base indexes, downloaded models): "
+            "`tct uninstall --all --remove-data` removes it"
+        )
+        return result
+    why = blocked or _data_refusal(root)
+    if why:
+        result.notes.append(f"{root} was not removed: {why}")
+        return result
+    for name in DATA_ENTRIES:
+        path = root / name
+        try:
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            elif path.is_symlink() or path.exists():
+                path.unlink()  # a file, or a link (never followed)
+            else:
+                continue
+        except OSError as exc:
+            result.notes.append(f"{path} could not be removed: {exc}")
+            continue
+        result.changes.append(f"remove {path}")
+    try:
+        root.rmdir()  # refused while anything is left in it
+        result.changes.append(f"remove {root}")
+    except OSError:
+        others = sorted(p.name for p in root.iterdir() if p.name not in DATA_ENTRIES)
+        if others:
+            result.notes.append(f"{root} stays: telcontar did not write {', '.join(others)}")
+    return result
+
+
+def _base_hints(home: TctHome) -> Result:
+    """How to remove each known base's ``.tct`` by hand, from ``kbs/*/kb.json`` (no daemon
+    needed). Nothing is deleted: a ``.tct`` folder sits beside the user's documents."""
+    result = Result("bases")
+    roots: dict[str, None] = {}
+    for info in sorted(home.kbs_dir.glob("*/kb.json")):
+        try:
+            data = json.loads(info.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        found = data.get("roots") if isinstance(data, dict) else None
+        roots |= {r: None for r in found if isinstance(r, str)} if isinstance(found, list) else {}
+    for root in roots:
+        state = Path(root) / ".tct"
+        if state.is_dir():
+            result.notes.append(f"{root}: delete {state} by hand to remove its state")
+    if not result.notes:
+        result.notes.append("no base with a .tct folder found")
+    return result
+
+
+def uninstall_all(home: TctHome, env: InstallEnv, *, remove_data: bool) -> list[Result]:
+    """``tct uninstall --all`` (AM7): one result per target, in this order: the daemon, each
+    installed runtime, the setup record, the Explorer menu, the keyring, the fallback socket, the
+    data dir (only with ``remove_data``) and the hints for the bases' ``.tct`` folders.
+
+    Never touched: HKLM, ``%ProgramData%`` and the machine policy (an administrator's), the 1.x
+    ``~/.telcontar`` folder and keyring entry, documents, ``.tct`` folders and their trash. A target
+    that fails is reported and keeps the data dir, whose install record a second run needs."""
+    failed: list[str] = []
+
+    def guarded(target: str, action: Callable[..., Result], *args: Any) -> Result:
+        try:
+            return action(*args)
+        except (TctError, OSError) as exc:
+            failed.append(target)
+            return Result(target, notes=[f"failed: {exc}"])
+
+    daemon = Result("daemon")
+    gone = _stop_daemon(home, daemon)
+    hints = _base_hints(home)  # read first: kbs/ may go with the data
+    keyring = Result("keyring")
+    record = read_manifest(home).get("setup")
+    provider_ids = list(record.get("keyring", [])) if isinstance(record, dict) else []
+    try:
+        provider_ids += sorted(load_user_config(home).providers)
+    except TctError as exc:
+        keyring.notes.append(f"the providers of {home.config_file} were not read: {exc.message}")
+    results = [daemon]
+    results += [guarded(rid, uninstall, rid, home, env) for rid in installed(home)]
+    results.append(guarded("setup", uninstall_setup, home))
+    results.append(guarded(explorer.TARGET, uninstall_explorer, home))
+    results.append(guarded("keyring", _delete_keys, dict.fromkeys(provider_ids), keyring))
+    if not _daemon_gone(home):  # an AI app's `tct mcp` may have started it again meanwhile
+        if gone:
+            daemon.notes.append("a daemon started again during the uninstall (an AI app is open?)")
+        gone = _stop_daemon(home, daemon)
+    else:
+        gone = True
+    blocked = None
+    if not gone:
+        blocked = "a daemon still runs and uses it"
+    elif failed:
+        blocked = (
+            f"{', '.join(failed)} failed: run `tct uninstall --all` again, it needs this folder"
+        )
+    results.append(_remove_socket(home, daemon_gone=gone))
+    results.append(_remove_data(home, remove=remove_data, blocked=blocked))
+    results.append(hints)
+    return results

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from telcontar.core import winregistry
+from telcontar.core import machinepolicy, winregistry
 from tests.support.registry import MemoryRegistry
 
 
@@ -32,6 +32,10 @@ def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> Itera
     # removed after the test; elsewhere the registry is an in-memory fake.
     root = f"Software\\telcontar-test-{uuid.uuid4().hex}"
     monkeypatch.setenv(winregistry.ROOT_VAR, root)
+    # No test reads the real machine policy: its file is a missing path and its registry is the
+    # fake (or, on Windows, the disposable key above). A daemon subprocess reads the real one.
+    monkeypatch.setattr(machinepolicy, "policy_file", lambda: tct_home.parent / "no-policy.toml")
+    monkeypatch.setattr(machinepolicy, "machine_registry", lambda: winregistry.make_registry())
     if sys.platform != "win32":
         fake = MemoryRegistry()
         monkeypatch.setattr(winregistry, "make_registry", lambda: fake)

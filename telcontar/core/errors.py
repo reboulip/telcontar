@@ -37,6 +37,7 @@ class ErrorCode(StrEnum):
     config_invalid = "config_invalid"
     keyring_unavailable = "keyring_unavailable"
     daemon_unavailable = "daemon_unavailable"
+    policy_locked = "policy_locked"
 
 
 class TctError(Exception):

@@ -97,6 +97,28 @@ describe("settings", () => {
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages"); // the chrome does not
   });
 
+  it("shows what the machine policy fixes, and the note about removing telcontar", async () => {
+    const calls = [];
+    const locked = world(calls, {
+      "settings.get": () => ({
+        language: "en",
+        routing: { classify: "runtime", entities: "local" },
+        egress: { mode: "local_only", local_runtimes: [] },
+        approval_mode: "always",
+        locked: ["egress.mode", "routing.classify", "approval.mode"],
+        machine_policy: "/etc/telcontar/policy.toml",
+      }),
+    });
+    render(<App open={async () => locked} env={env("#/K1/settings")} />);
+    await waitFor(() => screen.getByTestId("egress"));
+    expect(screen.getByTestId("egress").disabled).toBe(true);
+    expect(screen.getByTestId("routing-classify").disabled).toBe(true);
+    expect(screen.getByTestId("routing-entities").disabled).toBe(false);
+    expect(screen.getByTestId("machine-policy").textContent).toContain("/etc/telcontar/policy.toml");
+    expect(screen.getByText("Approval mode: always (set by your organisation)")).toBeTruthy();
+    expect(screen.getByTestId("remove-note").textContent).toContain("tct uninstall --all");
+  });
+
   it("adds a provider, stores its key without keeping it, and checks it", async () => {
     const calls = [];
     render(<App open={async () => world(calls)} env={env("#/-/settings")} />);

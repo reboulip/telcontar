@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from telcontar.core import budget
+from telcontar.core import budget, machinepolicy
 from telcontar.core.analysis.worklist import EXCERPT_TOKENS
 from telcontar.core.client import KbClient
 from telcontar.core.discovery import round_size
@@ -25,7 +25,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome, user_home
 from telcontar.core.inference import hardware, store
 from telcontar.core.inference.manifest import load_manifest
-from telcontar.core.repository.kbtoml import KbSettings
+from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, KbSettings
 from telcontar.core.tomlfile import read_toml
 from telcontar.core.userconfig import Language, ProviderApi, load_user_config, update_user_config
 from telcontar.install.manage import install, installed, manifest_path, read_manifest, write_atomic
@@ -152,6 +152,7 @@ def _provider(s: Setup, apply: bool) -> Step:
     providers.check_id(p.id)
     if problem := providers.url_problem(p.base_url):
         raise TctError(ErrorCode.invalid_argument, f"provider {p.id}: {problem}")
+    machinepolicy.check_provider(p.base_url, p.model)
     entry = p.model_dump(exclude={"id", "key_env"})
     config = load_user_config(s.home)
     now = config.providers.get(p.id)
@@ -207,6 +208,7 @@ def _models(s: Setup, apply: bool) -> Step:
     step = Step("models")
     if not s.answers.models:
         return step
+    machinepolicy.check_local_inference()  # in the plan already, not at the first download
     manifest = load_manifest()
     unknown = [k for k in s.answers.models if k not in manifest]
     if unknown:
@@ -272,6 +274,7 @@ async def _base(s: Setup, apply: bool, client: KbClient | None) -> Step:
         raise TctError(ErrorCode.invalid_argument, f"{root} is not a folder", "Create it first.")
     fresh = not (root / ".tct").is_dir()
     if fresh:
+        machinepolicy.check_profile(s.answers.profile or DEFAULT_PROFILE)  # in the plan already
         step.changes.append(f"create a base in {root} (its state goes in {root / '.tct'}), scan it")
     if not apply or client is None:
         return step

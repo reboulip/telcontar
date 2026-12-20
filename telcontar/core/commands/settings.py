@@ -2,7 +2,8 @@
 
 ``save`` takes only the language, the routing and the egress settings: the approval mode and the
 model providers are never changed from here (the providers have their own ``runtime.*``
-commands). The engine reads ``config.toml`` once, so a save reloads it.
+commands). The engine reads ``config.toml`` once, so a save reloads it. A value the machine policy
+would override is refused before anything is written (``policy_locked``).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from telcontar.core import machinepolicy
 from telcontar.core.commands import NoParams, command
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
@@ -19,6 +21,7 @@ from telcontar.core.userconfig import (
     EgressSettings,
     Language,
     RoutingSettings,
+    UserConfig,
     Where,
     load_user_config,
     update_user_config,
@@ -32,17 +35,25 @@ class Settings(BaseModel):
     egress: EgressSettings
     approval_mode: str
     """Shown, never changed from the app."""
+    locked: list[str] = []
+    """Dotted settings the machine policy imposes (ADR-41), e.g. ``egress.mode``: shown locked."""
+    machine_policy: str | None = None
+    """Where the machine policy comes from (``registry``, the file), or why its file was ignored."""
 
 
 @command("settings.get", params=NoParams, result=Settings, read_only=True, needs_kb=False)
 def settings_get(ctx: CallContext, params: NoParams) -> Settings:
-    """The user settings the app shows: language, routing, egress and the approval mode."""
+    """The user settings the app shows: language, routing, egress and the approval mode (the
+    effective values, after the machine policy), and which of them the machine policy locks."""
     config = ctx.config
+    policy = machinepolicy.load()
     return Settings(
         language=config.language,
         routing=config.routing,
         egress=config.egress,
         approval_mode=config.approval.mode,
+        locked=policy.locked(),
+        machine_policy=policy.note,
     )
 
 
@@ -83,6 +94,28 @@ def settings_save(ctx: CallContext, params: SettingsSaveParams) -> Settings:
     if params.egress is not None:
         changes["egress"] = params.egress.model_dump(exclude_none=True)
     if changes:
+        _refuse_locked(ctx.config, changes)
         update_user_config(ctx.home, changes)
         ctx.engine.config = load_user_config(ctx.home)
     return settings_get(ctx, NoParams())
+
+
+def _refuse_locked(config: UserConfig, changes: dict[str, Any]) -> None:
+    """Refuse the whole save (``policy_locked``) when an asked value would not become the
+    effective one; the machine's own value or a stricter one is fine. Nothing is written yet."""
+    asked = [
+        (section, key, value)
+        for section, values in changes.items()
+        if isinstance(values, dict)  # the language is never locked
+        for key, value in values.items()
+    ]
+    wanted = config.model_copy(deep=True)
+    for section, key, value in asked:
+        setattr(getattr(wanted, section), key, value)
+    policy = machinepolicy.load()
+    effective = machinepolicy.apply(wanted, policy)
+    for section, key, value in asked:
+        if getattr(getattr(effective, section), key) != value:
+            raise policy.refusal(
+                f"{section}.{key}", f"{section}.{key} is locked by the machine policy"
+            )

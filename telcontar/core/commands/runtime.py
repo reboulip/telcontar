@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from telcontar.core import budget
+from telcontar.core import budget, machinepolicy
 from telcontar.core.commands import NoParams, command
 from telcontar.core.context import CallContext
 from telcontar.core.engine import Engine
@@ -87,6 +87,7 @@ def runtime_provider_set(ctx: CallContext, params: ProviderSetParams) -> Provide
     providers.check_id(params.id)
     if problem := providers.url_problem(params.base_url):
         raise TctError(ErrorCode.invalid_argument, problem, "Use https, or http to localhost.")
+    machinepolicy.check_provider(params.base_url, params.model)
     entry: dict[str, Any] = params.model_dump(exclude={"id", "use"})
     changes: dict[str, Any] = {"providers": {params.id: entry}}
     if params.use:

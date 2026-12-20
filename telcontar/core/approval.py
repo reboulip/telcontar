@@ -1,6 +1,7 @@
 """When does a plan need a person's approval? (ADR-30, D-03)
 
-The mode comes from the user's ``config.toml`` (``[approval] mode``, default ``policy``). A base can
+The mode comes from the user's ``config.toml`` (``[approval] mode``, default ``policy``), never less
+strict than the machine policy's (``core/machinepolicy.py``, applied when the file is read). A base can
 ask for more with ``approval_mode`` in its ``kb.toml``, never for less: a base shared with a
 colleague cannot switch the protection off. No environment variable and no tool argument is read.
 
@@ -23,9 +24,8 @@ from typing import Any
 from telcontar.core.conformance import Conformance
 from telcontar.core.plans.model import NOTES_PREFIX, Plan
 from telcontar.core.repository.base import KnowledgeBase
-from telcontar.core.userconfig import UserConfig
+from telcontar.core.userconfig import STRICTNESS, UserConfig
 
-STRICTNESS = {"always": 3, "destructive_only": 2, "policy": 1, "never": 0}
 DESTRUCTIVE_OPS = frozenset({"move", "rename", "archive", "trash", "quarantine"})
 
 

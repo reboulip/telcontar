@@ -674,6 +674,71 @@ mode and destinations, allowed providers and models, allowed profiles, sensitivi
 local inference allowed or not. Precedence: machine policy > user config > base settings; the user
 cannot relax a machine-imposed value; the app shows locked settings as such.
 
+*As built (Phase 38, AM2a; `telcontar.core.machinepolicy`, ADR-41).* It is called the "machine
+policy", never just "policy" (that is MEC-21). The app display of locked settings is AM2b.
+
+- **Sources.** The file `policy.toml`: `/etc/telcontar/` (Linux), `/Library/Application
+  Support/telcontar/` (macOS), `<ProgramData>\telcontar\` (Windows; ProgramData comes from
+  `SHGetFolderPathW(CSIDL_COMMON_APPDATA)`, never from `%ProgramData%`). On Windows only, also the
+  values of `HKLM\Software\Policies\telcontar`, with no subkeys: each value name is the dotted key,
+  case-insensitive (`approval.mode`, `allow.provider_hosts`); after `sensitivity.labels.` comes the
+  label name. `REG_SZ` and `REG_EXPAND_SZ` (not expanded) are strings, `REG_DWORD` 0 or 1 a
+  boolean, `REG_MULTI_SZ` a list; any other kind fails closed. Per key, the registry beats the
+  file. No environment variable, `TCT_HOME` or `platformdirs` path moves either source.
+- **Format.** The keys of `config.toml`, plus `schema = 1` and an `[allow]` table:
+
+  ```toml
+  schema = 1
+  [approval]
+  mode = "destructive_only"
+  [egress]
+  mode = "local_only"
+  [allow]
+  provider_hosts = ["*.openai.azure.com"]
+  ```
+
+- **Floors** (the stricter value wins; a user may be stricter): `approval.mode` (`never` <
+  `policy` < `destructive_only` < `always`), `egress.mode` (`allowed` < `local_only`),
+  `sensitivity.*` (`allow` < `mask` < `block`). Any machine `sensitivity` key other than
+  `enabled = false` turns sensitivity on. Each personal-data class and each label is floored at the
+  machine's value for it, else the machine's `default`; label names are compared case-insensitively,
+  as `doc.text` does.
+- **Pins** (the machine value replaces the user's): `egress.local_runtimes`, `routing.<task>`,
+  `models.mirror`.
+- **Allowlists** (`[allow]`, no user equivalent): `provider_hosts` (an exact host or `*.domain`,
+  case-insensitive), `models` (exact names), `profiles` (built-in ids), `local_inference` (default
+  true; false routes every task to the runtime, beating a routing pin, and refuses every model
+  download).
+- **Where it applies.** `load_user_config` returns the user's config with the floors and pins
+  applied, so approval, egress and routing read the effective values with no change of their own.
+  `update_user_config` writes only the user's file. The engine reloads the config when the policy
+  file (`mtime_ns`, size) or the registry values change, so a running daemon follows.
+- **Trust.** HKLM is trusted. On Windows the file is used only when its owner is SYSTEM or
+  BUILTIN\Administrators (`GetNamedSecurityInfoW`); a file created from a non-elevated prompt is
+  owned by the user and ignored, so an administrator creates it from an elevated prompt. On POSIX
+  the file must be owned by root and not writable by group or others. An ignored file is logged and
+  never fatal. The DACL is not walked (a marked shortcut).
+- **Fail closed.** A trusted source that cannot be read, is not valid TOML, holds an unknown key, a
+  value of the wrong type or a newer `schema` raises `config_invalid`; the message names the source
+  and the hint says to ask the administrator. Every command that reads the config then fails.
+- **Refusals** (`policy_locked`, CLI exit code 3, `data {setting, source}`, all before any write):
+  `settings.save` when an asked value would not become the effective one (the machine's own value or
+  a stricter one is accepted; a save is all-or-nothing); `runtime.provider_set`, the setup wizard's
+  provider step, and `providers.resolve` at use time (a provider already in `config.toml`) for a
+  host or model outside the allowlists; `kb.init` (also `tct init`, MCP `kb_init` and the wizard)
+  and the wizard's plan for a profile outside the allowlist; `profile.save` of a base-local profile
+  whose `extends` is not allowed; `store.pull` (every download) and the wizard's plan when local
+  inference is off. The floors themselves surface as the existing `approval_required` and
+  `egress_blocked`.
+- **`settings.get`** adds `locked` (dotted settings: every pin; a floor when it holds anything back,
+  so not `egress.mode = "allowed"`, `approval.mode = "never"`, a sensitivity value `allow` or
+  `enabled = false`; `sensitivity.enabled` with any sensitivity floor; every `routing.*` when
+  `local_inference` is false) and `machine_policy` (`registry`, the file path, both joined by `; `,
+  or `ignored: <path> is not owned by an administrator`).
+- **Known limits.** `local_inference = false` with a sensitivity `person` rule of `mask` or `block`
+  gives `pii_unchecked`, which blocks every `doc_text` to a non-local runtime (no local entity stage
+  writes the person spans). `tct uninstall --all` never touches the machine policy.
+
 ## Secrets (DEP-05)
 
 Only the embedded runtime holds a model key, in the OS keyring (ported from 1.x credential code).

@@ -42,6 +42,7 @@ EXIT_CODES: dict[str, int] = {
     ErrorCode.approval_required: 3,
     ErrorCode.plan_not_approved: 3,
     ErrorCode.migration_required: 3,
+    ErrorCode.policy_locked: 3,
     ErrorCode.budget_exceeded: 4,
 }
 

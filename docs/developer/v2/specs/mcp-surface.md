@@ -1216,8 +1216,9 @@ present only when the error carries JSON details. `ErrorCode` holds the stable c
 | `kb_invalid` | A base file is not valid: `.tct/kb.toml` is not valid TOML, or its `id` is not a ULID, its `schema` not a positive integer, or `name` or `created` not a string. Also a base id that is not a ULID when the local state folder is named, a stored `doc` or `content` record that does not fit its schema (`data` is `{kind, id, errors}`), and a scan that cannot read `.tctignore`. |
 | `kb_read_only` | A write was refused because the base is open read-only. Raised by the engine for a command that is not read-only, and by the record store and the history for any write. |
 | `path_exists` | A destination is taken (it exists, or a sibling collides with its name), or no free numbered name is left. Nothing is overwritten; `data.path` is the destination. |
-| `config_invalid` | `config.toml` is not valid TOML or fails validation. |
+| `config_invalid` | `config.toml` is not valid TOML or fails validation. Also a trusted machine policy (file or registry) that cannot be read or fails validation; its hint says to ask the administrator. |
 | `keyring_unavailable` | The OS credential store cannot be used to read or store a secret. There is no plaintext fallback: the call fails closed. |
+| `policy_locked` | The machine policy (ADR-41) refuses the change or the choice: a setting it imposes (`settings.save`), a provider host or model, a profile, or a model download outside its allowlists. `data` is `{setting, source}`: the dotted setting or `allow.*` key, and `registry` or the policy file's path. The CLI exit code is 3. A trusted policy that is broken raises `config_invalid` instead. |
 | `daemon_unavailable` | `DaemonClient` cannot reach the local daemon (none answers and it cannot be started, or the connection was lost during a write: the write may or may not have run). The hint names `tct daemon --status` and the log path. The CLI exit code is 1. |
 
 - Codes are additive: a code is never renamed or removed. A code can be defined before the

@@ -314,10 +314,10 @@ announce the system changes it makes and to be uninstallable. Telcontar's rules:
 - **Uninstall per target.** `tct uninstall <runtime|explorer>` (and, since Phase 37, `setup`, for what `tct setup` recorded) removes exactly what the manifest says
   that target added (Phase 32 for runtimes, Phase 38 for Explorer).
 - **Uninstall everything (Phase 38, AM7).** `tct uninstall --all`: stops the daemon; removes every
-  manifest entry (runtime MCP entries and skills, Explorer verbs, scheduled tasks); deletes the
-  keyring entry; then asks whether to remove the local data dir (indexes, caches, models) and the
-  user config — default keep. These are telcontar's own files, so removing them is not a breach of
-  "never delete", which protects the user's documents.
+  manifest entry (runtime MCP entries and skills, Explorer verbs; telcontar creates no scheduled
+  task); deletes the keyring entries; then asks whether to remove the local data dir (indexes,
+  caches, models) and the user config — default keep. These are telcontar's own files, so removing
+  them is not a breach of "never delete", which protects the user's documents. As built: see below.
 - **Never touched by uninstall:** the user's documents, every base's `.tct/` folder (including the
   trash `.tct/bin/`), and the root `README.md` identity sheets. Uninstall prints how to remove a
   base's memory by hand.
@@ -329,6 +329,56 @@ announce the system changes it makes and to be uninstallable. Telcontar's rules:
   first.
 - **PyPI installs.** `tct uninstall --all`, then `uv tool uninstall telcontar`.
 
+### `tct uninstall --all` as built (AM7)
+
+`tct uninstall --all [--keep-data | --remove-data] [--json]` (`uninstall_all` in
+`telcontar/install/uninstall.py`). `--all` takes no runtime name; `--keep-data` and
+`--remove-data` need `--all` and exclude each other. The result is one `Result` per target, in
+this order (`--json`: `{"results": [...]}`, the target in `runtime`). Exit code 0; a step that
+raises gives a `failed: …` note and the next step runs.
+
+1. `daemon`: `daemon.stop` to this home's daemon (`DaemonClient`, no autostart), then a wait of up
+   to 10 s until `daemon/daemon.lock` is free and the process is gone (`daemon.stop` answers
+   first). Checked again after step 5, because an AI app's `tct mcp` can start it again: stopped
+   again, else a note. A daemon left running keeps the data (step 7).
+2. One result per runtime of the install manifest: the same code as `tct uninstall <runtime>`.
+3. `setup`: `tct uninstall setup` (config keys, keyring entries, downloaded model files). No OS
+   keyring is now a note there too, not an error.
+4. `explorer`: `tct uninstall explorer`.
+5. `keyring`: `KeyStore.delete` for each provider of `config.toml` and of the setup record,
+   through `providers.make_keystore`. No OS keyring: a note. The 1.x entry (service `telcontar`,
+   user `llm_api_key`) is never named, and the key store refuses it.
+6. `socket` (POSIX): this home's `/tmp/telcontar-<uid>/<digest>.sock` (used when the home's path
+   is too long for `daemon/daemon.sock`), then that folder only if it is empty, because every home
+   of the user shares it. Windows uses a named pipe: nothing to remove.
+7. `data`: only when confirmed. `--remove-data` removes, `--keep-data` keeps; otherwise a terminal
+   asks (`typer.confirm`, default no), and without a terminal or with `--json` the data stays. It
+   removes the known entries (`DATA_ENTRIES`: `config.toml`, `config.toml.tmp`, `kbs`, `models`,
+   `daemon`, `install`), never following a link, then the folder only if it is empty (other
+   entries stay and are named). Refused, with a note and nothing removed, when the folder is the
+   user's home or holds it, is or is under the 1.x `~/.telcontar`, or is or holds a `.tct` folder.
+   Also kept when a step failed (a second run needs the install record) or a daemon still runs.
+8. `bases`: for each root in `kbs/*/kb.json` whose `.tct` exists, the note "delete
+   `<root>/.tct` by hand to remove its state". Read before step 7, works without a daemon, deletes
+   nothing.
+
+Never touched: HKLM, `%ProgramData%` and the machine policy file and key (an administrator's),
+the 1.x folder and keyring entry, documents, `.tct/` folders and their trash. Empty folders that a
+runtime install created (for example `~/.claude/skills/`) stay. No scheduled task is removed:
+nothing in `telcontar/` creates one.
+
+**MSI.** `packaging/windows/telcontar.wxs`, fragment "Uninstall": two immediate EXE custom actions
+on `[INSTALLFOLDER]tct.exe`, scheduled before `InstallValidate`, `Return="ignore"`. `StopDaemon`
+runs `tct daemon --stop` when `REMOVE="ALL" OR WIX_UPGRADE_DETECTED`. `RemoveIntegrations` runs
+`tct uninstall --all --keep-data` when `REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE`, so an upgrade
+keeps the integrations. The user's data folder (`%LOCALAPPDATA%\telcontar`) stays.
+
+| Verified | Where |
+|---|---|
+| Order and one result per target; all six runtimes and the menu installed, then `--all`: the user's files byte-identical, the menu gone, HKLM never written, the 1.x keyring entry kept; data kept without a terminal, asked at a terminal (default keep), removed with `--remove-data`; the refusals; a user file in the data folder stays; a failed target keeps the data; the socket and its shared folder; no OS keyring; a real daemon stopped before its folder goes; the CLI refuses mixed requests | `tests/install/test_uninstall_all.py` (Linux; in-memory registry and keyring) |
+| `tct install claude-code explorer` after the MSI install, the upgrade keeps both, `msiexec /x` leaves `~/.claude.json` byte-identical and no menu key | `msi_check.ps1`, both architectures (written; not yet run) |
+| The custom actions for a standard user; stopping a daemon through the named pipe; Credential Manager from a custom action | not yet: next Windows dry run, gate G5 |
+
 ## Windows right-click (9.3, Q-18)
 
 Option A for 2.0: classic registry verbs under `HKCU\Software\Classes\Directory\shell` and
@@ -337,11 +387,53 @@ Option A for 2.0: classic registry verbs under `HKCU\Software\Classes\Directory\
 `tct install explorer` / `tct uninstall explorer`. Option B (Windows 11 modern menu via
 IExplorerCommand + package identity) after 2.0, once MSIX exists.
 
+### Right-click as built (AM1)
+
+- **Keys** (`telcontar/install/explorer.py`), under HKCU, two roots:
+  `Software\Classes\Directory\shell\Telcontar` (on a folder) and
+  `Software\Classes\Directory\Background\shell\Telcontar` (on a folder's background). Each root
+  holds `MUIVerb=Telcontar` and `SubCommands=""`, and the verbs `shell\01-open`, `02-discover`,
+  `03-ventilate`, `04-agent`: each has `MUIVerb=<label>` and a `command` subkey whose default
+  value is `"<tct>" explorer <action> "%V"`. Explorer starts `tct` itself, not through `cmd.exe`.
+  Nine keys per root.
+- **Labels** follow `language` in `config.toml` at install time (en, fr, de; another language
+  gives en). A reinstall updates them.
+- **`tct install explorer [--dry-run] [--command <tct>]`** lists every key, writes them and
+  records `manifest["explorer"] = {"keys": {...}, "command": "<tct>"}`. A second install changes
+  nothing. A root that exists and is not recorded is left alone. Off Windows: `not_supported`.
+- **`tct uninstall explorer`** removes a root only when its keys equal the record; an edited root
+  stays, with a note. Only the two roots are ever removed, whatever the manifest names.
+- **Actions**: the hidden `tct explorer ACTION FOLDER` (`telcontar/cli/commands/explorer.py`). No
+  action calls a model. `open`: the app's dashboard (outside a base: the list of bases).
+  `discover`: makes the folder a base when no base holds it, scans, opens the discovery dialogue
+  (the user sends). `ventilate`: scans the base that holds the folder, then runs the local
+  `ventilate` stages on that folder (no base: an error with a hint). `agent`: starts, in the
+  folder, the first runtime that telcontar is installed in and that is on `PATH` (Claude Code,
+  opencode, VS Code with `code .`, Hermes, Vibe). At a terminal, the console waits for Enter after
+  `discover`, `ventilate` and any error. `"D:\"` reaches the program as `D:"` and is repaired.
+- **Registry seam**: `core/winregistry.py`, `make_registry()` (`None` off Windows; tests replace it
+  with an in-memory fake). With `TCT_REGISTRY_ROOT` set, every key goes under that HKCU key.
+
+| Verified | Where |
+|---|---|
+| Keys and values, labels and their update, idempotence, dry run, a foreign root left alone, an edited root kept, a tampered manifest, off Windows, the `%V` repair, the CLI, the four actions | `tests/install/test_explorer.py` (Linux; in-memory registry) |
+| Install and uninstall in the real registry, under a disposable test key | `tests/install/test_explorer_windows.py` (`ci-windows.yml`) |
+| The submenu in Windows 11 Explorer ("Show more options") | not yet: gate G5 |
+
 ## Cyber validation (9.4)
 
 - **DEP-01 supply chain**: signed binaries; CycloneDX SBOM attached to each release; build
   provenance attestations (already produced for the 1.x zip); dependencies locked by `uv.lock`;
   `pip-audit` in CI (fails on a known vulnerability without an accepted exception).
+  *As built (AM4).* The `audit` job of `ci.yml` exports the locked runtime closure (every extra, no
+  dev group) and runs a pinned `pip-audit` on it; `.github/pip-audit-exceptions.txt` names each
+  accepted advisory with a reason and a review date (one line each; at the first run, 40
+  `filelock` advisories fixed only in 4.x, held back by `huggingface-hub`). `release.yml` writes a
+  source SBOM (CycloneDX 1.5, from `uv export`, both graph engines through `--all-extras`) beside
+  the wheel and sdist; `windows-build.yml` writes one per architecture from the build environment
+  (a superset: it also lists the build tools; on ARM64 it includes `relate-db` built from its
+  pinned sdist). Wheel, sdist and every SBOM have a `.sha256` and a build provenance attestation
+  (`gh attestation verify <file> --repo reboulip/telcontar`).
 - **DEP-02 minimal surface**: no elevation, no system service, no network port beyond loopback
   (see [Daemon & CLI](daemon-cli.md)).
 - **DEP-03, DEP-04, DEP-05**: see [Safety & policy](safety-policy.md).

@@ -6,18 +6,26 @@ in-memory fake (``tests/support/registry.py``). With ``TCT_REGISTRY_ROOT`` set, 
 and HKLM is mapped under ``HKCU\\<root>\\<hive>\\``: a test on Windows never touches a real key.
 
 Paths are relative to the hive, with backslashes. The value name ``""`` is the key's default value.
-Values are strings (``REG_SZ``) or integers (``REG_DWORD``); another kind reads as its ``repr``.
+``REG_SZ`` and ``REG_EXPAND_SZ`` (not expanded) read as ``str``, ``REG_DWORD`` as ``int``,
+``REG_MULTI_SZ`` as ``list[str]``; any other kind reads as its ``repr`` in an ``OtherKind`` (the
+machine policy fails closed on it).
 """
 
 from __future__ import annotations
 
 import os
 import sys
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 ROOT_VAR = "TCT_REGISTRY_ROOT"
 Hive = Literal["HKCU", "HKLM"]
-Value = str | int
+
+
+class OtherKind(str):
+    """A value of another kind (``REG_BINARY``, ``REG_QWORD``...): its ``repr``, marked."""
+
+
+Value = str | int | list[str]
 
 
 class Registry(Protocol):
@@ -47,8 +55,12 @@ def make_registry() -> Registry | None:
 if sys.platform == "win32":
     import winreg
 
-    def _plain(data: object) -> Value:
-        return data if isinstance(data, str | int) else repr(data)
+    _READ = (winreg.REG_SZ, winreg.REG_EXPAND_SZ, winreg.REG_DWORD, winreg.REG_MULTI_SZ)
+    _KIND = {int: winreg.REG_DWORD, list: winreg.REG_MULTI_SZ}
+
+    def _plain(data: Any, kind: int) -> Value:
+        value: Value = data if kind in _READ else OtherKind(repr(data))
+        return value
 
     class WindowsRegistry:
         """``winreg``, with every key under ``HKCU\\<root>`` when a root is given (tests)."""
@@ -65,12 +77,12 @@ if sys.platform == "win32":
         def get(self, hive: Hive, path: str, name: str) -> Value | None:
             try:
                 with winreg.OpenKey(*self._key(hive, path)) as key:
-                    return _plain(winreg.QueryValueEx(key, name)[0])
+                    return _plain(*winreg.QueryValueEx(key, name))
             except OSError:
                 return None
 
         def set(self, hive: Hive, path: str, name: str, value: Value) -> None:
-            kind = winreg.REG_DWORD if isinstance(value, int) else winreg.REG_SZ
+            kind = _KIND.get(type(value), winreg.REG_SZ)
             with winreg.CreateKeyEx(*self._key(hive, path), 0, winreg.KEY_SET_VALUE) as key:
                 winreg.SetValueEx(key, name, 0, kind, value)
 
@@ -88,7 +100,7 @@ if sys.platform == "win32":
                     listed = [winreg.EnumValue(key, i) for i in range(count)]
             except OSError:
                 return {}
-            return {name: _plain(data) for name, data, _kind in listed}
+            return {name: _plain(data, kind) for name, data, kind in listed}
 
         def delete_tree(self, hive: Hive, path: str) -> None:
             for child in self.subkeys(hive, path):

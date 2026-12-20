@@ -37,5 +37,9 @@
   "key_hint": "The key goes to the system keyring only. It is never shown again.",
   "store_key": "Store the key",
   "stored": "Key stored for {provider}.",
+  "locked": "Set by your organisation.",
+  "approval_locked": "Approval mode: {mode} (set by your organisation)",
+  "machine_policy": "Your organisation's policy: {source}",
+  "remove_note": "Before you remove telcontar, run `tct uninstall --all` to take out its connections.",
   "saved": "Saved."
 }

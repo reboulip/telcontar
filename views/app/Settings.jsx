@@ -55,6 +55,10 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
     }, () => t("settings.saved"));
 
   if (!settings) return <p>{note || t("app.loading")}</p>;
+  // What the machine policy fixes (AM2): shown, never changed here; the daemon refuses it anyway.
+  const locked = new Set(settings.locked ?? []);
+  const lock = (key) => locked.has(key);
+  const mark = (key) => lock(key) && <span class="muted"> {t("settings.locked")}</span>;
   const field = (name, type = "text") => ({
     type,
     value: form[name],
@@ -127,12 +131,22 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
             </button>
           </div>
         )}
-        <p class="muted">{t("settings.approval", { mode: settings.approval_mode })}</p>
+        <p class="muted">
+          {t(lock("approval.mode") ? "settings.approval_locked" : "settings.approval", { mode: settings.approval_mode })}
+        </p>
+        {settings.machine_policy && (
+          <p class="muted" data-testid="machine-policy">
+            {t("settings.machine_policy", { source: settings.machine_policy })}
+          </p>
+        )}
         <div class="actions">
           <button type="button" data-testid="rerun-setup" onClick={() => navigate({ obj: "setup" })}>
             {t("setup.rerun")}
           </button>
         </div>
+        <p class="muted" data-testid="remove-note">
+          {t("settings.remove_note")}
+        </p>
       </fieldset>
 
       <h2>{t("settings.routing")}</h2>
@@ -142,12 +156,14 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
             <code>{task}</code>{" "}
             <select
               data-testid={`routing-${task}`}
+              disabled={lock(`routing.${task}`)}
               value={where}
               onChange={(event) => save({ routing: { [task]: event.currentTarget.value } })}
             >
               <option value="local">{t("settings.local")}</option>
               <option value="runtime">{t("settings.runtime")}</option>
             </select>
+            {mark(`routing.${task}`)}
           </label>
         ))}
       </fieldset>
@@ -158,19 +174,27 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
           <select
             data-testid="egress"
             aria-label={t("settings.egress")}
+            disabled={lock("egress.mode")}
             value={settings.egress.mode}
             onChange={(event) => save({ egress: { mode: event.currentTarget.value } })}
           >
             <option value="allowed">{t("settings.allowed")}</option>
             <option value="local_only">{t("settings.local_only")}</option>
           </select>
+          {mark("egress.mode")}
         </label>
         <label class="choice">
           {t("settings.local_runtimes")}{" "}
-          <input value={runtimes} onInput={(event) => setRuntimes(event.currentTarget.value)} />
+          <input
+            value={runtimes}
+            disabled={lock("egress.local_runtimes")}
+            onInput={(event) => setRuntimes(event.currentTarget.value)}
+          />
+          {mark("egress.local_runtimes")}
         </label>
         <button
           type="button"
+          disabled={lock("egress.local_runtimes")}
           onClick={() =>
             save({ egress: { local_runtimes: runtimes.split(",").map((s) => s.trim()).filter(Boolean) } })
           }

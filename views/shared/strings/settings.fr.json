@@ -37,5 +37,9 @@
   "key_hint": "La clé va seulement dans le trousseau du système. Elle n'est plus jamais affichée.",
   "store_key": "Enregistrer la clé",
   "stored": "Clé enregistrée pour {provider}.",
+  "locked": "Défini par votre organisation.",
+  "approval_locked": "Mode d'approbation : {mode} (défini par votre organisation)",
+  "machine_policy": "Politique de votre organisation : {source}",
+  "remove_note": "Avant de supprimer telcontar, lancez `tct uninstall --all` pour retirer ses connexions.",
   "saved": "Enregistré."
 }

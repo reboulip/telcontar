@@ -10,6 +10,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 import telcontar
+from telcontar.core import machinepolicy
 from telcontar.core.commands import NoParams, command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.context import CallContext
@@ -83,6 +84,7 @@ def kb_init(ctx: CallContext, params: KbInitParams) -> KbInitResult:
             f"unknown profile {params.profile!r}",
             f"Built-in profiles: {', '.join(known)}.",
         )
+    machinepolicy.check_profile(params.profile)
     folder = Path(params.path)
     if (folder / LEGACY_DIR).is_dir() and not Layout(folder).kb_toml.is_file():
         raise migration_required(folder)  # 1.x state is there: migrate, do not start afresh
