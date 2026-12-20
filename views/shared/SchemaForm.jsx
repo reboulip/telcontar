@@ -47,12 +47,12 @@ export function initial(root, node) {
   return null;
 }
 
-function Choice({ root, node, value, onChange, label, words }) {
+function Choice({ root, node, value, onChange, label, words, name }) {
   const branches = node.anyOf.filter((b) => deref(root, b).type !== "null");
   const nullable = branches.length < node.anyOf.length;
   const current = branches.findIndex((b) => typeOf(deref(root, b)) === kindOf(value));
   if (branches.length === 1 && !nullable) {
-    return <Field root={root} node={branches[0]} value={value} onChange={onChange} label={label} words={words} />;
+    return <Field root={root} node={branches[0]} value={value} onChange={onChange} label={label} words={words} name={name} />;
   }
   const pick = (event) => {
     const index = Number(event.currentTarget.value);
@@ -62,7 +62,7 @@ function Choice({ root, node, value, onChange, label, words }) {
     <div class="schema-choice">
       <label>
         {label}{" "}
-        <select value={current} onChange={pick}>
+        <select value={current} onChange={pick} aria-label={label ? undefined : name}>
           {nullable && <option value={-1}>{words.none}</option>}
           {branches.map((b, index) => {
             const found = deref(root, b);
@@ -75,13 +75,13 @@ function Choice({ root, node, value, onChange, label, words }) {
         </select>
       </label>
       {current >= 0 && (
-        <Field root={root} node={branches[current]} value={value} onChange={onChange} label="" words={words} />
+        <Field root={root} node={branches[current]} value={value} onChange={onChange} label="" words={words} name={label || name} />
       )}
     </div>
   );
 }
 
-function List({ root, node, value, onChange, label, words }) {
+function List({ root, node, value, onChange, label, words, name }) {
   const items = Array.isArray(value) ? value : [];
   const set = (index, next) => onChange(items.map((item, i) => (i === index ? next : item)));
   return (
@@ -90,7 +90,7 @@ function List({ root, node, value, onChange, label, words }) {
       <ol>
         {items.map((item, index) => (
           <li key={index}>
-            <Field root={root} node={node.items} value={item} onChange={(next) => set(index, next)} label="" words={words} />
+            <Field root={root} node={node.items} value={item} onChange={(next) => set(index, next)} label="" words={words} name={`${label || name} ${index + 1}`} />
             <button type="button" onClick={() => onChange(items.filter((_, i) => i !== index))}>
               {words.remove}
             </button>
@@ -174,9 +174,10 @@ function Fields({ root, node, value, onChange, label, words }) {
   );
 }
 
-export function Field({ root, node, value, onChange, label, words }) {
+export function Field({ root, node, value, onChange, label, words, name }) {
   const found = deref(root, node);
-  const props = { root, node: found, value, onChange, label, words };
+  const props = { root, node: found, value, onChange, label, words, name };
+  const aria = label ? undefined : name; // a field with no visible label is named by its place
   if (found.anyOf) return <Choice {...props} />;
   if ("const" in found) {
     return (
@@ -192,7 +193,7 @@ export function Field({ root, node, value, onChange, label, words }) {
   if (found.type === "boolean") {
     return (
       <label class="choice">
-        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.currentTarget.checked)} />{" "}
+        <input type="checkbox" aria-label={aria} checked={value === true} onChange={(e) => onChange(e.currentTarget.checked)} />{" "}
         {label}
       </label>
     );
@@ -201,7 +202,7 @@ export function Field({ root, node, value, onChange, label, words }) {
     return (
       <label class="choice">
         {label}{" "}
-        <select value={value ?? ""} onChange={(e) => onChange(e.currentTarget.value || undefined)}>
+        <select value={value ?? ""} aria-label={aria} onChange={(e) => onChange(e.currentTarget.value || undefined)}>
           <option value="">{words.none}</option>
           {found.enum.map((option) => (
             <option key={option} value={option}>
@@ -218,6 +219,7 @@ export function Field({ root, node, value, onChange, label, words }) {
       {label}{" "}
       <input
         type={number ? "number" : "text"}
+        aria-label={aria}
         step={found.type === "integer" ? 1 : "any"}
         min={found.minimum}
         maxLength={found.maxLength}

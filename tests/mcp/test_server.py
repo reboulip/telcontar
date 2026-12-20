@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sqlite3
 import statistics
 import subprocess
@@ -190,6 +191,12 @@ TOOLS = {
     "bundle_review",
     "contradiction_resolve",
 }  # fmt: skip
+
+
+def test_the_reference_page_has_one_heading_per_tool() -> None:
+    page = Path(__file__).parents[2] / "docs" / "reference" / "mcp-tools.md"
+    headings = set(re.findall(r"^### `(\w+)`$", page.read_text("utf-8"), re.MULTILINE))
+    assert headings == TOOLS, {"missing": TOOLS - headings, "stale": headings - TOOLS}
 
 
 async def _job_done(client: Client, job_id: str) -> dict:

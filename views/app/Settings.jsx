@@ -1,8 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Profile } from "./Profile.jsx";
-import { Setup } from "./Setup.jsx";
+import { LANGUAGES, Setup } from "./Setup.jsx";
 
-const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
 const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_version: "", price_input_per_m: "", price_output_per_m: "", use: true };
 
 // Screen 7: the user settings, the base's language pin, the model providers; the profile editor
@@ -158,6 +157,7 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
         <label class="choice">
           <select
             data-testid="egress"
+            aria-label={t("settings.egress")}
             value={settings.egress.mode}
             onChange={(event) => save({ egress: { mode: event.currentTarget.value } })}
           >
@@ -268,6 +268,7 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
           <legend>{t("settings.key")}</legend>
           <p class="muted">{t("settings.key_hint")}</p>
           <select
+            aria-label={t("settings.key_provider")}
             value={key.provider || providers?.active || ""}
             onChange={(event) => setKey({ ...key, provider: event.currentTarget.value })}
           >
@@ -279,6 +280,7 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
           </select>{" "}
           <input
             type="password"
+            aria-label={t("settings.key")}
             required
             autocomplete="off"
             data-testid="key"

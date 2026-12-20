@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
 import { runJob } from "./jobs.js";
 
-const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
+export const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
 
 // The setup wizard (AL5b): the steps of `tct setup`, in the app. Step 1 is the language, each
 // choice in its own language (the user may not read the browser's one); the rest of the wizard

@@ -33,6 +33,7 @@
   "use_it": "Use it for the embedded runtime",
   "save": "Save",
   "key": "Key of the provider",
+  "key_provider": "Provider of the key",
   "key_hint": "The key goes to the system keyring only. It is never shown again.",
   "store_key": "Store the key",
   "stored": "Key stored for {provider}.",

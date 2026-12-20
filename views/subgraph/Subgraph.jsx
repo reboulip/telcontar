@@ -16,7 +16,7 @@ function opening(node, relations) {
   return null;
 }
 
-function Panel({ shown, t }) {
+function Panel({ shown }) {
   const { node, opened } = shown;
   if (opened?.fragments) {
     return opened.fragments.map((f) => (
@@ -85,13 +85,23 @@ export function Subgraph({ transport, draw }) {
     }
   };
 
+  // What `draw` receives, as text: a poll that brings the same graph must not redraw it, or the
+  // user's zoom, pan and dragged nodes are lost.
+  const shape = data
+    ? JSON.stringify([
+        data.nodes.map((n) => [n.id, name(n)]),
+        data.relations.map((r) => [r.src, r.dst, r.type]),
+        data.seeds,
+      ])
+    : "";
+
   useEffect(() => {
     if (!draw || !data || !canvas.current) return undefined;
     const nodes = data.nodes.map((n) => ({ id: n.id, name: name(n) }));
     const ids = new Set(nodes.map((n) => n.id));
     const relations = data.relations.filter((r) => ids.has(r.src) && ids.has(r.dst));
     return draw(canvas.current, nodes, relations, new Set(data.seeds), open);
-  }, [data, draw]);
+  }, [shape, draw]);
 
   if (!envelope) return <p data-testid="result">{message || loading()}</p>;
   const say = translator(envelope.lang);
@@ -131,7 +141,7 @@ export function Subgraph({ transport, draw }) {
             <h2>
               {say(`subgraph.${shown.node.label}`)}: <bdi>{name(shown.node)}</bdi>
             </h2>
-            <Panel shown={shown} t={t} />
+            <Panel shown={shown} />
           </aside>
         )}
       </div>

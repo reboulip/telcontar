@@ -79,6 +79,9 @@ describe("settings", () => {
     fireEvent.change(screen.getByTestId("routing-classify"), { target: { value: "local" } });
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Saved."));
     expect(calls).toContainEqual({ method: "settings.save", params: { routing: { classify: "local" } } });
+    expect(screen.getByLabelText("Document text leaving this computer", { selector: "select" })).toBe(
+      screen.getByTestId("egress"),
+    );
     fireEvent.change(screen.getByTestId("egress"), { target: { value: "local_only" } });
     await waitFor(() => expect(calls.some((c) => c.params.egress?.mode === "local_only")).toBe(true));
 
@@ -107,6 +110,8 @@ describe("settings", () => {
     expect(calls.find((c) => c.method === "runtime.provider_set").params).toEqual({
       id: "mine", base_url: "https://llm.example/v1", api: "chat_completions", use: true, model: "m-1",
     });
+    expect(screen.getByLabelText("Key of the provider", { selector: "input" })).toBe(screen.getByTestId("key"));
+    expect(screen.getByLabelText("Provider of the key").tagName).toBe("SELECT");
     fireEvent.input(screen.getByTestId("key"), { target: { value: "sk-secret" } });
     fireEvent.submit(screen.getByTestId("key-form"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Key stored for mine."));

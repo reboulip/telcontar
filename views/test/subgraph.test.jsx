@@ -26,6 +26,32 @@ function opening(calls) {
 }
 
 describe.each(Object.keys(adapters))("subgraph, %s adapter", (kind) => {
+  it("does not draw again when a poll brings the same graph", async () => {
+    let push = () => {};
+    const envelope = { view: "subgraph", id: data.seed, kb: "kb-1", lang: "en", data };
+    const transport = {
+      kind: "local",
+      load: async () => envelope,
+      onData: (cb) => {
+        push = cb;
+        return () => {};
+      },
+      act: async () => envelope,
+      tell: () => {},
+    };
+    const drawn = [];
+    const draw = (container, nodes) => {
+      drawn.push(nodes);
+      return () => {};
+    };
+    render(<Subgraph transport={transport} draw={draw} />);
+    await waitFor(() => expect(drawn.length).toBe(1));
+    push(structuredClone(envelope));
+    push(structuredClone(envelope));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(drawn.length).toBe(1);
+  });
+
   it("lists what the answer cites and draws it", async () => {
     const drawn = [];
     const draw = (container, nodes, relations, seeds) => {

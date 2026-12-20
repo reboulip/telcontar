@@ -33,6 +33,7 @@
   "use_it": "Für die eingebaute Runtime verwenden",
   "save": "Speichern",
   "key": "Schlüssel des Anbieters",
+  "key_provider": "Anbieter des Schlüssels",
   "key_hint": "Der Schlüssel kommt nur in den Schlüsselbund des Systems. Er wird nie wieder angezeigt.",
   "store_key": "Schlüssel speichern",
   "stored": "Schlüssel für {provider} gespeichert.",

@@ -33,6 +33,7 @@
   "use_it": "L'utiliser pour le runtime intégré",
   "save": "Enregistrer",
   "key": "Clé du fournisseur",
+  "key_provider": "Fournisseur de la clé",
   "key_hint": "La clé va seulement dans le trousseau du système. Elle n'est plus jamais affichée.",
   "store_key": "Enregistrer la clé",
   "stored": "Clé enregistrée pour {provider}.",
