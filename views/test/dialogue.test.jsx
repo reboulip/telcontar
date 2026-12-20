@@ -38,8 +38,8 @@ function daemon(steps, calls, { refuse } = {}) {
 
 const report = (text, more = {}) => ({ text, tools: [], requests: 2, total_tokens: 120, stopped: "done", price_usd: null, ...more });
 
-function draw(session, navigate = () => {}) {
-  render(<Dialogue session={session} kb="K1" navigate={navigate} t={translator("en")} />);
+function draw(session, navigate = () => {}, route = { kb: "K1", screen: "dialogue", obj: "" }) {
+  render(<Dialogue session={session} kb="K1" navigate={navigate} t={translator("en")} route={route} />);
 }
 
 describe("dialogue", () => {
@@ -97,6 +97,19 @@ describe("dialogue", () => {
     await waitFor(() => expect(screen.queryByTestId("ask")).toBe(null));
     expect(calls).toContainEqual({ method: "runtime.answer", params: { request_id: "R1", action: "accept", content: { approve: true } } });
     await waitFor(() => expect(screen.getByTestId("turn-model").textContent).toContain("Applied."));
+  });
+
+  it("starts from the journey the route names, and ignores one it does not know", async () => {
+    const calls = [];
+    draw(daemon([{ done: report("Here is the base.") }], calls), undefined, { kb: "K1", screen: "dialogue", obj: "discover" });
+    expect(screen.getByTestId("journey").value).toBe("discover");
+    fireEvent.input(screen.getByTestId("text"), { target: { value: "Go" } });
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => screen.getByTestId("usage"));
+    expect(calls[0].params.prompt).toBe("discover");
+    cleanup();
+    draw(daemon([], []), undefined, { kb: "K1", screen: "dialogue", obj: "nope" });
+    expect(screen.getByTestId("journey").value).toBe("");
   });
 
   it("says why a turn cannot start", async () => {

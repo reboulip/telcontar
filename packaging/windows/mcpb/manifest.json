@@ -1,0 +1,19 @@
+{
+  "manifest_version": "0.3",
+  "name": "telcontar",
+  "display_name": "Telcontar",
+  "version": "0.0.0",
+  "description": "A local knowledge base over the documents you keep on disk: search, analysis, a knowledge graph, and plans you approve.",
+  "author": { "name": "telcontar maintainers" },
+  "homepage": "https://github.com/reboulip/telcontar",
+  "license": "Apache-2.0",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/tct.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/tct.exe",
+      "args": ["mcp"]
+    }
+  },
+  "compatibility": { "platforms": ["win32"] }
+}

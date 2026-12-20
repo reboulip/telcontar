@@ -21,11 +21,12 @@ export function routeOfView(view, id) {
 // the questions of the server, which only the user answers here.
 // shortcut: the shown turns live in this screen only; leaving it drops them (the daemon keeps the
 // chat's history for the model). Keep them in the app's state if users switch screens mid-chat.
-export function Dialogue({ session, kb, navigate, t }) {
+// A route's object names the journey to start from (#/<kb>/dialogue/discover: the right-click menu).
+export function Dialogue({ session, kb, navigate, t, route }) {
   const [chat, setChat] = useState(null); // {id, next}: the chat goes on with its id
   const [turns, setTurns] = useState([]);
   const [text, setText] = useState("");
-  const [journey, setJourney] = useState("");
+  const [journey, setJourney] = useState(JOURNEYS.includes(route?.obj) ? route.obj : "");
   const [ask, setAsk] = useState(null);
   const [answer, setAnswer] = useState(null);
   const [graph, setGraph] = useState(null);

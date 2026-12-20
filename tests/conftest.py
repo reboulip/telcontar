@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import sys
+import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+
+from telcontar.core import winregistry
+from tests.support.registry import MemoryRegistry
 
 
 @pytest.fixture
@@ -14,7 +20,7 @@ def tct_home(tmp_path) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Point TCT_HOME at an ephemeral directory so no 2.x code touches real user state."""
     monkeypatch.setenv("TCT_HOME", str(tct_home))
     # The CLI tests run the core in the test process. Tests of the daemon delete this variable.
@@ -22,3 +28,16 @@ def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # No test reaches the real OS keyring (a daemon subprocess inherits this too): tests that need
     # keys pass an InMemoryKeyring (tests/support/keyring.py).
     monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.fail.Keyring")
+    # No test reaches a real registry key: on Windows every key goes under a disposable HKCU key,
+    # removed after the test; elsewhere the registry is an in-memory fake.
+    root = f"Software\\telcontar-test-{uuid.uuid4().hex}"
+    monkeypatch.setenv(winregistry.ROOT_VAR, root)
+    if sys.platform != "win32":
+        fake = MemoryRegistry()
+        monkeypatch.setattr(winregistry, "make_registry", lambda: fake)
+        yield
+        return
+    try:
+        yield
+    finally:
+        winregistry.WindowsRegistry(None).delete_tree("HKCU", root)

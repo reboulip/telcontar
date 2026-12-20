@@ -1,16 +1,33 @@
-"""Smoke-test a frozen tct build: ``python smoke_test.py dist/telcontar``.
+"""Smoke-test a frozen tct build: ``python packaging/windows/smoke_test.py dist/telcontar``.
 
-Checks what a unit test cannot: that the bundle starts, reports its version, and runs a
-real ``init`` and ``scan`` on a small folder. Exits non-zero on any failure. The MCP
-handshake check comes back with ``tct mcp`` (Phase 31, AF3).
+Checks what a unit test cannot: that the bundle starts, reports its version, runs a real ``init``
+and ``scan`` on a small folder, opens the graph, answers an MCP handshake (tools and the view
+resources), runs ``tct setup`` against a local fake model (so the embedded runtime's imports load)
+and ships the skills that ``tct install`` copies. Exits non-zero on any failure.
+
+Run it in the project env, from a repository checkout (it uses the MCP client and
+tests/support/fake_llm.py). Its one change outside a temporary folder is the fake provider's key in
+the OS keyring, which ``tct uninstall setup`` removes again at the end. A machine with no OS keyring
+(a headless Linux box, never Windows) skips the ``tct setup`` check.
 """
 
+import asyncio
 import json
 import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import keyring
+from keyring.backends.fail import Keyring as NoKeyring
+from mcp import Client, StdioServerParameters
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root, for tests/
+from tests.support.fake_llm import FakeLLM  # noqa: E402
+
+REQUIRED_TOOLS = {"kb_status", "graph_query", "doc_text"}
+VIEW = "ui://tct/dashboard"  # an MCP Apps resource: its HTML file must be in the bundle
 
 
 def _run(exe: Path, *args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
@@ -22,6 +39,75 @@ def _run(exe: Path, *args: str, env: dict[str, str]) -> subprocess.CompletedProc
             f"FAIL: tct {' '.join(args)} exited {out.returncode}: {out.stdout!r} {out.stderr!r}"
         )
     return out
+
+
+async def _handshake(exe: Path, env: dict[str, str], cwd: Path) -> tuple[set[str], set[str]]:
+    params = StdioServerParameters(command=str(exe), args=["mcp"], env=env, cwd=str(cwd))
+    async with Client(params) as client:
+        tools = {t.name for t in (await client.list_tools()).tools}
+        resources = {str(r.uri) for r in (await client.list_resources()).resources}
+    return tools, resources
+
+
+def _setup(exe: Path, root: Path, env: dict[str, str]) -> None:
+    """``tct setup`` with a provider on a local fake model: its check imports Pydantic AI."""
+    answers = root / "answers.toml"
+    try:
+        with FakeLLM() as fake:
+            answers.write_text(
+                f'[provider]\nid = "smoke"\nbase_url = "{fake.url}"\nmodel = "fake-model"\n'
+                'key_env = "TCT_SMOKE_KEY"\n',
+                encoding="utf-8",
+            )
+            keyed = {**env, "TCT_SMOKE_KEY": "sk-smoke-test"}
+            done = json.loads(
+                _run(exe, "setup", "--answers", str(answers), "--json", env=keyed).stdout
+            )["done"]
+        notes = [n for step in done if step["name"] == "check" for n in step["notes"]]
+        if not any("fake-model answers" in n for n in notes):
+            sys.exit(f"FAIL: tct setup check: {notes}")
+        print("ok: tct setup, the model check answers")
+    finally:
+        _run(exe, "uninstall", "setup", env=env)  # takes the key out of the OS keyring
+
+
+def _checks(exe: Path, root: Path, base: Path, env: dict[str, str]) -> None:
+    _run(exe, "init", str(base), "--json", env=env)
+    _run(exe, "scan", "--kb", str(base), "--json", env=env)
+    status = json.loads(_run(exe, "status", "--kb", str(base), "--json", env=env).stdout)
+    if not status:
+        sys.exit("FAIL: empty status")
+    print("ok: init, scan and status")
+    _run(exe, "rebuild", "--graph", "--kb", str(base), env=env)  # imports the graph engine
+    print("ok: rebuild --graph")
+
+    tools, resources = asyncio.run(asyncio.wait_for(_handshake(exe, env, base), 180))
+    if missing := REQUIRED_TOOLS - tools:
+        sys.exit(f"FAIL: tct mcp lists no {sorted(missing)} among {sorted(tools)}")
+    if VIEW not in resources:
+        sys.exit(f"FAIL: tct mcp lists no {VIEW} among {sorted(resources)}")
+    print(f"ok: MCP handshake, {len(tools)} tools, {len(resources)} resources")
+
+    if sys.platform != "win32" and isinstance(keyring.get_keyring(), NoKeyring):
+        print("skip: tct setup, this machine has no OS keyring")  # a headless Linux box
+    else:
+        _setup(exe, root, env)
+
+    home = root / "userhome"
+    (home / ".claude").mkdir(parents=True)  # Claude Code is found
+    out = _run(
+        exe,
+        "install",
+        "claude-code",
+        "--dry-run",
+        "--json",
+        env={**env, "HOME": str(home), "USERPROFILE": str(home)},
+    )
+    changes = [c for r in json.loads(out.stdout)["results"] for c in r["changes"]]
+    skills = [c for c in changes if c.endswith("SKILL.md")]
+    if not skills:
+        sys.exit(f"FAIL: tct install claude-code would copy no skill: {changes}")
+    print(f"ok: tct install claude-code would copy {len(skills)} skills")
 
 
 def main() -> None:
@@ -43,15 +129,10 @@ def main() -> None:
             sys.exit(f"FAIL: unexpected --version output {out.stdout!r}")
         print(f"ok: {out.stdout.strip()}")
 
-        _run(exe, "init", str(base), "--json", env=env)
-        _run(exe, "scan", "--kb", str(base), "--json", env=env)
-        status = json.loads(_run(exe, "status", "--kb", str(base), "--json", env=env).stdout)
-        if not status:
-            sys.exit("FAIL: empty status")
-        print("ok: init, scan and status")
-        _run(exe, "rebuild", "--graph", "--kb", str(base), env=env)  # imports the graph engine
-        print("ok: rebuild --graph")
-        _run(exe, "daemon", "--stop", env=env)  # it holds daemon.lock, so the folder cannot go
+        try:
+            _checks(exe, root, base, env)
+        finally:  # the daemon holds daemon.lock: the folder, or an installed tct.exe, could not go
+            subprocess.run([str(exe), "daemon", "--stop"], env=env, capture_output=True, timeout=60)
 
 
 if __name__ == "__main__":

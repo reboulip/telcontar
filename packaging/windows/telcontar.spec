@@ -1,14 +1,15 @@
 # PyInstaller spec for the Windows release build (also builds on Linux/macOS,
 # which is how CI-free smoke tests of the freeze logic are done).
 #
-#   uv sync --group build
-#   uv run pyinstaller --noconfirm packaging/windows/telcontar.spec
+#   uv sync --no-default-groups --group build --extra local
+#   uv run --no-sync pyinstaller --noconfirm packaging/windows/telcontar.spec
 #
 # Output: dist/telcontar/ (one-dir). One-dir, not one-file: one-file unpacks itself
 # to %TEMP% on every start, which is slower and is what antivirus products and
 # application-control policies flag most often.
 #
-# One console executable, ``tct``: the CLI, and ``tct mcp`` for MCP hosts (stdio).
+# One console executable, ``tct``: the CLI, ``tct mcp`` for MCP hosts (stdio), ``tct app`` for the
+# Start menu. The [local] extra (tier 0) ships; the dev group does not.
 import os
 
 from PyInstaller.utils.hooks import (
@@ -35,6 +36,8 @@ collect = [
     "openpyxl",
     "onnxruntime",
     "keyring",  # backends are discovered by name
+    "pydantic_ai",  # the embedded runtime: providers and models are imported by name
+    "fastmcp",  # its MCP client, imported by the embedded runtime
 ]
 for pkg in collect:
     d, b, h = collect_all(pkg)
@@ -56,7 +59,8 @@ a = Analysis(  # noqa: F821
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "pytest"],
+    # LadybugDB, the fallback graph engine, is not shipped (Relate is the default, D-01).
+    excludes=["tkinter", "pytest", "ladybug"],
 )
 pyz = PYZ(a.pure)  # noqa: F821
 

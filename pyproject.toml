@@ -154,7 +154,10 @@ required-environments = [
 
 [tool.coverage.run]
 source = ["telcontar"]
-omit = ["telcontar/daemon/_win32.py"]  # Windows-only: measured by nobody on the Linux job
+omit = [  # Windows-only: measured by nobody on the Linux job
+    "telcontar/daemon/_win32.py",
+    "telcontar/core/winregistry.py",
+]
 patch = ["subprocess"]  # the daemon and the MCP facade run in child processes
 parallel = true
 sigterm = true  # a daemon stopped by SIGTERM still writes its data

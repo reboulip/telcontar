@@ -1,4 +1,5 @@
-"""Take telcontar back out of a runtime: remove exactly what ``manage.install`` wrote.
+"""Take telcontar back out of a runtime: remove exactly what ``manage.install`` wrote (and the
+Explorer menu ``explorer.install`` wrote, and what ``tct setup`` recorded).
 
 This is the second module of the package allowed to delete (with ``core/repository/purge.py``):
 it removes telcontar's own files (a skill it copied, a config file it created, model files the
@@ -16,6 +17,7 @@ from telcontar.core.home import TctHome
 from telcontar.core.inference import store
 from telcontar.core.inference.manifest import load_manifest
 from telcontar.core.userconfig import update_user_config
+from telcontar.install import explorer
 from telcontar.install.manage import (
     BEGIN,
     END,
@@ -153,5 +155,37 @@ def uninstall_setup(home: TctHome) -> Result:
     for root in record.get("bases", []):
         result.notes.append(f"{root}: the base stays, with your documents and its .tct folder")
     del manifest["setup"]
+    write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
+    return result
+
+
+def uninstall_explorer(home: TctHome) -> Result:
+    """Take the right-click menu out. A ``Telcontar`` key goes only while it holds exactly what
+    ``tct install explorer`` recorded. The manifest is untrusted: only the menu's two root keys
+    are ever removed, whatever key it names."""
+    result = Result(explorer.TARGET)
+    manifest = read_manifest(home)
+    record = manifest.get(explorer.TARGET)
+    keys = record.get("keys") if isinstance(record, dict) else None
+    if not isinstance(keys, dict) or not keys:
+        result.notes.append("nothing recorded: the right-click menu was not installed by tct")
+        return result
+    found = explorer.registry()
+    for key in keys:
+        if not any(explorer.under(key, root) for root in explorer.ROOTS):
+            result.notes.append(f"HKCU\\{key} is not a key of the menu: left alone")
+    for root in explorer.ROOTS:
+        mine = {k: v for k, v in keys.items() if explorer.under(k, root)}
+        if not mine:
+            continue
+        current = explorer.tree(found, root)
+        if not current:
+            result.notes.append(f"HKCU\\{root} is gone already")
+        elif current == mine:
+            found.delete_tree(explorer.HIVE, root)
+            result.changes.append(f"remove HKCU\\{root}")
+        else:
+            result.notes.append(f"HKCU\\{root} was edited since the install: left alone")
+    del manifest[explorer.TARGET]
     write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
     return result

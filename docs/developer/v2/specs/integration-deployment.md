@@ -208,7 +208,7 @@ writes `~/.claude/settings.json`.
 | MSI per user (WiX), unsigned, no admin — **first**; zip kept beside it | enterprise and desktop | 38 |
 | MSIX (App Installer / Intune) | enterprise | backlog, with code signing |
 | MSI per machine (WiX) — if IT requires it | enterprise | after 2.0 unless a gate asks for it |
-| winget manifest (if winget accepts the unsigned package) | both | 38 |
+| winget manifest (if winget accepts the unsigned package) | both | after 2.0 (backlog) |
 | Internal mirror (Artifactory, Nexus) | enterprise | documentation only |
 | MCPB extension for Claude Desktop (`server.type = binary`) | Desktop users | 38 |
 
@@ -216,6 +216,49 @@ writes `~/.claude/settings.json`.
 refused the application for now (the project is not yet adopted widely enough); signing is in
 the roadmap backlog. Until then, a download is verified with its `.sha256` file and its build
 provenance attestation, and SmartScreen can warn at first launch.
+
+### Windows packages as built (AM3)
+
+- **Workflow.** `.github/workflows/windows-build.yml`, called by `release.yml` (on every `v*` tag
+  and by its dry run), or run by hand. Job `build` is a matrix, `fail-fast: false`:
+  `windows-latest` (x64) and `windows-11-arm` (arm64). On ARM64 it uses a uv-managed Python 3.12
+  and fails unless `platform.machine()` is `ARM64` (no x64 Python under emulation); uv builds
+  `relate-db` there from the sdist whose hash `uv.lock` pins (Rust and LLVM on the runner).
+- **Bundle.** PyInstaller one-dir (`packaging/windows/telcontar.spec`), one console program
+  `tct.exe`, built with `uv sync --no-default-groups --group build --extra local`: the `[local]`
+  extra (tier 0) ships; the dev group does not, and LadybugDB is excluded (Relate only). It
+  carries the skills (`telcontar/plugin/skills/`) and the web views (`telcontar/web/views/*.html`,
+  the MCP Apps resources).
+- **Files.** `telcontar-<pep440>-windows-<x64|arm64>.zip`, `.msi` and `.mcpb`, each with
+  `<file>.sha256` (`<hash>  <file>`) and a build provenance attestation
+  (`gh attestation verify <file> --repo reboulip/telcontar`). Artifacts: `windows-x64`,
+  `windows-arm64`, `windows-mcpb`; the MSI check evidence is `msi-check-<arch>` (not released).
+- **MSI.** `packaging/windows/telcontar.wxs`, WiX 7.0.1 (`dotnet tool`, `-acceptEula wix7`,
+  `-arch x64|arm64`), no WiX extension. Per user: `%LOCALAPPDATA%\Programs\Telcontar`, the folder
+  added to the user `PATH`, a Start menu shortcut that runs `tct.exe app` minimized. One
+  UpgradeCode for both architectures, same-version upgrades allowed. Version from
+  `packaging/windows/version.py`: `major.minor.(patch*1000 + stage*100 + n)`, stage dev 0, a 1,
+  b 2, rc 3, final 9 (`2.0.0rc1` → `2.0.301`, `2.0.0` → `2.0.900`). The MSI and zip sizes are
+  recorded in the build job's summary.
+- **MCPB.** `packaging/windows/mcpb/manifest.json` (manifest 0.3, `server.type = binary`,
+  `server/tct.exe mcp`, `win32`), version in semver (`2.0.0rc1` → `2.0.0-rc.1`). Job `mcpb`
+  (after both builds) lays out each zip as `server/`, then `@anthropic-ai/mcpb@2.1.2` `validate`
+  and `pack`; it lists in the summary the files `pack` leaves out by name and fails if
+  `tct.exe` or a web view is among them.
+- **Release.** `release.yml` downloads `windows-*`: the Windows files are attached only when the
+  whole Windows workflow passed (both architectures and the extension); wheel and sdist always.
+  `packaging/release-notes.md` (SmartScreen, which file, the 1625 refusal and the zip, Defender's
+  first-run scan, how to check a download) comes before the generated notes.
+- **Dry run.** Run `release.yml` by hand: input `dry_run` (default true) builds, checks and
+  attests everything, and skips the GitHub Release and the PyPI upload. Unticked on a `v*` tag, it
+  publishes that tag as a tag push does.
+
+| Verified | Where |
+|---|---|
+| `version.py` (formula, order, refusals) | `tests/packaging/test_version.py` (Linux CI) |
+| The bundle starts, `init`, `scan`, `status`, `rebuild --graph`, MCP handshake (tools and `ui://tct/dashboard`), `tct setup` against a fake model (Pydantic AI and the OS keyring), `tct install claude-code --dry-run` lists the skills | `smoke_test.py`, both architectures, before packaging |
+| The MSI declares no elevation; installs under the user profile; `tct` on a new `PATH`; the shortcut; one per-user Apps entry; the smoke test of the installed program; upgrade to a higher version; uninstall leaves no file, `PATH` entry, shortcut, Apps entry or setup key | `msi_check.ps1`, both architectures |
+| A standard (non-admin) user installs the MSI; another architecture replaces an install of the same version; Claude Desktop installs the `.mcpb` | not in CI (runners are admin; manual, gate G5) |
 
 ### SignPath setup checklist (backlog)
 

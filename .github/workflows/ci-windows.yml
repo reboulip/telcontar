@@ -1,7 +1,8 @@
 name: CI (Windows)
 
 # The 2.x core has Windows-only code paths (junction escape, case-insensitive names, sharing
-# violations, long paths, cloud-only files), and the daemon uses a named pipe, WMI and job objects.
+# violations, long paths, cloud-only files, the registry), and the daemon uses a named pipe, WMI
+# and job objects.
 # The Linux job in ci.yml cannot exercise them.
 # Scope: the 2.x suites only, on x64 and ARM64. Runs on pull requests to main, on pushes to develop, on pushes to a
 # `feat/**` branch that touches code only Windows can check, and by hand.
@@ -17,6 +18,9 @@ on:
       - "telcontar/core/**"
       - "telcontar/web/**"
       - "telcontar/agent/**"
+      - "telcontar/install/**"
+      - "tests/install/test_explorer_windows.py"
+      - "tests/conftest.py"
       - "tests/agent/**"
       - "tests/web/**"
       - "tests/daemon/**"
@@ -65,7 +69,7 @@ jobs:
         run: uv sync --group dev --group test --python-preference only-managed
 
       - name: Test the 2.x core, daemon, MCP and contract suites
-        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent --tb=short -q
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py --tb=short -q
 
       - name: Smoke test the tct entry point
         run: |

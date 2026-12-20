@@ -42,7 +42,7 @@ def open_browser(url: str) -> bool:
     return webbrowser.open(url)
 
 
-async def _url(kb: str | None) -> str:
+async def _url(kb: str | None, screen: str = "dashboard") -> str:
     async with make_client() as client:
         url = str((await client.call("app.link", {}))["url"])
         try:
@@ -51,7 +51,18 @@ async def _url(kb: str | None) -> str:
             if kb is not None:
                 raise
             return url  # not in a base: the app starts on its list of bases
-    return f"{url}#/{kb_id}/dashboard"
+    return f"{url}#/{kb_id}/{screen}"
+
+
+def show(url: str, *, browser: bool = False) -> str | None:
+    """Open ``url`` in a window where possible, else in the browser. How it opened, or ``None``."""
+    if not browser and window_possible():
+        try:
+            open_window(url)
+            return "window"
+        except Exception as exc:  # a missing WebView2 runtime, a broken install
+            console(stderr=True).print(f"no window ({type(exc).__name__}): using the browser")
+    return "browser" if open_browser(url) else None
 
 
 @app.command("app")
@@ -76,15 +87,7 @@ def open_app(
         url = asyncio.run(_url(kb))
     except TctError as exc:
         fail(exc, as_json)
-    how = None
-    if not browser and window_possible():
-        try:
-            open_window(url)
-            how = "window"
-        except Exception as exc:  # a missing WebView2 runtime, a broken install
-            console(stderr=True).print(f"no window ({type(exc).__name__}): using the browser")
-    if how is None and open_browser(url):
-        how = "browser"
+    how = show(url, browser=browser)
     if interactive():
         console(stderr=True).print(
             f"{'Opened' if how else 'Open this link'} (it works once, for one minute): {url}",
