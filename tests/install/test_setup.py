@@ -3,6 +3,7 @@ the same answers twice change nothing the second time. Everything happens in a f
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -149,3 +150,79 @@ def test_setup_asks_at_a_terminal_and_needs_an_answer_file_elsewhere(
     assert not TctHome(tct_home).config_file.exists()
     tct("setup", input=declining[:-2] + "y\n")
     assert load_user_config(TctHome(tct_home)).language == "de"
+
+
+def provider_answers(tmp_path: Path, extra: str = "") -> Path:
+    path = tmp_path / "provider.toml"
+    path.write_text(
+        f"""check = false
+{extra}
+[provider]
+id = "fake"
+base_url = "http://127.0.0.1:9/v1"
+model = "fake-model"
+key_env = "TCT_TEST_PROVIDER_KEY"
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_a_setup_that_fails_partway_still_records_what_it_changed(
+    tmp_path: Path, tct_home: Path, fake_home: Path, keys: KeyStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from telcontar.install import setup as setup_module
+    from telcontar.install.runtimes import InstallEnv
+    from telcontar.install.setup import Setup
+
+    def boom(s: Setup, apply: bool) -> None:
+        raise TctError(ErrorCode.internal, "the download failed")
+
+    monkeypatch.setattr(setup_module, "_models", boom)
+    home = TctHome(tct_home)
+    answers = read_answers(provider_answers(tmp_path, 'language = "fr"'))
+    with pytest.raises(TctError):
+        asyncio.run(
+            setup_module.run(Setup(answers, home, InstallEnv.from_os(), key=KEY), apply=True)
+        )
+    record = json.loads(manifest_path(home).read_text(encoding="utf-8"))["setup"]
+    assert record["config"] == ["language", "providers.fake", "runtime.provider"]
+    assert record["keyring"] == ["fake"] and keys.get("fake") == KEY
+
+
+def test_uninstall_keeps_a_provider_that_setup_did_not_change(
+    tmp_path: Path, tct_home: Path, fake_home: Path, keys: KeyStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TCT_TEST_PROVIDER_KEY", KEY)
+    home, answers = TctHome(tct_home), str(provider_answers(tmp_path))
+    tct("setup", "--answers", answers)  # the provider is there, as if the app had set it up
+    manifest = json.loads(manifest_path(home).read_text(encoding="utf-8"))
+    del manifest["setup"]
+    manifest_path(home).write_text(json.dumps(manifest), encoding="utf-8")
+    keys.delete("fake")
+    tct("setup", "--answers", answers)  # only the key changes now
+    record = json.loads(manifest_path(home).read_text(encoding="utf-8"))["setup"]
+    assert record["config"] == [] and record["keyring"] == ["fake"]
+    tct("uninstall", "setup")
+    config = load_user_config(home)
+    assert "fake" in config.providers and config.runtime.provider == "fake"
+
+
+def test_a_relative_base_is_resolved_by_the_cli_and_refused_by_the_plan(
+    tmp_path: Path, tct_home: Path, fake_home: Path, keys: KeyStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from telcontar.install.runtimes import InstallEnv
+    from telcontar.install.setup import Answers, Setup, run
+
+    (tmp_path / "kbs").mkdir()
+    monkeypatch.chdir(tmp_path)  # a relative folder that exists here, not in the TCT home
+    with pytest.raises(TctError) as caught:
+        asyncio.run(
+            run(Setup(Answers(base="kbs"), TctHome(tct_home), InstallEnv.from_os()), apply=False)
+        )
+    assert caught.value.code == ErrorCode.invalid_argument
+    answers = tmp_path / "base.toml"
+    answers.write_text('base = "kbs"\ncheck = false\n', encoding="utf-8")
+    planned = json.loads(tct("setup", "--answers", str(answers), "--dry-run", "--json").stdout)
+    base = [c for s in planned["plan"] for c in s["changes"] if c.startswith("create a base")]
+    assert str((tmp_path / "kbs").resolve()) in base[0]

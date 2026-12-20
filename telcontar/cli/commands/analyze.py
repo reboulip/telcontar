@@ -44,8 +44,10 @@ def _price(rows: list[dict[str, Any]], tokens_in: int, tokens_out: int) -> float
     active = next((r for r in rows if r["active"]), None)
     if active is None or None in (active["price_input_per_m"], active["price_output_per_m"]):
         return None
-    spent = tokens_in * active["price_input_per_m"] + tokens_out * active["price_output_per_m"]
-    return round(spent / 1_000_000, 4)
+    price = budget.Price(
+        input_per_m=active["price_input_per_m"], output_per_m=active["price_output_per_m"]
+    )
+    return round(budget.cost(price, tokens_in, tokens_out), 4)
 
 
 async def serve(

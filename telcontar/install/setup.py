@@ -155,9 +155,11 @@ def _provider(s: Setup, apply: bool) -> Step:
     entry = p.model_dump(exclude={"id", "key_env"})
     config = load_user_config(s.home)
     now = config.providers.get(p.id)
-    if now is None or {k: getattr(now, k) for k in entry} != entry:
+    entry_new = now is None or {k: getattr(now, k) for k in entry} != entry
+    if entry_new:
         step.changes.append(f"write [providers.{p.id}] in {s.home.config_file}")
-    if config.runtime.provider != p.id:
+    use_new = config.runtime.provider != p.id
+    if use_new:
         step.changes.append(f"use provider {p.id} for the embedded runtime")
     if s.key is not None and keys.get(p.id) != s.key:
         step.changes.append(f"store the key of provider {p.id} in the OS keyring")
@@ -167,7 +169,10 @@ def _provider(s: Setup, apply: bool) -> Step:
         update_user_config(
             s.home, {"providers": {p.id: entry}, "runtime": {"provider": p.id}}
         )  # an unset field is removed, as runtime.provider_set does
-        s.record["config"] |= {f"providers.{p.id}", "runtime.provider"}
+        if entry_new:  # only what this run set: uninstall must not remove the user's own
+            s.record["config"].add(f"providers.{p.id}")
+        if use_new:
+            s.record["config"].add("runtime.provider")
         if s.key is not None and keys.get(p.id) != s.key:
             keys.set(p.id, s.key)
             s.record["keyring"].add(p.id)
@@ -248,8 +253,7 @@ def discovery_estimate(documents: int, price: budget.Price | None) -> str:
     )
     if price is not None:
         out = estimate.output_tokens
-        usd = ((tokens - out) * price.input_per_m + out * price.output_per_m) / 1_000_000
-        line += f", about {round(usd, 2)} USD at your price"
+        line += f", about {round(budget.cost(price, tokens - out, out), 2)} USD at your price"
     return line
 
 
@@ -258,6 +262,11 @@ async def _base(s: Setup, apply: bool, client: KbClient | None) -> Step:
     if folder is None:
         return step
     parts = Path(folder).parts
+    if parts[:1] != ("~",) and not Path(folder).is_absolute():
+        # the daemon's working folder is the TCT home: a relative folder would land there
+        raise TctError(
+            ErrorCode.invalid_argument, f"{folder} is not a full path", "Give the full path."
+        )
     root = (user_home().joinpath(*parts[1:]) if parts[:1] == ("~",) else Path(folder)).resolve()
     if not root.is_dir():
         raise TctError(ErrorCode.invalid_argument, f"{root} is not a folder", "Create it first.")
@@ -316,11 +325,16 @@ async def _check(s: Setup) -> Step:
 
 async def run(s: Setup, *, apply: bool, client: KbClient | None = None) -> list[Step]:
     """The steps in order: a plan when ``apply`` is false, else the changes made and the check."""
-    steps = [_language(s, apply), _runtimes(s, apply), _provider(s, apply), _models(s, apply)]
-    steps.append(await _base(s, apply, client))
-    if apply:
-        steps.append(await _check(s))
-        _save_record(s)
+    steps: list[Step] = []
+    try:  # a step that fails partway still leaves what the earlier steps changed on record
+        for step in (_language, _runtimes, _provider, _models):
+            steps.append(step(s, apply))
+        steps.append(await _base(s, apply, client))
+        if apply:
+            steps.append(await _check(s))
+    finally:
+        if apply:
+            _save_record(s)
     return steps
 
 

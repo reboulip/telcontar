@@ -148,6 +148,9 @@ def setup(
                 "tct setup asks its questions at a terminal",
                 "Run it at a terminal, or pass --answers file.toml.",
             )
+        where = Path(chosen.base or "")
+        if chosen.base and not where.is_absolute() and where.parts[:1] != ("~",):
+            chosen = chosen.model_copy(update={"base": str(where.resolve())})
         program = command or shutil.which("tct") or "tct"
         wizard = Setup(chosen, home, env, program, key)
         steps = asyncio.run(run(wizard, apply=False))

@@ -111,3 +111,8 @@ async def test_the_ledger_sums_what_was_recorded(client: InProcessClient, kb: st
     read_only = SimpleNamespace(read_only=True, clock=handle.clock, state=handle.state)
     record(read_only, lock, [LedgerEntry(operation="analyze", producer="p", tokens=1)])
     assert spent(handle).entries == 2  # a read-only base writes nothing
+
+
+def test_cost_is_the_unrounded_price_of_the_tokens() -> None:
+    price = Price(input_per_m=1.0, output_per_m=10.0)
+    assert budget.cost(price, 3000, 800) == pytest.approx(0.011) and budget.cost(price, 0, 0) == 0

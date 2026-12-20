@@ -17,6 +17,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.commands import command
+from telcontar.core import budget
 from telcontar.core.commands.runtime import user_price
 from telcontar.core.context import EMBEDDED_CHAT_CLIENT, CallContext
 from telcontar.core.engine import Engine
@@ -186,10 +187,7 @@ def chat_handler(engine: Engine) -> JobHandler:
         price = user_price(engine.config)
         cost = None
         if price is not None:
-            spent = (
-                usage.input_tokens * price.input_per_m + usage.output_tokens * price.output_per_m
-            )
-            cost = round(spent / 1_000_000, 6)
+            cost = round(budget.cost(price, usage.input_tokens, usage.output_tokens), 6)
         return ChatReport(
             chat_id=job.params["chat_id"],
             text=said.text,

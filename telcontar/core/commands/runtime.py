@@ -222,10 +222,7 @@ def serve_handler(engine: Engine) -> JobHandler:
         price = user_price(engine.config)
         cost = None
         if price is not None:
-            spent = (
-                usage.input_tokens * price.input_per_m + usage.output_tokens * price.output_per_m
-            )
-            cost = round(spent / 1_000_000, 6)
+            cost = round(budget.cost(price, usage.input_tokens, usage.output_tokens), 6)
         return ServeReport(
             worklist_id=served.worklist_id,
             batches=served.batches,

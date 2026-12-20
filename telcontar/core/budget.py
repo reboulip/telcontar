@@ -38,6 +38,11 @@ class Price(BaseModel):
 PRICES: dict[str, Price] = {}
 
 
+def cost(price: Price, input_tokens: int, output_tokens: int) -> float:
+    """What these tokens cost at ``price``, in USD, unrounded (each caller rounds to show it)."""
+    return (input_tokens * price.input_per_m + output_tokens * price.output_per_m) / 1_000_000
+
+
 def price_for(model: str | None) -> Price | None:
     """The price of ``model``: the entry with the longest key that is a prefix of its name."""
     if not model:
@@ -66,13 +71,7 @@ def estimate(
     input_tokens = sum(fragment_tokens) * passes
     output_tokens = items * OUTPUT_TOKENS_PER_ITEM
     price = price_for(model)
-    cost = (
-        None
-        if price is None
-        else round(
-            (input_tokens * price.input_per_m + output_tokens * price.output_per_m) / 1_000_000, 6
-        )
-    )
+    usd = None if price is None else round(cost(price, input_tokens, output_tokens), 6)
     return Estimate(
         items=items,
         passes=passes,
@@ -80,7 +79,7 @@ def estimate(
         output_tokens=output_tokens,
         total_tokens=input_tokens + output_tokens,
         model=model,
-        price_usd=cost,
+        price_usd=usd,
         as_of=AS_OF,
     )
 
