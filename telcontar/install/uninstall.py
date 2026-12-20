@@ -311,8 +311,8 @@ def _data_refusal(root: Path) -> str | None:
         return "it is your home folder or holds it"
     if real.is_relative_to(legacy_1x_config_dir().resolve()):
         return "it is the telcontar 1.x folder"
-    if ".tct" in real.parts or (real / ".tct").exists():
-        return "it is a base's .tct folder or holds one"
+    if ".tct" in real.parts or any((folder / ".tct").exists() for folder in (real, *real.parents)):
+        return "it is inside a base, or is a base's .tct folder, or holds one"
     return None
 
 

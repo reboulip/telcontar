@@ -14,7 +14,7 @@ on:
         default: true
 
 permissions:
-  contents: write   # create GitHub Release
+  contents: read    # the GitHub Release job asks for write on its own
   id-token: write   # OIDC token for PyPI Trusted Publishing and build attestations
   attestations: write   # provenance attestations for the Windows packages
 
@@ -29,6 +29,10 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+
+      - name: Check the tag matches the version in pyproject.toml
+        if: github.event_name == 'push'
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
 
       - name: Build
         run: uv build
@@ -64,6 +68,8 @@ jobs:
   github-release:
     name: Create GitHub Release
     needs: [build, build-windows]
+    permissions:
+      contents: write   # create the release and upload its files
     # A broken Windows build (the job shows red) must not hold back the wheel,
     # sdist and PyPI release; the Windows packages are attached only when both
     # architectures built (and their extension with them).
@@ -112,6 +118,10 @@ jobs:
         with:
           name: dist
           path: dist/
+
+      # PyPI takes only the wheel and the sdist; the checksums and SBOMs go to the GitHub Release.
+      - name: Keep only the wheel and sdist
+        run: rm -f dist/*.sha256 dist/*.cdx.json
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

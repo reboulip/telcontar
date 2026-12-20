@@ -14,6 +14,7 @@ The labels follow the configured language at install time; a reinstall updates t
 from __future__ import annotations
 
 import json
+from pathlib import Path, PureWindowsPath
 
 from telcontar.core import winregistry
 from telcontar.core.errors import ErrorCode, TctError
@@ -92,6 +93,13 @@ def folder_arg(raw: str) -> str:
 
 def install(home: TctHome, *, command: str, dry_run: bool = False) -> Result:
     """Write the menu's keys (or only list them with ``dry_run``)."""
+    if not (Path(command).is_absolute() or PureWindowsPath(command).is_absolute()):
+        # Explorer resolves a bare name against the clicked folder, where anyone can plant a tct.exe.
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"the menu needs the full path of tct, not {command!r}",
+            hint="pass --command with the full path, or put tct on PATH",
+        )
     found = registry()
     wanted = keys(command, load_user_config(home).language or "en")
     result = Result(TARGET)

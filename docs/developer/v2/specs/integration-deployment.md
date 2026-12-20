@@ -376,7 +376,7 @@ keeps the integrations. The user's data folder (`%LOCALAPPDATA%\telcontar`) stay
 | Verified | Where |
 |---|---|
 | Order and one result per target; all six runtimes and the menu installed, then `--all`: the user's files byte-identical, the menu gone, HKLM never written, the 1.x keyring entry kept; data kept without a terminal, asked at a terminal (default keep), removed with `--remove-data`; the refusals; a user file in the data folder stays; a failed target keeps the data; the socket and its shared folder; no OS keyring; a real daemon stopped before its folder goes; the CLI refuses mixed requests | `tests/install/test_uninstall_all.py` (Linux; in-memory registry and keyring) |
-| `tct install claude-code explorer` after the MSI install, the upgrade keeps both, `msiexec /x` leaves `~/.claude.json` byte-identical and no menu key | `msi_check.ps1`, both architectures (written; not yet run) |
+| `tct install claude-code explorer` after the MSI install, the upgrade keeps both, `msiexec /x` leaves `~/.claude.json` byte-identical and no menu key | `msi_check.ps1`, both architectures, in the release dry run of 2026-12-20 (run 50664003381, administrator runners): all checks pass, the uninstall custom actions included. MSI 107.3 MB (x64) and 98.9 MB (arm64), 285 and 255 MB installed; install 14 s, upgrade 38 s, uninstall 21 s (x64). The runner registers the package under HKLM, so the per-user entry waits for gate G5 |
 | The custom actions for a standard user; stopping a daemon through the named pipe; Credential Manager from a custom action | not yet: next Windows dry run, gate G5 |
 
 ## Windows right-click (9.3, Q-18)

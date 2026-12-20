@@ -186,7 +186,11 @@ def load() -> MachinePolicy:
     sources: dict[str, str] = {}
     ignored: list[str] = []
     path = policy_file()
-    if path.is_file():
+    try:
+        present = path.is_file()
+    except OSError as exc:  # a folder the user may not enter
+        raise _broken(str(path), str(exc)) from exc
+    if present:
         try:
             reason = untrusted(path)
         except OSError as exc:
@@ -201,6 +205,10 @@ def load() -> MachinePolicy:
                 raise _broken(str(path), str(exc)) from exc
             for key, value in _flatten(data).items():
                 raw[key], sources[key] = value, str(path)
+    registry = machine_registry()
+    if registry is not None and registry.subkeys("HKLM", REGISTRY_KEY):
+        # A GPO list written as subkeys would otherwise be dropped without a word.
+        raise _broken("registry", "the key holds subkeys; write each setting as a value of the key")
     for name, value in _registry_values().items():
         if isinstance(value, winregistry.OtherKind):
             raise _broken("registry", f"{name}: not a REG_SZ, REG_MULTI_SZ or REG_DWORD value")
@@ -211,11 +219,17 @@ def load() -> MachinePolicy:
 
 
 def stamp() -> object:
-    """Changes when the policy may have changed: the file's ``(mtime_ns, size)`` and the registry
+    """Changes when the policy may have changed: the file's times, size, mode and owner, and the registry
     values. The engine reloads the config when it changes, so a running daemon follows."""
     try:
         info = policy_file().stat()
-        found: tuple[int, int] | None = (info.st_mtime_ns, info.st_size)
+        found: tuple[int, ...] | None = (
+            info.st_mtime_ns,
+            info.st_ctime_ns,
+            info.st_size,
+            info.st_mode,
+            info.st_uid,
+        )
     except OSError:
         found = None
     return found, _registry_values()

@@ -58,7 +58,7 @@ To rehearse a release without publishing, run **Actions → Release → Run work
     These parts are built and tested on GitHub's Windows runners, which run as administrators. Clean-VM validation is gate G5 (a clean Windows 11 machine with a standard user), not yet run:
 
     - the right-click verbs (`telcontar/install/explorer.py`): unit tests on an in-memory registry, and `tests/install/test_explorer_windows.py` on the real registry under a disposable test key; their look in Windows 11 Explorer is unchecked;
-    - the MSI as a standard user, and its uninstall custom actions (`StopDaemon`, `RemoveIntegrations`, which runs `tct uninstall --all --keep-data`), including the daemon stop through the named pipe and Credential Manager from a custom action; the integration checks of `msi_check.ps1` (Claude Code entry and right-click menu kept by an upgrade, gone after `msiexec /x`) are written but, per the [integration spec](v2/specs/integration-deployment.md#tct-uninstall-all-as-built-am7), not yet run;
+    - the MSI as a standard user, and its uninstall custom actions (`StopDaemon`, `RemoveIntegrations`, which runs `tct uninstall --all --keep-data`), including the daemon stop through the named pipe and Credential Manager from a custom action; the integration checks of `msi_check.ps1` (Claude Code entry and right-click menu kept by an upgrade, gone after `msiexec /x`) pass in the release dry run, but only on an administrator runner (see the [integration spec](v2/specs/integration-deployment.md#tct-uninstall-all-as-built-am7));
     - the machine policy's registry source and owner check (`tests/core/test_machine_policy_windows.py`, with the values under a test key, never real HKLM);
     - Claude Desktop installing the `.mcpb` extension.
 

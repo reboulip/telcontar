@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from dataclasses import asdict
 from typing import Annotated
@@ -94,7 +95,7 @@ def install_command(
             + (f" (not {unknown[0]!r})" if unknown else ""),
             param_hint="RUNTIME",
         )
-    command = command or shutil.which("tct") or "tct"
+    command = command or os.path.abspath(shutil.which("tct") or "tct")
     try:
         results = [
             explorer.install(home, command=command, dry_run=dry_run)

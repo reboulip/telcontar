@@ -9,6 +9,7 @@ after any error: it would otherwise close before the user has seen it.
 from __future__ import annotations
 
 import asyncio
+import os
 import shutil
 import subprocess
 from typing import Annotated
@@ -95,6 +96,8 @@ def _ventilate(folder: str) -> None:
 
 
 def _agent(folder: str) -> None:
+    # Explorer starts the verb in the clicked folder; on Windows `which` would look there first.
+    os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
     connected = installed(TctHome.from_env())
     for runtime, (program, *args) in AGENTS:
         found = shutil.which(program) if runtime in connected else None
