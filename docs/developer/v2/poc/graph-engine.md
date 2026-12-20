@@ -1,5 +1,9 @@
 # POC-1 — Graph engine
 
+!!! note "Code of this proof of concept"
+    The `spikes/` folders this page names were deleted from `develop` (Phase 38, AM10). The code and
+    the result files stay at the tag [`g0-spikes`](https://github.com/reboulip/telcontar/tree/g0-spikes).
+
 Code: the scripts this report names (`adapter_*.py`, `bench.py`, `findings.py`, `concurrency.py`, `offline.py`,
 `wheels.py`, `report.py`, `smoke.py`) are at the tag `g0-spikes`
 ([`spikes/graph-engine/`](https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine)); Phase 34

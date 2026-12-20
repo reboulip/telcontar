@@ -1,5 +1,9 @@
 # POC-7: Windows packaging and signing
 
+!!! note "Code of this proof of concept"
+    The `spikes/` folders this page names were deleted from `develop` (Phase 38, AM10). The code and
+    the result files stay at the tag [`g0-spikes`](https://github.com/reboulip/telcontar/tree/g0-spikes).
+
 !!! warning "Outcome: provisional (no Go or No-go yet)"
     CI run [46245791211](https://github.com/reboulip/telcontar/actions/runs/46245791211)
     (2026-11-29, commit `708b150`) passed. On an **elevated server** runner, both MSIX variants

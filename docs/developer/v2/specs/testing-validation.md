@@ -797,6 +797,50 @@ Reviews screen and the taxonomy from the Taxonomy screen through the full app wi
 checks that a placement worklist offers every copy of identical files (the `duplicate` count is never
 set when placing).
 
+### Phase 38 acceptance (as built)
+
+`tests/journeys/test_phase38_acceptance.py` (9 tests, about 10 s, none `slow`) runs on Linux in the
+fake home of the journeys, with the in-memory registry and keyring:
+
+- **Policy lock** (`test_the_machine_policy_locks_settings_and_providers`): an administrator's file
+  (approval floor `always`, egress `local_only`, `routing.classify` pinned to `local`, an
+  `allow.provider_hosts` list) over a user config that asks for less. Through the real client,
+  `settings.get` lists the three locked settings and names the file; a `settings.save` that holds one
+  locked value fails with `policy_locked` and writes nothing, not even the language of the same call;
+  a save of the machine's own value passes; `runtime.provider_set` on a host outside the list is
+  refused, on an allowed host it is saved. `test_the_cli_exits_3_on_a_value_the_policy_locks`:
+  `tct setup --answers` with a provider outside the list exits 3 with `policy_locked` and writes
+  nothing. `test_a_policy_file_a_user_wrote_locks_nothing` (POSIX, not as root): the same file, owned
+  by the user, is ignored (`settings.get` says why) and the refused values save.
+- **Explorer round trip** (`test_the_explorer_menu_round_trip_touches_only_its_own_keys`):
+  `tct install explorer` writes the four verbs under both HKCU roots, each command line
+  `<tct> explorer <action> "%V"`; a second run changes neither the registry nor the install manifest;
+  `tct uninstall explorer` gives the registry back as it was, with another program's menu key and the
+  HKLM policy key.
+- **Connect and disconnect** (`test_everything_connected_then_uninstalled_leaves_no_trace`, once with
+  `--keep-data` and once with `--remove-data`): a config file of the user's own for each of the six
+  runtimes, and a skill of their own; `tct setup --answers` (language, a provider and its key, a
+  base), then `tct install` of the six runtimes and `explorer`; then the command line of the MSI's
+  `RemoveIntegrations` action, read from `telcontar.wxs` (`uninstall --all --keep-data`), or the same
+  with `--remove-data`. After it, the files of the fake home are byte-identical to the snapshot taken
+  before the install, the registry is as before, the keyring holds only another program's entry, the
+  base (documents and `.tct/`) has the same sizes and times, and the output tells how to delete its
+  `.tct/` by hand. Kept: the data folder stays, with no install record and the setup's settings taken
+  back. Removed: the data folder is gone.
+- **Release files** (no network): `telcontar.wxs` parses as XML (a per-user package whose version
+  comes from the build); the MCPB manifest parses and its command is its `entry_point`; the Python
+  files of `packaging/windows/` parse; the `pyproject.toml` version is canonical PEP 440
+  (`tests/packaging/test_version.py` checks that `version.py` maps it); each line of
+  `.github/pip-audit-exceptions.txt` that the `audit` job reads has an id, a reason and a
+  `review by` date that has not passed. Whether `uv.lock` holds a vulnerable version the file does not
+  cover needs the advisory databases: only the `audit` job of `ci.yml` checks it.
+
+Proven only on Windows, not on Linux: the MSI install, upgrade and uninstall and the real right-click
+menu (`packaging/windows/msi_check.ps1` in `windows-build.yml`, x64 and ARM64); the menu in a real
+registry (`tests/install/test_explorer_windows.py`), the policy values in a real registry and the
+owner-SID check of the policy file (`tests/core/test_machine_policy_windows.py`), both in
+`ci-windows.yml`.
+
 ### Phase 30 journeys and golden files
 
 `tests/journeys/test_phase30_acceptance.py` drives the real Typer app on copies of the three S

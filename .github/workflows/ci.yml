@@ -63,9 +63,9 @@ jobs:
       - name: Build wheel & sdist
         run: uv build
 
-      - name: Check the wheel ships no spike, benchmark or test files
+      - name: Check the wheel ships no benchmark or test files
         run: |
-          if unzip -Z1 dist/*.whl | grep -E '^(spikes|benchmarks|tests)/'; then
+          if unzip -Z1 dist/*.whl | grep -E '^(benchmarks|tests)/'; then
             echo 'unexpected files in the wheel'; exit 1
           fi
           unzip -Z1 dist/*.whl | grep -q '^telcontar/web/views/plan.html$'

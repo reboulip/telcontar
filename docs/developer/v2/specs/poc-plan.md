@@ -2,8 +2,8 @@
 
 Closes the specification's phase 0 ("Décider et prouver"). Each proof answers one question with a
 protocol, go / no-go criteria, and a short report page under `docs/developer/v2/poc/` (each new page
-gets its `mkdocs.yml` nav entry in the same change). Spike code lives in `spikes/<poc>/`, is never
-packaged, and may be thrown away; what survives is promoted into `telcontar/` by later phases.
+gets its `mkdocs.yml` nav entry in the same change). Spike code lived in `spikes/<poc>/` (never
+packaged; deleted from `develop` in Phase 38, kept at the tag `g0-spikes`); what survives is promoted into `telcontar/` by later phases.
 
 All proofs that need data use the synthetic corpora (Phase 28 builds them first).
 

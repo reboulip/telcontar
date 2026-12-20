@@ -34,7 +34,7 @@ command line (`tct`).
     the L1 pre-qualification (deductions from file names, folders and the embedded metadata of
     Office Open XML, PDF and e-mail files), the Phase 29 acceptance journeys (`tests/journeys/`: the
     three S corpora in the default suite, the M corpus behind the `slow` mark), the synthetic corpus
-    factory (`benchmarks/corpusgen/`) and throwaway proofs of concept under `spikes/`.
+    factory (`benchmarks/corpusgen/`) and the throwaway proofs of concept (since removed; their code is at the tag `g0-spikes`).
 
     Phase 30 adds: profiles v2 (Markdown with a YAML header, inheritance, the generic default and
     the three 1.x profiles converted, `tct profile convert`); whole-document text extraction with a
@@ -170,8 +170,8 @@ other (one integration branch, one sprint at a time) and either order works.
   `develop` → `main` PR and are tagged on `main`; CI marks them as prereleases.
 - **Validation uses synthetic corpora only** (generated, with ground truth): see
   [Testing & validation](specs/testing-validation.md).
-- Throwaway proof-of-concept code lives under `spikes/` (never packaged); its findings land in
-  `docs/developer/v2/poc/` pages.
+- Throwaway proof-of-concept code was kept under `spikes/` (never packaged) and is deleted from
+  `develop`; it stays at the tag `g0-spikes`. Its findings are in the `docs/developer/v2/poc/` pages.
 
 ## Gate G0 brief (2026-11-29)
 
