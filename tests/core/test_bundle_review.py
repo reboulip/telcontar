@@ -129,6 +129,17 @@ async def test_the_surest_bundles_come_first_and_are_validated_in_one_gesture(
     assert base_of(client, kb).records.get("bundle", unsure["bundle_id"])["status"] == "rejected"
 
 
+async def test_a_bundle_the_user_saved_unvalidated_stays_to_decide(
+    client: InProcessClient, kb: str
+) -> None:
+    saved = await client.call("bundle.upsert", {"kb": kb, **plan_bundle()})  # the user, proposed
+    [row] = (await client.call("bundle.review", {"kb": kb}))["rows"]
+    assert (row["doc_id"], row["decided"]) == (saved["bundle_id"], None)
+    decisions = [{"doc_id": saved["bundle_id"], "action": "accept"}]
+    done = await client.call("bundle.decide", {"kb": kb, "decisions": decisions})
+    assert done["written"] == 1
+
+
 async def test_a_confident_bundle_is_sure_from_the_policy_threshold(
     client: InProcessClient, kb: str
 ) -> None:

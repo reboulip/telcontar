@@ -12,7 +12,8 @@ import pytest
 from telcontar.core import calibration
 from telcontar.core.client import InProcessClient
 from telcontar.core.errors import TctError
-from tests.support.plans import doc_id, preview
+from telcontar.core.userconfig import UserConfig
+from tests.support.plans import apply_plan, approve, doc_id, preview
 from tests.support.scan import base_of, open_client, put, scan_result, start
 
 TAXONOMY = {"categories": [{"id": "bills", "name": "Bills", "match": {"names": ["invoice*"]}}]}
@@ -130,6 +131,22 @@ async def test_only_unsure_filings_make_no_plan(client: InProcessClient, kb: str
     with pytest.raises(TctError) as caught:
         await client.call("placement.plan", {"kb": kb, "run_id": run_id, "rationale": "again"})
     assert caught.value.data == {"reason": "nothing_to_do", "unsure": 1}
+
+
+async def test_a_filing_already_applied_is_not_counted_unsure(
+    client: InProcessClient, kb: str
+) -> None:
+    await validate(client, kb)
+    run_id = await placed_by_the_model(client, kb, letter=0.7)
+    engine = client.engine
+    engine.config = UserConfig.model_validate({"approval": {"mode": "always"}})  # a 1.x-era base
+    made = await client.call("placement.plan", {"kb": kb, "run_id": run_id, "rationale": "file"})
+    token = await approve(client, kb, made["plan_id"])  # the user filed the unsure letter too
+    assert (await apply_plan(client, kb, made["plan_id"], token))["state"] == "succeeded"
+    engine.config = UserConfig()  # back to the default, policy
+    with pytest.raises(TctError) as caught:
+        await client.call("placement.plan", {"kb": kb, "run_id": run_id, "rationale": "again"})
+    assert caught.value.data == {"reason": "nothing_to_do"}  # nothing left waits for the user
 
 
 async def test_a_stage_measured_imprecise_never_conforms(client: InProcessClient, kb: str) -> None:

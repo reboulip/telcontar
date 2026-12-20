@@ -249,4 +249,37 @@ describe("setup wizard", () => {
     fireEvent.click(screen.getByTestId("setup-finish"));
     await waitFor(() => expect(where.location.hash).toBe("#/-/settings"));
   });
+
+  it("runs again from the provider in use, so showing the changes keeps it as it is", async () => {
+    const calls = [];
+    const row = {
+      id: "work", base_url: "https://llm.example/v1", model: "m-1", api: "responses", api_version: null,
+      price_input_per_m: 2, price_output_per_m: 8, has_key: true, active: true,
+    };
+    const session = world(calls, {
+      "setup.facts": {
+        language: "en", runtimes: [], provider: "work", model_lines: [], fits: {}, profiles: ["generic"],
+        default_profile: "generic",
+      },
+      "runtime.providers": { providers: [row], active: "work" },
+      "setup.plan": { steps: [{ name: "provider", changes: [], notes: [] }], digest: "d1" },
+    });
+    render(<App open={async () => session} env={env("#/-/settings")} />);
+    await waitFor(() => screen.getByTestId("rerun-setup"));
+    fireEvent.click(screen.getByTestId("rerun-setup"));
+    await waitFor(() => expect(screen.getByTestId("setup-url").value).toBe("https://llm.example/v1"));
+    expect(screen.getByTestId("own-model").checked).toBe(true);
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    const [sent] = calls.filter((c) => c.method === "setup.plan");
+    expect(sent.params).toEqual({
+      answers: {
+        language: "en",
+        runtimes: [],
+        models: [],
+        provider: { id: "work", base_url: "https://llm.example/v1", model: "m-1", api: "responses",
+                    price_input_per_m: 2, price_output_per_m: 8 },
+      },
+    }); // no key: the stored one stays
+  });
 });

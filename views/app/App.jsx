@@ -4,6 +4,7 @@ import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
 
 const NO_KB = "-";
+export const KEEP_ALIVE_MS = 60_000; // well under the daemon's idle timeout (15 minutes)
 
 // Route: #/<kb_id or ->/<screen>/<object>.
 export function parseRoute(hash) {
@@ -38,6 +39,14 @@ export function App({ open, env = window }) {
       env.removeEventListener("hashchange", follow);
     };
   }, []);
+
+  // The daemon stops after a quiet while with no client: an open app is a client, even on a
+  // screen that calls nothing for minutes (a long read, a draft).
+  useEffect(() => {
+    if (!session) return;
+    const timer = setInterval(() => session.call("settings.get").catch(() => {}), KEEP_ALIVE_MS);
+    return () => clearInterval(timer);
+  }, [session]);
 
   // The engine knows a base once it is open: open the route's base (by id) once.
   useEffect(() => {
@@ -94,6 +103,7 @@ export function App({ open, env = window }) {
     const Screen = current.component;
     body = (
       <Screen
+        key={route.kb} // a screen's state belongs to its base: another base starts it again
         session={session}
         kb={route.kb}
         lang={screenLang}

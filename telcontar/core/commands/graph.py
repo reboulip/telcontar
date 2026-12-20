@@ -586,7 +586,7 @@ def write_relation(
             existing.get("status") == "validated"
             or (
                 existing.get("status") == "rejected"
-                and existing.get("status_by") in ("user", "elicitation", "view")
+                and existing.get("status_by") in ("user", "elicitation", "view", "chat")
             )
         )
         and not (

@@ -256,3 +256,19 @@ async def test_close_stops_calls_and_closes_every_base(engine: Engine, tmp_path:
         await engine.call("test.echo", {"text": "a"})
     assert caught.value.code == ErrorCode.internal
     await engine.aclose()  # a second close is harmless
+
+
+async def test_the_config_is_read_again_once_another_process_changed_it(tmp_path: Path) -> None:
+    from telcontar.core.home import TctHome
+    from telcontar.core.userconfig import UserConfig, update_user_config
+
+    home = TctHome(tmp_path / "home")
+    engine = Engine(home)
+    try:
+        assert engine.config.language is None
+        engine.config = UserConfig(language="de")  # set in the process: kept while the file stays
+        assert engine.config.language == "de"
+        update_user_config(home, {"language": "fr"})  # `tct setup` in another process
+        assert engine.config.language == "fr"
+    finally:
+        await engine.aclose()

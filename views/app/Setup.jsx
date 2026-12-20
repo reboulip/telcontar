@@ -20,17 +20,29 @@ export function Setup({ session, language, done }) {
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    session.call("setup.facts").then((found) => {
+    (async () => {
+      const found = await session.call("setup.facts");
+      // a rerun starts from the provider in use: showing the changes with no edit changes nothing
+      const rows = found.provider ? (await session.call("runtime.providers", {})).providers : [];
+      const now = rows.find((row) => row.active) || {};
       setFacts(found);
-      setOwn(Boolean(found.provider));
+      setOwn(Boolean(now.base_url));
       setAnswers({
         runtimes: found.runtimes.filter((r) => r.detected && !r.connected).map((r) => r.id),
-        provider: { id: found.provider || "default", base_url: "", model: "", price_input_per_m: "", price_output_per_m: "" },
+        provider: {
+          id: found.provider || "default",
+          base_url: now.base_url || "",
+          model: now.model || "",
+          api: now.api,
+          api_version: now.api_version,
+          price_input_per_m: now.price_input_per_m ?? "",
+          price_output_per_m: now.price_output_per_m ?? "",
+        },
         models: Object.entries(found.fits).filter(([, fits]) => fits).map(([name]) => name),
         base: "",
         profile: found.default_profile,
       });
-    }, (error) => setNote(`${error.code}: ${error.message}`));
+    })().catch((error) => setNote(`${error.code}: ${error.message}`));
   }, [session]);
 
   if (!lang) return <Languages choose={setLang} />;
@@ -42,6 +54,8 @@ export function Setup({ session, language, done }) {
     if (own) {
       const p = answers.provider;
       const provider = { id: p.id.trim(), base_url: p.base_url.trim(), model: p.model.trim() };
+      if (p.api) provider.api = p.api; // set in Settings, kept as it is
+      if (p.api_version) provider.api_version = p.api_version;
       for (const side of ["price_input_per_m", "price_output_per_m"]) {
         if (String(p[side]).trim()) provider[side] = Number(p[side]);
       }

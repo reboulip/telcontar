@@ -555,7 +555,9 @@ command `kb.export`).*
   creates one when it writes. `ensure_private_dir(path)` creates a `0700` directory and, on POSIX,
   raises `PermissionError` if the path is a symlink, not a directory, or owned by another user.
 - `config.toml` is read by `load_user_config(home)`. A missing file gives the defaults and is never
-  created by a read. A file that is not valid TOML (a UTF-8 BOM is accepted) or fails validation
+  created by a read. A running engine reads it again once its modification time or size changes
+  (`Engine.config`), so `tct setup` or an editor in another process reaches a running daemon; the
+  `[daemon]` keys are still read once, at start. A file that is not valid TOML (a UTF-8 BOM is accepted) or fails validation
   raises `config_invalid`. The typed keys are `schema` (integer ≥ 1, default 1) and `language`
   (`en`, `fr` or `de`; unset by default), plus the `[daemon]` table (`idle_timeout`, `watch`,
   `watch_debounce`) and, since Phase 32, `[approval]` with `mode` (`always`, `destructive_only`,

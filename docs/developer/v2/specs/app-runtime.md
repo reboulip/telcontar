@@ -191,7 +191,8 @@ and their rules are those of `tct setup`: [Integration & deployment](integration
   wizard speaks the chosen language. Then: the AI runtimes found on this machine and not yet connected
   (checked by default; connected ones are shown as connected; runtimes not found are not shown); a
   model of the user's own (OpenAI-compatible: id, base URL, model, key, where an empty key keeps the
-  stored one, and optional prices); the local models (the facts lines, then one checkbox each,
+  stored one, and optional prices; a rerun starts from the provider in use, its API and prices
+  included, so showing the changes with no edit changes nothing); the local models (the facts lines, then one checkbox each,
   checked when the machine runs it well); a first base (a folder, then a profile among the
   built-in ones).
 - **Plan, then apply.** "Show the changes" calls `setup.plan` and lists the changes and notes (the
@@ -311,7 +312,11 @@ Q-15)", which is no longer left to 2.0 feedback.
   does (`runtime.serve` puts it in the job's parameters; since Phase 37 AL6 the base's pin wins, where
   the user's config alone was used before). It decides the instructions of telcontar's MCP server
   that the runtime sends to the model.
-- **Report.** `ServeReport`: `worklist_id`, `batches`, `items`, `remaining`, `requests`,
+- **Errors.** A document the model cannot finish (a filtered text, tool calls refused past the
+  retries) is counted in `failed` and the run goes on with the next one; the worklist offers it again.
+  A provider error (rate limit, outage, a refused key) stops the run with `stopped` `error` and the
+  report of what was spent; the CLI says to run the command again later.
+- **Report.** `ServeReport`: `worklist_id`, `batches`, `items`, `remaining`, `failed`, `requests`,
   `input_tokens`, `output_tokens`, `total_tokens`, `limit_tokens`, `stopped` and `price_usd`, which
   uses the price the user gave for the provider (`price_input_per_m`, `price_output_per_m`) and is
   `null` when there is none. The price is the user's, never shown as verified.

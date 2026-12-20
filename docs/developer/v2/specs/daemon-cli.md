@@ -158,9 +158,10 @@ embedded job client is not declared local, with `model_unavailable` when there i
 while an `analyze`, `scan`, `plan_apply` or `runtime_serve` job runs (and `kb.analyze` and
 `plan.apply` now refuse while a `runtime_serve` job runs). The job stops at
 `min(2 × budget_tokens, cap_tokens)`, with no cap when `cap_tokens` is 0; its result is the
-`ServeReport`: `worklist_id`, `batches`, `items`, `remaining`, `requests`, `input_tokens`,
-`output_tokens`, `total_tokens`, `limit_tokens`, `stopped` (`done` or `limit`) and `price_usd` (at
-the user's price for the provider, `null` when none is set). The language of a headless run is the
+`ServeReport`: `worklist_id`, `batches`, `items`, `remaining`, `failed` (documents the model could
+not finish, offered again by the next run), `requests`, `input_tokens`, `output_tokens`,
+`total_tokens`, `limit_tokens`, `stopped` (`done`, `limit`, or `error` when the provider keeps
+refusing) and `price_usd` (at the user's price for the provider, `null` when none is set). The language of a headless run is the
 base's pin, else the user's, else `en` (put in the job's parameters when `runtime.serve` starts; since
 AL6, before it the user's config only): it decides the instructions of telcontar's MCP server that
 the runtime sends to the model. `runtime.chat` and `runtime.answer`
@@ -276,7 +277,8 @@ the caller receives is a fresh copy: tuples come back as lists and keys as strin
 5. **Idle stop**: no connected client and no running job for `idle_timeout` (`config.toml`
    `[daemon] idle_timeout`, in seconds, default 900, a float is allowed; `tct daemon --idle-timeout`
    overrides it) → clean shutdown (checkpoint jobs, close bases). It never stops while a client is
-   connected or a job runs. `SIGTERM` and `daemon.stop` interrupt the running jobs: each is
+   connected or a job runs. The app calls `settings.get` every minute while it is open, so an open
+   app keeps the daemon running. `SIGTERM` and `daemon.stop` interrupt the running jobs: each is
    recorded as `interrupted` with its checkpoint and resumes when its base opens next
    (`daemon.stop` returns `{stopping, interrupted}`).
 6. **Crash recovery**: the daemon runs its engine with `auto_resume`: when a base opens, its

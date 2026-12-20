@@ -174,13 +174,16 @@ class ServeReport(BaseModel):
     items: int
     """Documents given to the model."""
     remaining: int
+    failed: int = 0
+    """Documents the model could not finish; the next run offers them once more."""
     requests: int
     input_tokens: int
     output_tokens: int
     total_tokens: int
     limit_tokens: int
     stopped: str
-    """``done``, or ``limit``: the tokens allowed (the base's cap, twice the estimate) are spent."""
+    """``done``; ``limit``: the tokens allowed (the base's cap, twice the estimate) are spent;
+    ``error``: the provider kept refusing, the run stopped with what it spent."""
     price_usd: float | None
     """At the price the user gave for this provider; ``None`` when none is set."""
 
@@ -228,6 +231,7 @@ def serve_handler(engine: Engine) -> JobHandler:
             batches=served.batches,
             items=served.items,
             remaining=served.remaining,
+            failed=served.failed,
             requests=usage.requests,
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,

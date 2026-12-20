@@ -546,15 +546,17 @@ def plan_ops(
             category, decided = record.get("category"), True
         if not decided or category not in folders or doc_id not in paths:
             continue
-        if sure is not None and not sure(doc_id, category):
-            unsure += 1
-            continue
         mine: list[Op] = []
         if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
             mine.append(Move(doc=doc_id, dest_dir=folders[category]))
         moved = bool(mine)
         if record.get("category") != category or placements.status_of(record) != "applied":
             mine.append(SetCategory(doc=doc_id, category=category))
+        if not mine:  # already filed there: nothing to run, nothing to ask
+            continue
+        if sure is not None and not sure(doc_id, category):
+            unsure += 1
+            continue
         folder_ops = len(used | {folders[category]} if moved else used)  # at most one mkdir each
         if len(ops) + len(mine) + folder_ops > MAX_OPS_PER_PLAN:
             remaining += 1

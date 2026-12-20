@@ -52,6 +52,8 @@ class Engine:
         auto_resume: bool = False,
     ) -> None:
         self.home = home if home is not None else TctHome.from_env()
+        self._config_stamp: tuple[int, int] | None = None
+        self._config = UserConfig()
         self.config = config if config is not None else load_user_config(self.home)
         self.clock = clock
         # The user's home directory, told by the facade (the CLI), so kb.init can refuse it.
@@ -127,6 +129,21 @@ class Engine:
             return nullcontext()
         with self._state:
             return self._kb_locks.setdefault(kb_id, threading.RLock())
+
+    # -- the user's config ---------------------------------------------------------------------
+
+    @property
+    def config(self) -> UserConfig:
+        """The user's ``config.toml``, read again once it changed on disk: ``tct setup`` or an
+        editor writes it from another process while the daemon runs."""
+        stamp = _stamp(self.home.config_file)
+        if stamp != self._config_stamp:
+            self._config, self._config_stamp = load_user_config(self.home), stamp
+        return self._config
+
+    @config.setter
+    def config(self, value: UserConfig) -> None:
+        self._config, self._config_stamp = value, _stamp(self.home.config_file)
 
     # -- events -------------------------------------------------------------------------------
 
@@ -243,6 +260,14 @@ class Engine:
             self._kbs.clear()
             self._listeners.clear()
         self._loop = None
+
+
+def _stamp(path: Path) -> tuple[int, int] | None:
+    try:
+        found = path.stat()
+    except OSError:
+        return None
+    return found.st_mtime_ns, found.st_size
 
 
 def _path_key(path: Path) -> str:

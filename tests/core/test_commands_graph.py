@@ -240,6 +240,21 @@ async def test_a_model_does_not_change_what_a_person_validated(
     assert records(client, kb)[f"concept:{node_id}"]["status_by"] == "chat"
 
 
+async def test_a_relation_the_user_rejected_in_the_chat_stays_rejected(
+    client: InProcessClient, kb: str
+) -> None:
+    ids = (await seed(client, kb))["ids"]
+    relation = {"type": "LEADS", "from": ids[1], "to": ids[0]}
+    await as_model(client, "graph.upsert", {"kb": kb, "relations": [{**relation,
+                                                                      **prov(status="rejected")}]})  # fmt: skip
+    again = {**relation, **prov(status="proposed")}  # a headless run finds it again
+    await client.engine.call(
+        "graph.upsert", {"kb": kb, "relations": [again]}, actor=f"mcp:{EMBEDDED_JOB_CLIENT}"
+    )
+    [kept] = [r for k, r in records(client, kb).items() if k.startswith("relation:LEADS")]
+    assert (kept["status"], kept["status_by"]) == ("rejected", "chat")
+
+
 async def test_the_open_graph_follows_a_write_without_a_rebuild(
     client: InProcessClient, kb: str
 ) -> None:

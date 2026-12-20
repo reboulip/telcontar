@@ -98,10 +98,19 @@ def served_lines(report: dict[str, Any]) -> list[str]:
         f"{report['input_tokens']} tokens in, {report['output_tokens']} out"
         + (f", about {price} USD at your price" if price is not None else "")
     ]
+    if report.get("failed"):
+        lines.append(
+            f"{report['failed']} documents could not be finished: the next run tries again"
+        )
     if report["stopped"] == "limit":
         lines.append(
             f"stopped at {report['limit_tokens']} tokens; {report['remaining']} documents left: "
             "run the command again to go on"
+        )
+    elif report["stopped"] == "error":
+        lines.append(
+            f"stopped: the provider kept refusing; {report['remaining']} documents left: "
+            "run the command again later"
         )
     return lines
 

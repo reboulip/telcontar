@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from telcontar.agent.client import EngineClient
@@ -67,8 +67,12 @@ class Served:
     items: int = 0
     """Documents given to the model."""
     remaining: int = 0
+    failed: int = 0
+    """Documents the model could not finish (a filtered text, bad tool calls twice): left for the
+    next run, which offers them once more."""
     stopped: str = "done"
-    """done, or limit: the tokens allowed were spent (the base's cap, or twice the estimate)."""
+    """done; limit: the tokens allowed were spent (the base's cap, or twice the estimate); error:
+    the provider kept refusing (rate limit, outage), so the run stops with what it has spent."""
     usage: RunUsage = field(default_factory=RunUsage)
     """Every run's usage, the one a limit stopped included."""
 
@@ -121,4 +125,9 @@ async def serve(
                 )
             except UsageLimitExceeded:
                 served.stopped = "limit"
+            except UnexpectedModelBehavior:  # this document only: the others go on
+                served.failed += 1
+            except ModelAPIError:  # the provider, for every document: stop, keep the report
+                served.stopped = "error"
+                break
     return served

@@ -102,6 +102,38 @@ async def test_a_run_stops_at_twice_the_estimate_and_at_the_cap(
     assert report["remaining"] >= 0 and len(fake.requests) == 1
 
 
+async def test_a_document_the_model_cannot_finish_does_not_stop_the_run(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    def stuck_on_the_first(turn: Turn) -> Step | str:
+        item = json.loads(turn.prompt.split("\n\n", 1)[1])["items"][0]
+        return ("shell", {}) if item["path"].endswith("file-0.txt") else summarise_each(turn)
+
+    with FakeLLM(stuck_on_the_first, key=KEY) as fake:
+        provider(fake)
+        work = await prepared(client, kb)
+        status = await serve(client, kb, work["worklist_id"], 1_000_000)
+    assert status["state"] == "succeeded", status["error"]
+    report = status["result"]
+    # the stuck one is offered twice (the worklist's rule), then left; the other is written
+    assert (report["stopped"], report["items"], report["failed"]) == ("done", 3, 2)
+    got = {d["path"]: d for d in (await client.call("doc.list", {"kb": kb}))["items"]}
+    written = await client.call("doc.get", {"kb": kb, "doc": got["notes/file-1.txt"]["doc_id"]})
+    assert written["fields"]["summary"]["value"].startswith("summary ")
+
+
+async def test_a_provider_that_keeps_refusing_stops_the_run_with_its_report(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    with FakeLLM(summarise_each, key="sk-another-key") as fake:  # 401 for our key
+        provider(fake)
+        work = await prepared(client, kb)
+        status = await serve(client, kb, work["worklist_id"], 1_000_000)
+    assert status["state"] == "succeeded", status["error"]
+    report = status["result"]
+    assert (report["stopped"], report["items"]) == ("error", 1)  # not one call per document
+
+
 async def test_only_the_user_starts_a_paid_run_and_never_on_a_local_base(
     client: InProcessClient, kb: str, provider: Any
 ) -> None:

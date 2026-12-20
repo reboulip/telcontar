@@ -446,7 +446,8 @@ def bundle_review(ctx: CallContext, params: ReviewParams) -> review.Review:
     }
     found = []
     for bundle_id, data in kb.records.live("bundle"):
-        decided = data.get("status") if data.get("status_by") in PERSON else None
+        status = data.get("status")  # a person who saved a bundle as proposed did not decide it
+        decided = status if status != "proposed" and data.get("status_by") in PERSON else None
         if data.get("status") != "proposed" and decided is None:
             continue
         sure = decided is None and _sure(data, contents, floor)

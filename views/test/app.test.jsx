@@ -1,7 +1,7 @@
 // The app page: its session, its first run, its screens, and the views it opens as the user.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App, parseRoute, routeOf } from "../app/App.jsx";
+import { App, KEEP_ALIVE_MS, parseRoute, routeOf } from "../app/App.jsx";
 import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
 import { PlanReview } from "../plan/PlanReview.jsx";
@@ -118,6 +118,38 @@ describe("app", () => {
     expect(calls).toContainEqual({ method: "setup.apply", params: { answers, digest: "d1" } });
     expect(screen.getByTestId("nav-plans").textContent).toBe("Plans");
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages");
+  });
+
+  it("keeps the daemon awake while it is open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const calls = [];
+      render(<App open={async () => fakeSession("en", calls)} env={env("#/-/bases")} />);
+      await waitFor(() => screen.getByTestId("nav-plans"));
+      const asked = () => calls.filter((c) => c.method === "settings.get").length;
+      const before = asked();
+      await vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS);
+      expect(asked()).toBe(before + 1); // a call well inside the daemon's idle timeout
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("starts a screen again on another base, one already open too", async () => {
+    const calls = [];
+    const session = fakeSession("en", calls);
+    const base = session.call;
+    session.call = (method, params) =>
+      method === "kb.open" ? (calls.push({ method, params }), Promise.resolve({ kb_id: params.path })) : base(method, params);
+    const where = env("#/K1/dialogue");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("text"));
+    where.location.hash = "#/K2/dialogue";
+    await waitFor(() => expect(calls).toContainEqual({ method: "kb.open", params: { path: "K2" } }));
+    await waitFor(() => screen.getByTestId("text"));
+    fireEvent.input(screen.getByTestId("text"), { target: { value: "a draft about K2" } });
+    where.location.hash = "#/K1/dialogue"; // open already: no loading screen in between
+    await waitFor(() => expect(screen.getByTestId("text").value).toBe(""));
   });
 
   it("needs a base for a base's screens", async () => {
