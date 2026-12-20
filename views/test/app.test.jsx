@@ -6,8 +6,10 @@ import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { appTransport } from "../shared/adapter.js";
+import bundle from "./fixtures/bundle.json";
 import plan from "./fixtures/plan-preview.json";
 import status from "./fixtures/status.json";
+import taxonomy from "./fixtures/taxonomy.json";
 
 afterEach(cleanup);
 
@@ -138,6 +140,29 @@ describe("app", () => {
     expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "plan", id: plan.plan_id } });
     fireEvent.click(screen.getByTestId("back"));
     await waitFor(() => screen.getByTestId("plans"));
+  });
+
+  it("opens a bundle from the reviews and the taxonomy, each view on the app transport", async () => {
+    const calls = [];
+    const base = fakeSession("en", calls);
+    const shown = { bundle, taxonomy };
+    const call = async (method, params = {}) => {
+      if (method === "kb.log") return { events: [{ kind: "bundle.upsert", data: { bundle_id: "B1" } }] };
+      if (method !== "view.load" || !shown[params.view]) return base.call(method, params);
+      calls.push({ method, params });
+      return { view: params.view, id: params.id, kb: params.kb, lang: "en", data: shown[params.view] };
+    };
+    const session = { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
+    const where = env("#/K1/reviews");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByText("Bundle B1"));
+    fireEvent.click(screen.getByText("Bundle B1"));
+    expect(where.location.hash).toBe("#/K1/reviews/bundle-B1");
+    await waitFor(() => screen.getByTestId("role-D2"));
+    expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundle", id: "B1" } });
+    fireEvent.click(screen.getByTestId("nav-taxonomy"));
+    await waitFor(() => screen.getByTestId("count-bills"));
+    expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "taxonomy", id: "current" } });
   });
 
   it("tells the user to start again when the session is over", async () => {

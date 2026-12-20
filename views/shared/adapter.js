@@ -122,6 +122,6 @@ export function appTransport({ view, id, kb, call, tell = async () => {} }) {
       return () => clearInterval(timer);
     },
     act: (action, args = {}) => call("view.act", { kb, view, id, action, args }),
-    tell, // the app has no conversation (the dialogue screen comes later)
+    tell, // a view in the app talks to no conversation: the dialogue screen is its own
   };
 }

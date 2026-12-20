@@ -1,10 +1,11 @@
-// The same component tests run against both adapters (app-runtime.md, acceptance 1).
+// The same component tests run against every adapter and in an MCP Apps host (app-runtime.md,
+// acceptance 1).
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { createTransport } from "../shared/adapter.js";
 import { rowsOf } from "../shared/tree.js";
-import { adapters as shared } from "./adapters.js";
+import { heard, adapters as shared } from "./adapters.js";
 import plan from "./fixtures/plan-preview.json";
 
 const meta = { view: "plan", id: plan.plan_id, kb: "kb-1", lang: "en", token: "bridge-token" };
@@ -38,7 +39,10 @@ const adapters = {
     const location = { search: "?t=link-token", pathname: `/ui/plan/${plan.plan_id}` };
     return createTransport({ page: "plan", location, fetch });
   },
+  app: (calls, after = approved) => shared.app("plan", plan.plan_id, plan, calls, after.data),
+  host: (calls, after = approved) => shared.host("plan", plan.plan_id, plan, calls, after.data),
 };
+const inClient = (kind) => kind === "bridge" || kind === "host";
 
 afterEach(cleanup);
 
@@ -55,10 +59,12 @@ describe.each(Object.keys(adapters))("plan review, %s adapter", (kind) => {
     expect(screen.getByTestId("approve").disabled).toBe(true);
     const sent = calls.at(-1);
     expect(sent.args.confirm_token).toBe("token-1");
-    if (kind === "bridge") expect([sent.name, sent.token]).toEqual(["view_plan", "bridge-token"]);
-    else expect(sent.url).toBe(`/api/plan/${plan.plan_id}/approve`);
+    if (inClient(kind)) expect([sent.name, sent.token]).toEqual(["view_plan", "bridge-token"]);
+    else if (kind === "local") expect(sent.url).toBe(`/api/plan/${plan.plan_id}/approve`);
+    else expect([sent.action, sent.view, sent.id]).toEqual(["approve", "plan", plan.plan_id]);
     // In a client, the conversation hears of it so the model goes on.
-    if (kind === "bridge") await waitFor(() => expect(told.at(-1)).toContain(plan.plan_id));
+    const conversation = kind === "bridge" ? told : heard;
+    if (inClient(kind)) await waitFor(() => expect(conversation.at(-1)).toContain(plan.plan_id));
   });
 });
 

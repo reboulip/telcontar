@@ -211,7 +211,7 @@ def serve_handler(engine: Engine) -> JobHandler:
                 model_for(engine.config),
                 limit_tokens=limit,
                 run_id=params.run_id,
-                lang=engine.config.language or "en",
+                lang=str(job.params.get("lang") or engine.config.language or "en"),
                 between=job.raise_if_cancelled,
             )
         )
@@ -274,5 +274,9 @@ def runtime_serve(ctx: CallContext, params: ServeParams) -> ServeStarted:
     cap = kb.settings.cap_tokens
     limit = min(2 * params.budget_tokens, cap) if cap > 0 else 2 * params.budget_tokens
     ctx.jobs.register(SERVE, serve_handler(ctx.engine))
-    wire = {"serve": params.model_dump(mode="json"), "limit_tokens": limit}
+    wire = {
+        "serve": params.model_dump(mode="json"),
+        "limit_tokens": limit,
+        "lang": kb.settings.lang or ctx.config.language or "en",  # the base's pin wins
+    }
     return ServeStarted(job_id=ctx.jobs.start(SERVE, kb=kb.kb_id, params=wire).job_id)

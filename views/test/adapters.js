@@ -1,6 +1,25 @@
-// The two transports of a view over a scripted answer: `calls` receives what the view sends.
+// The transports of a view over a scripted answer: `calls` receives what the view sends. `host`
+// runs the view's real ext-apps App against the SDK's own host side (AppBridge), the MCP Apps
+// test host of app-runtime.md acceptance 1, over an in-memory link instead of an iframe.
+import { App } from "@modelcontextprotocol/ext-apps";
+import { AppBridge } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { expect } from "vitest";
 import { appTransport, createTransport } from "../shared/adapter.js";
+
+export const heard = []; // the messages a view sent the host's conversation
+
+function linked() {
+  const end = (other) => ({
+    async start() {},
+    async send(message) {
+      queueMicrotask(() => other().onmessage?.(structuredClone(message)));
+    },
+    async close() {},
+  });
+  const one = end(() => two);
+  const two = end(() => one);
+  return [one, two];
+}
 
 export const adapters = {
   bridge(view, id, data, calls, after = data) {
@@ -16,6 +35,28 @@ export const adapters = {
       }
     }
     return createTransport({ page: view, App: FakeApp, location: { search: "" } });
+  },
+  host(view, id, data, calls, after = data) {
+    const envelope = (of) => ({ view, id, kb: "kb-1", lang: "en", data: of });
+    const [inView, inHost] = linked();
+    const host = new AppBridge(null, { name: "test-host", version: "1" }, { serverTools: {} });
+    host.oncalltool = async ({ name, arguments: args }) => {
+      calls.push({ name, ...args });
+      return { content: [], structuredContent: envelope(args.action === "load" ? data : after) };
+    };
+    host.onmessage = async ({ content }) => {
+      heard.push(content[0].text);
+      return {};
+    };
+    const meta = { view, id, kb: "kb-1", lang: "en", token: "bridge-token" };
+    host.oninitialized = () => host.sendToolResult({ content: [], _meta: { "telcontar/view": meta } });
+    host.connect(inHost);
+    class InHost extends App {
+      connect() {
+        return super.connect(inView);
+      }
+    }
+    return createTransport({ page: view, App: InHost, location: { search: "" } });
   },
   local(view, id, data, calls, after = data) {
     const envelope = (of) => ({ view, id, kb: "kb-1", lang: "en", data: of });

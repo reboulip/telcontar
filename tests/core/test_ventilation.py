@@ -121,6 +121,19 @@ async def test_a_model_places_the_residue_from_a_worklist(client: InProcessClien
     assert (await rows(client, kb, again["run_id"]))["in/zzz.txt"]["stage"] == "llm"
 
 
+async def test_each_copy_left_undecided_is_an_item_of_its_own(
+    client: InProcessClient, kb: str, tmp_path: Path
+) -> None:
+    put(tmp_path / "base", "in/copy.txt", WORDS)  # the same bytes as in/zzz.txt
+    await scan_result(client, kb)
+    done = await job(client, "placement.suggest", {"kb": kb})
+    result = await prepare(client, kb, selection={"placement_run": done["run_id"]})
+    batch = await next_batch(client, kb, result["worklist_id"])
+    placed = {item["doc_id"] for item in batch["items"]}
+    assert placed == {await doc_id(client, kb, p) for p in ("in/zzz.txt", "in/copy.txt")}
+    assert "duplicate" not in result["counts"]
+
+
 async def test_the_model_relays_the_users_choice_from_the_chat(
     client: InProcessClient, kb: str
 ) -> None:
