@@ -1,71 +1,68 @@
 # Telcontar
 
-!!! warning "Telcontar 1.x"
-    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+Telcontar is a local knowledge-management engine for a folder of documents. Its main product is
+an **MCP server**: the AI runtime you already use calls it to scan the folder, analyse documents,
+search them, build a knowledge graph and propose a better filing. Telcontar keeps what it learns
+in a `.tct/` folder beside your documents. Every file change is a plan that you can approve and
+undo, and nothing is ever deleted.
 
-Telcontar is a locally-run, profile-driven document-intelligence engine. Point it at a messy directory, and it will:
-
-1. **Analyse** each file — extract title, date, document type, summary, and key people via an LLM
-2. **Organize** the tree — rename files to readable names, move them to sensible locations, quarantine clutter
-3. **Synthesize** — produce `INDEX.md`, `manifest.json`, and a narrative `SUMMARY.md`
-
-All file I/O stays on your machine. Only the text content needed for reasoning is sent to any OpenAI-compatible endpoint (Azure OpenAI, Mammouth, or another compatible provider).
+!!! note "Pre-release"
+    These pages describe telcontar 2.0, which is in pre-release (`2.0.0.dev0`). The documentation
+    of telcontar 1.x lives with its code on the
+    [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
 
 ---
 
-## Core concepts
+## Core ideas
 
-| Concept | What it is |
+| Idea | What it is |
 |---|---|
-| **MCP server** | A Python process exposing guarded file tools over the Model Context Protocol |
-| **MCP host** | A NiceGUI web UI that drives the agent loop and handles user approval |
-| **Domain profile** | A TOML file externalizing everything corpus-specific: types, entities, naming convention |
-| **Plan** | A list of proposed file operations that the user reviews and approves before execution |
-| **Registry** | A content-addressed document memory (sha256 → metadata), keyed so records survive renames |
+| **Base** | A folder that telcontar manages. Its memory is the `.tct/` folder inside it, and it travels with the folder. |
+| **Knowledge level** | What telcontar knows about a document, from `L0` (inventoried) to `L4` (validated by you). |
+| **Plan** | A list of file operations (move, rename, trash, ...). You see it before it runs, and you can undo it. |
+| **Trash** | `.tct/bin/` inside the base. A removed file goes there; only you can empty it. |
+| **Policy** | The rules you approve for a taxonomy. A plan that follows them runs without asking you again. |
+| **Profile** | A Markdown file that adapts telcontar to a kind of corpus: document types, fields, roles. |
+
+## Three ways in
+
+- **MCP server** (`tct mcp`): for AI runtimes. `tct install <runtime>` connects one.
+- **Command line** (`tct`): status, scans, plans, undo, setup.
+- **Local app** (`tct app`): a page in your browser, on `127.0.0.1` only.
+
+All three use one local daemon, which owns the bases.
 
 ---
 
-## Navigation
+## Where to start
 
 <div class="grid cards" markdown>
 
 - **[Getting Started](getting-started/installation.md)**
 
-    Install, configure, and run telcontar on your first directory in under 10 minutes.
+    Install telcontar, run the setup wizard, and create your first base.
 
 - **[User Guide](user-guide/how-it-works.md)**
 
-    Understand the agent loop, approval flow, domain profiles, and output files.
+    Bases, knowledge levels, plans and the trash; the journeys; runtimes; approval and policy.
 
 - **[MCP Tools Reference](reference/mcp-tools.md)**
 
-    Complete reference for all tools exposed by the MCP server, grouped by safety category.
+    Every tool, resource, prompt and skill of the MCP server.
 
-- **[Developer Guide](developer/architecture/core.md)**
+- **[Developer Guide](developer/contributing.md)**
 
-    Internals, module-by-module breakdown, and how to extend or contribute.
+    Set up a clone, run the checks, build the views and the Windows packages.
 
 </div>
 
 ---
 
-## Quick example
-
-```bash
-# Install
-uv tool install telcontar
-
-# Run (first launch opens the setup wizard)
-telcontar
-```
-
-The setup wizard guides you through entering your API key (stored securely in the OS credential store). Telcontar opens in its own native window by default (falling back to a browser tab if that's not available, or pass `--browser` to always use one), then asks for a target directory, analyses it, and shows a plan of file operations for your approval before anything is moved.
-
----
-
 ## Design principles
 
-- **Safety first.** Nothing is ever deleted — clutter goes to a quarantine folder. Every destructive operation is journaled and reversible; undo is a deliberate, user-only action in the web UI, never something the agent itself can trigger.
-- **Local execution.** File I/O never leaves the machine; only content snippets go to the model.
-- **Profile-driven.** Swap corpus types (IS/IT project, legal, personal archive…) by pointing at a different TOML file — no code changes.
-- **One language, one toolchain.** Python + uv end to end.
+- **Never delete.** The only deletion is your own `tct purge` of the trash.
+- **Never overwrite.** A name that is taken gets a numbered suffix, or the operation is skipped.
+- **Every file change goes through a plan**, and every applied plan can be undone.
+- **Undo is yours.** No AI tool undoes, restores or purges.
+- **Local first.** The index, the graph and the caches stay on your machine. Document text goes to
+  an AI client only through `doc_text`, which applies your egress settings and logs each read.

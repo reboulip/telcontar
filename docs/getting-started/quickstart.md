@@ -1,115 +1,134 @@
 # Quick Start
 
-!!! warning "Telcontar 1.x"
-    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+This page takes you from a fresh install to a first plan on your own folder. It assumes you have
+done the [installation](installation.md).
 
-This walkthrough organizes a sample directory from scratch. It assumes you have completed [Installation](installation.md).
-
----
-
-## 1. Launch telcontar
+## 1. Run the setup wizard
 
 ```bash
-telcontar
+tct setup
 ```
 
-Telcontar opens in its own native window (via `pywebview`, Windows only) rather than a browser tab — pass `--browser` to always use the system browser instead, or telcontar falls back to it automatically (with a warning) if `pywebview` isn't installed or the platform isn't Windows.
+The wizard asks its questions, lists every change it would make, then asks "Make these
+changes?" (the default is no). Each step is optional, and you can run the wizard again later.
 
----
+1. **Language**: English, French or German.
+2. **AI runtimes**: the runtimes found on this machine (Claude Code, Claude Desktop, VS Code,
+   opencode, Hermes, Mistral Vibe). Each one you pick gets the telcontar MCP server and its skills
+   ([Runtimes](../user-guide/runtimes.md)).
+3. **Model access** for the built-in runtime: an OpenAI-compatible endpoint, a model and a key.
+   The key goes to the OS keyring, never to a file. Skip this step if you only use an existing
+   AI runtime.
+4. **Local models** (optional): the machine's RAM and disk, then each model with its size, speed,
+   quality and licence ([Local inference](../user-guide/local-inference.md)).
+5. **A first base**: a folder and a profile. The wizard creates the base, scans it, and estimates
+   what a first discovery would cost.
+6. **Check**: each connected runtime has its entry, the local models verify, and the model
+   provider answers.
 
-## 2. First-run setup wizard
+`tct setup --dry-run` only lists the changes. The local app (`tct app`) shows the same wizard
+while no language is set, and its Settings screen can open it again.
 
-If this is your first time running telcontar, the **setup wizard** appears automatically (`/setup`). It takes about two minutes.
+## 2. Make a folder a base
 
-**Welcome** — a short explanation of what telcontar needs: the web address of your AI service, and an API key.
+Skip this step if the wizard created your base.
 
-**Step 1 — Choose your AI service:**
-
-Pick **Any OpenAI-compatible service** (Mammouth, OpenAI, a local inference server, etc.) or **Azure OpenAI**, if that's what you use.
-
-**Step 2 — Enter your details:**
-
-Paste the service URL and your API key. The key is stored securely in your OS credential store (Windows Credential Manager or macOS Keychain) — it never touches a plain text file.
-
-**Step 3 — Choose your document type:**
-
-Pick the vocabulary that best matches what you'll organize:
-
-- **IS/IT project** — technical and business documents
-- **Personal files** — invoices, contracts, administrative records
-- **Research papers** — academic and scientific articles
-
-The wizard saves your settings and takes you straight to the startup page. You will not see it again on subsequent launches.
-
-!!! tip
-    You can update any of these settings at any time from **⚙ Settings** — reachable from the nav bar's **Settings** tab or the sidebar, on every page.
-
----
-
-## 3. Choose a directory to organize
-
-The startup page shows a browsable directory tree in the left sidebar, rooted at the directory you launched `telcontar` from (falling back to your home directory if that directory can't be read). Use the sidebar's "up one level" button or drive-root dropdown to browse elsewhere, then click the folder you want to organize — the sidebar highlights your selection. Then press **Use selected directory** to start an Organize run, or **Query** to open a read-only chat over an already-analyzed corpus.
-
-!!! tip
-    **Query** requires the selected folder, or a parent of it, to contain a `.organizer/` from a previous Organize run. Use it after a previous Organize run to ask natural-language questions without touching the files.
-
----
-
-## 4. Review the overview and add instructions (optional)
-
-The Organize run page opens on a **starter pane** instead of jumping straight into the agent loop. It shows a code-generated, deterministic overview of the target directory — no file content is read and no LLM call is made yet: target directory, file/subfolder counts, and the most common file types present.
-
-Below that, an optional field invites steering instructions — e.g. "group by workstream", "keep the 2024 invoices together", "don't quarantine drafts". Type any instructions you want the agent to follow, or leave the field blank to let it use its own best judgement. Press **Start organizing** to leave the starter pane — the chat transcript appears and the agent loop begins. If you typed instructions, they appear as your first turn in the transcript and are passed along to the agent.
-
----
-
-## 5. Watch the agent work
-
-The run page shows the directory tree in the left sidebar (which live-updates as files are renamed, moved, or quarantined) and a chat transcript on the right, with a progress bar and status line above the chat box.
-
-Before any chat turn appears, telcontar deterministically discovers and checksums the whole directory tree, silently — no LLM call, and no transcript turn for this step, just the **progress bar** (e.g. "12 / 47 documents analyzed", with the document currently being read). If it finds documents it hasn't seen before, it pauses once to show a cost estimate scoped to just those new documents (see [How It Works](../user-guide/how-it-works.md#the-cost-estimate-approval-gate)) before reading and analyzing them. `telcontar` narrates the steps that follow in plain language, one entry per macro-task (e.g. "Reading documents…", "Recording documents in memory…", "Checking for duplicates…") — interleaved right into the chat transcript, in the order things actually happened. Below that, a separate compact strip lists every individual tool call telcontar makes, one line each — each entry can be expanded to see the raw call and result behind it.
-
-New documents are analyzed in isolated batches of 10 — read/extract, then one forced-tool LLM call returning a structured record per document, then recorded into the registry in one `record_document_batch` call per batch. Only once every new document is recorded does the chat loop begin; the agent (now working from a digest of the whole corpus, not raw file content) calls `find_duplicates` while planning to spot the copy.
-
----
-
-## 6. Review and approve the plan
-
-Once analysis is complete, the agent proposes a plan. A dialog opens showing the target directory tree **before** and **after** the plan, side by side — each proposed operation appears as a checked-by-default checkbox on the "after" side. Below the tree:
-
-- **Uncheck** any operation you want to skip before approving.
-- Type a description in the **refine** field and press **Refine** to send feedback and have the agent revise the plan (e.g. "merge the drafts into one folder", "don't quarantine the specs").
-- **Reject** discards the plan; the agent starts over.
-- **Approve** executes the checked operations immediately.
-
-!!! tip
-    Each operation is journaled. If something goes wrong after approval, open the **Journal** button (top of the run page, showing a live count of recorded operations) and press **Undo last operation** — undo is a manual, confirmed action, not something the agent can trigger itself.
-
----
-
-## 7. See the results
-
-After execution the agent synthesizes:
-
-```
-messy/
-├── 2024-01-15_rapport_q1.docx
-├── 2024-01-10_support_copil_jan.pptx
-├── notes_reunion.txt
-├── draft_contrat.docx
-├── INDEX.md          ← human-readable tree + changelog
-├── manifest.json     ← structured metadata
-├── SUMMARY.md        ← narrative summary
-└── _quarantine/
-    └── copy_of_rapport_final_v3.docx
+```bash
+tct init "C:\Users\me\Documents\Project"     # or: cd into the folder, then tct init
+tct scan --kb "C:\Users\me\Documents\Project"
 ```
 
-A desktop notification fires when the agent is done. The chat box at the bottom of the run page has actually been live the whole time — you can type a message at any point during the run (e.g. "actually, group by year instead") and it gets woven in as soon as the agent is between turns, instead of waiting for the run to finish. Now that the run is done, it works the same way to continue the conversation — type a follow-up message (e.g. "quarantine the drafts too") to keep going with the same mutating toolset, without restarting the run. Two buttons appear once the run is done: **Query this corpus** opens a separate read-only query mode to ask questions about the corpus, and **Browse corpus** opens a table/detail view of every analyzed document.
+`tct init` writes only a `.tct/` folder inside the folder. It does not touch your files. The
+default profile is `generic`; pick another with `--profile` (`is_it_project`, `personal_files`,
+`research_papers`; see [Domain profiles](../user-guide/profiles.md)).
 
----
+`tct scan` takes the inventory: every file, its size, dates and content hash, plus what can be
+read without a model (file names, folders, Office and PDF properties).
+
+```text
+scan done: 3 new, 2 duplicate
+```
+
+From inside the base folder, commands find the base by themselves. From elsewhere, add
+`--kb <folder>`.
+
+## 3. Read the status
+
+```bash
+tct status
+```
+
+```text
+Base « Project »  profile generic, 3 documents tracked
+        new   unchanged   modified   moved   missing   ignored   duplicate
+Files     3           0          0       0         0         0           2
+           L0   L1   L2   L3   L4   stale   failed   exclud…   quaran…   trashed
+Knowled…    0    3    0    0    0       0        0         0         0         0
+              all   title   type   summary
+Reliability   8 %    20 %    0 %       0 %
+Suggestion: analyse the 3 new documents
+Suggestion: review the 2 duplicates → tct duplicates
+```
+
+- **Files**: what the last scan saw, like `git status`.
+- **Knowledge**: how much telcontar knows about each document, from `L0` (inventoried) to `L4`
+  (validated by you). See [How it works](../user-guide/how-it-works.md#knowledge-levels).
+- **Reliability**: how sure the known fields are.
+- **Suggestions**: the next useful command.
+
+`tct check` gives a health check: duplicates, old versions in reference folders, open
+contradictions, filing, long paths and names.
+
+## 4. Discover the folder
+
+Discovery tells you what the folder is about while reading as little as possible. Start it in
+one of these ways:
+
+- in your AI runtime, ask "discover this folder with telcontar", or start the `discover` prompt
+  of the telcontar server (in Claude Code: `/mcp__telcontar__discover`);
+- in the local app (`tct app`): **Dialogue**, start from **discover**, then **Send** (this uses
+  the built-in runtime and its model key);
+- on Windows, right-click the folder: **Telcontar → Discover this folder** (after
+  `tct install explorer`).
+
+The assistant reads a small sample (by default 10 % of the documents, at most 30 per round),
+tells you what it thinks the folder is about, and asks you to confirm or correct. Your answers
+become the base's **identity sheet**, written in a marked block of the `README.md` at the root of
+the folder. You can edit that block later: telcontar reads your edits back as confirmations. A
+`README.md` that was there before, without telcontar's markers, is never touched.
+
+## 5. Your first plan: duplicate copies
+
+Ask your AI runtime to "check this base" (the `check` prompt). It lists the identical copies and
+proposes a **plan** that moves the extra copies to the trash. It keeps one copy of each file.
+
+Before the plan runs, you approve it:
+
+- your runtime shows an approval form, or the plan view; or
+- in a terminal:
+
+```bash
+tct plan preview <plan_id>    # the changes, the checks, whether approval is needed
+tct plan approve <plan_id>    # asks "Approve this plan?" (default no)
+tct plan apply <plan_id>
+```
+
+The copies go to `.tct/bin/<plan_id>/` inside the base. Nothing is deleted. To take the plan
+back:
+
+```bash
+tct undo
+```
+
+The local app's **Journal** screen does the same with an **Undo** button.
 
 ## Next steps
 
-- Adjust the approval level in **⚙ Settings** once you trust the agent — see [Approval Modes](../user-guide/approval-modes.md).
-- Understand the output files: [Outputs](../user-guide/outputs.md).
-- Learn how to create a profile for your own document corpus: [Adding a Profile](../developer/adding-profiles.md).
+- The journeys: [discovery, dialogue, taxonomy, ventilation, bundles, capitalisation,
+  health check](../user-guide/journeys.md).
+- When a plan runs without asking you: [Approval and policy](../user-guide/approval-policy.md).
+- Where the settings live: [Configuration](configuration.md).
+
+!!! tip "Coming from telcontar 1.x"
+    A folder that holds a 1.x `.organizer/` folder must be migrated before telcontar 2 opens it:
+    `tct migrate <folder>` (try `--dry-run` first). Nothing is deleted.

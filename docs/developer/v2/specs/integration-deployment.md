@@ -91,8 +91,8 @@ the CLI is `telcontar/cli/commands/install.py`).*
   doubts: VS Code's newer docs
   prefer `mcpServers` in a portable file; the Linux path of Claude Desktop is undocumented; a
   running Claude Code rewrites `~/.claude.json`, so install while it is closed.
-- **Not built:** `tct install explorer` (Phase 38), `tct uninstall --all` (Phase 38, AM7), the
-  setup wizard (Phase 37).
+- `tct install explorer`, `tct uninstall --all` and the setup wizard are built (see the "as built"
+  sections below).
 
 ## Claude plugin (INT-02)
 

@@ -15,7 +15,7 @@ uv sync --group dev --group test
 uv run pre-commit install
 ```
 
-For dev, configure your LLM endpoint either by running `telcontar` once (setup wizard) or by placing a project-local `.env` file with `LLM_BASE_URL` and `LLM_API_KEY`. See [Configuration](../getting-started/configuration.md) for the full reference.
+Run the CLI from the clone with `uv run tct ...`. The tests need no model and no key. To try the built-in runtime or a real AI runtime by hand, point `TCT_HOME` at a scratch folder first, so your real settings, bases and keyring entries stay apart, then run `uv run tct setup`. See [Configuration](../getting-started/configuration.md) for the settings.
 
 ---
 
@@ -38,15 +38,29 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy telcontar && 
 
 ### Windows bundle
 
-The release workflow builds a standalone Windows zip with PyInstaller (`packaging/windows/telcontar.spec`, run by `.github/workflows/windows-build.yml`). The spec also builds on Linux, which is enough to check the freeze logic locally:
+The release workflow builds the Windows bundle with PyInstaller (`packaging/windows/telcontar.spec`, run by `.github/workflows/windows-build.yml` on `windows-latest` for x64 and `windows-11-arm` for ARM64). The spec also builds on Linux, which is enough to check the freeze logic locally:
 
 ```bash
-uv sync --group build
-uv run pyinstaller --noconfirm packaging/windows/telcontar.spec
-uv run python packaging/windows/smoke_test.py dist/telcontar
+uv sync --no-default-groups --group build --extra local
+uv run --no-sync pyinstaller --noconfirm packaging/windows/telcontar.spec
+uv run --no-sync python packaging/windows/smoke_test.py dist/telcontar
 ```
 
-It is a one-dir build (the folder is still named `telcontar`) with one console executable, `tct.exe` (entry `telcontar.cli.main:main`). The smoke test runs `tct --version`, `tct init`, `tct scan` and `tct status --json`; the MCP handshake check comes back with `tct mcp`. If you add a package that ships data files, loads plugins by name, or is imported dynamically, add it to the `collect` list in the spec — the smoke test catches a missing import only if those commands touch it. Run **Actions → Windows build → Run workflow** to test a branch without tagging.
+It is a one-dir build (the folder is still named `telcontar`) with one console executable, `tct.exe` (entry `telcontar.cli.main:main`). The `[local]` extra ships in it; the dev group does not. The smoke test checks that the bundle starts and reports its version, runs `init`, `scan`, `status` and `rebuild --graph` on a small folder, answers an MCP handshake (the tools and the view resources), runs `tct setup` against a local fake model, and ships the skills (`tct install claude-code --dry-run`). If you add a package that ships data files, loads plugins by name, or is imported dynamically, add it to the `collect` list in the spec — the smoke test catches a missing import only if those commands touch it. Run **Actions → Windows build → Run workflow** to test a branch without tagging.
+
+### Windows packages and the release dry run
+
+`windows-build.yml` packages each bundle as a zip and a per-user MSI (`packaging/windows/telcontar.wxs`, WiX 7.0.1 as a `dotnet tool`; the MSI version comes from `packaging/windows/version.py`), writes a CycloneDX SBOM of the build environment, then runs `packaging/windows/msi_check.ps1`: install, `tct` on the new `PATH`, the Start menu shortcut, the installed program's smoke test, the integrations, an upgrade, and an uninstall that must leave nothing behind. A last job packs the Claude Desktop extension (`packaging/windows/mcpb/manifest.json`, `@anthropic-ai/mcpb`) from both zips. Every file gets a `.sha256` and a build provenance attestation.
+
+To rehearse a release without publishing, run **Actions → Release → Run workflow** with `dry_run` ticked (the default): it builds, checks and attests everything and skips the GitHub Release and PyPI.
+
+!!! warning "Windows-only parts: verified in CI dry runs only"
+    These parts are built and tested on GitHub's Windows runners, which run as administrators. Clean-VM validation is gate G5 (a clean Windows 11 machine with a standard user), not yet run:
+
+    - the right-click verbs (`telcontar/install/explorer.py`): unit tests on an in-memory registry, and `tests/install/test_explorer_windows.py` on the real registry under a disposable test key; their look in Windows 11 Explorer is unchecked;
+    - the MSI as a standard user, and its uninstall custom actions (`StopDaemon`, `RemoveIntegrations`, which runs `tct uninstall --all --keep-data`), including the daemon stop through the named pipe and Credential Manager from a custom action; the integration checks of `msi_check.ps1` (Claude Code entry and right-click menu kept by an upgrade, gone after `msiexec /x`) are written but, per the [integration spec](v2/specs/integration-deployment.md#tct-uninstall-all-as-built-am7), not yet run;
+    - the machine policy's registry source and owner check (`tests/core/test_machine_policy_windows.py`, with the values under a test key, never real HKLM);
+    - Claude Desktop installing the `.mcpb` extension.
 
 ### Views
 
@@ -142,7 +156,7 @@ uv run --group test coverage report --include="telcontar/core/*" --fail-under=90
 
 CI gates coverage at 85 % overall and 90 % for `telcontar/core`. Coverage also counts the daemon and the MCP facade, which run in child processes (`[tool.coverage.run]`: `patch = ["subprocess"]`, `parallel`, `sigterm`); `telcontar/daemon/_win32.py` is omitted. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.28 client from its own environment (`tests/mcp/client_v1/`, with its own `pyproject.toml` and lock) through `uv run --project`, so it needs `uv` and the network. `tests/daemon/test_acceptance.py` holds the daemon acceptance scenarios (S2, S5, S6, S9, S10).
 
-The full default suite takes about 250 s (1681 tests, measured 2026-12-06). The 1.x suite (about 1,230 tests) was deleted with the 1.x code in Phase 31.
+The full default suite takes about 20 minutes (2783 tests, measured 2026-12-20). The 1.x suite (about 1,230 tests) was deleted with the 1.x code in Phase 31.
 
 `testpaths` is `tests`, so a bare `pytest` never collects code outside it. Tests marked `slow` (medium/large corpus or long scenarios) are deselected by default.
 
@@ -237,6 +251,8 @@ uv run --group docs mkdocs serve
 uv run --group docs mkdocs build --strict
 ```
 
+Every page under `docs/` needs an entry in the `nav:` of `mkdocs.yml` (only `ROADMAP-ARCHIVE.md` is excluded), or the strict build fails. The 1.x pages live on the `maint/1.x` branch.
+
 The `doc-keeper` agent updates `docs/**` and `README.md` at the end of each feature implementation step. Do not manually update docs for feature changes — run `/dev-pipeline` and let `doc-keeper` handle it.
 
 ---
@@ -245,7 +261,10 @@ The `doc-keeper` agent updates `docs/**` and `README.md` at the end of each feat
 
 These are non-negotiable and enforced in code:
 
-1. **No delete tool.** The only removal path is quarantine. Do not add a `delete_file` tool.
-2. **No overwrite.** `check_no_overwrite` must be called before any rename or move. Do not bypass it.
-3. **Journal every destructive op.** `execute_plan` appends to the undo journal before returning. Maintain this invariant if you extend `execute_plan`.
-4. **Plan state machine.** Only transition plans via `Plan.transition()`. Do not set `plan.state` directly.
+1. **No deletion.** Only two modules may delete: `telcontar/core/repository/purge.py` (the user's `tct purge` of the trash) and `telcontar/install/uninstall.py` (what `tct install` wrote, and the data folder on `tct uninstall --all`). `tests/core/test_no_delete.py` is an AST check over `telcontar/` that fails on `unlink`, `rmtree`, `remove`, `rmdir` or `shutil.move` anywhere else. A removed document goes to the trash through a plan's `trash` operation.
+2. **No overwrite.** Use the collision checks of `telcontar.core.safety.collisions` and check again at apply time. Create files with `open(..., "xb")` or `os.link`; never rely on `os.rename`, which overwrites silently on POSIX.
+3. **Every file change goes through a plan**, and the executor journals each operation (`.tct/journal/undo/<plan_id>.jsonl`, flushed and `fsync`ed) before the next. Keep that order if you add an operation.
+4. **Path confinement.** Every path from a caller goes through `confine()` (`telcontar.core.safety.confinement`): no `..`, no escape through a link, no write into `.tct/` except `.tct/notes/`.
+5. **The user decides.** Undo, restore, purge, approving a plan or a policy and raising trust are refused to `mcp:*` actors (`CallContext.require_user` and its relatives). Do not add an MCP tool for them.
+6. **Untrusted content.** Document text reaches a model only through `doc.text`, after the egress and sensitivity checks, inside the injection delimiter (`wrap_untrusted`).
+7. **User state.** Only `telcontar.core.home` reads `TCT_HOME`, calls `platformdirs`, or calls `Path.home()` (`user_home()`). Tests isolate user state through the autouse `TCT_HOME` fixture of `tests/conftest.py`; a path that bypasses `telcontar.core.home` would leak into the real data folder.

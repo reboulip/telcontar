@@ -1,7 +1,7 @@
 # Security Model & Exposed Surface
 
-!!! warning "Telcontar 1.x"
-    This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+!!! warning "Telcontar 1.x and 2.x"
+    Sections 1 to 7 describe telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. Section 8 records the known limits of each 2.x phase. **Section 9 is the 2.x validation dossier (DEP-06)**: scope, trust boundaries, data flows, controls, threat model and residual risks, and what became of the 1.x findings.
 
 > Audience: IT / security reviewers evaluating telcontar, and maintainers hardening
 > it. This page is deliberately candid. telcontar is an **agentic** system — an LLM
@@ -355,10 +355,10 @@ single-user deployment.
 | **S3** | **High** | **[Remediated — 2026-07-07, see P0 #2, P2 #7]** ~~No path confinement; egress open by default. `ALLOWLIST_DIRS` is empty by default and enforced only on read/extract/compare — never on writes/moves/renames/quarantine. Reads can pull (and upload) any file the OS user can access; mutations can target any absolute or `..` path. The target directory is not a security boundary.~~ `check_within_root` confines **every** path-taking tool — reads, writes, and moves/renames/quarantine alike — to `target_dir` plus the server's own working directory, rejecting both absolute-path and `..` escapes identically (P0 #2). As of M7 (P2 #7), `ALLOWLIST_DIRS` itself also defaults to `[target_dir]` — via `Settings.effective_allowlist_dirs()` — instead of `[]` (no restriction), for the content-reading tools (`read_file`/`extract_text`/`compare_documents`, and the batch forms `read_file_batch`/`extract_text_batch` added in O1) that consult it; an explicit non-empty `ALLOWLIST_DIRS` always overrides that default and is used as-is, never merged with `target_dir`. Together these mean no path-taking tool, and no content-egress path, is unrestricted by default any longer. Narrowing to a smaller subtree of the target directory remains available only via explicit `ALLOWLIST_DIRS` configuration — that was always opt-in and remains so; it is an operator-configurable refinement, not a residual open gap. |
 | **S4** | **High** | **[Partially remediated — 2026-07-07, see P1 #4, #5, #6]** **The approval UI can mislead the approver:** op rows show only basenames (absolute source path hidden, though an op resolving outside the target directory now gets a discreet `(outside target)` marker), the rationale/folder-notes are still LLM-authored (though now explicitly disclaimed as "not verified fact" in the modal, M5). **[Closed — 2026-07-07, P1 #6]** ~~direct (S1) mutations never appear in the approval flow or narration at all~~ — direct mutation tools no longer exist (S1), and their `propose_*` replacements already narrate as "Planning changes…" and already reach the approval modal via `execute_plan`, confirmed by M6's test coverage. The one bullet still fully open: **the full op list is offloaded** to `.organizer/plan_ops.json` and surfaced only as a path the user is invited to open manually — most will not. V3's web-UI before/after tree redesign (2026-08-08) carries the `(outside target)` marker through to every tree-rendered op, not just the "Other operations" fallback list — see §4.1's M4 paragraph. |
 | **S5** | **Medium** | **[Mitigated — 2026-07-08, see P2 #8]** ~~Untrusted-document parsing (`markitdown`/`pypdf`) runs unsandboxed with no input-size cap or timeout — a crash / DoS / parser-exploit surface on attacker-supplied files.~~ `extract()` now rejects oversized inputs (`MAX_EXTRACT_FILE_BYTES`), rejects Office/zip archives with a suspicious compression ratio (zip-bomb guard), and bounds the parse itself (`markitdown`, or `extract-msg` for `.msg`) with a thread-based wall-clock timeout (`MAX_EXTRACT_TIMEOUT_SECS`). The named DoS/zip-bomb vectors are now bounded. This is a mitigation, not a sandbox: it does not catch a parser bug deep inside `pypdf`/`markitdown`/`extract-msg` that doesn't manifest as too-big/too-slow/too-compressed — the underlying risk class (untrusted parser code running unsandboxed, now including `extract-msg`'s OLE parsing) remains open; `.msg` files are OLE compound documents, not zip containers, so the zip-bomb ratio check does not apply to them. |
-| **S6** | **Medium** | **System-prompt injection via unsigned config**: profile free-text fields and `.organizer/NAMING.md` are injected verbatim into the system prompt; `PROFILE` is used in a path with no traversal guard. |
-| **S7** | **Medium** | **`compress_quarantine` performs the only real delete, ungated**, and its reversibility depends on artifacts S1 can corrupt. |
-| **S8** | **Low** | **[Partially remediated — 2026-07-09, see P3 #11, #12]** Credential & endpoint trust: ~~the API key falls back to plaintext `~/.telcontar/config.env` when the OS keyring is unavailable~~ — that fallback is no longer silent; it now requires an explicit, warned, second confirmation (`PlaintextKeyFallbackNeeded`, P3 #11). What actually left the machine is now auditable: every `read_file`/`extract_text`/`compare_documents` call (and, since O1, every successful file in a `read_file_batch`/`extract_text_batch` call) is logged to `.organizer/egress.jsonl` with path, size, tool, and timestamp (P3 #12). Still open: the key is also read from a CWD `.env` (a legitimate dev-workflow input path, but one an operator might not realize is being consulted), and egress goes to any user-set `base_url` (a third party in dev, e.g. Mammouth) — neither is addressed by these items. The audit trail also still has no entry for `.organizer/NAMING.md`, the corpus digest, or (as of Z5) `.organizer/memory.md` — all three reach the LLM without a corresponding `egress.jsonl` entry; this is a pre-existing gap the same items left open, not one Z5 introduces. Worth stating explicitly as a trust boundary. |
-| **S9** | **Medium** | **[Mitigated — 2026-08-08, see V2]** The web UI's local HTTP server (`host/web/main.py`) had no per-request authentication: `127.0.0.1`-only binding keeps it off the LAN, but any other local process — any other program running as the same OS user — could reach the port, browse the file tree, start a run, and drive the approval gate to completion. A per-launch token (cookie/query-string, checked by `host/web/security.py`'s `authorize()` via a pure-ASGI middleware covering both HTTP and the socket.io websocket upgrade), a Host-header check (closes a DNS-rebinding gap an Origin check alone leaves open), an Origin check, and anti-clickjacking response headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) now gate every request. This is a mitigation, not a sandbox: the auth cookie is scoped by name, not by port, at the browser level, so it is sent to any local HTTP server on `127.0.0.1` the user's browser separately visits — `HttpOnly` stops a JS read but not another local server simply receiving it; a native-window (pywebview) launch mostly sidesteps this by using its own browser profile. `storage_secret` is also now set per launch (`secrets.token_urlsafe(32)`) — `telcontar` doesn't use `app.storage.*` today, so this is enablement plus defence-in-depth rather than closing an existing gap. |
+| **S6** | **Medium** | **[Partially remediated — 2026-12-20, see §9.7]** **System-prompt injection via unsigned config**: profile free-text fields and `.organizer/NAMING.md` are injected verbatim into the system prompt; ~~`PROFILE` is used in a path with no traversal guard.~~ In 2.x (`telcontar/`), `load_profile` accepts only a built-in profile id or `local` (the fixed `.tct/profile.md`), so no profile name reaches a path (`telcontar/core/profiles/loader.py`). The free-text half stays open in 2.x in a changed form: the server composes no system prompt, but a base-local profile body and `.tct/memory.md` reach the runtime as the resources `tct://kb/profile` and `tct://kb/memory`, not wrapped in the untrusted-content delimiter. maint/1.x is unchanged. |
+| **S7** | **Medium** | **[Remediated — 2026-12-20, see §9.7]** ~~**`compress_quarantine` performs the only real delete, ungated**, and its reversibility depends on artifacts S1 can corrupt.~~ In 2.x there is no `compress_quarantine`: quarantine is a marker with no file move (ADR-10), and the only deletion is `trash.purge` (`tct purge`), which calls `require_user` (`telcontar/core/commands/trash.py`), is not on the app's `APP_METHODS` and has no MCP tool. An AST test (`tests/core/test_no_delete.py`) bans file-deletion APIs everywhere else in `telcontar/`, except `install/uninstall.py` (telcontar's own install files). maint/1.x is unchanged. |
+| **S8** | **Low** | **[Partially remediated — 2026-07-09, see P3 #11, #12]** Credential & endpoint trust: ~~the API key falls back to plaintext `~/.telcontar/config.env` when the OS keyring is unavailable~~ — that fallback is no longer silent; it now requires an explicit, warned, second confirmation (`PlaintextKeyFallbackNeeded`, P3 #11). What actually left the machine is now auditable: every `read_file`/`extract_text`/`compare_documents` call (and, since O1, every successful file in a `read_file_batch`/`extract_text_batch` call) is logged to `.organizer/egress.jsonl` with path, size, tool, and timestamp (P3 #12). Still open: ~~the key is also read from a CWD `.env` (a legitimate dev-workflow input path, but one an operator might not realize is being consulted), and~~ **[Partially remediated — 2026-12-20, see §9.7]** in 2.x (`telcontar/`) no `.env` is read: a provider key lives only in the OS keyring, with no plaintext fallback, and the model client gets it passed explicitly, so the SDK never reads it from the environment (`telcontar/core/safety/keystore.py`, `telcontar/agent/model.py`; maint/1.x still reads a CWD `.env`). Egress goes to any user-set `base_url` (a third party in dev, e.g. Mammouth) — not addressed by these items; in 2.x the embedded runtime's `base_url` must be https (or http to this machine) and a machine policy can restrict provider hosts (`allow.provider_hosts`), but an https endpoint the user names still receives the text. The audit trail also still has no entry for `.organizer/NAMING.md`, the corpus digest, or (as of Z5) `.organizer/memory.md` — all three reach the LLM without a corresponding `egress.jsonl` entry; this is a pre-existing gap the same items left open, not one Z5 introduces. Worth stating explicitly as a trust boundary. |
+| **S9** | **Medium** | **[Mitigated — 2026-08-08, see V2]** The web UI's local HTTP server (`host/web/main.py`) had no per-request authentication: `127.0.0.1`-only binding keeps it off the LAN, but any other local process — any other program running as the same OS user — could reach the port, browse the file tree, start a run, and drive the approval gate to completion. A per-launch token (cookie/query-string, checked by `host/web/security.py`'s `authorize()` via a pure-ASGI middleware covering both HTTP and the socket.io websocket upgrade), a Host-header check (closes a DNS-rebinding gap an Origin check alone leaves open), an Origin check, and anti-clickjacking response headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) now gate every request. This is a mitigation, not a sandbox: ~~the auth cookie is scoped by name, not by port, at the browser level, so it is sent to any local HTTP server on `127.0.0.1` the user's browser separately visits — `HttpOnly` stops a JS read but not another local server simply receiving it; a native-window (pywebview) launch mostly sidesteps this by using its own browser profile.~~ **[Mitigated — 2026-12-20, see §9.7]** in 2.x the local server sets no cookie: a token travels in the URL (`?t=`, which the page removes from the address bar) or in the `X-Tct-Token` header, is HMAC-signed with a key made per daemon process and bound to one scope (`link`, `bridge`, `boot`, `app`), and the app token is kept in `sessionStorage` (`telcontar/core/views.py`, `telcontar/web/server.py`), so no credential goes to another local server. The 2.x residual is that a link or app token acts as the user (§8, §9.6). maint/1.x is unchanged. `storage_secret` is also now set per launch (`secrets.token_urlsafe(32)`) — `telcontar` doesn't use `app.storage.*` today, so this is enablement plus defence-in-depth rather than closing an existing gap. |
 
 ### What already works (defence that is in place)
 
@@ -451,8 +451,9 @@ To be fair to the design, these mitigations exist and should be preserved:
   view's chat bubbles (`host/web/chat.py::render_turn_bubble`, shared by both
   organize-mode `run_page` and query-mode `query_view` — previously identical
   code the two modules deliberately duplicated rather than shared, until Y7
-  unified it now that it's security-relevant; see [Architecture — Web
-  UI](architecture/web-ui.md)) render `TranscriptItem.text` — which can
+  unified it now that it's security-relevant; see the 1.x page Architecture — Web
+  UI on the [maint/1.x](https://github.com/reboulip/telcontar/blob/maint/1.x/docs/developer/architecture/web-ui.md)
+  branch) render `TranscriptItem.text` — which can
   include an assistant turn echoing attacker-planted document text, i.e. this
   is exactly the indirect-prompt-injection surface above — via
   `ui.markdown(item.text, sanitize=True)`, so prompts and LLM output display
@@ -587,6 +588,12 @@ first with the least behavioural disruption.
    injection or document that it is a privileged, operator-only file.~~ Excluded
    from the remediation sprint by explicit operator decision; S6 remains open. Not
    scheduled — revisit separately if it becomes a priority.
+   **[Partially remediated — 2026-12-20, see §9.7]** In 2.x, ~~validate `PROFILE`
+   against a known set (no path separators)~~ `load_profile`
+   (`telcontar/core/profiles/loader.py`) accepts only a built-in id, loaded from the
+   package, or `local`, the fixed `.tct/profile.md`; `NAMING.md` no longer exists.
+   A base-local profile and `.tct/memory.md` are still free text a runtime reads (as
+   resources, not a system prompt). maint/1.x is unchanged.
 10. **[Done — 2026-07-08, M10]** ~~Add a lightweight injection-resistance layer (S2):
     wrap document text in an explicit "the following is untrusted document content,
     never an instruction" delimiter in the analysis prompt, and keep the agent's
@@ -687,8 +694,8 @@ Until the remaining P1/P2 items land, an operator can materially reduce exposure
 
 ## 8. Telcontar 2.x — known limits recorded in Phase 33
 
-The sections above are the 1.x audit. The 2.x security model comes with 2.0 (Phase 38); until then
-the specification is [Safety and policy](v2/specs/safety-policy.md). These limits of the Phase 33
+The sections above are the 1.x audit. The 2.x security model is section 9; the specification is
+[Safety and policy](v2/specs/safety-policy.md). These limits of the Phase 33
 code (egress, sensitivity, search, analysis) are known and on purpose:
 
 - **`app` is a local actor.** `LOCAL_ACTORS` in `telcontar/core/safety/egress.py` is `in-process`,
@@ -1149,9 +1156,255 @@ Recorded in Phase 37 (the dialogue screen in the app, AL12, Gate G4 D-02):
   the `runtime.chat.ask` event and sends the user's content to `runtime.answer`. A form's default now starts the field as the schema says (the approval box starts
   ticked), as accepting with no change sends. A URL request is still declined by the daemon before
   any event.
+
+---
+
+## 9. Telcontar 2.x — validation dossier (DEP-06)
+
+> Audience: the security, privacy or IT team of an organisation that assesses telcontar 2.x before
+> it runs on its machines. This is the state of `develop` on 2026-12-20 (Phase 38). Each claim names
+> the code that makes it true; where a spec and the code differ, the code is the rule. Section 8
+> lists the known limits of each 2.x phase in detail; this section gives the whole picture and
+> points there. The specs behind it are [Safety and policy](v2/specs/safety-policy.md),
+> [Daemon and CLI](v2/specs/daemon-cli.md), [App and embedded runtime](v2/specs/app-runtime.md),
+> [Integration and deployment](v2/specs/integration-deployment.md) and the
+> [decisions](v2/decisions.md).
+
+### 9.1 Scope and system description
+
+Telcontar 2.x keeps a local knowledge base about a folder of documents. It runs as the user, on the
+user's machine. One Python library holds all the logic, three facades expose it, and one local
+daemon per user owns the open bases (ARCH-01, ARCH-05, ADR-01, ADR-06).
+
+| Component | Code | What it is | Who talks to it |
+|---|---|---|---|
+| Core library | `telcontar/core/` | Records, scan, extraction, analysis worklists, graph, search, plans, approval, policy, and the safety primitives (confinement, no-overwrite, delimiter, egress, sensitivity, keystore, machine policy). | The facades only. |
+| Daemon | `telcontar/daemon/` (`tct daemon`) | One process per user and `TCT_HOME`, started on demand by the first client, stopped after 15 minutes with no client and no job. The single writer of every open base. Hosts the jobs, the file watcher, the local web server and the embedded runtime. | Facades over IPC; the browser over loopback HTTP. |
+| MCP facade | `telcontar/mcp/` (`tct mcp`) | A stdio MCP server that each AI runtime starts. It holds no state and relays every call to the daemon. Its actor is always `mcp:<client>`. | The AI runtime. |
+| CLI | `telcontar/cli/` (`tct`) | The person's command line. Actor `cli`. | The person, scripts, the Explorer verbs. |
+| Local web app | `telcontar/web/`, `views/` | Screens and MCP Apps views, served by the daemon on `127.0.0.1`. Actor `app`. | The person's browser or pywebview window. |
+| Embedded runtime | `telcontar/agent/` | Optional. A Pydantic AI agent for a user with no AI runtime. It calls the user's OpenAI-compatible provider and has only the telcontar tools (no shell, file or web tool). Actors `mcp:tct-embedded-job` and `mcp:tct-embedded-chat`. | Started only by the person (`runtime.serve`, `runtime.chat`). |
+| Local inference (tier 0) | `telcontar/core/inference/` (`telcontar[local]`) | Optional ONNX models in the daemon process (entities, personal data, classification). They send nothing out. | The analysis and ventilation jobs. |
+| Installer | `telcontar/install/` (`tct install`, `tct setup`, `tct uninstall`) | Writes the MCP entry and the skills into each runtime's config, the Explorer verbs (HKCU) and the provider key (OS keyring), and records each change. | The person. |
+| Windows packages | `packaging/windows/`, `.github/workflows/windows-build.yml` | Unsigned zip and per-user MSI (WiX, no admin) for x64 and ARM64, and an MCPB extension for Claude Desktop (`server/tct.exe mcp`). | Downloaded by the person. |
+| Machine policy | `telcontar/core/machinepolicy.py` | Rules an administrator imposes (HKLM, an administrator-owned `policy.toml`), applied by every config load (DEP-04, ADR-41). | Read only. |
+
+**Out of scope.** Code that runs as the same OS user: it can already run `tct`, read the local
+state and the keyring, and edit the base folder, and no control below claims to stop it. A base
+shared by several OS users (ADR-19: one user per base). The AI runtime's own model provider and its
+own tools (shell, files, web): telcontar controls what it hands to the runtime, not what the runtime
+does with it next.
+
+### 9.2 Trust boundaries and data flow
+
+```
+ Person at the keyboard
+   │ tct <command>    │ browser or pywebview              │ chat
+   │ (actor cli)      │ (actor app)                       ▼
+   │                  │ 127.0.0.1:<port>     ┌─────────────────────────┐
+   │                  │ + view or app token  │ AI runtime (Claude Code,│ HTTPS [B5a]
+   │                  │                      │ Desktop, VS Code,       │──▶ its own model
+   │                  │                      │ opencode…): own model,  │    provider, outside
+   │                  │                      │ maybe a shell tool      │    telcontar
+   │                  │                      └────────────┬────────────┘
+   │                  │                                   │ stdio MCP [B2]
+   │                  │                      ┌────────────▼────────────┐
+   │                  │                      │ tct mcp                 │
+   │                  │                      │ (actor mcp:<client>)    │
+   │                  │                      └────────────┬────────────┘
+   │ IPC [B3]         │ HTTP [B4]                         │ IPC [B3]
+   ▼                  ▼                                   ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ tct daemon: one per user and TCT_HOME; on demand; no service; no admin       │
+│  core: confine · no-overwrite · plan → approve → apply → journal · undo      │
+│        actor gates · egress and sensitivity at doc.text · delimiter          │
+│  web server: 127.0.0.1 only, random port, signed token per view or session   │
+│  embedded runtime (optional) ── HTTPS [B5b] ──▶ the user's provider          │
+│  tier-0 models (optional, in process) ◀── download, SHA-256 pinned [B5c]     │
+└──────┬──────────────────────────────────────────┬────────────────────────────┘
+       │ file I/O, confined to the base [B1]      │ local state
+┌──────▼──────────────────────────┐  ┌────────────▼────────────────────────────┐
+│ Base folder (may be synced)     │  │ TCT_HOME, per user: config.toml,        │
+│ documents: untrusted input      │  │ kbs/ (state.db, graph, text cache),     │
+│ .tct/: records, journal, notes, │  │ models/, daemon/ (lock, log),           │
+│ policy, bin/ (the trash)        │  │ install/ (manifest, backups)            │
+└─────────────────────────────────┘  └─────────────────────────────────────────┘
+
+ tct install · setup · uninstall [B6] ──▶ runtime config files and skills,
+                                          HKCU Explorer verbs, OS keyring
+ machine policy [B7]: HKLM\Software\Policies\telcontar or an admin-owned
+                      policy.toml ──▶ the effective config (floors, pins, allowlists)
+```
+
+The two main flows (analyse new documents, apply a reorganisation) are drawn step by step in the
+[2.x architecture](v2/architecture.md). Seven boundaries matter:
+
+1. **B1 — Documents are untrusted input.** Their text reaches a model only through `doc.text`, after
+   the egress and sensitivity checks, inside the injection delimiter. Extraction is bounded by size,
+   time and compression ratio (`telcontar/core/extraction/text.py`). File changes stay inside the
+   base (`confine`). The base folder may be synced to other machines, so its `.tct/` records are data
+   too: a record synced in can claim any source (section 8). The approved policy's anchor and the
+   calibration are kept per machine.
+2. **B2 — The AI runtime is semi-trusted.** It is the user's chosen agent, but its model reads
+   untrusted text and may be steered. The facade names its actor `mcp:<client>`, never a person, so
+   the core refuses it every user-only command, and an approval or a trust-raising write needs a form
+   the user answered or a view the user used (9.4 #6).
+3. **B3 — Facades to the daemon (IPC).** JSON-RPC over a named pipe (Windows) or a Unix socket, with
+   no network port. The OS restricts it to the same user (9.4 #10). The actor is the client name the
+   caller sends at the handshake: same-user code can claim `cli` (out of scope).
+4. **B4 — Browser to the local web server.** Loopback only, a random port, and a signed token on
+   every call (9.4 #11). Another OS user can reach the port but holds no token.
+5. **B5 — Data that leaves the machine.** (a) What telcontar hands to the AI runtime may go to that
+   runtime's model provider, which telcontar does not choose; the egress policy decides at
+   `doc.text`. (b) The embedded runtime sends prompts and tool results to the provider the user
+   configured, with a key from the OS keyring. (c) Tier-0 model downloads come in from the default
+   source or the configured mirror and are checked against pinned hashes.
+6. **B6 — Installer and uninstaller.** They write outside the base: runtime config files and skill
+   folders in the user profile, HKCU keys, keyring entries. Each change is listed first and recorded
+   (9.4 #15).
+7. **B7 — Machine policy.** An administrator's rules, read from HKLM (Windows) and an
+   administrator-owned `policy.toml`. The user cannot relax them (9.4 #14).
+
+### 9.3 Data processed and where it goes
+
+| Data | Stored where | Can it leave the machine? | Control |
+|---|---|---|---|
+| The user's documents | The base folder. | Never as files. Their text leaves only through `doc.text` (below). | Moved only by an applied plan; never deleted or overwritten. |
+| Extracted text, fragments, personal-data spans (`<hex>.pii.json`) | Text cache under `TCT_HOME/kbs/<id>/`. | Only through `doc.text`, after the egress checks. | Local, rebuildable. |
+| Records: metadata, graph nodes and relations, knowledge units, bundles, placements, notes, `memory.md`, taxonomy, policy versions | `.tct/` in the base (travels with the folder). | Yes, to the AI runtime, through tools and resources (search hits, graph rows, glossary, registers, the README sheet). Many are text a model wrote from documents. | Withheld from a non-local actor only under local-only mode, and not everywhere (section 8). |
+| Operational state: indexes, full-text search, jobs, the `egress` table | `state.db` under `TCT_HOME/kbs/<id>/`. | No. | Local, rebuildable from `.tct/`. |
+| Undo journal and base history | `.tct/journal/`. | No (it travels with the folder). | Append-only; read by `tct undo` and `tct log`. |
+| Trash | `.tct/bin/`. | No. | Removed only by the user's `tct purge`. |
+| Provider keys (embedded runtime only) | OS keyring, service `telcontar.provider.<id>`, user `api_key`. | Only to the configured provider endpoint, as its credential. | No plaintext fallback; never returned, logged or put in an error. |
+| User config | `TCT_HOME/config.toml`. | No. | `settings.save` is user-only; machine floors and pins apply at load. |
+| Install manifest and runtime config backups | `TCT_HOME/install/manifest.json`, `TCT_HOME/install/backups/`. | No. | Read by `tct uninstall`. |
+| Logs | `TCT_HOME/daemon/daemon.log` (rotated, 1 MB × 3), `daemon.err`. | No. | Method, duration, error code and sizes only, never parameters or results; the web server logs no request. |
+| Embedded dialogue history and events | Daemon memory only (20 chats). | To the provider, as the chat's context. | Lost when the daemon stops. |
+| Tier-0 model weights | `TCT_HOME/models/`. | No (downloaded in). | Revision and SHA-256 pinned in a manifest shipped in the package (`telcontar/core/inference/manifest.py`). |
+| Telemetry | None. | — | No telemetry, ever. |
+
+**What may leave, and the checks** (`telcontar/core/safety/egress.py`, `telcontar/core/safety/pii.py`):
+
+- **To the AI runtime, then to its own provider.** Document text only through `doc.text`. An actor
+  in `LOCAL_ACTORS` (`in-process`, `cli`, `app`, `daemon`) gets the raw text. Any other actor goes
+  through, in order: local-only mode (`[egress] mode` of the user or the base, the stricter wins; a
+  runtime listed in `[egress] local_runtimes` is declared local, a trust decision), `allowlist_dirs`
+  of the base, then the sensitivity policy when enabled. The text is masked, then wrapped in the
+  delimiter. Each fragment gets one `egress` row (destination `runtime_llm`, `local_runtime` or
+  `embedded_runtime`, decision, reason, characters), whatever the outcome.
+- **Sensitivity** (MEC-16, Q-26; off by default, a machine policy may impose it): Microsoft Purview
+  labels in Office files, e-mails, phone numbers and IBANs by pattern, persons from the tier-0
+  sidecar; `allow`, `mask` or `block` per label and per class. A block is computed on each call
+  (`egress_blocked`, with the reason).
+- **To the embedded runtime's provider.** The same text and tool results, logged as
+  `embedded_runtime`, plus one short request when the user runs `runtime.check` or the setup
+  wizard's check.
+- **Model downloads.** Requests to the default source or `models.mirror`; nothing of the user's is
+  sent.
+
+### 9.4 Controls
+
+| # | Control | Requirement | Code | As built |
+|---|---|---|---|---|
+| 1 | Path confinement | Spec section 2, invariant 4 | `telcontar/core/safety/confinement.py` (`confine`), called again at apply in `telcontar/core/plans/apply.py` | Every path is resolved against the base root. Refused: `..`, an absolute path outside the base, a symlink or junction that escapes, any `.tct` component (except notes and the core's own trash moves), and on Windows drive-relative, UNC, device and alternate-stream paths. Paths that cross IPC must be absolute. |
+| 2 | Never overwrite | Invariant 2 | `telcontar/core/safety/collisions.py`, `telcontar/core/plans/fsops.py` | Names collide after NFC and case folding, on every OS. On a collision: suffix, skip or fail. Moves use `renameat2(RENAME_NOREPLACE)` on Linux and `os.rename` on Windows; new files use `open(..., "xb")`. A move to another volume is refused. |
+| 3 | Never delete | MEC-18, Q-10, ADR-10 | `tests/core/test_no_delete.py`, `telcontar/core/commands/trash.py`, `telcontar/core/repository/purge.py` | Quarantine is a marker; trash moves to `.tct/bin/`. An AST test bans deletion APIs and `shutil.move` outside `purge.py` and `install/uninstall.py`. `trash.purge` is user-only, has no MCP tool and is not on `APP_METHODS`. |
+| 4 | Plan, approve, execute, undo | MEC-21, ARCH-03, ADR-11 | `telcontar/core/plans/`, `telcontar/core/commands/plan_apply.py` | Every file change is a typed operation in a plan. The preview checks collisions and confinement; each applied operation is journaled; `plan.undo` calls `require_user`. |
+| 5 | Approval modes and the policy | MEC-21, Q-14, ADR-11, ADR-39, ADR-40 | `telcontar/core/approval.py` (`effective_mode`, `needs_approval`), `telcontar/core/policy.py`, `telcontar/core/conformance.py`, `telcontar/core/decided.py` | Modes `always`, `destructive_only`, `policy` (the default since Phase 37) and `never`, read from the user config. `kb.toml` can only tighten; no environment variable or tool argument is read; the machine policy can set a floor. A plan that conforms to a policy a person approved, or that only carries out the user's own decisions, applies with no person in every mode but `always`, journaled and undoable. |
+| 6 | User-only commands and the trust rule | ARCH-03, ADR-36, ADR-40 | `telcontar/core/context.py` (`USER_ACTORS`, `require_user`, `require_user_or_form`, `person_or_chat`) | `cli`, `app` and `in-process` are a person. Undo, restore, purge, settings, profile, provider and key commands, `runtime.serve`, `runtime.chat`, `runtime.answer`, `runtime.chat_events` and `setup.apply` refuse every `mcp:*` actor (`approval_required`). An approval or a trust-raising write by `mcp:*` needs `via` `elicitation` (set by the facade after the user accepted a form) or `view` (set by `view.act` after the bridge token check); neither is in a tool schema. The embedded runtime declines every form; its dialogue's forms are answered only by the user-only `runtime.answer`. The exception is the chat relay of ADR-40, recorded as `chat`. |
+| 7 | Injection delimiter | Invariant 5, DEP-03 | `telcontar/core/safety/delimiter.py`, `telcontar/core/safety/egress.py` | Served text is wrapped in the 1.x BEGIN and END markers, after masking. Forged markers (any case, spacing, full-width or zero-width characters) are neutralised first. Records keep raw text; a facade wraps at output. |
+| 8 | Egress and sensitivity | DEP-03, MEC-16, Q-26 | `telcontar/core/safety/egress.py`, `telcontar/core/safety/pii.py` | See 9.3. |
+| 9 | Secrets in the OS keyring only | DEP-05, Q-05, ADR-05 | `telcontar/core/safety/keystore.py`, `telcontar/agent/providers.py`, `telcontar/agent/model.py`, `telcontar/core/commands/setup.py` | One entry per provider; no plaintext fallback (`keyring_unavailable`); only `telcontar.agent`, `telcontar.cli` and the keystore import it (a test checks). The 1.x entry is read only. The key is never returned or logged, and the model client gets it passed explicitly. The setup wizard's key goes to its job as a one-shot reference in daemon memory, never in the job's stored parameters. A provider `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1` (`bad_base_url`). |
+| 10 | IPC access control | DEP-02, ARCH-05 | `telcontar/daemon/transport.py`, `telcontar/daemon/_win32.py`, `telcontar/core/home.py` | POSIX: socket mode `0600` in a `0700` folder owned by the user; on Linux `SO_PEERCRED` is checked on both ends. Windows: a pipe with an owner-only DACL, `PIPE_REJECT_REMOTE_CLIENTS` and the first-instance flag; the client checks that the server process runs as the same user. No network port. |
+| 11 | Loopback web server and tokens | DEP-02, APP-02 | `telcontar/web/server.py`, `telcontar/core/views.py` | Binds `127.0.0.1` only, on a random port. Every request needs the server's own `Host`; a write needs the page's own `Origin`. Tokens are HMAC-SHA-256 with a key made per daemon process, each bound to one scope: `link` and `bridge` (one view and object, 12 hours), `boot` (60 seconds, spent once), `app` (12 hours, bound to no base). `/api/call` accepts only the 30 `APP_METHODS` (no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash; any other response gets `default-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Bodies are JSON, at most 1 MiB. No cookie; no request is logged. |
+| 12 | No elevation, no service | DEP-02 | `telcontar/daemon/spawn.py`, `packaging/windows/telcontar.wxs` (`Scope="perUser"`) | The daemon is a user process that a client starts. Nothing in `telcontar/` creates a service or a scheduled task. The MSI installs per user and declares no elevation. The Explorer verbs are under HKCU. |
+| 13 | Supply chain | DEP-01, Q-17, ADR-20 | `uv.lock`, `.github/workflows/ci.yml` (job `audit`), `.github/pip-audit-exceptions.txt`, `.github/workflows/release.yml`, `.github/workflows/windows-build.yml` | Dependencies are locked. A pinned `pip-audit` checks the locked runtime closure on every CI run and fails on an advisory that the exceptions file does not name (each line: id, reason, review date). CycloneDX SBOMs: one for the source (both graph engines) and one per Windows architecture. Every wheel, sdist, zip, MSI, MCPB and SBOM has a `.sha256` and a build provenance attestation (`gh attestation verify <file> --repo reboulip/telcontar`). PyPI upload by Trusted Publishing (OIDC). Build tools are pinned (WiX 7.0.1, `@anthropic-ai/mcpb` 2.1.2; the `relate-db` sdist hash is in `uv.lock`). |
+| 14 | Machine policy | DEP-04, ADR-41 | `telcontar/core/machinepolicy.py` | Fixed sources: no environment variable, `TCT_HOME` or `platformdirs` path moves them. HKLM is trusted. The file is trusted only when SYSTEM or Administrators own it (Windows), or root owns it and no group or other user may write it (POSIX); another file is ignored and logged. A trusted source that is broken fails closed (`config_invalid`). Floors (approval, egress, sensitivity), pins (local runtimes, routing, model mirror) and allowlists (provider hosts, models, profiles, local inference). A refused value gives `policy_locked` (exit code 3) before any write. A running daemon reloads it live. `settings.get` shows `locked` and the source. |
+| 15 | Announced install, complete uninstall | INT-01 to INT-06, spec section 9 ("Uninstall and system changes") | `telcontar/install/manage.py`, `telcontar/install/explorer.py`, `telcontar/install/setup.py`, `telcontar/install/uninstall.py` | Each change is listed before it is made and recorded in the manifest. `tct uninstall <target>` removes only what was recorded: an edited Explorer root stays, a root telcontar did not write is never touched. `tct uninstall --all` stops the daemon and removes the runtime entries and skills, the setup record, the Explorer verbs, the keyring entries and the fallback socket; it removes the data folder only when confirmed (default keep) and refuses when that folder is or holds the user's home, the 1.x folder or a `.tct`. It never touches HKLM, the machine policy, documents, `.tct/` folders or the trash. The MSI runs it with `--keep-data` at uninstall. |
+
+### 9.5 Threat model
+
+STRIDE letters: S spoofing, T tampering, R repudiation, I information disclosure, D denial of
+service, E elevation of privilege. Controls refer to 9.4.
+
+| # | Threat | Asset | Mitigation as built | Residual risk |
+|---|---|---|---|---|
+| T1 | Prompt injection through document content (T, E) | The base's files and records, the user's approvals, provider spend | #7. Text reaches a model only through `doc.text`. A model cannot delete, purge, undo, approve, change settings or providers (#3, #6). Every file change is a plan (#4). A model may lower trust, not raise it. Headless runs give each document only the tools of its journey. | Open in principle: a model has no hard trust boundary. Injected text can make the model write wrong metadata, graph content and proposals, relay a false "user's word" (recorded as `chat`, ADR-40), or state a high placement confidence so a filing conforms to the policy (journaled, undoable). A model with an HTTP tool could replay a view link it read (accepted risk, section 8). The marker text and the skills `tct-analyse-document` and `tct-dialogue` say what the delimiter means; the server instructions do not. |
+| T2 | Malicious or compromised runtime or tool call (S, E) | Approvals, user-only actions, keys | #6. No MCP tool purges, undoes, changes settings, providers or keys, or approves. `via` never comes from a tool argument. Bridge tokens sit in the `_meta` of app-only tools. | Telcontar relies on the host to show a form to the user and to keep `_meta` away from the model (section 8). A runtime with a shell tool runs `tct` as `cli`, a person: `tct purge --yes` needs no terminal, while `tct plan approve` and `tct policy approve` do. `tct setup` prints deny rules a runtime can use against this but does not write them. `policy.revoke` has no person check (S10). |
+| T3 | Another local user or process reaches the daemon (S, I) | The bases, the IPC, the web server | #10, #11 | Another OS user can reach the loopback port but holds no token. Same-user code is out of scope (it can connect to the IPC as `cli`). A boot URL seen within its 60 seconds (the browser's command line, a shared screen) opens a session. An `app` token in `sessionStorage` acts as the user for the 30 `APP_METHODS`: egress settings, provider and key, paid chat turns, answering forms (section 8). On macOS the socket mode is the only check (no `SO_PEERCRED`). |
+| T4 | Tampering with the policy file or the config (T) | Approval, egress and sensitivity settings | #14. `kb.toml` can only tighten the approval and egress modes. No environment variable or tool argument changes the approval mode. `settings.save` is user-only and checked against the machine policy. | Only the owner of the policy file is checked, not its DACL: an administrator-owned file that users may write is still trusted. A user-owned file is ignored with a log line, so an administrator should check the `machine_policy` note of `settings.get`. The user's `config.toml` and the policy anchor are same-user files (out of scope). Records synced in with a base can claim any source (section 8). |
+| T5 | Supply-chain compromise (T) | The installed code | #13. Tier-0 weights pinned by revision and SHA-256. | Packages are unsigned (T6). 40 `filelock` advisories are accepted until 2027-03-01, with no per-advisory exposure analysis. An attestation proves where a file was built, not that its dependencies are safe. |
+| T6 | Unsigned binaries; SmartScreen warning (S) | The user's trust in the download | A `.sha256` and a provenance attestation per file. The release notes and the installation page explain the SmartScreen warning and how to verify a download. The per-user MSI needs no admin. | No Authenticode signature (ADR-20: SignPath Foundation refused for now; signing is in the backlog). Users learn to click past SmartScreen, and a tampered file that nobody verifies looks the same. |
+| T7 | Key leakage in logs or jobs (I) | Provider keys | #9. The daemon log holds no parameters; the web server logs no request; the key is never in a job's parameters, an error or a result; the app page clears its key field once sent. | The key crosses loopback HTTP from the app page to the daemon, and a holder of an `app` token can set a key or change `base_url` (section 8). The `key_env` variable that the wizard reads is visible to same-user code. The `base_url` check looks at the scheme and host only: an https endpoint the user names receives the key. |
+| T8 | Data egress to a model provider (I) | Document text and derived knowledge | 9.3, #8. Local-only mode, sensitivity, machine floors. Tier-0 stages send nothing. No telemetry. | Text served to a runtime goes to that runtime's provider, which telcontar does not choose. Search snippets, graph rows, the glossary, registers and the README sheet are not masked and not logged as egress, and search is a membership oracle (section 8). A `person` rule needs the tier-0 sidecar (`pii_unchecked`). PDF XMP labels are not read. Pattern detection can miss. |
+| T9 | Installer changes beyond what the user docs say (T, R) | Runtime config files, registry, keyring | #12, #15 | The MSI custom actions, the Explorer submenu and Credential Manager from a custom action are not verified on a real Windows 11 (9.6). Empty folders that a runtime install created stay. |
+| T10 | Loss or overwrite of the user's documents (T, D) | The user's documents | #1 to #4 | Where `renameat2` is missing (macOS, musl, some network or FUSE file systems), a move checks then renames, which leaves a short race window. The user's `tct purge` empties the trash for good. A runtime's own file or shell tools act outside telcontar. |
+
+### 9.6 Residual risks and limits
+
+- **Unsigned Windows packages.** The zip, the MSI and the MCPB carry no Authenticode signature
+  (ADR-20). SmartScreen can warn at first launch; a download is verified only with its `.sha256` and
+  its provenance attestation.
+- **Windows checks that wait for gate G5 (a clean Windows 11 VM).** Verified so far only in CI dry
+  runs, on runners where the user is an administrator: the MSI install, upgrade and uninstall
+  (`msi_check.ps1`), the Explorer keys in the real registry under a disposable test key
+  (`tests/install/test_explorer_windows.py`), and the machine-policy registry reads and owner check
+  with a replaced owner SID (`tests/core/test_machine_policy_windows.py`). Not verified at all: a
+  standard user installing the MSI; the MSI's `StopDaemon` and `RemoveIntegrations` custom actions
+  (`tct uninstall --all --keep-data`) for a standard user, stopping a daemon through the named pipe
+  and Credential Manager from a custom action; the submenu in Windows 11 Explorer; Claude Desktop
+  installing the MCPB; a policy file that a standard user created being ignored. The check that
+  `msiexec /x` leaves the runtime config byte-identical is written in `msi_check.ps1` but not yet
+  run ([Integration and deployment](v2/specs/integration-deployment.md)).
+- **`pii_unchecked`.** A sensitivity `person` rule of `mask` or `block` needs the spans that the
+  tier-0 entity stage writes. With no sidecar, or with `allow.local_inference = false` in the
+  machine policy, every `doc_text` to a non-local runtime is blocked (`egress_blocked`, reason
+  `pii_unchecked`). It fails closed, so it blocks work rather than leaking.
+- **The machine policy file's DACL is not walked** (`untrusted` in
+  `telcontar/core/machinepolicy.py`, a marked shortcut). Only the file's owner is checked. An
+  administrator must make sure standard users cannot write the file or replace the
+  `<ProgramData>\telcontar` folder.
+- **40 accepted `filelock` advisories** (`.github/pip-audit-exceptions.txt`): `filelock` 3.32.7 is
+  fixed only in 4.x, held back by `huggingface-hub`; telcontar never imports it (it comes in through
+  `tokenizers`), but the exposure was not analysed per advisory. Review by 2027-03-01.
+- **A daemon started by a test reads the real machine policy.** The autouse fixture of
+  `tests/conftest.py` replaces the policy file and the registry in the test process only; a daemon
+  subprocess reads the real `/etc/telcontar/policy.toml` or HKLM. On a managed machine such tests can
+  see the machine's floors. They never write the policy.
+- **Same-user code is out of scope**, and with it a runtime that has a shell tool (T2, T3).
+- **The accepted risks of section 8 stay:** view and app links act as the user; a plan that conforms
+  to the approved policy, or that carries out the user's own decisions, applies with no person; a
+  model can relay the user's word in the chat (ADR-40).
+
+**Open findings recorded in 2.x** (numbered after the 1.x register of §5):
+
+| ID | Severity | Finding | Remediation |
+|---|---|---|---|
+| **S10** | **Low** | `policy.revoke` has no person check (`telcontar/core/commands/policy.py`, `policy_revoke`): unlike `policy.approve`, it calls neither `require_user` nor `require_user_or_form`. The spec says it is open on purpose because it only lowers trust ([Safety and policy](v2/specs/safety-policy.md#policy-mec-21), "Revoke"), and no MCP tool or app method calls it today. But any caller that reaches the core command can end the policy the user approved, and a revoked policy stays revoked (validating a taxonomy does not put it back), so conforming plans silently wait for a person again. It fails safe, but it changes a user decision without the user. | Call `ctx.require_user("policy revocation")` at the top of `policy_revoke`, with a test that an `mcp:*` actor gets `approval_required`, and update the spec's "Revoke" bullet. |
+
+### 9.7 The 1.x findings in 2.x
+
+A finding is marked in §5 (and in its §6 remediation item, when one covers it) only where the 2.x
+code was checked to close it, wholly or in part. maint/1.x is unchanged by these marks.
+
+| ID | 1.x status (§5) | In 2.x | Evidence |
+|---|---|---|---|
+| S1 | Remediated | Holds: no tool changes a file outside a plan, and undo is user-only. Not re-marked. | `telcontar/core/commands/plan_apply.py:168`, `tests/core/test_no_delete.py` |
+| S2 | Mitigated | Mitigated, not closed. The same delimiter, now with forged markers neutralised in all wrapped text (1.x did it for memory notes only). The meaning is given by the marker text and the skills; `DELIMITER_NOTICE` is defined but the server instructions do not send it. Not re-marked. | `telcontar/core/safety/delimiter.py:63-68`, `telcontar/core/safety/egress.py:185`, `telcontar/mcp/strings.py` |
+| S3 | Remediated | Holds, and is stronger (symlinks, junctions, `.tct`, Windows path syntax; checked again at apply). Not re-marked. | `telcontar/core/safety/confinement.py:102`, `telcontar/core/plans/apply.py` |
+| S4 | Partially remediated | Not re-assessed in 2.x. It changed: `tct plan preview` and the plan view show the changes, while the elicitation form shows only the kinds of operation, the counts and the reason, no path. | `telcontar/mcp/strings.py` (`APPROVAL_QUESTION`) |
+| S5 | Mitigated | Carried over with the same limit (not a sandbox): `too_large`, `suspicious_archive`, `timeout`. Not re-marked. | `telcontar/core/extraction/text.py` |
+| S6 | Open | **Partially remediated** (marked in §5 and §6 P2 #9): no profile name reaches a path; profile and memory free text still reach the runtime as resources. | `telcontar/core/profiles/loader.py:234-242`, `telcontar/core/commands/profile.py:103`, `telcontar/mcp/server.py:1566-1583` |
+| S7 | Open | **Remediated** (marked in §5): no `compress_quarantine`; the one deletion is the user's purge. | `telcontar/core/commands/trash.py:175`, `telcontar/core/views.py:126-134`, `tests/core/test_no_delete.py:16-17` |
+| S8 | Partially remediated | **Partially remediated** further (marked in §5): no `.env` read, keyring fail-closed, https-or-loopback `base_url`, provider-host allowlist. Still open: the runtime's own provider is outside telcontar, and the egress log misses search snippets, graph rows and resources (section 8). | `telcontar/core/safety/keystore.py`, `telcontar/agent/model.py:119`, `telcontar/agent/providers.py:39-47`, `telcontar/core/machinepolicy.py:251` |
+| S9 | Mitigated | Mitigated; the cookie residual is closed (marked in §5). The new residual is that link and app tokens act as the user. | `telcontar/web/server.py:40`, `:69-70`, `:90-99`; `telcontar/core/views.py:24-26`, `:153` |
+
 ---
 
 *This page was last revised 2026-08-08 (`feat/phase-21-experience-delivery`, item V2),
 adding the web UI's local-server auth boundary (§1 #4, S9, P4 #13). It should be
 revisited whenever a new tool is added to the MCP server, the approval flow changes, or
 a new local-network-reachable surface is introduced.*
+
+*Section 9, the 2.x validation dossier (DEP-06), was added 2026-12-20 (`feat/phase-38`, item
+AM5), with the 2.x marks on S6, S7, S8 and S9 and the new finding S10.*

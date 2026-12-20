@@ -1,11 +1,15 @@
-# Target architecture (2.x)
+# Architecture (2.x)
 
 The MCP server becomes the product: it carries the business core, the journeys and the
-guardrails. Agentic runtimes, the local app and the command line are only clients. This page is
-the 2.x counterpart of [Architecture — Core](../architecture/core.md), which still describes 1.x.
+guardrails. Agentic runtimes, the local app and the command line are only clients. The 1.x
+architecture pages live on the
+[maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
 
 !!! note
-    Target design. Nothing here is implemented yet; see the [overview](index.md) for status.
+    Implemented through Phase 38 (Windows integration, enterprise policy, packages, 2.0 docs),
+    except gate G5: the clean Windows 11 VM validation is not yet run. This page is the overview;
+    where it and a spec's *as built* note differ, the spec is the rule. See the
+    [overview](index.md) for status.
 
 ## Component overview
 

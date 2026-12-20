@@ -52,9 +52,12 @@ addition to the seven screens of the table.
 
 - the language of the app (`settings.save`), and, with a base open, the base's language pin
   (`kb.set_lang`; "the language of the app" means no pin) with a button to the profile editor;
-- the approval mode, shown read-only ("changed in `config.toml` only");
+- the approval mode, shown read-only ("changed in `config.toml` only"; or "set by your organisation"
+  when the machine policy locks it);
 - the routing per task (`local` or `runtime`) and the egress mode (`allowed` or `local_only`) with the
-  list of local runtimes (`settings.save`);
+  list of local runtimes (`settings.save`); a value that the machine policy imposes (ADR-41) is
+  listed in the `locked` field of `settings.get`: its control is disabled and marked "locked", and a
+  line names the sources in force (`machine_policy`);
 - the providers (`runtime.providers`): key stored, no key or "the keyring cannot tell", the one in
   use, a Use button (`runtime.provider_set` with `use`) and a Check button (`runtime.check`, shown as
   "<provider> answers with <model>");

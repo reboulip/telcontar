@@ -1,5 +1,5 @@
 site_name: Telcontar
-site_description: Local AI document organizer — profile-driven, MCP-powered, backend-agnostic
+site_description: Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk
 repo_url: https://github.com/reboulip/telcontar
 repo_name: telcontar
 docs_dir: docs
@@ -67,31 +67,26 @@ nav:
   - Home: index.md
   - Getting Started:
     - Installation: getting-started/installation.md
-    - Configuration: getting-started/configuration.md
     - Quick Start: getting-started/quickstart.md
+    - Configuration: getting-started/configuration.md
   - User Guide:
     - How It Works: user-guide/how-it-works.md
+    - Journeys: user-guide/journeys.md
+    - Runtimes: user-guide/runtimes.md
+    - Approval and Policy: user-guide/approval-policy.md
+    - Local Inference: user-guide/local-inference.md
     - Domain Profiles: user-guide/profiles.md
-    - Approval Modes: user-guide/approval-modes.md
-    - Outputs: user-guide/outputs.md
+    - Enterprise Deployment: user-guide/enterprise.md
   - Reference:
     - MCP Tools: reference/mcp-tools.md
     - Profile Schema: reference/profile-schema.md
   - Developer Guide:
-    - Architecture:
-      - Core: developer/architecture/core.md
-      - Web UI: developer/architecture/web-ui.md
-    - Module Reference:
-      - Core: developer/modules/core.md
-      - Web UI: developer/modules/web-ui.md
-    - Adding a Profile: developer/adding-profiles.md
     - Contributing: developer/contributing.md
     - Security Model: developer/security-model.md
-    - Internals — Plan Lifecycle: developer/internals/plan-lifecycle.md
-  - Telcontar 2.x:
+  - Design (2.x):
     - Overview: developer/v2/index.md
     - Architecture Decisions: developer/v2/decisions.md
-    - Target Architecture: developer/v2/architecture.md
+    - Architecture: developer/v2/architecture.md
     - Specifications:
       - Repository: developer/v2/specs/repository.md
       - Document State: developer/v2/specs/document-state.md

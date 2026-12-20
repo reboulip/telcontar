@@ -1,95 +1,85 @@
 # telcontar
 
-> [!WARNING]
-> This page describes telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. The 2.x documentation comes with 2.0 (Phase 38).
+Telcontar is a local knowledge-management engine for a folder of documents. Its main product is
+an **MCP server**: the AI runtime you already use (Claude Code, Claude Desktop, VS Code, opencode
+and others) calls it to scan the folder, analyse documents, search them, build a knowledge graph
+and propose a better filing. Telcontar keeps what it learns in a `.tct/` folder beside your
+documents, like `.git/` beside code.
 
-Local AI assistant that organizes a directory tree: renames files to readable names based on content, moves them to sensible locations, quarantines clutter, and produces an index and summary. Once a corpus is analyzed, an interactive **query mode** lets you ask natural-language questions over the registry, event journal, and knowledge graph — read-only, no reorganization needed. All file operations run locally; only content snippets are sent to the LLM endpoint.
+Every file change is a **plan**. You see the plan before it runs, and you can undo it after.
+Telcontar never deletes a document: a removed file goes to a trash inside the folder.
 
-**Architecture:** custom MCP server (file tools) + custom MCP host (agent loop) over stdio transport.
+> [!NOTE]
+> 2.0 is in pre-release: `develop` carries version `2.0.0.dev0`. The 1.x code and its
+> documentation live on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x)
+> branch.
 
-## Prerequisites
+## One engine, three ways in
 
-- Python 3.12+
-- [uv](https://docs.astral.sh/uv/) for environment management
-- Access to any OpenAI-compatible chat-completions endpoint (Azure OpenAI, Mammouth, or another compatible provider)
+All three talk to one local daemon. The daemon starts when needed and stops when idle.
 
-## Setup
+| Way in | Command | For |
+|---|---|---|
+| MCP server | `tct mcp` | AI runtimes. `tct install <runtime>` connects one for you. |
+| Command line | `tct` | Status, scans, plans, undo, setup, scripts. |
+| Local app | `tct app` | A page in your browser, served on `127.0.0.1` only: bases, dashboard, dialogue, plans, reviews, journal, settings. |
 
-```bash
-uv tool install telcontar
-```
+## Install
 
-Then launch `telcontar` once. On first run the **setup wizard** appears automatically — it collects your AI service URL and API key, stores the key in the OS credential store (Windows Credential Manager / macOS Keychain), and saves non-sensitive settings to `~/.telcontar/config.env`. No manual editing of config files required.
+- **Windows (x64 or ARM64):** download the per-user MSI (no administrator rights) or the zip from
+  the [latest release](https://github.com/reboulip/telcontar/releases/latest). The files are not
+  code-signed, so SmartScreen can warn: choose **More info**, then **Run anyway**.
+- **Any OS with Python 3.12 or later:** `uv tool install telcontar`, or
+  `uv tool install "telcontar[local]"` to run small models on your CPU.
+- **Claude Desktop on Windows:** the `.mcpb` extension of the release.
 
-On Windows you can instead download `telcontar-<version>-windows-x64.zip` from the [latest release](https://github.com/reboulip/telcontar/releases/latest), unzip it, and run `telcontar.exe` — no Python or uv needed. The build is not code-signed, so SmartScreen may warn on first launch; see [docs/getting-started/installation.md](docs/getting-started/installation.md) for details and how to verify the download.
+Details, checks and removal: [Installation](docs/getting-started/installation.md).
 
-For developer / contributor setup (clone + `uv sync`), see [docs/getting-started/installation.md](docs/getting-started/installation.md).
-
-## Usage
-
-```bash
-telcontar
-```
-
-Telcontar opens in its own native window (via `pywebview`, Windows only) rather than a browser tab — pass `--browser` to use the system browser instead, or telcontar falls back to it automatically (with a warning) if `pywebview` isn't installed or the platform isn't Windows.
-
-On first run the **setup wizard** appears automatically (`/setup`) — it collects your AI service URL and API key. Once configured, telcontar opens on a **startup page** with a directory tree in the left sidebar; pick a folder there, then choose:
-
-- **Use selected directory** — starts an Organize run. It opens on a starter pane showing a code-generated directory overview (file/subfolder counts, common file types — no LLM call yet) plus an optional multi-line field for steering instructions (e.g. "group by workstream", "don't quarantine drafts") and a "documents per analysis batch" field to override how many documents are sent to the model per analysis batch for this run (default 10); press **Start organizing** to launch the run. Telcontar first recursively surveys nested subfolders (not just the top level) and analyzes any documents it hasn't seen before — a document already known from a previous run is never re-read or re-sent to the model; before fetching content for the new ones it pauses once to show a rough cost estimate scoped to just those new documents (new document count, already-analyzed count, estimated input tokens, from file sizes alone) and waits for you to proceed or cancel. If the directory already has a folder structure, it then asks whether to keep it or replace it (replaced folders are quarantined whole, only once emptied of documents). The agent then designs and stages the reorganization — free to redesign the existing layout entirely — and may pause at any point before or while building the plan to check in with you in chat: genuine clarifying questions, a few competing options to pick between (e.g. how to group a set of documents), or a mix — reply in the chat box and it continues; not capped at once, since it's a normal chat exchange, so it can check in again later if a new ambiguity comes up.
-- **Query** — opens an interactive read-only chat over an already-analyzed corpus (requires the selected folder, or one of its parent folders, to contain a `.organizer/` from a previous Organize run — memory is per-directory, stored inside the organized tree itself).
-
-A chat box at the bottom of the Organize run page is live for the whole run, not just once it stops — type a message at any point (e.g. "actually, group by year instead") and it's woven into the agent's in-progress work as soon as it's between turns, without waiting for the run to finish first. After the run reaches a stopping point (done, error, or max-turns), the same box keeps working — a follow-up message (e.g. "quarantine the drafts too") resumes the same conversation, on the same MCP session, with the same organize toolset (document content stays unavailable, since the corpus was already analyzed). Once the run is done, a **Query this corpus** button jumps into the separate read-only query mode, a **Browse corpus** button opens a table/detail view of every analyzed document, and a **Knowledge graph** button opens a ranked-actors table (documents, people/orgs, and events, plus an optional force-directed graph panel) built from the same registry and event journal. A **Journal** button (with a live undo-able-operations count) is available throughout the run — it opens a dialog listing every filesystem operation telcontar has made, with an **Undo last operation** action (confirmed before it runs).
-
-The sidebar tree marks each folder red / yellow / green (not managed / has files not yet analyzed / up to date), and the startup page offers an **Auto-class** button for yellow folders that files new documents into the existing structure after a confirm dialog.
-
-Every page keeps a persistent header nav bar — **Conversation / Corpus / Query / Graph / Sessions / Settings** tabs for jumping straight between views. Conversation and Corpus enable once a run is active, Query and Graph enable once telcontar can resolve an analyzed corpus for the current directory, and Sessions and Settings are always available. **Sessions** lists every organize/query run ever started, grouped by directory — live ones link straight back in, and a dead one (from a previous process, e.g. after closing and reopening telcontar) can be **Resumed** from exactly where it left off, picking the conversation back up rather than starting over. Every page also keeps the same left sidebar: the directory tree (which live-updates as files are renamed/moved/quarantined), and a **⚙ Settings** entry (`/settings`, reachable from anywhere) — edit URL, API key, profile, and approval mode at any time, including mid-run. Settings also has a read-only "What telcontar tells the model" panel showing the exact organize/query/analyze system prompts telcontar composes and which domain profile actually resolved.
-
-**CLI flags:**
-
-| Flag | Description |
-|---|---|
-| `--version` | Print the installed version and exit. |
-| `--target PATH` | Skip the landing page's directory picker and start a run for `PATH` immediately. |
-| `--browser` | Launch the web UI in the system browser instead of a native window. |
-| `--auto-class` | Headless mode (requires `--target`): analyze the new documents sitting directly at the root of an already-organized directory and file each into one of its existing folders — no web UI, no approval prompt, no structure change. Needs `.organizer/`, `INDEX.md` and `.organizer/registry.json` from a previous Organize run. |
-| `--dry-run` | With `--auto-class`: analyze and place, print "Would file N of M", change nothing. |
-
-Example: `telcontar --auto-class --target /path/to/organized/dir [--dry-run]`. Passing the flag is your consent for that one run, whatever `APPROVAL_MODE` says. Exit code `0` = done (including nothing to do), `1` = done with errors, `2` = precondition or configuration error.
-
-## Development
+## First run
 
 ```bash
-uv run --group test pytest          # run tests
-uv run ruff check .                 # lint
-uv run mypy host server config telcontar      # type check (CI gate)
-uv run ty check host server config telcontar  # type check (fast local check)
+tct setup
 ```
 
-Contributor setup, including the pre-commit hooks that wire these in, is covered in [docs/developer/contributing.md](docs/developer/contributing.md).
+The setup wizard asks your language, connects the AI runtimes it finds, stores a model key in the
+OS keyring if you want the built-in runtime, offers the local models, and creates a first base.
+It lists every change before it makes one.
 
-## Safety model
+Then, in a folder that is a base:
 
-- `APPROVAL_MODE=always` (default): every plan requires explicit user approval before execution.
-- Every path-taking tool is confined to the directory you're organizing (plus telcontar's own working files) — an agent can't be steered into reading or writing outside it.
-- Nothing is ever deleted — clutter goes to `QUARANTINE_DIR` (`_quarantine/` by default).
-- Agent-proposed taxonomy folders can never collide with the quarantine folder: renaming, moving into, or creating a folder whose name reads as quarantine-like (case/locale-insensitive, plus a fixed set of discard-word aliases across languages) or that resolves inside `QUARANTINE_DIR` is rejected.
-- Every filesystem mutation — renames, moves, quarantines, file writes, folder creation, archiving, and quarantine compression — is staged as a plan op and only takes effect through `execute_plan`; there is no tool that touches the filesystem directly.
-- Every destructive operation is journaled. Undo is a manual, user-only action: press **j** in the Organizer screen to open the operations journal, then **u** to revert the most recent operation — the agent itself has no undo tool.
-- Compressing loose quarantine files into a verified ZIP archive (reclaiming space) is staged the same way and remains fully reversible via undo.
+```bash
+tct status        # what telcontar knows about this folder
+tct check         # duplicates, old versions, contradictions, filing, names
+tct app           # open the local app
+```
+
+## Documentation
+
+- [Quick start](docs/getting-started/quickstart.md)
+- [How it works](docs/user-guide/how-it-works.md) and [journeys](docs/user-guide/journeys.md)
+- [Connect an AI runtime](docs/user-guide/runtimes.md)
+- [Approval and policy](docs/user-guide/approval-policy.md)
+- [Configuration](docs/getting-started/configuration.md) and
+  [enterprise deployment](docs/user-guide/enterprise.md)
+- [MCP tools reference](docs/reference/mcp-tools.md)
+- [Contributing](docs/developer/contributing.md)
 
 ## Code signing
 
-Windows release builds are not code-signed yet; signing is planned for later. Verify a download
+Windows release files are not code-signed yet; signing is planned for later. Check a download
 with its `.sha256` file and its build provenance attestation (see
-[docs/getting-started/installation.md](docs/getting-started/installation.md)).
+[Verify a download](docs/getting-started/installation.md#verify-a-download)).
 
 ## Privacy
 
-telcontar sends no telemetry and collects no usage data. It transfers document content only to
-the AI endpoint that the user configures, and it records every such transfer in a local egress
-log (`.organizer/egress.jsonl`). Its web UI listens on the local machine only. It makes no other
-network connection.
+Telcontar sends no telemetry and collects no usage data. It gives document text to an AI client
+through `doc_text` only, which applies your egress settings and logs each read in the base's
+local index; local-only mode refuses it to every runtime you have not declared local. The AI
+runtime then sends what it read to its own model
+provider. Telcontar's own network use is what you set up: calls to the model provider of the
+built-in runtime, and model downloads from Hugging Face or your mirror. The daemon has no network
+port; the app listens on `127.0.0.1` only.
 
-## Credits
+## Licence
 
-- The web UI's display typeface is [Cinzel](https://github.com/NDISCOVER/Cinzel), copyright The Cinzel Project Authors, licensed under the [SIL Open Font License 1.1](host/web/assets/fonts/OFL.txt) (vendored at `host/web/assets/fonts/`).
+[Apache-2.0](LICENSE).

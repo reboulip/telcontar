@@ -6,12 +6,20 @@ execute, never delete, undo journal, path guards, egress log). Its logic leaves 
 for a single core library, served to agentic runtimes, to a minimal local web app, and to a
 command line (`tct`).
 
-!!! info "Status — Phase 35 complete (2026-12-12)"
-    2.x is specified and planned, and Phases 29 (repository, scan and document state L0–L1) and 30
-    (below) are implemented, as are Phases 31 to 33 (summarised below) and items AI1 to AI7 and AI9 of
-    Phase 34 (the Phase 34 acceptance and the graph and dialogue benchmarks; AI9 removed the
+!!! info "Status — Phase 38 implemented, gate G5 open (2026-12-20)"
+    Phases 29 to 38 are implemented. Phase 38 (Windows integration, enterprise policy, packages,
+    2.0 docs) is implemented except gate G5: the validation on a clean Windows 11 VM is not yet
+    run, so the Windows-only parts (right-click verbs, the MSI as a standard user and its uninstall
+    custom actions, the machine policy owner check, the Claude Desktop extension) are verified in
+    CI dry runs only. Gates G0 to G4 are ticked. The user and administrator documentation is under
+    [Getting Started](../../getting-started/installation.md) and the
+    [User Guide](../../user-guide/how-it-works.md). The rest of this note records what each phase
+    added.
+
+    Phases 29 (repository, scan and document state L0–L1) and 30 (below) are implemented, as are
+    Phases 31 to 33 (summarised below) and Phase 34 (AI9 removed the
     graph-engine measurement scripts from `spikes/graph-engine/`, which stay at the tag
-    `g0-spikes`). Gate G3 (AI8) is ticked. Gate G1 (`tct status` reliable on three corpora, AE9) is ticked. After Phase 29 the code is the `telcontar/` package with `tct --version` (also
+    `g0-spikes`). After Phase 29 the code is the `telcontar/` package with `tct --version` (also
     `tct version [--json]`) and the core foundations in `telcontar/core/` (structured errors with
     stable codes, ULIDs, a UTC clock, the local-state root and `config.toml` loading, a command
     registry and engine, a job runner, `KbClient` with `InProcessClient`), the safety primitives
@@ -67,9 +75,19 @@ command line (`tct`).
     and `tct ventilate`; and the policy, taxonomy and batch review views, plan amendment and
     rejection, and the benchmark `python -m benchmarks.run ventilation`.
 
+    Phase 36 added bundles (candidates, roles, the member comparison view), capitalisation (the
+    batch review view), the derived registers (`tct export`) and the full health check
+    (`tct check`). Phase 37 added the local app (`tct app`, its screens and the dialogue screen),
+    the embedded runtime (headless runs with `tct analyze --run` and `tct ventilate --llm`, and the
+    dialogue), the setup wizard (`tct setup` and the app's first screen) and the Gate G4 approval
+    relaxations (the `policy` mode by default, decided plans). Phase 38 added the Windows right-click
+    menu (`tct install explorer`), the machine policy (ADR-41) and its locked settings in the app,
+    the per-user MSI, the zip and the Claude Desktop extension (unsigned), the SBOMs and
+    `pip-audit`, `tct uninstall --all`, and the 2.0 documentation.
+
     `develop` carries the 2.x work from roadmap Phase 28 on; 1.x is in maintenance (security
-    fixes only) on the `maint/1.x` branch. Everything on these pages describes the **target**
-    design, not shipped behaviour, unless a page says otherwise.
+    fixes only) on the `maint/1.x` branch. The specs describe the design; their *Implemented* and
+    *as built* notes describe the code, and where the two differ, the note is the rule.
 
 ## Source documents
 
@@ -77,7 +95,7 @@ command line (`tct`).
 |---|---|
 | [Telcontar 2.x — Spécifications initiales](https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q) (French, v0.2) | The reviewed functional specification. Holds the requirement IDs, the 1.x → 2.x inventory and the question register (Q-01…Q-32). |
 | [Architecture decisions](decisions.md) | Every structural decision taken in the specification, with context and consequences. |
-| [Target architecture](architecture.md) | Components, process model, storage, data flow. |
+| [Architecture](architecture.md) | Components, process model, storage, data flow. |
 | `specs/*.md` (below) | Detailed, implementable specifications per subsystem. Sprint planners read these. |
 | `ROADMAP.md`, Phases 28–38 | The delivery plan: one roadmap phase per sprint, with validation gates. |
 
