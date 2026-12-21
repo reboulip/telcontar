@@ -70,11 +70,15 @@ export function Subgraph({ transport, draw }) {
   const [problem, setProblem] = useState("");
   const canvas = useRef(null);
   const data = envelope?.data;
+  // The canvas keeps the `open` of its last redraw; it reads the graph of the latest poll.
+  const latest = useRef(data);
+  latest.current = data;
 
   const open = async (id) => {
-    const node = data.nodes.find((n) => n.id === id);
+    const { nodes, relations } = latest.current;
+    const node = nodes.find((n) => n.id === id);
     if (!node) return;
-    const asked = opening(node, data.relations);
+    const asked = opening(node, relations);
     setProblem("");
     if (!asked) return setShown({ node, opened: null });
     try {

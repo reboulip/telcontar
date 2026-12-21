@@ -94,15 +94,18 @@ def settings_save(ctx: CallContext, params: SettingsSaveParams) -> Settings:
     if params.egress is not None:
         changes["egress"] = params.egress.model_dump(exclude_none=True)
     if changes:
-        _refuse_locked(ctx.config, changes)
-        update_user_config(ctx.home, changes)
+        changes = _refuse_locked(ctx.config, changes)
+        if changes:
+            update_user_config(ctx.home, changes)
         ctx.engine.config = load_user_config(ctx.home)
     return settings_get(ctx, NoParams())
 
 
-def _refuse_locked(config: UserConfig, changes: dict[str, Any]) -> None:
+def _refuse_locked(config: UserConfig, changes: dict[str, Any]) -> dict[str, Any]:
     """Refuse the whole save (``policy_locked``) when an asked value would not become the
-    effective one; the machine's own value or a stricter one is fine. Nothing is written yet."""
+    effective one; the machine's own value or a stricter one is fine. Nothing is written yet.
+    Returns the changes to write: a locked value the app sent back (it is the effective one) is
+    left out, so the user's file never keeps a value the user did not choose."""
     asked = [
         (section, key, value)
         for section, values in changes.items()
@@ -119,3 +122,12 @@ def _refuse_locked(config: UserConfig, changes: dict[str, Any]) -> None:
             raise policy.refusal(
                 f"{section}.{key}", f"{section}.{key} is locked by the machine policy"
             )
+    held = set(policy.locked())
+    kept: dict[str, Any] = {}
+    for section, values in changes.items():
+        if isinstance(values, dict):
+            values = {k: v for k, v in values.items() if f"{section}.{k}" not in held}
+            if not values:
+                continue
+        kept[section] = values
+    return kept

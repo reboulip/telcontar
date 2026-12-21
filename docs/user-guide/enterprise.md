@@ -31,11 +31,11 @@ No environment variable moves either source; `TCT_HOME` does not either.
 
 ### Who may write it
 
-- **Windows:** the file counts only when its owner is SYSTEM or BUILTIN\Administrators. A file
-  created from a normal (not elevated) prompt is owned by the user and is ignored: create it from
-  an elevated prompt. The registry key under HKLM is trusted as it is.
-- **Linux and macOS:** the file counts only when root owns it and neither its group nor others can
-  write it.
+- **Windows:** the file counts only when its owner, and the owner of its folder, is SYSTEM or
+  BUILTIN\Administrators. A file created from a normal (not elevated) prompt is owned by the user
+  and is ignored: create the folder and the file from an elevated prompt. The registry key under HKLM is trusted as it is.
+- **Linux and macOS:** the file counts only when root owns it and its folder, and neither group nor
+  others can write them.
 
 An ignored file is logged and never stops telcontar. So a user can neither impose a policy nor
 break one.
@@ -85,7 +85,7 @@ Any other type fails closed (below). The key has no subkeys.
 |---|---|---|
 | **Floor** | `approval.mode` (`never` < `policy` < `destructive_only` < `always`), `egress.mode` (`allowed` < `local_only`), `sensitivity.*` (`allow` < `mask` < `block`) | The stricter of the machine's and the user's value wins. |
 | **Pin** | `egress.local_runtimes`, `routing.<task>`, `models.mirror` | The machine's value replaces the user's. |
-| **Allowlist** | `allow.provider_hosts` (a host, or `*.domain`), `allow.models` (exact model names for the built-in runtime's provider), `allow.profiles` (built-in profile ids), `allow.local_inference` (default `true`) | Anything outside the list is refused. |
+| **Allowlist** | `allow.provider_hosts` (a host, or `*.domain`), `allow.models` (exact model names for the built-in runtime's provider), `allow.profiles` (built-in profile ids), `allow.local_inference` (default `true`) | Anything outside the list is refused. A base whose profile is outside `allow.profiles` does not open. |
 
 Notes:
 
@@ -116,7 +116,7 @@ message names the source and tells the user to ask the administrator.
 
 ### Known limits
 
-- On Windows, only the file's owner is checked, not its access list.
+- On Windows, only the owner of the file and of its folder is checked, not the access list.
 - `allow.local_inference = false` together with a sensitivity rule `mask` or `block` for `person`
   refuses every document to non-local runtimes (`pii_unchecked`): no local model finds the person
   names.

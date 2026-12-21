@@ -17,7 +17,7 @@ from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import is_ulid, new_ulid
 from telcontar.core.jobs import TERMINAL_STATES, Job, JobState
-from telcontar.core.profiles import builtin_ids
+from telcontar.core.profiles import builtin_ids, load_profile
 from telcontar.core.repository.base import (
     KnowledgeBase,
     init_base,
@@ -166,9 +166,28 @@ def kb_open(ctx: CallContext, params: KbOpenParams) -> KbOpenResult:
             version=telcontar.__version__,
             actor=ctx.actor,
         )
+        try:
+            _check_profile(opened)
+        except TctError:
+            opened.close()
+            raise
         ctx.engine.register_kb(opened)
         _attach_jobs(ctx, opened)
     return _open_result(opened)
+
+
+def _check_profile(handle: KnowledgeBase) -> None:
+    """Refuse a base whose profile (or the built-in one its local profile extends) is outside the
+    machine policy's ``allow.profiles``, however the base was made or copied."""
+    if machinepolicy.load().rules.get("allow.profiles") is None:
+        return
+    try:
+        profile = load_profile(handle.settings.profile, root=handle.root)
+    except TctError as exc:
+        if exc.code == ErrorCode.profile_validation:
+            return  # unusable anyway: every use of it reports the validation error
+        raise
+    machinepolicy.check_profile(profile.lineage[0])
 
 
 def _attach_jobs(ctx: CallContext, handle: KnowledgeBase) -> None:

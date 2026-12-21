@@ -28,7 +28,13 @@ export function BundleCompare({ transport }) {
       )
       .map((m) => ({ type: "SUPERSEDES", from: lead, to: m.doc_id }));
     const relations = status === "rejected" ? [] : added; // a "no" records no new link
-    const members = data.members.map((m) => ({ doc: m.doc_id, role: role(m), why: m.why || "" }));
+    // content_id: the text this person was shown; a change since refuses the validation
+    const members = data.members.map((m) => ({
+      doc: m.doc_id,
+      role: role(m),
+      why: m.why || "",
+      content_id: m.content_id || undefined,
+    }));
     if (await act("save", { members, relations, status }, t("saved"))) setPicked({});
   };
 

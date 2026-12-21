@@ -680,7 +680,7 @@ policy", never just "policy" (that is MEC-21). The app display of locked setting
 - **Sources.** The file `policy.toml`: `/etc/telcontar/` (Linux), `/Library/Application
   Support/telcontar/` (macOS), `<ProgramData>\telcontar\` (Windows; ProgramData comes from
   `SHGetFolderPathW(CSIDL_COMMON_APPDATA)`, never from `%ProgramData%`). On Windows only, also the
-  values of `HKLM\Software\Policies\telcontar`, with no subkeys: each value name is the dotted key,
+  values of `HKLM\Software\Policies\telcontar`, with no subkeys (a subkey fails closed): each value name is the dotted key,
   case-insensitive (`approval.mode`, `allow.provider_hosts`); after `sensitivity.labels.` comes the
   label name. `REG_SZ` and `REG_EXPAND_SZ` (not expanded) are strings, `REG_DWORD` 0 or 1 a
   boolean, `REG_MULTI_SZ` a list; any other kind fails closed. Per key, the registry beats the
@@ -712,12 +712,18 @@ policy", never just "policy" (that is MEC-21). The app display of locked setting
 - **Where it applies.** `load_user_config` returns the user's config with the floors and pins
   applied, so approval, egress and routing read the effective values with no change of their own.
   `update_user_config` writes only the user's file. The engine reloads the config when the policy
-  file (`mtime_ns`, size) or the registry values change, so a running daemon follows.
+  file (times, size, mode, owner) or the registry key (its last-write time and subkeys) change, so a
+  running daemon follows. `kb.open` checks the base's profile (or the built-in one its local
+  profile extends) against `allow.profiles`, so a copied base or a hand-edited `kb.toml` does not
+  get round the list. A save from the app leaves out a locked value it sends back, so the user's
+  file keeps only what the user chose.
 - **Trust.** HKLM is trusted. On Windows the file is used only when its owner is SYSTEM or
   BUILTIN\Administrators (`GetNamedSecurityInfoW`); a file created from a non-elevated prompt is
-  owned by the user and ignored, so an administrator creates it from an elevated prompt. On POSIX
-  the file must be owned by root and not writable by group or others. An ignored file is logged and
-  never fatal. The DACL is not walked (a marked shortcut).
+  owned by the user and ignored, so an administrator creates it from an elevated prompt. Its folder
+  must be owned the same way (whoever made the folder could delete the file). On POSIX the file and
+  its folder must be owned by root and not writable by group or others (a sticky folder is fine).
+  An ignored file is logged, shown in `settings.get` and never fatal. The DACL is not walked (a
+  marked shortcut).
 - **Fail closed.** A trusted source that cannot be read, is not valid TOML, holds an unknown key, a
   value of the wrong type or a newer `schema` raises `config_invalid`; the message names the source
   and the hint says to ask the administrator. Every command that reads the config then fails.

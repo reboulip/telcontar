@@ -30,6 +30,10 @@ jobs:
         with:
           enable-cache: true
 
+      # The same audit as ci.yml (a release may follow a merge nobody audited), with the review dates.
+      - name: Audit the locked dependencies
+        run: bash scripts/pip-audit.sh
+
       - name: Check the tag matches the version in pyproject.toml
         if: github.event_name == 'push'
         run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"

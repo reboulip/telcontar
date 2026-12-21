@@ -146,7 +146,18 @@ def uninstall_setup(home: TctHome) -> Result:
     if not isinstance(record, dict) or not any(record.get(k) for k in record):
         result.notes.append("nothing recorded: tct setup changed nothing here")
         return result
+    made = {
+        str(n).removeprefix("providers.")
+        for n in record.get("config", [])
+        if str(n).startswith("providers.")
+    }
+    made |= {str(i) for i in record.get("keyring", [])}
     for name in record.get("config", []):
+        if name == "runtime.provider" and load_user_config(home).runtime.provider not in made:
+            result.notes.append(
+                "runtime.provider is not one setup made, or changed since: left alone"
+            )
+            continue
         *tables, leaf = str(name).split(".")
         change: dict[str, Any] = {leaf: None}
         for table in reversed(tables):
@@ -193,7 +204,8 @@ def uninstall_explorer(home: TctHome) -> Result:
         current = explorer.tree(found, root)
         if not current:
             result.notes.append(f"HKCU\\{root} is gone already")
-        elif current == mine:
+        elif all(mine.get(key) == values for key, values in current.items()):
+            # nothing foreign in it: also the rest of a menu a failed removal cut short
             found.delete_tree(explorer.HIVE, root)
             result.changes.append(f"remove HKCU\\{root}")
         else:
@@ -406,6 +418,10 @@ def uninstall_all(home: TctHome, env: InstallEnv, *, remove_data: bool) -> list[
     results.append(guarded("setup", uninstall_setup, home))
     results.append(guarded(explorer.TARGET, uninstall_explorer, home))
     results.append(guarded("keyring", _delete_keys, dict.fromkeys(provider_ids), keyring))
+    if provider_ids and not remove_data:
+        keyring.notes.append(
+            "the providers stay in config.toml without their keys: enter a key again in Settings"
+        )
     if not _daemon_gone(home):  # an AI app's `tct mcp` may have started it again meanwhile
         if gone:
             daemon.notes.append("a daemon started again during the uninstall (an AI app is open?)")

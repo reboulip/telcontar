@@ -112,6 +112,16 @@ describe("dialogue", () => {
     expect(screen.getByTestId("journey").value).toBe("");
   });
 
+  it("follows a new journey in the address of the screen that is open", async () => {
+    const route = { kb: "K1", screen: "dialogue", obj: "discover" };
+    const session = daemon([], []);
+    const props = { session, kb: "K1", navigate: () => {}, t: translator("en") };
+    const { rerender } = render(<Dialogue {...props} route={route} />);
+    expect(screen.getByTestId("journey").value).toBe("discover");
+    rerender(<Dialogue {...props} route={{ ...route, obj: "ventilate" }} />);
+    await waitFor(() => expect(screen.getByTestId("journey").value).toBe("ventilate"));
+  });
+
   it("says why a turn cannot start", async () => {
     draw(daemon([], [], { refuse: "job_running" }));
     fireEvent.input(screen.getByTestId("text"), { target: { value: "Hello" } });

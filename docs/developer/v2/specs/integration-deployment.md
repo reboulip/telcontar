@@ -165,7 +165,8 @@ managed configuration is not. Registry verbs and scheduled tasks are not part of
 - **Record.** What it changes is recorded in the install manifest, `manifest.json["setup"] =
   {config, keyring, models, bases}`: the config keys written (for example `language`,
   `providers.<id>`, `runtime.provider`), the provider ids whose key it stored, the tier-0 keys it
-  downloaded, the folders where it created a base. The record merges across runs, and the manifest
+  downloaded (only what this run made: a provider entry or a key that was there before is not
+  recorded, and `runtime.provider` goes only when it is still a provider setup made), the folders where it created a base. The record merges across runs, and the manifest
   is written only when it changes, so the same answers leave the same bytes.
   `manage.installed()` lists runtime ids only, since the manifest also holds this record.
 - **Uninstall.** `tct uninstall setup` (alone or beside runtime names) removes the recorded config

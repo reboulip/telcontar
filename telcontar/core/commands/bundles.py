@@ -38,6 +38,11 @@ class Member(BaseModel):
     doc: str = Field(description="Document id or path.")
     role: Role = Field(description="Exactly one member is `canonical`: the one to read.")
     why: str = Field(default="", max_length=300)
+    content_id: str | None = Field(
+        default=None,
+        description="The `content_id` the member had when you read it (`bundle_get` shows it)."
+        " When validating, a text that changed since is refused. Omitted: the current text counts.",
+    )
 
 
 class Link(BaseModel):
@@ -96,6 +101,8 @@ class MemberView(BaseModel):
     why: str | None = None
     action: str
     """What the roles ask for: trash, archive or keep."""
+    content_id: str | None = None
+    """The text this row shows; send it back with `bundle_upsert` to vouch for exactly it."""
 
 
 class Quote(BaseModel):
@@ -173,7 +180,13 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
     given = None
     if params.members is not None:
         given = [
-            {"doc": resolve(m.doc), "role": m.role, "why": m.why, "rank": rank}
+            {
+                "doc": resolve(m.doc),
+                "role": m.role,
+                "why": m.why,
+                "rank": rank,
+                "read": m.content_id,
+            }
             for rank, m in enumerate(params.members)
         ]
         if len({m["doc"] for m in given}) != len(given):
@@ -209,6 +222,12 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
         for m in members:
             rows = kb.state.query("SELECT content_id FROM documents WHERE doc_id = ?", (m["doc"],))
             m["content_id"] = rows[0]["content_id"] if rows else None
+            if m.get("read") and m["read"] != m["content_id"]:
+                errors.append(f"{m['doc']} changed since you read it: open the bundle again")
+        if errors:
+            raise _bad(errors)
+    for m in members:
+        m.pop("read", None)  # asked, not stored
     inside = {str(m["doc"]) for m in members}
     links = []
     for number, link in enumerate(params.relations):
@@ -364,6 +383,7 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
                 role=member["role"],
                 why=said(member.get("why")),
                 action=actions[doc_id],
+                content_id=rows[0]["content_id"] if rows else None,
             )
         )
     links = [

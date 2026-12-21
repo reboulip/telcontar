@@ -41,6 +41,10 @@ class Registry(Protocol):
     def values(self, hive: Hive, path: str) -> dict[str, Value]:
         """The key's values by name (none when the key is missing)."""
 
+    def last_write(self, hive: Hive, path: str) -> int | None:
+        """When the key last changed (any increasing number), ``None`` when it is missing. It moves
+        when a value of the key is written or a subkey is added or removed."""
+
     def delete_tree(self, hive: Hive, path: str) -> None:
         """Remove the key and everything under it. Only ``install/uninstall.py`` calls this."""
 
@@ -101,6 +105,13 @@ if sys.platform == "win32":
             except OSError:
                 return {}
             return {name: _plain(data, kind) for name, data, kind in listed}
+
+        def last_write(self, hive: Hive, path: str) -> int | None:
+            try:
+                with winreg.OpenKey(*self._key(hive, path)) as key:
+                    return int(winreg.QueryInfoKey(key)[2])
+            except OSError:
+                return None
 
         def delete_tree(self, hive: Hive, path: str) -> None:
             for child in self.subkeys(hive, path):

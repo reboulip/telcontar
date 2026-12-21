@@ -33,7 +33,6 @@ jobs:
       mcpb: ${{ steps.version.outputs.mcpb }}
     env:
       WIX_VERSION: "7.0.1"
-      CYCLONEDX_BOM_VERSION: "9.0.2"
       # ARM64: a uv-managed Python, as in ci-windows.yml, so that it is native and not an x64 one
       # under emulation (checked below). x64 keeps the Python the earlier releases were built with.
       UV_PYTHON_PREFERENCE: ${{ matrix.arch == 'arm64' && 'only-managed' || 'managed' }}
@@ -136,7 +135,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           $sbom = "dist/telcontar-$env:VERSION-windows-${{ matrix.arch }}.cdx.json"
-          uvx --from "cyclonedx-bom==$env:CYCLONEDX_BOM_VERSION" cyclonedx-py environment (Resolve-Path .venv/Scripts/python.exe).Path --of JSON -o $sbom
+          .venv/Scripts/cyclonedx-py.exe environment (Resolve-Path .venv/Scripts/python.exe).Path --of JSON -o $sbom
           if ($LASTEXITCODE -ne 0) { throw "cyclonedx-py failed" }
           $hash = (Get-FileHash $sbom -Algorithm SHA256).Hash.ToLower()
           "$hash  $(Split-Path $sbom -Leaf)" | Out-File "$sbom.sha256" -Encoding ascii
@@ -187,7 +186,6 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      MCPB: "@anthropic-ai/mcpb@2.1.2"
       VERSION: ${{ needs.build.outputs.version }}
       MCPB_VERSION: ${{ needs.build.outputs.mcpb }}
     defaults:
@@ -207,8 +205,13 @@ jobs:
           path: bundles
           merge-multiple: true
 
+      # The packer and its dependencies come from the lockfile (integrity hashes), no scripts run.
+      - name: Install the extension packer
+        run: npm ci --ignore-scripts --prefix packaging/windows/mcpb-tools
+
       - name: Lay out, validate and pack
         run: |
+          $mcpb = (Resolve-Path packaging/windows/mcpb-tools/node_modules/.bin/mcpb.cmd).Path
           New-Item -ItemType Directory -Force dist | Out-Null
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           foreach ($arch in "x64", "arm64") {
@@ -220,9 +223,9 @@ jobs:
             $manifest = Get-Content packaging/windows/mcpb/manifest.json -Raw | ConvertFrom-Json
             $manifest.version = $env:MCPB_VERSION
             $manifest | ConvertTo-Json -Depth 10 | Set-Content "$ext\manifest.json" -Encoding utf8NoBOM
-            npx --yes $env:MCPB validate "$ext\manifest.json"
+            & $mcpb validate "$ext\manifest.json"
             if ($LASTEXITCODE -ne 0) { throw "mcpb validate failed ($arch)" }
-            npx --yes $env:MCPB pack $ext "dist/$name.mcpb"
+            & $mcpb pack $ext "dist/$name.mcpb"
             if ($LASTEXITCODE -ne 0) { throw "mcpb pack failed ($arch)" }
 
             # pack leaves out files by name (*.map, *.log, .env*...): list them, and fail when the

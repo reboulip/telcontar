@@ -17,10 +17,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
 
       - name: Audit the locked dependencies
-        run: |
-          uv export --frozen --all-extras --no-dev --no-emit-project --format requirements-txt -o requirements-audit.txt
-          ignores=$(grep -oE '^[A-Za-z0-9-]+' .github/pip-audit-exceptions.txt | sed 's/^/--ignore-vuln /' | tr '\n' ' ')
-          uvx pip-audit==2.10.1 --disable-pip -r requirements-audit.txt $ignores
+        run: bash scripts/pip-audit.sh
 
   ci:
     name: Lint, type-check & test

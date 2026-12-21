@@ -168,16 +168,29 @@ def machine_registry() -> winregistry.Registry | None:
 
 def untrusted(path: Path) -> str | None:
     """Why an administrator may not be the author of ``path``, or ``None``. Windows: SYSTEM or
-    Administrators owns it. POSIX: root owns it and nobody else may write it. Tests replace this
-    one function (or ``owner_sid`` on Windows).
+    Administrators owns the file and its folder (whoever created the folder could delete the
+    file). POSIX: root owns the file and the folder and nobody else may write them. Tests replace
+    this one function (or ``owner_sid`` on Windows).
 
     shortcut: the DACL is not walked; upgrade if an audit asks."""
     if sys.platform == "win32":
-        return None if owner_sid(path) in ADMIN_SIDS else "is not owned by an administrator"
+        if owner_sid(path) not in ADMIN_SIDS:
+            return "is not owned by an administrator"
+        return (
+            None
+            if owner_sid(path.parent) in ADMIN_SIDS
+            else "sits in a folder an administrator does not own"
+        )
     info = path.stat()
     if info.st_uid != 0:
         return "is not owned by an administrator"
-    return "may be written by other users" if info.st_mode & 0o022 else None
+    if info.st_mode & 0o022:
+        return "may be written by other users"
+    folder = path.parent.stat()
+    if folder.st_uid != 0:
+        return "sits in a folder an administrator does not own"
+    writable = folder.st_mode & 0o022 and not folder.st_mode & 0o1000  # sticky: only owners delete
+    return "sits in a folder other users may write" if writable else None
 
 
 def load() -> MachinePolicy:
@@ -232,7 +245,13 @@ def stamp() -> object:
         )
     except OSError:
         found = None
-    return found, _registry_values()
+    registry = machine_registry()
+    changed = (
+        (registry.last_write("HKLM", REGISTRY_KEY), registry.subkeys("HKLM", REGISTRY_KEY))
+        if registry is not None
+        else None
+    )
+    return found, changed
 
 
 def apply(config: UserConfig, policy: MachinePolicy | None = None) -> UserConfig:

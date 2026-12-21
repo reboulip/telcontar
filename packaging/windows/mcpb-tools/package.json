@@ -1,0 +1,8 @@
+{
+  "name": "telcontar-mcpb-tools",
+  "private": true,
+  "description": "Pins the tool that packs the Claude Desktop extension (windows-build.yml), with its dependencies, by lockfile.",
+  "dependencies": {
+    "@anthropic-ai/mcpb": "2.1.2"
+  }
+}

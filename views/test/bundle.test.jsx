@@ -30,6 +30,16 @@ describe.each(Object.keys(adapters))("bundle comparison, %s adapter", (kind) => 
     });
   });
 
+  it("vouches for the text it showed: the content ids go back with a validation", async () => {
+    const calls = [];
+    const shown = { ...data, members: data.members.map((m) => ({ ...m, content_id: `C-${m.doc_id}` })) };
+    render(<BundleCompare transport={adapters[kind]("bundle", "B1", shown, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    fireEvent.click(screen.getByTestId("validate"));
+    await waitFor(() => expect(calls.at(-1).action).toBe("save"));
+    expect(calls.at(-1).args.members.map((m) => m.content_id)).toEqual(["C-D1", "C-D2"]);
+  });
+
   it("settles a contradiction only with a choice and a reason", async () => {
     const calls = [];
     await open(calls);

@@ -104,6 +104,8 @@ test = [
 ]
 build = [
     "pyinstaller>=6.10",
+    # The SBOM writer of windows-build.yml: locked here, not fetched by `uvx` in a job that attests.
+    "cyclonedx-bom==9.0.2",
 ]
 docs = [
     "mkdocs>=1.6",

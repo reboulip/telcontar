@@ -171,7 +171,8 @@ It stops the daemon, then takes back what telcontar installed: the runtime entri
 what `tct setup` recorded, the right-click menu and the keyring entries of telcontar's providers.
 A config file you edited since the install keeps your edits; only the telcontar entry leaves it.
 Then it asks whether to remove the data folder (settings, base indexes, downloaded models). The
-default answer is no.
+default answer is no. If you keep the data folder, the providers stay in `config.toml` without
+their keys: enter a key again in Settings after a new install.
 
 | Option | Effect |
 |---|---|

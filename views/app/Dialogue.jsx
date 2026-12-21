@@ -34,6 +34,10 @@ export function Dialogue({ session, kb, navigate, t, route }) {
   const [note, setNote] = useState("");
   const live = useRef(true);
   useEffect(() => () => (live.current = false), []);
+  // A new journey in the address of a screen that is already open (a second right-click).
+  useEffect(() => {
+    if (JOURNEYS.includes(route?.obj)) setJourney(route.obj);
+  }, [route?.obj]);
 
   const update = (change) =>
     setTurns((before) => [...before.slice(0, -1), { ...before.at(-1), ...change(before.at(-1)) }]);

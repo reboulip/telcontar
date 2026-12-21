@@ -235,3 +235,4 @@ benchmarks/reports/
 
 # JavaScript dependencies (spikes, views)
 node_modules/
+requirements-audit.txt

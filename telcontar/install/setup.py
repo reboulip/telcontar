@@ -170,13 +170,15 @@ def _provider(s: Setup, apply: bool) -> Step:
         update_user_config(
             s.home, {"providers": {p.id: entry}, "runtime": {"provider": p.id}}
         )  # an unset field is removed, as runtime.provider_set does
-        if entry_new:  # only what this run set: uninstall must not remove the user's own
+        if now is None:  # only what this run made: uninstall must not remove the user's own
             s.record["config"].add(f"providers.{p.id}")
         if use_new:
             s.record["config"].add("runtime.provider")
-        if s.key is not None and keys.get(p.id) != s.key:
+        stored = keys.get(p.id)
+        if s.key is not None and stored != s.key:
             keys.set(p.id, s.key)
-            s.record["keyring"].add(p.id)
+            if stored is None:
+                s.record["keyring"].add(p.id)
     return step
 
 

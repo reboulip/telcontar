@@ -52,6 +52,35 @@ describe.each(Object.keys(adapters))("subgraph, %s adapter", (kind) => {
     expect(drawn.length).toBe(1);
   });
 
+  it("opens a node with what the latest poll knows, not what the last redraw knew", async () => {
+    let push = () => {};
+    const envelope = { view: "subgraph", id: data.seed, kb: "kb-1", lang: "en", data };
+    const transport = {
+      kind: "local",
+      load: async () => envelope,
+      onData: (cb) => {
+        push = cb;
+        return () => {};
+      },
+      act: async () => envelope,
+      tell: () => {},
+    };
+    let open = () => {};
+    const draw = (container, nodes, relations, seeds, onOpen) => {
+      open = onOpen;
+      return () => {};
+    };
+    render(<Subgraph transport={transport} draw={draw} />);
+    await waitFor(() => expect(typeof open).toBe("function"));
+    const later = structuredClone(envelope);
+    later.data.nodes[2].properties.confidence = "0.9"; // not part of the drawn shape
+    push(later);
+    await waitFor(() => screen.getByTestId("node-K1"));
+    open("K1");
+    await waitFor(() => screen.getByTestId("panel"));
+    expect(screen.getByTestId("panel").textContent).toContain("0.9");
+  });
+
   it("lists what the answer cites and draws it", async () => {
     const drawn = [];
     const draw = (container, nodes, relations, seeds) => {
