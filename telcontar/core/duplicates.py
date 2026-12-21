@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
-from posixpath import dirname
+from posixpath import basename, dirname, splitext
 from typing import Any
 
 from telcontar.core.repository.base import KnowledgeBase
+
+
+def looks_like_a_copy(path: str) -> bool:
+    """True when the file name is one a copy gets by default, so another copy is likelier the original."""
+    stem = splitext(basename(path))[0]
+    return bool(re.match(r"^(copie de|copy of|kopie von) ", stem, re.I)) or bool(
+        re.search(r"( - (copie|copy|kopie)( \(\d+\))?| \(\d+\))$", stem, re.I)
+    )
 
 
 def duplicate_groups(kb: KnowledgeBase) -> list[list[dict[str, Any]]]:
@@ -29,6 +38,7 @@ def duplicate_groups(kb: KnowledgeBase) -> list[list[dict[str, Any]]]:
                 bool(
                     r["excluded"] or r["quarantined"]
                 ),  # a copy the user set aside is not the one to keep
+                looks_like_a_copy(r["path"]),  # "Copie de x", "x (2)": the original name wins
                 -population[dirname(r["path"])],
                 mtimes.get(r["path"], 1 << 62),
                 len(r["path"]),

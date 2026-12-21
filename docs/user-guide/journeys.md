@@ -109,7 +109,7 @@ again after each plan.
 lowest confidence from which it is right at least 95 % of the time, over at least 20 cases.
 
 On Windows, **Telcontar → Ventilate new files** in the right-click menu scans the base and runs
-the local stages on that folder.
+the local stages on that folder. When a plan waits for you, the app opens on its plans screen.
 
 ## Bundles
 
@@ -152,7 +152,8 @@ decision in force is never proposed for the trash.
 ## Duplicates and health check
 
 **Duplicates.** `tct duplicates` lists the identical files, one group per content, and marks the
-copy to keep with "(keep)": the one in the folder with the most documents, then the oldest. The
+copy to keep with "(keep)": a copy that does not look like a copy (a name such as "Copie de x" or
+"x (2)" loses), then the one in the folder with the most documents, then the oldest. The
 `check` prompt drafts a plan that moves the other copies to the trash. You approve it; `tct undo`
 brings them back.
 

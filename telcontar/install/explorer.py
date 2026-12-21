@@ -8,12 +8,16 @@ itself, never through ``cmd.exe``: a folder name with ``&`` or ``%`` stays one a
 The rules of a runtime install (``manage.py``) hold: every key is listed before it is written, the
 manifest records what was written (``manifest["explorer"]``), a second install changes nothing,
 and a ``Telcontar`` key the manifest does not record belongs to someone else: it is left alone.
-The labels follow the configured language at install time; a reinstall updates them.
+The labels follow the configured language at install time (the operating system's when none is
+configured); a reinstall updates them.
 """
 
 from __future__ import annotations
 
 import json
+import locale
+import os
+import sys
 from pathlib import Path, PureWindowsPath
 
 from telcontar.core import winregistry
@@ -56,6 +60,17 @@ def registry() -> winregistry.Registry:
             "Run `tct install explorer` on Windows.",
         )
     return found
+
+
+def os_language() -> str:
+    """The two-letter language of the operating system's interface ("" when unknown)."""
+    if sys.platform == "win32":
+        import ctypes
+
+        code = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
+    else:
+        code = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    return code[:2].lower()
 
 
 def keys(command: str, language: str) -> Tree:
@@ -101,7 +116,7 @@ def install(home: TctHome, *, command: str, dry_run: bool = False) -> Result:
             hint="pass --command with the full path, or put tct on PATH",
         )
     found = registry()
-    wanted = keys(command, load_user_config(home).language or "en")
+    wanted = keys(command, load_user_config(home).language or os_language())
     result = Result(TARGET)
     manifest = read_manifest(home)
     record = manifest.get(TARGET)

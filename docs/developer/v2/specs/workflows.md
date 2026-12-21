@@ -315,6 +315,9 @@ the prompt `check` and the skill `tct-check`* (see [MCP surface](mcp-surface.md#
 - **The canonical copy as built.** The spec text above ("oldest path in the most populated
   folder") is not what the code does literally: it is the first of the group under this order, a
   pure function of the scan:
+    0. a copy the user set aside (excluded or quarantined) comes last, and so does a name that looks
+       like a copy (`looks_like_a_copy`: "Copie de x", "Copy of x", "Kopie von x", "x - Copie",
+       "x (2)"): the original name wins;
     1. the folder with the most documents (every document that is not missing, in the same folder
        as the copy);
     2. then the lowest `mtime_ns` (the oldest file, from the fingerprints of the local index; a

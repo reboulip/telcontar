@@ -824,6 +824,8 @@ like any other, with no more right than one.
    it as an AST test over `telcontar/`, `tests/core/test_no_delete.py`. Since Phase 32 (AG2) its
    allow-list is `core/repository/purge.py` and, since Phase 32 (AG6), `install/uninstall.py` (it
    removes the config entries, marked blocks and skill files that `tct install` wrote, and nothing
-   else), and the test also bans `shutil.move`.
+   else), and the test also bans `shutil.move`. `tests/core/test_no_registry_delete.py` applies the
+   same rule to registry keys: `delete_tree` and `winreg.DeleteKey` appear only in
+   `install/uninstall.py` and in the `winregistry` seam that defines them.
 3. Each approval mode's behaviour matches the table, over a scripted matrix of op types.
 4. In local-only mode, a scripted runtime cannot obtain any fragment text (`egress_blocked`).

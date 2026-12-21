@@ -276,7 +276,6 @@ on open work.
 
 - Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
 - Windows, other-user refusal of the daemon named pipe: never checked (needs a second account); check it at Gate G5 at the latest.
-- Duplicate groups: the canonical copy is sometimes the one named "Copie de …" (Gates G2 and G3); prefer the original name.
 - `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Measure on Windows first (fsync of the undo journal at each step, record store writes, `Path.resolve`), then batch what can be batched without losing the crash guarantee; undo too.
 - First `search` of a session takes minutes on `sirh` M (Gates G3 and G4).
 - Plan view readability (Gate G4 first run): long paths hard to read, drag and drop only from the table to the tree, Enter on a row reached « Remove ».
@@ -289,8 +288,6 @@ on open work.
 - `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced three (Gate G4 first run, R-05 Q3); check the generator's dates.
 - View links die with the daemon (the signing key and the port are per process); keep them across a restart if users keep pages open.
 - winget manifest for the unsigned Windows package: needs a published stable URL and an external review, so it comes after the 2.0.0 release (moved out of AM3).
-- `tests/core/test_no_delete.py` does not detect `winregistry.delete_tree` / `winreg.DeleteKey`; extend the detector (deletions only in `install/uninstall.py`).
-- Right-click `ventilate` leaving a plan to approve only prints the CLI hint; open the app's plans screen instead. Verb labels use English when no `language` is set (not the OS language).
 - Review leftovers of Phase 38 (ponytail review, 2026-12-20; the rest was fixed on 2026-12-21):
   - `policy.revoke` has no `require_user` gate (security-model S10). Closing it breaks `tests/core/test_policy.py` line 84, which asserts that a model actor may revoke (the spec says it is open on purpose, since revoking only lowers trust): needs your decision and an edit of that test.
   - Machine policy: an untrusted policy file (owner or folder not an administrator's) is ignored with a note in Settings, not fatal. Failing closed instead would let any other user of a shared machine stop telcontar for everyone by planting a file: decide only if an audit asks.

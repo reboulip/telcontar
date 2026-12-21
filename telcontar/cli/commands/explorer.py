@@ -17,7 +17,7 @@ from typing import Annotated
 import typer
 
 from telcontar.cli import app as cli
-from telcontar.cli.app import app, base_relative, console, fail, open_kb
+from telcontar.cli.app import EXIT_CODES, app, base_relative, console, fail, open_kb
 from telcontar.cli.commands import app as app_cli
 from telcontar.cli.commands.plan import interactive
 from telcontar.cli.commands.scan import scan
@@ -92,7 +92,12 @@ def _ventilate(folder: str) -> None:
     root = asyncio.run(_base(folder, create=False))
     scan(kb=root)
     inside = base_relative(folder, root)
-    ventilate(path=None if inside == "." else inside, kb=root)
+    try:
+        ventilate(path=None if inside == "." else inside, kb=root)
+    except typer.Exit as stop:
+        if stop.exit_code == EXIT_CODES[ErrorCode.approval_required]:  # a plan waits for the person
+            _app(root, "plans")
+        raise
 
 
 def _agent(folder: str) -> None:

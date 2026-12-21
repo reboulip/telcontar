@@ -111,8 +111,8 @@ rights.
 No entry calls a model by itself. A console window shows the result and waits for Enter after
 **Discover** and **Ventilate**.
 
-The labels follow your language at install time; run `tct install explorer` again after you change
-it. `tct uninstall explorer` removes the submenu, unless you edited its keys since.
+The labels follow your language at install time (the language of Windows when you set none); run
+`tct install explorer` again after you change it. `tct uninstall explorer` removes the submenu, unless you edited its keys since.
 
 !!! note
     The submenu is tested against the registry in CI. Its look in the Windows 11 Explorer is not

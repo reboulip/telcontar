@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import typer
 from typer.testing import CliRunner
 
 from telcontar.cli import app as cli
@@ -17,7 +18,7 @@ from telcontar.core import winregistry
 from telcontar.core.client import InProcessClient, KbClient, connect
 from telcontar.core.home import TctHome
 from telcontar.core.userconfig import update_user_config
-from telcontar.install.explorer import ROOTS, folder_arg, install, keys
+from telcontar.install.explorer import ROOTS, folder_arg, install, keys, os_language
 from telcontar.install.manage import manifest_path, read_manifest, write_atomic
 from telcontar.install.uninstall import uninstall_explorer
 from tests.support.registry import MemoryRegistry
@@ -258,3 +259,30 @@ def test_agent_starts_the_first_connected_runtime_in_the_folder(
     write_atomic(manifest_path(tct), json.dumps(manifest).encode("utf-8"))
     assert runner.invoke(app, ["explorer", "agent", str(tmp_path)]).exit_code == 0
     assert actions["launched"] == [(["/bin/code", "."], str(tmp_path))]
+
+
+def test_ventilate_that_leaves_a_plan_to_approve_opens_the_plans_screen(
+    actions: dict[str, list[Any]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = tmp_path / "base"
+    build_tree(base, 2)
+    kb = kb_id(base)
+
+    def waits(**_: Any) -> None:
+        raise typer.Exit(3)  # approval_required
+
+    monkeypatch.setattr(explorer_cli, "ventilate", waits)
+    out = runner.invoke(app, ["explorer", "ventilate", str(base)])
+    assert out.exit_code == 3
+    assert actions["opened"] == [f"{URL}#/{kb}/plans"]
+    assert actions["paused"] == ["Press Enter to close"]
+
+
+def test_the_labels_follow_the_operating_system_language_when_none_is_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("LC_ALL", raising=False)
+    monkeypatch.setenv("LANG", "fr_FR.UTF-8")
+    assert os_language() == "fr"
+    monkeypatch.setenv("LANG", "C")
+    assert keys(TCT, os_language() or "en")  # falls back to English
