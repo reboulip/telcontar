@@ -4,7 +4,7 @@ Every change is listed first (``plan``) and written second (``install``). The ma
 (``TCT_HOME/install/manifest.json``) records, per runtime, what was written and the hash of the
 file afterwards, so ``uninstall`` can undo exactly that and refuse to touch a file the user
 edited since. A second install changes nothing. Nothing is ever overwritten silently: an existing
-skill file that differs is left alone and reported.
+skill file that differs is left alone and reported; one that is identical is recorded as ours.
 """
 
 from __future__ import annotations
@@ -211,10 +211,16 @@ def install(
                     fmt=runtime.fmt,
                 )
     skills = record.setdefault("skills", {})
+    adopted = False
     for path, payload in _skills(runtime, env):
         if path.exists():
             current = path.read_bytes()
             if current == payload:
+                # Already there, byte for byte (an earlier install whose record is gone): ours
+                # now, so that uninstall removes it (found by the G5 run on the x86 PC).
+                if not dry_run and skills.get(str(path)) != sha(current):
+                    skills[str(path)] = sha(current)
+                    adopted = True
                 continue
             if skills.get(str(path)) != sha(current):
                 result.notes.append(f"{path} exists and differs: left alone")
@@ -228,7 +234,7 @@ def install(
         if not dry_run:
             write_atomic(path, payload)
             skills[str(path)] = sha(payload)
-    if not dry_run and (result.changes or runtime_id in manifest):
+    if not dry_run and (result.changes or adopted or runtime_id in manifest):
         manifest[runtime_id] = record
         write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
     return result

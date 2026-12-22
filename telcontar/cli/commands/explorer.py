@@ -2,7 +2,8 @@
 
 ``tct install explorer`` writes the verbs. No action calls a model, so a click costs no model money:
 ``discover`` opens the dialogue screen on the discovery journey (the user sends), ``ventilate``
-runs the local stages only. The console Explorer opened waits for Enter after a result to read and
+runs the local stages only (on a base with no taxonomy yet it opens the taxonomy journey instead).
+The console Explorer opened waits for Enter after a result to read and
 after any error: it would otherwise close before the user has seen it.
 """
 
@@ -88,9 +89,23 @@ def _discover(folder: str) -> None:
     _app(root, "dialogue/discover")
 
 
+async def _has_taxonomy(root: str) -> bool:
+    async with cli.make_client() as client:
+        kb_id = (await open_kb(client, root))["kb_id"]
+        return bool((await client.call("kb.taxonomy", {"kb": kb_id, "limit": 1}))["version"])
+
+
 def _ventilate(folder: str) -> None:
     root = asyncio.run(_base(folder, create=False))
     scan(kb=root)
+    if not asyncio.run(_has_taxonomy(root)):  # nothing to file into: the agent builds one first
+        console().print(
+            "This base has no taxonomy yet, so there is nothing to file into. The app opens on "
+            "the taxonomy journey: ask your agent to build one.",
+            markup=False,
+        )
+        _app(root, "dialogue/taxonomy")
+        return
     inside = base_relative(folder, root)
     try:
         ventilate(path=None if inside == "." else inside, kb=root)

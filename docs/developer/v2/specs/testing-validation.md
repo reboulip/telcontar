@@ -980,3 +980,37 @@ bundles, the sure ones first and checked, in the batch review page, so the user 
 click (`bundle.decide`); a contradiction is shown only where it changes which document to read (the
 bundle view, `tct check`), and `tct contradictions` still lists them all. Rules:
 [Safety and policy](safety-policy.md#approval).
+
+### Gate G5, first run (x86 work PC, opencode, 2026-12-21)
+
+Edition `e1` of the G5 test book, packages of a `release.yml` dry run (version `2.0.0.dev0`), short
+run on the x86 work PC: R-00 to R-04 and R-09 (R-11, the docs read-through, not done). The session
+was not an administrator and could not elevate, so the administrator half of R-04 stayed undone.
+The user's verdict: nothing blocks.
+
+| Test | Verdict | What was seen |
+|---|---|---|
+| R-00 packages | ok | MSI, zip and SBOM present. |
+| R-01 MSI without admin | ok | SmartScreen as described, no UAC, `tct 2.0.0.dev0` in `%LOCALAPPDATA%\Programs\Telcontar`. The "Apps" entry sat under **HKLM**, not HKCU, though step 1 answered `False` and `AlwaysInstallElevated` was `0x0` in both hives. Cause not found (a managed PC that elevates installs is the likely one). The CI saw the same on an administrator runner. No effect on use: the entry shows in Settings and uninstalls (R-09). The HKCU entry of a real standard account stays to prove on the laptop. |
+| R-02 setup, runtimes | ok | The wizard had been run in the app already, so the real `tct setup` step was skipped; `tct install --list` right; opencode saw the 40 tools; the fake provider key is in Credential Manager as `telcontar.provider.<id>`. Remark: the key form is far from the provider form and the page does not say so. |
+| R-03 right-click | ok | The submenu shows with its four actions, with no icon. "Open dashboard" lists bases deleted since earlier runs and cannot remove them. "Discover" creates the base and opens the app. "Ventilate" on that new base ended on `invalid_argument: this base has no taxonomy yet`. |
+| R-04 machine policy | partial | Without rights: the file the user wrote locks nothing (approval `policy`, egress `allowed`); the wording the screen gives about an ignored file was not reported. The test with rights was not run. The book asked to change the approval mode in the app, which never offers it (shown, never changed): a book error. |
+| R-09 MSI uninstall | ok | Program, `PATH`, daemon, opencode entry, Explorer verbs and provider keys gone; the documents and `.tct` unchanged (hash comparison). Left behind: the eight `tct-*` skills of `~/.config/opencode/skills`, and two 1.x Credential Manager entries (`llm_api_key@telcontar`, `telcontar`), which 2.x never touches. |
+
+Causes found and fixed after the run:
+
+- R-09: the skills were byte-identical to the package's, put there by an earlier install whose
+  record was gone. `tct install` saw them equal, wrote nothing and recorded nothing, so `tct
+  uninstall --all` had no hash to match. An identical file is now recorded as ours.
+- R-03: the Explorer submenu has the icon of `tct.exe` (`Icon` on the two roots; the same icon as
+  the program until a design icon exists, `icon=` in `telcontar.spec`).
+- R-03: `kb.forget` and the "Remove from the list" button of the Bases screen take a base off the
+  list (nothing is deleted; opening the base again lists it again).
+- R-03: "Ventilate new files" on a base with no taxonomy prints why and opens the app on the
+  taxonomy journey, as it does for a plan to approve.
+- R-02: a line in the provider form says the key goes in the form below it.
+
+Left for the ARM64 laptop run (edition `e2` of the book, which corrects the R-04 steps): R-04 with
+administrator rights (file and `HKLM` lock, `policy_locked`), the per-user "Apps" entry under HKCU
+on a real standard account, `relate-db` on ARM64, the named pipe refused to a second account,
+attestations, the `.mcpb` in Claude Desktop, the 2.0 docs read-through.

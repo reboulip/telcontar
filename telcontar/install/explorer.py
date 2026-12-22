@@ -1,9 +1,10 @@
 """``tct install explorer``: the right-click menu of Windows Explorer, option A (Q-18).
 
 Classic verbs under HKCU (no admin; Windows 11 shows them under "Show more options"), on a folder
-and on a folder's background: a "Telcontar" submenu with four actions, each a command line
-``"<tct>" explorer <action> "%V"`` (the hidden ``tct explorer``). Explorer starts the program
-itself, never through ``cmd.exe``: a folder name with ``&`` or ``%`` stays one argument.
+and on a folder's background: a "Telcontar" submenu (with the icon of tct.exe) with four actions,
+each a command line ``"<tct>" explorer <action> "%V"`` (the hidden ``tct explorer``). Explorer
+starts the program itself, never through ``cmd.exe``: a folder name with ``&`` or ``%`` stays one
+argument.
 
 The rules of a runtime install (``manage.py``) hold: every key is listed before it is written, the
 manifest records what was written (``manifest["explorer"]``), a second install changes nothing,
@@ -78,7 +79,7 @@ def keys(command: str, language: str) -> Tree:
     labels = dict(zip(ACTIONS, LABELS.get(language, LABELS["en"]), strict=True))
     wanted: Tree = {}
     for root in ROOTS:
-        wanted[root] = {"MUIVerb": "Telcontar", "SubCommands": ""}
+        wanted[root] = {"MUIVerb": "Telcontar", "SubCommands": "", "Icon": f'"{command}",0'}
         for number, action in enumerate(ACTIONS, 1):
             verb = f"{root}\\shell\\{number:02d}-{action}"
             wanted[verb] = {"MUIVerb": labels[action]}

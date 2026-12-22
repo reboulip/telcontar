@@ -47,7 +47,11 @@ def test_the_menu_is_written_on_folders_and_their_background(
     result = install(tct, command=TCT)
     assert result.runtime == "explorer" and len(result.changes) == 18  # 9 keys per root
     for root in ROOTS:
-        assert reg.values("HKCU", root) == {"MUIVerb": "Telcontar", "SubCommands": ""}
+        assert reg.values("HKCU", root) == {
+            "MUIVerb": "Telcontar",
+            "SubCommands": "",
+            "Icon": f'"{TCT}",0',
+        }
         assert reg.subkeys("HKCU", rf"{root}\shell") == [
             "01-open",
             "02-discover",
@@ -76,7 +80,9 @@ def test_a_second_install_changes_nothing_and_a_new_language_updates_the_labels(
 
 def test_dry_run_lists_the_keys_and_writes_nothing(tct: TctHome, reg: MemoryRegistry) -> None:
     result = install(tct, command=TCT, dry_run=True)
-    assert rf"write HKCU\{FOLDER}: MUIVerb=Telcontar, SubCommands=" + '""' in result.changes
+    assert rf'write HKCU\{FOLDER}: MUIVerb=Telcontar, SubCommands="", Icon="{TCT}",0' in (
+        result.changes
+    )
     assert reg.keys == {} and not manifest_path(tct).exists()
 
 
@@ -230,6 +236,7 @@ def test_ventilate_scans_and_places_only_the_clicked_folder_without_a_model(
     build_tree(base, 2)
     kb_id(base)
     called: list[dict[str, Any]] = []
+    monkeypatch.setattr(explorer_cli, "_has_taxonomy", lambda root: _done(True))
     monkeypatch.setattr(explorer_cli, "ventilate", lambda **kw: called.append(kw))
     out = runner.invoke(app, ["explorer", "ventilate", str(base / "docs")])
     assert out.exit_code == 0 and "scan done" in out.output
@@ -237,6 +244,24 @@ def test_ventilate_scans_and_places_only_the_clicked_folder_without_a_model(
     runner.invoke(app, ["explorer", "ventilate", str(base)])
     assert called[-1] == {"path": None, "kb": str(base)}
     assert len(actions["paused"]) == 2
+
+
+async def _done(value: bool) -> bool:
+    return value
+
+
+def test_ventilate_on_a_base_with_no_taxonomy_opens_the_taxonomy_journey(
+    actions: dict[str, list[Any]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = tmp_path / "base"
+    build_tree(base, 2)
+    kb = kb_id(base)
+    called: list[dict[str, Any]] = []
+    monkeypatch.setattr(explorer_cli, "ventilate", lambda **kw: called.append(kw))
+    out = runner.invoke(app, ["explorer", "ventilate", str(base)])
+    assert out.exit_code == 0 and "no taxonomy yet" in out.output and called == []
+    assert actions["opened"] == [f"{URL}#/{kb}/dialogue/taxonomy"]
+    assert actions["paused"] == ["Press Enter to close"]
 
 
 def test_an_error_pauses_the_console_with_a_hint(
@@ -271,6 +296,7 @@ def test_ventilate_that_leaves_a_plan_to_approve_opens_the_plans_screen(
     def waits(**_: Any) -> None:
         raise typer.Exit(3)  # approval_required
 
+    monkeypatch.setattr(explorer_cli, "_has_taxonomy", lambda root: _done(True))
     monkeypatch.setattr(explorer_cli, "ventilate", waits)
     out = runner.invoke(app, ["explorer", "ventilate", str(base)])
     assert out.exit_code == 3

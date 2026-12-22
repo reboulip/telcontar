@@ -105,7 +105,7 @@ rights.
 |---|---|
 | **Open dashboard** | opens the app on the dashboard of the base that holds the folder (else the list of bases) |
 | **Discover this folder** | makes the folder a base if no base holds it, scans it, and opens the app's dialogue on discovery |
-| **Ventilate new files** | scans the base and files the folder's documents with the local stages only; it needs an existing base |
+| **Ventilate new files** | scans the base and files the folder's documents with the local stages only; it needs an existing base, and a base with a taxonomy (without one, it opens the app on the taxonomy journey, where your agent builds it) |
 | **Open in my agent** | starts, in the folder, the first connected runtime found on your PATH (Claude Code, opencode, VS Code, Hermes, Vibe) |
 
 No entry calls a model by itself. A console window shows the result and waits for Enter after

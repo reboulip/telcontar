@@ -63,7 +63,8 @@ the CLI is `telcontar/cli/commands/install.py`).*
 - **Skills.** The skills of the package (`telcontar/plugin/skills/*/SKILL.md`, today `tct-check`, `tct-analyse-document`, `tct-discover`, `tct-dialogue`, `tct-taxonomy` and `tct-ventilate`)
   are copied to `~/.claude/skills`, `~/.config/opencode/skills` and `~/.hermes/skills`. Claude
   Desktop and VS Code get none, and Vibe none either (its skills folder is not documented). A
-  skill file that exists and differs is never overwritten; it is reported.
+  skill file that exists and differs is never overwritten; it is reported. One that is identical
+  is recorded in the manifest as ours, so that uninstall removes it (Gate G5 first run).
 - **Manifest.** `TCT_HOME/install/manifest.json` keeps, for each runtime, the config path, the
   backup path, whether `tct` created the file, the SHA-256 of the file after the install, the
   format, and the skill files with their hashes. A second `tct install` changes nothing: no new
@@ -393,7 +394,7 @@ IExplorerCommand + package identity) after 2.0, once MSIX exists.
 - **Keys** (`telcontar/install/explorer.py`), under HKCU, two roots:
   `Software\Classes\Directory\shell\Telcontar` (on a folder) and
   `Software\Classes\Directory\Background\shell\Telcontar` (on a folder's background). Each root
-  holds `MUIVerb=Telcontar` and `SubCommands=""`, and the verbs `shell\01-open`, `02-discover`,
+  holds `MUIVerb=Telcontar`, `SubCommands=""` and `Icon="<tct>",0` (the icon of `tct.exe`), and the verbs `shell\01-open`, `02-discover`,
   `03-ventilate`, `04-agent`: each has `MUIVerb=<label>` and a `command` subkey whose default
   value is `"<tct>" explorer <action> "%V"`. Explorer starts `tct` itself, not through `cmd.exe`.
   Nine keys per root.
@@ -408,7 +409,8 @@ IExplorerCommand + package identity) after 2.0, once MSIX exists.
   action calls a model. `open`: the app's dashboard (outside a base: the list of bases).
   `discover`: makes the folder a base when no base holds it, scans, opens the discovery dialogue
   (the user sends). `ventilate`: scans the base that holds the folder, then runs the local
-  `ventilate` stages on that folder (no base: an error with a hint). `agent`: starts, in the
+  `ventilate` stages on that folder (no base: an error with a hint; a base with no taxonomy yet:
+  a message, and the app opens on the taxonomy journey). `agent`: starts, in the
   folder, the first runtime that telcontar is installed in and that is on `PATH` (Claude Code,
   opencode, VS Code with `code .`, Hermes, Vibe). At a terminal, the console waits for Enter after
   `discover`, `ventilate` and any error. `"D:\"` reaches the program as `D:"` and is repaired.
@@ -419,7 +421,8 @@ IExplorerCommand + package identity) after 2.0, once MSIX exists.
 |---|---|
 | Keys and values, labels and their update, idempotence, dry run, a foreign root left alone, an edited root kept, a tampered manifest, off Windows, the `%V` repair, the CLI, the four actions | `tests/install/test_explorer.py` (Linux; in-memory registry) |
 | Install and uninstall in the real registry, under a disposable test key | `tests/install/test_explorer_windows.py` (`ci-windows.yml`) |
-| The submenu in Windows 11 Explorer ("Show more options") | not yet: gate G5 |
+| The submenu in a classic Explorer menu, four actions, on the x86 work PC | gate G5 first run, 2026-12-21: ok |
+| The submenu in Windows 11 Explorer ("Show more options") | not yet: gate G5 (ARM64 laptop) |
 
 ## Cyber validation (9.4)
 

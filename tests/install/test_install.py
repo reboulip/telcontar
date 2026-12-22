@@ -145,6 +145,22 @@ def test_an_edited_skill_is_never_overwritten(env: InstallEnv, tct: TctHome) -> 
     assert (skills / SKILL).read_text(encoding="utf-8") == "mine"  # not ours: not removed
 
 
+def test_a_skill_already_there_byte_for_byte_is_ours_and_uninstall_removes_it(
+    env: InstallEnv, tct: TctHome
+) -> None:
+    _, skills = paths("claude-code", env)
+    assert skills is not None
+    install("claude-code", tct, env)
+    manifest_path(tct).unlink()  # an earlier install whose record is gone (G5, x86 PC)
+    assert not install("claude-code", tct, env).changes  # nothing to write: the files match
+    assert (
+        str(skills / SKILL)
+        in json.loads(manifest_path(tct).read_text("utf-8"))["claude-code"]["skills"]
+    )
+    uninstall("claude-code", tct, env)
+    assert not (skills / SKILL).exists()
+
+
 def test_vibe_gets_a_marked_toml_block_and_loses_it(env: InstallEnv, tct: TctHome) -> None:
     import tomllib
 
