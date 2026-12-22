@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,7 +34,7 @@ def test_a_root_file_in_a_root_folder_is_trusted(monkeypatch: pytest.MonkeyPatch
 @pytest.mark.parametrize(
     ("file", "folder", "why"),
     [
-        ((os.getuid() + 1000, 0o100644), (0, 0o040755), "is not owned by an administrator"),
+        ((1000, 0o100644), (0, 0o040755), "is not owned by an administrator"),
         ((0, 0o100664), (0, 0o040755), "may be written by other users"),
         ((0, 0o100644), (1000, 0o040755), "sits in a folder an administrator does not own"),
         ((0, 0o100644), (0, 0o040777), "sits in a folder other users may write"),
