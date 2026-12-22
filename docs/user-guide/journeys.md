@@ -100,10 +100,10 @@ tct ventilate --llm           # also asks the built-in runtime about the undecid
 tct ventilate --calibrate     # measure each stage against the filings you chose
 ```
 
-`tct ventilate` never approves. Under the policy, a plan of sure filings applies alone; otherwise
-it stops with the plan id, and the plan waits for you. It prints the operations to check by hand
-and the `tct undo` hint. A plan holds at most 10,000 operations: on a larger base, run the command
-again after each plan.
+`tct ventilate` never approves. Under the [policy](approval-policy.md#the-policy), a plan of sure
+filings applies alone. Otherwise the command stops with the plan id, and the plan waits for you. It
+prints the operations to check by hand and the `tct undo` hint. A plan holds at most 10,000
+operations: on a larger base, run the command again after each plan.
 
 **Calibration** compares each stage with the filings you chose. A stage's threshold becomes the
 lowest confidence from which it is right at least 95 % of the time, over at least 20 cases.
@@ -127,9 +127,9 @@ matters in view.
    contradiction (`tct contradictions` lists them; `tct contradictions resolve` settles one).
 5. A plan carries out the roles: duplicates go to the trash, superseded documents to `_archive/`.
 
-The model proposes; validating, rejecting and settling are yours. Once you validated a bundle,
-its plan carries out your decision and needs no other approval, unless your mode is `always` or a
-member's content changed since you validated it.
+Validating, rejecting and settling are yours. Once you validated a bundle, its plan needs
+[no other approval](approval-policy.md#plans-that-carry-out-your-own-decisions), unless your mode is
+`always` or a member's content changed since.
 
 ## Capitalisation
 
@@ -152,10 +152,9 @@ decision in force is never proposed for the trash.
 ## Duplicates and health check
 
 **Duplicates.** `tct duplicates` lists the identical files, one group per content, and marks the
-copy to keep with "(keep)": a copy that does not look like a copy (a name such as "Copie de x" or
-"x (2)" loses), then the one in the folder with the most documents, then the oldest. The
-`check` prompt drafts a plan that moves the other copies to the trash. You approve it; `tct undo`
-brings them back.
+copy to keep with "(keep)". It prefers a name that does not look like a copy ("Copie de x" and
+"x (2)" lose), then the folder with the most documents, then the oldest file. The `check` prompt
+drafts a plan that moves the other copies to the trash. You approve it; `tct undo` brings them back.
 
 **Health check.** `tct check` (or the `check` prompt, or the resource `tct://kb/check`) reports
 without reading any content again. It changes nothing.

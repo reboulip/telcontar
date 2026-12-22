@@ -1,27 +1,22 @@
 # Spec — Phase 0 proofs of concept
 
-Closes the specification's phase 0 ("Décider et prouver"). Each proof answers one question with a
-protocol, go / no-go criteria, and a short report page under `docs/developer/v2/poc/` (each new page
-gets its `mkdocs.yml` nav entry in the same change). Spike code lived in `spikes/<poc>/` (never
-packaged; deleted from `develop` in Phase 38, kept at the tag `g0-spikes`); what survives is promoted into `telcontar/` by later phases.
+This is the plan of the seven proofs made before 2.x was built, in November 2026. Each one answers a
+question, with a protocol and go / no-go criteria. It is **closed**: the page is kept because the code
+and the decisions refer to it. For the results, read the reports and the
+[decisions](../decisions.md).
 
-All proofs that need data use the synthetic corpora (Phase 28 builds them first).
-
-| POC | Question | Depends on | Decision it feeds |
+| POC | Question | Decision it feeds | Report |
 |---|---|---|---|
-| POC-1 | Graph engine: LadybugDB vs DuckDB + DuckPGQ vs SQLite tables | corpora (M, L) | ADR-09 / Q-07 |
-| POC-2 | MCP Python SDK v2: does it give us what the surface spec needs? | — | ADR-02 |
-| POC-3 | Tier-0 local inference: quality, speed, footprint | corpora (S, M) | ADR-14 / Q-31 |
-| POC-4 | Embedded runtime on Pydantic AI | POC-2 | ADR-15 |
-| POC-5 | View toolchain for shared views | POC-2 | Q-16 |
-| POC-6 | Daemon IPC and lifecycle on Windows and Linux | — | ADR-06, ADR-27 |
-| POC-7 | Windows packaging and signing | — | ADR-20 / Q-17 |
+| POC-1 | Graph engine: LadybugDB, DuckDB + DuckPGQ, or SQLite tables? | ADR-09, Q-07 | [graph engine](../poc/graph-engine.md) |
+| POC-2 | Does the MCP Python SDK v2 give what the surface spec needs? | ADR-02 | [MCP SDK](../poc/mcp-sdk-v2.md) |
+| POC-3 | Tier-0 local inference: quality, speed, footprint | ADR-14, Q-31 | [local inference](../poc/local-inference.md) |
+| POC-4 | Embedded runtime on Pydantic AI | ADR-15 | [embedded runtime](../poc/embedded-runtime.md) |
+| POC-5 | View toolchain for shared views | Q-16 | [view toolchain](../poc/view-toolchain.md) |
+| POC-6 | Daemon IPC and lifecycle on Windows and Linux | ADR-06, ADR-27 | [daemon IPC](../poc/daemon-ipc.md) |
+| POC-7 | Windows packaging and signing | ADR-20, Q-17 | [Windows packaging](../poc/windows-packaging.md) |
 
-Reports (2026-11-29): [POC-1](../poc/graph-engine.md) · [POC-2](../poc/mcp-sdk-v2.md) ·
-[POC-3](../poc/local-inference.md) · [POC-4](../poc/embedded-runtime.md) ·
-[POC-5](../poc/view-toolchain.md) · [POC-6](../poc/daemon-ipc.md) ·
-[POC-7](../poc/windows-packaging.md). Summary: the
-[Gate G0 brief](../index.md#gate-g0-brief-2026-11-29).
+The proofs that need data use the synthetic corpora. The code of the spikes is at the tag `g0-spikes`;
+it was never packaged.
 
 ## POC-1 — Graph engine
 

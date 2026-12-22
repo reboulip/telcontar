@@ -28,10 +28,9 @@ one. Its memory is the `.tct/` folder at its root:
 ```
 
 What is **costly or decided** (analysis results, your validations, taxonomies, policies, the
-journal) is text in `.tct/`, so it travels with the folder: copy or sync the folder and the
-memory comes along. What can be **recomputed** (the search index, the knowledge graph, the text
-cache) lives in your [data folder](../getting-started/configuration.md#the-data-folder) and is
-rebuilt when needed.
+journal) is text in `.tct/`. It travels with the folder when you copy or sync it. What can be
+**recomputed** (the search index, the knowledge graph, the text cache) lives in your
+[data folder](../getting-started/configuration.md#the-data-folder) and is rebuilt when needed.
 
 Telcontar never writes into your documents. Their metadata lives in `.tct/`.
 
@@ -169,10 +168,9 @@ leaves it.
 
 ## The built-in runtime
 
-You can use telcontar from an AI runtime you already have. If you have none, telcontar has its
-own: the **built-in runtime**, an agent that runs in the daemon with your model provider and key.
-It sees only telcontar's tools (no shell, no file access) and has no more rights than any other AI
-client.
+If you have no AI runtime, telcontar has its own: the **built-in runtime**, an agent that runs in
+the daemon with your model provider and key. It sees only telcontar's tools (no shell, no file
+access) and has no more rights than any other AI client.
 
 - The app's **Dialogue** screen chats with it over every journey.
 - `tct analyze --run` and `tct ventilate --llm` run it headless, one document at a time. They show

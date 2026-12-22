@@ -23,7 +23,7 @@ Telcontar keeps its own files in one data folder, outside your documents:
 | Inside | What |
 |---|---|
 | `config.toml` | your settings |
-| `kbs/<base id>/` | each base's local index, knowledge graph, text cache, egress log, approved-policy anchor and calibration; the index and the graph can be rebuilt from the base (`tct rebuild --all`) |
+| `kbs/<base id>/` | for each base: the local index, the knowledge graph, the text cache, the egress log, the proof that you approved a policy, and the calibration. `tct rebuild --all` rebuilds the index and the graph from the base |
 | `models/` | local model weights (`tct models pull`) |
 | `daemon/` | the daemon's lock, pid and logs (the logs hold no document content) |
 | `install/` | the install manifest and the backups of the config files `tct install` changed |
@@ -33,9 +33,11 @@ own daemon, so two values give two independent setups. It does not move the mach
 
 ## `config.toml`
 
-A missing file means the defaults. Telcontar never creates the file just by reading it. A running
-daemon reads the file again when it changes (the `[daemon]` keys only at its start). A file that is not valid TOML stops every command
-with `config_invalid`. The model key is never in this file: it is in the OS keyring.
+- With no file, the defaults apply. Reading never creates the file.
+- A running daemon reads the file again when it changes, except the `[daemon]` keys, read at its
+  start.
+- A file that is not valid TOML stops every command with `config_invalid`.
+- The model key is never in this file: it is in the OS keyring.
 
 ```toml
 language = "en"                  # en, fr or de: the app, the prompts and the outputs
@@ -85,8 +87,8 @@ watch = true                     # rescan a base when its files change
 watch_debounce = 2.0             # seconds of quiet that end a batch of changes
 ```
 
-The approval mode is read from this file only (a base or the machine policy can make it
-stricter). No environment variable and no tool argument changes it. See [Approval and policy](../user-guide/approval-policy.md).
+The approval mode comes from this file only: no environment variable and no tool argument changes
+it. See [Approval and policy](../user-guide/approval-policy.md).
 
 ## Settings in the app
 

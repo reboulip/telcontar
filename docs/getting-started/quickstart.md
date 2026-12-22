@@ -1,7 +1,6 @@
 # Quick Start
 
-This page takes you from a fresh install to a first plan on your own folder. It assumes you have
-done the [installation](installation.md).
+This page takes you from a fresh [install](installation.md) to a first plan on your own folder.
 
 ## 1. Run the setup wizard
 
@@ -10,7 +9,7 @@ tct setup
 ```
 
 The wizard asks its questions, lists every change it would make, then asks "Make these
-changes?" (the default is no). Each step is optional, and you can run the wizard again later.
+changes?" (the default is no). You can skip any step, and run the wizard again later.
 
 1. **Language**: English, French or German.
 2. **AI runtimes**: the runtimes found on this machine (Claude Code, Claude Desktop, VS Code,

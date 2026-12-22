@@ -15,7 +15,9 @@ uv sync --group dev --group test
 uv run pre-commit install
 ```
 
-Run the CLI from the clone with `uv run tct ...`. The tests need no model and no key. To try the built-in runtime or a real AI runtime by hand, point `TCT_HOME` at a scratch folder first, so your real settings, bases and keyring entries stay apart, then run `uv run tct setup`. See [Configuration](../getting-started/configuration.md) for the settings.
+Run the CLI from the clone with `uv run tct ...`. The tests need no model and no key.
+
+To try a runtime by hand, point `TCT_HOME` at a scratch folder first, then run `uv run tct setup`. Your real settings and bases stay apart. See [Configuration](../getting-started/configuration.md).
 
 ---
 
@@ -36,35 +38,18 @@ Run all checks before opening a PR:
 uv run ruff check . && uv run ruff format --check . && uv run mypy telcontar && uv run ty check telcontar && uv run --group test pytest -q
 ```
 
-### Windows bundle
+### Pre-commit hooks
 
-The release workflow builds the Windows bundle with PyInstaller (`packaging/windows/telcontar.spec`, run by `.github/workflows/windows-build.yml` on `windows-latest` for x64 and `windows-11-arm` for ARM64). The spec also builds on Linux, which is enough to check the freeze logic locally:
+`.pre-commit-config.yaml` runs on `git commit`: ruff (format and `check --fix`), mypy, ty, and hygiene checks (trailing whitespace, end-of-file newline, merge-conflict markers, large files, TOML and YAML syntax).
 
-```bash
-uv sync --no-default-groups --group build --extra local
-uv run --no-sync pyinstaller --noconfirm packaging/windows/telcontar.spec
-uv run --no-sync python packaging/windows/smoke_test.py dist/telcontar
-```
-
-It is a one-dir build (the folder is still named `telcontar`) with one console executable, `tct.exe` (entry `telcontar.cli.main:main`). The `[local]` extra ships in it; the dev group does not. The smoke test checks that the bundle starts and reports its version, runs `init`, `scan`, `status` and `rebuild --graph` on a small folder, answers an MCP handshake (the tools and the view resources), runs `tct setup` against a local fake model, and ships the skills (`tct install claude-code --dry-run`). If you add a package that ships data files, loads plugins by name, or is imported dynamically, add it to the `collect` list in the spec — the smoke test catches a missing import only if those commands touch it. Run **Actions → Windows build → Run workflow** to test a branch without tagging.
-
-### Windows packages and the release dry run
-
-`windows-build.yml` packages each bundle as a zip and a per-user MSI (`packaging/windows/telcontar.wxs`, WiX 7.0.1 as a `dotnet tool`; the MSI version comes from `packaging/windows/version.py`), writes a CycloneDX SBOM of the build environment, then runs `packaging/windows/msi_check.ps1`: install, `tct` on the new `PATH`, the Start menu shortcut, the installed program's smoke test, the integrations, an upgrade, and an uninstall that must leave nothing behind. A last job packs the Claude Desktop extension (`packaging/windows/mcpb/manifest.json`, `@anthropic-ai/mcpb`) from both zips. Every file gets a `.sha256` and a build provenance attestation.
-
-To rehearse a release without publishing, run **Actions → Release → Run workflow** with `dry_run` ticked (the default): it builds, checks and attests everything and skips the GitHub Release and PyPI.
-
-!!! warning "Windows-only parts: verified in CI dry runs only"
-    These parts are built and tested on GitHub's Windows runners, which run as administrators. Clean-VM validation is gate G5 (a clean Windows 11 machine with a standard user), not yet run:
-
-    - the right-click verbs (`telcontar/install/explorer.py`): unit tests on an in-memory registry, and `tests/install/test_explorer_windows.py` on the real registry under a disposable test key; their look in Windows 11 Explorer is unchecked;
-    - the MSI as a standard user, and its uninstall custom actions (`StopDaemon`, `RemoveIntegrations`, which runs `tct uninstall --all --keep-data`), including the daemon stop through the named pipe and Credential Manager from a custom action; the integration checks of `msi_check.ps1` (Claude Code entry and right-click menu kept by an upgrade, gone after `msiexec /x`) pass in the release dry run, but only on an administrator runner (see the [integration spec](v2/specs/integration-deployment.md#tct-uninstall-all-as-built-am7));
-    - the machine policy's registry source and owner check (`tests/core/test_machine_policy_windows.py`, with the values under a test key, never real HKLM);
-    - Claude Desktop installing the `.mcpb` extension.
+- A hook that modifies a file fails that run. Review the diff, stage it again and commit again.
+- mypy and ty check the whole project, not only the changed files.
+- The Python hooks run through `uv run`, so they use the versions pinned in `uv.lock`.
+- pytest is not a hook: the suite is too slow. `/test-select` runs before each commit, and CI on every PR.
 
 ### Views
 
-The view pages (MCP Apps and the local browser page) are Preact sources in `views/`. The built pages are committed in `telcontar/web/views/`, so Node is needed only to change a view (CI uses Node 22):
+The view pages (MCP Apps and the local browser pages) are Preact sources in `views/`. The built pages are committed in `telcontar/web/views/`, so you need Node only to change a view (CI uses Node 22):
 
 ```bash
 npm --prefix views ci
@@ -72,29 +57,46 @@ npm --prefix views test        # component tests, both transports
 npm --prefix views run build   # rewrites telcontar/web/views/*.html: commit the result
 ```
 
-A page is a folder of `views/` with an `index.html` (today `plan`, `taxonomy`, `review`, `bundle` and `app`): the build writes it to `telcontar/web/views/<page>.html`, and the MCP server registers each built page named by `VIEWS` as `ui://tct/<page>` with its app-only tool `view_<page>`. What a page may load and do is declared in `VIEWS` (`telcontar/core/views.py`). The `app` page (`views/app/`, the shell of `tct app`) is the exception: it is built like the others, but it is not a view, so it has no MCP resource and no tool; it uses no MCP SDK, only the `appTransport` of `views/shared/adapter.js`, and each of its screens is listed in `views/app/screens.js`. Its tests are `views/test/app.test.jsx` (component tests), `tests/web/test_app_routes.py`, `tests/daemon/test_app_link.py`, `tests/cli/test_cli_app.py` and `tests/core/test_commands_app.py`. Its strings are `views/shared/strings/app.{en,fr,de}.json`, which `tests/web/test_catalogues.py` checks, together with the three-language tables of `telcontar/mcp/strings.py`. `views/package.json` pins two libraries: `cytoscape` 3.35.1 (the `subgraph` page, Phase 37 AL4) and `d3-hierarchy` 3.1.3 (for the dashboard to come).
+- **A page** is a folder of `views/` with an `index.html`: `plan`, `taxonomy`, `review`, `bundle`, `subgraph`, `dashboard` and `app`. The build writes `telcontar/web/views/<page>.html`.
+- **A view** is a page named in `VIEWS` (`telcontar/core/views.py`), which declares what it may load and do. The MCP server registers it as `ui://tct/<page>`, with its app-only tool `view_<page>`.
+- **`app`** is the shell of `tct app`, not a view: it has no MCP resource and no tool. Its screens are listed in `views/app/screens.js`. It uses only the `appTransport` of `views/shared/adapter.js`, no MCP SDK.
+- **Strings** are in `views/shared/strings/<area>.{en,fr,de}.json`. `tests/web/test_catalogues.py` checks them, and the three-language tables of `telcontar/mcp/strings.py`.
 
-`.github/workflows/views.yml` runs the three steps and fails when a committed page differs from a rebuild (on pull requests to `main`, by hand, and on pushes to `develop` or `feat/**` that touch `views/`, `telcontar/web/views/` or the workflow).
+`.github/workflows/views.yml` runs the three steps and fails when a committed page differs from a rebuild. It runs on pull requests to `main`, by hand, and on pushes to `develop` or `feat/**` that touch the views.
 
-`tests/journeys/test_views.py` opens the local page in a real browser through Playwright: the `chromium` on `PATH`, else an installed Chrome. It is skipped without a browser, unless `TCT_REQUIRE_BROWSER` is set (the CI job sets it).
+`tests/journeys/test_views.py` opens the local page in a real browser through Playwright: the `chromium` on `PATH`, else an installed Chrome. It is skipped without a browser, unless `TCT_REQUIRE_BROWSER` is set (CI sets it).
 
-### Pre-commit hooks
+### Windows packages
 
-`.pre-commit-config.yaml` wires the table above (minus pytest — the full
-suite is too slow for a per-commit hook) into `git commit`, plus routine
-hygiene checks (trailing whitespace, end-of-file newline, merge-conflict
-markers, large files, TOML/YAML syntax). `ruff format` and `ruff check --fix`
-auto-fix in place; a hook that modifies files reports as failed on that run
-so you can review the diff, re-stage, and commit again. mypy and ty run
-project-wide (`pass_filenames: false`) rather than per-changed-file, since
-type checking needs whole-project context. All local (Python) hooks run
-through `uv run`, so they always use the exact tool versions pinned in
-`uv.lock` — never a separately-managed version.
+`.github/workflows/windows-build.yml` builds the Windows packages on `windows-latest` (x64) and `windows-11-arm` (ARM64):
 
-The full test suite is too slow for a per-commit hook, so it isn't wired
-into pre-commit at all. It still gates every commit through the `/test-select`
-workflow step (see Workflow automation below) and every PR through the CI
-gate.
+1. PyInstaller makes a one-folder bundle (`packaging/windows/telcontar.spec`) with one console program, `tct.exe`. The `[local]` extra ships in it; the dev group does not.
+2. `packaging/windows/smoke_test.py` runs the bundle: version, `init`, `scan`, `status`, `rebuild --graph`, an MCP handshake, `tct setup` against a fake model, and the skills.
+3. The bundle becomes a zip and a per-user MSI (`packaging/windows/telcontar.wxs`, WiX 7.0.1 as a `dotnet tool`; the MSI version comes from `packaging/windows/version.py`), with a CycloneDX SBOM of the build environment.
+4. `packaging/windows/msi_check.ps1` installs the MSI, checks it, upgrades it, and uninstalls it: nothing may stay behind.
+5. A last job packs the Claude Desktop extension from both zips (`packaging/windows/mcpb/manifest.json`, `@anthropic-ai/mcpb`).
+
+Every file gets a `.sha256` and a build provenance attestation.
+
+- **Test a branch:** Actions → Windows build → Run workflow.
+- **Rehearse a release:** Actions → Release → Run workflow, with `dry_run` ticked (the default). It builds, checks and attests everything, and skips the GitHub Release and PyPI.
+- **Check the freeze on Linux:** the spec also builds there.
+
+    ```bash
+    uv sync --no-default-groups --group build --extra local
+    uv run --no-sync pyinstaller --noconfirm packaging/windows/telcontar.spec
+    uv run --no-sync python packaging/windows/smoke_test.py dist/telcontar
+    ```
+
+If you add a package that ships data files, loads plugins by name or is imported dynamically, add it to the `collect` list of the spec. The smoke test finds a missing import only when its commands touch it.
+
+!!! warning "Windows-only parts: checked in CI dry runs only"
+    GitHub's Windows runners run as administrators. The check on a clean Windows 11 machine with a standard user is gate G5, still open. Until then, these parts are not proven on a real PC:
+
+    - the right-click verbs (`telcontar/install/explorer.py`): tested on an in-memory registry and under a disposable key of the real one (`tests/install/test_explorer_windows.py`), not in the Explorer of Windows 11;
+    - the MSI as a standard user, and its uninstall custom actions `StopDaemon` and `RemoveIntegrations` ([as built](v2/specs/integration-deployment.md#tct-uninstall-all));
+    - the registry source and the owner check of the machine policy (`tests/core/test_machine_policy_windows.py`, under a test key, never the real HKLM);
+    - Claude Desktop installing the `.mcpb` extension.
 
 ---
 
@@ -123,30 +125,28 @@ gate.
 
 Types: `feat`, `fix`, `chore`, `docs`, `test`, `refactor`.
 
-Example: `feat: add find_modified_documents to registry`
+Example: `feat: add the kb.duplicates command`
 
 ---
 
 ## Workflow automation
 
-The project ships several Claude Code skills and agents for development workflow:
+These Claude Code skills and agents run the development workflow:
 
 | Tool | Purpose |
 |---|---|
-| `/dev-pipeline` | Full sprint orchestrator — reads ROADMAP.md, implements items on `feat/` branches |
-| `/test-select` | Runs minimal pytest scope for the current branch's changes — call before every commit |
-| `doc-keeper` agent | Updates docs at the end of each feature step — runs before the commit |
-| `feature-forecast` agent | Background prefetch — pre-reads codebase for the next ROADMAP item |
+| `/dev-pipeline` | Runs a sprint: reads `ROADMAP.md` and implements its items on a `feat/` branch |
+| `/test-select` | Runs the smallest useful set of tests for the current changes; call it before every commit |
+| `doc-keeper` agent | Updates the docs from each wave of changes, in one docs-only commit at the end of the sprint |
+| `feature-forecast` agent | Reads the code for the next roadmap item in the background |
 
 ---
 
 ## Writing tests
 
-Tests live in `tests/`. The suite uses `pytest-asyncio` with `asyncio_mode = "auto"` (configured in `pyproject.toml`).
-
 ```bash
-uv run --group test pytest -q                  # full suite (without `slow` tests)
-uv run --group test pytest tests/core/test_scan_crash_points.py  # single module
+uv run --group test pytest -q                  # full suite, without the `slow` tests
+uv run --group test pytest tests/core/test_scan_crash_points.py  # one module
 uv run --group test pytest -m slow             # only the `slow` tests
 uv run --group test pytest tests/mcp -m slow   # the MCP startup gate and the SDK 1.x client test
 uv run --group test pytest --cov --cov-report= # with coverage, as CI does
@@ -154,21 +154,60 @@ uv run --group test coverage report --fail-under=85
 uv run --group test coverage report --include="telcontar/core/*" --fail-under=90
 ```
 
-CI gates coverage at 85 % overall and 90 % for `telcontar/core`. Coverage also counts the daemon and the MCP facade, which run in child processes (`[tool.coverage.run]`: `patch = ["subprocess"]`, `parallel`, `sigterm`); `telcontar/daemon/_win32.py` is omitted. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.28 client from its own environment (`tests/mcp/client_v1/`, with its own `pyproject.toml` and lock) through `uv run --project`, so it needs `uv` and the network. `tests/daemon/test_acceptance.py` holds the daemon acceptance scenarios (S2, S5, S6, S9, S10).
+The full suite takes about 20 minutes (2,783 tests, measured 2026-12-20). `slow` marks a test on a medium or large corpus, or a long scenario; `ci.yml` does not run them. The strategy and what each suite proves are in [Testing & validation](v2/specs/testing-validation.md).
 
-The full default suite takes about 20 minutes (2783 tests, measured 2026-12-20). The 1.x suite (about 1,230 tests) was deleted with the 1.x code in Phase 31.
+**Conventions**
 
-`testpaths` is `tests`, so a bare `pytest` never collects code outside it. Tests marked `slow` (medium/large corpus or long scenarios) are deselected by default.
+- One test module per source module: `telcontar/core/<module>.py` has `tests/core/test_<module>.py`. `/test-select` finds it by its name.
+- `pytest-asyncio` runs in `auto` mode: write `async def test_...` with no mark.
+- Shared helpers are in `tests/support/`.
+- CI requires 85 % coverage overall and 90 % for `telcontar/core`. The daemon and the MCP facade run in child processes and are counted too. `telcontar/daemon/_win32.py` is left out.
 
-**Tests** (for the `telcontar/` package) go in `tests/core/`, `tests/cli/`, `tests/daemon/`, `tests/mcp/`, `tests/contract/`, `tests/web/`, `tests/agent/`, `tests/journeys/` and `tests/corpusgen/`, with shared helpers in `tests/support/`. An autouse fixture in `tests/conftest.py` points `TCT_HOME` at a temporary directory for every test, so 2.x code never touches real user state, and sets `TCT_IN_PROCESS=1` so that the CLI and `connect()` run the core in the test process instead of starting a daemon. `tests/daemon/` tests the daemon itself: its `daemon_home` fixture (`tests/daemon/conftest.py`) unsets `TCT_IN_PROCESS`, uses a short temporary `TCT_HOME` (a Unix socket path is limited to about 100 bytes, and `tmp_path` can be longer) and kills the daemon in its teardown, so a daemon test must stop the daemon it starts or rely on that fixture. The contract suite in `tests/contract/` runs against both `InProcessClient` and `DaemonClient`; four tests that use test-only commands skip on the daemon. A Windows job (`.github/workflows/ci-windows.yml`, a matrix of `windows-latest` and `windows-11-arm`) runs `tests/core`, `tests/daemon`, `tests/mcp`, `tests/contract`, `tests/web` and `tests/agent`, then a smoke test (`tct --version` and an import of `magika`, `onnxruntime` and `markitdown`), on pull requests to `main`, by hand, and on pushes to `develop` or to a `feat/**` branch that touch the daemon, `telcontar/mcp`, `telcontar/core`, `telcontar/web`, `telcontar/agent`, `tests/web`, `tests/agent`, `tests/daemon`, `tests/mcp`, `tests/contract`, `pyproject.toml`, `uv.lock` or the workflow itself, because the 2.x core and the daemon (named pipe, WMI launch, Job Objects) have Windows-only code paths that the Linux job cannot exercise. `tests/daemon/test_windows.py` runs only there; the managed-PC proof of the WMI launch is a manual check at Gate G2. `pywin32` is a direct dependency on Windows. The `[tool.uv] constraint-dependencies` entry `magika<0.6.3` keeps `onnxruntime` installable on Windows ARM64 (D-14), and `aiofile<3.14` keeps `caio` on its pure 0.13 wheel (caio 1.0 is a Rust build with no win_arm64 wheel; `aiofile` comes in through `fastmcp-slim[client]`, a dependency of `pydantic-ai-slim[mcp]`). The embedded runtime's packages (`pydantic-ai-slim[mcp]==2.82.0`, `openai`) are core dependencies, but not the `[openai]` extra, which pulls `tiktoken`, with no win_arm64 wheel; the Windows bundle (`packaging/windows/telcontar.spec`) copies the metadata of `pydantic-ai-slim`, `genai-prices`, `fastmcp-slim`, `mcp` and `openai`. The daemon reads three `[daemon]` keys of `config.toml` at start: `idle_timeout` (seconds, default 900), `watch` (default `true`) and `watch_debounce` (seconds, default 2.0); `tests/daemon/test_watcher.py` covers the file watcher, and a test that must not see the watcher can set `watch = false`. `uv.lock` is also locked for Windows ARM64 (`[tool.uv] required-environments`), so run `uv lock` after a dependency change and commit the result. `tests/mcp/` runs the `tct mcp` facade against a real daemon (its `daemon_home` fixture comes from `tests/daemon/conftest.py`): tools, resources, both subscription eras, the egress row of `doc_text`, an import-hygiene test and a startup-time gate. An SDK bump must keep `tests/mcp` green first, since the 2025-11-25 `resources/subscribe` handler uses a private SDK hook. The throwaway proof-of-concept code (`spikes/`) was deleted from `develop`; it stays at the tag `g0-spikes`. The scanner tests build trees and fake file systems, clouds and crashes with `tests/support/scan.py`: `install` replaces `telcontar.core.commands.scan.HANDLER_FACTORY`, which builds the `scan` job handler, and `CrashAt` raises a `BaseException` at a named durable boundary to simulate a process kill. Its `scan()` and `scan_result()` run without the L1 pre-qualification unless you pass `prequalify=True`; `tests/support/prequal.py` builds docx, xlsx and pptx files, PDFs and `.eml` files from bytes inside the test, so nothing binary is committed.
+### Isolation from your real settings
 
-**Embedded runtime tests.** `tests/agent/` runs the runtime against `tests/support/fake_llm.py`, a local OpenAI-compatible provider; its `conftest.py` refuses any socket to a non-loopback address, and `tests/conftest.py` sets `PYTHON_KEYRING_BACKEND` to the failing backend for every test (use `InMemoryKeyring` when a test needs keys). `tests/agent/test_contract.py` pins `pydantic-ai-slim` exactly, so run `tests/agent` first on a bump. See [Testing & validation](v2/specs/testing-validation.md#fake-provider-and-runtime-tests-phase-37-al3a).
+`tests/conftest.py` protects your machine for every test:
 
-**Graph engines.** The knowledge graph runs on `relate-db` (a dependency) or LadybugDB (the `ladybug` extra, also in the `dev` and `test` groups). `tests/core/test_graph_engines.py` runs one contract suite on both; a test skips when an engine is not installed, unless `TCT_REQUIRE_GRAPH_ENGINES=1` is set, which turns the skip into a failure (both CI workflows set it). On Windows ARM64, uv builds the `relate-db` sdist, so the machine needs Rust and LLVM (`ci-windows.yml` installs them). See [Testing & validation](v2/specs/testing-validation.md#graph-engines-phase-34-ai1).
+- `TCT_HOME` points at a temporary folder;
+- `TCT_IN_PROCESS=1` runs the core in the test process, with no daemon;
+- `PYTHON_KEYRING_BACKEND` is a backend that fails. A test that needs keys uses `InMemoryKeyring`.
 
-**Phase 29 acceptance.** `tests/journeys/test_phase29_acceptance.py` runs one journey per corpus: copy, first scan with the product L1 hook, quiet rescan, seeded mutations (`benchmarks/corpusgen/mutate.py`), rescan, compare every path with the oracle, then set `state.db` aside and rebuild. The three S corpora (`sirh`, `household`, `labo`) are committed under `tests/fixtures/corpora/` and run in the default suite. The `sirh` M journey comes from `benchmarks/.cache` (generated on first use) and is marked `slow`: run it with `uv run --group test pytest -m slow -k phase29` (about 45 s locally). `ci.yml` does not run `-m slow` and no scheduled workflow exists. `tests/journeys/conftest.py` moves HOME, USERPROFILE, the XDG variables and APPDATA/LOCALAPPDATA into a fake home and checks after each journey that nothing named telcontar appears there and that the real `~/.telcontar` and platform data folder are unchanged; there is no session-wide guard. `tests/core/test_scan_crash_points.py` kills a scan at each of 38 durable boundaries, restarts with a new engine and a new `RoutingJobStore`, resumes under the same job id and compares with an uninterrupted run. `tests/core/test_record_store_properties.py` holds the Hypothesis properties of the record store (compaction, a torn tail, an interrupted compaction).
+`tests/journeys/conftest.py` also moves the home and app-data folders into a fake home, and checks after each journey that nothing of telcontar appeared there or in your real data folder. No such check covers the whole session, so a change that adds a path under the home folder needs a check by hand.
 
-**Convention:** Each test module maps to one source module. When adding a new module, add its test module under the matching `tests/` sub-directory (for example `tests/core/test_<module>.py`) — `/test-select` picks it up automatically (full-suite-by-default below ~120s, falling back to same-named-file matching above that; no hand-maintained table to update).
+### Test folders
+
+| Folder | Tests |
+|---|---|
+| `tests/core/` | the core library |
+| `tests/daemon/` | the daemon itself, with a real process |
+| `tests/contract/` | one suite on both clients, `InProcessClient` and `DaemonClient` |
+| `tests/mcp/` | `tct mcp` against a real daemon |
+| `tests/cli/`, `tests/web/`, `tests/install/` | the command line, the web server, the installer |
+| `tests/agent/` | the embedded runtime, against a fake model provider |
+| `tests/journeys/` | acceptance journeys, one file per roadmap phase, and the views in a browser |
+| `tests/corpusgen/`, `tests/benchmarks/`, `tests/packaging/` | the corpus factory, the benchmarks, the packaging scripts |
+
+**Daemon tests.** The `daemon_home` fixture (`tests/daemon/conftest.py`) unsets `TCT_IN_PROCESS`, uses a short temporary `TCT_HOME` and kills the daemon at the end. The path is short because a Unix socket path is limited to about 100 bytes. A test that must not see the file watcher sets `[daemon] watch = false`.
+
+**MCP tests.** An SDK bump must keep `tests/mcp` green first: the 2025-11-25 `resources/subscribe` handler uses a private hook of the SDK. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.28 client from its own environment (`tests/mcp/client_v1/`), so it needs `uv` and the network.
+
+**Embedded runtime tests.** `tests/support/fake_llm.py` is a local OpenAI-compatible provider. Any socket to another machine is refused. `tests/agent/test_contract.py` pins the exact version of `pydantic-ai-slim`: run `tests/agent` first when you change it. See [Testing & validation](v2/specs/testing-validation.md#fake-provider-and-runtime-tests).
+
+**Scanner tests.** `tests/support/scan.py` builds trees, fake file systems, fake cloud files and crashes: `install` replaces the scan's handler factory, and `CrashAt` stops a scan at a named boundary, like a process kill. Its `scan()` skips the L1 pre-qualification unless you pass `prequalify=True`. `tests/support/prequal.py` builds Office, PDF and `.eml` files from bytes, so no binary file is committed.
+
+**Graph engines.** `tests/core/test_graph_engines.py` runs one suite on both engines, `relate-db` and LadybugDB. A test skips when its engine is not installed, unless `TCT_REQUIRE_GRAPH_ENGINES=1` is set (CI sets it). See [Testing & validation](v2/specs/testing-validation.md#graph-engines).
+
+**Golden files.** The output of the CLI journeys is compared with `tests/journeys/golden/*.txt`. After a deliberate change, run `TCT_UPDATE_GOLDEN=1 uv run pytest tests/journeys -k phase30` and review the diff. The files are Linux output, so these journeys do not run on Windows.
+
+### Windows CI
+
+`.github/workflows/ci-windows.yml` runs the core, daemon, MCP, contract, web and agent suites on x64 and ARM64, then a smoke test. The core and the daemon have Windows-only code (named pipe, WMI launch, job objects, registry) that Linux cannot exercise. It runs on pull requests to `main`, by hand, and on pushes to `develop` or `feat/**` that touch this code.
+
+### Dependencies
+
+- Run `uv lock` after a dependency change and commit the result. The lock also covers Windows ARM64 (`[tool.uv] required-environments`).
+- Two constraints keep the ARM64 install possible: `magika<0.6.3` (later versions pin an `onnxruntime` with no ARM64 wheel) and `aiofile<3.14` (later versions need a Rust build of `caio`).
+- `openai` is a dependency without its `[openai]` extra, which pulls `tiktoken`, with no ARM64 wheel.
+- On Windows ARM64, uv builds `relate-db` from source: the machine needs Rust and LLVM.
 
 ### Synthetic corpus factory
 
@@ -197,7 +236,10 @@ uv run python -m benchmarks.corpusgen --corpus sirh --size M
 | `--manifest-only` | Ground truth only, no files (so no real hashes) |
 | `--update-fixtures` | Rewrite the committed S corpus (`S` only; not with `--out` or `--manifest-only`) |
 
-A generated corpus is a directory holding `tree/` (the documents) and `ground_truth.json.gz`. The `S` corpus of each of the three is committed under `tests/fixtures/corpora/<corpus>-S/`. A request with the same seed and generator version returns that committed copy as it is, unless `--out`, `--force` or `--manifest-only` is given. Anything else goes to `benchmarks/.cache/corpora/<corpus>-<size>-s<seed>/` (gitignored; `--manifest-only` adds a `-manifest` suffix) and is rebuilt when the generator or its writer libraries change.
+A generated corpus is a folder with `tree/` (the documents) and `ground_truth.json.gz`.
+
+- The three `S` corpora are committed under `tests/fixtures/corpora/<corpus>-S/`. A request with the same seed and generator version returns that copy, unless you give `--out`, `--force` or `--manifest-only`.
+- Any other corpus goes to `benchmarks/.cache/corpora/<corpus>-<size>-s<seed>/` (gitignored; `--manifest-only` adds `-manifest`). It is rebuilt when the generator or its writer libraries change.
 
 After a change to the generator, rewrite each affected committed corpus with `--update-fixtures`: the default suite checks that a fresh generation matches the committed bytes (that check is skipped under zlib-ng).
 
@@ -209,15 +251,28 @@ Treat a generated or committed corpus as read-only. Tests copy it with `copy_cor
 uv run python -m benchmarks.corpusgen.mutate <corpus dir> <work tree>
 ```
 
-The work tree is created from the corpus if it does not exist; an existing one must still match the ground truth. Options are `--seed` (default 1), `--set` (`default`, `relocations` or `contents`), `--out` (default `<work tree>.expected_states.json`; an existing file is never replaced) and `--force`, which allows a work tree inside the committed or cached corpora.
+The work tree is created from the corpus if it does not exist; an existing one must still match the ground truth.
+
+| Flag | Effect |
+|---|---|
+| `--seed` | Random seed (default 1) |
+| `--set` | `default`, `relocations` or `contents` |
+| `--out` | Where the expected states go (default `<work tree>.expected_states.json`; an existing file is never replaced) |
+| `--force` | Allow a work tree inside the committed or cached corpora |
 
 **Hostile file names.** Names that a portable tree cannot hold (over-long paths, forbidden characters, reserved names and so on) are never committed. `apply_hostile_overlay(tree, truth)` in `benchmarks/corpusgen/hostile.py` creates them in a working copy, on POSIX only.
 
 The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 
-**Status benchmark and golden files.** `uv run python -m benchmarks.run status` checks the file axis against the mutation oracle on the S corpora and writes `benchmarks/reports/status-<date>.md` (gitignored); it exits 1 below 100 %, and runs from a source checkout only because it imports `tests/support`. The human output of the Phase 30 CLI journeys is compared with `tests/journeys/golden/*.txt`; after a deliberate output change, run `TCT_UPDATE_GOLDEN=1 uv run pytest tests/journeys -k phase30` and review the diff before committing. The goldens are Linux output, so those journeys do not run on the Windows CI.
+### Benchmarks
 
-**Graph and dialogue benchmarks (Phase 34).** `uv run python -m benchmarks.run graph [--size S|M|L] [--engine relate|ladybug|both]` measures rebuild time, query latency and peak memory of each graph engine on `sirh` (default `M`) and exits 1 when a budget fails. `uv run python -m benchmarks.run dialogue [--size S|M|L]` scores a model-free asker on the question set of the ground truth and exits 1 below 90 % correct or cited, or on any superseded citation. Both write to `benchmarks/reports/` (gitignored), run from a source checkout only (they import `tests/support`), and should not run next to the test suite. The Phase 34 acceptance (`tests/journeys/test_phase34_acceptance.py`) runs S on Relate in the default suite; the LadybugDB variant and every M scenario are `slow` (`-m slow`). See [Testing & validation](v2/specs/testing-validation.md#graph-benchmark-phase-34-ai7).
+```bash
+uv run python -m benchmarks.run <name> [options]
+```
+
+`<name>` is `status`, `tier0`, `graph`, `dialogue`, `ventilation`, `capitalisation` or `bundles`. The benchmarks run from a source checkout only. The first four write a report to `benchmarks/reports/` (gitignored) and exit 1 when a target is missed; the other three print JSON. Do not run them next to the test suite.
+
+What each one measures, its options and its targets: [Testing & validation](v2/specs/testing-validation.md#benchmarks).
 
 ---
 
@@ -253,7 +308,7 @@ uv run --group docs mkdocs build --strict
 
 Every page under `docs/` needs an entry in the `nav:` of `mkdocs.yml` (only `ROADMAP-ARCHIVE.md` is excluded), or the strict build fails. The 1.x pages live on the `maint/1.x` branch.
 
-The `doc-keeper` agent updates `docs/**` and `README.md` at the end of each feature implementation step. Do not manually update docs for feature changes — run `/dev-pipeline` and let `doc-keeper` handle it.
+In a sprint, the `doc-keeper` agent updates `docs/**` and `README.md` for the changed features. `CLAUDE.md` says which page owns which topic.
 
 ---
 
@@ -261,7 +316,9 @@ The `doc-keeper` agent updates `docs/**` and `README.md` at the end of each feat
 
 These are non-negotiable and enforced in code:
 
-1. **No deletion.** Only two modules may delete: `telcontar/core/repository/purge.py` (the user's `tct purge` of the trash) and `telcontar/install/uninstall.py` (what `tct install` wrote, and the data folder on `tct uninstall --all`). `tests/core/test_no_delete.py` is an AST check over `telcontar/` that fails on `unlink`, `rmtree`, `remove`, `rmdir` or `shutil.move` anywhere else; `tests/core/test_no_registry_delete.py` does the same for registry keys (`delete_tree`, `DeleteKey`; only `install/uninstall.py` and the `winregistry` seam may name them). A removed document goes to the trash through a plan's `trash` operation.
+1. **No deletion.** Only two modules may delete: `telcontar/core/repository/purge.py` (the user's `tct purge` of the trash) and `telcontar/install/uninstall.py` (what `tct install` wrote, and the data folder on `tct uninstall --all`). A removed document goes to the trash through a plan's `trash` operation. Two tests read the source and fail on a deletion elsewhere:
+    - `tests/core/test_no_delete.py`: `unlink`, `rmtree`, `remove`, `rmdir`, `shutil.move`;
+    - `tests/core/test_no_registry_delete.py`: `delete_tree`, `DeleteKey`, allowed only in `install/uninstall.py` and the `winregistry` module.
 2. **No overwrite.** Use the collision checks of `telcontar.core.safety.collisions` and check again at apply time. Create files with `open(..., "xb")` or `os.link`; never rely on `os.rename`, which overwrites silently on POSIX.
 3. **Every file change goes through a plan**, and the executor journals each operation (`.tct/journal/undo/<plan_id>.jsonl`, flushed and `fsync`ed) before the next. Keep that order if you add an operation.
 4. **Path confinement.** Every path from a caller goes through `confine()` (`telcontar.core.safety.confinement`): no `..`, no escape through a link, no write into `.tct/` except `.tct/notes/`.

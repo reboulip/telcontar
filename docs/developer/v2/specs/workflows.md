@@ -1,338 +1,270 @@
 # Spec — Workflows (journeys)
 
-Covers UC-DEC, UC-CAP, UC-BUN, UC-PDC, UC-VEN, UC-DIA, the health check (6.7), Q-09, Q-11, Q-14,
-Q-27, Q-28, Q-29. Each journey ships as **a prompt** (to start it), **a skill** (to lead it) and
-**tools** (to act). Every journey must complete with tools and prompts alone (ARCH-03).
+A journey is a piece of work that the user starts and a runtime leads: discover a base, ask it questions,
+file its documents. Each one ships as **a prompt** (to start it), **a skill** (to lead it) and **tools**
+(to act). It must be able to finish with tools and prompts alone, in any client.
+
+*References: ARCH-03, UC-DEC, UC-CAP, UC-BUN, UC-PDC, UC-VEN, UC-DIA, Q-09, Q-11, Q-14, Q-27, Q-28,
+Q-29.*
+
+| Journey | Prompt | Skill | View |
+|---|---|---|---|
+| [Discovery](#uc-dec-discovery) | `discover` | `tct-discover` | dashboard |
+| [Dialogue](#uc-dia-dialogue) | `ask` | `tct-dialogue` | subgraph |
+| [Classification plan](#uc-pdc-classification-plan-built-iteratively) | `taxonomy` | `tct-taxonomy` | taxonomy editor |
+| [Ventilation](#uc-ven-ventilation-of-unanalysed-files) | `ventilate` | `tct-ventilate` | batch review |
+| [Bundles](#uc-bun-bundles) | `bundles` | `tct-bundles` | member comparison, batch review |
+| [Capitalisation](#uc-cap-working-documents-vs-documents-to-capitalise) | `capitalise` | `tct-capitalise` | batch review |
+| [Health check](#health-check-tct-check-prompt-check) | `check` | `tct-check` | plan |
+
+The user guide tells [how to run each one](../../../user-guide/journeys.md). The tools and their limits
+are in [MCP surface](mcp-surface.md).
 
 Common rules:
 
-- A journey reads the base sheet, status and working memory first (`kb/readme`, `kb/status`,
-  `kb/memory`).
+- A journey first reads the identity sheet, the status and the memory of the base.
 - Every file change goes through a plan ([Safety & policy](safety-policy.md)).
-- Every long step is a job; the journey passes its ids back explicitly.
-- Each journey has a **scripted acceptance scenario** on synthetic corpora, run by a scripted
-  runtime (a deterministic fake LLM that answers from the corpus ground truth, with configurable
-  error rate) — see [Testing & validation](testing-validation.md#scripted-runtime).
+- Every long step is a job.
+- Each journey has an acceptance scenario on a synthetic corpus, with a [scripted
+  runtime](testing-validation.md#scripted-runtime) instead of a model.
 
----
+## UC-DEC — Discovery
 
-## UC-DEC — Discovery (Phase 34)
+**Goal.** From an unknown folder to a confirmed identity sheet, reading as little as possible.
 
-**Goal.** From an unknown directory to a confirmed identity sheet and an inventory report
-("état des lieux"), reading as little as possible.
+**Steps**
 
-**Steps.** 1 pre-analysis without a model (inventory, folders, types, periods, duplicates,
-metadata: `tct stats`) → 2 first picture: hypotheses on the map (theme, purpose, period, actors,
-role of each zone) → 3 dialogue: the user confirms, corrects, orients → 4 reasoned sample (one
-document per zone, pivot documents, extreme dates, outliers: `tct sample`) → 5 adjustment:
-hypotheses confirmed or refuted, concepts and actors found → 6 inventory report. Loop 4–6 until
-the stop criterion.
+1. Look at the base without a model: folders, types, periods, duplicates (`tct stats`).
+2. Make hypotheses: theme, purpose, period, actors, the role of each zone.
+3. The user confirms, corrects, orients.
+4. Read a small sample, chosen by the core with a reason for each document.
+5. Confirm or refute the hypotheses; note the concepts and the actors found.
+6. Repeat 4 and 5 until the stop.
 
-**Stop criterion.** Every zone has at least one document read; hypotheses stable over two rounds;
+**Stop.** Every zone has a document that was read, the hypotheses did not change in the last round, and
 the user agrees.
 
-**Sample size (Q-27).** 10 % of the base, capped at 30 documents per round, configurable.
+**Sample (Q-27).** 10 % of the base, at most 30 documents per round; both can be changed.
 
-**State kept.** Discovery session (`session_id`, resumable), hypotheses (status, confidence,
-evidence), coverage per zone, sample read and the reason for each pick, versioned identity sheet,
-first concepts and actors.
+**State kept.** The session (it can be resumed), the hypotheses with their evidence, the coverage per
+zone, the sample with its reasons, and every version of the sheet. See [Discovery
+tools](mcp-surface.md#discovery-tools) and [Repository](repository.md#base-identity-sheet-readmemd).
 
-**Primitives.** Prompt `discover`; skill `tct-discover`; tools `kb_init`, `kb_scan`, `doc_text`,
-`analyze`, `doc_set_metadata`, `graph_upsert`; resources `kb/readme`, `kb/status`; elicitation to
-confirm hypotheses; MCP App "base map" (folders as proportional areas coloured by reliability,
-d3-hierarchy) in Phase 37.
+**Acceptance.** The sheet matches the theme, the period and the main actors of the generator; at most 30
+documents per round and 3 rounds on the medium corpus; the session resumes after a restart of the daemon.
 
-**Acceptance (synthetic IS/IT corpus, scripted runtime).** Identity sheet fields match the
-generator's declared theme, period and main actors; documents read ≤ 30 per round and ≤ 3 rounds
-for the medium corpus; session resumes after a daemon restart.
+## UC-DIA — Dialogue
 
-*Implemented in Phase 34 (AI5): the sampler, the session, the versioned sheet, the README rules, the
-tools `discovery_sample` and `discovery_save`, the prompt `discover` and the skill `tct-discover`.
-Where the code differs from the text above, the code is the rule: the sample has no "extreme dates"
-pick (no date exists before the analysis), the stop criterion is computed on every call from zones
-covered, a stable last round and the closed session, and the primitives are the two discovery tools
-(see [MCP surface](mcp-surface.md#discovery-tools) and
-[Repository](repository.md#base-identity-sheet-readmemd)). This item has no inventory
-report.*
+**Goal.** Ask the base in natural language, and get sourced answers that follow the graph. There is no
+RAG chain.
 
-## UC-DIA — Dialogue (Phase 34; subgraph view Phase 37)
+**Steps**
 
-**Goal.** Ask the base in natural language and get sourced answers that follow the graph — no RAG
-chain.
-
-**Steps.** request → framing (sheet + glossary in context; request mapped to graph nodes and
-periods) → retrieval (graph traversal from those nodes: neighbourhood, paths, community, bundle;
-ranked by centrality and validity; full-text only for entry points and gaps) → deepen if needed
-(targeted passages, other bundle members, the superseding version) → sourced answer (links to
-records and passages; uncertainties and contradictions flagged) → iterate → persist on request
-(`note_save` to `.tct/notes/`, memory instruction, state correction such as "this document is
-obsolete" → a `SUPERSEDES` relation).
+1. Frame the question with the sheet and the glossary: which nodes, which period.
+2. Search for entry points, then walk the graph: neighbours, paths, bundles, validity.
+3. Read passages where the graph is not enough.
+4. Answer with links to the records and passages. Say what is uncertain or contradicted.
+5. On request, save a note, add to the memory, or correct the state ("this document is obsolete" becomes
+   a `SUPERSEDES`).
 
 **Rule.** A superseded document is never cited as in force.
 
-**Primitives.** Prompt `ask`; skill `tct-dialogue`; tools `graph_query`, `search`, `doc_get`,
-`doc_text`, `note_save`; resources `concept/{id}`, `doc/{id}`, `kb/glossary`; fallback for the
-subgraph view: list of paths or a Mermaid diagram in the answer. Since Phase 37 (AL4) the skill's
-step 5 ends with `graph_show` once, with the ids the answer cites, which opens the subgraph view
-(`ui://tct/subgraph`): the cited nodes and their neighbours, and a click opens a record or a passage.
+At the end of an answer the skill calls `graph_show` once, with the nodes that it cited. A client without
+views gets a list of paths or a Mermaid diagram.
 
-**Acceptance.** On the IS/IT corpus question set (generator-made questions with known answers and
-source fragments, e.g. "who validated the target architecture of work package 2?"): answer
-correctness ≥ 90 % with the scripted runtime at 0 % error rate (tests the retrieval, not the
-model), cited fragment = ground-truth fragment ≥ 90 %, zero citations of superseded documents as
-current.
+**Acceptance.** On the questions of the IS/IT corpus: at least 90 % right answers, at least 90 % cited
+from the right fragment, and no superseded document cited as current. This tests the retrieval, not a
+model.
 
-## UC-PDC — Classification plan, built iteratively (Phase 35)
+## UC-PDC — Classification plan, built iteratively
 
-**Goal.** Co-build a taxonomy level by level, then apply it safely, without reading the whole base.
+**Goal.** Build a taxonomy with the user, level by level, then apply it safely, without reading the whole
+base.
 
-**Steps.** optional instructions (logic: process, project/work package, type, period; max depth;
-conventions) → level 1 proposal from available state (categories with definition, inclusion and
-exclusion criteria, estimated count, examples) → validation (rename, merge, split, add, remove) →
-refine level 2 only for large or heterogeneous categories, validate, repeat → simulation
-(estimated distribution, unclassifiable share, empty or overloaded categories, technical checks)
-→ plan (mkdir, moves, renames, folder READMEs) → approval → journaled, reversible execution.
-Physical by default, virtual as an option (Q-09). Uncertain placements go to ventilation.
+**Steps**
 
-**State kept.** Versioned taxonomy YAML (categories, definitions, rules, examples, conventions),
-status (draft, validated, applied), plan-vs-disk gaps, placement per document with confidence.
+1. Take the user's instructions, if any: logic, depth, conventions.
+2. Propose level 1: each category with what it receives, why, and its exceptions.
+3. The user renames, merges, splits, adds or removes, then validates.
+4. Refine level 2 only for the large or mixed categories.
+5. Draft the plan; its preview is the simulation.
+6. After the approval, apply it. The undo gives the tree back.
 
-**Primitives.** Prompt `taxonomy`; skill `tct-taxonomy`; tools `taxonomy_save`,
-`placement_suggest`, `plan_*`; resource `kb/taxonomy`; MCP App tree editor (drag and drop,
-counts) with an elicitation fallback per level. Templates from the profile (Q-23).
+The taxonomy is physical by default (folders), or virtual (Q-09). Documents without a sure place go to
+the ventilation. The templates come from the profile (Q-23). See [Taxonomy
+tools](mcp-surface.md#taxonomy-tools).
 
-*Implemented (Phase 35, AJ1, AJ3 and AJ6):* the versioned taxonomy and its templates,
-`taxonomy_save` with its validation form, the resource `kb/taxonomy` with counts and plan-vs-disk
-gaps, `tct taxonomy show|validate`, the prompt `taxonomy` and the skill `tct-taxonomy`,
-`placement_suggest`, `placement_plan`, whose preview is the simulation of the moves, and the tree
-editor view (names, parents, additions and removals; definitions are edited in the YAML file).
-The folder READMEs are not there yet. See
-[MCP surface](mcp-surface.md#taxonomy-tools) and [Placement tools](mcp-surface.md#placement-tools).
+*Not built:* a README per folder.
 
-**Acceptance.** On each synthetic corpus, a taxonomy proposed from L1–L2 state reaches ≥ 0.8
-adjusted mutual information with the generator's latent categories; simulated distribution equals
-the applied one; full undo restores the original tree byte-for-byte.
+**Acceptance.** On each corpus, a taxonomy proposed from an `L1` or `L2` state reaches an adjusted mutual
+information of at least 0.8 with the categories of the generator; the simulated distribution equals the
+applied one; a full undo restores the tree byte for byte.
 
-## UC-VEN — Ventilation of unanalysed files (Phase 35)
+## UC-VEN — Ventilation of unanalysed files
 
-**Goal.** File new or unanalysed documents into the target plan, with the right metadata, at the
-lowest cost.
+**Goal.** File new documents into the taxonomy at the lowest cost.
 
-**Cascade.** A document leaves at the first stage whose confidence passes that stage's threshold:
+A document leaves at the first stage that is sure enough:
 
 | Stage | Means | Cost |
 |---|---|---|
-| 1 Rules | name patterns, extension, source folder, embedded metadata | none |
-| 2 Neighbours | similarity with classified documents: names, titles, hashes | none, local |
-| 3 Light classifier | tier-0 zero-shot classifier, one choice per taxonomy level | very low |
-| 4 LLM | excerpt, then full text, through the runtime | high |
-| 5 Human | batch review of the residue | human time |
+| 1 Rules | name patterns, extension, folder, metadata | none |
+| 2 Neighbours | similar documents already filed: names, titles, hashes | none, local |
+| 3 Light classifier | a small local model, one choice per level | very low |
+| 4 LLM | an excerpt, then the full text, through the runtime | high |
+| 5 Person | batch review of the rest | the user's time |
 
-*Implemented (Phase 35, AJ2 to AJ7):* stages 1 to 4 (each stage decides from 0.6, or from its
-measured threshold after a calibration, see [Placement tools](mcp-surface.md#placement-tools)),
-stage 5 as the batch review view, calibration (`tct ventilate --calibrate`), the approved policy
-and `tct ventilate`. A plan holds at most 10,000 operations: a larger run is filed in several
-passes, each plan made after the one before is applied (user decision, 2026-12-12). The per-stage
-cost is only the ledger rows of the classifier and the model.
-The acceptance runs with a scripted classifier and model (see
-[Testing & validation](testing-validation.md#phase-35-acceptance)).
+- **Thresholds.** A stage decides from 0.6, or from its measured threshold. `tct ventilate --calibrate`
+  measures it on the documents that the user validated
+  ([rules](safety-policy.md#thresholds-and-calibration)).
+- **Autonomous run (Q-14).** `tct ventilate` runs from the right-click menu or a scheduled task, inside
+  the approved policy, with a report and an undo. `--llm` also gives the undecided documents to the
+  embedded runtime ([headless runs](app-runtime.md#headless-runs)).
+- **Large runs.** A plan holds at most 10,000 operations. A larger run is filed in several passes, each
+  plan made after the one before is applied.
 
-**Calibration.** Validated documents form a free evaluation set; precision and cost are measured
-per stage and thresholds set from them (`tct ventilate --calibrate`).
+See [Placement tools](mcp-surface.md#placement-tools).
 
-**Autonomous mode (Q-14).** `tct ventilate` succeeds 1.x `--auto-class`: runs from the right-click
-or a scheduled task, without line review, inside the approved policy, with a report and undo.
-Since Phase 37 (AL3b) `tct ventilate --llm` also has the embedded runtime place the documents the
-local stages left undecided (stages 3–4), after showing the estimate and asking (`--yes` for a
-scheduled task); `tct analyze --run` does the same for the analysis worklist. Both are
-[headless runs](app-runtime.md#headless-runs-al3b): one agent run per document, with the skill and only the tools of
-that journey.
+**Acceptance.** On corpora with known categories: at least 90 % of the placements right with calibrated
+thresholds; stages 1 to 3 decide at least 60 % of the documents. How it is met: [Phase
+35](testing-validation.md#phase-35-placement).
 
-**State kept.** Per document: category, confidence, deciding stage, cost. Per base: calibration
-report.
+## UC-BUN — Bundles
 
-**Primitives.** Prompt `ventilate`; skill `tct-ventilate`; tools `placement_suggest` (stages 1–2),
-`analyze` (3–4, job), `plan_*`; elicitation or MCP App for stage 5.
+**Goal.** Group the documents on one subject, say how they relate, and publish one sheet that hides the
+complexity.
 
-**Acceptance.** On synthetic corpora with ground-truth categories: overall placement accuracy
-≥ 90 % with thresholds from calibration; stages 1–3 decide ≥ 60 % of documents when tier 0 is
-installed; the report's per-stage cost matches the budget ledger.
+**Steps**
 
-## UC-BUN — Bundles (Phase 36)
+1. Find candidate groups without a model (below).
+2. The model judges each group: the common subject, and the relation of each pair, with its evidence.
+3. It declares the contradictions between knowledge units. The user settles them (Q-29).
+4. Each member gets a role: `canonical`, `complementary`, `superseded` or `duplicate`.
+5. The user validates the bundle.
+6. A plan sends the duplicates to the trash and the superseded documents to the archive.
 
-**Goal.** Group documents on one subject, establish their relations, and publish a bundle sheet
-that hides the complexity.
+The model proposes; validating, rejecting and settling are the user's. A bundle records its subject,
+synthesis and members. Relations and contradictions stay in their own records. Merging into one document
+is after 2.0 (Q-11). See [Bundle tools](mcp-surface.md#bundle-tools).
 
-**Steps.** candidates without a model (exact duplicates by hash; near-duplicates by MinHash on text;
-name families: v1, v2, final, dates; graph communities; pairs of units that could clash) → model
-judgement group by group (common subject; relation per pair: duplicate, version of, supersedes,
-complements, contradicts; with evidence: dates, "cancels and replaces", content) → contradictions
-at KU level with a proposed resolution submitted to the user (Q-29) → role and rank of each
-member (canonical, complementary, superseded, duplicate) → bundle sheet (synthesis, reference
-document, members and roles, contradictions and resolutions, recommended actions) → actions by
-plan (trash duplicates, archive superseded, folder README when the bundle is a folder). A bundle
-may be virtual. Merging into a consolidated document is after 2.0 (Q-11).
+**Links written with a bundle** (among its members only; an ended link is marked `rejected`):
 
-**Primitives.** Prompt `bundles`; skill `tct-bundles`; tools `bundle_candidates` (job),
-`bundle_upsert`, `ku_upsert`, `plan_*`; elicitation for arbitration; MCP App member comparison.
-Bricks: MinHash/LSH written on `numpy`, RapidFuzz, `networkx` (Louvain). No `datasketch`, no
-semantic similarity, no reranker and no tier-0 pre-sort ([ADR-14](../decisions.md#adr-14-local-inference-as-an-optional-extra-telcontarlocal-q-31)).
+- A rejection ends the `proposed` links and keeps the validated ones.
+- Any other write ends the `SUPERSEDES` that point to the `canonical` member; a person's write also those
+  that point to a `complementary` one.
+- A model's write is refused when the user validated that another member supersedes its `canonical` one.
+  A model never brings back a link that the user rejected.
+- A member trashed since stays one, so the bundle can still be saved.
 
-*Implemented in Phase 36 (AK1, AK2): prompt `bundles`, skill
-`tct-bundles`, tools `bundle_candidates`, `bundle_upsert`, `ku_upsert` and
-`contradiction_resolve`, resource `tct://bundle/{id}`, and the member comparison view
-`ui://tct/bundle`, where the user changes roles, validates or rejects, and settles contradictions
-(see
-[MCP surface](mcp-surface.md#bundle-tools)).* A bundle records its subject, synthesis and members
-with their role (one `canonical`); relations and contradictions stay in their own records, and each
-role asks for an action (`duplicate`: trash; `superseded`: archive), which goes by a plan. The
-model proposes; validating, rejecting and settling a contradiction are the user's. The graph has a
-`Bundle` node with `MEMBER_OF` from each document.
+**Candidates.** The same base gives the same groups. *Code: `telcontar.core.bundling`; MinHash on
+`numpy`, RapidFuzz, `networkx`
+([ADR-14](../decisions.md#adr-14-local-inference-as-an-optional-extra-telcontarlocal-q-31)).*
 
-*Links when a bundle is written* (among its members only; an ended link is marked `rejected`). A
-rejection ends the `proposed` links and keeps the validated ones. Any other write ends the
-`SUPERSEDES` links that point to the `canonical` member, and a person's write also those that point
-to a `complementary` one. A model's write is refused when the user validated that another member
-supersedes its `canonical` one, and a model never brings back a link the user rejected. A member
-trashed since stays one, so the bundle can still be saved or rejected.
+| Signal | Two documents are joined when |
+|---|---|
+| `exact` | they have the same content |
+| `near` | the estimated Jaccard of their word 5-grams is 0.5 or more (128 permutations, 32 bands) |
+| `name` | their names are the same without dates, version marks and copy words (family of at most 12); or, in one folder with one extension, their `token_sort_ratio` is 90 or more |
+| `community` | they are in one Louvain community of 2 to 12 documents, through the concepts and entities they speak of |
+| `ku_pairs` | two units in force, of one type and one concept, may clash |
 
-*Candidates (AK1; `telcontar.core.bundling`, see
-[MCP surface](mcp-surface.md#bundle-candidates-and-registers)).* The
-same base gives the same groups. The signals of a pair:
+- A longer family of names, or names that differ by numbers only, is a series (such as dated minutes),
+  not copies.
+- A content without text is compared by name only, and a warning says so. Without knowledge units there
+  is no `community`: a warning asks for an `L3` analysis.
+- `ku_pairs` keeps at most 50 pairs per concept and type, the closest wordings first, because a clash is
+  most often the same sentence with another value. It compares every pair of a concept, which takes
+  minutes from some thousands of units.
+- `exact`, `near` and `name` join documents into groups of at most 30. A group lists at most 100 pairs.
+  The surest groups come first; those with only `ku_pairs` come last.
+- Documents under `_archive/` are not compared. A run is kept in the local state of the machine.
 
-- `exact`: same content (the groups of `kb.duplicates`).
-- `near`: estimated Jaccard of the word 5-grams of 0.5 or more (MinHash, 128 permutations, 32
-  bands). A content with no text is compared by name only, and a warning says so.
-- `name`: the same name once dates, version marks and copy words are removed, for a family of at
-  most 12 documents (a longer one is a series, such as dated minutes); or, in the same folder with
-  the same extension, a RapidFuzz `token_sort_ratio` of 90 or more (names that differ by numbers
-  only are a series, not copies).
-- `community`: a Louvain community of 2 to 12 documents on the graph of documents and the concepts
-  and entities they speak of. Without knowledge units or relations there is none, and a warning asks
-  for an `L3` analysis.
-- `ku_pairs`: two units in force, of one type, about one concept, from two different texts, that no
-  contradiction or replacement links yet. Identical statements (case and spacing aside) are skipped.
-  At most 50 pairs per concept and unit type are kept, the closest wordings first (RapidFuzz
-  `ratio`): a clash is most often the same sentence with another value. Every pair of a concept is
-  compared, which takes minutes from some thousands of units.
+**Acceptance.** Against planted bundles: a pairwise F1 of at least 0.85 with 10 % of errors in the
+judgement; every exact duplicate found; every planted contradiction shown.
 
-`exact`, `near` and `name` join documents into groups of at most 30. Unit pairs and communities stay
-groups of their own. A group lists at most 100 pairs. The groups of documents come first, surest
-first; the groups whose only signal is `ku_pairs` can be many and come after all of them. A run is
-kept in the local state of the machine, not in the base. Documents under `_archive/` are not
-compared.
+## UC-CAP — Working documents vs documents to capitalise
 
-**Acceptance.** Against planted bundles: pairwise relation F1 ≥ 0.85 (duplicate, version of,
-supersedes) with the scripted runtime at 10 % error; 100 % of exact duplicates found; planted
-contradictions all surfaced.
+**Goal.** Say what each document is still worth, and keep what must outlive it.
 
-## UC-CAP — Working documents vs documents to capitalise (Phase 36)
+**Principle.** The value is in the knowledge units, not in the whole file. Extract the decisions of a
+steering deck, then the deck may go to the archive.
 
-**Goal.** Estimate each document's capitalisation value in context, and extract what must outlive
-it.
+**Steps**
 
-**Principle.** Value lies in knowledge units, not in the whole file: extract a steering deck's
-decisions and rationale, then the deck may go to the archive.
+1. The model gives each document a value, with one reason.
+2. The thresholds of the profile turn the value into a disposition (Q-28):
 
-**Steps.** criteria from the profile (adjustable) → KU extraction for analysed documents, targeted
-analysis for the others → value per document with justification (density of durable KUs,
-uniqueness — do they exist elsewhere?, status — superseded, draft —, type, age) → proposed
-disposition by batch: reference, useful, contextual (archive after extraction), no value (trash)
-(Q-28) → batch validation → plan. KUs stay in the base, linked to the archived document.
+    | Disposition | What the plan does |
+    |---|---|
+    | `reference`, `useful` | nothing |
+    | `contextual` | archives to `_archive/<original folder>/` |
+    | `no_value` | sends to the trash |
 
-**Primitives.** Prompt `capitalise`; skill `tct-capitalise`; tools `ku_upsert`, `doc_set_metadata`,
-`plan_*`; MCP App batch review (sorted table, grouped actions).
+3. The user decides in the review view, by batch.
+4. The plan is built from the user's choices only.
 
-**Acceptance.** Disposition agreement with the generator's planted value classes ≥ 80 %; no
-document holding an in-force decision KU is proposed for trash.
+- **Guard.** A document that holds a decision in force is never proposed for the trash, nor sent there by
+  this plan. The guard also covers the decisions read in earlier texts of an edited file.
+- A document that changed since it was valued or decided is in no plan until both are done again. A
+  choice is dropped when the proposal changed since it was on screen.
+- The ventilation and the bundle candidates ignore `_archive/`.
 
-*Implemented in Phase 36 (AK3): prompt `capitalise`, skill `tct-capitalise`, tools
-`capitalise_list`, `capitalise_set` and `capitalise_plan`, and the batch review view (see
-[MCP surface](mcp-surface.md#capitalisation-tools)).* The model states a value and one reason per
-document; the profile's thresholds turn the value into a disposition; the user decides in the view;
-the plan is built from those choices only. Accepting sends the disposition that was on screen, and
-is dropped if the proposal changed since. `contextual` documents go to
-`_archive/<original folder>/`, `no_value` ones to the trash, and a document holding a decision in
-force is never proposed for the trash or sent there by this plan; the guard also covers the
-decisions read in earlier texts of an edited file. A document that changed since it was valued or
-decided is in no plan until both are done again. Ventilation (its earlier runs and their plans
-included) and bundle candidates ignore `_archive/`.
+See [Capitalisation tools](mcp-surface.md#capitalisation-tools).
 
-## Derived registers — `tct export` (Phase 36)
+**Acceptance.** At least 80 % of the dispositions agree with the planted value classes; no document that
+holds a decision in force is proposed for the trash.
 
-*Implemented in Phase 36 (AK4).* Four registers are views of the records, built on demand with no
-model: the **decisions** log (decision units that are not rejected, with who decided, validity and
-source), the **glossary** (validated concepts), the **actors** directory (people and organisations)
-and the **chronology** (events and dated decisions). The index of the tree (`INDEX.md`) and the
-manifest (`manifest.json`) are exported the same way. They are written into
-`.tct/notes/registers/`, or into a folder of the base by a plan (`tct export`, tool `kb_export`; see
-[MCP surface](mcp-surface.md#bundle-candidates-and-registers) and
-[Repository](repository.md#derived-registers-tctnotesregisters)).
+## Derived registers — `tct export`
 
-## Health check — `tct check` / prompt `check` (Phase 32 partial, Phase 36 full)
+Four registers are views of the records, built on demand without a model:
 
-Reports, without re-reading content: duplicates; superseded documents still in a reference zone;
-open contradictions; documents outside the plan; paths too long; non-conforming names; low-
-reliability zones. Each finding links to the journey that fixes it.
+- **decisions:** the decision units that are not rejected, with who decided, the validity and the source;
+- **glossary:** the validated concepts;
+- **actors:** people and organisations;
+- **chronology:** events and dated decisions.
 
-*Implemented in Phase 36 (AK5; `telcontar.core.commands.check`): command `kb.check`, CLI
-`tct check`, resource `tct://kb/check`, prompt `check` and skill `tct-check`.* It reads records and
-state, proposes nothing and writes nothing. A finding is `{kind, status, count, reason, journey,
-prompt, command, items, truncated}`, an item `{ref, path, detail, expected}`. `status` is `ok`,
-`found` or `not_checked`; `reason` says why it was not checked, or checked only in part. With no
-scan, every finding is `not_checked` (`no_scan`).
+The index of the tree (`INDEX.md`) and the manifest are exported the same way. They go to
+`.tct/notes/registers/`, or into a folder of the base by a plan. The file rules are in
+[Repository](repository.md#derived-registers-tctnotesregisters).
+
+## Health check — `tct check` / prompt `check`
+
+`kb.check` lists what deserves attention, from the records and the state. It reads no content, proposes
+nothing and writes nothing. *Code: `telcontar.core.commands.check`.*
 
 | `kind` | What it lists | Fixed by |
 |---|---|---|
 | `duplicates` | the copies beyond the canonical one | `check` (`tct duplicates`) |
-| `superseded_in_reference` | superseded documents outside an archive folder (a folder named `_archive` or starting with `archiv` is not a reference zone) | `bundles` |
-| `open_contradictions` | unresolved contradictions that change which document to read (since Phase 37, AL9; `tct contradictions` lists all), with their `why` (empty when the text is withheld) | `bundles` (`tct contradictions`) |
-| `outside_plan` | documents that do not fit the highest validated or applied taxonomy (`no_taxonomy` without one) | `ventilate` (`tct ventilate`) |
-| `long_paths` | paths over 260 characters absolute or 400 relative | — |
-| `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or do not follow the naming convention (`expected` is empty when the text is withheld) | — |
+| `superseded_in_reference` | superseded documents outside an archive folder (`_archive`, or a name that starts with `archiv`) | `bundles` |
+| `open_contradictions` | those that [change which document to read](knowledge-model.md#contradictions-q-29) | `bundles` (`tct contradictions`) |
+| `outside_plan` | documents that do not fit the highest validated or applied taxonomy | `ventilate` (`tct ventilate`) |
+| `long_paths` | over 260 characters absolute, or 400 relative | – |
+| `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or break the naming convention | – |
 | `low_reliability` | folders with a reliability below 0.5 and at least 3 documents | the skill `tct-analyse-document` (`tct analyze`) |
 
-The naming convention is that of the approved policy, else of the applied or validated taxonomy,
-else of the profile. With none, only the other name checks run (`no_naming_convention`).
+- A finding is `{kind, status, count, reason, journey, prompt, command, items, truncated}`; an item is
+  `{ref, path, detail, expected}`.
+- `status` is `ok`, `found` or `not_checked`. `reason` says why it was not checked, or only in part:
+  `no_scan`, `no_taxonomy`, `no_naming_convention`.
+- The naming convention is that of the approved policy, else of the taxonomy, else of the profile.
+- `why` and `expected` are empty when the policy withholds the text from the caller.
 
-Phase 32 ships the **duplicate-cleanup** slice (exact duplicates → trash plan for non-canonical
-copies, canonical = oldest path in the most populated folder, or user choice). It is the first
-end-to-end journey and the subject of gate G2.
+**The clean-up of duplicates** is the journey of the prompt `check`: status, scan if needed,
+`kb_duplicates`, then a plan with one `trash` per extra copy (reason `exact_duplicate_non_canonical`).
+The user approves it. The copies go to the trash, and `tct undo` brings them back.
 
-*Implemented in Phase 32 (AG5): `kb.duplicates`, the MCP tool `kb_duplicates`, `tct duplicates`,
-the prompt `check` and the skill `tct-check`* (see [MCP surface](mcp-surface.md#prompts)).
+**Which copy to keep.** The first one in this order; the same scan always gives the same answer:
 
-- **The journey.** `kb_status`, then `kb_scan` if the base is stale, then `kb_duplicates`, then
-  `plan_create`, `plan_add_ops` (one `trash` op per non-canonical copy, with the reason
-  `exact_duplicate_non_canonical`) and `plan_preview`. The user then approves the plan (in a form,
-  or with `tct plan approve`) and `plan_apply` runs it. Nothing is deleted: the copies go to
-  `.tct/bin/<plan_id>/`, and `tct undo` restores them.
-- **`kb.duplicates`** is read-only. It looks at the live documents of the latest scan (a trashed or
-  missing document is in no group) whose content id is shared. A group is `{content_id, canonical
-  {doc_id, path}, copies [{doc_id, path}], paths}`, with `paths` all the paths sorted. The result is
-  `{groups, files, extra}`: `extra` is the number of copies beyond the canonical ones. Groups are
-  sorted by size (largest first), then by first path.
-- **The canonical copy as built.** The spec text above ("oldest path in the most populated
-  folder") is not what the code does literally: it is the first of the group under this order, a
-  pure function of the scan:
-    0. a copy the user set aside (excluded or quarantined) comes last, and so does a name that looks
-       like a copy (`looks_like_a_copy`: "Copie de x", "Copy of x", "Kopie von x", "x - Copie",
-       "x (2)"): the original name wins;
-    1. the folder with the most documents (every document that is not missing, in the same folder
-       as the copy);
-    2. then the lowest `mtime_ns` (the oldest file, from the fingerprints of the local index; a
-       file with no fingerprint sorts last);
-    3. then the shortest path;
-    4. then the path compared without case;
-    5. then the raw path.
+1. not set aside by the user (excluded, quarantined), and without a copy-like name ("Copie de x", "Copy
+   of x", "x (2)");
+2. in the folder that holds the most documents;
+3. the oldest file (`mtime`);
+4. the shortest path;
+5. the first path in alphabetical order.
 
-  The user can still choose another copy, because a plan only trashes what a person approved.
-- **CLI.** `tct duplicates [--json]` calls `kb.duplicates`. The JSON is the core result (it gained
-  `canonical`, `copies` and `extra`; `paths` stays), and the human output prints "(keep)" after the
-  canonical path of each group.
+The user can choose another copy, because a plan trashes only what a person approved.
 
-## After 2.0 (from specification 6.7 and 11)
+## After 2.0
 
-Continuous feeding (watched drop box, automatic ventilation, digest of proposals), scheduled health
-check, derived-registers beyond the four shipped in Phase 36, handover file, expected-documents
-completeness check, comparison of two states beyond `tct diff`, final-archiving preparation.
+A watched drop box, a scheduled health check, more registers, a handover file, a check of expected
+documents, a comparison of two states beyond `tct diff`, and the preparation of final archiving.

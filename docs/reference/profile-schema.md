@@ -1,10 +1,8 @@
 # Profile Schema Reference
 
-A domain profile adapts telcontar to one kind of corpus: the document types, the fields to produce,
-the entity roles, the concept and knowledge unit types, the capitalisation thresholds and the
-taxonomy templates. This page lists every key of the profile header (schema 1), with its type,
-default and use. The design is in the [Domain profiles spec](../developer/v2/specs/profiles.md);
-an overview is in [Domain Profiles](../user-guide/profiles.md).
+This page lists every key of a profile header (schema 1), with its type, default and use. For what a
+profile is and how to choose one, read [Domain Profiles](../user-guide/profiles.md). The design is in
+the [Domain profiles spec](../developer/v2/specs/profiles.md).
 
 ## File format
 
@@ -239,7 +237,7 @@ default), `is_it_project`, `personal_files` and `research_papers`. All four are 
 - On a base with a built-in profile, the editor starts from a new child header,
   `{schema: 1, id: "<builtin>_local", version: 1, extends: "<builtin>"}`. Saving creates
   `.tct/profile.md` and switches `kb.toml` to `profile = "local"`.
-- A save is checked exactly as loading checks it; a refusal writes nothing.
+- A save is checked as loading checks it. A refusal writes nothing.
 - `profile = "local"` with no `.tct/profile.md` is an error (`profile_validation`).
 
 **Converting a 1.x profile.** `tct profile convert <file.toml>` turns a 1.x TOML profile into this

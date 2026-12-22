@@ -1,12 +1,11 @@
 # Local Inference
 
-Some tasks are too many and too small to send to a large model: finding the people, the
-organisations and the personal data in every document, for example. Telcontar can run them on
-your CPU with small models (**tier 0**). Nothing leaves the machine, and nothing is logged as
-egress.
+Telcontar can run the small, repeated tasks on your CPU with small models (**tier 0**): finding the
+people, the organisations and the personal data in every document, for example. Nothing leaves the
+machine.
 
-Local inference is optional. Without it, every task goes to a model through your runtime: it
-costs more, and it needs fewer packages.
+Local inference is optional. Without it, these tasks go to a model through your runtime, which costs
+more.
 
 ## Install
 
@@ -34,7 +33,7 @@ telcontar. It warns when the machine has less than twice the RAM a model needs.
 | `gliner25-decide-q8` | `classify` (document type, ventilation stage 3) and `prequalify` | about 365 MB |
 
 Both are GLiNER2.5 models by Fastino (US) on a Microsoft (US) base, under the Apache-2.0 licence.
-They run on the CPU only, with two threads. There is no embedding model and no larger local
+They run on the CPU only, with two threads, on Windows ARM64 too. There is no embedding model and no larger local
 model (tier 1) in 2.0.
 
 **Speed and quality** (measured on synthetic corpora, so take them as a guide): the entity model
@@ -78,7 +77,3 @@ mirror = "https://mirror.example.com/hf"
 
 An administrator can impose the mirror, or turn local inference off for every user
 ([Enterprise deployment](enterprise.md)).
-
-## Windows ARM64
-
-The same models run natively on Windows ARM64.

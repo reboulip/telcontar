@@ -1,14 +1,19 @@
 # Security Model & Exposed Surface
 
-!!! warning "Telcontar 1.x and 2.x"
-    Sections 1 to 7 describe telcontar 1.x. Its code was removed from `develop` in Phase 31 and lives on the [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch. Section 8 records the known limits of each 2.x phase. **Section 9 is the 2.x validation dossier (DEP-06)**: scope, trust boundaries, data flows, controls, threat model and residual risks, and what became of the 1.x findings.
+This page is for IT and security reviewers who evaluate telcontar, and for the maintainers who harden
+it. In telcontar, a model decides which local tools to call. So the page answers three questions: what
+can the agent touch, what leaves the machine, and where does a person decide? It also lists the known
+weak points.
 
-> Audience: IT / security reviewers evaluating telcontar, and maintainers hardening
-> it. This page is deliberately candid. telcontar is an **agentic** system — an LLM
-> decides which local tools to invoke — so the honest question is not "is it safe?"
-> but "what exactly can the agent touch, what leaves the machine, and where is a
-> human actually in the loop?" This page answers those three questions, documents
-> the known weak points, and gives operators a way to run it safely today.
+| Section | Covers | Version |
+|---|---|---|
+| [**9. Validation dossier**](#9-telcontar-2x-validation-dossier-dep-06) (DEP-06) | scope, trust boundaries, data flows, controls, threat model, residual risks, and what became of the 1.x findings | 2.x: **start here** |
+| [8. Known limits](#8-telcontar-2x-known-limits-recorded-in-phase-33) | the limits accepted in each development phase | 2.x |
+| 1 to 7 | the audit of telcontar 1.x, its findings and its remediation plan | 1.x |
+
+!!! warning "Sections 1 to 7 describe telcontar 1.x"
+    That code is no longer on `develop`. It lives on the
+    [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
 
 ---
 

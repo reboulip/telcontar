@@ -33,7 +33,8 @@ No environment variable moves either source; `TCT_HOME` does not either.
 
 - **Windows:** the file counts only when its owner, and the owner of its folder, is SYSTEM or
   BUILTIN\Administrators. A file created from a normal (not elevated) prompt is owned by the user
-  and is ignored: create the folder and the file from an elevated prompt. The registry key under HKLM is trusted as it is.
+  and is ignored: create the folder and the file from an elevated prompt. The registry key under
+  HKLM is trusted as it is.
 - **Linux and macOS:** the file counts only when root owns it and its folder, and neither group nor
   others can write them.
 
@@ -100,19 +101,25 @@ Notes:
 - The app's **Settings** screen shows each imposed value as **locked**, and names the sources in
   force. The approval mode reads "set by your organisation".
 - A change that the policy forbids is refused before anything is written, with the error
-  `policy_locked` (exit code 3 on the command line), naming the setting and its source. This
-  covers settings, providers and models outside the allowlists (when set, during setup, and at
-  use), a profile outside the allowlist (when a base is created, or when a base's own profile
-  extends one), and model downloads when local inference is off.
+  `policy_locked` (exit code 3 on the command line). The message names the setting and its source.
+  This covers:
+    - settings;
+    - providers and models outside the allowlists: when set, during setup, and at use;
+    - a profile outside the allowlist: when a base is created, or when a base's own profile extends
+      one;
+    - model downloads when local inference is off.
 - A floor shows up as the usual refusals: a plan that waits for approval (`approval_required`),
   text refused to a runtime (`egress_blocked`).
 
 ### Fail closed
 
 A policy source that telcontar trusts but cannot use stops every command that reads the
-configuration, with `config_invalid`: a file that cannot be read, is not valid TOML, holds an
-unknown key, a value of the wrong type or a newer `schema`; a registry value of another type. The
-message names the source and tells the user to ask the administrator.
+configuration, with `config_invalid`. The message names the source and tells the user to ask the
+administrator. The causes:
+
+- a file that cannot be read or is not valid TOML;
+- an unknown key, a value of the wrong type, or a newer `schema`;
+- a registry value of another type.
 
 ### Known limits
 

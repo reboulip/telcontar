@@ -58,9 +58,9 @@ Open the `.msi` file. It installs for your user only:
 - that folder is added to your user `PATH`, so `tct` works in a **new** terminal;
 - a **Telcontar** entry in the Start menu opens the local app (`tct app`).
 
-"This installation is forbidden by system policy" (**error 1625**): on some PCs, most of them
-managed, only administrators may install MSI packages. Use the zip, or ask your IT team to deploy
-the MSI.
+If you see "This installation is forbidden by system policy" (**error 1625**), your PC lets only
+administrators install MSI packages. This is common on managed PCs. Use the zip, or ask your IT team
+to deploy the MSI.
 
 To upgrade, open the MSI of the newer version. Your settings, your bases and the runtimes you
 connected stay.
@@ -97,9 +97,8 @@ To also run small models on your CPU ([local inference](../user-guide/local-infe
 uv tool install "telcontar[local]"
 ```
 
-While 2.0 is in pre-release, PyPI's newest stable version can still be 1.x. To install a 2.0
-pre-release, name its version (`uv tool install "telcontar==<version>"`), or install the wheel
-attached to its release:
+While 2.0 is in pre-release, PyPI can still give you 1.x. To get a 2.0 pre-release, name its version
+(`uv tool install "telcontar==<version>"`), or install the wheel attached to its release:
 
 ```bash
 uv tool install ./telcontar-<version>-py3-none-any.whl
@@ -167,20 +166,16 @@ program.
 tct uninstall --all
 ```
 
-It stops the daemon, then takes back what telcontar installed: the runtime entries and skills,
-what `tct setup` recorded, the right-click menu and the keyring entries of telcontar's providers.
-A config file you edited since the install keeps your edits; only the telcontar entry leaves it.
-Then it asks whether to remove the data folder (settings, base indexes, downloaded models). The
-default answer is no. If you keep the data folder, the providers stay in `config.toml` without
-their keys: enter a key again in Settings after a new install.
+1. It stops the daemon.
+2. It takes back what telcontar installed: the runtime entries and skills, what `tct setup`
+   recorded, the right-click menu and the keyring entries of telcontar's providers. A config file
+   you edited since keeps your edits; only the telcontar entry leaves it.
+3. It asks whether to remove the data folder (settings, base indexes, downloaded models). The
+   default is no. `--keep-data` or `--remove-data` answers in advance.
 
-| Option | Effect |
-|---|---|
-| `--keep-data` | Keep the data folder, do not ask. |
-| `--remove-data` | Remove the data folder, do not ask. |
-
-Without a terminal, or with `--json`, the data folder stays. It also stays when a step failed:
-run the command again.
+The data folder also stays without a terminal, with `--json`, or when a step failed (run the command
+again). If you keep it, the providers stay in `config.toml` without their keys: enter a key again in
+Settings after a new install.
 
 Then remove the program:
 

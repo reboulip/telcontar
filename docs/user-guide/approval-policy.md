@@ -1,8 +1,8 @@
 # Approval and Policy
 
 Every change to your folder is a [plan](how-it-works.md#plans). This page says when a plan waits
-for you, how you approve it, and how a **policy** lets the plans you already agreed to run on
-their own. Whatever runs, it is journaled, nothing is deleted, and `tct undo` takes it back.
+for you, how you approve it, and how a **policy** lets the filings you agreed to run on their own.
+Whatever runs is journaled, deletes nothing, and can be taken back with `tct undo`.
 
 ## Approval modes
 
@@ -63,10 +63,8 @@ the whole plan wait.
 
 ### How a policy comes in force
 
-**When you validate a taxonomy.** Validating a taxonomy also puts a policy in force for it, in the
-same gesture. Telcontar says so before you confirm: "Validating also puts its policy in force: sure
-filings then run without asking you (the default policy sends nothing to the trash; `tct undo`
-puts a change back)."
+**When you validate a taxonomy**, telcontar also puts a policy in force for it. It says so before
+you confirm.
 
 - If a policy is already in force for an older version, its rules carry over to the new taxonomy.
 - Otherwise the **default policy** applies: quarantine only documents whose extraction failed, no
@@ -124,6 +122,6 @@ counts as such a decision.
 
 ## Unattended runs
 
-`tct ventilate` and the right-click **Ventilate new files** never approve. Under the policy, the sure
-filings apply alone and the rest wait for you in the review view. Each run prints what it did, the
-operations to check, and the `tct undo` hint.
+`tct ventilate` and the right-click **Ventilate new files** never approve a plan. Under the policy,
+the sure filings apply alone and the rest wait for you in the review view. See
+[Ventilation](journeys.md#ventilation).

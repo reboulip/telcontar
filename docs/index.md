@@ -1,10 +1,9 @@
 # Telcontar
 
-Telcontar is a local knowledge-management engine for a folder of documents. Its main product is
-an **MCP server**: the AI runtime you already use calls it to scan the folder, analyse documents,
-search them, build a knowledge graph and propose a better filing. Telcontar keeps what it learns
-in a `.tct/` folder beside your documents. Every file change is a plan that you can approve and
-undo, and nothing is ever deleted.
+Telcontar helps an AI assistant understand, search and file a folder of documents on your own
+computer. It is an **MCP server**: the AI runtime you already use calls it to scan the folder,
+analyse documents, answer questions with sources and propose a better filing. Telcontar keeps what
+it learns in a `.tct/` folder beside your documents.
 
 !!! note "Pre-release"
     These pages describe telcontar 2.0, which is in pre-release (`2.0.0.dev0`). The documentation
@@ -19,8 +18,8 @@ undo, and nothing is ever deleted.
 |---|---|
 | **Base** | A folder that telcontar manages. Its memory is the `.tct/` folder inside it, and it travels with the folder. |
 | **Knowledge level** | What telcontar knows about a document, from `L0` (inventoried) to `L4` (validated by you). |
-| **Plan** | A list of file operations (move, rename, trash, ...). You see it before it runs, and you can undo it. |
-| **Trash** | `.tct/bin/` inside the base. A removed file goes there; only you can empty it. |
+| **Plan** | A list of file operations (move, rename, trash, ...). Every file change goes through one. You see it before it runs, and you can undo it. |
+| **Trash** | `.tct/bin/` inside the base. A removed file goes there. Only you can empty it, with `tct purge`: that is the only deletion in telcontar. |
 | **Policy** | The rules you approve for a taxonomy. A plan that follows them runs without asking you again. |
 | **Profile** | A Markdown file that adapts telcontar to a kind of corpus: document types, fields, roles. |
 
@@ -30,7 +29,7 @@ undo, and nothing is ever deleted.
 - **Command line** (`tct`): status, scans, plans, undo, setup.
 - **Local app** (`tct app`): a page in your browser, on `127.0.0.1` only.
 
-All three use one local daemon, which owns the bases.
+All three talk to one local daemon, which starts when needed and stops when idle.
 
 ---
 
@@ -44,7 +43,7 @@ All three use one local daemon, which owns the bases.
 
 - **[User Guide](user-guide/how-it-works.md)**
 
-    Bases, knowledge levels, plans and the trash; the journeys; runtimes; approval and policy.
+    How a base works, what you can do with it, how to connect a runtime, when a plan waits for you.
 
 - **[MCP Tools Reference](reference/mcp-tools.md)**
 
@@ -60,9 +59,8 @@ All three use one local daemon, which owns the bases.
 
 ## Design principles
 
-- **Never delete.** The only deletion is your own `tct purge` of the trash.
+- **Never delete.** A removed file goes to the trash.
 - **Never overwrite.** A name that is taken gets a numbered suffix, or the operation is skipped.
-- **Every file change goes through a plan**, and every applied plan can be undone.
-- **Undo is yours.** No AI tool undoes, restores or purges.
-- **Local first.** The index, the graph and the caches stay on your machine. Document text goes to
-  an AI client only through `doc_text`, which applies your egress settings and logs each read.
+- **You decide.** No AI tool approves a plan by itself, undoes, restores or purges.
+- **Local first.** The index, the graph and the caches stay on your machine. An AI client gets
+  document text only through `doc_text`, which applies your egress settings and logs each read.

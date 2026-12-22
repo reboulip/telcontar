@@ -1,8 +1,8 @@
 # MCP Tools Reference
 
-`tct mcp` starts the MCP server of telcontar (`telcontar/mcp/server.py`). It owns no state: each
-tool call goes to one core command, through the local daemon. This page lists what the server
-exposes today: tools, resources, prompts and skills. The design and the full rules are in the
+This page lists what the MCP server of telcontar (`tct mcp`) exposes: tools, resources, prompts and
+skills. Each tool call goes to one core command, through the local daemon; the server keeps no
+state. The design and the full rules are in the
 [MCP surface spec](../developer/v2/specs/mcp-surface.md).
 
 ## Rules for every tool
@@ -12,9 +12,9 @@ exposes today: tools, resources, prompts and skills. The design and the full rul
   the only open base. `kb_init`, `job_status` and `job_cancel` take no `kb`.
 - **Result.** Each tool declares an output schema and returns structured content. The text part
   holds a short summary line, then the same result as JSON.
-- **Annotations.** Each tool declares `readOnlyHint`, `destructiveHint`, `idempotentHint` and
-  `openWorldHint` (always false). Below, "read-only" means `readOnlyHint` true, "write" means false,
-  and "idempotent" means `idempotentHint` true. `plan_apply` is the only destructive tool.
+- **Annotations.** Below, "read-only" means `readOnlyHint` true, "write" means false, and
+  "idempotent" means `idempotentHint` true. `plan_apply` is the only tool with `destructiveHint`
+  true. `openWorldHint` is always false.
 - **Lists** are paginated: pass `next_cursor` (or `offset`) back to get the next page.
 - **Jobs.** A long operation returns a `job_id` at once. Follow it with `job_status`.
 - **Errors** are an `isError` result with structured content `{code, message, hint, data?}`. The
@@ -35,9 +35,9 @@ terminal (`tct`), in the app (`tct app`), or in a view:
   policy (`tct policy revoke`);
 - edit the base's profile, the settings and the model providers (the app).
 
-Except the policy revocation, the core refuses these commands to an MCP actor with
-`approval_required`. The one way through: the server relays the user's own answer to a form or a
-view, which can approve, amend or reject a plan, or approve a policy.
+The core refuses these commands to an MCP actor with `approval_required`, except the policy
+revocation. The server can still relay the user's own answer to a form or a view: it approves,
+amends or rejects a plan, or approves a policy.
 
 Other writes raise trust. The server then asks the user in a **form** (MCP elicitation), or takes
 the user's own words relayed from the chat. Each tool below says which. A client without form support
@@ -57,7 +57,6 @@ base is open at once.
 - **Inputs:** `path` (absolute), `name?`, `profile?` (a built-in profile id; default `generic`).
 - **Annotations:** write, idempotent. No `kb`.
 - **Result:** `{kb_id, root, name, profile, schema_version, created}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `kb_scan`
 
@@ -67,7 +66,6 @@ Refresh the inventory: new, modified, moved and missing files. A scan that alrea
 - **Inputs:** `kb?`.
 - **Annotations:** write, idempotent. A job.
 - **Result:** `{job_id}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `kb_status`
 
@@ -78,7 +76,6 @@ first.
 - **Annotations:** read-only, idempotent.
 - **Result:** `{v, kb, filters, last_scan, jobs, documents, files, knowledge, reliability,
   suggestions, readme, readme_hint}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `kb_dashboard`
 
@@ -98,7 +95,6 @@ The base history, newest first, paginated.
   `desc`).
 - **Annotations:** read-only, idempotent.
 - **Result:** `{events, next_cursor}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `kb_duplicates`
 
@@ -108,7 +104,6 @@ Groups of identical files (same bytes) from the latest scan. Each group names th
 - **Inputs:** `kb?`.
 - **Annotations:** read-only, idempotent.
 - **Result:** `{groups, files, extra}`; `extra` counts the copies beyond the canonical ones.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ## Documents
 
@@ -119,7 +114,6 @@ Documents with their state and knowledge level, filtered and paginated.
 - **Inputs:** `kb?`, `state?` (a list), `level?`, `path_prefix?`, `limit?`, `cursor?`.
 - **Annotations:** read-only, idempotent.
 - **Result:** `{items, next_cursor}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `doc_get`
 
@@ -129,7 +123,6 @@ provenance.
 - **Inputs:** `doc`, `kb?`.
 - **Annotations:** read-only, idempotent.
 - **Result:** the document record (`doc_id`, `path`, `state`, `content_id`, `level`, `fields`, …).
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `doc_text`
 
@@ -177,7 +170,6 @@ base memory (`.tct/memory.md`, readable at `tct://kb/memory`).
 - **Inputs:** `kind` (`note` or `memory`), `text`, `name?`, `kb?`.
 - **Annotations:** write.
 - **Result:** `{kind, path, chars}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ## Jobs
 
@@ -213,7 +205,6 @@ Start an empty plan. Nothing changes yet. The user reads the title and the ratio
 - **Inputs:** `title`, `rationale` (at most 500 characters), `taxonomy_version?`, `kb?`.
 - **Annotations:** write.
 - **Result:** `{plan_id, title, state, revision, op_count}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `plan_add_ops`
 
@@ -236,7 +227,6 @@ client without views, and the model calls `plan_wait`.
 - **Annotations:** write, idempotent (it stores the preview and the token). Opens a view.
 - **Result:** `{plan_id, revision, state, confirm_token, ok, counts, changes, checks, truncated,
   approval, …}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `plan_wait`
 
@@ -247,7 +237,6 @@ An approval in the view also starts the apply (`job_id`).
 - **Inputs:** `plan_id`, `kb?`.
 - **Annotations:** read-only, idempotent.
 - **Result:** `{plan_id, revision, state, rejection, approved_via, job_id, answered}`.
-- **Spec:** [Tool catalogue](../developer/v2/specs/mcp-surface.md#tool-catalogue-target).
 
 ### `plan_apply`
 

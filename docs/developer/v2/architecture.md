@@ -1,15 +1,12 @@
 # Architecture (2.x)
 
-The MCP server becomes the product: it carries the business core, the journeys and the
-guardrails. Agentic runtimes, the local app and the command line are only clients. The 1.x
-architecture pages live on the
-[maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
+This page shows the parts of telcontar, the processes they run in, where data lives and how a request
+flows through them. One core library holds the logic; the MCP server, the local app and the command
+line are thin facades over it.
 
-!!! note
-    Implemented through Phase 38 (Windows integration, enterprise policy, packages, 2.0 docs),
-    except gate G5: the clean Windows 11 VM validation is not yet run. This page is the overview;
-    where it and a spec's *as built* note differ, the spec is the rule. See the
-    [overview](index.md) for status.
+Each spec gives the details of its part. Where this page and a spec differ, the spec is the rule. The
+[overview](index.md) gives the status. The 1.x architecture is on the
+[maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
 
 ## Component overview
 
@@ -25,7 +22,7 @@ architecture pages live on the
 │  Facades (no business logic)                                                   │
 │  ┌──────────────────────┐  ┌──────────────────────┐  ┌──────────────────────┐  │
 │  │ MCP server (SDK v2)  │  │ Web app + MCP Apps   │  │ CLI  tct …           │  │
-│  │ tools, resources,    │  │ 7 screens, shared    │  │ status, log, scan,   │  │
+│  │ tools, resources,    │  │ screens, shared      │  │ status, log, scan,   │  │
 │  │ prompts, elicitation,│  │ views (ui://tct/…)   │  │ ventilate, install,  │  │
 │  │ jobs/tasks, skills   │  │                      │  │ undo, purge, models  │  │
 │  └──────────┬───────────┘  └──────────┬───────────┘  └──────────┬───────────┘  │
@@ -60,45 +57,46 @@ architecture pages live on the
 
 ## Components
 
-**Core (`telcontar.core`).** All logic: repository and records, scan and document state, profiles,
-extraction and fragments, local inference and analysis worklists, graph access layer, search,
-plans and policy, safety (path confinement, no-overwrite, injection delimiter, egress, sensitivity),
-jobs, history. Pure Python, no I/O framework assumptions; every public entry point takes a
-`KnowledgeBase` handle opened by the daemon (or, in tests, in-process).
+**Core (`telcontar.core`).** All the logic: repository and records, scan and document state,
+profiles, text extraction and fragments, local inference and analysis worklists, graph, search,
+taxonomy and placement, plans and policy, safety, jobs, history. One function per command, in a
+registry that every facade shares. An `Engine` runs the commands, in the daemon or in the test
+process.
 
-**Daemon (`telcontar.daemon`).** The single writer for every open base (ARCH-05). Hosts the jobs
-(scans, analysis, bundle detection), the file watcher, the local HTTP server for
-the app and MCP Apps, and the embedded runtime when enabled. Started by the first client, stopped
+**Daemon (`telcontar.daemon`).** The single writer of every open base (ARCH-05). It hosts the jobs,
+the file watcher, the local HTTP server and the embedded runtime. The first client starts it; it stops
 after an idle delay. See [Daemon & CLI](specs/daemon-cli.md).
 
-**MCP facade (`telcontar.mcp`, command `tct mcp`).** A stdio MCP server built on SDK v2. Each runtime
-launches `tct mcp`, which relays to the daemon over IPC. Serves tools, resources, prompts, server
+**MCP facade (`telcontar.mcp`, command `tct mcp`).** A stdio server on the MCP SDK v2. Each runtime
+starts its own `tct mcp`, which relays to the daemon. It serves tools, resources, prompts, server
 instructions, elicitation, job tools, MCP Apps and skills. See [MCP surface](specs/mcp-surface.md).
 
-**CLI (`telcontar.cli`, command `tct`).** Typer + Rich. Human and `--json` output. The only path,
-with the app, to user-only actions: undo, purge, policy approval outside a runtime. Every command
-that works on a base goes through a `KbClient` obtained from `telcontar.core.client.connect()` (a `DaemonClient` by
-default; `--in-process` keeps the core in the CLI process); the commands and the output rules are in
-[Daemon & CLI](specs/daemon-cli.md#cli-tct).
+**CLI (`telcontar.cli`, command `tct`).** Typer and Rich, with human and `--json` output. With the
+app, it is the only way to the user-only actions: undo, purge, approval outside a runtime. It reaches
+the core through a `KbClient` from `telcontar.core.client.connect()`: a `DaemonClient` by default,
+the core in its own process with `--in-process`. See [Daemon & CLI](specs/daemon-cli.md#cli-tct).
 
-**Web app (`telcontar.web`).** Seven screens served by the daemon on `127.0.0.1`; each screen except
-settings is also an MCP App. Since Phase 37 (AL1) the same view server also serves the app shell
-(`GET /app`, opened by `tct app` with a one-use boot code that the page trades for an `app` token;
-`POST /api/call/<method>` runs a fixed list of commands as the user), with the plan, taxonomy and
-review screens built, and since AL2a the bases, dashboard and journal screens, and since AL2b the settings screen and the profile editor; since AL5b the first run is the setup wizard (`setup.*`); since AL12 a dialogue screen chats with the embedded runtime (`runtime.chat`, polled through `runtime.chat_events`). See [App & embedded runtime](specs/app-runtime.md#the-app-shell-al1)
-and [Daemon & CLI](specs/daemon-cli.md#the-app-phase-37-al1).
+**Web app (`telcontar.web`).** Pages that the daemon serves on `127.0.0.1`: the screens of `tct app`
+(bases, dashboard, dialogue, plans, taxonomy, reviews, journal, settings, and the setup wizard at the
+first run) and the shared views, which also run as MCP Apps. A page calls a fixed list of commands,
+as the user, with a token. See [App & embedded runtime](specs/app-runtime.md#the-app-shell) and
+[Daemon & CLI](specs/daemon-cli.md#the-app-phase-37-al1).
 
-**Embedded runtime (`telcontar.agent`).** A Pydantic AI agent restricted to the telcontar MCP server
-(no shell, no file tools). Gives an LLM to contexts without an existing runtime. Since Phase 37
-(AL3a) its core is in `telcontar/agent/`: `providers.py` (the `[providers.<id>]` entries and their
-keys in the OS keyring), `model.py` (an OpenAI-compatible Chat Completions or Responses model, with
-the `reasoning_effort` retry), `client.py` (`EngineClient`: the core as the in-process MCP facade
-sees it, under a fixed `mcp:tct-embedded-*` actor) and `runtime.py` (the MCP toolset and the agent).
-The user-only `runtime.*` commands that manage providers are in `telcontar/core/commands/runtime.py`.
-The headless jobs (AL3b, `driver.py`) and the dialogue (AL3c: `chat.py`, the chat turn with the
-skills as capabilities; `runtime.chat` and `runtime.answer` in `telcontar/core/commands/chat.py`) are
-built. It is imported only when it runs; the
-core and the CLI never import it at start. See [App & embedded runtime](specs/app-runtime.md#embedded-runtime-adr-05-adr-15).
+**Embedded runtime (`telcontar.agent`).** A Pydantic AI agent for people with no AI runtime. It sees
+only the telcontar MCP server: no shell, no file tools. It is imported only when it runs. See
+[App & embedded runtime](specs/app-runtime.md#embedded-runtime-adr-05-adr-15).
+
+| Module | Role |
+|---|---|
+| `providers.py` | the `[providers.<id>]` entries and their keys in the OS keyring |
+| `model.py` | the OpenAI-compatible model, Chat Completions or Responses |
+| `client.py` | `EngineClient`: the core as an MCP client sees it, under a fixed `mcp:tct-embedded-*` actor |
+| `runtime.py` | the MCP toolset and the agent |
+| `driver.py` | the headless jobs (`tct analyze --run`, `tct ventilate --llm`) |
+| `chat.py` | the dialogue, with the skills as capabilities |
+
+**Installer (`telcontar.install`).** The setup wizard, `tct install` and `tct uninstall`, and the
+Explorer right-click menu. See [Integration & deployment](specs/integration-deployment.md).
 
 ## Process model
 
@@ -157,5 +155,4 @@ user    ─ tct undo / app ─▶ last plan (or op) reverted from the journal
 - No privilege elevation, no system service, no network port open beyond loopback.
 - The agent cannot delete, purge or undo; those are user-only actions.
 
-The living audit, [Security model](../security-model.md), still covers 1.x; Phase 38 extends it to
-the 2.x boundaries (DEP-06).
+The full analysis is in the [Security model](../security-model.md) (DEP-06).

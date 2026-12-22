@@ -1,23 +1,29 @@
 # Architecture decisions (2.x)
 
-This page records the structural decisions behind telcontar 2.x. Each record gives the context,
-the decision, the options set aside, and the consequences. The question numbers (`Q-nn`) refer to
-the register (section 12) of the
-[French specification](https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q); all 32 questions are
-decided as of 2026-11-28.
+This page records why telcontar 2.x is built the way it is. For how it works today, read
+[Architecture](architecture.md) and the specs.
 
-Status values: **Accepted** (decided by the product owner), **Conditional** (accepted subject to a
-Phase 0 proof or a pending check), **Amended** (changed after the first decision). A Phase 0 outcome
-marked provisional waits for the user's confirmation at gate G0.
+**How to read a record.** An ADR gives the context, the decision, the options set aside and the
+consequences, as they were on the day of the decision. The dated outcomes that follow say what
+changed since. When they differ, the latest one counts.
+
+| Status | Meaning |
+|---|---|
+| **Accepted** | decided by the product owner |
+| **Conditional** | accepted, subject to a proof or a pending check |
+| **Amended** | changed after the first decision |
+
+An outcome of Phase 0 marked "provisional" was confirmed or changed at gate G0, below. The numbers
+`Q-nn` are those of the register (section 12) of the
+[French specification](https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q). All 32 questions were
+decided on 2026-11-28.
 
 ---
 
 ## Gate G0 decisions (2026-12-05)
 
-The maintainer answered the G0 acceptance book on 2026-12-02 to 2026-12-05 and **validated the
-gate on 2026-12-05 (D-13: go)**, after the last checks (native ARM64 speed, MSI rebuilt with WiX 7).
-AC12 is ticked and its Outcome line written in `ROADMAP.md`, by Claude Code at the maintainer's explicit request.
-Everything below is recorded as decided; the ADR sections carry the details.
+The maintainer answered the G0 acceptance book between 2026-12-02 and 2026-12-05, and **validated the
+gate on 2026-12-05 (D-13: go)**. The ADRs below carry the details.
 
 | Book | Subject | Decision |
 |---|---|---|
@@ -34,17 +40,25 @@ Everything below is recorded as decided; the ADR sections carry the details.
 | D-11 | ADR-24 to ADR-30 | Confirmed. ADR-28 clarified: without local inference, the client runtime does the analysis; with no client, the embedded runtime does. |
 | D-12 | Items to amend | Applied to the roadmap and specs, with the four points below. |
 | D-13 | Gate G0 verdict | Validated (go), 2026-12-05. |
-| D-14 | Windows ARM64 | 2.0 ships natively on ARM64 as well as x64: Relate there, a `relate-db` wheel built in our release workflow, a Windows ARM64 build. One package per architecture. **Phase 31 (AF9):** `ci-windows.yml` runs the 2.x suites on `windows-latest` and `windows-11-arm`; `magika<0.6.3` is a uv constraint so that ARM64 gets an `onnxruntime` with a `win_arm64` wheel (magika 0.6.3 pins `onnxruntime<=1.20.1` on win32). The first ARM64 job failed at install because `uv.lock` held an `onnxruntime` without a `win_arm64` wheel; `[tool.uv] required-environments` (Windows ARM64, Python below 3.15) now makes the lock hold onnxruntime 1.32. The ARM64 test result was not known when this was written. |
+| D-14 | Windows ARM64 | 2.0 ships natively on ARM64 as well as x64, one package per architecture. |
 | Point 1 | Model API | Chat Completions (default) and Responses, selectable per provider. |
 | Point 2 | Model key | One keyring entry per provider, own to 2.x; the 1.x entry is read once to migrate and never modified. |
 | Point 3 | Tier-0 classification | Opt-in, never the default; Phase 33 checks measured floors instead of 5 docs/s. |
 | Point 4 | Unattended approval | Decided by the user in Phase 35: an unattended run may apply a plan when every operation conforms to a policy the user approved; deviations and below-threshold cases wait for a person ([ADR-39](#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy)). |
 | Point 5 | Browser links of the views | Decided by the user in Phase 35 (2026-12-12): keep as is. The links of the policy, taxonomy and review pages can act as the user, like the plan link. Accepted risk, stated in the [security model](../security-model.md), section 8. |
 
-Findings from the checks that changed other text: Claude Desktop declares MCP Apps but no
-elicitation; Claude Code declares elicitation but no MCP Apps; an x64 `uv` creates an x64 Python on
-Windows ARM64 and the emulation costs a factor of 6 on classification speed
-([report](poc/local-inference.md)); unsigned executables get a Defender scan on first run.
+**Windows ARM64 (D-14).** The release workflow builds the `relate-db` wheel. `ci-windows.yml` runs the
+suites on `windows-latest` and `windows-11-arm`. Two settings give ARM64 an `onnxruntime` with a
+`win_arm64` wheel: the uv constraint `magika<0.6.3` (0.6.3 pins `onnxruntime<=1.20.1` on win32), and
+`[tool.uv] required-environments` (Windows ARM64, Python below 3.15), so that `uv.lock` holds
+onnxruntime 1.32.
+
+**Findings of the checks:**
+
+- Claude Desktop declares MCP Apps but no elicitation. Claude Code declares elicitation but no MCP Apps.
+- An x64 `uv` creates an x64 Python on Windows ARM64, and the emulation makes classification 6 times
+  slower ([report](poc/local-inference.md)).
+- Windows Defender scans an unsigned executable on its first run.
 
 ---
 
@@ -99,9 +113,9 @@ MCP Apps, tasks and skills varies by runtime (specification section 8).
 **Decision.** Every journey completes with tools and prompts alone. Resources, elicitation, MCP
 Apps, tasks and skills improve the experience when the client declares them.
 **Consequences.** No logic may live only in an MCP App or only in a skill. Each primitive has a
-documented fallback (see [MCP surface](specs/mcp-surface.md#fallbacks)); plan approval falls
-back to `plan_preview` then `plan_apply` with the host's native confirmation on a destructive
-tool.
+documented fallback (see [MCP surface](specs/mcp-surface.md#fallbacks)). Plan approval was to fall
+back to the host's native confirmation of `plan_apply`; gate G0 (D-03) replaced this by an approval
+outside the model, in `tct` or the app.
 
 ### ADR-04 — Short technical tool catalogue; procedures in skills (ARCH-07)
 
@@ -173,7 +187,7 @@ API (MEC-18). A cross-user check exists on both platforms (`SO_PEERCRED`, and th
 check on the pipe); the manual check on Windows stays at Gate G2. File watching uses `watchfiles`,
 not `watchdog` (user decision, 2026-12-06: a `win_arm64` wheel in the lock, and no noise from read
 events); the daemon runs one watcher per open base and scans a changed base on its own unless the
-base's `kb.toml` sets `auto_scan = false` (see [Daemon & CLI](specs/daemon-cli.md#file-watching-mec-17-part)).
+base's `kb.toml` sets `auto_scan = false` (see [Daemon & CLI](specs/daemon-cli.md#file-watching-mec-17)).
 
 ### ADR-07 — Text files in `.tct/` are the source of truth (Q-03)
 
@@ -202,11 +216,9 @@ holds even when colleagues share the folder.
 
 ### ADR-09 — LadybugDB as the graph engine, as a rebuildable projection (Q-07, MEC-08)
 
-**Status:** Amended at G0 (2026-12-05): Relate is the default engine, LadybugDB the fallback. Earlier
-status: Conditional: go with workarounds after POC-1; Accepted once LadybugDB loads on a
-Windows PC without developer tools (gate G0). Plan B: SQLite tables (amended 2026-11-29; the text
-below is the original decision). Proposed 2026-12-03, decided at G0: Relate as plan B, SQLite tables
-last.
+**Status:** Amended at gate G0 (2026-12-05): **Relate is the default engine, LadybugDB the fallback**,
+SQLite tables the last resort. The text below is the original decision, which was conditional on
+POC-1; the outcomes after it tell how it changed.
 **Context.** LadybugDB is the MIT-licensed community fork of Kuzu (embedded property graph,
 Cypher, full-text and vector indexes, graph algorithms). It is young, mostly carried by one
 maintainer, still 0.x (migrations by export/import), and single-writer.
@@ -368,7 +380,7 @@ request, so the cost grew with the square of the batch, while one run per docume
 request to one document's text and the cost linear in the corpus. The code serves the batches
 (`worklist.next`), the model gets the journey's skill and only that journey's tools, the user starts
 the run (`runtime.serve` is user-only) after an estimate, and the run stops at twice the estimate or
-at the base's cap. See [App & runtime](specs/app-runtime.md#headless-runs-al3b).
+at the base's cap. See [App & runtime](specs/app-runtime.md#headless-runs).
 
 ### ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)
 
@@ -462,24 +474,36 @@ link back to the French specification.
 
 ## Design decisions made in the detailed specs
 
-These fill gaps the specification leaves open. Written as proposals, they were **accepted by the
-product owner on 2026-11-28**. ADR-31 and ADR-32 were added during the Phase 29 sprint
-(2026-12-06) and are not covered by that acceptance; ADR-33 was added during the Phase 30 sprint
-(2026-12-06), at the product owner's decision. The sprint planner of the phase named may
-still amend one if implementation shows a problem; record any change here.
+These fill gaps that the specification leaves open. The product owner **accepted ADR-24 to ADR-30 on
+2026-11-28**. ADR-31 and ADR-32 came later, in the Phase 29 sprint, and are not covered by that
+acceptance. The product owner decided ADR-33 in the Phase 30 sprint. Record any change here.
 
 | ID | Decision | Spec | Implemented in |
 |---|---|---|---|
 | ADR-24 | Two identifiers: `content_id` = sha256 of the bytes (identity of analysis, as in 1.x) and `doc_id` = a ULID that follows one document's lineage across modifications and moves. Duplicates are several locations sharing one `content_id`. | [Repository](specs/repository.md#identifiers) | Phase 29 |
-| ADR-25 | Record files are append-only JSONL **shards** (256 per record kind, keyed by the id's first two hex digits), last-write-wins per id, compacted atomically; one schema version per line. **Clarification (2026-12-05, Phase 29):** ids are not hex (a ULID starts with its timestamp, a fragment id holds a locator), so the shard is the first two hex digits of `sha256(shard_key)`. The key is the record id, except for a fragment, which follows its content id. Only `doc`, `content`, `fragment` and `ku` are sharded; the other kinds are one file each. | [Repository](specs/repository.md#record-files) | Phase 29 |
+| ADR-25 | Record files are append-only JSONL **shards**, 256 per sharded kind, last-write-wins per id, compacted atomically; one schema version per line. See below for the shard key. | [Repository](specs/repository.md#record-files) | Phase 29 |
 | ADR-26 | Local state under `platformdirs` user data dir (`%LOCALAPPDATA%\telcontar\` on Windows), one folder per base id; overridable by `TCT_HOME` for tests. | [Repository](specs/repository.md#local-state) | Phase 29 |
-| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket; a `KbClient` interface with an in-process implementation (tests, Phase 29–30 CLI) and a daemon implementation (Phase 31). **Phase 0 (POC-6, provisional):** one JSON object per line, stdlib `asyncio` and `pywin32`; the relay adds 1.2–3.1 ms p95 on CI runners (5.5–7.8 ms on a loaded 2 vCPU host; target < 5 ms); the Unix socket lives under the data directory, not `$XDG_RUNTIME_DIR`. **Phase 31 (AF1, 2026-12-06):** `DaemonClient` is the default client of the CLI; the wire is NDJSON JSON-RPC 2.0 with protocol version 1 and a 16 MiB line cap; the socket stays under the data folder; a read-only method is resent once after a lost connection, a write raises `daemon_unavailable`. | [Daemon & CLI](specs/daemon-cli.md) | Phase 28 (POC-6), Phase 29 (in-process client), Phase 31 (daemon) |
+| ADR-27 | Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket. A `KbClient` interface has an in-process implementation (tests) and a daemon implementation (the default). See below for the measures. | [Daemon & CLI](specs/daemon-cli.md) | Phases 28, 29, 31 |
 | ADR-28 | `analyze` never calls an LLM itself: it runs local-inference stages and returns a worklist of batches that the runtime (existing or embedded) reasons over and writes back with `doc_set_metadata`. | [MCP surface](specs/mcp-surface.md#analysis-contract) | Phase 33 |
 | ADR-29 | Prompt and skill identifiers in English (`discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `ask`, `check`), since English became the default language (Q-25) after the specification listed French ids (`decouvrir`, `plan-classement`, …). Titles stay translated in EN/FR/DE. | [MCP surface](specs/mcp-surface.md#prompts) | Phase 32 |
 | ADR-30 | `APPROVAL_MODE` gains a `policy` value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); `policy_propose` is an MCP tool but approving a policy is user-only. | [Safety & policy](specs/safety-policy.md#approval) | Phase 35 |
-| ADR-31 | File-axis state is **derived from stored facts and never stored**; `new`, `modified` and `moved` are relative to the last completed scan. Added in the Phase 29 sprint (2026-12-06): see [ADR-31](#adr-31-file-axis-state-semantics) below. | [Document state](specs/document-state.md#file-axis) | Phase 29 |
-| ADR-32 | L1 pre-qualification writes **location deductions on the document record and embedded deductions on the content record**, one source per field per document. Added in the Phase 29 sprint (2026-12-06): see [ADR-32](#adr-32-l1-pre-qualification-where-deductions-live) below. | [Document state](specs/document-state.md#knowledge-axis) | Phase 29 |
-| ADR-33 | A stored value's `basis.profile_version` holds the **version of the field's definition** in the profile (`fields.<f>.version`), not the profile's own version. Added in the Phase 30 sprint (2026-12-06): see [ADR-33](#adr-33-profile-versions-are-per-field) below. | [Profiles](specs/profiles.md#rules) | Phase 30 |
+| ADR-31 | File-axis state is **derived from stored facts and never stored**; `new`, `modified` and `moved` are relative to the last completed scan. See [ADR-31](#adr-31-file-axis-state-semantics). | [Document state](specs/document-state.md#file-axis) | Phase 29 |
+| ADR-32 | L1 pre-qualification writes **location deductions on the document record and embedded deductions on the content record**, one source per field per document. See [ADR-32](#adr-32-l1-pre-qualification-where-deductions-live). | [Document state](specs/document-state.md#knowledge-axis) | Phase 29 |
+| ADR-33 | A stored value's `basis.profile_version` holds the **version of the field's definition** in the profile (`fields.<f>.version`), not the profile's own version. See [ADR-33](#adr-33-profile-versions-are-per-field). | [Profiles](specs/profiles.md#rules) | Phase 30 |
+
+**ADR-25, the shard key (clarified 2026-12-05).** Ids are not hex: a ULID starts with its timestamp, and a
+fragment id holds a locator. So the shard is the first two hex digits of `sha256(shard_key)`. The key is
+the record id, except for a fragment, which follows its content id. Only `doc`, `content`, `fragment`
+and `ku` are sharded; the other kinds are one file each.
+
+**ADR-27, the outcomes.**
+
+- *POC-6 (provisional):* one JSON object per line, with stdlib `asyncio` and `pywin32`. The relay adds 1.2
+  to 3.1 ms p95 on CI runners, and 5.5 to 7.8 ms on a loaded 2 vCPU host (target: under 5 ms). The Unix
+  socket lives under the data directory, not `$XDG_RUNTIME_DIR`.
+- *Phase 31 (2026-12-06):* `DaemonClient` is the default client of the CLI. The protocol version is 1, and a
+  line is at most 16 MiB. After a lost connection, a read-only method is sent once more; a write raises
+  `daemon_unavailable`.
 
 ### ADR-31 — File-axis state semantics
 
