@@ -157,7 +157,9 @@ async def test_only_a_person_validates_and_the_validated_choice_wins(
     assert caught.value.code == ErrorCode.approval_required
 
     batch = await client.call("review.get", {"kb": kb, "batch_id": run})
-    assert [r["path"] for r in batch["rows"]] == ["in/zzz.txt", "in/invoice-1.txt"]
+    assert [(r["path"], r["sure"]) for r in batch["rows"]] == [
+        ("in/zzz.txt", False), ("in/invoice-1.txt", True),
+    ]  # fmt: skip
     decisions = [{"doc_id": letter, "action": "change", "value": "travel"}]
     decide = {"kb": kb, "batch_id": run, "decisions": decisions}
     with pytest.raises(TctError):

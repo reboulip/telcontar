@@ -2,9 +2,9 @@
 // acceptance 1).
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
-import { PlanReview } from "../plan/PlanReview.jsx";
+import { FOLLOW, PlanReview } from "../plan/PlanReview.jsx";
+import { targetsOf } from "../plan/targets.js";
 import { createTransport } from "../shared/adapter.js";
-import { rowsOf } from "../shared/tree.js";
 import { heard, adapters as shared } from "./adapters.js";
 import plan from "./fixtures/plan-preview.json";
 
@@ -51,11 +51,11 @@ describe.each(Object.keys(adapters))("plan review, %s adapter", (kind) => {
     const calls = [];
     render(<PlanReview transport={adapters[kind](calls)} />);
     await waitFor(() => screen.getByTestId("title"));
-    expect(screen.getByTestId("summary").textContent).toContain("3 operations");
+    expect(screen.getByTestId("summary").textContent).toMatch(/^This plan .*moves 2 documents/);
     expect(screen.getByTestId("tree-after").textContent).toContain("Contracts");
     expect(screen.getByTestId("tree-after").textContent).not.toContain(".tct");
     fireEvent.click(screen.getByTestId("approve"));
-    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("approved"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("Approved"));
     expect(screen.getByTestId("approve").disabled).toBe(true);
     const sent = calls.at(-1);
     expect(sent.args.confirm_token).toBe("token-1");
@@ -68,19 +68,47 @@ describe.each(Object.keys(adapters))("plan review, %s adapter", (kind) => {
   });
 });
 
+it("follows an approved plan until it is applied, then leaves nothing to decide", async () => {
+  FOLLOW.ms = 1;
+  // the engine compares an applied plan with the disk again: its sources are gone
+  const gone = plan.changes.map((c) => ({ ...c, from: null, to: null, outcome: "failed", reason: "source_missing" }));
+  const checks = [{ code: "source_missing", level: "error", seq: 0, path: "D1", detail: "" }];
+  const applied = { ...approved, data: { ...approved.data, state: "applied", changes: gone, checks } };
+  let sent = false;
+  const transport = {
+    load: async () => (sent ? applied : envelope(plan)),
+    act: async () => ((sent = true), approved),
+    onData: () => () => {},
+    tell: async () => {},
+  };
+  render(<PlanReview transport={transport} />);
+  await waitFor(() => screen.getByTestId("approve"));
+  fireEvent.click(screen.getByTestId("approve"));
+  await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("The plan is applied. The journal can undo it."));
+  expect(screen.queryByTestId("reject")).toBe(null);
+  expect(screen.getByTestId("tree-after").textContent).toContain("Contracts"); // what the user approved
+  expect(screen.getByTestId("checks").textContent).toBe("");
+
+  cleanup(); // opened again later: what was done, not a false alarm
+  render(<PlanReview transport={{ ...transport, load: async () => applied }} />);
+  await waitFor(() => screen.getByTestId("title"));
+  expect(screen.getByTestId("summary").textContent).toMatch(/^This plan /);
+  expect(screen.queryByTestId("tree-after:failed")).toBe(null);
+});
+
 describe("plan answer heard by plan_wait", () => {
   it("sends no message when the model already waits for the answer", async () => {
     told.length = 0;
     render(<PlanReview transport={adapters.bridge([], { ...approved, heard: true })} />);
     await waitFor(() => screen.getByTestId("title"));
     fireEvent.click(screen.getByTestId("approve"));
-    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("approved"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("Approved"));
     expect(told).toEqual([]);
   });
 });
 
 describe("plan intents", () => {
-  it("shows what each category receives before the operations", async () => {
+  it("shows with each folder what it receives and why", async () => {
     const intents = [
       {
         category: "contracts",
@@ -95,12 +123,12 @@ describe("plan intents", () => {
     const calls = [];
     const transport = shared.local("plan", plan.plan_id, { ...plan, intents }, calls);
     render(<PlanReview transport={transport} />);
-    await waitFor(() => screen.getByTestId("intents"));
-    const text = screen.getByTestId("intent-contracts").textContent;
-    expect(text).toContain("2 documents to Contracts: Signed contracts.");
-    expect(text).toContain("because they bind the household");
-    expect(text).toContain("Except drafts: to left for you to sort.");
-    expect(screen.getByTestId("operations").open).toBe(true); // a small plan stays open
+    await waitFor(() => screen.getByTestId("title"));
+    const target = screen.getByTestId("tree-after:Contracts");
+    expect(target.textContent).toContain("Signed contracts.");
+    expect(target.textContent).toContain("Why: they bind the household");
+    expect(target.textContent).toContain("Exception: drafts, you decide.");
+    expect(target.querySelector("details").open).toBe(true); // a small plan stays open
   });
 });
 
@@ -169,20 +197,69 @@ describe.each(Object.keys(adapters))("policy approval, %s adapter", (kind) => {
     const transport = shared[kind]("policy", "1", data, calls, { ...data, approved: 1 });
     render(<PlanReview transport={transport} />);
     await waitFor(() => screen.getByTestId("title"));
-    expect(screen.getByTestId("trash").textContent).toBe("empty_file");
-    expect(screen.getByTestId("sample").textContent).toBe("5 %");
+    expect(screen.getByTestId("trash").textContent).toBe("empty files");
+    expect(screen.getByTestId("sample").textContent).toContain("5%");
     fireEvent.click(screen.getByTestId("approve"));
     await waitFor(() => expect(screen.getByTestId("approve").disabled).toBe(true));
     expect(calls.at(-1).args).toEqual({ digest: "abc" });
   });
 });
 
-describe("rowsOf", () => {
-  it("lists folders before files, depth first", () => {
-    expect(rowsOf(["z.txt", "a/b.txt"]).map((r) => [r.path, r.depth, r.dir])).toEqual([
-      ["a", 0, true],
-      ["a/b.txt", 1, false],
-      ["z.txt", 0, false],
+describe("targetsOf", () => {
+  it("puts one row per document under the place it goes to, what leaves the folders first", () => {
+    const move = { seq: 1, op: "move", doc_id: "D1", from: "a.txt", to: "Contracts/a.txt", outcome: "ok" };
+    const changes = [
+      { seq: 0, op: "mkdir", to: "Contracts", outcome: "ok" },
+      move,
+      { seq: 2, op: "set_category", doc_id: "D1", from: "Contracts/a.txt", to: null, outcome: "ok" },
+      { ...move, seq: 3, doc_id: "D2", to: "Contracts/a (2).txt", outcome: "suffixed" },
+      { seq: 4, op: "trash", doc_id: "D3", from: "b.txt", to: ".tct/bin/P/b.txt", outcome: "ok" },
+      { seq: 5, op: "move", doc_id: "D4", from: "c.txt", to: null, outcome: "skipped" },
+    ];
+    const found = targetsOf(changes, [{ folder: "Contracts", why: "w" }], ["Archive", "Contracts"]);
+    expect(found.map((t) => [t.key, t.rows.map((r) => r.seqs)])).toEqual([
+      [":trash", [[4]]],
+      ["Contracts", [[1, 2], [3]]],
+      ["Archive", []],
+      [":unchanged", [[5]]],
     ]);
+    expect(found[1].intent.why).toBe("w");
+    expect(found[1].made).toBe(0);
+  });
+});
+
+describe("where the decision of a long plan is", () => {
+  const long = { ...plan, changes: Array.from({ length: 60 }, (_, seq) => ({ ...plan.changes.find((c) => c.op === "move"), seq })) };
+  const approveComesFirst = async (kind, data) => {
+    render(<PlanReview transport={shared[kind]("plan", "P1", data, [])} />);
+    await waitFor(() => screen.getByTestId("approve"));
+    const order = screen.getByTestId("approve").compareDocumentPosition(screen.getByTestId("tree-after"));
+    return Boolean(order & Node.DOCUMENT_POSITION_FOLLOWING);
+  };
+
+  it("is above the detail in a conversation", async () => {
+    expect(await approveComesFirst("bridge", long)).toBe(true);
+  });
+  it("is under it in the app, where it stays in view", async () => {
+    expect(await approveComesFirst("app", long)).toBe(false);
+  });
+  it("is under it for a short plan", async () => {
+    expect(await approveComesFirst("bridge", plan)).toBe(false);
+  });
+});
+
+describe("a plan that follows the approved rules", () => {
+  const shown = async (approval) => {
+    render(<PlanReview transport={shared.app("plan", "P1", { ...plan, approval }, [])} />);
+    await waitFor(() => screen.getByTestId("approve"));
+    return screen.queryByTestId("follows-rules") !== null;
+  };
+
+  it("says so, and only then", async () => {
+    expect(await shown({ mode: "policy", required: false })).toBe(true);
+    cleanup();
+    expect(await shown({ mode: "policy", required: true })).toBe(false);
+    cleanup();
+    expect(await shown({ mode: "never", required: false })).toBe(false);
   });
 });

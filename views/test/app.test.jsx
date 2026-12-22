@@ -121,6 +121,16 @@ describe("app", () => {
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages");
   });
 
+  it("keeps a rejected plan apart from the ones that wait", async () => {
+    const session = fakeSession("en", []);
+    const plans = ["Tidy", "Refused"].map((title) => ({ plan_id: title, title, state: "previewed", ops: 3, rejected: title === "Refused" }));
+    const call = (method, params) => (method === "plan.list" ? Promise.resolve({ plans, skipped: 0 }) : session.call(method, params));
+    render(<App open={async () => ({ ...session, call })} env={env("#/K1/plans")} />);
+    await waitFor(() => screen.getByTestId("rejected"));
+    expect(screen.getByTestId("plans").textContent).not.toContain("Refused");
+    expect(screen.getByTestId("rejected").textContent).toContain("Refused");
+  });
+
   it("keeps the daemon awake while it is open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -160,14 +170,27 @@ describe("app", () => {
     expect(screen.getByTestId("nav-settings").disabled).toBe(false);
   });
 
+  it("says in words that a base is gone, and shows none in the picker", async () => {
+    const base = fakeSession("fr", []);
+    const call = async (method, params) => {
+      if (method === "kb.open") throw Object.assign(new Error("no base K9"), { code: "kb_not_found" });
+      return base.call(method, params);
+    };
+    render(<App open={async () => ({ ...base, call })} env={env("#/K9/plans")} />);
+    await waitFor(() => screen.getByRole("alert"));
+    expect(screen.getByRole("alert").textContent).toContain("telcontar ne connaît plus cette base.");
+    expect(screen.getByRole("alert").textContent).toContain("(kb_not_found)");
+    expect(screen.getByTestId("base-picker").value).toBe("");
+  });
+
   it("opens the base, lists the plans and opens one in the plan view", async () => {
     const calls = [];
     const where = env("#/K1/plans");
     render(<App open={async () => fakeSession("en", calls)} env={where} />);
     await waitFor(() => screen.getByTestId("plans"));
     expect(calls).toContainEqual({ method: "kb.open", params: { path: "K1" } });
-    expect(screen.getByText("Proposed policy, version 2")).toBeTruthy();
-    fireEvent.click(screen.getByText("Tidy: previewed, 3 operations"));
+    expect(screen.getByText("Automatic filing rules, version 2")).toBeTruthy();
+    fireEvent.click(screen.getByText("Tidy"));
     expect(where.location.hash).toBe(`#/K1/plans/${plan.plan_id}`);
     await waitFor(() => screen.getByTestId("title"));
     expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "plan", id: plan.plan_id } });
@@ -198,6 +221,30 @@ describe("app", () => {
     expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "taxonomy", id: "current" } });
   });
 
+  it("marks a filing only while some of its documents wait, and folds the ones a newer run replaced", async () => {
+    const base = fakeSession("en", []);
+    const run = (run_id) => ({ kind: "placement.suggested", data: { run_id, counts: { decided: 1, undecided: 1, documents: 2 } } });
+    const rows = {
+      R3: [{ doc_id: "D1", decided: "bills" }, { doc_id: "D2", decided: null, sure: true }],
+      R2: [{ doc_id: "D2", decided: null }],
+      R1: [{ doc_id: "D2", decided: null }, { doc_id: "D9", decided: null }], // D9: in no newer run
+    };
+    const call = async (method, params = {}) => {
+      if (method === "kb.log") return { events: [run("R3"), run("R2"), run("R1")] };
+      if (method !== "view.load") return base.call(method, params);
+      return { view: params.view, id: params.id, kb: params.kb, lang: "en", data: { rows: rows[params.id] || [] } };
+    };
+    const session = { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
+    render(<App open={async () => session} env={env("#/K1/reviews")} />);
+    await waitFor(() => screen.getByTestId("older-runs"));
+    const list = screen.getByTestId("reviews");
+    expect(screen.getByTestId("older-runs").querySelectorAll("li").length).toBe(1);
+    const [newest, other] = [...list.children].slice(-2);
+    expect(newest.textContent).toContain("Nothing to decide");
+    expect([newest, other].map((row) => Boolean(row.querySelector(".star")))).toEqual([false, true]);
+    expect(list.children.length).toBe(4);
+  });
+
   it("opens the batch review of the bundles from the reviews", async () => {
     const calls = [];
     const base = fakeSession("en", calls);
@@ -210,8 +257,8 @@ describe("app", () => {
     const session = { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
     const where = env("#/K1/reviews");
     render(<App open={async () => session} env={where} />);
-    await waitFor(() => screen.getByText("Bundles to validate"));
-    fireEvent.click(screen.getByText("Bundles to validate"));
+    await waitFor(() => screen.getByText("Documents that go together"));
+    fireEvent.click(screen.getByText("Documents that go together"));
     expect(where.location.hash).toBe("#/K1/reviews/bundles-current");
     await waitFor(() => expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundles", id: "current" } }));
   });
@@ -305,6 +352,32 @@ describe("bases and journal", () => {
     expect(screen.getByTestId("base-picker").textContent).toContain("New");
   });
 
+  it("takes a base off the list without touching its folder", async () => {
+    const calls = [];
+    let listed = [
+      { kb_id: "K1", name: "Gone", root: "/gone", exists: false, open: false },
+      { kb_id: "K2", name: "Here", root: "/here", exists: true, open: true },
+    ];
+    const session = scripted(
+      {
+        ...base,
+        "kb.list": () => ({ bases: listed }),
+        "kb.forget": (p) => {
+          listed = listed.filter((b) => b.kb_id !== p.kb_id);
+          return { kb_id: p.kb_id, forgotten: true };
+        },
+      },
+      calls,
+    );
+    render(<App open={async () => session} env={env("#/-/bases")} />);
+    await waitFor(() => screen.getByTestId("bases"));
+    expect(screen.getAllByTestId("forget")).toHaveLength(1); // an open base cannot be forgotten
+    fireEvent.click(screen.getByTestId("forget"));
+    await waitFor(() => expect(screen.queryByTestId("forget")).toBeNull());
+    expect(calls.find((c) => c.method === "kb.forget").params).toEqual({ kb_id: "K1" });
+    expect(screen.getByTestId("bases").textContent).not.toContain("Gone");
+  });
+
   it("tells the user to migrate a 1.x folder", async () => {
     const old = Object.assign(new Error("1.x"), { code: "migration_required" });
     const session = scripted({ ...base, "kb.list": { bases: [] }, "kb.init": old }, []);
@@ -327,7 +400,7 @@ describe("bases and journal", () => {
         "kb.log": (p) =>
           p.cursor
             ? { events: [{ id: "E2", at: "t2", summary: "older" }], next_cursor: null }
-            : { events: [{ id: "E1", at: "t1", summary: "newer" }], next_cursor: "c1" },
+            : { events: [{ id: "E1", at: "t1", kind: "plan.approved", data: { plan_id: "P1" }, summary: "newer" }], next_cursor: "c1" },
         "plan.undo": () => {
           applied = [];
           return { plan_id: "P1", state: "undone", counts: {} };
@@ -343,12 +416,33 @@ describe("bases and journal", () => {
     await waitFor(() => expect(screen.getByTestId("history").textContent).toContain("older"));
     expect(calls.filter((c) => c.method === "kb.log" && c.params.cursor)).toHaveLength(1);
     expect(screen.getByTestId("history").querySelectorAll("li")).toHaveLength(2);
+    expect(screen.getByTestId("history").textContent).toContain("Plan approved. Tidy"); // which plan it was
     fireEvent.click(screen.getByTestId("undo-P1"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Undone: Tidy"));
     expect(calls).toContainEqual({ method: "plan.undo", params: { kb: "K1", plan_id: "P1" } });
     await waitFor(() => screen.getByTestId("no-applied"));
     fireEvent.click(screen.getByTestId("restore-B1"));
-    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Restored: 1 files."));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("1 file restored."));
     expect(calls.some((c) => c.method === "trash.purge")).toBe(false);
+  });
+
+  it("keeps apart the trash of an undone plan, whose files went back", async () => {
+    const batch = (id, plan_id, reason) => ({ batch: id, at: "2026-12-01", reason, plan_id, entries: 2 });
+    const session = scripted(
+      {
+        ...base,
+        "kb.list": { bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true }] },
+        "plan.list": { plans: [{ plan_id: "P1", title: "Tidy", state: "undone", ops: 2 }], skipped: 0 },
+        "trash.list": { batches: [batch("B1", "P1", "plan"), batch("B2", "P1", "undo"), batch("B3", null, "repair")] },
+        "kb.log": { events: [], next_cursor: null },
+      },
+      [],
+    );
+    render(<App open={async () => session} env={env("#/K1/journal")} />);
+    await waitFor(() => screen.getByTestId("undone-batches"));
+    expect(screen.getByTestId("trash").querySelectorAll("li")).toHaveLength(1);
+    expect(screen.getByTestId("undone-batches").querySelectorAll("li")).toHaveLength(2);
+    expect(screen.getByTestId("restore-B1")).toBeTruthy(); // still there for a file that could not go back
+    expect(screen.getByTestId("no-applied")).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { problem } from "./i18n.js";
 
 // The envelope of a view, and one way to act: `act` shows the refusal instead of throwing and
 // gives the new envelope, or null.
@@ -6,7 +7,7 @@ export function useView(transport) {
   const [envelope, setEnvelope] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const report = (error) => setMessage(`${error.code}: ${error.message}`);
+  const report = (error) => setMessage(problem(error));
   const lang = envelope?.lang;
 
   // Screen readers pick their voice from the language of the page.

@@ -99,6 +99,12 @@ def test_a_write_needs_the_origin_of_the_page_and_json(server: ViewServer) -> No
     assert len(server.calls) == 1  # type: ignore[attr-defined]
 
 
+def test_a_person_with_an_old_link_gets_a_page_in_their_language(server: ViewServer) -> None:
+    page = ask(server, "GET", f"/ui/plan/{PLAN}?t=old", {"Accept-Language": "fr-FR,fr;q=0.9"})
+    assert page.status == 403 and str(page.getheader("Content-Type")).startswith("text/html")
+    assert "Ce lien n'est plus valable" in page.payload.decode()  # type: ignore[attr-defined]
+
+
 def test_an_old_token_is_refused() -> None:
     old = views.mint("link", "plan", "kb-1", PLAN, time.time() - views.TTL_SECONDS - 5)
     assert views.claims(old, time.time()) is None

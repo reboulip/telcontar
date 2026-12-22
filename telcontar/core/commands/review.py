@@ -45,6 +45,8 @@ class ReviewRow(BaseModel):
     alternatives: list[Choice]
     decided: str | None
     """The category or disposition the user already chose."""
+    sure: bool = False
+    """The run filed it without the user, who may still change it."""
     note: str | None = None
     """One reason, as the model wrote it."""
 
@@ -120,6 +122,7 @@ def review_get(ctx: CallContext, params: GetParams) -> Review:
                     if c in labels and c != item["category"]
                 ],
                 decided=record.get("category") if record.get("status") == "validated" else None,
+                sure=bool(item["decided"]),
             )
         )
     return Review(

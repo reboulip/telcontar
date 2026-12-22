@@ -1,20 +1,23 @@
 import { useState } from "preact/hooks";
-import { loading, translator } from "../shared/i18n.js";
+import { translator } from "../shared/i18n.js";
+import { Path, Star, Waiting } from "../shared/parts.jsx";
 import { useView } from "../shared/useView.js";
 
 const ROLES = ["canonical", "complementary", "superseded", "duplicate"];
 
-// `data` is the result of bundle.get.
+// `data` is the result of bundle.get. The document to read comes first, then what becomes of the others.
 export function BundleCompare({ transport }) {
   const { envelope, message, busy, act } = useView(transport);
   const [picked, setPicked] = useState({}); // doc_id -> role the user chose, not saved yet
 
-  if (!envelope) return <p data-testid="result">{message || loading()}</p>;
+  if (!envelope) return <Waiting message={message} />;
   const say = translator(envelope.lang);
   const t = (key, values) => say(`bundle.${key}`, values);
   const data = envelope.data;
   const role = (member) => picked[member.doc_id] || member.role;
   const canonical = data.members.filter((m) => role(m) === "canonical");
+  // the order the server gave, so that a row does not jump away while its role changes
+  const members = [...data.members].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
   const path = (id) => data.members.find((m) => m.doc_id === id)?.path || id;
 
   const save = async (status) => {
@@ -29,42 +32,60 @@ export function BundleCompare({ transport }) {
       .map((m) => ({ type: "SUPERSEDES", from: lead, to: m.doc_id }));
     const relations = status === "rejected" ? [] : added; // a "no" records no new link
     // content_id: the text this person was shown; a change since refuses the validation
-    const members = data.members.map((m) => ({
+    const sent = data.members.map((m) => ({
       doc: m.doc_id,
       role: role(m),
       why: m.why || "",
       content_id: m.content_id || undefined,
     }));
-    if (await act("save", { members, relations, status }, t("saved"))) setPicked({});
+    if (await act("save", { members: sent, relations, status }, t("saved"))) setPicked({});
   };
+  const waits = data.status === "proposed";
+  const changed = Object.keys(picked).length > 0;
+  const button = (name, status, look) => (
+    <button
+      class={look}
+      data-testid={name}
+      hidden={name !== "save" && status === data.status && !changed} // decided already
+      // no one vouches for a text they cannot read
+      disabled={busy || canonical.length !== 1 || (data.text_withheld && status === "validated")}
+      onClick={() => save(status)}
+    >
+      {t(name)}
+    </button>
+  );
 
   return (
     <>
-      <h1 data-testid="title">{data.subject || t("title")}</h1>
-      <p data-testid="status">{t(data.status)}</p>
-      {data.synthesis && <p dir="auto">{data.synthesis}</p>}
-      {data.text_withheld && <p class="warn">{t("withheld")}</p>}
-      <table>
-        <thead>
-          <tr>
-            <th class="wide">{t("document")}</th>
-            <th>{t("date")}</th>
-            <th>{t("version")}</th>
-            <th>{t("role")}</th>
-            <th>{t("action")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.members.map((member) => (
-            <tr key={member.doc_id} data-testid={`row-${member.doc_id}`}>
-              <td class="wide">
-                <bdi>{member.path}</bdi>
-                {member.title && <div class="muted">{member.title}</div>}
-                {member.why && <div class="muted">{member.why}</div>}
-              </td>
-              <td>{member.date}</td>
-              <td>{member.version}</td>
-              <td>
+      <h1 class="name" data-testid="title">
+        {data.subject || t("title")}
+      </h1>
+      <p class={waits ? "awaits" : "muted"} data-testid="status">
+        {waits && <Star />}
+        {t(data.status)}
+      </p>
+      {data.synthesis && (
+        <p class="lead" dir="auto">
+          {data.synthesis}
+        </p>
+      )}
+      {data.text_withheld && <p class="notice">{t("withheld")}</p>}
+      <h2>{t("which")}</h2>
+      <ul class="rows members">
+        {members.map((member) => {
+          const about = [
+            member.title && !member.path.includes(member.title) && member.title,
+            member.date && say.day(member.date),
+            member.version && !member.path.includes(member.version) && t("version", { version: member.version }),
+          ].filter(Boolean);
+          return (
+            <li key={member.doc_id} data-testid={`row-${member.doc_id}`}>
+              <div class={`what${role(member) === "canonical" ? " to-read" : ""}`}>
+                <Path path={member.path} />
+                {about.length > 0 && <span class="muted">{about.join(", ")}</span>}
+                {member.why && <span class="muted">{member.why}</span>}
+              </div>
+              <div class="role">
                 <select
                   aria-label={`${t("role")}: ${member.path}`}
                   data-testid={`role-${member.doc_id}`}
@@ -78,63 +99,19 @@ export function BundleCompare({ transport }) {
                     </option>
                   ))}
                 </select>
-              </td>
-              <td>{t(member.action)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                {/* the server says what a role does: unknown until it is saved */}
+                <span class="muted">{picked[member.doc_id] ? "" : t(member.action)}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
       {canonical.length !== 1 && (
         <p class="warn" data-testid="one">
           {t("one_canonical")}
         </p>
       )}
-      <div class="actions">
-        {[
-          ["save", data.status],
-          ["validate", "validated"],
-          ["reject", "rejected"],
-        ].map(([name, status]) => (
-          <button
-            key={name}
-            data-testid={name}
-            // no one vouches for a text they cannot read
-            disabled={
-              busy || canonical.length !== 1 || (data.text_withheld && status === "validated")
-            }
-            onClick={() => save(status)}
-          >
-            {t(name)}
-          </button>
-        ))}
-      </div>
-      <p class="muted">{t("by_plan")}</p>
-      {data.relations.length > 0 && (
-        <>
-          <h2>{t("relations")}</h2>
-          <ul>
-            {data.relations.map((link) => (
-              <li key={link.id}>
-                <bdi>{path(link.from)}</bdi> — {t(link.type)} → <bdi>{path(link.to)}</bdi>
-                {link.evidence.map(
-                  (e, i) =>
-                    e.quote && (
-                      <div key={i} class="muted" dir="auto">
-                        «{e.quote}»
-                      </div>
-                    ),
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
       {data.contradictions.length > 0 && <h2>{t("contradictions")}</h2>}
-      {data.others > 0 && (
-        <p class="muted" data-testid="others">
-          {t("others", { count: data.others })}
-        </p>
-      )}
       {data.contradictions.map((clash) => (
         <Clash
           key={clash.id}
@@ -144,9 +121,46 @@ export function BundleCompare({ transport }) {
           onResolve={(decision) => act("resolve", { id: clash.id, ...decision }, t("saved"))}
         />
       ))}
-      <p role="status" data-testid="result">
-        {message}
-      </p>
+      {data.others > 0 && (
+        <p class="muted" data-testid="others">
+          {t("others", { count: data.others })}
+        </p>
+      )}
+      {data.relations.length > 0 && (
+        <details class="fold" open={data.relations.length <= 3}>
+          <summary>{t("relations")}</summary>
+          <ul class="rows">
+            {data.relations.map((link) => (
+              <li key={link.id}>
+                <div class="what">
+                  <Path path={path(link.from)} />
+                  <div>
+                    <span class="muted">{t(link.type)} </span>
+                    <Path path={path(link.to)} />
+                  </div>
+                  {link.evidence.map(
+                    (e, i) =>
+                      e.quote && (
+                        <q key={i} class="muted" dir="auto">
+                          {e.quote}
+                        </q>
+                      ),
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <div class={waits || changed ? "decision" : "decision settled"}>
+        {button("validate", "validated", "yes")}
+        {button("reject", "rejected", "no")}
+        <span hidden={!changed || !waits}>{button("save", data.status)}</span>
+        <p class="aside">{t("by_plan")}</p>
+        <p role="status" data-testid="result">
+          {message}
+        </p>
+      </div>
     </>
   );
 }
@@ -157,7 +171,7 @@ function Clash({ clash, t, disabled, onResolve }) {
   const settled = clash.status === "resolved";
   const options = [...clash.kus.map((ku) => [ku.id, ku.statement || ku.id]), ["both", t("both")]];
   return (
-    <fieldset data-testid={`clash-${clash.id}`} disabled={disabled}>
+    <fieldset class="clash" data-testid={`clash-${clash.id}`} disabled={disabled}>
       <legend dir="auto">{clash.why}</legend>
       {options.map(([value, label]) => (
         <label key={value} class="choice">
@@ -168,33 +182,37 @@ function Clash({ clash, t, disabled, onResolve }) {
             data-testid={`pick-${value}`}
             checked={choice === value}
             onChange={() => setChoice(value)}
-          />{" "}
-          <span dir="auto">{label}</span>
-          {value === clash.proposed_winner && <span class="muted"> ({t("proposed_winner")})</span>}
-          {settled && value === (clash.winner || "both") && <strong> ✓</strong>}
+          />
+          <span>
+            <span dir="auto">{label}</span>
+            {value === clash.proposed_winner && !settled && <span class="muted"> ({t("proposed_winner")})</span>}
+            {settled && value === (clash.winner || "both") && <span class="muted"> ({t("settled")})</span>}
+          </span>
         </label>
       ))}
-      <input
-        aria-label={t("why")}
-        placeholder={t("why")}
-        data-testid={`why-${clash.id}`}
-        value={why}
-        maxLength={2000}
-        onInput={(e) => setWhy(e.currentTarget.value)}
-      />
-      <button
-        data-testid={`settle-${clash.id}`}
-        disabled={!choice || !why.trim()}
-        onClick={() =>
-          onResolve(
-            choice === "both"
-              ? { outcome: "both_valid", justification: why }
-              : { outcome: "winner", winner: choice, justification: why },
-          )
-        }
-      >
-        {t("settle")}
-      </button>
+      <div class="settle">
+        <input
+          aria-label={t("why")}
+          placeholder={t("why")}
+          data-testid={`why-${clash.id}`}
+          value={why}
+          maxLength={2000}
+          onInput={(e) => setWhy(e.currentTarget.value)}
+        />
+        <button
+          data-testid={`settle-${clash.id}`}
+          disabled={!choice || !why.trim()}
+          onClick={() =>
+            onResolve(
+              choice === "both"
+                ? { outcome: "both_valid", justification: why }
+                : { outcome: "winner", winner: choice, justification: why },
+            )
+          }
+        >
+          {t("settle")}
+        </button>
+      </div>
     </fieldset>
   );
 }

@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { problem } from "../shared/i18n.js";
+import { Markdown } from "../shared/Markdown.jsx";
+import { Emblem } from "../shared/parts.jsx";
 import { SchemaForm, initial } from "../shared/SchemaForm.jsx";
 import { drawGraph } from "../subgraph/draw.js";
 import { Subgraph } from "../subgraph/Subgraph.jsx";
@@ -32,6 +35,7 @@ export function Dialogue({ session, kb, navigate, t, route }) {
   const [graph, setGraph] = useState(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const box = useRef(null); // where the user writes
   const live = useRef(true);
   useEffect(() => () => (live.current = false), []);
   // A new journey in the address of a screen that is already open (a second right-click).
@@ -75,14 +79,14 @@ export function Dialogue({ session, kb, navigate, t, route }) {
         if (ENDED.has(job.state)) {
           setAsk(null);
           if (job.state === "succeeded") update(() => ({ text: job.result.text, report: job.result }));
-          else update(() => ({ failed: job.error ? `${job.error.code}: ${job.error.message}` : job.state }));
+          else update(() => ({ failed: job.error ? problem(job.error) : t("dialogue.stopped") }));
           break;
         }
         await new Promise((done) => setTimeout(done, TIMING.poll));
       }
       setChat({ id: started.chat_id, next });
     } catch (error) {
-      setNote(error.code === "job_running" ? t("dialogue.busy") : `${error.code}: ${error.message}`);
+      setNote(error.code === "job_running" ? t("dialogue.busy") : problem(error));
     }
     setBusy(false);
   };
@@ -93,102 +97,159 @@ export function Dialogue({ session, kb, navigate, t, route }) {
       await session.call("runtime.answer", sent);
       setAsk(null);
     } catch (error) {
-      setNote(`${error.code}: ${error.message}`);
+      setNote(problem(error));
       setAsk(null); // answered elsewhere, or its turn ended
     }
   };
 
   const words = { add: t("profile.add"), remove: t("profile.remove"), none: t("profile.none") };
+  // What was just said, or asked, is at the end of the page.
+  useEffect(() => {
+    if (turns.length) document.scrollingElement?.scrollTo?.({ top: document.scrollingElement.scrollHeight });
+  }, [turns.length, ask]);
+  const start = (id) => {
+    setJourney(id === journey ? "" : id);
+    box.current?.focus();
+  };
   return (
     <section class="dialogue">
-      <h1>{t("dialogue.title")}</h1>
-      <ol class="turns" data-testid="turns" aria-live="polite" aria-busy={busy}>
-        {turns.map((turn, index) => (
-          <li key={index} class={turn.who} data-testid={`turn-${turn.who}`}>
-            <p style={{ whiteSpace: "pre-wrap" }}>{turn.text}</p>
-            {turn.tools?.length > 0 && (
-              <p class="muted" data-testid="tools">
-                {t("dialogue.tools", { tools: turn.tools.join(", ") })}
-              </p>
-            )}
-            {turn.views?.map((shown, at) => {
-              const where = routeOfView(shown.view, shown.id);
-              return (
-                <button
-                  type="button"
-                  key={at}
-                  data-testid={`open-${shown.view}`}
-                  onClick={() => (where ? navigate(where) : setGraph(shown))}
-                >
-                  {t(where ? "dialogue.open" : "dialogue.graph", { view: shown.view })}
+      <h1 class={turns.length ? "unseen" : ""}>{t("dialogue.title")}</h1>
+      {!turns.length && (
+        <>
+          <p class="lead">{t("dialogue.about")}</p>
+          <ul class="rows journeys">
+            {JOURNEYS.map((id) => (
+              <li key={id}>
+                <button type="button" class="open" aria-pressed={journey === id} disabled={busy} onClick={() => start(id)}>
+                  <span class="what">
+                    <strong>{t(`dialogue.journey_${id}`)}</strong>
+                    <span class="muted">{t(`dialogue.about_${id}`)}</span>
+                  </span>
                 </button>
-              );
-            })}
-            {turn.report?.stopped === "limit" && <p class="error">{t("dialogue.limit")}</p>}
-            {turn.report && (
-              <p class="muted" data-testid="usage">
-                {t("dialogue.usage", { tokens: turn.report.total_tokens })}
-                {turn.report.price_usd !== null && ` ${t("dialogue.price", { usd: turn.report.price_usd })}`}
-              </p>
-            )}
-            {turn.failed && <p class="error">{turn.failed}</p>}
-          </li>
-        ))}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <ol class="turns" data-testid="turns" aria-live="polite" aria-busy={busy}>
+        {turns.map((turn, index) =>
+          turn.who === "user" ? (
+            <li key={index} class="user" data-testid="turn-user">
+              <p dir="auto">{turn.text}</p>
+            </li>
+          ) : (
+            <li key={index} class="model" data-testid="turn-model">
+              <div class="speaker">
+                <Emblem size={24} />
+                telcontar
+              </div>
+              <Markdown text={turn.text} />
+              {turn.views?.length > 0 && (
+                <div class="actions">
+                  {turn.views.map((shown, at) => {
+                    const where = routeOfView(shown.view, shown.id);
+                    return (
+                      <button
+                        type="button"
+                        key={at}
+                        class={where ? "main" : ""}
+                        data-testid={`open-${shown.view}`}
+                        onClick={() => (where ? navigate(where) : setGraph(shown))}
+                      >
+                        {t(`dialogue.open_${shown.view}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {turn.report?.stopped === "limit" && <p class="warn">{t("dialogue.limit")}</p>}
+              {turn.failed && <p class="error">{turn.failed}</p>}
+              {(turn.tools?.length > 0 || turn.report) && (
+                <details>
+                  <summary>{t("dialogue.details")}</summary>
+                  {turn.tools?.length > 0 && (
+                    <div data-testid="tools">{t("dialogue.tools", { tools: [...new Set(turn.tools)].join(", ") })}</div>
+                  )}
+                  {turn.report && (
+                    <div data-testid="usage">
+                      {t("dialogue.usage", { tokens: turn.report.total_tokens })}
+                      {turn.report.price_usd !== null && ` ${t("dialogue.price", { usd: turn.report.price_usd })}`}
+                    </div>
+                  )}
+                </details>
+              )}
+            </li>
+          ),
+        )}
       </ol>
-      {busy && !ask && <p data-testid="working">{t("dialogue.working")}</p>}
+      {busy && !ask && (
+        <p class="working" data-testid="working">
+          {t("dialogue.working")}
+        </p>
+      )}
       {ask && (
         <section class="ask" data-testid="ask" role="dialog" aria-label={t("dialogue.asks")}>
           <h2>{t("dialogue.asks")}</h2>
           <p style={{ whiteSpace: "pre-wrap" }}>{ask.message}</p>
           <SchemaForm schema={ask.schema} value={answer} onChange={setAnswer} words={words} />
           <div class="actions">
-            <button type="button" data-testid="accept" onClick={() => reply("accept")}>
+            <button type="button" class="yes" data-testid="accept" onClick={() => reply("accept")}>
               {t("dialogue.accept")}
             </button>
-            <button type="button" data-testid="decline" onClick={() => reply("decline")}>
+            <button type="button" class="no" data-testid="decline" onClick={() => reply("decline")}>
               {t("dialogue.decline")}
             </button>
-            <button type="button" onClick={() => reply("cancel")}>
+            <button type="button" class="plain" onClick={() => reply("cancel")}>
               {t("dialogue.cancel")}
             </button>
           </div>
         </section>
       )}
+      {graph && (
+        <section data-testid="graph">
+          <button type="button" class="back" onClick={() => setGraph(null)}>
+            {t("dialogue.close_graph")}
+          </button>
+          <Subgraph key={graph.id} transport={session.view("subgraph", graph.id, kb)} draw={drawGraph} />
+        </section>
+      )}
       <form
+        class="composer"
         data-testid="say"
         onSubmit={(event) => {
           event.preventDefault();
           send();
         }}
       >
-        <fieldset disabled={busy}>
-          <label class="choice">
-            {t("dialogue.journey")}{" "}
-            <select data-testid="journey" value={journey} onChange={(event) => setJourney(event.currentTarget.value)}>
-              <option value="">{t("dialogue.free")}</option>
-              {JOURNEYS.map((id) => (
-                <option key={id} value={id}>
-                  {t(`dialogue.journey_${id}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+        <p role="status" data-testid="result" class={ask ? "unseen" : ""}>
+          {ask ? t("dialogue.asked", { message: ask.message }) : note}
+        </p>
+        <fieldset disabled={busy} hidden={Boolean(ask)}>
           <textarea
+            ref={box}
             data-testid="text"
-            rows={3}
-            style={{ width: "100%" }}
+            rows={2}
             aria-label={t("dialogue.text")}
-            placeholder={t("dialogue.text")}
+            placeholder={t(journey ? `dialogue.say_${journey === "ask" ? "ask" : "journey"}` : "dialogue.text")}
             value={text}
             onInput={(event) => setText(event.currentTarget.value)}
           />
           <div class="actions">
-            <button type="submit" data-testid="send">
-              {t("dialogue.send")}
-            </button>
+            <label class="journey" hidden={!turns.length}>
+              {t("dialogue.journey")}
+              <select data-testid="journey" value={journey} onChange={(event) => setJourney(event.currentTarget.value)}>
+                <option value="">{t("dialogue.free")}</option>
+                {JOURNEYS.map((id) => (
+                  <option key={id} value={id}>
+                    {t(`dialogue.journey_${id}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               data-testid="new-chat"
+              hidden={!turns.length}
               onClick={() => {
                 setChat(null);
                 setTurns([]);
@@ -197,20 +258,12 @@ export function Dialogue({ session, kb, navigate, t, route }) {
             >
               {t("dialogue.new")}
             </button>
+            <button type="submit" class="main" data-testid="send">
+              {t("dialogue.send")}
+            </button>
           </div>
         </fieldset>
       </form>
-      <p role="status" data-testid="result">
-        {ask ? t("dialogue.asked", { message: ask.message }) : note}
-      </p>
-      {graph && (
-        <section data-testid="graph">
-          <button type="button" onClick={() => setGraph(null)}>
-            {t("app.back")}
-          </button>
-          <Subgraph key={graph.id} transport={session.view("subgraph", graph.id, kb)} draw={drawGraph} />
-        </section>
-      )}
     </section>
   );
 }

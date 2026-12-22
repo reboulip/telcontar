@@ -16,7 +16,22 @@ function fail(error, fallback) {
   return out;
 }
 
+// A strict client refuses the fonts of the style sheet (`font-src`). Their bytes are in the page
+// already: this hands them to the browser without a request.
+function useOwnFonts() {
+  if (!globalThis.FontFace) return;
+  for (const sheet of document.styleSheets)
+    for (const { type, style } of sheet.cssRules) {
+      const bytes = type === CSSRule.FONT_FACE_RULE && style.getPropertyValue("src").match(/base64,([^"')]+)/)?.[1];
+      if (!bytes) continue;
+      const family = style.getPropertyValue("font-family").replace(/["']/g, "");
+      const weight = style.getPropertyValue("font-weight");
+      document.fonts.add(new FontFace(family, Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0)), { weight }));
+    }
+}
+
 export function bridgeTransport({ page, App }) {
+  useOwnFonts();
   const app = new App({ name: `tct-${page}`, version: "1" }, {});
   const listeners = [];
   let meta = null;

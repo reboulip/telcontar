@@ -26,6 +26,8 @@ class PlanSummary(BaseModel):
     created_at: str
     updated_at: str
     ops: int
+    rejected: bool = False
+    """The user said no: it does not wait for them until it changes."""
 
 
 class PlanList(BaseModel):
@@ -55,6 +57,7 @@ def plan_list(ctx: CallContext, params: PlanListParams) -> PlanList:
                     created_at=plan.created_at,
                     updated_at=plan.updated_at,
                     ops=len(plan.ops),
+                    rejected=plan.rejection is not None,
                 )
             )
             if len(found) == params.limit:

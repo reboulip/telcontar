@@ -89,8 +89,8 @@ describe.each(Object.keys(adapters))("subgraph, %s adapter", (kind) => {
     };
     render(<Subgraph transport={adapters[kind]("subgraph", data.seed, data, [])} draw={draw} />);
     await waitFor(() => screen.getByTestId("title"));
-    expect(screen.getByTestId("node-D1").textContent).toBe("Document: The plan");
-    expect(screen.getByTestId("node-K1").textContent).toBe("Statement: We go in May");
+    expect(screen.getByTestId("node-D1").textContent).toBe("The plan");
+    expect(screen.getByTestId("node-K1").textContent).toBe("We go in May");
     await waitFor(() => expect(drawn.length).toBe(1));
     expect(drawn[0].nodes.map((n) => n.id)).toEqual(["D1", "C1#0", "K1"]);
     expect([...drawn[0].seeds]).toEqual(["D1"]);

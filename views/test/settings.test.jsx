@@ -79,7 +79,7 @@ describe("settings", () => {
     fireEvent.change(screen.getByTestId("routing-classify"), { target: { value: "local" } });
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Saved."));
     expect(calls).toContainEqual({ method: "settings.save", params: { routing: { classify: "local" } } });
-    expect(screen.getByLabelText("Document text leaving this computer", { selector: "select" })).toBe(
+    expect(screen.getByLabelText("Text sent out", { selector: "select" })).toBe(
       screen.getByTestId("egress"),
     );
     fireEvent.change(screen.getByTestId("egress"), { target: { value: "local_only" } });
@@ -92,7 +92,7 @@ describe("settings", () => {
     await waitFor(() => expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages"));
     fireEvent.click(screen.getByTestId("nav-journal")); // a screen of the base: its pin wins
     await waitFor(() => screen.getByTestId("no-applied"));
-    expect(screen.getByTestId("no-applied").textContent).toBe("Kein angewendeter Plan.");
+    expect(screen.getByTestId("no-applied").textContent).toBe("Noch kein Plan angewendet.");
     expect(screen.getByTestId("screen-journal").lang).toBe("de");
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages"); // the chrome does not
   });
@@ -115,7 +115,7 @@ describe("settings", () => {
     expect(screen.getByTestId("routing-classify").disabled).toBe(true);
     expect(screen.getByTestId("routing-entities").disabled).toBe(false);
     expect(screen.getByTestId("machine-policy").textContent).toContain("/etc/telcontar/policy.toml");
-    expect(screen.getByText("Approval mode: always (set by your organisation)")).toBeTruthy();
+    expect(screen.getByText("telcontar asks you for every plan. Your organisation set this.")).toBeTruthy();
     expect(screen.getByTestId("remove-note").textContent).toContain("tct uninstall --all");
   });
 
@@ -132,8 +132,8 @@ describe("settings", () => {
     expect(calls.find((c) => c.method === "runtime.provider_set").params).toEqual({
       id: "mine", base_url: "https://llm.example/v1", api: "chat_completions", use: true, model: "m-1",
     });
-    expect(screen.getByLabelText("Key of the provider", { selector: "input" })).toBe(screen.getByTestId("key"));
-    expect(screen.getByLabelText("Provider of the key").tagName).toBe("SELECT");
+    expect(screen.getByLabelText("Access key", { selector: "input" })).toBe(screen.getByTestId("key"));
+    expect(screen.getByLabelText("Service of the key").tagName).toBe("SELECT");
     fireEvent.input(screen.getByTestId("key"), { target: { value: "sk-secret" } });
     fireEvent.submit(screen.getByTestId("key-form"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Key stored for mine."));
@@ -172,7 +172,7 @@ describe("profile editor", () => {
     fireEvent.input(screen.getByTestId("profile-body"), { target: { value: "Our notes." } });
     fireEvent.click(screen.getByTestId("save-profile"));
     await waitFor(() => screen.getByTestId("profile-errors"));
-    expect(screen.getByTestId("profile-errors").textContent).toContain("/document_types/0/id bad id");
+    expect(screen.getByTestId("profile-errors").textContent).toContain("Kinds of documents, 1, Short name: this value is not accepted");
     fireEvent.click(screen.getByTestId("save-profile"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Profile saved."));
     const sent = calls.filter((c) => c.method === "profile.save").at(-1).params;
@@ -186,22 +186,24 @@ describe("profile editor", () => {
     const draw = () =>
       render(<SchemaForm schema={schema} value={value} onChange={(next) => (value = next)} words={words} />);
     const { unmount } = draw();
-    const legend = (name) => [...document.querySelectorAll("legend")].find((l) => l.textContent === name);
-    fireEvent.click(legend("Document Types").parentElement.querySelector(":scope > button"));
+    const list = (name) => [...document.querySelectorAll("summary")].find((l) => l.textContent.startsWith(name)).parentElement;
+    fireEvent.click(list("Document Types").querySelector(":scope > button"));
     expect(value.document_types).toEqual([{ id: "" }]);
     unmount();
     const again = draw();
-    const label = [...legend("Document Types").parentElement.querySelectorAll("label")]
+    const label = [...list("Document Types").querySelectorAll("label")]
       .find((l) => l.textContent.startsWith("Label"))
       .querySelector("select");
     fireEvent.change(label, { target: { value: "1" } }); // the label as translations
     expect(value.document_types[0].label).toEqual({});
     again.unmount();
     draw();
-    fireEvent.click(legend("Source Weights").parentElement.querySelector(":scope > button"));
+    fireEvent.click(list("Source Weights").querySelector(":scope > button"));
     expect(Object.keys(value.source_weights)).toEqual(["new_1"]);
   });
 });
+
+const SKILLS = ["tct-a", "tct-b"].map((name) => `Claude Code: copy the skill to /h/skills/${name}/SKILL.md`);
 
 describe("setup wizard", () => {
   it("runs again from the settings with the machine's defaults, a key and a base", async () => {
@@ -222,7 +224,7 @@ describe("setup wizard", () => {
     };
     const session = world(calls, {
       "setup.facts": facts,
-      "setup.plan": () => ({ steps: [{ name: "base", changes: ["create a base in /docs"], notes: ["deny rules"] }], digest: "d1" }),
+      "setup.plan": () => ({ steps: [{ name: "base", changes: ["create a base in /docs"], notes: ["deny rules"] }, { name: "runtimes", changes: SKILLS, notes: [] }], digest: "d1" }),
       "setup.apply": () => {
         if (stale) {
           stale = false;
@@ -249,7 +251,8 @@ describe("setup wizard", () => {
     fireEvent.input(screen.getByTestId("setup-base"), { target: { value: "/docs" } });
     fireEvent.click(screen.getByTestId("setup-plan"));
     await waitFor(() => screen.getByTestId("setup-changes"));
-    expect(screen.getByTestId("setup-changes").textContent).toContain("base: create a base in /docs");
+    expect(screen.getByTestId("setup-changes").textContent).toContain("create a base in /docs");
+    expect(screen.getByTestId("setup-changes").textContent).toContain("Claude Code: copy 2 skills to /h/skills"); // one change, one line
     const sent = {
       answers: {
         language: "en",

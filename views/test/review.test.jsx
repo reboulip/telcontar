@@ -18,10 +18,12 @@ describe.each(Object.keys(adapters))("batch review, %s adapter", (kind) => {
   it("accepts the selected proposals", async () => {
     const calls = [];
     await open(calls);
+    // the ones with a proposal come first: one click settles them
+    expect(screen.getAllByTestId(/^row-/).map((row) => row.dataset.testid)).toEqual(["row-D2", "row-D1"]);
     expect(screen.getByTestId("accept").disabled).toBe(true);
     fireEvent.click(screen.getByTestId("all"));
     fireEvent.click(screen.getByTestId("accept"));
-    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("1 recorded"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("1 decision saved"));
     // the row without a proposal cannot be accepted
     expect(calls.at(-1).args.decisions).toEqual([{ doc_id: "D2", action: "accept" }]);
   });
@@ -39,6 +41,41 @@ describe.each(Object.keys(adapters))("batch review, %s adapter", (kind) => {
   });
 });
 
+describe("a long list", () => {
+  it("shows its first rows, and the group's tick still takes them all", async () => {
+    const calls = [];
+    const rows = Array.from({ length: 20 }, (_, i) => ({ ...data.rows[1], doc_id: `L${i}`, path: `inbox/${i}.pdf` }));
+    render(<BatchReview transport={adapters.app("review", "run-1", { ...data, rows }, calls)} />);
+    await waitFor(() => screen.getByTestId("title"));
+    expect(screen.getAllByTestId(/^row-/).length).toBe(8);
+    fireEvent.click(screen.getByTestId("all"));
+    expect(screen.getByTestId("accept").textContent).toContain("20");
+    fireEvent.click(screen.getByText("Show 12 more"));
+    expect(screen.getAllByTestId(/^row-/).length).toBe(20);
+    expect(screen.getByTestId("select-L19").checked).toBe(true);
+  });
+});
+
+describe("what telcontar filed by itself", () => {
+  it("is apart from what waits, and can still be changed", async () => {
+    const calls = [];
+    const rows = [data.rows[0], { ...data.rows[1], sure: true }];
+    render(<BatchReview transport={adapters.app("review", "run-1", { ...data, rows }, calls)} />);
+    await waitFor(() => screen.getByTestId("filed"));
+    expect(screen.getByTestId("summary").textContent).toContain("1 document");
+    expect(screen.queryByTestId("row-D2")).toBe(null);
+    fireEvent.click(screen.getByTestId("all")); // takes what waits, not the rest
+    expect(screen.getByTestId("accept").disabled).toBe(true);
+    const fold = screen.getByTestId("filed");
+    fold.open = true;
+    fireEvent(fold, new Event("toggle"));
+    await waitFor(() => screen.getByTestId("row-D2"));
+    fireEvent.change(screen.getByTestId("change-D2"), { target: { value: "travel" } });
+    fireEvent.click(screen.getByTestId("change-D2-go"));
+    await waitFor(() => expect(calls.at(-1).args.decisions).toEqual([{ doc_id: "D2", action: "change", value: "travel" }]));
+  });
+});
+
 describe("a view opened by a result with nothing to show", () => {
   it("says so instead of waiting for ever", async () => {
     class FakeApp {
@@ -49,7 +86,7 @@ describe("a view opened by a result with nothing to show", () => {
     const transport = createTransport({ page: "review", App: FakeApp, location: { search: "" } });
     render(<BatchReview transport={transport} />);
     await waitFor(() =>
-      expect(screen.getByTestId("result").textContent).toContain("Nothing to review"),
+      expect(screen.getByTestId("result").textContent).toContain("nothing to review"),
     );
   });
 });
@@ -61,7 +98,7 @@ describe.each(Object.keys(adapters))("capitalisation, %s adapter", (kind) => {
     await waitFor(() => screen.getByTestId("title"));
     const row = screen.getByTestId("row-D1").textContent;
     expect(row).toContain("Context only: archive");
-    expect(row).toContain("holds a decision in force");
+    expect(row).toContain("Holds a decision still in force");
     expect(row).toContain("A draft of the meeting notes.");
     fireEvent.change(screen.getByTestId("change-D1"), { target: { value: "useful" } });
     fireEvent.click(screen.getByTestId("change-D1-go"));
@@ -90,11 +127,11 @@ describe.each(Object.keys(adapters))("bundles, %s adapter", (kind) => {
     const calls = [];
     render(<BatchReview transport={adapters[kind]("bundles", "current", bundles, calls)} />);
     await waitFor(() => screen.getByTestId("title"));
-    expect(screen.getByTestId("title").textContent).toBe("Bundles to validate");
+    expect(screen.getByTestId("title").textContent).toBe("Documents that go together");
     expect(screen.getByTestId("select-B1").checked).toBe(true);
     expect(screen.getByTestId("select-B2").checked).toBe(false);
     const row = screen.getByTestId("row-B1").textContent;
-    expect(row).toContain("Sure: copies, or a confident bundle");
+    expect(screen.getByText("Sure cases")).toBeTruthy();
     expect(row).toContain("Copy: copies/spec-v3.docx");
     fireEvent.click(screen.getByTestId("accept"));
     await waitFor(() => expect(calls.at(-1).action).toBe("decide"));

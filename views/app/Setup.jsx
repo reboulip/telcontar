@@ -1,8 +1,23 @@
 import { useEffect, useState } from "preact/hooks";
-import { translator } from "../shared/i18n.js";
+import { problem, translator } from "../shared/i18n.js";
+import { Emblem, Waiting } from "../shared/parts.jsx";
 import { runJob } from "./jobs.js";
 
 export const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
+
+// The skills of one assistant are one change, not one line for each file.
+const SKILL = /^(.+): copy the skill to (.+)[\\/][^\\/]+[\\/]SKILL\.md$/;
+function grouped(lines, t) {
+  const key = (line) => SKILL.exec(line)?.slice(1).join("\n");
+  const count = (line) => lines.filter((other) => key(other) === key(line)).length;
+  return lines
+    .filter((line, index) => !key(line) || lines.findIndex((other) => key(other) === key(line)) === index)
+    .map((line) => {
+      if (!key(line) || count(line) < 2) return t.said(line);
+      const [runtime, folder] = key(line).split("\n");
+      return t("said.skills", { runtime, folder, count: count(line) });
+    });
+}
 
 // The setup wizard (AL5b): the steps of `tct setup`, in the app. Step 1 is the language, each
 // choice in its own language (the user may not read the browser's one); the rest of the wizard
@@ -42,12 +57,12 @@ export function Setup({ session, language, done }) {
         base: "",
         profile: found.default_profile,
       });
-    })().catch((error) => setNote(`${error.code}: ${error.message}`));
+    })().catch((error) => setNote(problem(error)));
   }, [session]);
 
   if (!lang) return <Languages choose={setLang} />;
   const t = translator(lang);
-  if (!facts || !answers) return <p>{note || t("app.loading")}</p>;
+  if (!facts || !answers) return <Waiting message={note} />;
 
   const wire = () => {
     const sent = { language: lang, runtimes: answers.runtimes, models: answers.models };
@@ -72,7 +87,7 @@ export function Setup({ session, language, done }) {
     } catch (error) {
       const stale = error.data?.reason === "stale_digest";
       if (stale) setPlan(null); // the user looks at the new plan first
-      setNote(stale ? t("setup.stale") : `${error.code}: ${error.message}`);
+      setNote(stale ? t("setup.stale") : problem(error));
     }
     setBusy(false);
   };
@@ -89,30 +104,37 @@ export function Setup({ session, language, done }) {
   if (applied) {
     return (
       <section class="setup" data-testid="setup-done" lang={lang}>
+        <Emblem size={72} />
         <h1>{t("setup.done")}</h1>
-        <ul>
+        <ul class="measure">
           {applied.steps
             .filter((step) => step.name === "base" || step.name === "check")
-            .flatMap((step) => step.notes)
+            .flatMap((step) => step.notes.map(t.said))
             .map((line, index) => (
               <li key={index}>{line}</li>
             ))}
         </ul>
-        <button type="button" data-testid="setup-finish" onClick={done}>
+        <div class="actions">
+        <button type="button" class="main" data-testid="setup-finish" onClick={done}>
           {t("setup.finish")}
         </button>
+        </div>
       </section>
     );
   }
 
-  const changes = plan ? plan.steps.flatMap((step) => step.changes.map((c) => `${step.name}: ${c}`)) : [];
-  const notes = plan ? plan.steps.flatMap((step) => step.notes.map((n) => `${step.name}: ${n}`)) : [];
+  const changes = plan ? plan.steps.flatMap((step) => grouped(step.changes, t)) : [];
+  const notes = plan ? plan.steps.flatMap((step) => step.notes.map(t.said)) : [];
   return (
     <section class="setup" data-testid="setup" lang={lang}>
       <h1>{t("setup.title")}</h1>
-      <p>{t("setup.intro")}</p>
-      <fieldset disabled={busy}>
-        <legend>{t("setup.runtimes")}</legend>
+      <p class="lead">{t("setup.intro")}</p>
+      <fieldset class="section" disabled={busy}>
+        <header>
+          <h2 id="setup-runtimes">{t("setup.runtimes")}</h2>
+          <p>{t("setup.runtimes_about")}</p>
+        </header>
+        <div class="fields" role="group" aria-labelledby="setup-runtimes">
         {facts.runtimes.filter((r) => r.detected || r.connected).length === 0 && <p>{t("setup.no_runtime")}</p>}
         {facts.runtimes
           .filter((r) => r.detected || r.connected)
@@ -128,9 +150,14 @@ export function Setup({ session, language, done }) {
               {r.connected ? t("setup.connected", { runtime: r.label }) : t("setup.connect", { runtime: r.label })}
             </label>
           ))}
+        </div>
       </fieldset>
-      <fieldset disabled={busy}>
-        <legend>{t("setup.provider")}</legend>
+      <fieldset class="section" disabled={busy}>
+        <header>
+          <h2 id="setup-provider">{t("setup.provider")}</h2>
+          <p>{t("setup.provider_about")}</p>
+        </header>
+        <div class="fields" role="group" aria-labelledby="setup-provider">
         <label class="choice">
           <input
             type="checkbox"
@@ -175,14 +202,14 @@ export function Setup({ session, language, done }) {
             </label>
           </>
         )}
+        </div>
       </fieldset>
-      <fieldset disabled={busy}>
-        <legend>{t("setup.models")}</legend>
-        <ul class="muted">
-          {facts.model_lines.map((line, index) => (
-            <li key={index}>{line}</li>
-          ))}
-        </ul>
+      <fieldset class="section" disabled={busy}>
+        <header>
+          <h2 id="setup-models">{t("setup.models")}</h2>
+          <p>{t("setup.models_about")}</p>
+        </header>
+        <div class="fields" role="group" aria-labelledby="setup-models">
         {Object.keys(facts.fits).map((name) => (
           <label class="choice" key={name}>
             <input
@@ -194,9 +221,22 @@ export function Setup({ session, language, done }) {
             {t("setup.download", { model: name })}
           </label>
         ))}
+        <details>
+          <summary>{t("setup.model_facts")}</summary>
+          <ul class="muted model-facts">
+            {facts.model_lines.map(t.said).map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </details>
+        </div>
       </fieldset>
-      <fieldset disabled={busy}>
-        <legend>{t("setup.base")}</legend>
+      <fieldset class="section" disabled={busy}>
+        <header>
+          <h2 id="setup-base">{t("setup.base")}</h2>
+          <p>{t("setup.base_about")}</p>
+        </header>
+        <div class="fields" role="group" aria-labelledby="setup-base">
         <label class="choice">
           {t("setup.folder")}{" "}
           <input
@@ -211,25 +251,28 @@ export function Setup({ session, language, done }) {
             <select value={answers.profile} onChange={(event) => change({ profile: event.currentTarget.value })}>
               {facts.profiles.map((id) => (
                 <option key={id} value={id}>
-                  {id}
+                  {t.code("bases.profile_", id)}
                 </option>
               ))}
             </select>
           </label>
         )}
+        </div>
       </fieldset>
-      <div class="actions">
+      <div class="decision">
         <button
           type="button"
+          class={plan ? "" : "main"}
           data-testid="setup-plan"
           disabled={busy}
           onClick={() => act(async () => setPlan(await session.call("setup.plan", wire())))}
         >
           {t("setup.show_plan")}
         </button>
+        <p class="aside">{t("setup.safe")}</p>
       </div>
       {plan && (
-        <section data-testid="setup-changes">
+        <section class="panel" data-testid="setup-changes">
           <h2>{t("setup.changes")}</h2>
           {changes.length === 0 && <p>{t("setup.nothing")}</p>}
           <ul>
@@ -238,14 +281,19 @@ export function Setup({ session, language, done }) {
             ))}
           </ul>
           {notes.length > 0 && (
-            <ul class="muted">
-              {notes.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
+            <details>
+              <summary>{t("setup.notes")}</summary>
+              <ul class="muted">
+                {notes.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            </details>
           )}
+          <div class="actions">
           <button
             type="button"
+            class="yes"
             data-testid="setup-apply"
             disabled={busy}
             onClick={() =>
@@ -258,9 +306,10 @@ export function Setup({ session, language, done }) {
           >
             {changes.length ? t("setup.apply") : t("setup.finish")}
           </button>
+          </div>
         </section>
       )}
-      <p role="status" data-testid="result">
+      <p role="status" class="toast" data-testid="result">
         {busy ? t("setup.working") : note}
       </p>
     </section>
@@ -270,18 +319,18 @@ export function Setup({ session, language, done }) {
 function Languages({ choose }) {
   return (
     <section class="first-run" data-testid="first-run">
-      {Object.entries(LANGUAGES).map(([lang, name]) => {
-        const t = translator(lang);
-        return (
-          <div key={lang} lang={lang}>
-            <h2>{t("app.first_run")}</h2>
-            <p>{t("app.first_run_hint")}</p>
+      <Emblem size={128} />
+      <h1>telcontar</h1>
+      <ul class="rows">
+        {Object.entries(LANGUAGES).map(([lang, name]) => (
+          <li key={lang} lang={lang}>
+            <span>{translator(lang)("app.first_run")}</span>
             <button type="button" onClick={() => choose(lang)}>
               {name}
             </button>
-          </div>
-        );
-      })}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

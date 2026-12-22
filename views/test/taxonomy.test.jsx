@@ -12,8 +12,10 @@ describe.each(Object.keys(adapters))("taxonomy editor, %s adapter", (kind) => {
     const calls = [];
     render(<TaxonomyEditor transport={adapters[kind]("taxonomy", "current", data, calls)} />);
     await waitFor(() => screen.getByTestId("title"));
-    expect(screen.getByTestId("count-bills").textContent).toContain("2 placed, 1");
+    expect(screen.getByTestId("count-bills").textContent).toContain("2 documents, 1");
     expect(screen.getByTestId("save").disabled).toBe(true);
+    // no handle where the client passes no drag to a view
+    expect(document.querySelectorAll(".grip").length > 0).toBe(!["bridge", "host"].includes(kind));
 
     // typing is kept at once, before the box loses the focus
     fireEvent.input(screen.getByTestId("name-bills"), { target: { value: "Factures" } });
@@ -54,9 +56,9 @@ describe.each(Object.keys(adapters))("taxonomy intents, %s adapter", (kind) => {
     });
     render(<TaxonomyEditor transport={adapters[kind]("taxonomy", "current", flat, calls)} />);
     await waitFor(() => screen.getByTestId("title"));
-    expect(screen.getByTestId("depth").textContent).toContain("At most 1 levels");
+    expect(screen.getByTestId("depth").textContent).toContain("1\u00a0level at most");
     const intent = screen.getByTestId("intent-bills").textContent;
-    expect(intent).toContain("Except travel invoices: they go to Travel");
+    expect(intent).toContain("Exception: travel invoices, to Travel");
     expect(intent).toContain("type invoice");
     expect(intent).toContain("or name with facture");
     // no nesting is offered, and a drop does nothing

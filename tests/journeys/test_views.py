@@ -118,13 +118,13 @@ async def test_the_app_page_runs_under_its_csp_and_opens_a_plan(
                 await box.uncheck()
             await page.get_by_test_id("setup-plan").click()
             await playwright.expect(page.get_by_test_id("setup-changes")).to_contain_text(
-                "language = en"
+                "Save the language (en)"
             )
             await page.get_by_test_id("setup-apply").click()
             await page.get_by_test_id("setup-finish").click()
             await page.get_by_test_id("base-picker").select_option(kb)
             await page.get_by_test_id("nav-plans").click()
-            await page.get_by_text("tidy: draft, 0 operations").click()
+            await page.get_by_text("tidy", exact=True).click()
             await playwright.expect(page.get_by_test_id("title")).to_have_text("tidy")
             assert "?t=" not in page.url and f"#/{kb}/plans/" in page.url
             await page.reload()  # the tab keeps its session, the code is spent

@@ -57,6 +57,15 @@ describe.each(Object.keys(adapters))("bundle comparison, %s adapter", (kind) => 
     });
   });
 
+  it("offers a settled bundle only what would change the decision", async () => {
+    render(<BundleCompare transport={adapters.app("bundle", "B1", { ...data, status: "validated" }, [])} />);
+    await waitFor(() => screen.getByTestId("validate"));
+    expect(screen.getByTestId("validate").hidden).toBe(true);
+    expect(screen.getByTestId("reject").hidden).toBe(false);
+    fireEvent.change(screen.getByTestId("role-D2"), { target: { value: "complementary" } });
+    expect(screen.getByTestId("validate").hidden).toBe(false);
+  });
+
   it("does not let anyone validate a text it cannot show", async () => {
     const hidden = { ...data, text_withheld: true, synthesis: "" };
     render(<BundleCompare transport={adapters[kind]("bundle", "B1", hidden, [])} />);

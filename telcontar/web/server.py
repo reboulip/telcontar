@@ -123,7 +123,11 @@ class Handler(BaseHTTPRequestHandler):
             if found and (found["s"], found["v"], found["id"]) == ("link", view, obj_id):
                 self.server.on_activity()
                 return found
-            self._refuse("bad_token", "This link is wrong or too old: ask for a new one.")
+            if self.path.startswith("/ui/"):  # a person followed a link: a page, not JSON
+                page = pages.expired(self.headers.get("Accept-Language", ""))
+                self._send(403, page.encode(), "text/html; charset=utf-8", pages.csp(page))
+            else:
+                self._refuse("bad_token", "This link is wrong or too old: ask for a new one.")
         return None
 
     def _call(self, method: str, params: dict[str, Any]) -> None:

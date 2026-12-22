@@ -1,53 +1,57 @@
+import { Star, Waiting } from "../shared/parts.jsx";
+
 // The rules of one policy version (`data` is the result of kb.policy), and its approval.
 export function PolicyReview({ view, t }) {
   const { envelope, message, busy, act } = view;
   const data = envelope.data;
   const policy = data.policy;
-  if (!policy) return <p data-testid="result">{message || t("policy.none")}</p>;
-  const list = (values) => (values?.length ? values.join(", ") : t("policy.nothing"));
+  if (!policy) return <Waiting message={message || t("policy.none")} />;
+  const list = (values) =>
+    values?.length ? values.map((value) => t.code("policy.when_", value)).join(", ") : t("policy.nothing");
   const inForce = data.approved === data.version;
+  const waits = !inForce && ["proposed", "approved"].includes(policy.status);
   const rows = [
-    ["taxonomy", `v${policy.structure.taxonomy_version}`],
-    ["naming", policy.naming?.pattern || t("policy.nothing")],
-    ["placement_min", policy.thresholds.placement_min_confidence],
-    ["rename_min", policy.thresholds.rename_min_confidence],
+    ["taxonomy", t("policy.version", { version: policy.structure.taxonomy_version })],
+    ["placement_min", t.percent(policy.thresholds.placement_min_confidence)],
+    ["naming", policy.naming ? <code>{policy.naming.pattern}</code> : t("policy.nothing")],
+    ...(policy.naming ? [["rename_min", t.percent(policy.thresholds.rename_min_confidence)]] : []),
     ["trash", list(policy.trash_criteria)],
     ["quarantine", list(policy.quarantine_criteria)],
     ["archive", list(policy.archive_criteria)],
-    ["sample", `${Math.round(policy.control_sample * 100)} %`],
+    ["sample", t("policy.sample_value", { share: t.percent(policy.control_sample) })],
   ];
   return (
     <>
-      <h1 data-testid="title">{t("policy.title", { version: data.version })}</h1>
-      {policy.rationale && <p>{policy.rationale}</p>}
-      <p class="muted" data-testid="state">
+      <h1 data-testid="title">{t("policy.title")}</h1>
+      <p class={waits ? "awaits" : "muted"} data-testid="state">
+        {waits && <Star />}
         {t(inForce ? "policy.in_force" : `policy.status_${policy.status}`)}
       </p>
-      <p>{t("policy.explain")}</p>
-      <table>
-        <tbody>
-          {rows.map(([key, value]) => (
-            <tr key={key}>
-              <td colSpan={2}>{t(`policy.${key}`)}</td>
-              <td colSpan={2} data-testid={key}>
-                {value}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div class="actions">
+      {policy.rationale && <p class="lead">{t.said(policy.rationale)}</p>}
+      <p class="measure">{t("policy.explain")}</p>
+      <dl class="rules">
+        {rows.map(([key, value]) => (
+          <div key={key}>
+            <dt>{t(`policy.${key}`)}</dt>
+            <dd data-testid={key}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="decision" hidden={!waits && !message}>
         <button
+          class="yes"
           data-testid="approve"
-          disabled={busy || inForce || !["proposed", "approved"].includes(policy.status)}
+          hidden={!waits}
+          disabled={busy || !waits}
           onClick={() => act("approve", { digest: data.digest }, t("policy.approved"))}
         >
-          {t("common.approve")}
+          {t("policy.approve")}
         </button>
+        <p class="aside">{t("policy.revocable")}</p>
+        <p role="status" data-testid="result">
+          {message}
+        </p>
       </div>
-      <p role="status" data-testid="result">
-        {message}
-      </p>
     </>
   );
 }

@@ -30,8 +30,9 @@ export function layout(rows, width, height) {
   const root = stratify()
     .id((r) => r.key)
     .parentId((r) => r.parent)(rows)
-    .sum((r) => r.own);
+    // the documents beside the folders have no box: without this they leave a hole
+    .sum((r) => (r.parent === null ? 0 : r.own));
   if (!root.value) return null;
-  treemap().size([width, height]).paddingInner(2).paddingTop(14)(root);
+  treemap().size([width, height]).paddingInner(3).paddingOuter(3).paddingTop(18)(root);
   return root.descendants().filter((n) => n.depth > 0).map((n) => ({ ...n.data, x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 }));
 }

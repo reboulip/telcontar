@@ -1,4 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
+import { problem } from "../shared/i18n.js";
+import { Waiting } from "../shared/parts.jsx";
 import { runJob } from "./jobs.js";
 
 // shortcut: the built-in profile ids, copied from telcontar/profiles; kb.init refuses any other.
@@ -10,11 +12,18 @@ export function Bases({ session, navigate, refreshBases, t }) {
   const [form, setForm] = useState({ path: "", name: "", profile: "generic" });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const said = (error) => setNote(`${error.code}: ${error.message}`);
+  const said = (error) => setNote(problem(error));
 
   useEffect(() => {
     session.call("kb.list").then((listed) => setBases(listed.bases), said);
   }, [session]);
+
+  // Off the list only: the folder and its .tct stay, and opening the base again lists it again.
+  const forget = (id) =>
+    session.call("kb.forget", { kb_id: id }).then(() => {
+      setBases((before) => before.filter((base) => base.kb_id !== id));
+      return refreshBases();
+    }, said);
 
   const field = (name) => ({
     value: form[name],
@@ -42,56 +51,84 @@ export function Bases({ session, navigate, refreshBases, t }) {
     setBusy(false);
   };
 
+  if (!bases) return <Waiting message={note} />;
   return (
     <>
       <h1>{t("bases.title")}</h1>
-      {bases === null && <p>{t("app.loading")}</p>}
-      {bases?.length === 0 && <p data-testid="no-bases">{t("bases.none")}</p>}
-      {bases?.length > 0 && (
-        <ul class="app-list" data-testid="bases">
-          {bases.map((base) => (
-            <li key={base.kb_id}>
-              {base.exists ? (
-                <button type="button" onClick={() => navigate({ kb: base.kb_id, screen: "dashboard" })}>
-                  <bdi>{base.name || base.root}</bdi>
-                </button>
-              ) : (
-                <span>
-                  <bdi>{base.name || base.root}</bdi> ({t("bases.missing")})
+      <p class="lead" data-testid={bases.length ? undefined : "no-bases"}>
+        {t(bases.length ? "bases.about" : "bases.none")}
+      </p>
+      {bases.length > 0 && (
+        <ul class="rows bases" data-testid="bases">
+          {bases.map((base) => {
+            const what = (
+              <span class="what">
+                <strong>
+                  <bdi>{base.name || base.root.split(/[\\/]/).at(-1)}</bdi>
+                </strong>
+                <span class="muted">
+                  <bdi>{base.root}</bdi>
                 </span>
-              )}{" "}
-              <span class="muted">
-                <bdi>{base.root}</bdi>
               </span>
-            </li>
-          ))}
+            );
+            return (
+              <li key={base.kb_id}>
+                {base.exists ? (
+                  <button type="button" class="open" onClick={() => navigate({ kb: base.kb_id, screen: "dashboard" })}>
+                    {what}
+                  </button>
+                ) : (
+                  <div class="what gone">
+                    {what}
+                    <span class="warn">{t("bases.missing")}</span>
+                  </div>
+                )}
+                {!base.open && (
+                  <button
+                    type="button"
+                    class="plain"
+                    data-testid="forget"
+                    title={t("bases.forget_hint")}
+                    onClick={() => forget(base.kb_id)}
+                  >
+                    {t("bases.forget")}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
-      <form onSubmit={create} data-testid="new-base">
+      <form class="aside-form" onSubmit={create} data-testid="new-base">
         <fieldset disabled={busy}>
-          <legend>{t("bases.new")}</legend>
+          <h2>{t("bases.new")}</h2>
+          <p class="muted">{t("bases.new_about")}</p>
           <label class="choice">
-            {t("bases.path")} <input required data-testid="base-path" {...field("path")} />
+            {t("bases.path")} <input required data-testid="base-path" placeholder={t("bases.path_example")} {...field("path")} />
           </label>
-          <label class="choice">
-            {t("bases.name")} <input data-testid="base-name" {...field("name")} />
-          </label>
-          <label class="choice">
-            {t("bases.profile")}{" "}
-            <select data-testid="base-profile" {...field("profile")}>
-              {PROFILES.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div class="pair">
+            <label class="choice">
+              {t("bases.name")} <input data-testid="base-name" {...field("name")} />
+            </label>
+            <label class="choice">
+              {t("bases.profile")}{" "}
+              <select data-testid="base-profile" {...field("profile")}>
+                {PROFILES.map((id) => (
+                  <option key={id} value={id}>
+                    {t(`bases.profile_${id}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div class="actions">
-            <button type="submit">{t("bases.create")}</button>
+            <button type="submit" class="main">
+              {t("bases.create")}
+            </button>
           </div>
         </fieldset>
       </form>
-      <p role="status" data-testid="result">
+      <p role="status" class="toast" data-testid="result">
         {note}
       </p>
     </>

@@ -81,6 +81,12 @@ async def test_the_plans_are_listed_newest_first_and_filtered(
     assert listed["plans"][1]["ops"] == 1
     drafts = await client.call("plan.list", {"kb": kb, "states": ["draft"], "limit": 1})
     assert [p["plan_id"] for p in drafts["plans"]] == [newer]
+    shown = await client.call("plan.preview", {"kb": kb, "plan_id": older})
+    await client.call("plan.reject", {"kb": kb, "plan_id": older, "revision": shown["revision"]})
+    said_no = {
+        p["plan_id"]: p["rejected"] for p in (await client.call("plan.list", {"kb": kb}))["plans"]
+    }
+    assert said_no == {newer: False, older: True}
 
 
 async def test_the_settings_change_and_the_engine_sees_them(client: InProcessClient) -> None:

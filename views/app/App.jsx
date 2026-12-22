@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { translator } from "../shared/i18n.js";
+import { problem, speak, translator } from "../shared/i18n.js";
+import { Emblem, Waiting } from "../shared/parts.jsx";
 import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
 
@@ -58,18 +59,35 @@ export function App({ open, env = window }) {
   }, [session, route.kb]);
 
   const lang = settings?.language || browserLang(); // the app's chrome
+  speak(lang); // what the views say while they read
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  useEffect(() => {
+    // on a narrow window the tabs scroll: the current one stays in sight
+    document.querySelector('nav [aria-current="page"]')?.scrollIntoView?.({ inline: "center", block: "nearest" });
+  }, [session, lang, route.screen, route.kb]);
+  const name = bases.find((base) => base.kb_id === route.kb)?.name;
+  useEffect(() => {
+    document.title = name ? `${name} - telcontar` : "telcontar";
+  }, [name]);
   const t = translator(lang);
 
   if (error)
     return (
-      <p role="alert" data-testid="app-error">
-        {error.code === "bad_token" ? t("app.session_over") : `${error.code}: ${error.message}`}
-      </p>
+      <div class="app alone">
+        <Emblem size={96} />
+        <p role="alert" data-testid="app-error">
+          {error.code === "bad_token" ? t("app.session_over") : problem(error)}
+        </p>
+      </div>
     );
-  if (!session) return <p>{t("app.loading")}</p>;
+  if (!session)
+    return (
+      <div class="app alone">
+        <Waiting />
+      </div>
+    );
   // After a change of settings or of the base's pin: read both again.
   const refresh = async () => {
     const found = await session.call("settings.get");
@@ -83,7 +101,11 @@ export function App({ open, env = window }) {
     session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   // The first run: the setup wizard, its first step the language (AL5b).
   if (!settings.language) {
-    return <Setup session={session} language={null} done={() => Promise.all([refresh(), refreshBases()])} />;
+    return (
+      <main class="app">
+        <Setup session={session} language={null} done={() => Promise.all([refresh(), refreshBases()])} />
+      </main>
+    );
   }
 
   const navigate = (change) => {
@@ -95,10 +117,20 @@ export function App({ open, env = window }) {
   const pinned = current.needsKb && state_of_kb && !(state_of_kb instanceof Error) ? state_of_kb.lang : null;
   const screenLang = pinned || lang;
   let body;
-  if (current.needsKb && !route.kb) body = <p data-testid="no-base">{t("app.no_base")}</p>;
+  if (current.needsKb && !route.kb)
+    body = (
+      <>
+        <p class="lead" data-testid="no-base">
+          {t("app.no_base")}
+        </p>
+        <button type="button" class="main" onClick={() => navigate({ screen: "bases" })}>
+          {t("app.bases")}
+        </button>
+      </>
+    );
   else if (current.needsKb && state_of_kb instanceof Error)
-    body = <p role="alert">{`${state_of_kb.code}: ${state_of_kb.message}`}</p>;
-  else if (current.needsKb && !state_of_kb) body = <p>{t("app.loading")}</p>;
+    body = <Waiting message={problem(state_of_kb)} />;
+  else if (current.needsKb && !state_of_kb) body = <Waiting />;
   else {
     const Screen = current.component;
     body = (
@@ -116,45 +148,49 @@ export function App({ open, env = window }) {
     );
   }
 
+  const link = (screen) => (
+    <button
+      type="button"
+      key={screen.id}
+      data-testid={`nav-${screen.id}`}
+      aria-current={screen.id === current.id ? "page" : undefined}
+      disabled={screen.needsKb && !route.kb}
+      onClick={() => navigate({ screen: screen.id })}
+    >
+      {t(`app.${screen.id}`)}
+    </button>
+  );
   return (
     <div class="app">
       <header class="app-header">
-        <label>
-          {t("app.base")}{" "}
-          <select
-            data-testid="base-picker"
-            value={route.kb}
-            onChange={(event) =>
-              navigate({
-                kb: event.currentTarget.value,
-                screen: current.needsKb ? current.id : "dashboard",
-              })
-            }
-          >
-            <option value="">{t("app.pick_base")}</option>
-            {bases
-              .filter((base) => base.exists)
-              .map((base) => (
-                <option key={base.kb_id} value={base.kb_id}>
-                  {base.name || base.root}
-                </option>
-              ))}
-          </select>
-        </label>
-        <nav aria-label="telcontar">
-          {SCREENS.map((screen) => (
-            <button
-              type="button"
-              key={screen.id}
-              data-testid={`nav-${screen.id}`}
-              aria-current={screen.id === current.id ? "page" : undefined}
-              disabled={screen.needsKb && !route.kb}
-              onClick={() => navigate({ screen: screen.id })}
-            >
-              {t(`app.${screen.id}`)}
-            </button>
-          ))}
-        </nav>
+        <div class="brand">
+          <Emblem size={32} />
+          <span>telcontar</span>
+        </div>
+        <select
+          aria-label={t("app.base")}
+          data-testid="base-picker"
+          hidden={!bases.some((base) => base.exists)}
+          value={bases.some((base) => base.kb_id === route.kb && base.exists) ? route.kb : ""}
+          onChange={(event) =>
+            navigate({
+              kb: event.currentTarget.value,
+              screen: current.needsKb ? current.id : "dashboard",
+            })
+          }
+        >
+          <option value="">{t("app.pick_base")}</option>
+          {bases
+            .filter((base) => base.exists)
+            .map((base) => (
+              <option key={base.kb_id} value={base.kb_id}>
+                {base.name || base.root}
+              </option>
+            ))}
+        </select>
+        {/* the base's own screens, then what concerns them all */}
+        <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb).map(link)}</nav>
+        <nav aria-label="telcontar">{SCREENS.filter((screen) => !screen.needsKb).map(link)}</nav>
       </header>
       <main data-testid={`screen-${current.id}`} lang={screenLang}>
         {body}

@@ -68,8 +68,9 @@ addition to the seven screens of the table.
 
 - a "Run the setup wizard again" button (AL5b, see [The setup wizard](#the-setup-wizard-al5b)).
 
-Errors show as `code: message`. The **profile editor** (route `#/<kb>/settings/profile`) is a form
-generated from the header schema (`profile.get`'s `json_schema`) and a Markdown text area for the
+Errors show in the user's language, then their code in parentheses (`problem()` in `views/shared/i18n.js`): the sentence of that refusal when `phrases.js` knows it, else the one of its code; the engine's own words then go to the browser console. The **profile editor** (route `#/<kb>/settings/profile`) is a form
+generated from the header schema (`profile.get`'s `json_schema`), with the page's own names and order
+for the fields and with folded lists, and a Markdown text area for the
 body, with Save (`profile.save`). It says whether the base uses its own profile or that saving
 creates `.tct/profile.md` extending the built-in one, and shows a `stale_digest` message or the list
 of `profile_validation` errors (pointer and message). Details:
@@ -88,7 +89,8 @@ provenance visible on every field (APP-04); cost and duration announced before a
 - A decision taken in either place is recorded by the daemon; the agent sees it on its next call.
 
 *Implemented in Phase 35 (AJ5 and AJ6): the infrastructure and four views, on three pages: plan
-review (the changes, the checks, the trees before and after; approve, amend, reject), policy
+review (the reasons, the checks, and per destination folder what it receives, why, and its
+documents; approve, amend, reject), policy
 approval (on the plan page), the taxonomy editor and the batch review of a placement run. See
 [MCP surface](mcp-surface.md#mcp-apps). On the plan and review pages a list only holds a
 choice and a button sends it, so a keyboard user passing through the options sends nothing. On the local page every act counts as the user's (an
@@ -96,19 +98,33 @@ accepted risk, see the [security model](../../security-model.md), section 8). Th
 views in Claude Desktop is left to gate G4.*
 
 *The dashboard (Phase 37, AL2a; `views/dashboard/`) is a page of its own: `VIEWS["dashboard"]` loads
-`kb.status`, has the id `current` and no action.* It shows the base's name, the documents live and
-tracked, the last scan, the running jobs, the reliability of the whole base, a treemap of the folders
+`kb.status`, has the id `current` and no action.* It shows the base's name, the live documents, the last scan, the running jobs, the reliability of the whole base, a treemap of the folders
 (d3-hierarchy `stratify` and `treemap`: a folder's own value is its documents minus those of the
-sub-folders shown; depth capped at 3; colour from red at 0 to green at 1, grey when not measured; no
-map with no folder or with more than 500 rows), a table of the same folders (the accessible path:
-the first 500 rows, with a warning beyond) and the next-step suggestions with their command. In the
-app only, a "Scan now" button starts `kb.scan` and waits for the job (`job_running` gives a "try
+sub-folders shown; depth capped at 3; colour from dark at 0 to silver at 1, an empty dashed box when not measured; no
+map with no folder or with more than 500 rows), a table of the same folders, folded under the map
+(the accessible path: the first 500 rows, with a warning beyond) and the next-step suggestions with
+their command, in the user's language. In the app only, the plans and the policy that wait for the
+user come first, and a "Scan now" button starts `kb.scan` and waits for the job (`job_running` gives a "try
 again" message); a view in a conversation has no scan button.
 
 - **Sources** are in `views/`, one folder per view with an `index.html`; `views/shared/` holds the
-  adapter, the data hook, the tree and the strings. `npm --prefix views run build` writes one self-contained page
+  adapter, the data hook, the theme and the strings. `npm --prefix views run build` writes one self-contained page
   per view to `telcontar/web/views/`, which is committed (see
   [Contributing](../../contributing.md#views)).
+- **Look** (`views/shared/view.css`, `app/app.css`, `shared/parts.jsx`): the 1.x theme, dark only.
+  Gold is for what counts now (the wordmark, the main action, the current tab, and the small star
+  that marks a decision waiting for the user); silver is for structure and what telcontar knows;
+  green and red only mean yes and no. Cinzel is for the wordmark and the page titles, Roboto for the
+  rest. Both fonts (`shared/fonts/`, with their licences) are inlined in every page, so the CSP allows
+  `font-src data:`; for an MCP client that blocks them, the bridge adapter hands their bytes to the
+  browser (`FontFace`), without a request. No badge, no card around
+  every item, no figure without a use. The buttons that decide stay in view at the bottom of the page.
+  In a conversation, which may unroll the whole view, those of a long plan or of a long proposed
+  taxonomy come right after the summary, before the detail.
+- **After an approval** the plan page reads the plan again every 1.5 seconds, for two minutes at
+  most, until it is applied. It keeps the plan as the user read it: a preview of an applied plan
+  compares it with the disk again and finds its sources gone. A plan opened once applied shows what
+  it did, in one sentence.
 - **Adapter** (`views/shared/adapter.js`): a page with `?t=` in its URL uses the local transport,
   else the MCP Apps bridge; inside the app (Phase 37) a view uses `appTransport`, through the app
   session. All give the same envelope `{view, id, kb, lang, data}`.
@@ -117,7 +133,12 @@ again" message); a view in a conversation has no scan button.
   [MCP surface](mcp-surface.md#mcp-apps) and
   [Daemon and CLI](daemon-cli.md#local-view-server).
 - **Strings:** `views/shared/strings/<area>.<lang>.json` (`en`, `fr`, `de`);
-  `tests/web/test_catalogues.py` fails on a missing key.
+  `tests/web/test_catalogues.py` fails on a missing key. `{name}` is a value and
+  `{name:document|documents}` the word that agrees with it; `t.code(prefix, code)` puts an engine code
+  in words and shows an unknown one as it is.
+  `t.said(sentence)` does the same for the whole sentences that the engine writes in English (plan
+  titles, the changes and notes of the setup), from the patterns of `views/shared/phrases.js`; a
+  sentence no pattern knows stays in English.
 
 ## View toolchain (Q-16)
 
@@ -167,9 +188,12 @@ since Phase 37 (AL1, below).
   lists the bases `kb.list` knows (those that still exist), and a screen that needs a base waits for
   `kb.open` of the route's base.
 - **Built screens.** *Plans* lists draft and previewed plans (`plan.list`) and the newest proposed
-  policy, and opens them in the existing plan or policy view. *Reviews* lists placement runs and
+  policy, and opens them in the existing plan or policy view; the plans the user rejected are in a
+  fold, for they do not wait any more. *Reviews* lists placement runs and
   bundles (from `kb.log`), the capitalisation choices and the bundles to validate in one batch, and
-  opens the existing review, batch or bundle view. *Taxonomy* embeds the taxonomy editor. *Bases*, *Dashboard* and *Journal* are built in AL2a
+  opens the existing review, batch or bundle view. A placement run shows how many of its documents
+  still wait; a run whose documents are all in newer runs is in a fold. A long group shows its first
+  eight rows, so that the buttons stay near when a conversation unrolls the whole view. *Taxonomy* embeds the taxonomy editor. *Bases*, *Dashboard* and *Journal* are built in AL2a
   and *Settings* with the profile editor in AL2b (see [Seven screens](#seven-screens-app-01)); no
   placeholder is left. The dialogue screen is built in AL12; `SCREENS` is now bases, dashboard,
   dialogue, plans, taxonomy, reviews, journal, settings (the dialogue needs a base).

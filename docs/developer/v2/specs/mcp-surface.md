@@ -1138,7 +1138,7 @@ comparison view; since Phase 37 (AL4) the subgraph view, and (AL2a) the dashboar
   message. Without a running `plan_wait`, the page sends one (`ui/message`), so the model goes on.
   Validating a taxonomy in its view also sends one. The local page cannot reach the conversation.
 - **What the pages do.** Plan: approve, reject with a note, remove an operation, or send a move to
-  another category folder (by a list and a button, or by dragging onto the tree); the controls to
+  another category folder (by a list and a button, or, outside an MCP client, by dragging onto that folder: Claude Desktop passes no drag to a view); the controls to
   amend are hidden when the preview is truncated. Taxonomy: rename, re-parent, add and remove
   categories, save, discard, validate; definitions are shown, and are edited in the YAML file. A
   save or a validation of a taxonomy written since it was read is refused. Review: the least sure

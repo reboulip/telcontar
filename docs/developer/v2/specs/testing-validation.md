@@ -512,7 +512,7 @@ The embedded runtime is tested against a fake model provider, never a real one.
   starts no turn and a URL form is declined without an event; a turn stops at 30 requests
   (`stopped` `limit`); and every skill of the plugin loads as a deferred capability.
 - **Dashboard** (Phase 37, AL2a): `views/test/dashboard.test.jsx` tests the treemap (the documents
-  counted directly in each folder; nothing drawn that cannot be, grey for no value), the page (the
+  counted directly in each folder; nothing drawn that cannot be, empty for no value), the page (the
   counts, the folders, the next steps) and the scan button; `views/test/app.test.jsx` covers the app
   screens; `tests/mcp/test_views.py` checks that
   `kb_dashboard` carries `ui://tct/dashboard` and opens the `dashboard` view; and the dashboard
