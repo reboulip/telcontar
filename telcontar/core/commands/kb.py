@@ -26,6 +26,7 @@ from telcontar.core.repository.base import (
     resolve_base,
 )
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, read_kb_toml, update_kb_toml
+from telcontar.core.repository.jsonl import write_atomic
 from telcontar.core.repository.layout import LEGACY_DIR, Layout
 from telcontar.core.state.jobstore import RoutingJobStore, SqliteJobStore
 from telcontar.core.userconfig import Language
@@ -289,6 +290,8 @@ def kb_list(ctx: CallContext, params: NoParams) -> KbList:
             info = {}
         if not isinstance(info, dict):
             info = {}
+        if info.get("forgotten") is True:
+            continue
         roots = [r for r in info.get("roots") or [] if isinstance(r, str)]
         root = roots[0] if roots else None
         name = None
@@ -311,3 +314,33 @@ def kb_list(ctx: CallContext, params: NoParams) -> KbList:
         )
     found.sort(key=lambda entry: entry.last_open or "", reverse=True)
     return KbList(bases=found)
+
+
+class KbForgetParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kb_id: str
+
+
+class KbForgetResult(BaseModel):
+    kb_id: str
+    forgotten: bool
+
+
+@command("kb.forget", params=KbForgetParams, result=KbForgetResult, read_only=False, needs_kb=False)
+def kb_forget(ctx: CallContext, params: KbForgetParams) -> KbForgetResult:
+    """Take a base off the list of bases. Nothing is deleted: the folder, its ``.tct`` and the
+    local state stay, and opening the base again lists it again."""
+    kb_id = params.kb_id.upper()
+    if kb_id in {handle.kb_id for handle in ctx.engine.open_kbs()}:
+        raise TctError(ErrorCode.invalid_argument, "this base is open", "Close it first.")
+    info = ctx.home.kb_dir(kb_id) / "kb.json"
+    try:
+        found = json.loads(info.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise TctError(ErrorCode.kb_not_found, f"no base {kb_id} in the list") from exc
+    if not isinstance(found, dict):
+        raise TctError(ErrorCode.kb_not_found, f"no base {kb_id} in the list")
+    found["forgotten"] = True
+    write_atomic(info, (json.dumps(found, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    return KbForgetResult(kb_id=kb_id, forgotten=True)

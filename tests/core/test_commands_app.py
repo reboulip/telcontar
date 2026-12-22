@@ -50,6 +50,24 @@ async def test_the_bases_are_listed_newest_first_even_gone_or_broken(
     assert listed[0]["name"] == "second" and listed[0]["root"] == str(tmp_path / "second")
 
 
+async def test_a_base_is_forgotten_not_deleted_and_comes_back_when_opened(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    kb = await base(client, tmp_path / "old")
+    with pytest.raises(TctError) as caught:
+        await client.call("kb.forget", {"kb_id": kb})  # still open
+    assert caught.value.code == ErrorCode.invalid_argument
+    await client.close_kb(kb)
+    assert (await client.call("kb.forget", {"kb_id": kb})) == {"kb_id": kb, "forgotten": True}
+    assert (await client.call("kb.list"))["bases"] == []
+    assert (tmp_path / "old" / ".tct").is_dir() and (client.engine.home.kb_dir(kb)).is_dir()
+    await client.open_kb(tmp_path / "old")
+    assert [b["kb_id"] for b in (await client.call("kb.list"))["bases"]] == [kb]
+    with pytest.raises(TctError) as unknown:
+        await client.call("kb.forget", {"kb_id": "01J0000000000000000000000Z"})
+    assert unknown.value.code == ErrorCode.kb_not_found
+
+
 async def test_the_plans_are_listed_newest_first_and_filtered(
     client: InProcessClient, tmp_path: Path
 ) -> None:

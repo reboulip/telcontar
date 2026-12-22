@@ -939,7 +939,7 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   no base, voided by a daemon restart) kept in `sessionStorage`. `app.link`, which mints the boot
   code, refuses every `mcp:*` client (`approval_required`).
 - **The app token acts as the user, from a fixed list.** `POST /api/call/<method>` runs as the actor
-  `app` and accepts only `APP_METHODS` (`kb.list`, `kb.open`, `kb.init`, `kb.scan`, `kb.status`,
+  `app` and accepts only `APP_METHODS` (`kb.list`, `kb.forget`, `kb.open`, `kb.init`, `kb.scan`, `kb.status`,
   `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`, `plan.undo`, `trash.list`,
   `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
