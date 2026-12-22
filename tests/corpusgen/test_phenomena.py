@@ -13,13 +13,11 @@ from pathlib import Path
 
 import pytest
 from msoffcrypto import OfficeFile
-from pdfminer.high_level import extract_text as pdf_text
-from pdfminer.pdfdocument import PDFPasswordIncorrect
-from pdfminer.pdfparser import PDFSyntaxError
 
 from benchmarks.corpusgen.corpora.generic import load_bank
 from benchmarks.corpusgen.corpora.sirh import bank
 from benchmarks.corpusgen.hostile import apply_hostile_overlay
+from telcontar.core.extraction.text import ExtractionFailed, extract
 from tests.corpusgen.test_ground_truth import shingles
 from tests.support.corpora import copy_corpus
 
@@ -207,15 +205,13 @@ def test_protected_and_corrupt_files_cannot_be_read(corpus_path: Path, truth: di
         assert not document["has_text"] and not document["fragment_list"]
         if document["expected_failure"] == "encrypted":
             if document["format"] == "pdf":
-                with pytest.raises(PDFPasswordIncorrect):
-                    pdf_text(io.BytesIO(data))
+                with pytest.raises(ExtractionFailed, match="encrypted"):
+                    extract(io.BytesIO(data), "a.pdf")
             else:
                 assert OfficeFile(io.BytesIO(data)).is_encrypted()
         elif document["format"] == "pdf":
-            try:
-                assert not pdf_text(io.BytesIO(data)).strip()
-            except PDFSyntaxError:
-                pass
+            with pytest.raises(ExtractionFailed, match="corrupt"):
+                extract(io.BytesIO(data), "a.pdf")
         else:
             assert not zipfile.is_zipfile(io.BytesIO(data))
 

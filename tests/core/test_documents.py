@@ -358,8 +358,8 @@ def test_set_failed_keeps_the_first_time_for_the_same_reason(repos: Repos) -> No
 def test_embedded_and_prequal_are_stored_and_idempotent(repos: Repos) -> None:
     repos.contents.ensure(A, size=1)
     embedded = {"title": "Plan", "author": "R. Doe", "created": "2026-01-02T03:04:05Z"}
-    assert repos.contents.set_embedded(A, embedded) is True
-    assert repos.contents.set_embedded(A, dict(embedded)) is False
+    assert repos.contents.set_prequal(A, None, embedded=embedded) is True
+    assert repos.contents.set_prequal(A, None, embedded=dict(embedded)) is False
     stamp = Prequal(producer="tct-prequal@1", at="2026-12-05T09:00:00.000Z")
     assert repos.contents.set_prequal(A, stamp) is True
     assert repos.contents.set_prequal(A, stamp) is False

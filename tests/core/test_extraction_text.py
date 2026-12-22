@@ -6,7 +6,7 @@ import hashlib
 import io
 import subprocess
 import sys
-import threading
+import time
 import zipfile
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -17,6 +17,7 @@ import pytest
 from telcontar.core.client import InProcessClient
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.extraction import formats, process
 from telcontar.core.extraction import text as text_module
 from telcontar.core.extraction.text import (
     ExtractionFailed,
@@ -85,7 +86,8 @@ def test_a_msg_goes_through_extract_msg(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.setitem(sys.modules, "extract_msg", type(sys)("extract_msg"))
     monkeypatch.setattr(sys.modules["extract_msg"], "openMsg", lambda stream: Fake(), raising=False)
-    assert run(b"x", "m.msg") == "From: a@x\nTo: b@x\nDate: d\nSubject: s\n\ntext"
+    text = formats.read(io.BytesIO(b"x"), ".msg")  # in this process: the fake is only here
+    assert text == "From: a@x\nTo: b@x\nDate: d\nSubject: s\n\ntext"
     assert Fake.closed
 
 
@@ -93,8 +95,37 @@ def test_a_broken_msg_is_corrupt() -> None:
     assert reason_of(b"not an OLE file", "m.msg") == "corrupt"
 
 
-def test_other_formats_go_through_markitdown() -> None:
-    assert run(b"<h1>Title</h1><p>Hello</p>", "page.html").split() == ["#", "Title", "Hello"]
+def test_an_html_page_keeps_its_structure() -> None:
+    page = (
+        "<html><head><title>no</title><script>no()</script></head><body><h1>Été\n 1</h1><p>One "
+        "<b>big</b>\n word</p><ul><li>a<li>b</ul><table><tr><th>A</th><th>B</th></tr>"
+        "<tr><td>1</td><td>2</td></tr></table></body></html>"
+    )
+    expected = "# Été 1\n\nOne big word\n\n* a\n\n* b\n\n| A | B |\n| 1 | 2 |"
+    assert run(page.encode(), "page.html") == expected
+    assert run(b'<meta charset="iso-8859-1"><p>\xe9t\xe9</p>', "old.html") == "été"
+
+
+def test_other_text_files_are_read_whatever_their_encoding() -> None:
+    assert run('{"a": "é"}'.encode(), "a.json") == '{"a": "é"}'
+    assert run("été €".encode("cp1252"), "a.log") == "été €"
+    assert run("<a>é</a>".encode("utf-16"), "a.xml") == "<a>é</a>"
+
+
+def test_an_archive_gives_the_text_of_the_files_it_can_read() -> None:
+    inner, outer = io.BytesIO(), io.BytesIO()
+    with zipfile.ZipFile(inner, "w") as archive:
+        archive.writestr("deep.txt", "not opened")
+    with zipfile.ZipFile(outer, "w") as archive:
+        archive.writestr("in/a.txt", "hello")
+        archive.writestr("bad.docx", "not a zip")
+        archive.writestr("inner.zip", inner.getvalue())
+    assert run(outer.getvalue(), "a.zip") == "## File: in/a.txt\n\nhello"
+    assert reason_of(outer.getvalue(), "a.odt") == "unsupported"
+
+
+def test_an_image_has_no_text_and_is_not_a_failure() -> None:
+    assert run(b"\x89PNG\r\n\x1a\n\x00", "a.png") == ""
 
 
 def test_a_format_nobody_converts_is_unsupported() -> None:
@@ -140,23 +171,69 @@ def test_a_pdf_with_a_text_less_page_gives_an_empty_text() -> None:
     assert run(pdf_bytes(), "a.pdf").strip() == ""
 
 
-def test_a_slow_parse_is_a_timeout_and_the_caller_gets_control_back(
+def reader_that(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, script: str) -> Path:
+    """Replace the reader process by a small script. Return a file that gets a line per start."""
+    starts = tmp_path / "starts"
+    code = f"import sys, time\nopen({str(starts)!r}, 'a').write('x\\n')\n{script}"
+    monkeypatch.setattr(process, "_command", lambda: [sys.executable, "-c", code])
+    monkeypatch.setattr(process, "_idle", [])
+    return starts
+
+
+READY = "print('{\"ready\": true}', flush=True)\nsys.stdin.readline()\n"
+
+
+def test_a_slow_parse_is_a_timeout_and_its_process_is_stopped(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    starts = reader_that(monkeypatch, tmp_path, READY + "time.sleep(60)")
+    begun = time.monotonic()
+    assert reason_of(b"x", "a.html", timeout=0.2) == "timeout"
+    assert time.monotonic() - begun < 20
+    assert starts.read_text() == "x\n" and process._idle == []  # neither tried again nor kept
+
+
+def test_a_parser_that_crashes_twice_is_corrupt(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    starts = reader_that(monkeypatch, tmp_path, READY + "sys.exit(9)")
+    assert reason_of(b"x", "a.html") == "corrupt"
+    assert starts.read_text() == "x\nx\n"
+
+
+def test_a_reader_killed_while_it_waited_does_not_make_a_good_file_corrupt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    release = threading.Event()
-    monkeypatch.setattr(text_module, "_convert", lambda stream, suffix: release.wait(10) and "late")
-    try:
-        assert reason_of(b"x", "a.html", timeout=0.05) == "timeout"
-    finally:
-        release.set()
+    monkeypatch.setattr(process, "_idle", [])
+    assert run(b"<p>one</p>", "a.html") == "one"
+    process._idle[0]._process.kill()
+    assert run(b"<p>two</p>", "a.html") == "two"
 
 
-def test_a_parser_error_is_corrupt(monkeypatch: pytest.MonkeyPatch) -> None:
-    def boom(stream: BinaryIO, suffix: str) -> str:
-        raise RuntimeError("converter bug")
+def test_a_reader_is_kept_for_the_next_file_and_stopped_when_idle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(process, "_idle", [])
+    run(b"<p>one</p>", "a.html")
+    (reader,) = process._idle
+    monkeypatch.setattr(process, "IDLE_SECONDS", 0.05)
+    run(b"<p>two</p>", "a.html")
+    assert reader._process.wait(20) is not None and process._idle == []
 
-    monkeypatch.setattr(text_module, "_convert", boom)
-    assert reason_of(b"x", "a.html") == "corrupt"
+
+@pytest.mark.parametrize(
+    "script",
+    ["sys.exit(1)", READY + 'print(\'{"broken": "no module"}\', flush=True)\ntime.sleep(9)'],
+)
+def test_a_broken_install_is_an_error_and_not_a_corrupt_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, script: str
+) -> None:
+    reader_that(monkeypatch, tmp_path, script)
+    with pytest.raises(TctError) as caught:
+        run(b"x", "a.html")
+    assert caught.value.code == ErrorCode.internal
+    for reader in process._idle:
+        reader.stop()
 
 
 # -- cache and markers -----------------------------------------------------------------------------
@@ -303,19 +380,10 @@ async def test_retry_reruns_a_failed_content_and_a_success_clears_the_marker(
 def test_heavy_converters_are_not_imported_with_the_module(module: str) -> None:
     code = (
         f"import sys, {module}\n"
-        "bad = [m for m in ('markitdown', 'extract_msg', 'pdfminer') if m in sys.modules]\n"
+        "bad = [m for m in ('lxml', 'extract_msg', 'pypdfium2', 'openpyxl') if m in sys.modules]\n"
         "assert not bad, bad\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True, timeout=120
     )
     assert done.returncode == 0, done.stderr
-
-
-def test_a_broken_markitdown_install_is_an_error_and_not_a_corrupt_file(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setitem(sys.modules, "markitdown", None)  # makes ``import markitdown`` fail
-    with pytest.raises(TctError) as caught:
-        text_module._parse(io.BytesIO(b"PK"), ".docx")
-    assert caught.value.code == ErrorCode.internal

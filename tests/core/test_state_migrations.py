@@ -31,6 +31,7 @@ ALL_TABLES = {
     *PROJECTION_TABLES,
     *LOCAL_TABLES,
     "search_fts",
+    "search_row",
 }
 
 

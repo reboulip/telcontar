@@ -136,8 +136,8 @@ async def test_a_daemon_restart_is_invisible_to_a_read(
 def test_the_server_imports_nothing_heavy() -> None:
     code = (
         "import sys, telcontar.mcp.server;"
-        "heavy = [m for m in ('telcontar.core.engine', 'duckdb', 'markitdown', 'onnxruntime', "
-        "'magika', 'pypdf', 'pydantic_ai', 'openai', 'fastmcp') if m in sys.modules];"
+        "heavy = [m for m in ('telcontar.core.engine', 'duckdb', 'lxml', 'onnxruntime', "
+        "'openpyxl', 'pypdfium2', 'pydantic_ai', 'openai', 'fastmcp') if m in sys.modules];"
         "print(heavy)"
     )
     out = subprocess.run(

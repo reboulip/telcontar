@@ -277,7 +277,12 @@ on open work.
 - Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
 - Windows, other-user refusal of the daemon named pipe: never checked (needs a second account); check it at Gate G5 at the latest.
 - `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Measure on Windows first (fsync of the undo journal at each step, record store writes, `Path.resolve`), then batch what can be batched without losing the crash guarantee; undo too.
-- First `search` of a session takes minutes on `sirh` M (Gates G3 and G4).
+- First `search` of a session takes minutes on `sirh` M (Gates G3 and G4). To measure again: the index work of 2026-12-22 (`search_row`) removed the slow part of an index refill.
+- Performance, the change of architecture (user decision, 2026-12-22; measurements, target, steps, risks and acceptance in `docs/developer/v2/performance-backlog.md`), in this order:
+  - P1: reads that do not load the whole base (`doc.text`, `doc.list`, `kb.status`, the note check of `search`). Small.
+  - P2: load the CLI commands on demand (0.73 s before a command starts, 0.39 s possible). Small.
+  - P3: the MCP server inside the daemon, `tct mcp` as a light relay (80 MB and 2.3 s a session today). Large, high risk: a Windows proof of concept and an ADR first.
+  - P4: MinHash signatures in Rust, only if they take more than half of a `bundle.candidates` run on a real base (19 % on the synthetic corpus).
 - Plan view readability (Gate G4 first run): long paths hard to read, drag and drop only from the table to the tree, Enter on a row reached « Remove ».
 - Plan view graphics (Gate G4 second run, R-03): the "after" tree must show the files each folder will hold; drag and drop does not work in the Claude Desktop frame (the keyboard path does).
 - Dialogue: a clickable link to each cited document (Gate G4 second run, R-05).

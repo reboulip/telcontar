@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 from collections import Counter
+from functools import cached_property
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
@@ -390,14 +391,16 @@ class _Run:
         self.claimed.add(collision_key(rel))
         self._change("write_file", "ok", to=rel, bytes=len(op.content.encode("utf-8")))
 
+    @cached_property
+    def _taxonomy(self) -> taxonomy.Taxonomy | None:
+        """Read once for the whole plan: a plan can file hundreds of documents."""
+        version = self.plan.taxonomy_version
+        layout = self.kb.layout
+        return taxonomy.get(layout, version) if version else taxonomy.target(layout)
+
     def _set_category(self, op: Any) -> None:
         if target := self._resolve(op):
-            version = self.plan.taxonomy_version
-            known = (
-                taxonomy.get(self.kb.layout, version)
-                if version
-                else taxonomy.target(self.kb.layout)
-            )
+            known = self._taxonomy
             if known and op.category not in {c.id for c in known.categories}:
                 self._check(
                     "unknown_category",

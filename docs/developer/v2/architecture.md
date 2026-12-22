@@ -103,6 +103,7 @@ Explorer right-click menu. See [Integration & deployment](specs/integration-depl
 | Process | Started by | Lifetime | Talks to |
 |---|---|---|---|
 | `tct daemon` | first client (CLI, `tct mcp`, app launcher, right-click) | until idle timeout (default 15 min, no client, no job) | bases on disk, local models, LLM (embedded runtime only) |
+| reader (`tct _read-files`) | the daemon, at the first Office, PDF or HTML file to read | until 60 s without work, or a parse that hangs | daemon (pipes); see [ADR-42](decisions.md#adr-42-files-are-parsed-in-a-reader-process) |
 | `tct mcp` | each runtime, via its MCP config | the runtime's session | daemon (IPC) |
 | `tct <command>` | user, skill scripts, Explorer verbs, scheduled tasks | one command | daemon (IPC) |
 | browser / pywebview | `tct app` or the right-click | user | daemon (HTTP 127.0.0.1) |

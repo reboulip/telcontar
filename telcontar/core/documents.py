@@ -29,7 +29,7 @@ caller's job (``RecordStore.batch()``). A stored record that no longer fits its 
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import AliasChoices, BaseModel, Field, ValidationError
@@ -192,6 +192,24 @@ def _check_name(name: str) -> str:
     if not name:
         raise _bad("a field name is needed")
     return name
+
+
+def _check_location_field(name: str, value: FieldValue) -> None:
+    _check_name(name)
+    if value.source not in LOCATION_SOURCES:
+        raise _bad(
+            f"a document record holds only filename and path fields, not {value.source}",
+            "Fields from other sources belong to the content record.",
+        )
+
+
+def _check_content_field(name: str, value: FieldValue) -> None:
+    _check_name(name)
+    if value.source in LOCATION_SOURCES:
+        raise _bad(
+            f"a content record cannot hold a {value.source} field",
+            "Fields deduced from the name or the path belong to the document record.",
+        )
 
 
 # -- repositories --------------------------------------------------------------------------------
@@ -367,12 +385,7 @@ class DocumentRepository(_Repository[DocumentRecord]):
         """Set a field deduced from the file's location (source ``filename`` or ``path``). Any
         other source belongs to the content record. See ``provenance.place_field`` for the
         rules."""
-        _check_name(name)
-        if value.source not in LOCATION_SOURCES:
-            raise _bad(
-                f"a document record holds only filename and path fields, not {value.source}",
-                "Fields from other sources belong to the content record.",
-            )
+        _check_location_field(name, value)
 
         def apply(doc: DocumentRecord, at: str) -> None:
             place_field(doc.fields, doc.proposals, name, value)
@@ -389,11 +402,22 @@ class DocumentRepository(_Repository[DocumentRecord]):
 
         return self._update(doc_id, apply, what="document")
 
-    def set_prequal(self, doc_id: str, prequal: Prequal) -> bool:
-        """Stamp the location-based pre-qualification of a document."""
+    def set_prequal(
+        self,
+        doc_id: str,
+        prequal: Prequal | None,
+        fields: Sequence[tuple[str, FieldValue]] = (),
+    ) -> bool:
+        """Stamp the location-based pre-qualification of a document and set the ``fields`` it
+        deduced, in one record line. ``None`` keeps the stamp."""
+        for name, value in fields:
+            _check_location_field(name, value)
 
         def apply(doc: DocumentRecord, at: str) -> None:
-            doc.prequal = prequal
+            for name, value in fields:
+                place_field(doc.fields, doc.proposals, name, value)
+            if prequal is not None:
+                doc.prequal = prequal
 
         return self._update(doc_id, apply, what="document")
 
@@ -436,12 +460,7 @@ class ContentRepository(_Repository[ContentRecord]):
         """Set a field deduced from the content (any source but ``filename`` and ``path``). See
         ``provenance.place_field`` for the rules. A human value set here is shared by every
         document with this content."""
-        _check_name(name)
-        if value.source in LOCATION_SOURCES:
-            raise _bad(
-                f"a content record cannot hold a {value.source} field",
-                "Fields deduced from the name or the path belong to the document record.",
-            )
+        _check_content_field(name, value)
 
         def apply(content: ContentRecord, at: str) -> None:
             place_field(content.fields, content.proposals, name, value)
@@ -462,19 +481,26 @@ class ContentRepository(_Repository[ContentRecord]):
 
         return self._update(content_id, apply, what="content")
 
-    def set_embedded(self, content_id: str, embedded: dict[str, Any]) -> bool:
-        """Store the raw metadata read from the file itself."""
+    def set_prequal(
+        self,
+        content_id: str,
+        prequal: Prequal | None,
+        fields: Sequence[tuple[str, FieldValue]] = (),
+        embedded: dict[str, Any] | None = None,
+    ) -> bool:
+        """Stamp the content-based pre-qualification of a content, with the raw metadata read from
+        the file itself and the ``fields`` deduced from it, in one record line. ``None`` keeps the
+        stamp, or the metadata."""
+        for name, value in fields:
+            _check_content_field(name, value)
 
         def apply(content: ContentRecord, at: str) -> None:
-            content.embedded = embedded
-
-        return self._update(content_id, apply, what="content")
-
-    def set_prequal(self, content_id: str, prequal: Prequal) -> bool:
-        """Stamp the content-based pre-qualification of a content."""
-
-        def apply(content: ContentRecord, at: str) -> None:
-            content.prequal = prequal
+            if embedded is not None:
+                content.embedded = embedded
+            for name, value in fields:
+                place_field(content.fields, content.proposals, name, value)
+            if prequal is not None:
+                content.prequal = prequal
 
         return self._update(content_id, apply, what="content")
 

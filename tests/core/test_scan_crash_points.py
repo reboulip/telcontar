@@ -133,11 +133,11 @@ class SweepCrash:
         if where == "sweep:in_contents":
             original = ContentRepository.set_prequal
 
-            def counting(repo: ContentRepository, content_id: str, prequal: Any) -> bool:
+            def counting(repo: ContentRepository, content_id: str, *found: Any) -> bool:
                 self._stamps += 1
                 if self._stamps == 2:
                     self.fire()  # the second content is not stamped; the first one was
-                return original(repo, content_id, prequal)
+                return original(repo, content_id, *found)
 
             monkeypatch.setattr(ContentRepository, "set_prequal", counting)
 

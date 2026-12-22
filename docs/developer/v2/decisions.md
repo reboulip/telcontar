@@ -48,10 +48,8 @@ gate on 2026-12-05 (D-13: go)**. The ADRs below carry the details.
 | Point 5 | Browser links of the views | Decided by the user in Phase 35 (2026-12-12): keep as is. The links of the policy, taxonomy and review pages can act as the user, like the plan link. Accepted risk, stated in the [security model](../security-model.md), section 8. |
 
 **Windows ARM64 (D-14).** The release workflow builds the `relate-db` wheel. `ci-windows.yml` runs the
-suites on `windows-latest` and `windows-11-arm`. Two settings give ARM64 an `onnxruntime` with a
-`win_arm64` wheel: the uv constraint `magika<0.6.3` (0.6.3 pins `onnxruntime<=1.20.1` on win32), and
-`[tool.uv] required-environments` (Windows ARM64, Python below 3.15), so that `uv.lock` holds
-onnxruntime 1.32.
+suites on `windows-latest` and `windows-11-arm`. `[tool.uv] required-environments` (Windows ARM64, Python
+below 3.15) makes `uv.lock` hold an `onnxruntime` with a `win_arm64` wheel (1.32).
 
 **Findings of the checks:**
 
@@ -966,6 +964,27 @@ profiles, local inference) on every user of a PC, and a user must not be able to
 false` with a sensitivity `person` rule of `mask` or `block` blocks every `doc_text` to a non-local
 runtime with `pii_unchecked` (no local entity stage writes the person spans). Details:
 [Safety & policy](specs/safety-policy.md#enterprise-policy-dep-04).
+
+---
+
+### ADR-42 — Files are parsed in a reader process
+
+**Status:** Accepted 2026-12-22 (user decision after the [performance review](performance-backlog.md)), implemented in
+`telcontar.core.extraction.process` and `formats.py`.
+**Context.** `markitdown` read Office files and PDFs with pure Python. It took two thirds of the time of the first
+search for related folders (326 s of 488 s on 2,000 documents), and loading it added 137 MB to the daemon. It also
+brought `pandas`, `magika` and `pillow`. The fast readers (`lxml`, PDFium) are C and C++ code that reads files nobody
+checked: a crash there must not stop the daemon.
+**Decision.**
+
+1. The readers use `lxml`, `openpyxl`, `xlrd` and `pypdfium2`. `markitdown` and `pdfminer.six` are removed.
+2. They run in a child process of the daemon, started at the first file that needs one and stopped after 60 s without
+   work. The daemon sends the bytes over a pipe and gets text back.
+3. The facades and the daemon do not change: the reader is a detail of the core library.
+
+**Known limits.** This is a separation, not a sandbox: the reader has the rights of the user. It has no memory limit. A
+text can differ from the one that markitdown gave in its layout (never in its words, on 1,330 files of the synthetic
+corpora). A text already in the cache is kept, so the fragments of a known document do not change.
 
 ---
 

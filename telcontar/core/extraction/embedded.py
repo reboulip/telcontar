@@ -4,7 +4,7 @@
 ``title``, ``author``, ``created``, ``modified`` and ``last_modified_by`` (a value is a string or
 ``None``), or ``None`` when the file gives no fact. ``None`` covers every reason alike: an unknown
 format, a file that is corrupt, encrypted or too large, a reader that failed, a file whose
-properties are all empty. A reader never raises and never returns a half-parsed value: the caller
+properties are all empty. A bad file never raises and never gives a half-parsed value: the caller
 cannot tell these cases apart on purpose (marking a file ``failed`` is the job of the later text
 extraction, not of this function).
 
@@ -14,9 +14,9 @@ The format comes from the first bytes of the file, not from its extension:
   ``docProps/core.xml``: ``dc:title``, ``dc:creator``, ``cp:lastModifiedBy``, ``dcterms:created``
   and ``dcterms:modified``. The member is read only if its declared size is at most 1 MiB, and an
   XML document with a DTD or entity declaration is refused (a core-properties part has neither).
-* ``%PDF-`` is a PDF. The Info dictionary is read with ``pdfminer.six`` (imported on first use, to
-  keep start-up fast): ``Title``, ``Author``, ``CreationDate``, ``ModDate``. A file larger than
-  50 MiB is not parsed. PDF has no "last modified by": that key stays ``None``.
+* ``%PDF-`` is a PDF. The reader process (``process.py``) reads its Info dictionary: ``Title``,
+  ``Author``, ``CreationDate``, ``ModDate``. A file larger than 50 MiB is not parsed. PDF has no
+  "last modified by": that key stays ``None``.
 * An e-mail (``.eml``) has no magic number. It is read only if the name ends in ``.eml`` **and**
   the header block parses with at least one of ``Subject``, ``From`` and ``Date``: they give
   ``title``, ``author`` (the display name, else the address) and ``created``.
@@ -37,14 +37,15 @@ import os
 import re
 import unicodedata
 import zipfile
-import zlib
 from datetime import UTC, datetime, timedelta
 from email.parser import HeaderParser
 from email.policy import default as default_policy
 from email.utils import parsedate_to_datetime
-from types import SimpleNamespace
 from typing import Any, BinaryIO
 from xml.etree import ElementTree
+
+from telcontar.core.errors import TctError
+from telcontar.core.extraction.process import read_pdf_info
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ Embedded = dict[str, str | None]
 
 MAX_OOXML_MEMBER = 1024 * 1024
 MAX_PDF_BYTES = 50 * 1024 * 1024
-MAX_FLATE_OUT = 8 * 1024 * 1024
+PDF_TIMEOUT = 10.0
 MAX_EML_HEADER_BYTES = 256 * 1024
 MAX_TEXT_CHARS = 500
 
@@ -191,6 +192,8 @@ def read_embedded(stream: BinaryIO, name: str = "") -> Embedded | None:
             facts = _read_pdf(stream, size)
         elif name.casefold().endswith(".eml"):
             facts = _read_eml(stream)
+    except TctError:  # the reader process cannot run: that says nothing about the file
+        raise
     except Exception as exc:  # hostile input: any failure means "no facts"
         logger.debug("no embedded facts: %s", type(exc).__name__)
         return None
@@ -268,48 +271,13 @@ def read_labels(stream: BinaryIO) -> str | None:
 # -- PDF ---------------------------------------------------------------------------------------------
 
 
-def _bounded_decompress(data: bytes) -> bytes:
-    """``zlib.decompress`` with an output cap. A bad, truncated or oversized stream raises
-    ``ValueError``, not ``zlib.error``, so pdfminer skips its byte-by-byte repair (quadratic)."""
-    flate = zlib.decompressobj()
-    try:
-        out = flate.decompress(data, MAX_FLATE_OUT + 1)
-    except zlib.error as exc:
-        raise ValueError("bad flate stream") from exc
-    if len(out) > MAX_FLATE_OUT or not flate.eof:
-        raise ValueError("flate stream too large or truncated")
-    return out
-
-
-_BOUNDED_ZLIB = SimpleNamespace(
-    decompress=_bounded_decompress, decompressobj=zlib.decompressobj, error=zlib.error
-)
-
-
 def _read_pdf(stream: BinaryIO, size: int) -> Embedded | None:
     if size > MAX_PDF_BYTES:
         return None
-    from pdfminer import pdftypes  # lazy: start-up budget
-    from pdfminer.pdfdocument import PDFDocument
-    from pdfminer.pdfparser import PDFParser
-    from pdfminer.pdftypes import resolve1
-    from pdfminer.utils import decode_text
-
-    # pdfminer has no output limit: a few KB of Flate can decode to gigabytes. Swap the module's
-    # ``zlib`` for the bounded one (process-wide on purpose: a later text extraction is capped too).
-    # shortcut: relies on pdftypes calling ``zlib.decompress`` by that name; the tests notice.
-    vars(pdftypes)["zlib"] = _BOUNDED_ZLIB
-    document = PDFDocument(PDFParser(stream))
+    info = read_pdf_info(stream, PDF_TIMEOUT)
 
     def text_of(key: str) -> str | None:
-        for info in document.info:  # the newest trailer first
-            value = resolve1(info.get(key))
-            if isinstance(value, bytes):
-                value = decode_text(value)
-            text = clean_text(value)
-            if text:
-                return text
-        return None
+        return clean_text(info.get(key))
 
     created, modified = text_of("CreationDate"), text_of("ModDate")
     return _facts(

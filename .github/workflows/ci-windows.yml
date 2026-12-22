@@ -74,7 +74,7 @@ jobs:
       - name: Smoke test the tct entry point
         run: |
           uv run tct --version
-          uv run python -c "import magika, onnxruntime, markitdown; print('extraction stack imports')"
+          uv run python -c "import lxml.etree, openpyxl, pypdfium2, xlrd; print('extraction stack imports')"
 
       # The cross-user proof of the pipe (S8, other user): the real daemon, a new local account that
       # is not an administrator. A runner is an admin on a server SKU, so a client PC at Gate G2 repeats it.

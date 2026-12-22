@@ -25,6 +25,7 @@ journal, path guards, egress log), but not its host process.
 | [Telcontar 2.x — Spécifications initiales](https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q) (French, v0.2) | The reviewed functional specification. Holds the requirement IDs, the 1.x → 2.x inventory and the question register (Q-01…Q-32). |
 | [Architecture decisions](decisions.md) | Every structural decision taken in the specification, with context and consequences. |
 | [Architecture](architecture.md) | Components, process model, storage, data flow. |
+| [Performance backlog](performance-backlog.md) | The performance work put off until after 2.0: measurements, target, steps, risks. |
 | `specs/*.md` (below) | Detailed, implementable specifications per subsystem. Sprint planners read these. |
 | `ROADMAP.md`, Phases 28–38 | The delivery plan: one roadmap phase per sprint, with validation gates. |
 

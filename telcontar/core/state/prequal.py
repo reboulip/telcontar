@@ -73,7 +73,7 @@ logger = logging.getLogger(__name__)
 
 PRODUCER = PREQUAL_PRODUCER
 CHUNK = 200
-"""Records written per lock hold (one ``records.batch()`` and one fsync)."""
+"""Records written per lock hold (one ``records.batch()``)."""
 CONTENT_CHUNK = 50
 """Files read before their results are written."""
 
@@ -523,6 +523,9 @@ class _Sweep:
     def run(self) -> PrequalOutcome:
         prequalified = self._documents()
         reads = self._contents_step()
+        # One fsync for the whole sweep: after a power cut, what is lost is unstamped and redone.
+        with self._ctx.write_lock():
+            self._kb.records.sync()
         return PrequalOutcome(prequalified=prequalified, embedded_reads=reads)
 
     # -- documents ------------------------------------------------------------------------------
@@ -543,7 +546,6 @@ class _Sweep:
                         written += self._qualify_document(
                             row["doc_id"], row["content_id"], row["path"], row["prequal_producer"]
                         )
-                self._kb.records.sync()
             done += len(chunk)
             self._ctx.progress(done, len(rows))
         return written
@@ -551,13 +553,15 @@ class _Sweep:
     def _qualify_document(
         self, doc_id: str, content_id: str, path: str, stamp_producer: str | None
     ) -> int:
-        wrote = False
-        for deduction in deduce_from_location(path):
-            value = field_value(deduction, content_id=content_id, at=self._at)
-            wrote |= self._docs.set_field(doc_id, deduction.name, value)
-        if stamp_producer != PRODUCER:
-            wrote |= self._docs.set_prequal(doc_id, Prequal(producer=PRODUCER, at=self._at))
-        return 1 if wrote else 0
+        fields = self._values(deduce_from_location(path), content_id)
+        stamp = None if stamp_producer == PRODUCER else self._stamp()
+        return 1 if self._docs.set_prequal(doc_id, stamp, fields) else 0
+
+    def _stamp(self) -> Prequal:
+        return Prequal(producer=PRODUCER, at=self._at)
+
+    def _values(self, found: list[Deduction], content_id: str) -> list[tuple[str, FieldValue]]:
+        return [(d.name, field_value(d, content_id=content_id, at=self._at)) for d in found]
 
     # -- contents -------------------------------------------------------------------------------
 
@@ -585,7 +589,6 @@ class _Sweep:
                 with self._kb.records.batch():
                     for content_id, facts in results:
                         self._qualify_content(content_id, facts)
-                self._kb.records.sync()
             done += len(chunk)
             self._ctx.progress(done, len(wanted))
         return reads
@@ -627,11 +630,11 @@ class _Sweep:
         record = self._contents.get(content_id)
         if record is None:
             return
-        if facts is not None:
-            if record.embedded != facts:
-                self._contents.set_embedded(content_id, dict(facts))
-            for deduction in deduce_from_embedded(facts):
-                value = field_value(deduction, content_id=content_id, at=self._at)
-                self._contents.set_field(content_id, deduction.name, value)
-        if record.prequal is None or record.prequal.producer != PRODUCER:
-            self._contents.set_prequal(content_id, Prequal(producer=PRODUCER, at=self._at))
+        fields = self._values(deduce_from_embedded(facts), content_id) if facts else []
+        stamped = record.prequal is not None and record.prequal.producer == PRODUCER
+        self._contents.set_prequal(
+            content_id,
+            None if stamped else self._stamp(),
+            fields,
+            None if facts is None else dict(facts),
+        )

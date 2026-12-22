@@ -500,8 +500,8 @@ def _write_records(
                 )
             for stale in existing - {f.fragment_id for f in fragments}:
                 kb.records.tombstone(FRAGMENT_KIND, stale)
-        kb.records.flush()
-        kb.state.catch_up()
+        path = kb.layout.file_for_id(FRAGMENT_KIND, content_id)
+        kb.state.catch_up_file(kb.layout.relative(path))
 
 
 def _records_match(kb: Any, fragments: list[Fragment]) -> bool:

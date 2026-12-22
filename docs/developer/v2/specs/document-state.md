@@ -139,7 +139,7 @@ fields, `title`, `author` and `date`, with the producer `tct-prequal@1`. It neve
 | Format | Read | Limits |
 |---|---|---|
 | Office Open XML | `docProps/core.xml` | 1 MiB; XML with a DOCTYPE or an ENTITY is refused |
-| PDF | the document information | 50 MiB; each stream 8 MiB once decoded; a damaged stream gives no facts |
+| PDF | the document information, in the reader process | 50 MiB; 10 s |
 | `.eml` | `Subject`, `From`, `Date` | recognised by its name |
 
 Dates become `YYYY-MM-DDTHH:MM:SSZ` (UTC). Text is one line of at most 500 characters.
@@ -234,10 +234,19 @@ from the live file.
 | Format | Reader |
 |---|---|
 | `.txt`, `.md`, `.csv` | UTF-8 (a BOM is accepted, bad bytes are replaced) |
+| `.docx`, `.pptx` | `lxml`: headings, lists, tables, text boxes, accepted changes; slide titles, charts and notes |
+| `.xlsx`, `.xls` | `openpyxl` and `xlrd`: one table per sheet |
+| `.pdf` | PDFium (`pypdfium2`), one form feed after each page, so page numbers stay absolute |
+| `.html`, `.epub`, `.ipynb`, `.zip` | `lxml` and the standard library; a ZIP gives the text of the files it holds, not of the ZIPs in it |
 | `.eml` | the standard library: main headers and plain body, no attachments |
 | `.msg` | `extract_msg` |
-| `.pdf` | pdfminer, one form feed after each page, so page numbers stay absolute |
-| others | markitdown, imported only when needed |
+| others | plain text when the bytes are text; an image or a sound has no text; else `unsupported` |
+
+**The reader process.** Only `.txt`, `.md` and `.csv` are decoded in the daemon. Every other file is parsed in a
+separate process (`telcontar.core.extraction.process`, readers in `formats.py`; [ADR-42](../decisions.md#adr-42-files-are-parsed-in-a-reader-process)).
+The daemon sends the bytes that it opened and checked, not a path. A parse that hangs is stopped with its process. A
+reader that dies is started again once, then the file is `corrupt`. A reader without work for 60 s is stopped, and its
+memory goes back to the system.
 
 A failure has one stable reason: `encrypted`, `corrupt`, `too_large` (200 MB), `suspicious_archive` (a ZIP entry of 10 MB
 or more with a ratio above 100), `timeout` (30 s) or `unsupported`.
@@ -246,7 +255,7 @@ or more with a ratio above 100), `timeout` (30 s) or `unsupported`.
   (`retry_failed`). A success clears the marker.
 - A file that changed since the scan, or a transient read error, gives no text and no marker.
 - An empty text (a scan, an image) is not a failure.
-- *Known shortcut:* a parse that hangs keeps its thread after the timeout.
+- A reader that cannot start is an `internal` error, not a `corrupt` file.
 
 How the text is cut into fragments is in [Knowledge model](knowledge-model.md#fragments-mec-19-q-30).
 

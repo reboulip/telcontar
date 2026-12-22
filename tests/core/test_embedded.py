@@ -286,14 +286,15 @@ def test_a_pdf_over_the_size_cap_is_not_parsed(monkeypatch: pytest.MonkeyPatch) 
     assert read(data) is None
 
 
-def test_pdfminer_is_imported_only_when_a_pdf_is_read() -> None:
+def test_a_pdf_is_parsed_in_another_process() -> None:
     code = (
         "import io, sys\n"
+        "from telcontar.core.extraction import process\n"
         "from telcontar.core.extraction.embedded import read_embedded\n"
         "assert read_embedded(io.BytesIO(b'plain text'), 'a.txt') is None\n"
-        "assert 'pdfminer' not in sys.modules, 'imported too early'\n"
+        "assert not process._idle, 'started too early'\n"
         "read_embedded(io.BytesIO(b'%PDF-1.4'), 'a.pdf')\n"
-        "assert 'pdfminer' in sys.modules\n"
+        "assert process._idle and 'pypdfium2' not in sys.modules\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True, timeout=60

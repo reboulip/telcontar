@@ -205,7 +205,7 @@ The full suite takes about 20 minutes (2,783 tests, measured 2026-12-20). `slow`
 ### Dependencies
 
 - Run `uv lock` after a dependency change and commit the result. The lock also covers Windows ARM64 (`[tool.uv] required-environments`).
-- Two constraints keep the ARM64 install possible: `magika<0.6.3` (later versions pin an `onnxruntime` with no ARM64 wheel) and `aiofile<3.14` (later versions need a Rust build of `caio`).
+- One constraint keeps the ARM64 install possible: `aiofile<3.14` (later versions need a Rust build of `caio`).
 - `openai` is a dependency without its `[openai]` extra, which pulls `tiktoken`, with no ARM64 wheel.
 - On Windows ARM64, uv builds `relate-db` from source: the machine needs Rust and LLVM.
 

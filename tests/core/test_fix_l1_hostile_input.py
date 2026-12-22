@@ -7,9 +7,6 @@ import time
 import tracemalloc
 import zlib
 
-import pytest
-
-from telcontar.core.extraction import embedded
 from telcontar.core.extraction.embedded import read_embedded
 from telcontar.core.state.prequal import is_generic_title, title_from_name
 
@@ -29,7 +26,7 @@ def test_a_generic_name_with_many_numbers_is_still_generic() -> None:
     assert title_from_name("IMG_" + "0" * 200) is None
 
 
-# -- PDF: a small file must not cost gigabytes or minutes inside pdfminer --------------------------
+# -- PDF: a small file must not cost gigabytes or minutes -----------------------------------------
 
 MIB = 1024 * 1024
 
@@ -78,10 +75,7 @@ def test_a_normal_flate_compressed_pdf_still_gives_its_facts() -> None:
     assert (facts["title"], facts["author"]) == ("Plain title", "An author")
 
 
-def test_a_pdf_with_a_flate_bomb_is_refused_without_decoding_it(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(embedded, "MAX_FLATE_OUT", 1 * MIB)
+def test_a_pdf_with_a_flate_bomb_costs_this_process_nothing() -> None:
     bomb = zlib.compress(b"\x00" * (40 * MIB))
     assert len(bomb) < 100_000
     data, _ = xref_stream_pdf(bomb)
@@ -98,7 +92,7 @@ def test_a_pdf_with_a_flate_bomb_is_refused_without_decoding_it(
 
 
 def test_a_pdf_with_a_truncated_flate_stream_is_refused_at_once() -> None:
-    # About 8 KB of Flate that was cut short: pdfminer used to retry it byte by byte (seconds).
+    # About 8 KB of Flate that was cut short: a reader that repairs it byte by byte takes seconds.
     full = zlib.compress(b"\x00" * (10 * MIB))
     cut = full[:8000]
     assert len(cut) < len(full)

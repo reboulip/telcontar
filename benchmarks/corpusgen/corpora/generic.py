@@ -226,7 +226,7 @@ class _Draft:
         if kind == "number":
             return str(rng.randint(1, 9999))
         if kind == "value":
-            # a decimal point in every language: markitdown splits a CSV on commas
+            # a decimal point in every language: a reader that splits a CSV on commas stays right
             return f"{rng.uniform(0, 60):.2f}"
         if kind == "ref":
             return f"R-{rng.randrange(10000, 99999)}"

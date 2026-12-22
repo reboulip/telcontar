@@ -15,6 +15,9 @@ Six kinds of row, all in the table migration 1 created (``unicode61``, diacritic
   nodes are left out. These three kinds are synced by a signature of their record files.
 
 ``refill`` rebuilds all of it after ``kb.rebuild`` cleared the table.
+
+FTS5 cannot filter on an unindexed column without reading the whole index, so ``search_row`` keeps
+the row numbers of the ``content`` and ``fragment`` rows: replacing one content costs its own rows.
 """
 
 from __future__ import annotations
@@ -52,26 +55,34 @@ def _value_text(value_json: str) -> str:
     return ""
 
 
-def reindex_contents(conn: sqlite3.Connection, content_ids: Iterable[str]) -> None:
-    """Replace the ``content`` rows of these contents with their current field values.
+def _replace_rows(
+    conn: sqlite3.Connection, kind: str, ref: str, rows: Iterable[tuple[str, str]]
+) -> None:
+    """Make ``(locator, text)`` pairs the only rows of ``kind`` and ``ref``."""
+    old = conn.execute(
+        "SELECT row FROM search_row WHERE kind = ? AND ref = ?", (kind, ref)
+    ).fetchall()
+    conn.executemany("DELETE FROM search_fts WHERE rowid = ?", old)
+    conn.executemany("DELETE FROM search_row WHERE row = ?", old)
+    for locator, text in rows:
+        added = conn.execute(
+            "INSERT INTO search_fts(text, kind, ref, locator) VALUES(?, ?, ?, ?)",
+            (text, kind, ref, locator),
+        )
+        conn.execute(
+            "INSERT INTO search_row(row, kind, ref) VALUES(?, ?, ?)", (added.lastrowid, kind, ref)
+        )
 
-    shortcut: the delete scans the whole index (FTS5 cannot filter on an unindexed column), so a
-    catch-up over many shards is quadratic; add a rowid side table when that shows in a profile.
-    """
-    ids = sorted(set(content_ids))
-    conn.executemany(
-        "DELETE FROM search_fts WHERE kind = 'content' AND ref = ?", [(i,) for i in ids]
-    )
-    rows = []
-    for content_id in ids:
-        for field in conn.execute(
+
+def reindex_contents(conn: sqlite3.Connection, content_ids: Iterable[str]) -> None:
+    """Replace the ``content`` rows of these contents with their current field values."""
+    for content_id in sorted(set(content_ids)):
+        fields = conn.execute(
             "SELECT name, value_json FROM fields WHERE owner_kind = 'content' AND owner_id = ?",
             (content_id,),
-        ):
-            text = _value_text(field["value_json"])
-            if text.strip():
-                rows.append((text, "content", content_id, field["name"]))
-    conn.executemany("INSERT INTO search_fts(text, kind, ref, locator) VALUES(?, ?, ?, ?)", rows)
+        ).fetchall()
+        texts = [(field["name"], _value_text(field["value_json"])) for field in fields]
+        _replace_rows(conn, "content", content_id, [row for row in texts if row[1].strip()])
 
 
 def index_fragments(
@@ -83,11 +94,11 @@ def index_fragments(
     row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
     if row is not None and row["value"] == signature:
         return
-    if row is not None:  # no marker, no rows: skip a delete that scans the whole index (G3 R-04)
-        conn.execute("DELETE FROM search_fts WHERE kind = 'fragment' AND ref = ?", (content_id,))
-    conn.executemany(
-        "INSERT INTO search_fts(text, kind, ref, locator) VALUES(?, 'fragment', ?, ?)",
-        [(_MARKER_LINE.sub("", text), content_id, locator) for locator, text, _ in pieces],
+    _replace_rows(
+        conn,
+        "fragment",
+        content_id,
+        [(locator, _MARKER_LINE.sub("", text)) for locator, text, _ in pieces],
     )
     conn.execute(
         "INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -213,6 +224,7 @@ def refill(kb: Any, lock: AbstractContextManager[Any]) -> None:
 
     with lock, kb.state.transaction() as conn:
         conn.execute("DELETE FROM search_fts")
+        conn.execute("DELETE FROM search_row")
         conn.execute("DELETE FROM meta WHERE key LIKE 'sf:%'")
         reindex_contents(
             conn,

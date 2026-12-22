@@ -1,7 +1,7 @@
 """``.md``: one ``#``/``##`` section per unit.
 
-UTF-8 with a byte-order mark: without it, markitdown's charset guess sometimes decodes accented
-French as another code page.
+UTF-8 with a byte-order mark: without it, a reader that guesses the charset can decode
+accented French as another code page.
 """
 
 from __future__ import annotations

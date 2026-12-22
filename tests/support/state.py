@@ -78,7 +78,9 @@ def populate(repos: Repos, *, extra: int = 0) -> Populated:
                 prompt_version="p1",
             ),
         )
-        contents.set_embedded(out.contents["plain"], {"title": "Alpha deck", "author": "Ada"})
+        contents.set_prequal(
+            out.contents["plain"], None, embedded={"title": "Alpha deck", "author": "Ada"}
+        )
         contents.set_failed(out.contents["lose"], "unreadable")
     return out
 

@@ -1,7 +1,7 @@
 """Smoke-test a frozen tct build: ``python packaging/windows/smoke_test.py dist/telcontar``.
 
-Checks what a unit test cannot: that the bundle starts, reports its version, runs a real ``init``
-and ``scan`` on a small folder, opens the graph, answers an MCP handshake (tools and the view
+Checks what a unit test cannot: that the bundle starts, reports its version, reads Office and PDF
+files in its reader process, runs a real ``init`` and ``scan`` on a small folder, opens the graph, answers an MCP handshake (tools and the view
 resources), runs ``tct setup`` against a local fake model (so the embedded runtime's imports load)
 and ships the skills that ``tct install`` copies. Exits non-zero on any failure.
 
@@ -12,6 +12,7 @@ the OS keyring, which ``tct uninstall setup`` removes again at the end. A machin
 """
 
 import asyncio
+import io
 import json
 import os
 import subprocess
@@ -20,6 +21,8 @@ import tempfile
 from pathlib import Path
 
 import keyring
+import openpyxl
+import pypdfium2
 from keyring.backends.fail import Keyring as NoKeyring
 from mcp import Client, StdioServerParameters
 
@@ -39,6 +42,33 @@ def _run(exe: Path, *args: str, env: dict[str, str]) -> subprocess.CompletedProc
             f"FAIL: tct {' '.join(args)} exited {out.returncode}: {out.stdout!r} {out.stderr!r}"
         )
     return out
+
+
+def _reads(exe: Path, env: dict[str, str]) -> None:
+    """The bundled readers and their libraries load, asked the way the daemon asks them."""
+    book, page = io.BytesIO(), io.BytesIO()
+    openpyxl.Workbook().save(book)
+    pdf = pypdfium2.PdfDocument.new()
+    pdf.new_page(100, 100)
+    pdf.save(page)
+    files = {".xlsx": book.getvalue(), ".pdf": page.getvalue(), ".html": b"<p>a</p>", ".xls": b"x"}
+    asked = b"".join(
+        json.dumps({"job": "text", "suffix": suffix, "size": len(data)}).encode() + b"\n" + data
+        for suffix, data in files.items()
+    )
+    out = subprocess.run(
+        [str(exe), "_read-files"],
+        input=asked,
+        capture_output=True,
+        timeout=180,
+        env=env,
+        check=True,
+    )
+    ready, *answers = [json.loads(line) for line in out.stdout.splitlines()]
+    # The .xls is not one: "corrupt" says that its library is there, "broken" that it is not.
+    if ready != {"ready": True} or [next(iter(a)) for a in answers] != ["result"] * 3 + ["failed"]:
+        sys.exit(f"FAIL: the reader process answered {out.stdout!r}")
+    print("ok: the reader process reads Office, PDF and HTML files")
 
 
 async def _handshake(exe: Path, env: dict[str, str], cwd: Path) -> tuple[set[str], set[str]]:
@@ -129,6 +159,7 @@ def main() -> None:
             sys.exit(f"FAIL: unexpected --version output {out.stdout!r}")
         print(f"ok: {out.stdout.strip()}")
 
+        _reads(exe, env)
         try:
             _checks(exe, root, base, env)
         finally:  # the daemon holds daemon.lock: the folder, or an installed tct.exe, could not go

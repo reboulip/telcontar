@@ -103,8 +103,9 @@ def test_a_runtime_task_needs_no_model_and_a_lexical_task_needs_no_weights(home:
 
 
 def test_local_without_the_weights_falls_back_to_the_runtime_with_a_warning(
-    home: TctHome, tiny: None
+    home: TctHome, tiny: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(routing.store, "extras_missing", list)
     result = routing.route("pii", UserConfig(), home)
     assert result.where == "runtime" and result.model is None
     assert result.warning and "tct models pull" in result.warning
@@ -114,6 +115,7 @@ def test_local_with_the_weights_runs_the_model(
     home: TctHome, tiny: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     install(home, tiny_entry())
+    monkeypatch.setattr(routing.store, "extras_missing", list)
     result = routing.route("pii", UserConfig(), home)
     assert (result.where, result.model, result.warning) == ("local", "tiny", None)
     monkeypatch.setattr(routing.store, "extras_missing", lambda: ["onnxruntime"])

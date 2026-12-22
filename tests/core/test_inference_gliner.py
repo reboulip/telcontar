@@ -127,6 +127,7 @@ def test_the_factories_say_why_a_model_cannot_load(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home = TctHome(tmp_path / "home")
+    monkeypatch.setattr(store, "extras_missing", list)
     with pytest.raises(TctError) as caught:
         gliner.entity_extractor(home)
     assert caught.value.code == ErrorCode.model_unavailable

@@ -257,6 +257,13 @@ class RecordStore:
                     stamps[self._layout.relative(path)] = stamp
             return stamps
 
+    def shard_stamp(self, rel: str) -> tuple[int, int]:
+        """``(size, mtime_ns)`` of one record file that exists, after a flush."""
+        with self._lock:
+            self.flush()
+            info = os.stat(self._layout.records / rel)
+            return (info.st_size, info.st_mtime_ns)
+
     def read_records(self, rel: str) -> list[Record]:
         """Every valid line of one record file, in file order (a full replay)."""
         with self._lock:

@@ -30,6 +30,11 @@ def main() -> None:
 
         run_mcp(sys.argv[2:])
         return
+    if sys.argv[1:] == ["_read-files"]:  # the daemon starts this, see core/extraction/process.py
+        from telcontar.core.extraction.process import serve
+
+        serve()
+        return
     __getattr__("app")()
 
 

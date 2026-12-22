@@ -76,6 +76,7 @@ _PRIMARY_KEYS = {
 }
 _CLEARED_BY_REBUILD = (
     "search_fts",
+    "search_row",
     "fragments",
     "doc_versions",
     "fields",
@@ -354,6 +355,14 @@ class StateDB:
         with self._lock, _mapped():
             return self._sync(full=False)
 
+    def catch_up_file(self, rel: str) -> None:
+        """Replay one record file, the one the caller has just written. The other files, and
+        ``ignored``, wait for the next ``catch_up``: the cost follows the change, not the base."""
+        with self._lock, _mapped():
+            stamp = self._records.shard_stamp(rel)
+            with self._txn() as conn:
+                self._replay(conn, rel, stamp)
+
     def rebuild(self) -> CatchUpReport:
         """Clear the projection and replay every record file, in place, in one transaction.
 
@@ -383,14 +392,7 @@ class StateDB:
                 self._delete_shard_rows(conn, rel)
                 conn.execute("DELETE FROM record_shards WHERE rel = ?", (rel,))
             for rel in changed:
-                self._replay_shard(conn, rel)
-                size, mtime_ns = stamps[rel]
-                conn.execute(
-                    "INSERT INTO record_shards(rel, size, mtime_ns) VALUES(?, ?, ?) "
-                    "ON CONFLICT(rel) DO UPDATE SET size = excluded.size, "
-                    "mtime_ns = excluded.mtime_ns",
-                    (rel, size, mtime_ns),
-                )
+                self._replay(conn, rel, stamps[rel])
             flipped = self._refresh_ignored(conn)
             if full or changed or gone:
                 key = "last_rebuild_at" if full else "last_catch_up_at"
@@ -402,6 +404,15 @@ class StateDB:
             documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
             contents = conn.execute("SELECT COUNT(*) FROM contents").fetchone()[0]
         return CatchUpReport(len(changed), len(gone), flipped, documents, contents)
+
+    def _replay(self, conn: sqlite3.Connection, rel: str, stamp: tuple[int, int]) -> None:
+        """Replay ``rel`` in full and remember the ``stamp`` it had before it was read."""
+        self._replay_shard(conn, rel)
+        conn.execute(
+            "INSERT INTO record_shards(rel, size, mtime_ns) VALUES(?, ?, ?) ON CONFLICT(rel) "
+            "DO UPDATE SET size = excluded.size, mtime_ns = excluded.mtime_ns",
+            (rel, *stamp),
+        )
 
     @staticmethod
     def _delete_shard_rows(conn: sqlite3.Connection, rel: str) -> None:

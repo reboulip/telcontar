@@ -250,6 +250,18 @@ CREATE TABLE placement_item(
 );
 """
 
+MIGRATION_9 = """
+-- the row numbers of the content and fragment rows of search_fts, to delete them without a scan
+CREATE TABLE search_row(
+    row INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    ref TEXT NOT NULL
+);
+CREATE INDEX search_row_ref ON search_row(kind, ref);
+INSERT INTO search_row(row, kind, ref)
+    SELECT rowid, kind, ref FROM search_fts WHERE kind IN ('content', 'fragment');
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
@@ -260,6 +272,7 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_6,
     MIGRATION_7,
     MIGRATION_8,
+    MIGRATION_9,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 

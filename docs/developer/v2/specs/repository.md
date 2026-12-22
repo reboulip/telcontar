@@ -488,6 +488,8 @@ After the file is set aside, the next scan hashes every file again, and the file
 - `record_shards` stores the stamp (size, mtime) of each record file when it was last replayed. At every open, a file
   whose stamp differs is replayed in full, in one transaction. `ignored` is computed again for every document, because
   `.tctignore` can change without a record write.
+- After telcontar writes the fragments or the `failed` marker of one content, it replays that one record file
+  (`StateDB.catch_up_file`), not the base. The result must equal a rebuild (`tests/core/test_index_follows_changes.py`).
 - A missing `state.db` means that every file changed: the same code serves the open, the crash recovery and the rebuild.
 - `kb.rebuild` clears the projection and replays every file in place. It keeps the local-only tables. Deleting `state.db`
   or rebuilding it gives an identical projection.
@@ -515,7 +517,8 @@ writer lock. With the in-memory store of the tests, jobs are not durable.
 - `kb.rebuild` refills the whole index. The first search refills it too when the state was rebuilt from the records (a new
   machine). When the scans kept the index whole, the search skips that refill, which took minutes on a base of 2,000
   documents.
-- *Known shortcut:* indexing contents again scans the whole index, so a catch-up over many record files is quadratic.
+- `search_row` keeps the row number of each `content` and `fragment` row. To index a content again, telcontar deletes its
+  rows by number and does not scan the index.
 
 The rules of the search itself are in [Safety and policy](safety-policy.md#search).
 

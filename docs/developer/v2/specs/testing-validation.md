@@ -48,17 +48,15 @@ and lock (`tests/mcp/client_v1/`). It needs `uv` and the network, and is skipped
 
 `ci-windows.yml` runs `tests/core`, `tests/daemon`, `tests/mcp`, `tests/contract`, `tests/web`,
 `tests/agent` and `tests/install/test_explorer_windows.py` on `windows-latest` and `windows-11-arm`. A
-smoke test follows: `tct --version`, and an import of `magika`, `onnxruntime` and `markitdown`.
+smoke test follows: `tct --version`, and an import of `lxml`, `openpyxl`, `pypdfium2` and `xlrd`.
 
-- `[tool.uv] constraint-dependencies` holds `magika<0.6.3`, so that ARM64 gets an `onnxruntime` with a
-  `win_arm64` wheel. Drop it when markitdown allows a magika that lifts the pin.
 - `uv.lock` holds one `onnxruntime` for all platforms, so `[tool.uv] required-environments` asks for a
   Windows ARM64 resolution (Python below 3.15).
 - `relate-db` has no ARM64 wheel: the job installs Rust and LLVM, and uv builds the sdist (about 6 minutes
   the first time; the cache keeps the wheel).
 - x64 installs with `--python-preference only-managed`, because LadybugDB needs OpenSSL DLLs that a
   uv-managed Python ships ([POC-1](../poc/graph-engine.md)).
-- A broken install does not mark documents corrupt: an `ImportError` of markitdown becomes
+- A broken install does not mark documents corrupt: an `ImportError` in the reader process becomes
   `TctError(internal)`.
 
 ## What the main suites guarantee
@@ -78,14 +76,20 @@ failure tests the overflow path. Only `ci-windows.yml` exercises the real Window
 `tests/mcp/test_server.py` drives `tct mcp` through a real stdio client and a real daemon. Two rules
 protect the start time:
 
-- importing `telcontar.mcp.server` loads no engine, `duckdb`, `markitdown`, `onnxruntime`, `magika` or
-  `pypdf`;
+- importing `telcontar.mcp.server` loads no engine, `duckdb`, `lxml`, `openpyxl`, `pypdfium2` or
+  `onnxruntime`;
 - the first answer comes in under 3 s with no daemon started. The slow test
   `test_twenty_starts_stay_near_the_budget` gates the median under 2 s and the worst under 3 s.
 
 The first budget was 1.5 s. Gate G2 (2026-12-08) raised it, because the SDK import alone takes 0.95 s.
 Measured at G2: a median of 1.2 to 1.3 s on the Windows ARM64 laptop; 5.2 to 6.2 s (worst 11 s) on a slow
 managed x86 PC, which is accepted as a property of that machine.
+
+### Index and scale
+
+`tests/core/test_index_follows_changes.py` compares an index kept up by scans, reads and edits with a full
+rebuild: same projection, same full-text rows. Its slow test sets the time budget at 10,000 documents: 120 s for
+the first scan and 30 s for the rebuild. Measured on 2 cores on 2026-12-22, on the `sirh` L corpus: 52 s and 5.4 s.
 
 ### Graph engines
 
@@ -212,7 +216,8 @@ one set of library versions, on the same zlib build.
 
 ### Extraction limits that shaped the generator
 
-These are limits of markitdown 0.1.6, as 1.x used it:
+These are limits of markitdown 0.1.6, which telcontar used until December 2026. The generator still follows
+them:
 
 - It has no `.eml` converter: non-ASCII headers stay RFC 2047 encoded.
 - It can decode UTF-8 French without a BOM as another code page. The generator writes `.md`, `.txt` and

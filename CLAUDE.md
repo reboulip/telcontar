@@ -48,7 +48,7 @@ This applies to chat replies. It does not require rewriting existing docs/code c
 - **LLM SDK:** openai Python SDK, pointed at an OpenAI-compatible base URL
   - **Prod:** Azure OpenAI GPT-5 (private cloud endpoint)
   - **Dev/test:** GPT-5 via Mammouth API
-- **Text extraction:** see `telcontar/core/extraction/` (pypdf, markitdown-style Office handling)
+- **Text extraction:** see `telcontar/core/extraction/` (lxml, openpyxl, xlrd, pypdfium2, in a separate reader process: ADR-42)
 - **OS:** Windows first; keep paths cross-platform (pathlib)
 
 ## Architecture

@@ -29,10 +29,10 @@ hiddenimports = collect_submodules("telcontar")
 # Third-party packages that ship data files, native models, or load plugins by
 # name at runtime: static import analysis misses all of that.
 collect = [
-    "magika",  # markitdown's file-type detector, with its model files
-    "markitdown",
+    "pypdfium2",  # the PDFium library; the readers are imported on first use, in the reader process
+    "pypdfium2_raw",
+    "xlrd",
     "extract_msg",
-    "pptx",  # default slide templates
     "openpyxl",
     "onnxruntime",
     "keyring",  # backends are discovered by name
@@ -45,10 +45,10 @@ for pkg in collect:
     binaries += b
     hiddenimports += h
 
-# importlib.metadata lookups at runtime (version string, keyring/markitdown entry points; the
+# importlib.metadata lookups at runtime (version string, keyring entry points; the
 # embedded runtime's packages read their own version, and the MCP SDK's, at import).
 for dist in (
-    "telcontar", "keyring", "markitdown",
+    "telcontar", "keyring",
     "pydantic-ai-slim", "genai-prices", "fastmcp-slim", "mcp", "openai",
 ):  # fmt: skip
     datas += copy_metadata(dist)

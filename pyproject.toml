@@ -21,7 +21,9 @@ classifiers = [
 
 dependencies = [
     "mcp>=2.3,<2.4",         # MCP Python SDK v2, pinned to one minor (ADR-02)
-    "markitdown[pdf,docx,pptx,xlsx,xls]>=0.1.6",     # text extraction from Office/binary formats (extras for PDF/Office deps)
+    "pypdfium2>=5.11",       # PDF text and properties, read in the reader process
+    "openpyxl>=3.1",         # .xlsx text
+    "xlrd>=2.0",             # .xls text
     "pydantic>=2.13",        # config + data validation
     "rich>=15.0",            # pretty CLI output / plan diffs
     "keyring>=24.0",         # OS credential store for the API key
@@ -29,16 +31,15 @@ dependencies = [
     "typer>=0.16",
     "watchfiles>=1.0",                    # 2.x daemon: file watching (win_arm64 wheels, no read-event noise)
     "pywin32>=311 ; sys_platform == 'win32'",  # 2.x daemon: named pipe DACL, WMI launch, job objects
-    "lxml!=6.2.0",           # 6.2.0 breaks .docx text extraction (fixed in 6.2.1)
+    "lxml!=6.2.0",           # .docx, .pptx and HTML text; 6.2.0 breaks .docx extraction (fixed in 6.2.1)
     "platformdirs>=4.3",     # 2.x local-state root (TCT_HOME override)
     "pathspec>=0.12",        # 2.x .tctignore (gitignore semantics)
     "tomlkit>=0.13",         # 2.x kb.toml / config.toml round-trip
-    "pdfminer.six>=20240706",  # 2.x L1 pre-qualification (PDF info), lazy import
     "pyyaml>=6.0",           # 2.x profiles (Markdown + YAML front matter)
     "pathvalidate>=3.3.1",
     "relate-db==1.5.0",      # 2.x knowledge graph engine, default (D-01); native wheel built by us for win_arm64 (AM3)
     "rapidfuzz>=3.9",
-    "numpy>=2",              # MinHash of the bundle candidates (already pulled in by markitdown)
+    "numpy>=2",              # MinHash of the bundle candidates
     "networkx>=3.4",         # communities of the knowledge graph, run as a job
     # 2.x embedded runtime (AL3a, D-05): exact pin, re-run tests/agent/test_contract.py on a bump.
     # Not the [openai] extra: it adds tiktoken (embeddings/realtime only), with no win_arm64 wheel.
@@ -136,19 +137,19 @@ warn_unused_ignores = true
 disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*", "relate", "relate.*", "ladybug", "ladybug.*", "networkx", "networkx.*"]
+module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*", "relate", "relate.*", "ladybug", "ladybug.*", "networkx", "networkx.*", "lxml", "lxml.*", "openpyxl", "openpyxl.*", "pypdfium2", "pypdfium2.*", "xlrd"]
 ignore_missing_imports = true
 
 [tool.ty.environment]
 python-version = "3.12"
 
+[tool.ty.analysis]
+allowed-unresolved-imports = ["lxml.etree", "onnxruntime.**"]  # compiled, no stubs; the ``local`` extra
+
 [tool.uv]
-# magika 0.6.3 pins onnxruntime<=1.20.1 on win32, and no onnxruntime that old has a win_arm64
-# wheel (D-14). 0.6.1 and 0.6.2 do not pin it, so uv can take onnxruntime>=1.29 on ARM64.
-# Drop this when markitdown allows a magika that lifts the pin.
 # aiofile 3.14 needs caio 1.0, a Rust build with no win_arm64 wheel; caio 0.13 (aiofile 3.13) has a
 # pure py3-none-any wheel. Pulled in by fastmcp-slim[client] (pydantic-ai-slim[mcp]), unused here.
-constraint-dependencies = ["magika<0.6.3", "aiofile<3.14"]
+constraint-dependencies = ["aiofile<3.14"]
 # Lock a version that has a wheel for Windows ARM64 too (the lock holds one onnxruntime for all).
 required-environments = [
     "sys_platform == 'win32' and platform_machine == 'ARM64' and python_full_version < '3.15'",
