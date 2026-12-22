@@ -98,6 +98,8 @@ again" message); a view in a conversation has no scan button.
   every item, no figure without a use. The buttons that decide stay in view at the bottom of the page.
   In a conversation, which may unroll the whole view, those of a long plan or of a long proposed
   taxonomy come right after the summary, before the detail.
+  The documentation site has the same look (`docs/assets/telcontar.css`, with copies of the fonts): when a
+  colour changes in `view.css`, change it there too.
 - **After an approval** the plan page reads the plan again every 1.5 seconds, for two minutes at
   most, until it is applied. It keeps the plan as the user read it: a preview of an applied plan
   compares it with the disk again and finds its sources gone. A plan opened once applied shows what

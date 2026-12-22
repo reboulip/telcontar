@@ -22,19 +22,17 @@ theme:
     - search.highlight
     - content.code.copy
     - content.code.annotate
+  # The look of the app (views/shared/view.css): dark only, colours and fonts in assets/telcontar.css.
   palette:
-    - scheme: default
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
-    - scheme: slate
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-4
-        name: Switch to light mode
+    scheme: slate
+    primary: custom
+    accent: custom
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+
+extra_css:
+  - assets/telcontar.css
 
 plugins:
   - search

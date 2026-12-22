@@ -1,0 +1,113 @@
+/* The look of the telcontar app on the documentation site. The colours, the fonts and their meaning
+   come from views/shared/view.css: change them there first, then here.
+   Gold is for what counts now, silver for what is known, green and red only for yes and no. */
+@font-face { font-family: "Cinzel"; font-weight: 600; font-display: swap; src: url("fonts/cinzel-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("fonts/roboto-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto"; font-weight: 500 700; font-display: swap; src: url("fonts/roboto-latin-500-normal.woff2") format("woff2"); }
+
+[data-md-color-scheme="slate"] {
+  --page: #0e1116;
+  --raised: #171b22;
+  --lifted: #202630;
+  --line: rgb(174 182 196 / 0.16);
+  --edge: rgb(174 182 196 / 0.52);
+  --text: #dde2ea;
+  --silver: #aeb6c4;
+  --quiet: #929bab;
+  --gold: #c8a951;
+  --gold-bright: #dcc075;
+  --no: #e08e84;
+  --caution: #d9a441;
+  --display: "Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+
+  --md-text-font: "Roboto", "Segoe UI", system-ui;
+  --md-code-font: "Cascadia Mono", Consolas, ui-monospace;
+  --md-default-bg-color: var(--page);
+  --md-default-bg-color--light: rgb(14 17 22 / 0.7);
+  --md-default-fg-color: var(--text);
+  --md-default-fg-color--light: var(--quiet);
+  --md-default-fg-color--lighter: var(--edge);
+  --md-default-fg-color--lightest: var(--line);
+  --md-primary-fg-color: var(--raised);
+  --md-primary-bg-color: var(--silver);
+  --md-primary-bg-color--light: var(--quiet);
+  --md-accent-fg-color: var(--gold-bright);
+  --md-accent-fg-color--transparent: rgb(200 169 81 / 0.12);
+  --md-typeset-color: var(--text);
+  --md-typeset-a-color: var(--text);
+  --md-typeset-mark-color: rgb(200 169 81 / 0.3);
+  --md-typeset-table-color: var(--line);
+  --md-typeset-table-color--light: transparent;
+  --md-footer-bg-color: var(--raised);
+  --md-footer-bg-color--dark: var(--page);
+  --md-footer-fg-color: var(--silver);
+  --md-footer-fg-color--light: var(--quiet);
+  --md-footer-fg-color--lighter: var(--quiet);
+  --md-code-bg-color: var(--raised);
+  --md-code-fg-color: var(--text);
+  --md-code-hl-color: var(--gold);
+  --md-code-hl-color--light: rgb(200 169 81 / 0.12);
+  --md-code-hl-keyword-color: var(--gold-bright);
+  --md-code-hl-string-color: #b9c7a8;
+  --md-code-hl-number-color: #d3b98a;
+  --md-code-hl-name-color: var(--text);
+  --md-code-hl-function-color: var(--gold-bright);
+  --md-code-hl-constant-color: #d3b98a;
+  --md-code-hl-special-color: #d3b98a;
+  --md-code-hl-variable-color: var(--silver);
+  --md-code-hl-operator-color: var(--silver);
+  --md-code-hl-punctuation-color: var(--quiet);
+  --md-code-hl-comment-color: var(--quiet);
+  --md-code-hl-generic-color: var(--silver);
+  --md-shadow-z1: none;
+  --md-shadow-z2: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+
+/* The bar of the app: raised, closed by a gold line; the page you are in is underlined in gold. */
+.md-header, .md-header--shadow { box-shadow: none; }
+.md-header__title { font-family: var(--display); font-weight: 600; letter-spacing: 0.02em; }
+.md-tabs { border-bottom: 1px solid var(--gold); }
+.md-tabs__link { opacity: 1; color: var(--silver); }
+.md-tabs__link:is(:hover, :focus) { color: var(--text); }
+.md-tabs__item--active .md-tabs__link { color: var(--gold-bright); }
+.md-tabs__item--active { box-shadow: inset 0 -3px var(--gold); }
+.md-search__form { border: 1px solid var(--edge); border-radius: 4px; background: var(--page); }
+.md-search__form:hover { background: var(--page); border-color: var(--silver); }
+.md-search__input::placeholder { color: var(--quiet); }
+@media (max-width: 76.234375em) { .md-header { border-bottom: 1px solid var(--gold); } }
+@media (min-width: 76.25em) { .md-header--shadow { box-shadow: 0 1px var(--gold); } } /* the tabs, and their line, are scrolled away */
+
+/* The menu: silver, and gold for the current page. */
+.md-nav { color: var(--silver); }
+.md-nav__title, .md-nav__item--section > .md-nav__link { color: var(--text); font-weight: 500; }
+.md-nav__link--passed { color: var(--silver); }
+.md-nav__item .md-nav__link--active, .md-nav__item .md-nav__link--active code, .md-nav--primary .md-nav__item--active > .md-nav__link--active { color: var(--gold-bright); }
+.md-nav--primary .md-nav__title { background: var(--raised); color: var(--text); }
+
+/* Text. */
+.md-typeset h1 { color: var(--text); font: 600 1.55rem/1.25 var(--display); letter-spacing: 0.01em; text-wrap: balance; }
+.md-typeset :is(h2, h3, h4) { color: var(--text); font-weight: 500; letter-spacing: 0; }
+.md-typeset h2 { margin-top: 2.2em; font-size: 1.15rem; }
+.md-typeset h3 { font-size: 0.95rem; }
+.md-typeset a:not(.headerlink, .md-button) { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.md-typeset a:not(.headerlink, .md-button):hover { text-decoration-color: var(--gold); }
+.md-typeset :not(pre) > code { border-radius: 3px; background: var(--lifted); color: var(--silver); }
+.md-typeset a > code { color: inherit; }
+.md-typeset hr { border-color: var(--line); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Lines, not boxes. */
+.md-typeset table:not([class]) { border: 0; border-radius: 0; background: none; }
+.md-typeset table:not([class]) th { padding-inline-start: 0; color: var(--quiet); font-weight: 500; }
+.md-typeset table:not([class]) td { padding-inline-start: 0; border-color: var(--line); }
+.md-typeset table:not([class]) tbody tr:hover { background: none; box-shadow: none; }
+.md-typeset .grid.cards > ul > li { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.md-typeset .grid.cards > ul > li:is(:hover, :focus-within) { border-color: var(--gold); box-shadow: none; }
+
+/* A note is silver; only a warning and a danger take a colour. ([class]: Material sets one per kind.) */
+.md-typeset :is(.admonition, details)[class] { --tone: var(--silver); border: 1px solid var(--edge); border-radius: 4px; background: var(--raised); box-shadow: none; }
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) { --tone: var(--caution); }
+.md-typeset :is(.admonition, details):is(.danger, .error, .failure, .bug) { --tone: var(--no); }
+.md-typeset [class] > :is(.admonition-title, summary) { background: none; font-weight: 500; }
+.md-typeset [class] > :is(.admonition-title, summary)::before { background-color: var(--tone); }
+.md-typeset [class] > summary::after { color: var(--quiet); }
