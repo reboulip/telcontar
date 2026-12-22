@@ -74,7 +74,7 @@ def from_template(kb: KnowledgeBase, template: str, lang: str) -> TaxonomyBody:
     raw = yamlfile.load(source.read_text(encoding="utf-8"))
     for category in raw["categories"]:
         label = Translations.model_validate(category["name"])
-        category["name"] = label_text(label, lang, category["id"])  # type: ignore[arg-type]
+        category["name"] = label_text(label, lang, category["id"])
     return TaxonomyBody.model_validate(raw)
 
 

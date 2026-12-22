@@ -24,7 +24,6 @@ from pydantic import (
 )
 
 from telcontar.core.provenance import FieldSource
-from telcontar.core.userconfig import Language
 
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=64)]
 
@@ -119,7 +118,7 @@ class ProfileDoc(BaseModel):
         return self
 
 
-def label_text(label: Label | None, lang: Language | None, fallback: str) -> str:
+def label_text(label: Label | None, lang: str | None, fallback: str) -> str:
     """The text of a label in ``lang``: a plain string as is; else ``lang``, then English, then
     ``fallback`` (the id)."""
     if isinstance(label, str):
