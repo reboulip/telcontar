@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
-import { folderOf, nameOf, Path, Star, Waiting } from "../shared/parts.jsx";
+import { folderOf, nameOf, Path, soft, Star, Waiting } from "../shared/parts.jsx";
 import { Picker } from "../shared/Picker.jsx";
 import { useView } from "../shared/useView.js";
 import { PolicyReview } from "./PolicyReview.jsx";
@@ -41,6 +41,7 @@ export function PlanReview({ transport }) {
   const { changes, intents, truncated } = agreed.current || { changes: [], intents: [], truncated: false };
   const plan = { ...envelope.data, changes, intents, truncated };
   if (!EDITABLE.includes(state)) plan.checks = []; // they help to decide, and it is decided
+  if (plan.rejected) plan.checks = plan.checks.filter((check) => check.code !== "policy_deviation"); // no agreement is asked any more
 
   const waits = WAITING.includes(plan.state) && !plan.rejected;
   const editable = EDITABLE.includes(plan.state) && !plan.truncated;
@@ -86,26 +87,28 @@ export function PlanReview({ transport }) {
             {t("plan.approve_apply")}
           </button>
           <p class="aside">{t(plan.ok ? "plan.reassure" : "plan.blocked")}</p>
-          <div class="refuse">
-            <input
-              aria-label={t("plan.note")}
-              placeholder={t("plan.note")}
-              maxLength={500}
-              value={note}
-              onInput={(event) => setNote(event.currentTarget.value)}
-            />
-            <button
-              class="no"
-              data-testid="reject"
-              disabled={busy || plan.rejected}
-              onClick={async () => {
-                const done = await act("reject", { revision: plan.revision, note }, t("plan.rejected"));
-                if (done && !done.heard) tell(t("plan.told_rejected", { id: plan.plan_id, note: note || "-" }));
-              }}
-            >
-              {t("plan.reject")}
-            </button>
-          </div>
+          {!plan.rejected && (
+            <div class="refuse">
+              <input
+                aria-label={t("plan.note")}
+                placeholder={t("plan.note")}
+                maxLength={500}
+                value={note}
+                onInput={(event) => setNote(event.currentTarget.value)}
+              />
+              <button
+                class="no"
+                data-testid="reject"
+                disabled={busy}
+                onClick={async () => {
+                  const done = await act("reject", { revision: plan.revision, note }, t("plan.rejected"));
+                  if (done && !done.heard) tell(t("plan.told_rejected", { id: plan.plan_id, note: note || "-" }));
+                }}
+              >
+                {t("plan.reject")}
+              </button>
+            </div>
+          )}
         </>
       )}
       <p role="status" data-testid="result">
@@ -253,7 +256,7 @@ function Target({ target, small, t, editable, retarget, setDragging, ...rest }) 
             </button>
           )}
         </details>
-        {!open && <p class="glimpse">{glimpse(rows, t)}</p>}
+        {!open && <p class="glimpse">{soft(glimpse(rows, t))}</p>}
         </div>
       )}
     </section>
@@ -287,7 +290,7 @@ function File({ row, t, drags, editable, busy, folders, retarget, remove, setDra
       onDragEnd={() => setDragging(false)}
     >
       <div>
-        <bdi class={row.outcome === "failed" ? "error" : ""}>{name}</bdi>
+        <bdi class={row.outcome === "failed" ? "error" : ""}>{soft(name)}</bdi>
         {about.length > 0 && <span class="muted">{about.join(", ")}</span>}
       </div>
       {editable && (

@@ -12,7 +12,7 @@
   --raised: #171b22;
   --lifted: #202630;
   --line: rgb(174 182 196 / 0.16);
-  --edge: rgb(174 182 196 / 0.42);
+  --edge: rgb(174 182 196 / 0.52); /* 3:1 on every ground: the least a field's border needs */
   --text: #dde2ea;
   --silver: #aeb6c4;
   --quiet: #929bab;
@@ -80,6 +80,8 @@ select { appearance: none; padding-right: 30px; background: var(--page) url("dat
 option { background: var(--raised); color: var(--text); }
 textarea { display: block; width: 100%; resize: vertical; }
 input[type="checkbox"], input[type="radio"] { width: 17px; height: 17px; margin: 0; flex: none; vertical-align: -3px; cursor: pointer; }
+input[type="checkbox"]:not(:checked, :indeterminate) { border: 1px solid var(--edge); border-radius: 3px; background: transparent; appearance: none; } /* an empty box stays quieter than the name beside it */
+input[type="checkbox"]:not(:checked, :indeterminate, :disabled):hover { border-color: var(--silver); }
 .choice { display: block; margin: 0 0 12px; overflow-wrap: anywhere; }
 .choice:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; gap: 10px; align-items: baseline; }
 .choice > input[type="checkbox"], .choice > input[type="radio"] { position: relative; top: 3px; }

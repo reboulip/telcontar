@@ -52,12 +52,15 @@ export function Waiting({ message }) {
 export const folderOf = (path) => path.split("/").slice(0, -1).join("/");
 export const nameOf = (path) => path.split("/").at(-1);
 
+// A long file name breaks after an underscore, not in the middle of a word.
+export const soft = (name) => name.split(/(?<=_)/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
+
 export function Path({ path }) {
   const folder = folderOf(path);
   return (
     <bdi class="doc">
       {folder && <span class="dir">{folder}/</span>}
-      {nameOf(path)}
+      {soft(nameOf(path))}
     </bdi>
   );
 }

@@ -96,6 +96,20 @@ it("follows an approved plan until it is applied, then leaves nothing to decide"
   expect(screen.queryByTestId("tree-after:failed")).toBe(null);
 });
 
+it("asks nothing more about a rejected plan, which can still be approved", async () => {
+  const checks = [
+    { code: "policy_deviation", level: "warning", seq: 0, path: "", detail: "naming" },
+    { code: "emptied_folder", level: "warning", seq: null, path: "Drafts", detail: "" },
+  ];
+  render(<PlanReview transport={shared.local("plan", plan.plan_id, { ...plan, rejected: true, checks }, [])} />);
+  await waitFor(() => screen.getByTestId("title"));
+  expect(screen.getByTestId("state").textContent).toBe("Rejected");
+  expect(screen.getByTestId("checks").textContent).toContain("Drafts");
+  expect(screen.getByTestId("checks").textContent).not.toContain("rules you approved");
+  expect(screen.queryByTestId("reject")).toBe(null);
+  expect(screen.getByTestId("approve").disabled).toBe(false);
+});
+
 describe("plan answer heard by plan_wait", () => {
   it("sends no message when the model already waits for the answer", async () => {
     told.length = 0;
