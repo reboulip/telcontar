@@ -131,8 +131,9 @@ administrator. The causes:
 
 !!! note "Validation status"
     The registry source and the owner check are tested on GitHub's Windows runners, with the
-    registry values under a test key. A check on a clean, managed Windows 11 PC comes before the
-    2.0 release.
+    registry values under a test key. Checked by hand in December 2026: a file written without
+    administrator rights is ignored (two Windows 11 PCs), and one written with them, or the registry
+    key, locks the setting (one PC).
 
 ## Silent setup
 

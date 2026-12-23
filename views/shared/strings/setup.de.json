@@ -28,5 +28,15 @@
   "models_about": "Sie erledigen einfache Aufgaben auf diesem Computer, und nichts verlässt ihn.",
   "base_about": "Die Dateien bleiben, wo sie sind. Weitere können Sie später hinzufügen.",
   "model_facts": "Was diese Modelle brauchen und leisten",
-  "notes": "Gut zu wissen"
+  "notes": "Gut zu wissen",
+  "checking": "Der Dienst wird gefragt…",
+  "step_language": "Sprache",
+  "step_runtimes": "Ihre Assistenten",
+  "step_provider": "Modell des Dialogs",
+  "step_models": "Lokale Modelle (der längste Schritt)",
+  "step_base": "Erster Ordner",
+  "step_check": "Abschließende Prüfung",
+  "state_done": "erledigt",
+  "state_now": "läuft",
+  "state_next": "ausstehend"
 }

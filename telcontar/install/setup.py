@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import platform
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -328,14 +329,27 @@ async def _check(s: Setup) -> Step:
     return step
 
 
-async def run(s: Setup, *, apply: bool, client: KbClient | None = None) -> list[Step]:
-    """The steps in order: a plan when ``apply`` is false, else the changes made and the check."""
+STEPS = ("language", "runtimes", "provider", "models", "base", "check")
+
+
+async def run(
+    s: Setup,
+    *,
+    apply: bool,
+    client: KbClient | None = None,
+    at: Callable[[int], None] = lambda _: None,
+) -> list[Step]:
+    """The steps in order: a plan when ``apply`` is false, else the changes made and the check.
+    ``at`` hears the index in ``STEPS`` of each step that starts."""
     steps: list[Step] = []
     try:  # a step that fails partway still leaves what the earlier steps changed on record
-        for step in (_language, _runtimes, _provider, _models):
+        for index, step in enumerate((_language, _runtimes, _provider, _models)):
+            at(index)
             steps.append(step(s, apply))
+        at(STEPS.index("base"))
         steps.append(await _base(s, apply, client))
         if apply:
+            at(STEPS.index("check"))
             steps.append(await _check(s))
     finally:
         if apply:

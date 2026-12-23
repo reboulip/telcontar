@@ -17,13 +17,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.commands import command
-from telcontar.core import budget
+from telcontar.core import budget, chats
 from telcontar.core.commands.runtime import user_price
 from telcontar.core.context import EMBEDDED_CHAT_CLIENT, CallContext
 from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import new_ulid
-from telcontar.core.jobs import JobContext, JobHandler
+from telcontar.core.jobs import JobContext, JobHandler, JobState
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety import egress
 
@@ -107,6 +107,10 @@ class Questions:
     def answered(self, request_id: str) -> tuple[Action, dict[str, Any] | None] | None:
         with self._lock:
             return self._asked.get(request_id)
+
+    def waits(self, request_id: str) -> bool:
+        with self._lock:
+            return request_id in self._asked and self._asked[request_id] is None
 
     def drop(self, request_id: str) -> None:
         with self._lock:
@@ -229,6 +233,7 @@ def chat_send(ctx: CallContext, params: ChatSendParams) -> ChatStarted:
         )
     providers.api_key(providers.resolve(ctx.config).id)  # fail now, not in the job
     chat_id = params.chat_id or new_ulid()
+    chats.turns(ctx.home.kb_dir(kb.kb_id), chat_id)  # a bad id fails now, not in the job
     ctx.jobs.register(CHAT, chat_handler(ctx.engine))
     wire = {
         "send": params.model_dump(mode="json"),
@@ -267,4 +272,80 @@ def chat_events(ctx: CallContext, params: EventsParams) -> ChatEventsPage:
     only: they carry what the documents say."""
     ctx.require_user("reading the dialogue")
     events, after = EVENTS.since(params.chat_id, params.since)
+    # A page that comes back to a running turn reads it from the start: a question already answered
+    # is not asked again.
+    events = [
+        e for e in events if e["type"] != "runtime.chat.ask" or QUESTIONS.waits(e["request_id"])
+    ]
     return ChatEventsPage(events=events, next=after)
+
+
+class ChatsParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ChatRow(BaseModel):
+    chat_id: str
+    title: str
+    """The first line the user wrote."""
+    updated_at: str
+
+
+class ChatList(BaseModel):
+    chats: list[ChatRow]
+
+
+@command("runtime.chats", params=ChatsParams, result=ChatList, read_only=True)
+def chat_list(ctx: CallContext, params: ChatsParams) -> ChatList:
+    """The last conversations of this base, newest first. For the user only."""
+    ctx.require_user("reading the dialogue")
+    assert ctx.kb is not None  # needs_kb
+    rows = chats.listing(ctx.home.kb_dir(ctx.kb.kb_id))
+    return ChatList(chats=[ChatRow(**row) for row in rows])
+
+
+class ChatGetParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    chat_id: str = Field(max_length=100)
+
+
+class ChatTurn(BaseModel):
+    user: str
+    text: str
+    tools: list[str]
+    views: list[dict[str, Any]]
+    stopped: str
+    """``done``, ``limit`` or ``failed`` (an error, or a stop)."""
+    total_tokens: int
+
+
+class ChatRunning(BaseModel):
+    job_id: str
+    text: str
+    """What the user said."""
+
+
+class ChatShown(BaseModel):
+    turns: list[ChatTurn]
+    running: ChatRunning | None
+    """The turn that runs now: its events tell the rest."""
+
+
+@command("runtime.chat_get", params=ChatGetParams, result=ChatShown, read_only=True)
+def chat_get(ctx: CallContext, params: ChatGetParams) -> ChatShown:
+    """One conversation as the user saw it, to go on with it. For the user only."""
+    ctx.require_user("reading the dialogue")
+    assert ctx.kb is not None  # needs_kb
+    kb_id = ctx.kb.kb_id
+    running = None
+    for row in ctx.jobs.jobs(kb_id):
+        if row["kind"] == CHAT and row["state"] in (JobState.queued, JobState.running):
+            sent = ctx.jobs.get(row["job_id"]).params
+            if sent["chat_id"] == params.chat_id:
+                running = ChatRunning(job_id=row["job_id"], text=sent["send"]["text"])
+    found = chats.turns(ctx.home.kb_dir(kb_id), params.chat_id)
+    if running and any(turn["job_id"] == running.job_id for turn in found):
+        running = None  # it just ended: its turn is in the file
+    shown = [ChatTurn(**{k: turn[k] for k in ChatTurn.model_fields}) for turn in found]
+    return ChatShown(turns=shown, running=running)

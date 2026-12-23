@@ -3,6 +3,7 @@ import { problem, speak, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
 import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
+import { talkOf } from "./talk.js";
 
 const NO_KB = "-";
 export const KEEP_ALIVE_MS = 60_000; // well under the daemon's idle timeout (15 minutes)
@@ -193,6 +194,11 @@ export function App({ open, env = window }) {
         <nav aria-label="telcontar">{SCREENS.filter((screen) => !screen.needsKb).map(link)}</nav>
       </header>
       <main data-testid={`screen-${current.id}`} lang={screenLang}>
+        {current.needsKb && current.id !== "dialogue" && route.kb && talkOf(session, route.kb).chat && (
+          <button type="button" class="back" data-testid="to-dialogue" onClick={() => navigate({ screen: "dialogue" })}>
+            {t("app.to_dialogue")}
+          </button>
+        )}
         {body}
       </main>
     </div>

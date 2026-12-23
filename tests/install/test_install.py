@@ -161,6 +161,21 @@ def test_a_skill_already_there_byte_for_byte_is_ours_and_uninstall_removes_it(
     assert not (skills / SKILL).exists()
 
 
+@pytest.mark.parametrize("same", [True, False])
+def test_an_entry_of_an_install_whose_record_is_gone_goes_too(
+    env: InstallEnv, tct: TctHome, same: bool
+) -> None:
+    """G5, ARM64 laptop: the backup held the older entry, and uninstall put it back."""
+    config, _ = paths("claude-desktop", env)
+    config.parent.mkdir(parents=True)
+    config.write_text('{"theme": "dark"}', encoding="utf-8")
+    install("claude-desktop", tct, env, command="old-tct")
+    manifest_path(tct).unlink()
+    install("claude-desktop", tct, env, command="old-tct" if same else "new-tct")
+    uninstall("claude-desktop", tct, env)
+    assert json.loads(config.read_text(encoding="utf-8")) == {"theme": "dark", "mcpServers": {}}
+
+
 def test_vibe_gets_a_marked_toml_block_and_loses_it(env: InstallEnv, tct: TctHome) -> None:
     import tomllib
 

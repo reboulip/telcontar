@@ -88,6 +88,11 @@
 .schema-line .choice { display: block !important; flex: 1; margin: 0 !important; }
 .schema-key { width: 13rem; }
 .schema-items li details > .schema-key { display: block; margin-bottom: 10px; }
+.progress { margin: 0; }
+.progress li { display: flex; gap: 12px; justify-content: space-between; }
+.progress li > :last-child { flex: none; }
+.progress .next { color: var(--quiet); }
+.progress .now { color: var(--gold); }
 .model-facts li { padding: 4px 0; font-size: 14px; }
 
 /* History. */

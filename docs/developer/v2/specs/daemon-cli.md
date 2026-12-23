@@ -276,7 +276,9 @@ model never chooses where its own calls go or with which key, and never starts a
 | `runtime.serve` | `worklist_id`, `budget_tokens` (the estimate the user agreed to), `run_id` (the placement run that a placement worklist fills) | job `runtime_serve`; its result is the `ServeReport` (write) |
 | `runtime.chat` | `text` (1 to 20,000 characters), `chat_id` (go on with this chat), `prompt` (start from a journey) | `job_id`, `chat_id`; job `runtime_chat`, one turn at a time per base; its result is the `ChatReport` (write) |
 | `runtime.answer` | `request_id`, `action` (`accept`, `decline`, `cancel`), `content` | `request_id`, `action` (write). An unknown or answered request is `invalid_argument` |
-| `runtime.chat_events` | `chat_id`, `since` (the `next` of the last answer, default 0) | `events` (each `{type, seq, job_id, …}`), `next` |
+| `runtime.chat_events` | `chat_id`, `since` (the `next` of the last answer, default 0) | `events` (each `{type, seq, job_id, …}`), `next`. A question already answered is left out |
+| `runtime.chats` | — | `chats`: `chat_id`, `title` (the user's first line), `updated_at`, the last 30, newest first |
+| `runtime.chat_get` | `chat_id` | `turns` (`user`, `text`, `tools`, `views`, `stopped`, `total_tokens`), `running` (`job_id`, `text`) or null |
 
 **Refusals before a start.** `egress_blocked` (`data.reason` `local_only`) when the base or the user is
 local-only and the embedded client is not declared local. `model_unavailable` with no provider or key.
@@ -430,7 +432,7 @@ the user's own programs, never an AI client.
   `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
   `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
-  `setup.facts`, `setup.plan` and `setup.apply` (31 methods; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan` and `setup.apply` (34 methods; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
   and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
   the four provider commands for the settings screen; `runtime.serve` is not in it). Another method is `404 not_found`; a `link` or `bridge` token

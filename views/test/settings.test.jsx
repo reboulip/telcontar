@@ -232,8 +232,11 @@ describe("setup wizard", () => {
         }
         return { job_id: "J1" };
       },
-      "job.status": { job_id: "J1", state: "succeeded", result: { steps: [{ name: "base", changes: [], notes: ["a first discovery reads about 8 of its 8 documents"] }] } },
+      "setup.check": (p) => ({ provider: p.provider.id, model: p.provider.model, reasoning_effort: null }),
+      "job.status": () => polls++ ? ended : { job_id: "J1", state: "running", progress: { done: 1, total: 6 } },
     });
+    let polls = 0;
+    const ended = { job_id: "J1", state: "succeeded", result: { steps: [{ name: "base", changes: [], notes: ["a first discovery reads about 8 of its 8 documents"] }] } };
     const where = env("#/-/settings");
     render(<App open={async () => session} env={where} />);
     await waitFor(() => screen.getByTestId("rerun-setup"));
@@ -248,6 +251,12 @@ describe("setup wizard", () => {
     fireEvent.input(screen.getByTestId("setup-url"), { target: { value: "https://llm.example/v1" } });
     fireEvent.input(screen.getByTestId("setup-model"), { target: { value: "m-1" } });
     fireEvent.input(screen.getByTestId("setup-key"), { target: { value: "sk-secret" } });
+    fireEvent.click(screen.getByTestId("setup-check")); // before anything is saved
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("default answers with m-1."));
+    expect(calls.find((c) => c.method === "setup.check").params).toEqual({
+      provider: { id: "default", base_url: "https://llm.example/v1", model: "m-1" },
+      key: "sk-secret",
+    });
     fireEvent.input(screen.getByTestId("setup-base"), { target: { value: "/docs" } });
     fireEvent.click(screen.getByTestId("setup-plan"));
     await waitFor(() => screen.getByTestId("setup-changes"));
@@ -271,6 +280,8 @@ describe("setup wizard", () => {
     fireEvent.click(screen.getByTestId("setup-plan"));
     await waitFor(() => screen.getByTestId("setup-apply"));
     fireEvent.click(screen.getByTestId("setup-apply"));
+    await waitFor(() => screen.getByTestId("setup-progress"));
+    expect([...screen.getByTestId("setup-progress").children].map((li) => li.className)).toEqual(["now", "next", "next"]);
     await waitFor(() => screen.getByTestId("setup-done"));
     for (const call of calls.filter((c) => c.method === "setup.apply")) {
       expect(call.params).toEqual({ ...sent, digest: "d1" });

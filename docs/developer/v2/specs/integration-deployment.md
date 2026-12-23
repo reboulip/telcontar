@@ -60,7 +60,9 @@ The daemon is not needed.
   format, and the skill files with their hashes. A second `tct install` changes nothing: no new
   backup, and the manifest bytes stay the same.
 - **Uninstall** (`tct uninstall <runtime>`). If the config file did not change since the install, the
-  backup is restored byte for byte, or the file is removed when `tct` created it. If it changed, only the
+  backup is restored byte for byte (unless the backup itself holds a telcontar entry, from an earlier
+  install whose record is gone: then only the entry is taken out), or the file is removed when `tct`
+  created it. If it changed, only the
   entry or the block is removed. A skill file is removed only when its hash still matches. A runtime that
   is not in the manifest answers "nothing recorded".
 - **Deny rules** are **printed, not written**, with where to put them: `Bash(rm:*)` and the like for

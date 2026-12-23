@@ -837,3 +837,40 @@ Left for the ARM64 laptop run (edition `e2` of the book, which corrects the R-04
 administrator rights (file and `HKLM` lock, `policy_locked`), the per-user "Apps" entry under HKCU
 on a real standard account, `relate-db` on ARM64, the named pipe refused to a second account,
 attestations, the `.mcpb` in Claude Desktop, the 2.0 docs read-through.
+
+### Gate G5, second run (ARM64 laptop, Claude Code and Claude Desktop, 2026-12-23)
+
+Edition `e2`, packages of dry run 51273451573 (develop 89ae5a7), full run except R-11 (the docs
+read-through, still to do). The account is an administrator of the laptop, so the "Apps" entry sat under
+HKLM, as expected; the per-user entry of a real standard account was not seen on any machine.
+
+| Test | Verdict | What was seen |
+|---|---|---|
+| R-00, R-01 | ok | Packages and MSI. Asked: a way to test the endpoint in the setup, and the state of each step after "Make these changes". |
+| R-02 runtimes | ok | Claude Code, Claude Desktop, and Vibe Code. Vibe Work takes remote servers only. |
+| R-03 right-click, app | **ko** | The link of an answer showed as raw text; no way back to the conversation after the taxonomy was validated, nor to past ones; a new browser tab at each opening. |
+| R-04 machine policy | ok | A file without rights is ignored, and Settings says so ("is not owned by an administrator"); with rights, the file and the HKLM key lock. |
+| R-05 graph on ARM64 | ok | `relate` rebuilds. |
+| R-06 other account | later | One account on the laptop. CI proves it at each run (`ci-windows.yml`, x64). |
+| R-07 attestations | ok | `gh` prints nothing on success when its output is piped. Checked again on 2026-12-23: exit code 0 for the five files. |
+| R-08 `.mcpb` | ok | The 40 tools, one server. |
+| R-09 MSI uninstall | **ko** | `telcontar` still in the two Claude configs, and the eight skills of December 11 to 18. |
+| R-10 `tct uninstall --all` | **ko** | The second run with `--remove-data` crashed: the data folder was gone already. |
+
+Causes, and what changed:
+
+- R-10: `_remove_data` listed a folder that did not exist. It now says that it is gone.
+- R-09, configs: when the record of an earlier install was gone, the backup taken by the next one held the
+  old telcontar entry, and uninstall restored it. An entry already there was not recorded either. Both are
+  fixed. This is the cause that the code shows; the two files were not read, and `.claude.json` may also
+  name telcontar in its list of projects, which is Claude Code's own.
+- R-09, skills: they are older versions, put there by test installs whose record is gone. `tct install`
+  never overwrites a file it cannot prove its own, so they stay. No released version is concerned.
+- R-03: the dialogue (see [App & embedded runtime](app-runtime.md#the-dialogue-screen-al12)) opens the
+  links to its views, keeps the conversations and leads back to them.
+- R-01: `setup.check` and the progress of the steps
+  ([the wizard](app-runtime.md#the-setup-wizard-al5b)).
+- In the ROADMAP backlog: one tab for the app, the modern menu of Windows 11, Vibe Work.
+
+`scripts/windows/clean_test_machine.py` takes the traces of every acceptance run (G0 to G5) off a PC. It
+only lists them unless `--apply` is given.

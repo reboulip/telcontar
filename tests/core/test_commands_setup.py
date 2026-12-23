@@ -17,6 +17,8 @@ from telcontar.core.home import TctHome
 from telcontar.core.safety.keystore import KeyStore
 from telcontar.core.userconfig import load_user_config
 from telcontar.install.manage import read_manifest
+from telcontar.install.setup import STEPS
+from tests.support.fake_llm import FakeLLM
 from tests.support.keyring import InMemoryKeyring
 from tests.support.scan import build_tree, open_client
 
@@ -91,6 +93,7 @@ async def test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_o
     started = await client.call("setup.apply", {**wire, "digest": plan["digest"]})
     done = await client.job_wait(started["job_id"], 60)
     assert done["state"] == "succeeded", done
+    assert done["progress"] == {"done": len(STEPS) - 1, "total": len(STEPS)}  # it was at the check
     names = [step["name"] for step in done["result"]["steps"]]
     assert names[-1] == "check" and "base" in names
     assert load_user_config(TctHome(tct_home)).language == "fr"
@@ -105,3 +108,22 @@ async def test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_o
 
     again = await client.call("setup.plan", wire)
     assert [c for step in again["steps"] for c in step["changes"]] == []  # nothing left to do
+
+
+async def test_a_provider_is_checked_before_it_is_saved(
+    client: InProcessClient, keys: KeyStore, tct_home: Path
+) -> None:
+    with FakeLLM(key=KEY) as fake:
+        typed = {"id": "mine", "base_url": fake.url, "model": "m-1"}
+        found = await client.call("setup.check", {"provider": typed, "key": KEY})
+        assert (found["provider"], found["model"]) == ("mine", "m-1")
+        assert keys.get("mine") is None and not load_user_config(TctHome(tct_home)).providers
+        for more, reason in (({}, "no_key"), ({"key": "wrong"}, "bad_key")):
+            with pytest.raises(TctError) as caught:
+                await client.call("setup.check", {"provider": typed, **more})
+            assert caught.value.data["reason"] == reason
+        keys.set("mine", KEY)
+        await client.call("setup.check", {"provider": typed})  # the stored key
+        with pytest.raises(TctError) as caught:
+            await client.engine.call("setup.check", {"provider": typed}, actor="mcp:model")
+        assert caught.value.code == ErrorCode.approval_required

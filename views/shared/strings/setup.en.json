@@ -28,5 +28,15 @@
   "models_about": "They do the simple tasks on this computer, and nothing leaves it.",
   "base_about": "The files stay where they are. You can add others later.",
   "model_facts": "What these models need and do",
-  "notes": "Good to know"
+  "notes": "Good to know",
+  "checking": "The service is being asked…",
+  "step_language": "Language",
+  "step_runtimes": "Your assistants",
+  "step_provider": "Model of the dialogue",
+  "step_models": "Local models (the longest step)",
+  "step_base": "First folder",
+  "step_check": "Final check",
+  "state_done": "done",
+  "state_now": "in progress",
+  "state_next": "to do"
 }

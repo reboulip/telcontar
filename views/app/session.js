@@ -1,6 +1,7 @@
 // The app's session: the boot code of the URL `tct app` opened (60 s, used once) is traded for a
 // token kept in sessionStorage, so a reload keeps the session and the code leaves the address bar.
 import { appTransport } from "../shared/adapter.js";
+import { talkOf } from "./talk.js";
 
 const KEY = "tct.app.token";
 
@@ -44,10 +45,15 @@ export async function openSession({ location, history, fetch, storage }) {
 
   // One transport per view object, so a screen that renders again keeps its own.
   const transports = new Map();
+  const session = { call, view };
   function view(name, id, kb) {
     const key = `${kb}/${name}/${id}`;
-    if (!transports.has(key)) transports.set(key, appTransport({ view: name, id, kb, call }));
+    // What a decision tells the conversation waits there, written but not sent: a turn is paid.
+    const tell = async (text) => {
+      talkOf(session, kb).draft = text;
+    };
+    if (!transports.has(key)) transports.set(key, appTransport({ view: name, id, kb, call, tell }));
     return transports.get(key);
   }
-  return { call, view };
+  return session;
 }

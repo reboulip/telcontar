@@ -28,5 +28,15 @@
   "models_about": "Ils font les tâches simples sur cet ordinateur, et rien n'en sort.",
   "base_about": "Les fichiers restent à leur place. Vous pourrez en ajouter d'autres.",
   "model_facts": "Ce que ces modèles demandent et font",
-  "notes": "À savoir"
+  "notes": "À savoir",
+  "checking": "Le service est interrogé…",
+  "step_language": "Langue",
+  "step_runtimes": "Vos assistants",
+  "step_provider": "Modèle du dialogue",
+  "step_models": "Modèles locaux (l'étape la plus longue)",
+  "step_base": "Premier dossier",
+  "step_check": "Vérification finale",
+  "state_done": "fait",
+  "state_now": "en cours",
+  "state_next": "à faire"
 }

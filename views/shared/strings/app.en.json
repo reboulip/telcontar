@@ -34,5 +34,6 @@
   "each_bundle": "Open one bundle ({count})",
   "bundle_others": "with {count} other {count:document|documents}",
   "rejected": "Rejected ({count})",
-  "older_runs": "Older filings ({count})"
+  "older_runs": "Older filings ({count})",
+  "to_dialogue": "Back to the conversation"
 }

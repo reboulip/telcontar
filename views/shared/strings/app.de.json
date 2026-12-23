@@ -34,5 +34,6 @@
   "each_bundle": "Ein einzelnes Bündel öffnen ({count})",
   "bundle_others": "mit {count} {count:weiteren Dokument|weiteren Dokumenten}",
   "rejected": "Abgelehnt ({count})",
-  "older_runs": "Ältere Einordnungen ({count})"
+  "older_runs": "Ältere Einordnungen ({count})",
+  "to_dialogue": "Zurück zum Gespräch"
 }

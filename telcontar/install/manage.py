@@ -210,8 +210,15 @@ def install(
                     after=sha(new.encode("utf-8")),
                     fmt=runtime.fmt,
                 )
-    skills = record.setdefault("skills", {})
     adopted = False
+    if new is not None and new == raw and record.get("config") != str(config) and not dry_run:
+        # The very entry is there, from an earlier install whose record is gone: ours now, so that
+        # uninstall takes it out. No backup and not "created": only the entry goes.
+        record.update(
+            config=str(config), backup=None, created=False, after=sha(raw.encode()), fmt=runtime.fmt
+        )
+        adopted = True
+    skills = record.setdefault("skills", {})
     for path, payload in _skills(runtime, env):
         if path.exists():
             current = path.read_bytes()

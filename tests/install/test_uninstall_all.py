@@ -191,6 +191,8 @@ def test_the_cli_keeps_the_data_without_a_terminal_and_removes_it_when_asked(
     (home.root / "kbs").mkdir()
     gone = runner.invoke(app, ["uninstall", "--all", "--remove-data", "--json"])
     assert gone.exit_code == 0 and not home.root.exists()
+    twice = runner.invoke(app, ["uninstall", "--all", "--remove-data", "--json"])
+    assert twice.exit_code == 0 and "is gone already" in twice.output  # G5: it crashed
 
 
 @pytest.mark.parametrize(

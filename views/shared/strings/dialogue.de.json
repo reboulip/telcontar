@@ -44,5 +44,8 @@
   "open_dashboard": "Übersicht öffnen",
   "open_subgraph": "Graph zeigen",
   "close_graph": "Graph schließen",
-  "stopped": "Die Antwort wurde vor dem Ende angehalten."
+  "stopped": "Die Antwort wurde vor dem Ende angehalten.",
+  "past": "Frühere Gespräche",
+  "older": "Ältere ({count})",
+  "fresh": "Ein neues beginnen"
 }

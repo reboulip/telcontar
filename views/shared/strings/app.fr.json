@@ -34,5 +34,6 @@
   "each_bundle": "Ouvrir un lot en particulier ({count})",
   "bundle_others": "avec {count} {count:autre document|autres documents}",
   "rejected": "Rejetés ({count})",
-  "older_runs": "Classements plus anciens ({count})"
+  "older_runs": "Classements plus anciens ({count})",
+  "to_dialogue": "Revenir à la conversation"
 }

@@ -1,12 +1,23 @@
 // The part of Markdown a model's answer uses: paragraphs, headings, lists, code, bold, italic.
-// It only makes elements from text: no HTML is read, no link is made.
-const INLINE = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/;
+// It only makes elements from text: no HTML is read. A link opens only what `follow(address)` knows
+// (a view of this app): a document can make a model write any address, so the others stay text.
+const INLINE = /(`[^`]+`|\[[^\]]+\]\([^()\s]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/;
 
-const inline = (text) =>
+const inline = (text, follow) =>
   text.split(INLINE).map((part, i) => {
     if (i % 2 === 0) return part;
     if (part[0] === "`") return <code key={i}>{part.slice(1, -1)}</code>;
-    if (part.startsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part[0] === "[") {
+      const [, label, address] = part.match(/^\[(.+)\]\((.+)\)$/);
+      const open = follow?.(address);
+      if (!open) return `${label} (${address})`;
+      return (
+        <button type="button" class="link" key={i} onClick={open}>
+          {label}
+        </button>
+      );
+    }
+    if (part.startsWith("**")) return <strong key={i}>{inline(part.slice(2, -2), follow)}</strong>;
     return <em key={i}>{part.slice(1, -1)}</em>;
   });
 
@@ -40,7 +51,7 @@ export function blocksOf(text) {
   return blocks.filter((block) => block.kind);
 }
 
-export function Markdown({ text }) {
+export function Markdown({ text, follow }) {
   return (
     <div class="prose" dir="auto">
       {blocksOf(text).map(({ kind: Kind, lines, start }, i) => {
@@ -54,11 +65,11 @@ export function Markdown({ text }) {
           return (
             <Kind key={i} start={Kind === "ol" ? start : undefined}>
               {lines.map((line, n) => (
-                <li key={n}>{inline(line)}</li>
+                <li key={n}>{inline(line, follow)}</li>
               ))}
             </Kind>
           );
-        return <Kind key={i}>{lines.flatMap((line, n) => (n ? [<br key={`b${n}`} />, ...inline(line)] : inline(line)))}</Kind>;
+        return <Kind key={i}>{lines.flatMap((line, n) => (n ? [<br key={`b${n}`} />, ...inline(line, follow)] : inline(line, follow)))}</Kind>;
       })}
     </div>
   );

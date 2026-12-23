@@ -2,7 +2,8 @@
 // the user answers, and a turn that cannot start.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Dialogue, TIMING, routeOfView } from "../app/Dialogue.jsx";
+import { Dialogue, TIMING, routeOfView, viewOfLink } from "../app/Dialogue.jsx";
+import { talkOf } from "../app/talk.js";
 import { appTransport } from "../shared/adapter.js";
 import { translator } from "../shared/i18n.js";
 
@@ -12,7 +13,7 @@ beforeEach(() => {
 });
 
 // A scripted daemon: each job.status poll advances one step of the turn.
-function daemon(steps, calls, { refuse } = {}) {
+function daemon(steps, calls, { refuse, past = [], kept = {} } = {}) {
   const events = [];
   let polled = 0;
   const answers = {
@@ -30,6 +31,8 @@ function daemon(steps, calls, { refuse } = {}) {
     "runtime.answer": (p) => ({ request_id: p.request_id, action: p.action }),
   };
   const call = async (method, params = {}) => {
+    if (method === "runtime.chats") return { chats: past };
+    if (method === "runtime.chat_get") return kept[params.chat_id];
     calls.push({ method, params });
     return answers[method](params);
   };
@@ -127,6 +130,57 @@ describe("dialogue", () => {
     fireEvent.input(screen.getByTestId("text"), { target: { value: "Hello" } });
     fireEvent.submit(screen.getByTestId("say"));
     await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("A turn is running on this base: wait for it to end."));
+  });
+
+  it("comes back to the conversation, its running turn and what a decision left to say", async () => {
+    const calls = [];
+    const kept = {
+      C1: {
+        turns: [{ user: "Sort it", text: "Here is a draft.", tools: ["taxonomy_save"], views: [{ view: "taxonomy", id: "current" }], stopped: "done", total_tokens: 90 }],
+        running: { job_id: "J7", text: "And now?" },
+      },
+    };
+    const steps = [{ events: [{ type: "runtime.chat.text", delta: "Go" }] }, { done: report("Going on.") }];
+    const session = daemon(steps, calls, { kept });
+    talkOf(session, "K1").chat = "C1";
+    talkOf(session, "K1").draft = "I approved the plan.";
+    draw(session);
+    await waitFor(() => expect(screen.getAllByTestId("turn-model")).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByTestId("turn-model")[1].textContent).toContain("Going on."));
+    expect(screen.getAllByTestId("turn-user").map((e) => e.textContent)).toEqual(["Sort it", "And now?"]);
+    screen.getByTestId("open-taxonomy");
+    expect(screen.getByTestId("text").value).toBe("I approved the plan."); // written, not sent
+    expect(calls.some((c) => c.method === "runtime.chat")).toBe(false);
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => expect(calls.find((c) => c.method === "runtime.chat")?.params.chat_id).toBe("C1"));
+  });
+
+  it("lists the past conversations and opens one", async () => {
+    const past = [{ chat_id: "C9", title: "Where is the contract?", updated_at: "2026-12-20T10:00:00Z" }];
+    const kept = { C9: { turns: [{ user: "Where is the contract?", text: "There.", tools: [], views: [], stopped: "failed", total_tokens: 1 }], running: null } };
+    draw(daemon([], [], { past, kept }));
+    await waitFor(() => screen.getByTestId("past"));
+    fireEvent.click(screen.getByText("Where is the contract?"));
+    await waitFor(() => expect(screen.getByTestId("turn-model").textContent).toContain("There."));
+    expect(screen.getByTestId("turn-model").textContent).toContain("The answer was stopped"); // how it ended
+    fireEvent.click(screen.getByTestId("new-chat"));
+    await waitFor(() => screen.getByTestId("past"));
+  });
+
+  it("opens the views the model links to, and no other address", async () => {
+    const moves = [];
+    const said = "**Draft**: [your browser](http://127.0.0.1:5930/ui/taxonomy/current?t=eyJ.x_-9E=). See [this](https://evil.example/?q=x).";
+    draw(daemon([{ done: report(said) }], []), (where) => moves.push(where));
+    fireEvent.input(screen.getByTestId("text"), { target: { value: "Go" } });
+    fireEvent.submit(screen.getByTestId("say"));
+    fireEvent.click(await waitFor(() => screen.getByText("your browser")));
+    expect(moves).toEqual([{ screen: "taxonomy", obj: "" }]);
+    const turn = screen.getByTestId("turn-model");
+    expect(turn.textContent).not.toContain("127.0.0.1");
+    expect(turn.textContent).toContain("this (https://evil.example/?q=x)");
+    expect(turn.querySelectorAll("a")).toHaveLength(0);
+    expect(viewOfLink("http://127.0.0.1.evil.example/ui/plan/P1")).toBe(null);
+    expect(viewOfLink("http://127.0.0.1:1/ui/nope/P1")).toBe(null);
   });
 
   it("maps each view a turn opens to its screen, the subgraph to this one", () => {

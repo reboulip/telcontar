@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 from mcp.types import ElicitRequestURLParams
 
-from telcontar.agent.chat import asker
+from telcontar.agent.chat import asker, history
 from telcontar.core.client import InProcessClient
 from telcontar.core.commands.chat import CHAT_ACTOR, QUESTIONS, Journey
 from telcontar.core.errors import ErrorCode, TctError
@@ -110,6 +111,7 @@ async def test_a_form_goes_to_the_user_and_only_the_user_answers_it(
     token = (await preview(client, kb, plan_id))["confirm_token"]
     apply: Step = ("plan_apply", {"plan_id": plan_id, "confirm_token": token})
     refused: list[str] = []
+    again: list[dict[str, Any]] = []
 
     def answer(event: dict[str, Any]) -> None:
         if event["type"] != "runtime.chat.ask":
@@ -123,6 +125,8 @@ async def test_a_form_goes_to_the_user_and_only_the_user_answers_it(
             except TctError as exc:
                 refused.append(exc.code)
             await client.call("runtime.answer", wire)
+            page = await client.call("runtime.chat_events", {"chat_id": event["chat_id"]})
+            again.extend(e for e in page["events"] if e["type"] == "runtime.chat.ask")
 
         asyncio.ensure_future(reply())
 
@@ -132,6 +136,7 @@ async def test_a_form_goes_to_the_user_and_only_the_user_answers_it(
         said = await send(client, kb, "Apply the plan.")
         result = fake.requests[1]["turn"].result("plan_apply")
     assert refused == [ErrorCode.approval_required]
+    assert again == []  # a page that comes back to the turn is not asked twice
     assert said["tools"] == ["plan_apply"] and "job_id" in json.dumps(result)
     assert stored(client, kb, plan_id).approval["via"] == "elicitation"
     with pytest.raises(TctError) as caught:  # answered once, and the turn is over
@@ -167,6 +172,59 @@ async def test_a_turn_stops_at_its_request_limit(
         provider(fake)
         said = await send(client, kb, "Loop.")
     assert said["stopped"] == "limit" and said["requests"] == 30
+
+
+async def test_a_conversation_outlives_the_daemon(
+    client: InProcessClient, kb: str, provider: Any, tct_home: Path
+) -> None:
+    with FakeLLM(script(("kb_dashboard", {})), key=KEY) as fake:
+        provider(fake)
+        said = await send(client, kb, "What does this base hold?")
+    chat = said["chat_id"]
+    # Nothing is in memory only: the files alone give the page and the model the conversation.
+    assert [p.stem for p in (tct_home / "kbs" / kb / "chats").iterdir()] == [chat]
+    with FakeLLM(script(), key=KEY) as fake:
+        provider(fake)
+        await send(client, kb, "And then?", chat_id=chat)
+        assert "What does this base hold?" in fake.requests[0]["body"]
+    [row] = (await client.call("runtime.chats", {"kb": kb}))["chats"]
+    assert (row["chat_id"], row["title"]) == (chat, "What does this base hold?")
+    shown = await client.call("runtime.chat_get", {"kb": kb, "chat_id": chat})
+    assert [t["user"] for t in shown["turns"]] == ["What does this base hold?", "And then?"]
+    assert shown["turns"][0]["views"] == [{"view": "dashboard", "id": "current"}]
+    assert shown["running"] is None and "messages" not in shown["turns"][0]
+
+
+async def test_a_failed_turn_is_shown_again_but_the_model_does_not_see_it(
+    client: InProcessClient, kb: str, provider: Any, tct_home: Path
+) -> None:
+    def broken(_turn: Turn) -> Step | str:
+        raise RuntimeError("the provider broke")
+
+    with FakeLLM(broken, key=KEY) as fake:
+        provider(fake)
+        started = await client.call("runtime.chat", {"kb": kb, "text": "Hello"})
+        done = await client.job_wait(started["job_id"], 60)
+    assert done["state"] == "failed"
+    shown = await client.call("runtime.chat_get", {"kb": kb, "chat_id": started["chat_id"]})
+    assert [(t["user"], t["stopped"]) for t in shown["turns"]] == [("Hello", "failed")]
+    assert history(tct_home / "kbs" / kb, started["chat_id"]) == []
+
+
+async def test_the_conversations_are_the_users_and_an_id_names_no_other_file(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    for method, more in (("runtime.chats", {}), ("runtime.chat_get", {"chat_id": "x"})):
+        with pytest.raises(TctError) as caught:
+            await client.engine.call(method, {"kb": kb, **more}, actor=CHAT_ACTOR)
+        assert caught.value.code == ErrorCode.approval_required
+    with FakeLLM(key=KEY) as fake:
+        provider(fake)
+        for method, more in (("runtime.chat_get", {}), ("runtime.chat", {"text": "hi"})):
+            with pytest.raises(TctError) as caught:
+                await client.call(method, {"kb": kb, "chat_id": "../../config", **more})
+            assert caught.value.code == ErrorCode.invalid_argument
+        assert fake.requests == []
 
 
 def test_every_skill_loads_as_a_capability() -> None:

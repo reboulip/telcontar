@@ -948,8 +948,8 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`, `plan.undo`, `trash.list`,
   `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
-  `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `setup.facts`,
-  `setup.plan`, `setup.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
+  `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
   provider commands, AL5b added the three `setup.*`). `runtime.serve` is not on it. `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
@@ -1096,9 +1096,13 @@ AL3c):
   declined without asking, so a server cannot send the user to a page of its choice. An unanswered
   form is cancelled after 15 minutes, and a cancelled turn answers `cancel`. A plan approved in this
   way is recorded with `via` `elicitation`. The app's dialogue screen (AL12) answers it as the user, see the AL12 block below.
-- **The history stays in memory.** The messages of a chat (10 turns of 20 chats) are kept in the
-  daemon's memory only, never on disk, and are lost when it stops. They include tool results, so they
-  may hold document text for the life of the process. A turn ended by a limit is not kept.
+- **The conversations are files of the user's local state** (changed on 2026-12-23, at the user's
+  request; they were in memory only). `TCT_HOME/kbs/<id>/chats/` (a private folder, `0700` on POSIX)
+  holds what was said and the messages for the model. They include tool results, so document text, like
+  the text cache beside them; they never go in `.tct/`, which travels with the folder, and are never
+  encrypted. `runtime.chats` and `runtime.chat_get` are user-only. A chat id names a file, so only a
+  ULID is accepted. Nothing expires them: `tct uninstall --all --remove-data` removes them. A turn ended
+  by a limit or an error is shown again, but the model does not see it.
 
 Recorded in Phase 37 (the settings screen and the profile editor, AL2b):
 
@@ -1138,6 +1142,9 @@ the AL5a block above):
   the changes are made. A program that holds an `app` token can still run the wizard as the user (the
   AL1 limit): it can connect a runtime, point the embedded runtime at a provider, download models and
   create a base.
+- **`setup.check` sends the key to the address typed.** It is user-only, takes the same URL and machine
+  policy checks as a saved provider, sends one request that holds no document text, and stores nothing.
+  With no key typed it uses the one stored under that id, as saving the new address would.
 - **Same limits as `tct setup`.** The wizard never writes the runtimes' deny rules or
   `~/.claude/settings.json`: the plan prints them. What it did is recorded in `manifest.json["setup"]`
   and `tct uninstall setup` takes it back. The job's nested calls (`kb.init`, `kb.open`, `kb.scan`,
@@ -1155,8 +1162,11 @@ Recorded in Phase 37 (the dialogue screen in the app, AL12, Gate G4 D-02):
 - **Reading the events is user-only.** `runtime.chat_events` calls `require_user`
   (`approval_required` for any `mcp:*` actor, including the chat's own), because the events carry
   what the documents say. The buffer is in the daemon's memory only (the last 20 chats, 5,000 events
-  each), numbered per chat, and is lost when the daemon stops. Like the history, it may hold document
-  text for the life of the process.
+  each), numbered per chat, and is lost when the daemon stops. It may hold document text for the life of
+  the process.
+- **A link in an answer opens only a view of the app.** The page turns `http://127.0.0.1:<port>/ui/...`
+  into a move to that screen and requests nothing. Any other address stays plain text, so a document
+  that steers the model cannot give the user a link that carries data away.
 - **The form is shown as the server sent it.** The page builds the question's form from the schema in
   the `runtime.chat.ask` event and sends the user's content to `runtime.answer`. A form's default now starts the field as the schema says (the approval box starts
   ticked), as accepting with no change sends. A URL request is still declined by the daemon before
@@ -1284,7 +1294,8 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 | User config | `TCT_HOME/config.toml`. | No. | `settings.save` is user-only; machine floors and pins apply at load. |
 | Install manifest and runtime config backups | `TCT_HOME/install/manifest.json`, `TCT_HOME/install/backups/`. | No. | Read by `tct uninstall`. |
 | Logs | `TCT_HOME/daemon/daemon.log` (rotated, 1 MB × 3), `daemon.err`. | No. | Method, duration, error code and sizes only, never parameters or results; the web server logs no request. |
-| Embedded dialogue history and events | Daemon memory only (20 chats). | To the provider, as the chat's context. | Lost when the daemon stops. |
+| Embedded dialogue history | `TCT_HOME/kbs/<id>/chats/`. | To the provider, as the chat's context (the last 10 turns). | Local, read by the user only; removed with the data folder. |
+| Embedded dialogue events | Daemon memory only (20 chats). | No. | Lost when the daemon stops. |
 | Tier-0 model weights | `TCT_HOME/models/`. | No (downloaded in). | Revision and SHA-256 pinned in a manifest shipped in the package (`telcontar/core/inference/manifest.py`). |
 | Telemetry | None. | — | No telemetry, ever. |
 

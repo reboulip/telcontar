@@ -44,5 +44,8 @@
   "open_dashboard": "Ouvrir le tableau de bord",
   "open_subgraph": "Afficher le graphe",
   "close_graph": "Fermer le graphe",
-  "stopped": "La réponse a été arrêtée avant la fin."
+  "stopped": "La réponse a été arrêtée avant la fin.",
+  "past": "Conversations passées",
+  "older": "Plus anciennes ({count})",
+  "fresh": "En commencer une nouvelle"
 }

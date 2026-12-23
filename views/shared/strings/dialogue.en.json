@@ -44,5 +44,8 @@
   "open_dashboard": "Open the dashboard",
   "open_subgraph": "Show the graph",
   "close_graph": "Close the graph",
-  "stopped": "The answer was stopped before its end."
+  "stopped": "The answer was stopped before its end.",
+  "past": "Past conversations",
+  "older": "Older ones ({count})",
+  "fresh": "Start a new one"
 }

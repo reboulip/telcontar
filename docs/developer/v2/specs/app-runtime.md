@@ -171,6 +171,10 @@ deployment](integration-deployment.md#setup-wizard-int-06)). *Code: `views/app/S
 - **Plan, then apply.** "Show the changes" calls `setup.plan`. "Make these changes" calls `setup.apply`
   and waits for the job. A changed answer, or a stale digest, drops the shown plan. The key stays in the
   page only until the changes are made.
+- **Check, before saving.** Under the user's own model, "Check" calls `setup.check`: one short request
+  with what the form holds. Nothing is stored.
+- **Progress.** While the job runs, the page lists the steps that change something: done, in progress or
+  to do (`progress` of the job counts them).
 - **Done.** The last screen shows the estimate of the discovery and the notes of the final check.
 
 ## Languages (APP-06, Q-25)
@@ -256,8 +260,11 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
 - **Questions.** A form of the server goes to the user and waits for `runtime.answer`, 15 minutes at
   most; then it is cancelled. For example, `plan_apply` sends its approval form: the user accepts, and
   the plan is approved with `via` `elicitation`.
-- **History** is in the daemon's memory only: the last 10 turns of the last 20 chats. It is lost when the
-  daemon stops.
+- **History.** Each conversation is a file, `TCT_HOME/kbs/<id>/chats/<chat_id>.json`: what the user said
+  and saw, and the messages the model needs to go on. The model sees the last 10 whole turns. The files
+  hold document text (tool results), so they stay in the user's local state, never in `.tct/`.
+  `runtime.chats` lists the last 30, `runtime.chat_get` gives one back, with its running turn. Nothing
+  removes a conversation but `tct uninstall --all --remove-data`. *Code: `telcontar/core/chats.py`.*
 - **Events for a page that polls.** `runtime.chat_events {chat_id, since}` returns the events from
   `since` on, and `next`. The buffer keeps the last 20 chats and 5,000 events per chat. A page that falls
   further behind misses text, but the result of the job has the whole answer. All the events of a turn
@@ -271,11 +278,15 @@ It needs a base. *Code: `views/app/Dialogue.jsx`, `SchemaForm.jsx`.*
 - **A turn.** The page polls the job and the events every 400 ms. It shows the text as it comes, the
   tools used, a button for each view that the turn opened, and at the end the tokens and the cost at the
   user's price. It says so when a turn stopped at its limit, or when another one runs on this base.
-- **Views** open their own screen; the subgraph opens in place, with a Back button.
+- **Views** open their own screen; the subgraph opens in place, with a Back button. A link in the answer
+  to a view of the local page opens the same screen. Any other address stays text: a document can make a
+  model write one.
+- **Back to the conversation.** The other screens of the base have this button while a conversation is
+  open. The screen shows it again as it was, its running turn included. A decision (a taxonomy validated,
+  a plan approved or rejected) leaves its sentence in the text box: the user sends it, because a turn is
+  paid. With no conversation open, the screen lists the past ones.
 - **Questions** show a form built from the schema of the server. A field starts from its `default`, so
   the box of an approval form starts ticked. Accept sends the form; Decline and Cancel send nothing.
-- *Known shortcut:* the shown turns live in the screen, so leaving it drops them. The daemon keeps the
-  history for the model.
 
 ## Acceptance criteria
 

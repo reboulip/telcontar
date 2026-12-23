@@ -172,7 +172,8 @@ If you have no AI runtime, telcontar has its own: the **built-in runtime**, an a
 the daemon with your model provider and key. It sees only telcontar's tools (no shell, no file
 access) and has no more rights than any other AI client.
 
-- The app's **Dialogue** screen chats with it over every journey.
+- The app's **Dialogue** screen chats with it over every journey. It keeps your conversations on this
+  computer, so you can come back to one.
 - `tct analyze --run` and `tct ventilate --llm` run it headless, one document at a time. They show
   the estimate and ask first (`--yes` for a scheduled task). A run stops at twice the estimate, or
   at the base's `cap_tokens`.

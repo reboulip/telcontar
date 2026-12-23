@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, SecretStr
 
 from telcontar.core.client import ClientBase
 from telcontar.core.commands import command
+from telcontar.core.commands.runtime import CheckResult
 from telcontar.core.context import CallContext
 from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
@@ -28,10 +29,18 @@ from telcontar.core.ids import new_ulid
 from telcontar.core.jobs import JobContext, JobHandler
 from telcontar.core.profiles import builtin_ids
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
-from telcontar.core.userconfig import load_user_config
+from telcontar.core.userconfig import ProviderSettings, UserConfig, load_user_config
 from telcontar.install.manage import installed
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
-from telcontar.install.setup import Answers, Setup, Step, model_facts, run
+from telcontar.install.setup import (
+    STEPS,
+    Answers,
+    ProviderAnswer,
+    Setup,
+    Step,
+    model_facts,
+    run,
+)
 
 SETUP = "setup"
 
@@ -137,6 +146,33 @@ def setup_plan(ctx: CallContext, params: PlanParams) -> SetupPlan:
     return SetupPlan(steps=_view(steps), digest=_digest(steps))
 
 
+class CheckParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: ProviderAnswer
+    key: SecretStr | None = None
+    """The key typed in the page; none uses the one stored for this provider."""
+
+
+@command("setup.check", params=CheckParams, result=CheckResult, read_only=True, needs_kb=False)
+def setup_check(ctx: CallContext, params: CheckParams) -> CheckResult:
+    """Send one short request to a provider the user has typed and not saved yet: is it usable?
+    Nothing is stored. ``model_unavailable`` with ``data.reason`` as for ``runtime.check``."""
+    ctx.require_user("checking a model provider")
+    from telcontar.agent import model, providers
+
+    typed = params.provider
+    providers.check_id(typed.id)
+    entry = ProviderSettings(**typed.model_dump(exclude={"id", "key_env"}))
+    provider = providers.resolve(UserConfig(providers={typed.id: entry}), typed.id)
+    key = params.key.get_secret_value().strip() if params.key else ""
+    built = model.build_model(
+        provider, key or providers.api_key(typed.id), ctx.config.runtime.reasoning_effort
+    )
+    effort = asyncio.run(model.check(built, typed.id))
+    return CheckResult(provider=typed.id, model=provider.model, reasoning_effort=effort)
+
+
 class _AsUser(ClientBase):
     """The engine, called from the job's own event loop as the user who started the job."""
 
@@ -163,7 +199,9 @@ def setup_handler(engine: Engine) -> JobHandler:
         answers = Answers.model_validate(job.params["answers"])
         wizard = Setup(answers, engine.home, _env(), str(job.params["command"]), key)
         client = _AsUser(engine, str(job.params["actor"]))
-        steps = asyncio.run(run(wizard, apply=True, client=client))
+        steps = asyncio.run(
+            run(wizard, apply=True, client=client, at=lambda n: job.progress(n, len(STEPS)))
+        )
         engine.config = load_user_config(engine.home)
         return {"steps": [step.model_dump() for step in _view(steps)]}
 

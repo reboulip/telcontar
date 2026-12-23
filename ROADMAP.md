@@ -275,7 +275,10 @@ on open work.
 *(From the specification's sections 6.7, 11, annex C and the register. Move an item into a numbered phase to schedule it.)*
 
 - Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
-- Windows, other-user refusal of the daemon named pipe: never checked (needs a second account); check it at Gate G5 at the latest.
+- Windows, other-user refusal of the daemon named pipe: proven at each run of `ci-windows.yml` (a second local account, on Windows Server x64); not repeated on a client PC (Gate G5: one account on the laptop).
+- One tab for the app (Gate G5 second run, R-03): `tct app` and the right-click menu open a new browser tab each time. A program cannot bring a browser tab to the front, and a page cannot either without a click in it. The way is a window of our own (pywebview in the packages, one instance that the next launch reuses).
+- Windows 11 modern right-click menu (Gate G5 second run, R-03): the entry is under "Show more options". The first level needs an `IExplorerCommand` DLL in a signed MSIX package, so code signing first (ADR-20).
+- Mistral Vibe Work (Gate G5 second run, R-02): it takes remote MCP servers only (HTTPS). It would need an HTTP transport, authentication and a public address for a server that reads local files: an ADR on the "all local" principle first.
 - `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Measure on Windows first (fsync of the undo journal at each step, record store writes, `Path.resolve`), then batch what can be batched without losing the crash guarantee; undo too.
 - First `search` of a session takes minutes on `sirh` M (Gates G3 and G4). To measure again: the index work of 2026-12-22 (`search_row`) removed the slow part of an index refill.
 - Performance, the change of architecture (user decision, 2026-12-22; measurements, target, steps, risks and acceptance in `docs/developer/v2/performance-backlog.md`), in this order:
@@ -309,7 +312,7 @@ on open work.
 - Scheduled health check; handover file; expected-documents completeness check; final-archiving preparation; save points (metadata snapshots before/after each structuring operation).
 - Nested bases composing search, graph and dashboards (MEC-20).
 - Merging a bundle into a consolidated document (Q-11).
-- Windows 11 modern context menu (IExplorerCommand + package identity), MSI per machine if not done.
+- MSI per machine if not done.
 - Export of metadata into documents (Office custom properties / XMP `tct:` prefix, SharePoint columns) as an approved plan operation.
 - Docling for complex PDFs, tables and OCR.
 - Remote sources through their MCP servers (MediaWiki, EDMS), read-only first — annex C, ADR-19.

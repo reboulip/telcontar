@@ -39,7 +39,7 @@ from telcontar.install.manage import (
     write_atomic,
     manifest_path,
 )
-from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv
+from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv, Runtime
 
 DATA_ENTRIES = ("config.toml", "config.toml.tmp", "kbs", "models", "daemon", "install")
 """Everything telcontar writes at the top of its data dir (``.tmp``: a write cut short).
@@ -71,6 +71,23 @@ def _drop_json_entry(raw: str, containers: tuple[tuple[str, ...], ...]) -> tuple
     return (json.dumps(data, indent=2, ensure_ascii=False) + "\n" if found else raw), found
 
 
+def _drop_entry(raw: str, runtime: Runtime) -> tuple[str, bool]:
+    """The config text without telcontar's entry, and whether one was found."""
+    if runtime.fmt == "json":
+        return _drop_json_entry(raw, runtime.containers())
+    new = _drop_block(raw)
+    return new, new != raw
+
+
+def _clean_backup(backup: Path, runtime: Runtime) -> bool:
+    """The backup holds no telcontar entry. One taken over an earlier install (whose record is
+    gone) holds that install's entry: restoring it would put telcontar back (G5, ARM64 laptop)."""
+    try:
+        return not _drop_entry(backup.read_bytes().decode("utf-8"), runtime)[1]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return True  # not a text we understand: the user's own bytes, as they were
+
+
 def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
     result = Result(runtime_id)
     manifest = read_manifest(home)
@@ -91,7 +108,12 @@ def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
             backup = None
         if current is None:
             result.notes.append(f"{config} is gone already")
-        elif sha(current) == record["after"] and backup is not None and backup.exists():
+        elif (
+            sha(current) == record["after"]
+            and backup is not None
+            and backup.exists()
+            and _clean_backup(backup, runtime)
+        ):
             write_atomic(config, backup.read_bytes())
             result.changes.append(f"restore {config} from its backup")
         elif sha(current) == record["after"] and record.get("created") is True:
@@ -99,12 +121,7 @@ def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
             result.changes.append(f"remove {config}, which tct created")
         else:
             try:
-                raw = current.decode("utf-8")
-                if record.get("fmt") == "json":
-                    new, found = _drop_json_entry(raw, runtime.containers())
-                else:
-                    new = _drop_block(raw)
-                    found = new != raw
+                new, found = _drop_entry(current.decode("utf-8"), runtime)
                 if found:
                     write_atomic(config, new.encode("utf-8"))
                     result.changes.append(f"remove the {SERVER_NAME} entry from {config}")
@@ -341,6 +358,9 @@ def _remove_data(home: TctHome, *, remove: bool, blocked: str | None) -> Result:
     why = blocked or _data_refusal(root)
     if why:
         result.notes.append(f"{root} was not removed: {why}")
+        return result
+    if not root.exists():
+        result.notes.append(f"{root} is gone already")
         return result
     for name in DATA_ENTRIES:
         path = root / name

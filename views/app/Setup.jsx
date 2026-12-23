@@ -3,6 +3,8 @@ import { problem, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
 import { runJob } from "./jobs.js";
 
+const STEPS = ["language", "runtimes", "provider", "models", "base", "check"]; // telcontar/install/setup.py
+
 export const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
 
 // The skills of one assistant are one change, not one line for each file.
@@ -31,6 +33,7 @@ export function Setup({ session, language, done }) {
   const [key, setKey] = useState("");
   const [plan, setPlan] = useState(null);
   const [applied, setApplied] = useState(null);
+  const [at, setAt] = useState(null); // the step that runs, once the changes are being made
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
@@ -64,23 +67,24 @@ export function Setup({ session, language, done }) {
   const t = translator(lang);
   if (!facts || !answers) return <Waiting message={note} />;
 
+  const typed = () => {
+    const p = answers.provider;
+    const provider = { id: p.id.trim(), base_url: p.base_url.trim(), model: p.model.trim() };
+    if (p.api) provider.api = p.api; // set in Settings, kept as it is
+    if (p.api_version) provider.api_version = p.api_version;
+    for (const side of ["price_input_per_m", "price_output_per_m"]) {
+      if (String(p[side]).trim()) provider[side] = Number(p[side]);
+    }
+    return provider;
+  };
   const wire = () => {
     const sent = { language: lang, runtimes: answers.runtimes, models: answers.models };
-    if (own) {
-      const p = answers.provider;
-      const provider = { id: p.id.trim(), base_url: p.base_url.trim(), model: p.model.trim() };
-      if (p.api) provider.api = p.api; // set in Settings, kept as it is
-      if (p.api_version) provider.api_version = p.api_version;
-      for (const side of ["price_input_per_m", "price_output_per_m"]) {
-        if (String(p[side]).trim()) provider[side] = Number(p[side]);
-      }
-      sent.provider = provider;
-    }
+    if (own) sent.provider = typed();
     if (answers.base.trim()) Object.assign(sent, { base: answers.base.trim(), profile: answers.profile });
     return { answers: sent, ...(own && key ? { key } : {}) };
   };
-  const act = async (work) => {
-    setBusy(true);
+  const act = async (work, doing = "working") => {
+    setBusy(doing);
     setNote("");
     try {
       await work();
@@ -126,7 +130,7 @@ export function Setup({ session, language, done }) {
   const changes = plan ? plan.steps.flatMap((step) => grouped(step.changes, t)) : [];
   const notes = plan ? plan.steps.flatMap((step) => step.notes.map(t.said)) : [];
   return (
-    <section class="setup" data-testid="setup" lang={lang}>
+    <section class="setup" data-testid="setup" lang={lang} aria-busy={Boolean(busy)}>
       <h1>{t("setup.title")}</h1>
       <p class="lead">{t("setup.intro")}</p>
       <fieldset class="section" disabled={busy}>
@@ -200,6 +204,19 @@ export function Setup({ session, language, done }) {
             <label class="choice">
               {t("settings.price_out")} <input type="number" min="0" step="any" {...provider("price_output_per_m")} />
             </label>
+            <button
+              type="button"
+              data-testid="setup-check"
+              disabled={!answers.provider.base_url.trim() || !answers.provider.model.trim()}
+              onClick={() =>
+                act(async () => {
+                  const found = await session.call("setup.check", { provider: typed(), ...(key ? { key } : {}) });
+                  setNote(t("settings.checked", { provider: found.provider, model: found.model }));
+                }, "checking")
+              }
+            >
+              {t("settings.check")}
+            </button>
           </>
         )}
         </div>
@@ -298,7 +315,9 @@ export function Setup({ session, language, done }) {
             disabled={busy}
             onClick={() =>
               act(async () => {
-                const result = await runJob(session.call, "setup.apply", { ...wire(), digest: plan.digest });
+                const sent = { ...wire(), digest: plan.digest };
+                const onProgress = (progress) => setAt(progress.done);
+                const result = await runJob(session.call, "setup.apply", sent, { onProgress }).finally(() => setAt(null));
                 setKey(""); // the key leaves the page's state once the changes are made
                 setApplied(result);
               })
@@ -307,10 +326,27 @@ export function Setup({ session, language, done }) {
             {changes.length ? t("setup.apply") : t("setup.finish")}
           </button>
           </div>
+          {at !== null && (
+            <>
+              <p class="working">{t("setup.working")}</p>
+              <ol class="progress" data-testid="setup-progress">
+                {STEPS.map((name, index) => ({ name, index }))
+                  .filter(({ name }) => name === "check" || plan.steps.some((s) => s.name === name && s.changes.length))
+                  .map(({ name, index }) => {
+                    const state = index < at ? "done" : index === at ? "now" : "next";
+                    return (
+                      <li key={name} class={state} aria-current={state === "now" ? "step" : undefined}>
+                        <span>{t(`setup.step_${name}`)}</span> <span class="muted">{t(`setup.state_${state}`)}</span>
+                      </li>
+                    );
+                  })}
+              </ol>
+            </>
+          )}
         </section>
       )}
       <p role="status" class="toast" data-testid="result">
-        {busy ? t("setup.working") : note}
+        {at !== null ? "" : busy ? t(`setup.${busy}`) : note}
       </p>
     </section>
   );

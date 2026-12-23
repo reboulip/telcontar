@@ -114,6 +114,5 @@ No entry calls a model by itself. A console window shows the result and waits fo
 The labels follow your language at install time (the language of Windows when you set none); run
 `tct install explorer` again after you change it. `tct uninstall explorer` removes the submenu, unless you edited its keys since.
 
-!!! note
-    The submenu is tested against the registry in CI. Its look in the Windows 11 Explorer is not
-    yet checked on a real PC; that check comes before the 2.0 release.
+!!! tip
+    On Windows 11, **Shift** + right-click opens the full menu directly.
