@@ -170,7 +170,14 @@ def test_the_registry_beats_the_file_key_by_key_with_names_in_any_case(
 def test_a_registry_value_of_the_wrong_kind_fails_closed(
     registry: Any, tct_home: Path, name: str, value: Any
 ) -> None:
-    registry.set("HKLM", machinepolicy.REGISTRY_KEY, name, value)
+    if sys.platform == "win32" and isinstance(value, winregistry.OtherKind):
+        import winreg  # ``set`` writes no such kind: write a real REG_BINARY
+
+        where = registry._key("HKLM", machinepolicy.REGISTRY_KEY)
+        with winreg.CreateKeyEx(*where, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, name, 0, winreg.REG_BINARY, b"x")
+    else:
+        registry.set("HKLM", machinepolicy.REGISTRY_KEY, name, value)
     with pytest.raises(TctError) as caught:
         load_user_config(TctHome(tct_home))
     assert caught.value.code == ErrorCode.config_invalid

@@ -99,7 +99,8 @@ async def test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_o
     record = read_manifest(TctHome(tct_home))["setup"]
     assert record["keyring"] == ["mine"] and record["bases"] == [str(base.resolve())]
     for path in [*tct_home.rglob("*"), *base.joinpath(".tct").rglob("*")]:
-        if path.is_file():
+        # The open base holds writer.lock: Windows refuses to read it, and nothing is written in it.
+        if path.is_file() and path.name != "writer.lock":
             assert KEY.encode() not in path.read_bytes(), path  # not in a job, not in a log
 
     again = await client.call("setup.plan", wire)
