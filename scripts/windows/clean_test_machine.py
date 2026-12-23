@@ -105,9 +105,9 @@ def without_entry(text: str, *, is_json: bool) -> str | None:
         start, stop = text.find(BEGIN), text.find(END)
         if start < 0 or stop < start:
             return None
-        return (text[:start].rstrip("\n") + "\n" + text[stop + len(END) :].lstrip("\n")).lstrip(
-            "\n"
-        )
+        line = "\r\n" if "\r\n" in text else "\n"
+        before, after = text[:start].rstrip("\r\n"), text[stop + len(END) :].lstrip("\r\n")
+        return (before + line if before else "") + after
     data = json.loads(text)
     mcp = data.get("mcp")
     tables = [data.get("mcpServers"), data.get("servers"), mcp]

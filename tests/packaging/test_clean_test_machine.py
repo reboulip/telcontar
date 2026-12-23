@@ -111,6 +111,14 @@ def test_only_what_the_books_made_goes(
     assert clean.make_plan(options(keep=["g4"]), pc, None).acts == []  # a second run finds nothing
 
 
+@pytest.mark.parametrize("line", ["\n", "\r\n"])
+def test_a_marked_block_leaves_no_blank_line(clean: ModuleType, line: str) -> None:
+    text = line.join(["a = 1", "", clean.BEGIN, "x", clean.END, "b = 2", ""])
+    assert clean.without_entry(text, is_json=False) == f"a = 1{line}b = 2{line}"
+    alone = line.join([clean.BEGIN, "x", clean.END, ""])
+    assert clean.without_entry(alone, is_json=False) == ""
+
+
 def test_unsaved_git_work_is_kept_unless_forced(clean: ModuleType, pc: dict[str, str]) -> None:
     repo = Path(pc["USERPROFILE"]) / "g2" / "telcontar"
     write(repo / "new.py", "work")

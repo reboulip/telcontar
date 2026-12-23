@@ -29,7 +29,7 @@ from typing import Any, Literal
 from telcontar import __version__
 from telcontar.core import machinepolicy
 from telcontar.core.errors import ErrorCode, TctError
-from telcontar.core.home import TctHome, ensure_private_dir
+from telcontar.core.home import TctHome, ensure_private_dir, user_home
 
 REPO = "reboulip/telcontar"
 RELEASES = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
@@ -70,7 +70,7 @@ def failed(message: str, hint: str) -> TctError:
 def how_installed() -> How:
     """Tests replace this one function."""
     if getattr(sys, "frozen", False):
-        local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        local = os.environ.get("LOCALAPPDATA") or str(user_home() / "AppData" / "Local")
         msi = Path(local) / "Programs" / "Telcontar"  # INSTALLFOLDER of telcontar.wxs
         return "msi" if Path(sys.executable).parent == msi else "other"
     return "uv" if (Path(sys.prefix) / "uv-receipt.toml").is_file() else "other"
