@@ -35,5 +35,6 @@
   "bundle_others": "avec {count} {count:autre document|autres documents}",
   "rejected": "Rejetés ({count})",
   "older_runs": "Classements plus anciens ({count})",
-  "to_dialogue": "Revenir à la conversation"
+  "to_dialogue": "Revenir à la conversation",
+  "newer": "Version {version} disponible"
 }

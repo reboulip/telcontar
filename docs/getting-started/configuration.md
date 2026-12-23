@@ -26,6 +26,7 @@ Telcontar keeps its own files in one data folder, outside your documents:
 | `kbs/<base id>/` | for each base: the local index, the knowledge graph, the text cache, the egress log, the proof that you approved a policy, and the calibration. `tct rebuild --all` rebuilds the index and the graph from the base |
 | `models/` | local model weights (`tct models pull`) |
 | `daemon/` | the daemon's lock, pid and logs (the logs hold no document content) |
+| `updates/` | the last update the app or `tct update` downloaded, and its log |
 | `install/` | the install manifest and the backups of the config files `tct install` changed |
 
 **`TCT_HOME`.** Set this environment variable to use another data folder. Each data folder has its
@@ -66,6 +67,9 @@ extract_ku = "runtime"
 
 [models]
 # mirror = "https://mirror.example.com/hf"   # an internal mirror for model downloads (unset: Hugging Face)
+
+[updates]
+check = false                    # look for a new version each time the app opens
 
 [graph]
 engine = "relate"                # relate (default) | ladybug (needs the ladybug extra)

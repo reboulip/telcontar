@@ -278,6 +278,12 @@ def test_the_windows_package_sources_parse() -> None:
     package = ET.parse(WINDOWS / "telcontar.wxs").getroot().find("wix:Package", ns)
     assert package is not None and package.attrib["Scope"] == "perUser"  # no admin
     assert package.attrib["Version"] == "$(var.Version)"  # from version.py at build time
+    actions = {
+        a.attrib["Id"]: a.attrib["ExeCommand"]
+        for a in ET.parse(WINDOWS / "telcontar.wxs").getroot().iterfind(".//wix:CustomAction", ns)
+    }
+    assert actions["StopDaemon"] == '"[INSTALLFOLDER]tct.exe" daemon --stop-all'
+    assert actions["OpenApp"] == '"[INSTALLFOLDER]tct.exe" app'
     manifest = json.loads((WINDOWS / "mcpb" / "manifest.json").read_text(encoding="utf-8"))
     server = manifest["server"]
     assert server["type"] == "binary" and server["mcp_config"]["args"] == ["mcp"]

@@ -73,7 +73,7 @@ npm --prefix views run build   # rewrites telcontar/web/views/*.html: commit the
 1. PyInstaller makes a one-folder bundle (`packaging/windows/telcontar.spec`) with one console program, `tct.exe`. The `[local]` extra ships in it; the dev group does not.
 2. `packaging/windows/smoke_test.py` runs the bundle: version, `init`, `scan`, `status`, `rebuild --graph`, an MCP handshake, `tct setup` against a fake model, `tct analyze --run` where that model calls a tool, and the skills.
 3. The bundle becomes a zip and a per-user MSI (`packaging/windows/telcontar.wxs`, WiX 7.0.1 as a `dotnet tool`; the MSI version comes from `packaging/windows/version.py`), with a CycloneDX SBOM of the build environment.
-4. `packaging/windows/msi_check.ps1` installs the MSI, checks it, upgrades it, and uninstalls it: nothing may stay behind.
+4. `packaging/windows/msi_check.ps1` installs the MSI, checks it, upgrades it with a `tct mcp` left open, checks that the app opens again, and uninstalls it: nothing may stay behind.
 5. A last job packs the Claude Desktop extension from both zips (`packaging/windows/mcpb/manifest.json`, `@anthropic-ai/mcpb`).
 
 Every file gets a `.sha256` and a build provenance attestation.

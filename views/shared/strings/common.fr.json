@@ -26,5 +26,6 @@
   "error_policy_locked": "Votre organisation a fixé cette valeur.",
   "loading_long": "Lecture toujours en cours. Une grande base demande quelques secondes.",
   "error_nothing_to_review": "Il n'y a rien à relire ici.",
-  "unreachable": "telcontar ne répond pas. Relancez-le, puis rechargez cette page."
+  "unreachable": "telcontar ne répond pas. Relancez-le, puis rechargez cette page.",
+  "error_update_failed": "La mise à jour n'a pas abouti. Cette version marche toujours. Réessayez, ou prenez le fichier sur la page des versions."
 }

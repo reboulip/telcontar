@@ -14,7 +14,8 @@ The keys mirror ``config.toml``, plus ``schema`` and ``[allow]``:
   ``models.mirror``;
 - allowlists: ``allow.provider_hosts`` (a host or ``*.domain``), ``allow.models``,
   ``allow.profiles``, ``allow.local_inference`` (false: every task is routed to the runtime and
-  no model is downloaded).
+  no model is downloaded), ``allow.updates`` (false: telcontar never looks for a newer release, for
+  an organisation that deploys it).
 
 ``load_user_config`` applies the floors and pins, so every reader of the config sees the effective
 values. The allowlists are checked where a provider, a profile or a download is chosen
@@ -100,6 +101,7 @@ class _Allow(BaseModel):
     models: list[str] | None = None
     profiles: list[str] | None = None
     local_inference: bool = True
+    updates: bool = True
 
 
 class _Rules(BaseModel):
@@ -136,6 +138,8 @@ class MachinePolicy:
             keys.add("sensitivity.enabled")
         if self.rules.get("allow.local_inference") is False:
             keys.update(f"routing.{task}" for task in RoutingSettings.model_fields)
+        if self.rules.get("allow.updates") is False:
+            keys.add("updates.check")
         return sorted(keys)
 
     def refusal(self, setting: str, message: str, hint: str = DECIDED) -> TctError:
@@ -143,6 +147,8 @@ class MachinePolicy:
         key = setting
         if setting.startswith("routing.") and self.rules.get("allow.local_inference") is False:
             key = "allow.local_inference"
+        if setting == "updates.check":
+            key = "allow.updates"
         source = self.sources.get(key)
         return TctError(
             ErrorCode.policy_locked, message, hint, {"setting": setting, "source": source}
@@ -274,6 +280,8 @@ def apply(config: UserConfig, policy: MachinePolicy | None = None) -> UserConfig
             setattr(result.routing, task, "runtime")  # beats a routing pin
         elif f"routing.{task}" in rules:
             setattr(result.routing, task, rules[f"routing.{task}"])
+    if rules.get("allow.updates") is False:
+        result.updates.check = False
     cut = len("sensitivity.")
     _floor(
         result.sensitivity, {k[cut:]: v for k, v in rules.items() if k.startswith("sensitivity.")}
@@ -319,6 +327,15 @@ def check_local_inference() -> None:
     if policy.rules.get("allow.local_inference") is False:
         raise policy.refusal(
             "allow.local_inference", "the machine policy does not allow local inference"
+        )
+
+
+def check_updates() -> None:
+    """Refuse to look for a newer release when the machine policy forbids it."""
+    policy = load()
+    if policy.rules.get("allow.updates") is False:
+        raise policy.refusal(
+            "allow.updates", "the machine policy does not let telcontar look for updates"
         )
 
 

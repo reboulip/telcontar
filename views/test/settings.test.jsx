@@ -71,6 +71,60 @@ function world(calls, more = {}) {
   );
 }
 
+describe("the version", () => {
+  const release = { current: "2.0.0", latest: "2.1.0", url: "https://github.com/x/y", how: "msi", command: null };
+
+  it("looks only when asked, then installs and says that telcontar closes", async () => {
+    const calls = [];
+    let polls = 0;
+    const session = world(calls, {
+      "update.check": release,
+      "update.apply": { job_id: "J1" },
+      "job.status": () => {
+        if (polls++) throw new TypeError("Failed to fetch"); // the installer stopped the daemon
+        return { job_id: "J1", state: "running", progress: { done: 40, total: 160 } };
+      },
+    });
+    render(<App open={async () => session} env={env("#/-/settings")} />);
+    await waitFor(() => screen.getByTestId("update-check"));
+    expect(calls.some((c) => c.method === "update.check")).toBe(false);
+    fireEvent.click(screen.getByTestId("update-check"));
+    fireEvent.click(await waitFor(() => screen.getByTestId("update-apply")));
+    await waitFor(() => expect(screen.getByTestId("update-progress").textContent).toContain("40 of 160"));
+    await waitFor(() => screen.getByTestId("update-closing"));
+    expect(calls.find((c) => c.method === "update.apply").params).toEqual({ version: "2.1.0" });
+    expect(screen.queryByTestId("update-apply")).toBe(null);
+  });
+
+  it("keeps the button after a refusal, and gives a uv install its command", async () => {
+    const refused = Object.assign(new Error("no"), { code: "update_failed" });
+    render(<App open={async () => world([], { "update.check": release, "update.apply": refused })} env={env("#/-/settings")} />);
+    fireEvent.click(await waitFor(() => screen.getByTestId("update-check")));
+    fireEvent.click(await waitFor(() => screen.getByTestId("update-apply")));
+    await waitFor(() => expect(screen.getByTestId("version").textContent).toContain("(update_failed)"));
+    expect(screen.getByTestId("update-apply").disabled).toBe(false);
+    cleanup();
+    const uv = { ...release, how: "uv", command: "uv tool upgrade telcontar" };
+    render(<App open={async () => world([], { "update.check": uv })} env={env("#/-/settings")} />);
+    fireEvent.click(await waitFor(() => screen.getByTestId("update-check")));
+    await waitFor(() => expect(screen.getByTestId("newer").textContent).toContain(uv.command));
+    expect(screen.queryByTestId("update-apply")).toBe(null);
+  });
+
+  it("looks at the opening when the user turned it on, and the header says it", async () => {
+    const settings = { language: "en", routing: {}, egress: { mode: "allowed", local_runtimes: [] }, approval_mode: "policy", check_updates: true, version: "2.0.0" };
+    const target = env("#/-/bases");
+    render(<App open={async () => world([], { "settings.get": settings, "update.check": release })} env={target} />);
+    fireEvent.click(await waitFor(() => screen.getByTestId("to-update")));
+    await waitFor(() => screen.getByTestId("update-apply"));
+    cleanup();
+    const locked = { ...settings, check_updates: false, locked: ["updates.check"] };
+    render(<App open={async () => world([], { "settings.get": locked })} env={env("#/-/settings")} />);
+    await waitFor(() => expect(screen.getByTestId("version").textContent).toContain("Set by your organisation"));
+    expect(screen.queryByTestId("update-check")).toBe(null);
+  });
+});
+
 describe("settings", () => {
   it("saves the language, routing and egress, and pins the base's language", async () => {
     const calls = [];

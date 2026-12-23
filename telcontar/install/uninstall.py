@@ -41,7 +41,7 @@ from telcontar.install.manage import (
 )
 from telcontar.install.runtimes import RUNTIMES, SERVER_NAME, InstallEnv, Runtime
 
-DATA_ENTRIES = ("config.toml", "config.toml.tmp", "kbs", "models", "daemon", "install")
+DATA_ENTRIES = ("config.toml", "config.toml.tmp", "kbs", "models", "daemon", "install", "updates")
 """Everything telcontar writes at the top of its data dir (``.tmp``: a write cut short).
 ``--remove-data`` removes these, then the folder only if nothing else is left in it."""
 STOP_WAIT = 10.0
@@ -283,7 +283,7 @@ def _daemon_gone(home: TctHome) -> bool:
     return True
 
 
-def _stop_daemon(home: TctHome, result: Result) -> bool:
+def stop_daemon(home: TctHome, result: Result) -> bool:
     """Stop the daemon of ``home`` and wait for its process to end (``daemon.stop`` answers first).
     Return whether none is left."""
     from telcontar.daemon.spawn import pid_alive
@@ -424,7 +424,7 @@ def uninstall_all(home: TctHome, env: InstallEnv, *, remove_data: bool) -> list[
             return Result(target, notes=[f"failed: {exc}"])
 
     daemon = Result("daemon")
-    gone = _stop_daemon(home, daemon)
+    gone = stop_daemon(home, daemon)
     hints = _base_hints(home)  # read first: kbs/ may go with the data
     keyring = Result("keyring")
     record = read_manifest(home).get("setup")
@@ -445,7 +445,7 @@ def uninstall_all(home: TctHome, env: InstallEnv, *, remove_data: bool) -> list[
     if not _daemon_gone(home):  # an AI app's `tct mcp` may have started it again meanwhile
         if gone:
             daemon.notes.append("a daemon started again during the uninstall (an AI app is open?)")
-        gone = _stop_daemon(home, daemon)
+        gone = stop_daemon(home, daemon)
     else:
         gone = True
     blocked = None

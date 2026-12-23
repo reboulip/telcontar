@@ -31,6 +31,7 @@ PINNED_CODES = {
     "keyring_unavailable",
     "daemon_unavailable",
     "policy_locked",
+    "update_failed",
 }
 
 

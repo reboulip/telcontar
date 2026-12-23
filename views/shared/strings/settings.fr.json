@@ -60,5 +60,20 @@
   "task_classify": "Classer les documents",
   "task_summarise": "Résumer",
   "task_extract_ku": "Relever les faits et les décisions",
-  "remove": "Retirer telcontar"
+  "remove": "Retirer telcontar",
+  "version": "Version",
+  "version_now": "Vous utilisez telcontar {version}.",
+  "up_to_date": "Il n'y a pas de version plus récente.",
+  "newer": "La version {version} est sortie.",
+  "release_page": "Voir les nouveautés",
+  "update_check": "Chercher une nouvelle version",
+  "update_checking": "Recherche...",
+  "update_apply": "Installer la version {version}",
+  "update_note": "telcontar s'arrête, puis s'ouvre dans un nouvel onglet. Vos bases et vos réglages restent. Fermez puis rouvrez ensuite vos assistants.",
+  "update_command": "Pour l'installer, lancez ces deux commandes :",
+  "update_starting": "Préparation...",
+  "update_progress": "Téléchargement : {done} sur {total} Mo",
+  "update_closing": "L'installation est en cours. telcontar s'ouvrira dans un nouvel onglet : vous pouvez fermer celui-ci.",
+  "check_updates": "Chercher à chaque ouverture de l'application",
+  "check_updates_hint": "telcontar demande à GitHub la liste de ses versions. Il n'envoie rien sur vous ni sur vos documents."
 }

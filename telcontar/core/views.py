@@ -131,6 +131,7 @@ APP_METHODS = frozenset(
         "profile.save", "runtime.providers", "runtime.provider_set", "runtime.key_set",
         "runtime.check", "runtime.chat", "runtime.answer", "runtime.chat_events", "runtime.chats",
         "runtime.chat_get", "setup.facts", "setup.check", "setup.plan", "setup.apply",
+        "update.check", "update.apply",
     }
 )  # fmt: skip
 """What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the

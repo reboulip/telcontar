@@ -131,3 +131,6 @@
   .bases .open .what { padding-right: 0; }
   .bases .plain { position: static; margin: 0 0 8px 4px; translate: none; }
 }
+.newer { align-self: center; border-color: var(--gold); color: var(--gold-bright); }
+[data-testid="version"] a { color: var(--gold-bright); }
+[data-testid="newer"] .muted { margin-top: 10px; }

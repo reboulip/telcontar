@@ -305,6 +305,29 @@ after 2.0, with MSIX.
 | The submenu in a classic Explorer menu, four actions, on the x86 work PC | gate G5 first run, 2026-12-21: ok |
 | The submenu in Windows 11 Explorer ("Show more options") | not yet: gate G5 (ARM64 laptop) |
 
+## Updates
+
+*Code: `telcontar/install/update.py`, `core/commands/update.py`, `cli/commands/update.py`,
+`packaging/windows/telcontar.wxs`.*
+
+- **Newer release.** The highest version among the published GitHub releases. A pre-release counts only
+  for a user who runs one. It is asked for on a click, by `tct update`, or when the app opens with
+  `[updates] check = true` (default false).
+- **MSI install.** The job `update` downloads the MSI of the program's architecture to
+  `TCT_HOME/updates/telcontar.msi` (one file, that the next update replaces), checks its SHA-256, and runs
+  `msiexec /i … /passive /norestart RELAUNCH=1`, with a log beside it. It is refused while another job
+  runs. A refusal of the installer (1625, 1602) is the job's error `update_failed`.
+- **What the MSI does,** by hand or not. The installed version runs `tct daemon --stop-all`: it stops the
+  daemon, waits for its end, then ends every other `tct.exe` of that install. A `tct mcp` that an AI app
+  keeps open would hold the files, and Windows would ask for a restart. Then the program is replaced; the
+  data folder, `PATH` and integrations stay. `RELAUNCH=1` runs `tct app` at the end.
+- **uv, zip, MCPB.** The app and `tct update` say what to run, or give the release page.
+- **Skills.** At each start the daemon brings the recorded skills to its own version
+  (`refresh_skills`): one that the user edited or removed is left alone, a new one is added. The config
+  entries of the runtimes do not change: the path of the program is the same.
+- *Known limits.* An AI app must be closed and opened again to get its server back. A skill that a new
+  version drops stays in place. A version older than 2.0.0 does not know `--stop-all`.
+
 ## Cyber validation (9.4)
 
 **Supply chain (DEP-01)**

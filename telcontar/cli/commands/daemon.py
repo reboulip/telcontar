@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
+import time
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -33,11 +35,32 @@ async def _ask(home: TctHome, method: str, *, start: bool = False) -> dict[str, 
         return {"running": True, **result}
 
 
+def _stop_all(home: TctHome) -> int:
+    """What the MSI runs before it replaces or removes the program: stop the daemon, wait for its
+    end, then end every other process of this packaged program (a ``tct mcp`` an AI app started,
+    an app window). One left would hold its files, and Windows would ask for a restart."""
+    from telcontar.install.manage import Result
+    from telcontar.install.uninstall import stop_daemon
+
+    stop_daemon(home, Result("daemon"))
+    if sys.platform == "win32" and getattr(sys, "frozen", False):  # else it would be any Python
+        from telcontar.daemon import _win32
+
+        for _ in range(5):  # one that sees the daemon gone may start another
+            if not _win32.end_others(sys.executable):
+                break
+            time.sleep(0.5)
+    return 0
+
+
 @app.command()
 def daemon(
     status: Annotated[bool, typer.Option("--status", help="Show whether the daemon runs.")] = False,
     stop: Annotated[
         bool, typer.Option("--stop", help="Stop the daemon (jobs resume later).")
+    ] = False,
+    stop_all: Annotated[
+        bool, typer.Option("--stop-all", hidden=True, help="For the MSI: see _stop_all.")
     ] = False,
     detach: Annotated[bool, typer.Option("--detach", help="Start it in the background.")] = False,
     idle_timeout: Annotated[
@@ -49,6 +72,8 @@ def daemon(
 ) -> None:
     """Run the local daemon in the foreground, or start, inspect or stop it."""
     tct_home = TctHome(home.resolve()) if home is not None else TctHome.from_env()
+    if stop_all:
+        raise typer.Exit(_stop_all(tct_home))
     if not (status or stop or detach):
         from telcontar.daemon.server import run
 

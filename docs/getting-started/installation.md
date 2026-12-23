@@ -62,8 +62,7 @@ If you see "This installation is forbidden by system policy" (**error 1625**), y
 administrators install MSI packages. This is common on managed PCs. Use the zip, or ask your IT team
 to deploy the MSI.
 
-To upgrade, open the MSI of the newer version. Your settings, your bases and the runtimes you
-connected stay.
+To upgrade, see [Update](#update).
 
 ### Windows zip
 
@@ -153,6 +152,30 @@ Each release also carries CycloneDX SBOM files, each with its `.sha256` and its 
 |---|---|
 | `telcontar-<version>-source.cdx.json` | the locked dependencies of the wheel and the sdist, with every extra |
 | `telcontar-<version>-windows-<arch>.cdx.json` | the build environment of that Windows package (it also lists the build tools) |
+
+---
+
+## Update
+
+**From the app:** Settings → **Version** → **Look for a new version**. With the MSI, one more click
+downloads the new version, checks its SHA-256 and installs it: telcontar stops, then opens again in a
+new tab. `tct update` does the same in a terminal.
+
+telcontar looks for a new version only when you ask. To make the app look each time it opens, tick the
+box in the same place. It asks GitHub for the list of releases, and sends nothing about you.
+
+| You installed with | To update |
+|---|---|
+| the MSI | the app or `tct update`, or open the newer MSI yourself |
+| uv | `tct daemon --stop`, then `uv tool upgrade telcontar` |
+| the zip | unzip the newer one, and remove the old folder |
+| the MCPB extension | install the newer `.mcpb` in Claude Desktop |
+
+Your settings, your bases and the runtimes you connected stay. The skills in your runtimes follow the
+new version, unless you edited them. An MSI update ends the telcontar servers that your AI apps keep
+open: close those apps and open them again.
+
+An older MSI does not install over a newer version. To go back, uninstall first; your data stays.
 
 ---
 

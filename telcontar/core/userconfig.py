@@ -130,6 +130,16 @@ class GraphSettings(BaseModel):
     """The graph is local and rebuildable, so changing this only costs one rebuild."""
 
 
+class UpdateSettings(BaseModel):
+    """``[updates]`` in ``config.toml``."""
+
+    model_config = ConfigDict(extra="allow")
+
+    check: bool = False
+    """Ask GitHub for a newer release each time the app opens. Off until the user says so: nothing
+    else in telcontar calls the network by itself."""
+
+
 ProviderApi = Literal["chat_completions", "responses"]
 
 
@@ -178,6 +188,7 @@ class UserConfig(BaseModel):
     models: ModelSettings = Field(default_factory=ModelSettings)
     graph: GraphSettings = Field(default_factory=GraphSettings)
     runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
+    updates: UpdateSettings = Field(default_factory=UpdateSettings)
     providers: dict[str, ProviderSettings] = Field(default_factory=dict)
 
 

@@ -21,8 +21,8 @@
 
   Uninstall (AM7): two immediate custom actions run the installed tct.exe before InstallValidate,
   so before any file is replaced or removed (command lines in the "Uninstall" Fragment).
-  StopDaemon stops the daemon on removal and on upgrade, so a running daemon does not hold
-  tct.exe or _internal\ files. RemoveIntegrations runs "tct uninstall" with its all and keep-data
+  StopDaemon stops the daemon on removal and on upgrade, then ends the other tct.exe of this install
+  (a "tct mcp" that an AI app keeps open), so nothing holds tct.exe or _internal\ files. RemoveIntegrations runs "tct uninstall" with its all and keep-data
   options (runtime entries and skills, setup changes, the right-click menu, keyring entries; the
   user's data folder stays) on removal only: the old package's removal during an upgrade sets
   UPGRADINGPRODUCTCODE, so an upgrade keeps the integrations. Both ignore the exit code: a failure
@@ -53,12 +53,17 @@
 
     <CustomActionRef Id="StopDaemon" />
     <CustomActionRef Id="RemoveIntegrations" />
+    <CustomActionRef Id="OpenApp" />
+    <Property Id="RELAUNCH" Secure="yes" />
   </Package>
 
   <Fragment>
     <!-- Uninstall (AM7): see the header. Directory + ExeCommand: an EXE run from that folder. -->
     <CustomAction Id="StopDaemon" Directory="INSTALLFOLDER" Execute="immediate" Return="ignore"
-                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; daemon --stop" />
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; daemon --stop-all" />
+    <!-- "tct update" and the app pass RELAUNCH=1: open the new version once it is in place. -->
+    <CustomAction Id="OpenApp" Directory="INSTALLFOLDER" Execute="immediate" Return="asyncNoWait"
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; app" />
     <CustomAction Id="RemoveIntegrations" Directory="INSTALLFOLDER" Execute="immediate"
                   Return="ignore"
                   ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; uninstall --all --keep-data" />
@@ -67,6 +72,8 @@
               Condition='REMOVE="ALL" OR WIX_UPGRADE_DETECTED' />
       <Custom Action="RemoveIntegrations" Before="InstallValidate"
               Condition='REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <Custom Action="OpenApp" After="InstallFinalize"
+              Condition='RELAUNCH="1" AND NOT REMOVE="ALL"' />
     </InstallExecuteSequence>
   </Fragment>
 

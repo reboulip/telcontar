@@ -60,5 +60,20 @@
   "task_classify": "Dokumente ablegen",
   "task_summarise": "Zusammenfassen",
   "task_extract_ku": "Fakten und Entscheidungen erfassen",
-  "remove": "telcontar entfernen"
+  "remove": "telcontar entfernen",
+  "version": "Version",
+  "version_now": "Sie verwenden telcontar {version}.",
+  "up_to_date": "Es gibt keine neuere Version.",
+  "newer": "Version {version} ist erschienen.",
+  "release_page": "Was ist neu",
+  "update_check": "Nach einer neuen Version suchen",
+  "update_checking": "Suche...",
+  "update_apply": "Version {version} installieren",
+  "update_note": "telcontar wird beendet und öffnet sich in einem neuen Tab. Ihre Basen und Einstellungen bleiben. Schließen und öffnen Sie danach Ihre Assistenten.",
+  "update_command": "Führen Sie zum Installieren diese zwei Befehle aus:",
+  "update_starting": "Vorbereitung...",
+  "update_progress": "Herunterladen: {done} von {total} MB",
+  "update_closing": "Die Installation läuft. telcontar öffnet sich in einem neuen Tab: Sie können diesen schließen.",
+  "check_updates": "Bei jedem Öffnen der App suchen",
+  "check_updates_hint": "telcontar fragt GitHub nach der Liste seiner Versionen. Es sendet nichts über Sie oder Ihre Dokumente."
 }

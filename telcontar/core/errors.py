@@ -38,6 +38,7 @@ class ErrorCode(StrEnum):
     keyring_unavailable = "keyring_unavailable"
     daemon_unavailable = "daemon_unavailable"
     policy_locked = "policy_locked"
+    update_failed = "update_failed"
 
 
 class TctError(Exception):

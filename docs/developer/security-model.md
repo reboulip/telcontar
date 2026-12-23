@@ -949,7 +949,8 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
   `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
-  `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`,
+  `update.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
   provider commands, AL5b added the three `setup.*`). `runtime.serve` is not on it. `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
@@ -1142,6 +1143,14 @@ the AL5a block above):
   the changes are made. A program that holds an `app` token can still run the wizard as the user (the
   AL1 limit): it can connect a runtime, point the embedded runtime at a provider, download models and
   create a base.
+- **An update runs a downloaded program.** `update.check` and `update.apply` are user-only, and
+  `allow.updates = false` in the machine policy forbids them. telcontar asks
+  `api.github.com` for the releases only on a click, on `tct update`, or at the opening of the app once
+  the user turned `[updates] check` on (off by default). The address of the MSI is built from the
+  repository's name, not read in the answer. The file runs only when its SHA-256 is the digest GitHub
+  publishes for it. *Limit:* the packages are not signed, and the build attestation is not checked here
+  (`gh attestation verify` does it by hand). So who controls the project's GitHub releases controls the
+  update, as with a download by hand.
 - **`setup.check` sends the key to the address typed.** It is user-only, takes the same URL and machine
   policy checks as a saved provider, sends one request that holds no document text, and stores nothing.
   With no key typed it uses the one stored under that id, as saving the new address would.

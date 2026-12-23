@@ -1,6 +1,6 @@
 """``settings.get`` and ``settings.save``: the user settings the app shows and changes.
 
-``save`` takes only the language, the routing and the egress settings: the approval mode and the
+``save`` takes only the language, the routing, the egress and the update settings: the approval mode and the
 model providers are never changed from here (the providers have their own ``runtime.*``
 commands). The engine reads ``config.toml`` once, so a save reloads it. A value the machine policy
 would override is refused before anything is written (``policy_locked``).
@@ -12,6 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from telcontar import __version__
 from telcontar.core import machinepolicy
 from telcontar.core.commands import NoParams, command
 from telcontar.core.context import CallContext
@@ -35,6 +36,9 @@ class Settings(BaseModel):
     egress: EgressSettings
     approval_mode: str
     """Shown, never changed from the app."""
+    version: str
+    check_updates: bool
+    """``[updates] check``: the app looks for a newer release when it opens."""
     locked: list[str] = []
     """Dotted settings the machine policy imposes (ADR-41), e.g. ``egress.mode``: shown locked."""
     machine_policy: str | None = None
@@ -52,6 +56,8 @@ def settings_get(ctx: CallContext, params: NoParams) -> Settings:
         routing=config.routing,
         egress=config.egress,
         approval_mode=config.approval.mode,
+        version=__version__,
+        check_updates=config.updates.check,
         locked=policy.locked(),
         machine_policy=policy.note,
     )
@@ -71,6 +77,7 @@ class SettingsSaveParams(BaseModel):
     routing: dict[str, Where] | None = None
     """Task name to ``local`` or ``runtime``; only the tasks of ``[routing]``."""
     egress: EgressChange | None = None
+    check_updates: bool | None = None
 
 
 @command(
@@ -93,6 +100,8 @@ def settings_save(ctx: CallContext, params: SettingsSaveParams) -> Settings:
         changes["routing"] = params.routing
     if params.egress is not None:
         changes["egress"] = params.egress.model_dump(exclude_none=True)
+    if params.check_updates is not None:
+        changes["updates"] = {"check": params.check_updates}
     if changes:
         changes = _refuse_locked(ctx.config, changes)
         if changes:

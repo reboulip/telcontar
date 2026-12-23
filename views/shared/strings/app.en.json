@@ -35,5 +35,6 @@
   "bundle_others": "with {count} other {count:document|documents}",
   "rejected": "Rejected ({count})",
   "older_runs": "Older filings ({count})",
-  "to_dialogue": "Back to the conversation"
+  "to_dialogue": "Back to the conversation",
+  "newer": "Version {version} is out"
 }

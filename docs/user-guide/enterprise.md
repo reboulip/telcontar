@@ -67,6 +67,7 @@ provider_hosts = ["*.openai.azure.com"]
 models = ["gpt-5"]
 profiles = ["generic", "is_it_project"]
 local_inference = true
+updates = false               # your organisation deploys the new versions
 ```
 
 In the registry, each value name is the dotted key, in any letter case: `approval.mode`,
@@ -93,6 +94,7 @@ Notes:
 - Any machine `sensitivity` key other than `enabled = false` turns sensitivity on.
 - Each personal-data class and each label is floored at the machine's value for it, else the
   machine's `default`. Label names match without regard to letter case.
+- `allow.updates = false`: telcontar never looks for a new version, in the app or with `tct update`.
 - `allow.local_inference = false` routes every task to the runtime (it beats a routing pin) and
   refuses every model download.
 

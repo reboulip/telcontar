@@ -247,15 +247,48 @@ def install(
     return result
 
 
+def refresh_skills(home: TctHome) -> list[str]:
+    """After an update: the skills telcontar put in place and nobody edited since become those of
+    this version, and a new skill joins them. The runtimes' config files are not touched. The
+    daemon calls it at its start; returns the files written.
+
+    shortcut: a skill this version no longer has stays (no delete outside uninstall)."""
+    manifest = read_manifest(home)
+    written = []
+    for record in _runtimes(manifest).values():
+        skills = record.get("skills") or {}
+        if not skills or not SKILLS_SOURCE.is_dir():
+            continue
+        target = Path(next(iter(skills))).parents[1]
+        for source in sorted(SKILLS_SOURCE.glob("*/SKILL.md")):
+            path, payload = target / source.parent.name / "SKILL.md", source.read_bytes()
+            known = skills.get(str(path))
+            if path.exists():
+                current = sha(path.read_bytes())
+                if known != current or current == sha(payload):
+                    continue  # the user's own, or already this version's
+            elif known is not None:
+                continue  # the user removed it
+            write_atomic(path, payload)
+            skills[str(path)] = sha(payload)
+            written.append(str(path))
+    if written:
+        write_atomic(manifest_path(home), json.dumps(manifest, indent=2).encode("utf-8"))
+    return written
+
+
 def detect(env: InstallEnv) -> dict[str, bool]:
     return {rid: runtime.detected(env) for rid, runtime in RUNTIMES.items()}
 
 
 def installed(home: TctHome) -> dict[str, dict[str, Any]]:
-    manifest = read_manifest(home)  # it also holds the setup wizard's record
-    return {
+    return _runtimes(read_manifest(home))
+
+
+def _runtimes(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {  # the manifest also holds the setup wizard's record
         rid: data for rid, data in manifest.items() if rid in RUNTIMES and isinstance(data, dict)
     }
 
 
-__all__ = ["Result", "detect", "install", "installed"]
+__all__ = ["Result", "detect", "install", "installed", "refresh_skills"]

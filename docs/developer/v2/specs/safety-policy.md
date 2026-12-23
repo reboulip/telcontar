@@ -558,6 +558,7 @@ provider_hosts = ["*.openai.azure.com"]
   `block`.
 - Any machine `sensitivity` key other than `enabled = false` turns sensitivity on. Each class and each label has
   the machine's value as its floor, else the machine's `default`.
+- `updates = false` refuses `update.check`, `update.apply` and `tct update`, and locks `[updates] check` off.
 - `local_inference = false` routes every task to the runtime, beats a routing pin, and refuses every model
   download.
 

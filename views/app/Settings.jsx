@@ -3,6 +3,7 @@ import { problem } from "../shared/i18n.js";
 import { Waiting } from "../shared/parts.jsx";
 import { Profile } from "./Profile.jsx";
 import { LANGUAGES, Setup } from "./Setup.jsx";
+import { Version } from "./Version.jsx";
 
 const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_version: "", price_input_per_m: "", price_output_per_m: "", use: true };
 
@@ -20,7 +21,7 @@ export function Settings(props) {
   return <SettingsForm {...props} />;
 }
 
-function SettingsForm({ session, kb, navigate, refresh, t }) {
+function SettingsForm({ session, kb, navigate, refresh, update, t }) {
   const [settings, setSettings] = useState(null);
   const [providers, setProviders] = useState(null);
   const [pin, setPin] = useState(null);
@@ -366,6 +367,16 @@ function SettingsForm({ session, kb, navigate, refresh, t }) {
           ))}
         </fieldset>
       </section>
+
+      <Version
+        key={update?.latest} // the app may find it after this screen opened
+        session={session}
+        settings={settings}
+        found={update}
+        locked={lock("updates.check")}
+        save={save}
+        t={t}
+      />
 
       <section class="section">
         <header>

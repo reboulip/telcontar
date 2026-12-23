@@ -432,7 +432,7 @@ the user's own programs, never an AI client.
   `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
   `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
-  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan` and `setup.apply` (34 methods; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check` and `update.apply` (36 methods; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
   and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
   the four provider commands for the settings screen; `runtime.serve` is not in it). Another method is `404 not_found`; a `link` or `bridge` token
@@ -554,6 +554,7 @@ with "no" as the default, and have no `--yes`. Without a terminal, or on a no, t
 | `tct setup [--answers FILE.toml] [--dry-run] [--command PROG]` | the [setup wizard](integration-deployment.md#setup-wizard-int-06) |
 | `tct install <runtime>... [--dry-run]`, `--list` | connect telcontar to a runtime; `tct install explorer` adds the right-click menu |
 | `tct uninstall <runtime>...`, `--all [--keep-data\|--remove-data]` | take it back. See [Integration & deployment](integration-deployment.md#tct-install-runtime-int-01-int-04) |
+| `tct update [--check] [--yes]` | a newer release: see [Updates](integration-deployment.md#updates) |
 | `tct models list\|pull\|verify [KEY...]` | the local models. See [Local inference](local-inference.md#models-and-downloads) |
 | `tct app [--browser]` | open the local app (below) |
 | `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | run the daemon in the foreground, or control it. `--status --json` prints `{"running": false}` and exits 0 when none runs |

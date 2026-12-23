@@ -69,7 +69,7 @@ jobs:
         run: uv sync --group dev --group test --python-preference only-managed
 
       - name: Test the 2.x core, daemon, MCP and contract suites
-        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/packaging/test_clean_test_machine.py --tb=short -q
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py --tb=short -q
 
       - name: Smoke test the tct entry point
         run: |

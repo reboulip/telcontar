@@ -344,6 +344,17 @@ def _require_absolute(method: str, params: dict[str, Any]) -> None:
         )
 
 
+def refresh(home: TctHome) -> None:
+    """The first start after an update brings the installed skills up to date. Never blocks a start."""
+    from telcontar.install.manage import refresh_skills
+
+    try:
+        if written := refresh_skills(home):
+            log.info("updated %d skill(s) to this version", len(written))
+    except OSError:
+        log.warning("the skills could not be updated", exc_info=True)
+
+
 def run(home: TctHome, *, user_home: Path | None = None, idle_timeout: float | None = None) -> int:
     """Run the daemon of ``home`` in this process until it stops. Return the exit code."""
     endpoint = resolve(home)
@@ -361,6 +372,7 @@ def run(home: TctHome, *, user_home: Path | None = None, idle_timeout: float | N
         return 0
     try:
         engine = Engine(home, job_store=RoutingJobStore(), user_home=user_home, auto_resume=True)
+        refresh(home)
         timeout = idle_timeout if idle_timeout is not None else engine.config.daemon.idle_timeout
         asyncio.run(Daemon(endpoint, engine, timeout).run())
     except Exception:

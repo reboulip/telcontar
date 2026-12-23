@@ -25,11 +25,11 @@ $menuKeys = @('HKCU:\Software\Classes\Directory\shell\Telcontar',
 $checks = [ordered]@{}
 $facts = [ordered]@{}
 
-function Invoke-Msi([string]$Verb, [string]$Package, [string]$Name) {
+function Invoke-Msi([string]$Verb, [string]$Package, [string]$Name, [string]$More = '') {
     $log = Join-Path $OutDir "$Name.log"
     $watch = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList `
-        "$Verb `"$Package`" /qn /norestart /l*v `"$log`""
+        "$Verb `"$Package`" /qn /norestart /l*v `"$log`" $More"
     $facts["$($Name)_seconds"] = [math]::Round($watch.Elapsed.TotalSeconds, 1)
     $facts["$($Name)_exit"] = $p.ExitCode
     if ($p.ExitCode -ne 0) { throw "msiexec $Verb exited $($p.ExitCode), see $log" }
@@ -129,8 +129,24 @@ try {
     $checks.integrations_installed = ($LASTEXITCODE -eq 0) -and (Test-ClaudeEntry) -and
         ((Get-MenuCount) -eq 2)
 
-    # --- upgrade ---
-    Invoke-Msi '/i' $MsiNext 'upgrade'
+    # --- upgrade, as "tct update" runs it, while an AI app keeps a "tct mcp" open ---
+    $start = [Diagnostics.ProcessStartInfo]::new($tct, 'mcp')
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true  # held open: the server stays until it is ended
+    $start.RedirectStandardOutput = $true
+    $mcp = [Diagnostics.Process]::Start($start)
+    Start-Sleep -Seconds 5
+    $checks.mcp_server_runs_before_upgrade = -not $mcp.HasExited
+    # 3010 (files in use, restart needed) fails here.
+    Invoke-Msi '/i' $MsiNext 'upgrade' 'RELAUNCH=1'
+    $checks.upgrade_ends_the_mcp_server = $mcp.WaitForExit(5000)
+    # RELAUNCH opens the app, which starts the daemon of the new version.
+    $deadline = (Get-Date).AddSeconds(90)
+    do {
+        Start-Sleep -Seconds 2
+        $status = (& $tct daemon --status --json) -join "`n" | ConvertFrom-Json
+    } while (-not $status.running -and (Get-Date) -lt $deadline)
+    $checks.upgrade_opens_the_app_again = [bool]$status.running
     $entries = @(Get-Entry)
     $facts.version_after_upgrade = ($entries | ForEach-Object DisplayVersion) -join ','
     $checks.upgrade_keeps_one_entry = $entries.Count -eq 1

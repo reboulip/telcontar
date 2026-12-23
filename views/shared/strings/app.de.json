@@ -35,5 +35,6 @@
   "bundle_others": "mit {count} {count:weiteren Dokument|weiteren Dokumenten}",
   "rejected": "Abgelehnt ({count})",
   "older_runs": "Ältere Einordnungen ({count})",
-  "to_dialogue": "Zurück zum Gespräch"
+  "to_dialogue": "Zurück zum Gespräch",
+  "newer": "Version {version} verfügbar"
 }

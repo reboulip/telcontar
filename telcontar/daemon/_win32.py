@@ -12,7 +12,9 @@ import sys
 
 if sys.platform == "win32":
     import asyncio
+    import ctypes
     import logging
+    import os
     import subprocess
     from collections.abc import Awaitable, Callable
     from typing import Any
@@ -167,6 +169,35 @@ if sys.platform == "win32":
         result = process_class.ExecMethod_("Create", params)
         if result.ReturnValue != 0:
             raise OSError(f"Win32_Process.Create returned {result.ReturnValue}")
+
+    def end_others(program: str) -> int:
+        """End every other process of this user that runs ``program``; how many were ended."""
+        import win32api
+        import win32con
+        import win32process
+        from win32api import error as refused  # pywintypes.error
+
+        wanted, ended = os.path.normcase(program), 0
+        rights = win32con.PROCESS_QUERY_LIMITED_INFORMATION | win32con.PROCESS_TERMINATE
+        for pid in win32process.EnumProcesses():
+            if pid in (0, os.getpid()):
+                continue
+            try:
+                process = win32api.OpenProcess(rights, False, pid)
+            except refused:
+                continue  # another user's, the system's, or gone
+            name = ctypes.create_unicode_buffer(32768)
+            size = ctypes.c_ulong(len(name))
+            found = ctypes.windll.kernel32.QueryFullProcessImageNameW(
+                ctypes.c_void_p(int(process)), 0, name, ctypes.byref(size)
+            )
+            if found and os.path.normcase(name.value) == wanted:
+                try:
+                    win32api.TerminateProcess(process, 0)
+                    ended += 1
+                except refused:
+                    logger.warning("process %s could not be ended", pid)
+        return ended
 
     def launch(
         command: list[str], cwd: str, options: dict[str, Any]

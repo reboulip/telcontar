@@ -24,6 +24,7 @@ export function App({ open, env = window }) {
   const [state, setState] = useState({ session: null, settings: null, bases: [], error: null });
   const [route, setRoute] = useState(() => parseRoute(env.location.hash));
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
+  const [update, setUpdate] = useState(null); // a newer release, when the user asked to look
   const { session, settings, bases, error } = state;
 
   useEffect(() => {
@@ -49,6 +50,12 @@ export function App({ open, env = window }) {
     const timer = setInterval(() => session.call("settings.get").catch(() => {}), KEEP_ALIVE_MS);
     return () => clearInterval(timer);
   }, [session]);
+
+  // Once per opening, and only if the user turned it on. No answer (offline) says nothing.
+  const looks = settings?.check_updates;
+  useEffect(() => {
+    if (session && looks) session.call("update.check").then((found) => found.latest && setUpdate(found), () => {});
+  }, [session, looks]);
 
   // The engine knows a base once it is open: open the route's base (by id) once.
   useEffect(() => {
@@ -144,6 +151,7 @@ export function App({ open, env = window }) {
         navigate={navigate}
         refreshBases={refreshBases}
         refresh={refresh}
+        update={update}
         t={translator(screenLang)}
       />
     );
@@ -192,6 +200,11 @@ export function App({ open, env = window }) {
         {/* the base's own screens, then what concerns them all */}
         <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb).map(link)}</nav>
         <nav aria-label="telcontar">{SCREENS.filter((screen) => !screen.needsKb).map(link)}</nav>
+        {update && (
+          <button type="button" class="newer" data-testid="to-update" onClick={() => navigate({ screen: "settings" })}>
+            {t("app.newer", { version: update.latest })}
+          </button>
+        )}
       </header>
       <main data-testid={`screen-${current.id}`} lang={screenLang}>
         {current.needsKb && current.id !== "dialogue" && route.kb && talkOf(session, route.kb).chat && (
