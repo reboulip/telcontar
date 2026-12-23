@@ -171,7 +171,7 @@ file and its build provenance attestation. SmartScreen can warn at the first lau
 | Verified | Where |
 |---|---|
 | the version formula | `tests/packaging/test_version.py` (Linux) |
-| the bundle: start, `init`, `scan`, `status`, graph rebuild, MCP handshake, `tct setup` against a fake model, the skills | `smoke_test.py`, both architectures |
+| the bundle: start, `init`, `scan`, `status`, graph rebuild, MCP handshake, `tct setup` against a fake model, `tct analyze --run` where that model calls a tool, the skills | `smoke_test.py`, both architectures |
 | the MSI: no elevation, install, `PATH`, shortcut, Apps entry, upgrade, uninstall without a rest | `msi_check.ps1`, both architectures |
 | a standard user installs the MSI; another architecture replaces the same version; Claude Desktop installs the `.mcpb` | by hand, gate G5 (the CI runners are administrators) |
 

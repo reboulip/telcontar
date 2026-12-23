@@ -2,13 +2,13 @@
 
 Checks what a unit test cannot: that the bundle starts, reports its version, reads Office and PDF
 files in its reader process, runs a real ``init`` and ``scan`` on a small folder, opens the graph, answers an MCP handshake (tools and the view
-resources), runs ``tct setup`` against a local fake model (so the embedded runtime's imports load)
-and ships the skills that ``tct install`` copies. Exits non-zero on any failure.
+resources), runs ``tct setup`` against a local fake model (so the embedded runtime's imports load), has that
+model call a tool, and ships the skills that ``tct install`` copies. Exits non-zero on any failure.
 
 Run it in the project env, from a repository checkout (it uses the MCP client and
 tests/support/fake_llm.py). Its one change outside a temporary folder is the fake provider's key in
 the OS keyring, which ``tct uninstall setup`` removes again at the end. A machine with no OS keyring
-(a headless Linux box, never Windows) skips the ``tct setup`` check.
+(a headless Linux box, never Windows) skips the ``tct setup`` and the tool call checks.
 """
 
 import asyncio
@@ -27,7 +27,7 @@ from keyring.backends.fail import Keyring as NoKeyring
 from mcp import Client, StdioServerParameters
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root, for tests/
-from tests.support.fake_llm import FakeLLM  # noqa: E402
+from tests.support.fake_llm import FINAL_TEXT, FakeLLM, Step, Turn  # noqa: E402
 
 REQUIRED_TOOLS = {"kb_status", "graph_query", "doc_text"}
 VIEW = "ui://tct/dashboard"  # an MCP Apps resource: its HTML file must be in the bundle
@@ -79,11 +79,20 @@ async def _handshake(exe: Path, env: dict[str, str], cwd: Path) -> tuple[set[str
     return tools, resources
 
 
-def _setup(exe: Path, root: Path, env: dict[str, str]) -> None:
-    """``tct setup`` with a provider on a local fake model: its check imports Pydantic AI."""
+def _read_once(turn: Turn) -> Step | str:
+    """The fake model: read the document of the batch, then answer."""
+    if turn.results or not turn.tools:
+        return FINAL_TEXT
+    item = json.loads(turn.prompt.split("\n\n", 1)[1])["items"][0]
+    return "doc_text", {"doc": item["doc_id"]}
+
+
+def _embedded(exe: Path, root: Path, base: Path, env: dict[str, str]) -> None:
+    """``tct setup`` with a provider on a local fake model: its check imports Pydantic AI. Then a
+    run where the model calls a tool: the MCP client loads more to check the result."""
     answers = root / "answers.toml"
     try:
-        with FakeLLM() as fake:
+        with FakeLLM(_read_once) as fake:
             answers.write_text(
                 f'[provider]\nid = "smoke"\nbase_url = "{fake.url}"\nmodel = "fake-model"\n'
                 'key_env = "TCT_SMOKE_KEY"\n',
@@ -93,10 +102,15 @@ def _setup(exe: Path, root: Path, env: dict[str, str]) -> None:
             done = json.loads(
                 _run(exe, "setup", "--answers", str(answers), "--json", env=keyed).stdout
             )["done"]
+            _run(exe, "analyze", "--kb", str(base), "--run", "--yes", "--json", env=keyed)
+            answered = [value for r in fake.requests for _, value in r["turn"].results]
         notes = [n for step in done if step["name"] == "check" for n in step["notes"]]
         if not any("fake-model answers" in n for n in notes):
             sys.exit(f"FAIL: tct setup check: {notes}")
         print("ok: tct setup, the model check answers")
+        if not any(isinstance(a, dict) and a.get("fragments") for a in answered):
+            sys.exit(f"FAIL: the embedded runtime read no document: {answered}")
+        print("ok: tct analyze --run, the model calls a tool")
     finally:
         _run(exe, "uninstall", "setup", env=env)  # takes the key out of the OS keyring
 
@@ -119,9 +133,11 @@ def _checks(exe: Path, root: Path, base: Path, env: dict[str, str]) -> None:
     print(f"ok: MCP handshake, {len(tools)} tools, {len(resources)} resources")
 
     if sys.platform != "win32" and isinstance(keyring.get_keyring(), NoKeyring):
-        print("skip: tct setup, this machine has no OS keyring")  # a headless Linux box
+        print(
+            "skip: tct setup and analyze --run, this machine has no OS keyring"
+        )  # a headless Linux box
     else:
-        _setup(exe, root, env)
+        _embedded(exe, root, base, env)
 
     home = root / "userhome"
     (home / ".claude").mkdir(parents=True)  # Claude Code is found

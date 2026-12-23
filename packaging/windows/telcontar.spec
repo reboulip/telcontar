@@ -38,6 +38,7 @@ collect = [
     "keyring",  # backends are discovered by name
     "pydantic_ai",  # the embedded runtime: providers and models are imported by name
     "fastmcp",  # its MCP client, imported by the embedded runtime
+    "rfc3987_syntax",  # its .lark grammar: jsonschema loads it when the MCP client checks a result
 ]
 for pkg in collect:
     d, b, h = collect_all(pkg)
