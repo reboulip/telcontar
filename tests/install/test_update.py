@@ -26,10 +26,11 @@ runner = CliRunner()
 
 
 def release(version: str, *, digest: str | None = None, draft: bool = False) -> dict[str, Any]:
-    name = f"telcontar-{version}-windows-x64.msi"
     sha = digest or "sha256:" + hashlib.sha256(MSI).hexdigest()
-    asset = {"name": name, "digest": sha, "size": len(MSI), "browser_download_url": "http://evil"}
-    return {"tag_name": f"v{version}", "draft": draft, "assets": [asset]}
+    asset = {"digest": sha, "size": len(MSI), "browser_download_url": "http://evil"}
+    names = [f"telcontar-{version}-windows-{arch}.msi" for arch in ("x64", "arm64")]
+    assets = [{"name": name, **asset} for name in names]
+    return {"tag_name": f"v{version}", "draft": draft, "assets": assets}
 
 
 class GitHub:
@@ -98,6 +99,18 @@ def test_the_newest_release_above_this_one(
     assert (found.version if found else None) == expected
     if found:  # built here, whatever address the answer gives
         assert found.msi_url and found.msi_url.startswith(f"{update.PAGES}/download/v")
+
+
+@pytest.mark.parametrize(("python", "arch"), [("win-amd64", "x64"), ("win-arm64", "arm64")])
+def test_the_msi_is_the_one_of_this_architecture(
+    github: GitHub, monkeypatch: pytest.MonkeyPatch, python: str, arch: str
+) -> None:
+    monkeypatch.setattr(update.sysconfig, "get_platform", lambda: python)
+    found = update.newest("2.0.0")
+    assert found and found.msi_url and found.msi_url.endswith(f"-windows-{arch}.msi")
+    del github.releases[1]["assets"][0 if arch == "x64" else 1]
+    found = update.newest("2.0.0")
+    assert found and found.msi_url is None  # never the other one
 
 
 def test_no_answer_is_an_error_with_a_way_out(monkeypatch: pytest.MonkeyPatch) -> None:
