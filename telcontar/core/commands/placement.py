@@ -603,7 +603,7 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
                 ErrorCode.invalid_argument,
                 f"nothing is sure enough to run: {unsure} decided documents are below the policy"
                 " threshold",
-                "Let the user file them (placement.page, the review view), then plan again.",
+                "Let the user file them (placement_review, or Reviews in the app), then plan again.",
                 {"reason": "nothing_to_do", "unsure": unsure},
             )
         raise TctError(

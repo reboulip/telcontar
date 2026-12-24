@@ -427,11 +427,11 @@ brouillon suivant. Ouvre la vue du plan de classement (`ui://tct/taxonomy`).
 
 Proposer une catégorie du plan de classement pour chaque document ; rien ne bouge. Sans `run_id`,
 l'outil lance une tâche dont le résultat contient le `run_id`. Avec `run_id`, il renvoie une page
-des propositions et ouvre la vue de revue (`ui://tct/review`).
+des propositions.
 
 - **Entrées :** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
   (par défaut 100), `kb?`.
-- **Annotations :** écriture, idempotent. Une tâche sans `run_id`. Ouvre une vue.
+- **Annotations :** écriture, idempotent. Une tâche sans `run_id`.
 - **Résultat :** `{job_id}` ou `{page}`.
 - **Spécification (en anglais) :** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
@@ -442,10 +442,22 @@ Enregistrer la catégorie de documents (les catégories de `tct://kb/taxonomy`),
 honnête. Un placement confirmé n'est jamais remplacé.
 
 - **Entrées :** `placements`, `source?` (`model` ou `human`), `run_id?`, `model?`, `kb?`.
-- **Annotations :** écriture, idempotent. Ouvre la vue de revue avec un `run_id`.
+- **Annotations :** écriture, idempotent.
 - **Utilisateur :** n'envoyez `source: human` que pour un choix que l'utilisateur vient de faire
   dans cette conversation. Il est enregistré comme sa parole.
 - **Résultat :** `{written, unchanged, dropped}`.
+- **Spécification (en anglais) :** [Placement
+  tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
+### `placement_review`
+
+Quand le dernier lot d'un passage est enregistré : ouvrir la revue (`ui://tct/review`), où
+l'utilisateur confirme les propositions ou les change. Un seul appel par passage, puis
+`placement_plan`.
+
+- **Entrées :** `run_id`, `offset?`, `limit?` (de 1 à 200 ; par défaut 50), `kb?`.
+- **Annotations :** lecture seule, idempotent. Ouvre une vue.
+- **Résultat :** `{batch_id, kind, total, rows, options}`, les moins sûres d'abord.
 - **Spécification (en anglais) :** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
@@ -559,9 +571,20 @@ la disposition : `reference`, `useful`, `contextual` ou `no_value`. Un document 
 décision en vigueur ne devient jamais `no_value`. Rien ne bouge.
 
 - **Entrées :** `items`, `model?`, `kb?`.
-- **Annotations :** écriture, idempotent. Ouvre la vue de revue.
-- **Utilisateur :** l'utilisateur décide dans la vue.
+- **Annotations :** écriture, idempotent.
+- **Utilisateur :** l'utilisateur décide dans la vue qu'ouvre `capitalise_review`.
 - **Résultat :** `{written, unchanged, guarded, dropped}`.
+- **Spécification (en anglais) :** [Capitalisation
+  tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_review`
+
+Quand le dernier lot est enregistré : ouvrir la revue (`ui://tct/review`), où l'utilisateur décide
+ce que vaut chaque document. Un seul appel, puis `capitalise_plan`.
+
+- **Entrées :** `offset?`, `limit?` (de 1 à 200 ; par défaut 50), `kb?`.
+- **Annotations :** lecture seule, idempotent. Ouvre une vue.
+- **Résultat :** `{batch_id, kind, total, rows, options}`.
 - **Spécification (en anglais) :** [Capitalisation
   tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 

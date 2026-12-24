@@ -184,10 +184,12 @@ TOOLS = {
     "placement_plan",
     "policy_propose",
     "placement_set",
+    "placement_review",
     "bundle_candidates",
     "kb_export",
     "capitalise_list",
     "capitalise_set",
+    "capitalise_review",
     "capitalise_plan",
     "bundle_upsert",
     "bundle_review",
@@ -220,7 +222,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
             "bundle_review", "graph_show", "kb_dashboard", "kb_read",
-            "profile_draft",
+            "profile_draft", "placement_review", "capitalise_review",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         assert destructive == {

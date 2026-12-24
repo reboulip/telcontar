@@ -432,11 +432,11 @@ ergibt den nächsten Entwurf. Öffnet die Ansicht des Ablageplans (`ui://tct/tax
 
 Für jedes Dokument eine Kategorie des Ablageplans vorschlagen; nichts wird verschoben. Ohne `run_id`
 startet das Werkzeug eine Aufgabe, deren Ergebnis die `run_id` enthält. Mit `run_id` liefert es eine
-Seite der Vorschläge und öffnet die Prüfansicht (`ui://tct/review`).
+Seite der Vorschläge.
 
 - **Eingaben:** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
   (Vorgabe 100), `kb?`.
-- **Annotationen:** schreibend, idempotent. Eine Aufgabe ohne `run_id`. Öffnet eine Ansicht.
+- **Annotationen:** schreibend, idempotent. Eine Aufgabe ohne `run_id`.
 - **Ergebnis:** `{job_id}` oder `{page}`.
 - **Spezifikation (englisch):** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
@@ -447,10 +447,21 @@ Die Kategorie von Dokumenten festhalten (Kategorien aus `tct://kb/taxonomy`), mi
 Vertrauenswert. Eine bestätigte Zuordnung wird nie ersetzt.
 
 - **Eingaben:** `placements`, `source?` (`model` oder `human`), `run_id?`, `model?`, `kb?`.
-- **Annotationen:** schreibend, idempotent. Öffnet die Prüfansicht mit einer `run_id`.
+- **Annotationen:** schreibend, idempotent.
 - **Benutzer:** Senden Sie `source: human` nur für eine Wahl, die der Benutzer gerade in diesem
   Gespräch getroffen hat. Sie wird als seine Aussage gespeichert.
 - **Ergebnis:** `{written, unchanged, dropped}`.
+- **Spezifikation (englisch):** [Placement
+  tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
+### `placement_review`
+
+Wenn der letzte Stapel eines Laufs festgehalten ist: die Prüfansicht öffnen (`ui://tct/review`), in
+der der Benutzer die Vorschläge bestätigt oder ändert. Ein Aufruf je Lauf, dann `placement_plan`.
+
+- **Eingaben:** `run_id`, `offset?`, `limit?` (1 bis 200; Vorgabe 50), `kb?`.
+- **Annotationen:** nur lesend, idempotent. Öffnet eine Ansicht.
+- **Ergebnis:** `{batch_id, kind, total, rows, options}`, die unsichersten zuerst.
 - **Spezifikation (englisch):** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
@@ -562,9 +573,20 @@ daraus die Einstufung ab: `reference`, `useful`, `contextual` oder `no_value`. E
 einer geltenden Entscheidung wird nie `no_value`. Nichts wird verschoben.
 
 - **Eingaben:** `items`, `model?`, `kb?`.
-- **Annotationen:** schreibend, idempotent. Öffnet die Prüfansicht.
-- **Benutzer:** Der Benutzer entscheidet in der Ansicht.
+- **Annotationen:** schreibend, idempotent.
+- **Benutzer:** Der Benutzer entscheidet in der Ansicht, die `capitalise_review` öffnet.
 - **Ergebnis:** `{written, unchanged, guarded, dropped}`.
+- **Spezifikation (englisch):** [Capitalisation
+  tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_review`
+
+Wenn der letzte Stapel festgehalten ist: die Prüfansicht öffnen (`ui://tct/review`), in der der
+Benutzer entscheidet, was jedes Dokument wert ist. Ein Aufruf, dann `capitalise_plan`.
+
+- **Eingaben:** `offset?`, `limit?` (1 bis 200; Vorgabe 50), `kb?`.
+- **Annotationen:** nur lesend, idempotent. Öffnet eine Ansicht.
+- **Ergebnis:** `{batch_id, kind, total, rows, options}`.
 - **Spezifikation (englisch):** [Capitalisation
   tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 

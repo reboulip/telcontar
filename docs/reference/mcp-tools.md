@@ -403,12 +403,11 @@ view (`ui://tct/taxonomy`).
 ### `placement_suggest`
 
 Propose a category of the taxonomy for each document; nothing moves. Without `run_id`, it starts a
-job whose result has the `run_id`. With `run_id`, it returns a page of the proposals and opens the
-review view (`ui://tct/review`).
+job whose result has the `run_id`. With `run_id`, it returns a page of the proposals.
 
 - **Inputs:** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
   (default 100), `kb?`.
-- **Annotations:** write, idempotent. A job without `run_id`. Opens a view.
+- **Annotations:** write, idempotent. A job without `run_id`.
 - **Result:** `{job_id}` or `{page}`.
 - **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
@@ -418,10 +417,20 @@ Record the category of documents (categories of `tct://kb/taxonomy`), with an ho
 confirmed placement is never replaced.
 
 - **Inputs:** `placements`, `source?` (`model` or `human`), `run_id?`, `model?`, `kb?`.
-- **Annotations:** write, idempotent. Opens the review view with a `run_id`.
+- **Annotations:** write, idempotent.
 - **User:** send `source: human` only for a choice the user just made in this conversation. It is
   stored as their word.
 - **Result:** `{written, unchanged, dropped}`.
+- **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
+### `placement_review`
+
+Once the last batch of a run is recorded: open the review (`ui://tct/review`), where the user
+confirms the proposals or changes them. Call it once per run, then `placement_plan`.
+
+- **Inputs:** `run_id`, `offset?`, `limit?` (1 to 200; default 50), `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{batch_id, kind, total, rows, options}`, the least sure first.
 - **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
 ### `placement_plan`
@@ -524,9 +533,19 @@ disposition: `reference`, `useful`, `contextual` or `no_value`. A document that 
 force never becomes `no_value`. Nothing moves.
 
 - **Inputs:** `items`, `model?`, `kb?`.
-- **Annotations:** write, idempotent. Opens the review view.
-- **User:** the user decides in the view.
+- **Annotations:** write, idempotent.
+- **User:** the user decides in the view that `capitalise_review` opens.
 - **Result:** `{written, unchanged, guarded, dropped}`.
+- **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_review`
+
+Once the last batch is recorded: open the review (`ui://tct/review`), where the user decides what
+each document is worth. Call it once, then `capitalise_plan`.
+
+- **Inputs:** `offset?`, `limit?` (1 to 200; default 50), `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{batch_id, kind, total, rows, options}`.
 - **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 
 ### `capitalise_plan`

@@ -96,6 +96,26 @@ it("follows an approved plan until it is applied, then leaves nothing to decide"
   expect(screen.queryByTestId("tree-after:failed")).toBe(null);
 });
 
+it("takes an applied plan back, in the app only", async () => {
+  let state = "applied";
+  const transport = { kind: "app", load: async () => envelope({ ...plan, state }), onData: () => () => {}, tell: async () => {} };
+  render(<PlanReview transport={transport} />);
+  await waitFor(() => screen.getByTestId("title"));
+  expect(screen.queryByTestId("undo")).toBe(null); // a conversation cannot undo
+
+  cleanup();
+  let answer = async () => Promise.reject(Object.assign(new Error("busy"), { code: "job_running" }));
+  render(<PlanReview transport={transport} undo={() => answer()} />);
+  await waitFor(() => screen.getByTestId("undo"));
+  fireEvent.click(screen.getByTestId("undo"));
+  await waitFor(() => expect(screen.getByTestId("result").textContent).not.toBe("Applied")); // the refusal shows
+  expect(screen.getByTestId("undo").disabled).toBe(false);
+  answer = async () => (state = "undone");
+  fireEvent.click(screen.getByTestId("undo"));
+  await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Undone"));
+  expect(screen.queryByTestId("undo")).toBe(null);
+});
+
 it("asks nothing more about a rejected plan, which can still be approved", async () => {
   const checks = [
     { code: "policy_deviation", level: "warning", seq: 0, path: "", detail: "naming" },

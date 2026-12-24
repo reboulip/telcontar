@@ -280,7 +280,8 @@ TAXONOMY = {
         "that view helps): a definition and a match rule per category.\n"
         "3. Save it with taxonomy_save as a draft, show it, then save it as validated: the user "
         "validates it.\n"
-        "4. placement_suggest, job_status, then placement_plan and plan_preview. Show what moves "
+        "4. placement_suggest, job_status, then placement_plan and plan_preview. If unsure is above "
+        "0, call placement_review once with the run_id: the user files those there. Show what moves "
         "and what stays undecided. The user approves the plan."
     ),
     "fr": (
@@ -292,8 +293,9 @@ TAXONOMY = {
         "catégorie.\n"
         "3. L'enregistrer avec taxonomy_save en brouillon, le montrer, puis l'enregistrer comme "
         "validé : l'utilisateur le valide.\n"
-        "4. placement_suggest, job_status, puis placement_plan et plan_preview. Montrer ce qui "
-        "bouge et ce qui reste indécis. L'utilisateur approuve le plan."
+        "4. placement_suggest, job_status, puis placement_plan et plan_preview. Si unsure dépasse 0, "
+        "appeler placement_review une fois avec le run_id : l'utilisateur y classe ces documents. "
+        "Montrer ce qui bouge et ce qui reste indécis. L'utilisateur approuve le plan."
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
@@ -304,8 +306,9 @@ TAXONOMY = {
         "match-Regel.\n"
         "3. Mit taxonomy_save als Entwurf speichern, zeigen, dann als validiert speichern: der "
         "Benutzer bestätigt ihn.\n"
-        "4. placement_suggest, job_status, dann placement_plan und plan_preview. Zeigen, was "
-        "verschoben wird und was offen bleibt. Der Benutzer genehmigt den Plan."
+        "4. placement_suggest, job_status, dann placement_plan und plan_preview. Ist unsure größer "
+        "als 0, placement_review einmal mit der run_id aufrufen: Der Benutzer ordnet diese dort ein. "
+        "Zeigen, was verschoben wird und was offen bleibt. Der Benutzer genehmigt den Plan."
     ),
 }
 VENTILATE = {
@@ -316,7 +319,9 @@ VENTILATE = {
         '3. For the undecided documents: analyze with selection {{"placement_run": run_id}}, read '
         "each fragment with doc_text, and record a category with placement_set and an honest "
         "confidence.\n"
-        "4. placement_plan, then plan_preview. Tell what moves, what stays and why. The user "
+        "4. After the last batch, placement_review once with the run_id: the user confirms there and "
+        "says when it is done.\n"
+        "5. placement_plan, then plan_preview. Tell what moves, what stays and why. The user "
         "approves the plan."
     ),
     "fr": (
@@ -327,7 +332,9 @@ VENTILATE = {
         '3. Pour les documents indécis : analyze avec selection {{"placement_run": run_id}}, '
         "lire chaque fragment avec doc_text, et enregistrer une catégorie avec placement_set et une "
         "confiance honnête.\n"
-        "4. placement_plan, puis plan_preview. Dire ce qui bouge, ce qui reste et pourquoi. "
+        "4. Après le dernier lot, placement_review une fois avec le run_id : l'utilisateur y confirme "
+        "et dit quand c'est fini.\n"
+        "5. placement_plan, puis plan_preview. Dire ce qui bouge, ce qui reste et pourquoi. "
         "L'utilisateur approuve le plan."
     ),
     "de": (
@@ -338,7 +345,9 @@ VENTILATE = {
         '3. Für die offenen Dokumente: analyze mit selection {{"placement_run": run_id}}, jedes '
         "Fragment mit doc_text lesen und mit placement_set eine Kategorie samt ehrlicher "
         "Sicherheit festhalten.\n"
-        "4. placement_plan, dann plan_preview. Sagen, was verschoben wird, was bleibt und warum. "
+        "4. Nach dem letzten Stapel placement_review einmal mit der run_id: Der Benutzer bestätigt "
+        "dort und sagt, wenn er fertig ist.\n"
+        "5. placement_plan, dann plan_preview. Sagen, was verschoben wird, was bleibt und warum. "
         "Der Benutzer genehmigt den Plan."
     ),
 }
@@ -379,7 +388,8 @@ CAPITALISE = {
         "at depth L3 first.\n"
         "2. For each document, read it with doc_get or doc_text, then capitalise_set: a value from "
         "0 to 1 and one sentence why.\n"
-        "3. Ask the user to decide in the view. You cannot decide for them.\n"
+        "3. After the last batch, capitalise_review once: the user decides there. You cannot decide "
+        "for them.\n"
         "4. capitalise_plan, then plan_preview. If approval.required is false, call plan_apply at "
         "once; otherwise the user approves the plan."
     ),
@@ -389,7 +399,8 @@ CAPITALISE = {
         "lancer d'abord analyze en profondeur L3.\n"
         "2. Pour chaque document, le lire avec doc_get ou doc_text, puis capitalise_set : une "
         "valeur de 0 à 1 et une phrase qui dit pourquoi.\n"
-        "3. Demander à l'utilisateur de décider dans la vue. Vous ne décidez pas à sa place.\n"
+        "3. Après le dernier lot, capitalise_review une fois : l'utilisateur y décide. Vous ne "
+        "décidez pas à sa place.\n"
         "4. capitalise_plan, puis plan_preview. Si approval.required est false, appeler "
         "plan_apply tout de suite ; sinon l'utilisateur approuve le plan."
     ),
@@ -399,7 +410,8 @@ CAPITALISE = {
         "mit Tiefe L3 ausführen.\n"
         "2. Jedes Dokument mit doc_get oder doc_text lesen, dann capitalise_set: ein Wert von 0 "
         "bis 1 und ein Satz mit der Begründung.\n"
-        "3. Den Benutzer bitten, in der Ansicht zu entscheiden. Sie entscheiden nicht für ihn.\n"
+        "3. Nach dem letzten Stapel capitalise_review einmal: Der Benutzer entscheidet dort. Sie "
+        "entscheiden nicht für ihn.\n"
         "4. capitalise_plan, dann plan_preview. Ist approval.required false, sofort plan_apply "
         "aufrufen; sonst genehmigt der Benutzer den Plan."
     ),

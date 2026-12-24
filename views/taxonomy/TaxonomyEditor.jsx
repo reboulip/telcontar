@@ -16,8 +16,9 @@ function ruleText(rule, t) {
   return parts.join(` ${t("taxonomy.and")} `);
 }
 
-// `data` is the result of kb.taxonomy. Edits stay here until they are saved.
-export function TaxonomyEditor({ transport }) {
+// `data` is the result of kb.taxonomy. Edits stay here until they are saved. `start` (the app only) is
+// the button that asks the assistant for a first plan.
+export function TaxonomyEditor({ transport, start }) {
   const { envelope, message, busy, act, tell } = useView(transport);
   const [edit, setEdit] = useState(null); // {categories, from} once the user changed something
   const [name, setName] = useState("");
@@ -35,6 +36,7 @@ export function TaxonomyEditor({ transport }) {
         <p class="lead" role="status" data-testid="result">
           {message || t("taxonomy.none")}
         </p>
+        {start}
       </>
     );
 

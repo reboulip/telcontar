@@ -29,7 +29,8 @@ description: Say what each document of a telcontar knowledge base is still worth
    - Middle (useful): still helps the work.
    - Low (contextual): only explains how we got there; it will be archived.
    - Near zero (no_value): an exact copy, a draft replaced since, an empty or passing file.
-5. Ask the user to decide in the view (or the link in the answer). Only their choices count.
+5. After the last batch, call `capitalise_review` once: the user decides in the view (or with the
+   link in the answer) and says when it is done. Only their choices count.
 6. Call `capitalise_plan` with a `rationale`, then `plan_preview`. Say how many documents go to
    `_archive/`, how many to the trash, and how many stay; list them only when the user asks.
 7. When `approval.required` is false, call `plan_apply` with the `confirm_token` at once.

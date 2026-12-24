@@ -89,7 +89,7 @@ from telcontar.core.commands.bundles import BundleStatus
 from telcontar.core.commands.bundles import Link as BundleLink
 from telcontar.core.commands.bundles import Member as BundleMember
 from telcontar.core.commands.bundles import UpsertResult as BundleUpsertResult
-from telcontar.core.commands.review import Review as BundleReview
+from telcontar.core.commands.review import Review
 from telcontar.core.commands.subgraph import SubgraphResult, seed_of
 from telcontar.core.commands.capitalise import CapitalisePlan
 from telcontar.core.commands.capitalise import Item as CapitaliseItem
@@ -648,7 +648,6 @@ def build_server(
     @mcp.tool(
         title="Propose categories for documents",
         annotations=WRITE_IDEMPOTENT,
-        meta={"ui": {"resourceUri": "ui://tct/review"}},
     )
     async def placement_suggest(
         ctx: Context,
@@ -664,14 +663,15 @@ def build_server(
     ) -> Annotated[CallToolResult, PlacementReply]:
         """Say which category of the taxonomy each document belongs to; nothing moves. Without
         run_id: starts a job (follow it with job_status; its result has the run_id). With run_id:
-        a page of the proposals. Then placement_plan turns the decided ones into a plan."""
+        a page of the proposals. placement_review lets the user confirm them; placement_plan turns
+        the decided ones into a plan."""
         try:
             if run_id is not None:
                 wire = {"kb": kb, "run_id": run_id, "undecided_only": undecided_only}
                 page = await relay.request(
                     ctx, "placement.page", {**wire, "offset": offset, "limit": limit}
                 )
-                return await with_view(relay, ctx, ok({"page": page}), "review", run_id, lang, kb)
+                return ok({"page": page})
             wanted = {
                 "kb": kb,
                 "selection": selection.model_dump(mode="json") if selection else None,
@@ -746,7 +746,6 @@ def build_server(
     @mcp.tool(
         title="Propose what documents are worth",
         annotations=WRITE_IDEMPOTENT,
-        meta={"ui": {"resourceUri": "ui://tct/review"}},
     )
     async def capitalise_set(
         ctx: Context,
@@ -756,11 +755,28 @@ def build_server(
     ) -> Annotated[CallToolResult, CapitaliseSaved]:
         """For each document: how much it is still worth (0 to 1) and one sentence why. The server
         turns the value into reference, useful, contextual or no_value; a document holding a
-        decision in force never becomes no_value. Nothing moves: the user decides in the view."""
+        decision in force never becomes no_value. Nothing moves. Once every batch is recorded, call
+        capitalise_review: the user decides there."""
+        wire = {"kb": kb, "items": [i.model_dump(mode="json") for i in items], "model": model}
+        return await relay.call(ctx, "capitalise.set", wire)
+
+    @mcp.tool(
+        title="Let the user decide what documents are worth",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def capitalise_review(
+        ctx: Context,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=200)] = 50,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, Review]:
+        """Call it once, after the last batch of capitalise_set: the list opens where the user
+        decides, and their message says when it is done. Then capitalise_plan."""
         try:
-            wire = {"kb": kb, "items": [i.model_dump(mode="json") for i in items], "model": model}
-            saved = await relay.request(ctx, "capitalise.set", wire)
-            return await with_view(relay, ctx, ok(saved), "capitalisation", "current", lang, kb)
+            wire = {"kb": kb, "offset": offset, "limit": limit}
+            listed = await relay.request(ctx, "capitalise.review", wire)
+            return await with_view(relay, ctx, ok(listed), "capitalisation", "current", lang, kb)
         except TctError as exc:
             return failure(exc)
 
@@ -781,7 +797,6 @@ def build_server(
     @mcp.tool(
         title="Record categories of documents",
         annotations=WRITE_IDEMPOTENT,
-        meta={"ui": {"resourceUri": "ui://tct/review"}},
     )
     async def placement_set(
         ctx: Context,
@@ -802,10 +817,29 @@ def build_server(
             "run_id": run_id,
             "model": model,
         }
-        result = await relay.call(ctx, "placement.set", wire)
-        if run_id is None:
-            return result
-        return await with_view(relay, ctx, result, "review", run_id, lang, kb)
+        return await relay.call(ctx, "placement.set", wire)
+
+    @mcp.tool(
+        title="Let the user confirm the placements of a run",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def placement_review(
+        ctx: Context,
+        run_id: Annotated[str, Field(description="The placement run to review")],
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=200)] = 50,
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, Review]:
+        """Call it once per run, after the last batch of placement_set: the proposals, the least
+        sure first, open where the user confirms or changes them, and their message says when it is
+        done. Then placement_plan. Not needed when every document is `sure`."""
+        try:
+            wire = {"kb": kb, "batch_id": run_id, "offset": offset, "limit": limit}
+            listed = await relay.request(ctx, "review.get", wire)
+            return await with_view(relay, ctx, ok(listed), "review", run_id, lang, kb)
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Plan the filing of documents", annotations=WRITE)
     async def placement_plan(
@@ -824,8 +858,8 @@ def build_server(
         """Draft the plan of a placement run (the newest by default): folders, moves and categories
         for the decided documents. Nothing changes: show it with plan_preview. `remaining` > 0:
         once this plan is applied, call again with the same run_id for the next documents.
-        `unsure` > 0: those documents are below the policy threshold and wait for the user in the
-        review view of placement_suggest (pass the run_id); the sure ones are in the plan."""
+        `unsure` > 0: those documents are below the policy threshold and wait for the user:
+        placement_review with the run_id. The sure ones are in the plan."""
         wire = {"kb": kb, "run_id": run_id, "rationale": rationale}
         return await relay.call(ctx, "placement.plan", wire)
 
@@ -1205,7 +1239,7 @@ def build_server(
         offset: Annotated[int, Field(ge=0)] = 0,
         limit: Annotated[int, Field(ge=1, le=200)] = 50,
         kb: str | None = None,
-    ) -> Annotated[CallToolResult, BundleReview]:
+    ) -> Annotated[CallToolResult, Review]:
         """Call it once, after you proposed the bundles: the list, the surest first (stage `sure`:
         byte copies, or a confident bundle), opens where the user validates them in one gesture.
         Then plan what the validated bundles ask for (plan_create, plan_add_ops)."""

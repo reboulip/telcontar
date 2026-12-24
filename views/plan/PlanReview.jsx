@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { translator } from "../shared/i18n.js";
+import { problem, translator } from "../shared/i18n.js";
 import { folderOf, nameOf, Path, soft, Star, Waiting } from "../shared/parts.jsx";
 import { Picker } from "../shared/Picker.jsx";
 import { useView } from "../shared/useView.js";
@@ -15,12 +15,15 @@ const PAGE = 200; // the documents of one folder drawn at once
 const VERBS = ["move", "rename", "archive", "trash", "quarantine", "set_category", "write_file", "mkdir"];
 
 // The page of a plan (`data` is the result of plan.preview) and of a policy (`kb.policy`). The user
-// approves the reasons, folder by folder; each document is there to check and to correct.
-export function PlanReview({ transport }) {
+// approves the reasons, folder by folder; each document is there to check and to correct. `undo` (the
+// app only: a conversation cannot undo) takes an applied plan back.
+export function PlanReview({ transport, undo }) {
   const view = useView(transport);
   const { envelope, message, busy, act, tell, reload } = view;
   const [note, setNote] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [refused, setRefused] = useState("");
   const seen = useRef(new Set()); // a folder a change emptied stays a choice
   const agreed = useRef(null); // the plan as the user read it: once applied, a preview finds its sources gone
   const looks = useRef(0); // how many times the page still looks at the plan it had approved
@@ -43,6 +46,18 @@ export function PlanReview({ transport }) {
   if (!EDITABLE.includes(state)) plan.checks = []; // they help to decide, and it is decided
   if (plan.rejected) plan.checks = plan.checks.filter((check) => check.code !== "policy_deviation"); // no agreement is asked any more
 
+  const undoable = undo && ["applied", "partially_applied"].includes(plan.state);
+  const takeBack = async () => {
+    setUndoing(true);
+    setRefused("");
+    try {
+      await undo();
+      await reload();
+    } catch (error) {
+      setRefused(problem(error));
+    }
+    setUndoing(false);
+  };
   const waits = WAITING.includes(plan.state) && !plan.rejected;
   const editable = EDITABLE.includes(plan.state) && !plan.truncated;
   const receiving = plan.changes.filter((c) => c.to && c.op !== "mkdir" && !c.to.startsWith(".tct/") && c.op !== "archive");
@@ -111,8 +126,14 @@ export function PlanReview({ transport }) {
           )}
         </>
       )}
+      {undoable && (
+        <button type="button" data-testid="undo" disabled={undoing} onClick={takeBack}>
+          {t("journal.undo")}
+        </button>
+      )}
       <p role="status" data-testid="result">
-        {OPEN.includes(plan.state) ? message : t(plan.state === "applied" ? "plan.done" : `plan.state_${plan.state}`)}
+        {refused ||
+          (OPEN.includes(plan.state) ? message : t(plan.state === "applied" && !undo ? "plan.done" : `plan.state_${plan.state}`))}
       </p>
     </div>
   );

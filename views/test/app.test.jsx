@@ -507,6 +507,18 @@ describe("bases and journal", () => {
     await waitFor(() => expect(screen.queryByTestId("allow-folders")).toBe(null));
   });
 
+  it("starts the journey an empty screen talks about", async () => {
+    const answers = { ...base, "kb.list": { bases: [{ kb_id: "K1", name: "P", root: "/p", exists: true }] }, "plan.list": { plans: [], skipped: 0 }, "kb.policy": { versions: [] }, "view.load": { view: "taxonomy", id: "current", kb: "K1", lang: "en", data: { taxonomy: null } } };
+    for (const [screenId, journey] of [["plans", "ventilate"], ["taxonomy", "taxonomy"]]) {
+      const where = env(`#/K1/${screenId}`);
+      render(<App open={async () => scripted({ ...answers, "runtime.chats": { chats: [] }, "runtime.providers": { providers: [] } }, [])} env={where} />);
+      await waitFor(() => screen.getByTestId("start"));
+      fireEvent.click(screen.getByTestId("start"));
+      expect(where.location.hash).toBe(`#/K1/dialogue/${journey}`);
+      cleanup();
+    }
+  });
+
   it("undoes an applied plan and restores a trash batch, never purges", async () => {
     const calls = [];
     let applied = [{ plan_id: "P1", title: "Tidy", state: "applied", ops: 2 }];
