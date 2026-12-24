@@ -115,13 +115,18 @@ A document leaves at the first stage that is sure enough:
 | 4 LLM | an excerpt, then the full text, through the runtime | high |
 | 5 Person | batch review of the rest | the user's time |
 
+With a runtime, the model opens that review once per run (`placement_review`), after the last batch.
+
 - **Thresholds.** A stage decides from 0.6, or from its measured threshold. `tct ventilate --calibrate`
   measures it on the documents that the user validated
   ([rules](safety-policy.md#thresholds-and-calibration)).
 - **Autonomous run (Q-14).** `tct ventilate` runs from the right-click menu or a scheduled task, inside
   the approved policy, with a report and an undo. `--llm` also gives the undecided documents to the
   embedded runtime ([headless runs](app-runtime.md#headless-runs)).
-- **Large runs.** A plan holds at most 10,000 operations. A larger run is filed in several passes, each
+- **Names.** With a naming convention in an approved policy, the plan also renames each document it files,
+  when the fields of the name are sure enough; else the document keeps its name. In `policy` mode the plan
+  runs alone only when every operation conforms; in `destructive_only` and `always` it waits.
+- **Large runs.** A plan holds at most 10,000 operations, a rename counting as one. A larger run is filed in several passes, each
   plan made after the one before is applied.
 
 See [Placement tools](mcp-surface.md#placement-tools).
@@ -201,7 +206,8 @@ steering deck, then the deck may go to the archive.
     | `contextual` | archives to `_archive/<original folder>/` |
     | `no_value` | sends to the trash |
 
-3. The user decides in the review view, by batch.
+3. The user decides in the review view, by batch. The model opens it once (`capitalise_review`), after
+   the last batch of values.
 4. The plan is built from the user's choices only.
 
 - **Guard.** A document that holds a decision in force is never proposed for the trash, nor sent there by
@@ -240,19 +246,28 @@ nothing and writes nothing. *Code: `telcontar.core.commands.check`.*
 | `open_contradictions` | those that [change which document to read](knowledge-model.md#contradictions-q-29) | `bundles` (`tct contradictions`) |
 | `outside_plan` | documents that do not fit the highest validated or applied taxonomy | `ventilate` (`tct ventilate`) |
 | `long_paths` | over 260 characters absolute, or 400 relative | – |
-| `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or break the naming convention | – |
+| `nonconforming_names` | names that are not portable, end with a space or a dot, hold decomposed accents, or break the naming convention | `check` (`tct rename`) |
 | `low_reliability` | folders with a reliability below 0.5 and at least 3 documents | the skill `tct-analyse-document` (`tct analyze`) |
 
 - A finding is `{kind, status, count, reason, journey, prompt, command, items, truncated}`; an item is
   `{ref, path, detail, expected}`.
 - `status` is `ok`, `found` or `not_checked`. `reason` says why it was not checked, or only in part:
   `no_scan`, `no_taxonomy`, `no_naming_convention`.
-- The naming convention is that of the approved policy, else of the taxonomy, else of the profile.
+- The naming convention is that of the approved policy, else of the taxonomy, else of the profile. `{type}` is
+  the label of the type in the policy's `naming.lang` (the type's id when a policy has none), else in the base's
+  language. A name that is the wanted one plus the number that a collision added (`name (2).pdf`) is not
+  reported.
 - `why` and `expected` are empty when the policy withholds the text from the caller.
 
 **The clean-up of duplicates** is the journey of the prompt `check`: status, scan if needed,
 `kb_duplicates`, then a plan with one `trash` per extra copy (reason `exact_duplicate_non_canonical`).
 The user approves it. The copies go to the trash, and `tct undo` brings them back.
+
+**Names.** The same journey proposes one naming convention (`policy_propose`, `naming` only), not a list of
+renames. The user sees names before and after and approves or corrects it; the renames then run, or wait
+as a plan when the approval mode asks for each one. `tct undo` puts the old names back. Two versions of a
+document with the same title get the same name, so the second gets ` (2)`: a version mark of the old file
+name is lost unless the pattern has a field for it.
 
 **Which copy to keep.** The first one in this order; the same scan always gives the same answer:
 

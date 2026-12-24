@@ -38,7 +38,7 @@ tct install claude-code opencode   # verbindet einen oder mehrere
 | Assistent | Konfigurationsdatei |
 |---|---|
 | Claude Code | `~/.claude.json` |
-| Claude Desktop | `claude_desktop_config.json` im Ordner `Claude` Ihrer Anwendungsdaten (`%APPDATA%` unter Windows, `~/Library/Application Support` unter macOS) |
+| Claude Desktop | `claude_desktop_config.json` im Ordner `Claude` Ihrer Anwendungsdaten (`%APPDATA%` unter Windows, `~/Library/Application Support` unter macOS; manche Windows-Installationen nutzen [einen anderen Ordner](#claude-desktop-config-windows)) |
 | VS Code | `Code/User/mcp.json` in Ihren Anwendungsdaten |
 | opencode | `~/.config/opencode/opencode.json` |
 | Hermes Agent | `~/.hermes/config.yaml` |
@@ -59,6 +59,24 @@ zeigt `tct install` Regeln, die Löschbefehle verbieten (`rm`, `rmdir`, `del`, `
 - Eine JSON-Datei mit Kommentaren bleibt unberührt: `tct install` zeigt den Eintrag zum Einfügen. Ebenso bei einer Hermes-Datei, die schon `mcp_servers:` hat.
 - Einen Skill, der da ist und vom eigenen abweicht, ändert telcontar nicht: Es meldet ihn.
 - Die Formate stammen aus der Dokumentation der Anbieter. Das von opencode ist unter Windows bestätigt; eine erste echte Installation bestätigt die anderen.
+
+### Claude Desktop unter Windows: wo die Konfiguration liegt {#claude-desktop-config-windows}
+
+Manche Windows-Installationen von Claude Desktop, darunter die Version aus dem Microsoft Store, lesen
+nicht `%APPDATA%\Claude`. `tct install` findet den Ordner selbst: Es nimmt den ersten, den es gibt.
+
+1. `%LOCALAPPDATA%\Claude-Data\claude_<id>\`
+2. `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Roaming\Claude\`
+3. sonst `%APPDATA%\Claude\`
+
+### Die Werkzeuge von telcontar einmal erlauben {#approve-tools}
+
+Claude Desktop fragt, bevor es ein Werkzeug zum ersten Mal nutzt. In den Einstellungen der
+Erweiterung oder des Konnektors können Sie jedes Werkzeug immer erlauben. Wir empfehlen das für die
+Werkzeuge, die nur lesen (telcontar kennzeichnet sie als nur lesend). Bei den anderen entscheiden
+Sie: Diese Einstellung ändert die [Zustimmung zu Plänen](approval-policy.md) von telcontar nicht,
+und ein Plan, der Ihre Zustimmung braucht, wartet weiter darauf. In Claude Code nennt eine
+Berechtigungsregel in dessen Einstellungen ein Werkzeug `mcp__telcontar__<tool>`.
 
 ## Einen Assistenten trennen
 
@@ -96,7 +114,7 @@ Optionen anzeigen**. Der Befehl schreibt Schlüssel in die Registrierung Ihres K
 | Eintrag | Wirkung |
 |---|---|
 | **Übersicht öffnen** | öffnet die App bei der Übersicht der Basis, die den Ordner enthält (sonst bei der Liste der Basen) |
-| **Diesen Ordner erkunden** | macht den Ordner zur Basis, wenn keine ihn enthält, scannt ihn und öffnet den Dialog bei der Erkundung |
+| **Diesen Ordner erkunden** | macht den Ordner zur Basis, wenn keine ihn enthält, scannt ihn und öffnet die Gespräche bei der Erkundung |
 | **Neue Dateien ablegen** | scannt die Basis und legt die Dokumente des Ordners nur mit den lokalen Stufen ab; es braucht eine Basis mit Ablageplan (ohne ihn öffnet sich die App bei diesem Ablauf) |
 | **In meinem Agenten öffnen** | startet im Ordner den ersten verbundenen Assistenten aus Ihrem PATH (Claude Code, opencode, VS Code, Hermes, Vibe) |
 

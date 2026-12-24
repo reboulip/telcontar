@@ -186,6 +186,10 @@ la note de fiabilité (une valeur de 0 à 1).
 Le bilan de santé (`tct://kb/check`) prend le nommage du profil quand ni une politique approuvée ni
 une convention du plan de classement n'en donne un.
 
+Dans un nom de fichier, `{type}` donne le libellé du type dans la langue de la base (sinon la vôtre,
+sinon l'anglais). Une convention approuvée dans une version précédente garde l'id du type jusqu'à ce
+que vous l'approuviez à nouveau.
+
 ### Capitalisation
 
 | Clé | Type | Défaut | Sens |

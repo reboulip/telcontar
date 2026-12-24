@@ -157,9 +157,22 @@ Recorded in Phase 35 (the shared views and the local view server):
   `validated` counts as a person's, and a calibration run on this machine measures against such
   records. The calibration result itself is kept per machine (`calibration.json`), so a file that
   travels with the folder cannot grant it.
-- **Field sources are declarations.** An automatic rename needs every field of the pattern to come
-  from `human`, `embedded`, `filename` or `path`, so a model-written value waits for a person. The
-  check reads the recorded source. A field record synced in can claim any source.
+- **An automatic rename can rest on a model's reading.** Under a naming convention approved since
+  ADR-44 (it has a `lang`), a field counts from `rename_min_confidence` whoever filled it, and the
+  confidence is the one that the writer states. A prompt injection in a document can raise it: the
+  person accepted this by approving the convention. A plan of such renames runs with no person in the
+  `policy` and `destructive_only` modes (not when the machine policy sets `always` or
+  `destructive_only`); it stays journaled and undoable. Since 2.2, a person's approval of a naming (the
+  `policy_propose` form with no `structure`, or *Approve and rename N files* on the policy view) starts
+  these renames at once, after showing the number and at most three examples; and `placement.plan` adds the
+  rename of each document it files.
+- **A naming proposal brings no other rule.** For a proposal with no `structure`, the approval form
+  shows the naming only, so `policy.propose` keeps the caller's `naming` and `rename_min_confidence`
+  and leaves out any other rule sent; the other rules are those in force, else none.
+- **Field sources are declarations.** Under a convention approved before ADR-44, an automatic rename
+  needs every field of the pattern to come from `human`, `embedded`, `filename` or `path`, so a
+  model-written value waits for a person. The check reads the recorded source. A field record synced
+  in can claim any source.
 
 Recorded in Phase 36 (bundle candidates and registers):
 
@@ -353,8 +366,8 @@ Recorded in Phase 37 (the headless runs, AL3b, and the subgraph view, AL4):
   it. `tct analyze --run` and `tct ventilate --llm` show the estimate and ask (default no), or take
   `--yes` for a scheduled task or a right-click action: with `--yes` nothing asks, so the limit is
   the only brake. The job stops at twice the estimate, or at the base's `cap_tokens`, and a run
-  in progress is cut there. The estimate is a fixed figure per depth (`budget.runtime_tokens`), not a
-  measure, so the real spend may differ; the stop does not.
+  in progress is cut there. The estimate assumes a fixed overhead and number of requests per depth
+  (`budget.runtime_tokens`), so the real spend may differ; the stop does not.
 - **Each document gets only the tools of its journey.** The driver serves the batches itself and
   runs one agent per document with an allow-list (L2 `doc_text`, `doc_set_metadata`; L3 adds
   `graph_query`, `graph_upsert`, `ku_upsert`; placement `doc_text`, `placement_set`). No `analyze`,
@@ -422,7 +435,7 @@ AL3c):
   user-only (`approval_required` for any `mcp:*` actor). A request that sends the user to a URL is
   declined without asking, so a server cannot send the user to a page of its choice. An unanswered
   form is cancelled after 15 minutes, and a cancelled turn answers `cancel`. A plan approved in this
-  way is recorded with `via` `elicitation`. The app's dialogue screen (AL12) answers it as the user, see the AL12 block below.
+  way is recorded with `via` `elicitation`. The app's Conversations screen (AL12) answers it as the user, see the AL12 block below.
 - **The conversations are files of the user's local state** (changed on 2026-12-23, at the user's
   request; they were in memory only). `TCT_HOME/kbs/<id>/chats/` (a private folder, `0700` on POSIX)
   holds what was said and the messages for the model. They include tool results, so document text, like
@@ -492,7 +505,7 @@ the AL5a block above):
   and `tct uninstall setup` takes it back. The job's nested calls (`kb.init`, `kb.open`, `kb.scan`,
   `kb.status`) run as the actor that started it (the app), not as a more powerful one.
 
-Recorded in Phase 37 (the dialogue screen in the app, AL12, Gate G4 D-02):
+Recorded in Phase 37 (the Conversations screen in the app, AL12, Gate G4 D-02):
 
 - **The app can start paid turns and answer forms, as the user.** `runtime.chat`, `runtime.answer`
   and `runtime.chat_events` are on `APP_METHODS`. A program that holds an `app` token can now start a

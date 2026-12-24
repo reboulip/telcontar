@@ -108,7 +108,7 @@ Was die Computerregeln vorgeben, ist als gesperrt gezeigt. Von hier starten Sie 
 
 ## Modelldienste und Schlüssel
 
-Der eingebaute Assistent (der Dialog der App, `tct analyze --run`, `tct ventilate --llm`) braucht einen OpenAI-kompatiblen Dienst. Mit
+Der eingebaute Assistent (die Gespräche der App, `tct analyze --run`, `tct ventilate --llm`) braucht einen OpenAI-kompatiblen Dienst. Mit
 Claude Code, VS Code oder einem anderen Assistenten brauchen Sie keinen: Die haben ihr eigenes Modell.
 
 - Ein Dienst ist eine Tabelle `[providers.<id>]`. Seine `base_url` muss `https` nutzen, oder `http` nur zu diesem Computer

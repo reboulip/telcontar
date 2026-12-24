@@ -94,8 +94,8 @@ est `kb_status`.
 
 ### `kb_read`
 
-Ce que donne la ressource `tct://kb/<view>`, sous forme d'outil : la plupart des clients ne montrent
-pas les ressources au modèle. L'état et l'historique ont leurs propres outils, `kb_status` et
+Lire une vue de la base. C'est la première façon de la lire, car la plupart des clients ne montrent
+aucune ressource au modèle ; la ressource `tct://kb/<view>` est l'autre. L'état et l'historique ont leurs propres outils, `kb_status` et
 `kb_log`.
 
 - **Entrées :** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` ou `policy`),
@@ -464,7 +464,8 @@ l'utilisateur confirme les propositions ou les change. Un seul appel par passage
 ### `placement_plan`
 
 Préparer le plan d'un classement (le plus récent par défaut) : dossiers, déplacements et catégories
-des documents décidés. Rien ne change : montrez-le avec `plan_preview`. Si `remaining` dépasse 0 :
+des documents décidés, et leurs nouveaux noms quand une convention de nommage approuvée est en vigueur et
+que les champs du nom sont sûrs. Rien ne change : montrez-le avec `plan_preview`. Si `remaining` dépasse 0 :
 appelez à nouveau après l'application de ce plan.
 
 - **Entrées :** `rationale`, `run_id?`, `kb?`.
@@ -476,14 +477,22 @@ appelez à nouveau après l'application de ce plan.
 ### `policy_propose`
 
 Proposer les opérations qui peuvent s'exécuter sans interroger l'utilisateur (mode d'approbation
-`policy`). Le plan de classement doit être validé. Une proposition refusée est gardée et ne change
-rien.
+`policy`). Le plan de classement que nomme la politique doit être validé. Une proposition refusée est
+gardée et ne change rien.
 
-- **Entrées :** `policy`, `rationale` (1 à 500 caractères), `kb?`.
+- **Entrées :** `policy`, `rationale` (1 à 500 caractères), `kb?`. `policy` a un `structure`, un
+  `naming`, ou les deux. Sans `structure`, seul le nommage change : toute autre règle envoyée est
+  écartée, et les règles en vigueur restent.
 - **Annotations :** écriture, idempotent. Ouvre la vue de la politique (`ui://tct/plan`).
 - **Utilisateur :** le serveur interroge l'utilisateur dans un formulaire. Sans formulaire,
-  `approval` vaut `not_asked` ; l'utilisateur peut lancer `tct policy approve`.
-- **Résultat :** `{version, digest, status, created, approval}`.
+  `approval` vaut `not_asked` ; l'utilisateur peut lancer `tct policy approve`. Avec `naming` sans
+  `structure`, le formulaire montre combien de documents sont renommés, jusqu'à trois noms avant et
+  après, et combien gardent leur nom ; dès que l'utilisateur approuve, les renommages partent aussitôt.
+- **Résultat :** `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`.
+  Avec un `naming` : quelques documents et le nom que chacun aurait, combien seraient renommés, et combien
+  gardent un autre nom, par raison. `renamed`, après une telle approbation dans le formulaire : `renames`,
+  `left_aside`, `least_sure`, `plan_id`, `approval_required` et `job_id`. Avec `approval_required`, le
+  plan attend.
 - **Spécification (en anglais) :** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Lots et registres

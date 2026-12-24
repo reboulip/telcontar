@@ -96,8 +96,8 @@ Benutzer die Basis sehen möchte; für die eigenen Antworten des Modells ist `kb
 
 ### `kb_read`
 
-Was die Ressource `tct://kb/<view>` liefert, als Werkzeug: Die meisten Clients zeigen dem Modell
-keine Ressourcen. Zustand und Verlauf haben eigene Werkzeuge, `kb_status` und `kb_log`.
+Eine Sicht der Basis lesen. Das ist der erste Weg, weil die meisten Clients dem Modell keine
+Ressourcen zeigen; die Ressource `tct://kb/<view>` ist der andere. Zustand und Verlauf haben eigene Werkzeuge, `kb_status` und `kb_log`.
 
 - **Eingaben:** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` oder
   `policy`), `kb?`.
@@ -468,7 +468,8 @@ der der Benutzer die Vorschläge bestätigt oder ändert. Ein Aufruf je Lauf, da
 ### `placement_plan`
 
 Den Plan eines Ablagelaufs entwerfen (standardmäßig des neuesten): Ordner, Verschiebungen und
-Kategorien der entschiedenen Dokumente. Nichts ändert sich: Zeigen Sie ihn mit `plan_preview`. Liegt
+Kategorien der entschiedenen Dokumente, dazu ihre neuen Namen, wenn eine genehmigte Namensregel gilt und
+die Felder des Namens sicher sind. Nichts ändert sich: Zeigen Sie ihn mit `plan_preview`. Liegt
 `remaining` über 0: erneut aufrufen, sobald dieser Plan ausgeführt ist.
 
 - **Eingaben:** `rationale`, `run_id?`, `kb?`.
@@ -480,14 +481,22 @@ Kategorien der entschiedenen Dokumente. Nichts ändert sich: Zeigen Sie ihn mit 
 ### `policy_propose`
 
 Vorschlagen, welche Vorgänge ohne Rückfrage beim Benutzer laufen dürfen (Genehmigungsmodus
-`policy`). Der Ablageplan muss bestätigt sein. Ein abgelehnter Vorschlag wird aufbewahrt und ändert
-nichts.
+`policy`). Ein Ablageplan, den die Richtlinie nennt, muss bestätigt sein. Ein abgelehnter Vorschlag
+wird aufbewahrt und ändert nichts.
 
-- **Eingaben:** `policy`, `rationale` (1 bis 500 Zeichen), `kb?`.
+- **Eingaben:** `policy`, `rationale` (1 bis 500 Zeichen), `kb?`. `policy` hat `structure`, `naming`
+  oder beides. Ohne `structure` ändert sich nur die Benennung: Jede andere gesendete Regel entfällt,
+  und die geltenden Regeln bleiben.
 - **Annotationen:** schreibend, idempotent. Öffnet die Richtlinien-Ansicht (`ui://tct/plan`).
 - **Benutzer:** Der Server fragt den Benutzer in einem Formular. Ohne Formular ist `approval` gleich
-  `not_asked`; der Benutzer kann `tct policy approve` ausführen.
-- **Ergebnis:** `{version, digest, status, created, approval}`.
+  `not_asked`; der Benutzer kann `tct policy approve` ausführen. Mit `naming` ohne `structure` zeigt das
+  Formular, wie viele Dokumente umbenannt werden, bis zu drei Namen vorher und nachher und wie viele ihren
+  Namen behalten; sobald der Benutzer zustimmt, starten die Umbenennungen sofort.
+- **Ergebnis:** `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`.
+  Mit einem `naming`: einige Dokumente und der Name, den jedes bekäme, wie viele umbenannt würden, und wie
+  viele einen anderen Namen behalten, nach Grund. `renamed`, nach einer solchen Zustimmung im Formular:
+  `renames`, `left_aside`, `least_sure`, `plan_id`, `approval_required` und `job_id`. Bei
+  `approval_required` wartet der Plan.
 - **Spezifikation (englisch):** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Bündel und Register

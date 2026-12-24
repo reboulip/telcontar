@@ -111,7 +111,7 @@ policy imposes is shown as locked. The screen also opens the setup wizard again.
 
 ## Model providers and keys
 
-The built-in runtime (the app's dialogue, `tct analyze --run`, `tct ventilate --llm`) needs one
+The built-in runtime (the app's conversations, `tct analyze --run`, `tct ventilate --llm`) needs one
 OpenAI-compatible endpoint. You do not need one to use telcontar from Claude Code, VS Code or
 another runtime: those use their own model.
 

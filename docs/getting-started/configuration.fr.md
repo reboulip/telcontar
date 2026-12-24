@@ -111,7 +111,7 @@ configuration.
 
 ## Services de modèle et clés
 
-L'assistant intégré (le dialogue de l'application, `tct analyze --run`, `tct ventilate --llm`) demande un service
+L'assistant intégré (les conversations de l'application, `tct analyze --run`, `tct ventilate --llm`) demande un service
 compatible OpenAI. Vous n'en avez pas besoin avec Claude Code, VS Code ou un autre assistant : ils ont leur
 propre modèle.
 

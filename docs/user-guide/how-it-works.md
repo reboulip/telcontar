@@ -106,7 +106,7 @@ marker only), `write_file` (a new file, never over an existing one) and `set_cat
    ([Approval and policy](approval-policy.md)).
 4. Telcontar **applies** it and writes each step to the undo journal before the next one. A plan
    that stopped half-way continues where it stopped when you apply it again.
-5. You can **undo** it: `tct undo`, or the app's Journal screen. Files go back; a name that is
+5. You can **undo** it: `tct undo`, the app's Journal screen, or the page of the applied plan in the app. Files go back; a name that is
    taken meanwhile gets a suffix.
 
 Two rules hold for every operation:
@@ -172,7 +172,7 @@ If you have no AI runtime, telcontar has its own: the **built-in runtime**, an a
 the daemon with your model provider and key. It sees only telcontar's tools (no shell, no file
 access) and has no more rights than any other AI client.
 
-- The app's **Dialogue** screen chats with it over every journey. It keeps your conversations on this
+- The app's **Conversations** screen chats with it over every journey. It keeps your conversations on this
   computer, so you can come back to one.
 - `tct analyze --run` and `tct ventilate --llm` run it headless, one document at a time. They show
   the estimate and ask first (`--yes` for a scheduled task). A run stops at twice the estimate, or

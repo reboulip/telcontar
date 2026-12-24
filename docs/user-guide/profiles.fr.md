@@ -62,7 +62,7 @@ l'étend, et la base passe à ce profil. Un profil avec une erreur est refusé, 
 ### Préparer un profil avec l'assistant {#prepare-with-assistant}
 
 L'assistant peut proposer les types de documents et les champs adaptés à vos documents. Dans l'application, ouvrez
-**Dialogue**, choisissez **Préparer un profil**, puis **Envoyer**. Dans un autre assistant d'IA, lancez le prompt `profile`
+**Conversations**, choisissez **Préparer un profil**, puis **Envoyer**. Dans un autre assistant d'IA, lancez le prompt `profile`
 ou demandez-le. Une découverte de la base au préalable donne un meilleur résultat.
 
 Il lit un petit échantillon et contrôle son brouillon, mais il ne peut pas l'enregistrer. Dans l'application, cliquez sur

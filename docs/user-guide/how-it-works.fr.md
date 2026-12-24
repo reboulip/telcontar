@@ -106,7 +106,7 @@ nouveau fichier, jamais par-dessus un autre) et `set_category`.
    ([Accord et règles](approval-policy.md)).
 4. Telcontar l'**applique** et note chaque étape dans le journal d'annulation avant la suivante. Un plan arrêté en
    route reprend où il en était quand vous l'appliquez à nouveau.
-5. Vous pouvez l'**annuler** : `tct undo`, ou l'écran Journal de l'application. Les fichiers reviennent ; un nom
+5. Vous pouvez l'**annuler** : `tct undo`, l'écran Journal de l'application, ou la page du plan appliqué dans l'application. Les fichiers reviennent ; un nom
    pris entre-temps reçoit un numéro.
 
 Deux règles valent pour toute opération :
@@ -170,7 +170,7 @@ Si vous n'avez pas d'assistant d'IA, telcontar a le sien : un agent qui tourne d
 service de modèle et votre clé. Il ne voit que les outils de telcontar (ni terminal, ni accès aux fichiers) et n'a
 pas plus de droits qu'un autre.
 
-- L'écran **Dialogue** de l'application parle avec lui, pour tous les parcours. Il garde vos conversations sur cet
+- L'écran **Conversations** de l'application parle avec lui, pour tous les parcours. Il garde vos conversations sur cet
   ordinateur : vous pouvez en reprendre une.
 - `tct analyze --run` et `tct ventilate --llm` le lancent sans dialogue, un document à la fois. Ils montrent
   l'estimation et demandent d'abord (`--yes` pour une tâche planifiée). Un passage s'arrête à deux fois

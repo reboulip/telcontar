@@ -2,7 +2,7 @@
 
 Tout changement de votre dossier est un [plan](how-it-works.md#plans). Cette page dit quand un plan vous attend,
 comment vous l'approuvez, et comment des **règles** laissent passer seuls les rangements que vous acceptez. Tout ce qui
-s'exécute est noté au journal, ne supprime rien, et se reprend avec `tct undo`.
+s'exécute est noté au journal, ne supprime rien, et se reprend avec `tct undo`, ou dans l'application avec le bouton **Annuler** du plan appliqué.
 
 ## Modes d'accord
 
@@ -86,7 +86,7 @@ règles modifié, ou approuvé sur une autre machine, n'est pas en vigueur ici a
 |---|---|
 | `move`, `set_category` | le rangement du document dit cette catégorie, et il est assez sûr (voir plus bas) |
 | `mkdir` | elle crée un dossier de catégorie du plan de classement, ou un de ses parents |
-| `rename` | le nouveau nom est celui que donne le motif de nommage, d'après des champs sûrs |
+| `rename` | le nouveau nom est celui que donne le motif de nommage, d'après des champs assez sûrs (voir [Une convention de nommage](#a-naming-convention)) |
 | `trash` | la raison est un critère des règles que telcontar peut vérifier : une copie identique qui n'est pas celle gardée, un fichier vide, un fichier temporaire d'Office, un fichier du système (`Thumbs.db`, `desktop.ini`…) |
 | `quarantine` | la raison est une extraction impossible |
 | `write_file` | elle écrit sous `.tct/notes/` |
@@ -100,6 +100,62 @@ chaque étape sur les rangements que vous avez choisis, et en tire son plancher.
 **Échantillon de contrôle.** Pour chaque plan qui passe par les règles, telcontar liste quelques opérations à contrôler
 ensuite (10 % par défaut, 3 au moins). `tct plan preview` et la trace d'accord du plan les montrent. L'échantillon ne bloque
 rien.
+
+### Une convention de nommage {#a-naming-convention}
+
+Vous pouvez approuver une convention de nommage seule, sans plan de classement. Un modèle la propose, et vous seul
+l'approuvez. Si des règles sont déjà en vigueur, seuls le nommage et la confiance de renommage changent : le reste ne
+bouge pas. Quand vous validez ensuite un plan de classement, votre convention reste, avec les règles par défaut.
+
+Ensuite :
+
+- Un champ compte à partir d'une confiance de 0,8 (par défaut), même si un modèle l'a lu dans le document.
+- `{type}` s'écrit avec le nom du type, dans la langue de la base (sinon la vôtre, sinon l'anglais) au moment de la
+  proposition.
+- Un plan fait seulement de renommages, tous conformes, ne vous attend pas en mode `policy` ou `destructive_only`. Il
+  attend en mode `always`, et quand votre administrateur impose `always` ou `destructive_only`.
+- Un autre nom, un champ absent ou un champ sous le seuil vous attend toujours.
+
+Une convention approuvée auparavant garde ses anciennes règles : `{type}` est l'id du type, et un champ rempli par un
+modèle ne compte jamais. Approuvez-la à nouveau pour avoir les nouvelles.
+
+### Renommer selon une convention {#rename-by-a-convention}
+
+**Depuis une conversation.** Demandez à l'assistant de faire le bilan de la base, ou de mettre de l'ordre
+dans les noms. Il propose une seule convention. Le formulaire dit combien de documents seraient renommés,
+montre jusqu'à trois noms avant et après, et combien gardent leur nom. Dès que vous approuvez, telcontar
+renomme aussitôt : vous n'avez pas de plan à lire. Pour une autre forme de nom, dites-le, et l'assistant
+propose à nouveau. Une proposition qui nomme aussi un plan de classement ne renomme rien quand vous
+l'approuvez dans le formulaire.
+
+**Depuis l'application.** Dans **Conversations**, choisissez **Voir l'état de la base**. Une proposition pas
+encore approuvée est aussi sous **Plans**. La page de la proposition (que Claude Desktop montre aussi)
+donne des exemples et le nombre de documents qui gardent leur nom. Son bouton est **Approuver et renommer
+N fichiers**. Elle liste ensuite les noms les moins sûrs, à vérifier, et la façon d'annuler.
+
+Dans les deux cas, quand vos réglages demandent votre accord pour chaque plan (mode `always`, ou règle de
+votre administrateur), les renommages vous attendent comme tout autre plan.
+
+**En ligne de commande.** Donnez la convention une fois :
+
+```bash
+tct rename --pattern "{date:%Y-%m-%d} {title}"
+```
+
+La commande montre quelques nouveaux noms et combien de documents changent, vous demande d'approuver la
+convention, puis renomme. Elle a besoin de vous devant un terminal et n'a pas d'option `--yes`. Ensuite,
+`tct rename` seul renomme ce qui ne suit pas encore la convention. Les documents dont un champ manque ou
+n'est pas sûr gardent leur nom, et la commande dit combien. Annulez un passage avec `tct undo <plan id>`.
+En mode `always`, le plan vous attend.
+
+**Les documents ajoutés ensuite** reçoivent leur nom quand ils sont classés : le plan de `tct ventilate`, ou
+de l'assistant, les déplace et les renomme ensemble. Un document dont un champ manque ou n'est pas sûr est
+classé et garde son nom. Un plan de classement ne renomme pas un document déjà classé : c'est
+`tct rename` qui le fait.
+
+**Une limite.** Deux versions d'un document avec le même titre reçoivent le même nom de la convention : la
+seconde reçoit « (2) ». Une marque de version présente dans l'ancien nom est perdue, sauf si le motif a un
+champ pour elle. `tct undo` remet les anciens noms.
 
 ## Les plans qui suivent vos propres décisions {#plans-that-carry-out-your-own-decisions}
 

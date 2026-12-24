@@ -98,7 +98,7 @@ Archivordner), `quarantine` (nur eine Marke), `write_file` (eine neue Datei, nie
 3. Sie **stimmen zu**, außer Ihr Modus oder Ihre Regeln lassen ihn laufen ([Zustimmung und Regeln](approval-policy.md)).
 4. Telcontar **wendet ihn an** und schreibt jeden Schritt vor dem nächsten ins Rücknahme-Journal. Ein Plan, der auf halbem Weg stehen blieb,
    macht dort weiter, wenn Sie ihn erneut anwenden.
-5. Sie können ihn **zurücknehmen**: `tct undo`, oder das Journal der App. Dateien kehren zurück; ein inzwischen vergebener Name bekommt eine
+5. Sie können ihn **zurücknehmen**: `tct undo`, das Journal der App, oder die Seite des angewendeten Plans in der App. Dateien kehren zurück; ein inzwischen vergebener Name bekommt eine
    Nummer.
 
 Zwei Regeln gelten für jede Operation:
@@ -159,6 +159,6 @@ Eine Datei, die Sie von Hand geändert haben, überschreibt keine Ausgabe: Telco
 Wenn Sie keinen KI-Assistenten haben, bringt telcontar einen mit: einen Agenten im lokalen Dienst, mit Ihrem Modelldienst und Ihrem Schlüssel. Er
 sieht nur die Werkzeuge von telcontar (kein Terminal, kein Dateizugriff) und hat nicht mehr Rechte als ein anderer.
 
-- Der **Dialog** der App spricht mit ihm, für jeden Ablauf. Er behält Ihre Gespräche auf diesem Computer: Sie können eines wieder aufnehmen.
+- Der Bereich **Gespräche** der App spricht mit ihm, für jeden Ablauf. Er behält Ihre Gespräche auf diesem Computer: Sie können eines wieder aufnehmen.
 - `tct analyze --run` und `tct ventilate --llm` starten ihn ohne Gespräch, ein Dokument nach dem anderen. Sie zeigen die Schätzung und fragen
   zuerst (`--yes` für eine geplante Aufgabe). Ein Lauf endet beim Doppelten der Schätzung, oder beim `cap_tokens` der Basis.

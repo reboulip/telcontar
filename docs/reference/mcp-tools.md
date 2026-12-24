@@ -89,8 +89,8 @@ to see the base; for the model's own answers, `kb_status` is the tool.
 
 ### `kb_read`
 
-What the resource `tct://kb/<view>` gives, as a tool: most clients do not show resources to the
-model. The status and the history have their own tools, `kb_status` and `kb_log`.
+Read one view of the base. This is the first way to read it, because most clients show no resource
+to the model; the resource `tct://kb/<view>` is the other one. The status and the history have their own tools, `kb_status` and `kb_log`.
 
 - **Inputs:** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` or `policy`),
   `kb?`.
@@ -436,7 +436,8 @@ confirms the proposals or changes them. Call it once per run, then `placement_pl
 ### `placement_plan`
 
 Draft the plan of a placement run (the newest by default): folders, moves and categories for the
-decided documents. Nothing changes: show it with `plan_preview`. `remaining` above 0: call again
+decided documents, and their new names when an approved naming convention is in force and the fields of
+the name are sure. Nothing changes: show it with `plan_preview`. `remaining` above 0: call again
 after this plan is applied.
 
 - **Inputs:** `rationale`, `run_id?`, `kb?`.
@@ -446,14 +447,21 @@ after this plan is applied.
 
 ### `policy_propose`
 
-Propose which operations may run without asking the user (approval mode `policy`). The taxonomy must
-be validated. A declined proposal is kept and changes nothing.
+Propose which operations may run without asking the user (approval mode `policy`). A taxonomy that
+the policy names must be validated. A declined proposal is kept and changes nothing.
 
-- **Inputs:** `policy`, `rationale` (1 to 500 characters), `kb?`.
+- **Inputs:** `policy`, `rationale` (1 to 500 characters), `kb?`. `policy` has a `structure`, a
+  `naming`, or both. With no `structure`, only the naming changes: any other rule sent is left out,
+  and the rules in force stay.
 - **Annotations:** write, idempotent. Opens the policy view (`ui://tct/plan`).
 - **User:** the server asks the user in a form. Without a form, `approval` is `not_asked`; the user
-  can run `tct policy approve`.
-- **Result:** `{version, digest, status, created, approval}`.
+  can run `tct policy approve`. With `naming` and no `structure`, the form shows how many documents are
+  renamed, up to three names before and after, and how many keep their name; once the user approves,
+  the renames start at once.
+- **Result:** `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`.
+  With a `naming`: some documents and the name each would get, how many would be renamed, and how many
+  keep another name, by reason. `renamed`, after such an approval in the form: `renames`, `left_aside`,
+  `least_sure`, `plan_id`, `approval_required` and `job_id`. With `approval_required`, the plan waits.
 - **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Bundles and registers

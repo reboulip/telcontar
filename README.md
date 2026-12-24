@@ -23,8 +23,8 @@ All three talk to one local daemon. The daemon starts when needed and stops when
 | Way in | Command | For |
 |---|---|---|
 | MCP server | `tct mcp` | AI runtimes. `tct install <runtime>` connects one for you. |
-| Command line | `tct` | Status, scans, plans, undo, setup, scripts. |
-| Local app | `tct app` | A page in your browser, served on `127.0.0.1` only: bases, dashboard, dialogue, plans, reviews, journal, settings. |
+| Command line | `tct` | Status, scans, plans, renames, undo, setup, scripts. |
+| Local app | `tct app` | A page in your browser, served on `127.0.0.1` only: bases, dashboard, conversations, plans, reviews, journal, settings. |
 
 ## Install
 

@@ -185,6 +185,10 @@ Zuverlässigkeitswert (ein Wert von 0 bis 1).
 Der Gesundheitscheck (`tct://kb/check`) nutzt die Benennung des Profils, wenn weder eine genehmigte
 Richtlinie noch eine Regel des Ablageplans eine vorgibt.
 
+In einem Dateinamen gibt `{type}` die Bezeichnung des Typs in der Sprache der Basis an (sonst Ihrer,
+sonst Englisch). Eine in einer früheren Version genehmigte Namensregel behält die Id des Typs, bis Sie
+sie erneut genehmigen.
+
 ### Wissenssicherung
 
 | Schlüssel | Typ | Vorgabe | Bedeutung |

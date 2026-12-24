@@ -22,7 +22,7 @@ chaque étape, et recommencer plus tard (**Réglages → Relancer la configurati
    telcontar et ses compétences ([Assistants](../user-guide/runtimes.md)).
 3. **Menu du clic droit** (Windows seulement) : un menu Telcontar sur les dossiers de l'Explorateur Windows
    ([Installation](installation.md#explorer-menu)).
-4. **Modèle du dialogue** de l'application : un service compatible OpenAI, un modèle et une clé. La clé va dans
+4. **Votre modèle** de l'application : un service compatible OpenAI, un modèle et une clé. La clé va dans
    le trousseau du système, jamais dans un fichier. Passez cette étape si vous n'utilisez qu'un assistant d'IA.
 5. **Modèles locaux** (facultatif) : chaque modèle avec sa taille, sa vitesse, sa qualité et sa licence
    ([Modèles locaux](../user-guide/local-inference.md)).
@@ -53,10 +53,10 @@ ou de corriger. Vos réponses deviennent la **fiche d'identité** de la base, da
 
 === "L'application"
 
-    Ouvrez la base, puis **Dialogue**. Choisissez **Découvrir la base**, puis **Envoyer**. Cela utilise le
+    Ouvrez la base, puis **Conversations**. Choisissez **Découvrir la base**, puis **Envoyer**. Cela utilise le
     modèle donné dans l'assistant de configuration ou dans les Réglages.
 
-    ![L'écran Dialogue de l'application, ici en anglais](../assets/screenshots/dialogue.png)
+    ![L'écran Conversations de l'application, ici en anglais](../assets/screenshots/dialogue.png)
 
 === "La ligne de commande"
 
@@ -120,7 +120,7 @@ ou de corriger. Vos réponses deviennent la **fiche d'identité** de la base, da
 
 Tout changement de vos fichiers est un **plan**. Vous le voyez avant qu'il s'exécute. Commencez par les copies
 en double : demandez à votre assistant de « vérifier cette base », ou choisissez **Voir l'état de la base** dans
-le dialogue de l'application. Il liste les copies identiques et propose un plan qui met les copies en trop à la
+les conversations de l'application. Il liste les copies identiques et propose un plan qui met les copies en trop à la
 corbeille. Une copie de chaque fichier reste.
 
 === "Votre assistant d'IA"
@@ -146,7 +146,7 @@ plan : **Annuler** dans le **Journal** de l'application, ou lancez `tct undo`.
 
 ## Ensuite
 
-- Les parcours : [découverte, dialogue, plan de classement, rangement, regroupement, capitalisation, bilan de
+- Les parcours : [découverte, conversations, plan de classement, rangement, regroupement, capitalisation, bilan de
   santé](../user-guide/journeys.md).
 - Quand un plan s'exécute sans vous demander : [Accord et règles](../user-guide/approval-policy.md).
 - Où sont les réglages : [Configuration](configuration.md).

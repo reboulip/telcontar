@@ -166,7 +166,7 @@ Modules: `job.py`, `plan.py`, `plan_apply.py`, `plan_amend.py`, `plan_list.py`, 
 | `plan.preview` | `plan_id`, `limit` (1 to 5,000, default 200) | below (write: it stores the state and the token) |
 | `plan.state` | `plan_id` | `plan_id`, `revision`, `state`, `rejection`, `approved_via`, `job_id` |
 | `plan.approve` | `plan_id`, `confirm_token`, `via` | `plan_id`, `state`, `approved_by`, `via` (write; a person, a form or a view) |
-| `plan.amend` | `plan_id`, `revision`, `remove` (operation numbers), `retarget` (`{seq, dest_dir}`, moves only), `via` | `plan_id`, `revision`, `state` (write; a person or a view) |
+| `plan.amend` | `plan_id`, `revision`, `remove` (operation numbers), `retarget` (`{seq, dest_dir}`, moves only), `via` | `plan_id`, `revision`, `state` (write; a person or a view). In a placement plan, removing a document's move also drops its rename |
 | `plan.reject` | `plan_id`, `revision`, `note` (at most 500 characters), `via` | the same (write; a person or a view) |
 | `plan.apply` | `plan_id`, `confirm_token` | job `plan_apply`: `plan_id`, `job_id`, `state` (write) |
 | `plan.undo` | `plan_id` (default: the last applied plan) | `plan_id`, `state`, `counts` (`reverted`, `kept`) (write, user only) |
@@ -180,7 +180,7 @@ Modules: `job.py`, `plan.py`, `plan_apply.py`, `plan_amend.py`, `plan_list.py`, 
 `rejected`, `folders`, `approval` and `intents`.
 
 - `approval` is `{mode, required, decided}`. `decided` is true when every operation carries out a
-  decision the user took.
+  decision the user took (see [Decided plans](safety-policy.md#decided-plans)).
 - `intents` describes a plan under a taxonomy: per category `{category, name, folder, definition, why,
   unless, documents}`, the largest first.
 
@@ -192,10 +192,11 @@ Modules: `taxonomy.py`, `policy.py`.
 |---|---|---|
 | `taxonomy.save` | `version`, `updated_at`, `taxonomy`, `template`, `status`, `reason`, `via` | see [Taxonomy tools](mcp-surface.md#taxonomy_save) (write; validating needs a person or a form) |
 | `kb.taxonomy` | `version` (default: the latest), `limit` (1 to 5,000, default 200) | see [Taxonomy tools](mcp-surface.md#kbtaxonomy) |
-| `policy.propose` | `policy`, `rationale` (1 to 500 characters) | `version`, `digest`, `status`, `created` (write, any caller) |
+| `policy.propose` | `policy`, `rationale` (1 to 500 characters) | `version`, `digest`, `status`, `created` (write, any caller). `policy.structure` is optional; the server sets `policy.naming.lang`. With a naming, also `examples` (at most 3 `{path, name, confidence}`; `name` empty when the text is withheld from the caller), `to_rename` and `left_aside` (counts of `missing_field`, `not_sure`, `invalid_name`) |
 | `policy.approve` | `version` (default: the newest proposal), `digest`, `via` | `version`, `digest`, `status` (write, a person or a form) |
 | `policy.revoke` | none | `revoked`, the version numbers (write, any caller) |
-| `kb.policy` | `version` (default: in force, else newest) | `version` (0: none), `mode`, `approved` (the version in force here, or null), `digest`, `policy`, `versions`, `problems`, `note` |
+| `naming.apply` | `limit` (0 to 50, default 10: the least sure names listed) | `pattern`, `version`, `renames`, `left_aside`, `remaining`, `least_sure`, `plan_id`, `approval_required`, `state`, `job_id` (write, any caller). Makes a plan of renames for the documents whose name does not follow the convention in force and whose fields are sure enough, archive folders left out; it applies the plan when the approval mode allows, else the plan waits. `invalid_argument` (`no_naming_convention`) with none in force |
+| `kb.policy` | `version` (default: in force, else newest), `effect` (default false) | `version` (0: none), `mode`, `approved` (the version in force here, or null), `digest`, `policy`, `versions`, `problems`, `note`. With `effect`, for a proposed policy with a naming, also `examples`, `to_rename` and `left_aside`, as in `policy.propose` |
 
 See [Safety and policy](safety-policy.md#policy-mec-21).
 
@@ -208,10 +209,10 @@ Modules: `placement.py`, `review.py`.
 | `placement.suggest` | `selection` (`docs`, `path_prefix`), `taxonomy_version`, `calibrate` (all optional) | `job_id` (write, task-capable: a job of kind `placement`, resumable by running again). See [MCP surface](mcp-surface.md#placement-tools) |
 | `placement.calibrate` | the same as `placement.suggest` | `job_id` (the same job with `calibrate` true; its result is `{taxonomy_version, calibration {thresholds, decisions, validated}}`). See [Safety and policy](safety-policy.md#policy-mec-21) |
 | `placement.set` | `placements` (1 to 200), `source` (`model` default, or `human`), `run_id`, `model`, `via` | `written`, `unchanged`, `dropped` (write; `human` needs a person, a form or a view, or the user's word relayed in the chat by an `mcp:*` actor (producer `chat`, gate G4); `via` `elicitation` takes at most 20). See [MCP surface](mcp-surface.md#placement-tools) |
-| `review.get` | `batch_id` (a run id), `offset`, `limit` (1 to 2,000, default 200) | `batch_id`, `kind` (`ventilation`), `total`, `rows` (each `{doc_id, path, title, proposal, alternatives, decided, sure, note}`, `sure` when the run filed it without the user, the undecided and least sure first, what the user already chose last), `options`. Read-only; the review view calls it |
+| `review.get` | `batch_id` (a run id), `offset`, `limit` (1 to 2,000, default 200) | `batch_id`, `kind` (`ventilation`), `total`, `rows` (each `{doc_id, path, title, proposal, alternatives, decided, sure, note}`, `sure` by the same rule as `placement.plan` (under the filing rules in force, a filing that does not conform is not sure; without them, the stage of the run decides), the rows that are not sure and the least sure first, what the user already chose last), `options`. Read-only; the review view calls it |
 | `review.decide` | `batch_id`, `decisions` (1 to 2,000 of `{doc_id, action, value}`; `action` `accept`, `change` or `skip`), `via` | the same as `placement.set` (write, a person or a form; records `validated` placements) |
 | `placement.page` | `run_id` (default: the newest), `undecided_only`, `offset`, `limit` (1 to 5,000, default 100) | `run_id`, `taxonomy_version`, `counts`, `total`, `rows` (read-only) |
-| `placement.plan` | `run_id` (default: the newest), `rationale` (1 to 500 characters) | the same as `plan.create`, `remaining` and `unsure` (write; a plan of the decided documents, at most 10,000 operations; `remaining` counts the documents left for the next plan, made after this one is applied; `unsure` counts the decided documents left out because they are below the policy threshold, in `policy` mode with a policy in force for the run's taxonomy version, Phase 37; with nothing sure, `invalid_argument` with `data.reason` `nothing_to_do` and `data.unsure`) |
+| `placement.plan` | `run_id` (default: the newest), `rationale` (1 to 500 characters) | the same as `plan.create`, `remaining` and `unsure` (write; a plan of the decided documents, at most 10,000 operations, with a `rename` for each filed document when the approved policy has a naming and its fields are sure enough; `remaining` counts the documents left for the next plan, made after this one is applied; `unsure` counts the decided documents left out because they are below the policy threshold, in `policy` mode with a policy in force for the run's taxonomy version, Phase 37; with nothing sure, `invalid_argument` with `data.reason` `nothing_to_do` and `data.unsure`) |
 
 ### Bundles, capitalisation and registers
 
@@ -241,7 +242,7 @@ Module: `view.py`. No tool exposes `view.token`. See [MCP Apps](mcp-surface.md#m
 |---|---|---|
 | `view.token` | `view`, `id`, `scope` (`link` or `bridge`) | `token`, `kb`, `lang` |
 | `view.load` | `view`, `id` | `view`, `id`, `kb`, `lang`, `data` (not read-only: a preview stores the `confirm_token`) |
-| `view.act` | `view`, `id`, `action`, `args`, `token` | the same, after the act (write). An `mcp:*` actor needs the bridge token to act |
+| `view.act` | `view`, `id`, `action`, `args`, `token` | the same, after the act (write), plus `then`: what the second command of an action answered (the policy view's `rename`), else null. An `mcp:*` actor needs the bridge token to act |
 
 ### Status, app, settings and providers
 
@@ -282,7 +283,7 @@ model never chooses where its own calls go or with which key, and never starts a
 | `runtime.chat` | `text` (at most 20,000 characters; may be empty with a `prompt` other than `ask`, else `invalid_argument`), `chat_id` (go on with this chat), `prompt` (start from a journey) | `job_id`, `chat_id`, `said` (what the conversation shows as the user's words: the text, or the title of the journey in the base's language; a chat started with no text is named after it); job `runtime_chat`, one turn at a time per base; its result is the `ChatReport` (write) |
 | `runtime.answer` | `request_id`, `action` (`accept`, `decline`, `cancel`), `content` | `request_id`, `action` (write). An unknown or answered request is `invalid_argument` |
 | `runtime.chat_events` | `chat_id`, `since` (the `next` of the last answer, default 0) | `events` (each `{type, seq, job_id, …}`), `next`. A question already answered is left out |
-| `runtime.chats` | — | `chats`: `chat_id`, `title` (the user's first line), `updated_at`, the last 30, newest first |
+| `runtime.chats` | — | `chats`: `chat_id`, `title` (the user's first line), `updated_at`, `running`; the last 30, newest first, preceded by the conversations with a turn running (`running` true), a new one whose first turn still runs included |
 | `runtime.chat_get` | `chat_id` | `turns` (`user`, `text`, `tools`, `views`, `stopped`, `total_tokens`), `running` (`job_id`, `text`) or null |
 
 **Refusals before a start.** `egress_blocked` (`data.reason` `local_only`) when the base or the user is
@@ -291,8 +292,9 @@ For `runtime.serve` also `kb_read_only`, and `job_running` while an `analyze`, `
 `runtime_serve` job runs; `kb.analyze` and `plan.apply` also wait for a `runtime_serve` job.
 
 **`runtime.serve`** stops at `min(2 × budget_tokens, cap_tokens)`; a `cap_tokens` of 0 is no cap. The
-`ServeReport` is `worklist_id`, `batches`, `items`, `remaining`, `failed` (documents the model could not
-finish, offered again by the next run), `requests`, `input_tokens`, `output_tokens`, `total_tokens`,
+`ServeReport` is `worklist_id`, `batches`, `items` (documents the model is done with, the failed ones
+included; one that a stop cut is not), `remaining`, `failed` (distinct documents the model could not
+finish), `requests`, `input_tokens`, `output_tokens`, `total_tokens`,
 `limit_tokens`, `stopped` (`done`, `limit`, `error` when the provider keeps refusing, or `cancelled`)
 and `price_usd` (at the user's price, else null). The language of a run is the base's pin, else the
 user's, else `en`. The job reports its progress (`done`, `total`: documents, each counted once). After
@@ -325,7 +327,7 @@ Module: `setup.py`. No base is needed. See
 |---|---|---|
 | `setup.facts` | none | `language`, `runtimes` (each `{id, label, detected, connected}`), `explorer` (is the right-click menu installed; `null` off Windows), `provider`, `model_lines`, `fits`, `profiles`, `default_profile` |
 | `setup.plan` | `answers` (the model of the `tct setup --answers` file), `key` (never in `answers`) | `steps` (each `{name, changes, notes}`), `digest`. Nothing changes. The digest covers the changes, not the notes |
-| `setup.apply` | `answers`, `key`, `digest` | exclusive job `setup`; its result is `{steps}` (write, user only) |
+| `setup.apply` | `answers`, `key`, `digest` | exclusive job `setup`; its result is `{steps, kb_id}`, `kb_id` being the base of the answers that the job opened, else null (write, user only) |
 
 `setup.apply` computes the plan again: a different digest is `invalid_argument` with `stale_digest`. The
 key reaches the job through the daemon's memory only.
@@ -540,6 +542,7 @@ with "no" as the default, and have no `--yes`. Without a terminal, or on a no, t
 | `tct sample [--session ID]` | show the next discovery round and the stop state (`discovery.sample`, which records the round) |
 | `tct analyze` | prepare an analysis, and run it with `--run` (below) |
 | `tct ventilate` | file documents with the local stages (below) |
+| `tct rename [--pattern P]` | rename the documents by the naming convention of the base (below) |
 | `tct export [register]... [--to FOLDER]` | write the registers (`kb.export`); `--to` drafts a plan. See [Repository](repository.md#derived-registers-tctnotesregisters) |
 | `tct rebuild --index\|--graph\|--all` | rebuild the local index, the graph or both from `.tct/`. With no option it exits 2, because a rebuild takes time |
 | `tct migrate [dir] [--dry-run] [--profile ID] [--yes]` | migrate a 1.x `.organizer/`, scan, then offer to copy the 1.x model settings and key once. See [Migration](migration-1x.md) |
@@ -586,7 +589,8 @@ With **`--run`** the embedded runtime does the model pass: `kb.analyze` gets `em
 the `blocked` count are those of that runtime (`tct ventilate --llm` does the same). The command prints on stderr how many
 documents the model will read, the tokens, the price, and where it stops (twice that, or the cap of the
 base), then asks "Run the model now?" (default no). It calls `runtime.serve`, waits and prints what the
-model read. When the limit stopped it, run the command again to go on. `--json` gains `served`, the
+model read (`items` less `failed`), then how many documents could not be finished. When the limit
+stopped it, run the command again to go on. `--json` gains `served`, the
 `ServeReport`.
 
 - `--yes` answers the question, for scheduled tasks. Without a terminal and without `--yes`, it exits 3
@@ -598,11 +602,20 @@ model read. When the limit stopped it, run the command again to go on. `--json` 
 `tct ventilate [--path PREFIX] [--calibrate] [--llm] [--yes]` runs `placement.suggest`, drafts
 `placement.plan`, previews it, and applies it **only when the preview needs no approval**. It never
 approves: otherwise it exits 3 (`person_needed`, `data.plan_id`) and the plan waits. It prints the
+moves and renames of the plan, the
 counts, the operations to check by hand and the `tct undo` hint. When the plan could not take every
 document, it says how many are left.
 
 - `--calibrate` only measures the thresholds of the stages (`placement.calibrate`).
 - `--llm` also serves the undecided documents with the embedded runtime, as `tct analyze --run` does.
+
+### `tct rename`
+
+`tct rename [--pattern PATTERN]` calls `naming.apply`, waits, and prints the documents renamed, those left as
+they are and why, the least sure names and the `tct undo <plan_id>` hint. When the plan waits, it exits 3
+(`person_needed`, `data.plan_id`). With `--pattern`, unless that pattern is already in force, it first
+proposes the convention, shows examples and counts, asks "Approve this naming convention?" (default no) and
+approves it. That needs a terminal (else exit 3, `person_needed`); there is no `--yes`.
 
 ### `tct app`
 
