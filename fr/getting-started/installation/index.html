@@ -565,6 +565,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#protected-folders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows bloque une base dans Documents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#windows-msi" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2200,6 +2211,20 @@ locaux (les poids des modèles se téléchargent plus tard, à votre demande).</
 <p>Sur un PC géré, une règle de contrôle des applications peut bloquer les programmes non signés. C'est le
 choix de votre organisation : demandez à votre service informatique.</p>
 <p>Le premier démarrage est lent : Microsoft Defender analyse le programme. Les suivants sont rapides.</p>
+<h3 id="protected-folders">Windows bloque une base dans Documents<a class="headerlink" href="#protected-folders" title="Permanent link">&para;</a></h3>
+<p>Windows peut protéger Documents, Bureau et Images contre les ransomwares, même quand OneDrive les contient
+(« Dispositif d'accès contrôlé aux dossiers »). Un programme que Windows ne connaît pas ne peut pas y écrire :
+telcontar ne peut donc pas y créer une base. L'erreur est <code>write_refused</code> (en 2.0.0, <code>internal</code>). L'app
+affiche alors <strong>Autoriser telcontar</strong> : cliquez, puis dites oui à Windows. Dans un terminal, lancez
+<code>tct allow-folders</code>. À la main :</p>
+<ol>
+<li>Ouvrez <strong>Sécurité Windows → Protection contre les virus et menaces → Protection contre les ransomwares</strong>.</li>
+<li>Choisissez d'autoriser une application via l'accès contrôlé aux dossiers, et ajoutez
+   <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code> (avec le zip, le <code>tct.exe</code> que vous lancez). Windows demande
+   les droits d'administrateur.</li>
+<li>Lancez <code>tct daemon --stop</code>, puis rouvrez telcontar : Windows lit l'autorisation au démarrage du programme.</li>
+</ol>
+<p>Ou gardez la base dans un dossier non protégé. Sur un PC géré, demandez à votre service informatique.</p>
 <h3 id="windows-msi">MSI Windows<a class="headerlink" href="#windows-msi" title="Permanent link">&para;</a></h3>
 <p>Ouvrez le fichier <code>.msi</code>. Il installe pour votre compte seulement :</p>
 <ul>

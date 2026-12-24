@@ -2301,6 +2301,11 @@ geschehen.</p>
 <ul>
 <li>Das Windows-MSI gilt <strong>je Benutzer</strong> und braucht keine Administratorrechte. Ein Paket je Computer gibt es in 2.0 nicht. Wo die Richtlinie des Windows Installers MSI-Pakete nur Administratoren
   erlaubt (Fehler 1625), verteilen Sie das MSI mit Ihren Werkzeugen, oder geben Sie das Zip frei.</li>
+<li>Der <strong>überwachte Ordnerzugriff</strong> von Defender hindert telcontar daran, in Dokumente, Desktop und Bilder zu
+  schreiben, wenn Ihre Organisation ihn einschaltet: Er kennt das Programm nicht. Ein Benutzer ohne
+  Administratorrechte kann es nicht zulassen. Fügen Sie für ihn <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code> zu
+  den zugelassenen Apps hinzu (Intune, Gruppenrichtlinie oder
+  <code>Add-MpPreference -ControlledFolderAccessAllowedApplications</code>).</li>
 <li>Die Dateien sind nicht signiert. Eine Richtlinie gegen nicht signierte Programme sperrt sie.</li>
 <li>Jede Datei hat eine <code>.sha256</code>, eine Herkunftsbescheinigung und eine SBOM (<a href="../../getting-started/installation/#verify-a-download">Einen Download prüfen</a>).</li>
 <li>Die CI prüft die festgelegten Abhängigkeiten bei jeder Änderung mit <code>pip-audit</code>. Angenommene Meldungen stehen mit Grund und Prüfdatum in <code>.github/pip-audit-exceptions.txt</code>.</li>

@@ -2315,6 +2315,11 @@ fichier vaut accord de l'utilisateur, et les changements listés sont faits.</p>
 <li>Le MSI Windows est <strong>par utilisateur</strong> et ne demande pas de droits d'administrateur. La version 2.0 n'a pas de paquet par
   machine. Si la stratégie de Windows Installer réserve les MSI aux administrateurs (erreur 1625), déployez le MSI avec vos
   outils, ou validez le zip.</li>
+<li>L'<strong>accès contrôlé aux dossiers</strong> de Defender, quand votre organisation l'active, empêche telcontar d'écrire
+  dans Documents, Bureau et Images, car il ne connaît pas le programme. Un utilisateur sans droits
+  d'administrateur ne peut pas l'autoriser : ajoutez pour lui <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code> aux
+  applications autorisées (Intune, stratégie de groupe, ou
+  <code>Add-MpPreference -ControlledFolderAccessAllowedApplications</code>).</li>
 <li>Les fichiers ne sont pas signés. Une règle qui bloque les programmes non signés les bloque.</li>
 <li>Chaque fichier a un <code>.sha256</code>, une attestation de provenance et un SBOM
   (<a href="../../getting-started/installation/#verify-a-download">Vérifier un téléchargement</a>).</li>

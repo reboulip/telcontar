@@ -3332,7 +3332,7 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>, <code>runtime.key_set</code>,
   <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>, <code>runtime.chats</code>,
   <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>,
-  <code>update.apply</code>; AL12 added the three dialogue commands, AL2a added <code>kb.init</code>, <code>kb.scan</code>,
+  <code>update.apply</code>, <code>kb.allow_folders</code>; AL12 added the three dialogue commands, AL2a added <code>kb.init</code>, <code>kb.scan</code>,
   <code>plan.undo</code>, <code>trash.list</code> and <code>trash.restore</code>, AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and the four
   provider commands, AL5b added the three <code>setup.*</code>). <code>runtime.serve</code> is not on it. <code>trash.purge</code> is not on it, and <code>plan.approve</code> and <code>policy.approve</code> are not
   either: an approval goes through <code>view.act</code>, from the view that showed what is approved. A <code>link</code>
@@ -3536,6 +3536,11 @@ the AL5a block above):</p>
   publishes for it. <em>Limit:</em> the packages are not signed, and the build attestation is not checked here
   (<code>gh attestation verify</code> does it by hand). So who controls the project's GitHub releases controls the
   update, as with a download by hand.</li>
+<li><strong>A permission in Defender's controlled folder access.</strong> <code>kb.allow_folders</code> (user-only, no MCP tool) and
+  <code>tct allow-folders</code> add the path of the running <code>tct.exe</code>, and no other, to the allowed programs. Windows
+  asks for an administrator each time; nothing is done in silence. <em>Limit:</em> the MSI installs in a folder the
+  user may write, and Defender trusts a path: a program that replaces <code>tct.exe</code> gets the permission. Uninstall
+  takes it back when somebody is there to answer Windows; a silent uninstall leaves it, and says so.</li>
 <li><strong><code>setup.check</code> sends the key to the address typed.</strong> It is user-only, takes the same URL and machine
   policy checks as a saved provider, sends one request that holds no document text, and stores nothing.
   With no key typed it uses the one stored under that id, as saving the new address would.</li>

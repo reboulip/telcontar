@@ -567,6 +567,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#protected-folders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows blockiert eine Basis in Dokumente
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#windows-msi" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2199,6 +2210,21 @@ Modelle laden Sie später, wenn Sie es wollen).</p>
 <p>Auf einem verwalteten PC kann eine Anwendungssteuerung nicht signierte Programme sperren. Das entscheidet Ihre Organisation:
 Fragen Sie Ihre IT-Abteilung.</p>
 <p>Der erste Start ist langsam: Microsoft Defender prüft das Programm. Danach startet es schnell.</p>
+<h3 id="protected-folders">Windows blockiert eine Basis in Dokumente<a class="headerlink" href="#protected-folders" title="Permanent link">&para;</a></h3>
+<p>Windows kann Dokumente, Desktop und Bilder vor Ransomware schützen, auch wenn sie in OneDrive liegen
+(„Überwachter Ordnerzugriff“). Ein Programm, das Windows nicht kennt, kann dort nicht schreiben, also kann
+telcontar dort keine Basis anlegen. Der Fehler ist <code>write_refused</code> (in 2.0.0 <code>internal</code>). Die App
+zeigt dann <strong>telcontar zulassen</strong>: klicken Sie darauf und bestätigen Sie die Frage von Windows. In einem
+Terminal: <code>tct allow-folders</code>. Von Hand:</p>
+<ol>
+<li>Öffnen Sie <strong>Windows-Sicherheit → Viren- &amp; Bedrohungsschutz → Ransomware-Schutz</strong>.</li>
+<li>Wählen Sie, eine App durch den überwachten Ordnerzugriff zuzulassen, und fügen Sie
+   <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code> hinzu (beim Zip die <code>tct.exe</code>, die Sie starten). Windows
+   verlangt Administratorrechte.</li>
+<li>Führen Sie <code>tct daemon --stop</code> aus und öffnen Sie telcontar neu: Windows liest die Erlaubnis beim Start
+   eines Programms.</li>
+</ol>
+<p>Oder legen Sie die Basis in einen Ordner, der nicht geschützt ist. Auf einem verwalteten PC fragen Sie Ihre IT.</p>
 <h3 id="windows-msi">Windows-MSI<a class="headerlink" href="#windows-msi" title="Permanent link">&para;</a></h3>
 <p>Öffnen Sie die <code>.msi</code>-Datei. Sie installiert nur für Ihr Konto:</p>
 <ul>

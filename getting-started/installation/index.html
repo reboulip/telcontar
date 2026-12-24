@@ -563,6 +563,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#protected-folders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows blocks a base in Documents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#windows-msi" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2197,6 +2208,19 @@ models (the model weights download later, when you ask for them).</p>
 organisation's choice: ask your IT team.</p>
 <p>The first start is slow: Microsoft Defender scans the program the first time it runs. Later
 starts are fast.</p>
+<h3 id="protected-folders">Windows blocks a base in Documents<a class="headerlink" href="#protected-folders" title="Permanent link">&para;</a></h3>
+<p>Windows can protect Documents, Desktop and Pictures against ransomware, also when OneDrive holds them
+("Controlled folder access"). A program that Windows does not know cannot write there, so telcontar cannot
+make a base: the error is <code>write_refused</code> (in 2.0.0, <code>internal</code>). The app then shows
+<strong>Allow telcontar</strong>: click it, and say yes to Windows. In a terminal, run <code>tct allow-folders</code>. By hand:</p>
+<ol>
+<li>Open <strong>Windows Security → Virus &amp; threat protection → Ransomware protection</strong>.</li>
+<li>Choose <strong>Allow an app through Controlled folder access</strong>, and add
+   <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code> (with the zip, the <code>tct.exe</code> you run). Windows asks for
+   administrator rights.</li>
+<li>Run <code>tct daemon --stop</code>, then open telcontar again: Windows reads the permission when a program starts.</li>
+</ol>
+<p>Or keep the base in a folder outside the protected ones. On a managed PC, ask your IT team.</p>
 <h3 id="windows-msi">Windows MSI<a class="headerlink" href="#windows-msi" title="Permanent link">&para;</a></h3>
 <p>Open the <code>.msi</code> file. It installs for your user only:</p>
 <ul>

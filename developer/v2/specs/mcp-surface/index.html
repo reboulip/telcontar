@@ -4158,6 +4158,11 @@ receives a code it does not know keeps it as a string; an error with no code bec
 <td></td>
 </tr>
 <tr>
+<td><code>write_refused</code></td>
+<td>The system refuses the first write in the folder of a new base: its rights, or Defender's controlled folder access (which answers "file not found")</td>
+<td><code>{path, can_allow}</code>: <code>can_allow</code> when <code>tct allow-folders</code> works here</td>
+</tr>
+<tr>
 <td><code>keyring_unavailable</code></td>
 <td>The OS keyring cannot be used. There is no plaintext fallback</td>
 <td></td>

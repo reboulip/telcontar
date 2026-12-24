@@ -2321,6 +2321,10 @@ question: the file is the user's agreement, and the changes it lists are made.</
 <li>The Windows MSI is <strong>per user</strong> and needs no administrator rights. There is no per-machine
   package in 2.0. Where Windows Installer policy lets only administrators install MSI packages
   (error 1625), deploy the MSI with your tools, or approve the zip.</li>
+<li>Defender's <strong>controlled folder access</strong>, when your organisation turns it on, stops telcontar from writing in
+  Documents, Desktop and Pictures, because it does not know the program. A user without administrator rights
+  cannot allow it: add <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code> to the allowed applications for them (Intune,
+  Group Policy, or <code>Add-MpPreference -ControlledFolderAccessAllowedApplications</code>).</li>
 <li>The files are not code-signed. An application-control policy that blocks unsigned programs
   blocks them.</li>
 <li>Each file has a <code>.sha256</code>, a build provenance attestation and an SBOM

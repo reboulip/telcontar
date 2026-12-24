@@ -2215,6 +2215,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#after-200-no-base-in-documents-issue-84-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After 2.0.0: no base in Documents (issue #84, 2026-12-24)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3952,6 +3963,48 @@ themselves, the quick start in three ways, an icon, a clearer <code>tct status</
 decisions: <strong>D-01</strong> release 2.0.0; <strong>D-02</strong> do the four small defects before it (view links across a restart,
 links to the cited documents, plan view, speed of <code>plan.apply</code>), with no new dry run by hand; <strong>D-03</strong>
 <code>policy.revoke</code> stays open to the model.</p>
+<h3 id="after-200-no-base-in-documents-issue-84-2026-12-24">After 2.0.0: no base in Documents (issue #84, 2026-12-24)<a class="headerlink" href="#after-200-no-base-in-documents-issue-84-2026-12-24" title="Permanent link">&para;</a></h3>
+<p>On the day of the release, <code>tct init</code> in a folder of Documents (in OneDrive) ended on <code>internal</code>. Defender's
+controlled folder access was refusing the write. It is off by default. Where it is on, a program without a
+reputation cannot write in Documents, Desktop or Pictures, and gets "file not found" (WinError 2). Reproduced on
+x64 and ARM64 with the published 2.0.0; once <code>tct.exe</code> is allowed, the same command works.</p>
+<p>Why nobody saw it:</p>
+<table>
+<thead>
+<tr>
+<th>Safety net</th>
+<th>Why it let this through</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>msi_check.ps1</code>, <code>smoke_test.py</code></td>
+<td>Their bases were in a temporary folder. In Documents too they would have passed: a GitHub runner excludes <code>C:\</code> from Defender, which turns this protection off with the rest.</td>
+</tr>
+<tr>
+<td><code>ci-windows.yml</code></td>
+<td>Same runner, same temporary folders, and an unpackaged Python.</td>
+</tr>
+<tr>
+<td>Test books G0 to G5</td>
+<td>Every base was under <code>%USERPROFILE%\g0</code> to <code>g5</code>, never in a folder Windows protects.</td>
+</tr>
+<tr>
+<td>Docs read-through (R-11)</td>
+<td>Read, not played: the quick start does <code>cd "C:\Users\me\Documents\Project"</code>, then <code>tct init</code>.</td>
+</tr>
+<tr>
+<td>The error itself</td>
+<td>Any unexpected <code>OSError</code> becomes <code>internal</code>, "reload the page": it hid the cause.</td>
+</tr>
+</tbody>
+</table>
+<p>The user tried the button on the ARM64 laptop with the package of the fix (2026-12-24): it works, the
+administrator prompt included, which CI cannot show.</p>
+<p>What changed: the error <code>write_refused</code>, <code>tct allow-folders</code> and its button in the app, and a check of the MSI
+with the exclusions taken out, the protection on, and a base in Documents.</p>
+<p><strong>Rule for the next test books:</strong> the first base is made in Documents, with the published package, on a PC whose
+controlled folder access is on, by following the quick start word for word.</p>
 <p><code>scripts/windows/clean_test_machine.py</code> takes the traces of every acceptance run (G0 to G5) off a PC. It
 only lists them unless <code>--apply</code> is given.</p>
 

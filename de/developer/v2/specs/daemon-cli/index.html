@@ -3306,7 +3306,7 @@ the user's own programs, never an AI client.</p>
   <code>plan.undo</code>, <code>trash.list</code>, <code>trash.restore</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>,
   <code>settings.save</code>, <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>,
   <code>runtime.key_set</code>, <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>,
-  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code> and <code>update.apply</code> (36 methods; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
+  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code> and <code>kb.allow_folders</code> (37 methods; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three <code>setup.*</code>; AL2a added <code>kb.init</code>, <code>kb.scan</code>, <code>plan.undo</code>, <code>trash.list</code>
   and <code>trash.restore</code> for the bases and journal screens; AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and
   the four provider commands for the settings screen; <code>runtime.serve</code> is not in it). Another method is <code>404 not_found</code>; a <code>link</code> or <code>bridge</code> token
@@ -3561,6 +3561,10 @@ with "no" as the default, and have no <code>--yes</code>. Without a terminal, or
 <tr>
 <td><code>tct uninstall &lt;runtime&gt;...</code>, <code>--all [--keep-data\|--remove-data]</code></td>
 <td>take it back. See <a href="../integration-deployment/#tct-install-runtime-int-01-int-04">Integration &amp; deployment</a></td>
+</tr>
+<tr>
+<td><code>tct allow-folders</code></td>
+<td>lets the packaged <code>tct.exe</code> write in the folders that Defender's controlled folder access protects, after a Windows administrator prompt, and stops the daemon (Defender reads the permission when a program starts). The app's button (<code>kb.allow_folders</code>) also makes the base, scans it and opens the app again</td>
 </tr>
 <tr>
 <td><code>tct update [--check] [--yes]</code></td>
