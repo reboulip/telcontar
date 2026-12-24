@@ -70,6 +70,8 @@ def github(monkeypatch: pytest.MonkeyPatch) -> GitHub:
     found = GitHub()
     monkeypatch.setattr(update, "open_url", found)
     monkeypatch.setattr(update, "how_installed", lambda: "msi")
+    # A fixed version of our own, or these tests break at each release.
+    monkeypatch.setattr(update.newest, "__defaults__", ("2.0.0",))
     return found
 
 
@@ -127,11 +129,11 @@ async def test_the_app_downloads_checks_and_runs_the_msi(
     client: InProcessClient, github: GitHub, installer: Installer
 ) -> None:
     found = await client.call("update.check", {})
-    assert (found["latest"], found["how"]) == ("2.2.0rc1", "msi")
+    assert (found["latest"], found["how"]) == ("2.1.0", "msi")
     job = await client.call("update.apply", {"version": found["latest"]})
     done = await client.job_wait(job["job_id"], 30)
     assert done["state"] == "succeeded" and installer.ran == [MSI]
-    for method, params in (("update.check", {}), ("update.apply", {"version": "2.2.0rc1"})):
+    for method, params in (("update.check", {}), ("update.apply", {"version": "2.1.0"})):
         with pytest.raises(TctError) as caught:
             await client.engine.call(method, params, actor="mcp:model")
         assert caught.value.code == ErrorCode.approval_required
@@ -143,9 +145,7 @@ async def test_a_wrong_file_or_version_is_never_run(
 ) -> None:
     if wrong != "version":
         github.msi = b"something else" if wrong == "file" else MSI + b"more"
-    job = await client.call(
-        "update.apply", {"version": "2.0.0" if wrong == "version" else "2.2.0rc1"}
-    )
+    job = await client.call("update.apply", {"version": "2.0.0" if wrong == "version" else "2.1.0"})
     done = await client.job_wait(job["job_id"], 30)
     assert done["state"] == "failed" and installer.ran == []
     assert not (tct_home / "updates" / "telcontar.msi").exists()
@@ -155,7 +155,7 @@ async def test_a_refusal_of_the_installer_is_told(
     client: InProcessClient, github: GitHub, installer: Installer
 ) -> None:
     installer.returncode = 1625
-    job = await client.call("update.apply", {"version": "2.2.0rc1"})
+    job = await client.call("update.apply", {"version": "2.1.0"})
     done = await client.job_wait(job["job_id"], 30)
     assert done["error"]["code"] == "update_failed" and "1625" in done["error"]["message"]
 
@@ -189,7 +189,7 @@ async def test_the_setting_is_on_until_the_user_turns_it_off(client: InProcessCl
 
 def test_the_command_line(github: GitHub, installer: Installer, monkeypatch: Any) -> None:
     looked = runner.invoke(app, ["update", "--check", "--json"])
-    assert json.loads(looked.output)["latest"] == "2.2.0rc1" and installer.ran == []
+    assert json.loads(looked.output)["latest"] == "2.1.0" and installer.ran == []
     assert (
         runner.invoke(app, ["update"]).exit_code == 0 and installer.ran == []
     )  # no terminal: asks nothing
