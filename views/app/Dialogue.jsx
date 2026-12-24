@@ -224,6 +224,14 @@ export function Dialogue({ session, kb, navigate, t, route }) {
                 </button>
               </li>
             ))}
+            <li>
+              <button type="button" class="open" data-testid="analyse" onClick={() => navigate({ screen: "dashboard", obj: "analyse" })}>
+                <span class="what">
+                  <strong>{t("dialogue.journey_analyse")}</strong>
+                  <span class="muted">{t("dialogue.about_analyse")}</span>
+                </span>
+              </button>
+            </li>
           </ul>
         </>
       )}

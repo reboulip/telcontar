@@ -136,3 +136,9 @@
 .newer { align-self: center; border-color: var(--gold); color: var(--gold-bright); }
 [data-testid="version"] a { color: var(--gold-bright); }
 [data-testid="newer"] .muted { margin-top: 10px; }
+
+.analysis { margin: 20px 0 28px; }
+.analysis:focus { outline: none; }
+.analysis fieldset { margin: 14px 0; padding: 0; border: 0; }
+.analysis progress { width: 100%; height: 8px; accent-color: var(--gold); }
+.analysis [role="status"]:empty { display: none; }

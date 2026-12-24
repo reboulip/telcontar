@@ -1,24 +1,34 @@
 import { Dashboard } from "../dashboard/Dashboard.jsx";
+import { Analysis } from "./Analysis.jsx";
 import { runJob } from "./jobs.js";
 import { PendingList, usePending } from "./Pending.jsx";
 
+export const ANALYSE = "analyse"; // #/<kb>/dashboard/analyse opens the analysis
+
 // Screen 2: the dashboard of the base: what waits for the user first, then its state, with a scan
-// the user starts.
-export function Status({ session, kb, navigate, t }) {
+// and an analysis the user starts.
+export function Status({ session, kb, lang, route, navigate, t }) {
   const found = usePending(session, kb);
   const some = found && (found.plans.length > 0 || found.proposed.length > 0);
+  const analyse = () => navigate({ screen: "dashboard", obj: ANALYSE });
   return (
     <Dashboard
       key={kb}
       transport={session.view("dashboard", "current", kb)}
-      pages={{ "tct duplicates": () => navigate({ screen: "reviews" }) }}
+      pages={{ "tct duplicates": () => navigate({ screen: "reviews" }), "tct analyze": analyse }}
       scan={() => runJob(session.call, "kb.scan", { kb })}
+      analyse={analyse}
     >
-      {some && (
-        <section>
-          <h2>{t("app.plans_title")}</h2>
-          <PendingList found={found} navigate={navigate} t={t} />
-        </section>
+      {(reload) => (
+        <>
+          <Analysis session={session} kb={kb} lang={lang} asked={route?.obj === ANALYSE} navigate={navigate} reload={reload} t={t} />
+          {some && (
+            <section>
+              <h2>{t("app.plans_title")}</h2>
+              <PendingList found={found} navigate={navigate} t={t} />
+            </section>
+          )}
+        </>
       )}
     </Dashboard>
   );

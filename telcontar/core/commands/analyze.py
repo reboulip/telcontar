@@ -28,7 +28,7 @@ from telcontar.core.analysis.worklist import DEFAULT_BATCH_TOKENS, Depth, Select
 from telcontar.core.clock import now_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
-from telcontar.core.context import CallContext
+from telcontar.core.context import EMBEDDED_JOB_CLIENT, CallContext
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import content_fragments
@@ -60,6 +60,11 @@ class AnalyzeParams(BaseModel):
     model: str | None = Field(
         default=None,
         description="The model id of the runtime: prices the estimate, names the producer",
+    )
+    embedded: bool = Field(
+        default=False,
+        description="The embedded runtime will serve it: the egress policy is asked for that "
+        "runtime, and the estimate says what it will spend.",
     )
 
 
@@ -198,6 +203,7 @@ def analyze_handler(engine: Engine) -> JobHandler:
             )
         params = AnalyzeParams.model_validate(ctx.params.get("analyze", {}))
         actor = str(ctx.params.get("actor", "mcp"))
+        reader = f"mcp:{EMBEDDED_JOB_CLIENT}" if params.embedded else actor  # who gets the text
         profile = load_profile(kb.settings.profile, root=kb.root)
         local = stages.LocalStages(engine.home, engine.config)
         worklist_id = f"wl-{ctx.job_id}"
@@ -231,10 +237,10 @@ def analyze_handler(engine: Engine) -> JobHandler:
         docs = state["docs"]
         for i in range(state["i"], len(docs)):
             ctx.raise_if_cancelled()
-            _prepare(engine, kb, ctx, profile, local, params, actor, worklist_id, docs[i], state)
+            _prepare(engine, kb, ctx, profile, local, params, reader, worklist_id, docs[i], state)
             state["i"] = i + 1
             ctx.checkpoint(state, i + 1, len(docs))
-        return _finish(kb, ctx, local, params, worklist_id, state)
+        return _finish(engine, kb, ctx, local, params, worklist_id, state)
 
     return handler
 
@@ -376,6 +382,7 @@ def _write_type(
 
 
 def _finish(
+    engine: Engine,
     kb: KnowledgeBase,
     ctx: JobContext,
     local: stages.LocalStages,
@@ -388,6 +395,17 @@ def _finish(
     cpu_minutes = round(state["cpu_tokens"] / 1000 / docs_per_s / 60, 2) if docs_per_s else 0.0
     cost = budget.estimate([state["tokens"]], items, params.model)
     estimate = {**cost.model_dump(), "local_cpu_minutes": cpu_minutes}
+    if params.embedded:
+        from telcontar.core.commands.runtime import (
+            user_price,
+        )  # it loads the engine: not for the MCP server
+
+        tokens, price = budget.runtime_tokens(cost, params.depth), user_price(engine.config)
+        out = cost.output_tokens
+        estimate["runtime_tokens"] = tokens
+        estimate["runtime_price_usd"] = (
+            None if price is None else round(budget.cost(price, tokens - out, out), 4)
+        )
     warnings = list(local.warnings)
     if local.runs_classifier:
         warnings.append(

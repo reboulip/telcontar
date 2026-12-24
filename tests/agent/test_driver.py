@@ -331,3 +331,25 @@ async def test_parallel_runs_are_faster_and_cost_the_same(
     print("parallel: (seconds, documents, tokens each, over the limit, most at once)", figures)
     assert figures[4][0] < 0.5 * figures[1][0]
     assert abs(figures[4][2] - figures[1][2]) < 0.1 * figures[1][2]
+
+
+async def test_an_analysis_for_the_embedded_runtime_asks_the_policy_for_it(
+    client: InProcessClient, kb: str
+) -> None:
+    async def prepare(**more: Any) -> dict[str, Any]:
+        started = await client.call("kb.analyze", {"kb": kb, **more})
+        return dict((await client.job_wait(started["job_id"]))["result"])
+
+    price = {"price_input_per_m": 1.0, "price_output_per_m": 2.0}
+    priced = config_for("http://127.0.0.1:9/v1").model_dump()
+    priced["providers"]["fake"] |= price
+    client.engine.config = UserConfig.model_validate(priced)
+    work = await prepare(embedded=True)
+    estimate = budget.Estimate.model_validate(work["estimate"])
+    assert work["estimate"]["runtime_tokens"] == budget.runtime_tokens(estimate, "L2")
+    assert work["estimate"]["runtime_price_usd"] > 0
+    assert "runtime_tokens" not in (await prepare())["estimate"]  # another runtime: its own cost
+    local = priced | {"egress": {"mode": "local_only"}}
+    client.engine.config = UserConfig.model_validate(local)
+    work = await prepare(embedded=True)  # the user at the terminal may read; this runtime may not
+    assert work["items"] == 0 and work["counts"]["blocked"] == 2
