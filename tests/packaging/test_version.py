@@ -9,6 +9,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 SCRIPT = Path(__file__).resolve().parents[2] / "packaging" / "windows" / "version.py"
 # Loaded by path: the folder name "packaging" is also the name of an installed library.
@@ -61,3 +62,17 @@ def test_the_script_prints_the_lines_of_the_workflow() -> None:
         "msi": version.msi_version(current),
         "mcpb": version.mcpb_version(current),
     }
+
+
+def test_issue_form_offers_the_released_versions() -> None:
+    root = Path(__file__).parents[2]
+    form = yaml.safe_load((root / ".github/ISSUE_TEMPLATE/report.yml").read_text("utf-8"))
+    field = next(f["attributes"] for f in form["body"] if f.get("id") == "version")
+    project = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]
+    # A shallow CI clone has no tags: the first assert still catches a forgotten bump.
+    tags = subprocess.run(
+        ["git", "tag", "--list", "v*"], cwd=root, capture_output=True, text=True, check=True
+    ).stdout.split()
+
+    assert field["options"][field["default"]] == project["version"]
+    assert {t.removeprefix("v") for t in tags} <= set(field["options"])

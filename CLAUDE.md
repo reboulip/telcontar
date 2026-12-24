@@ -248,7 +248,7 @@ Releases are **automated** by `.github/workflows/release.yml`, which triggers on
 
 Releases are always tagged on `main`: first merge the `develop` → `main` PR (per the Branch Model), then bump the version and tag.
 
-1. Bump `version` in `pyproject.toml` (PEP 440 — e.g. `1.0.0`, or `0.1.0b2` for a beta), commit.
+1. Bump `version` in `pyproject.toml` (PEP 440 — e.g. `1.0.0`, or `0.1.0b2` for a beta), add it at the top of the Version list in `.github/ISSUE_TEMPLATE/report.yml` (`tests/packaging/test_version.py` checks it), commit.
    Commit message: `chore: bump version to X.Y.Z (beta)` — drop " (beta)" for a stable release.
 2. Push the branch, then push an annotated tag `vX.Y.Z[abrc]N` (e.g. `v0.1.0b2`).
 
