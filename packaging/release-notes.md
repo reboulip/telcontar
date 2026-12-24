@@ -1,5 +1,5 @@
 **2.0 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
-documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues) what goes wrong.
+documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes wrong.
 
 ## Windows downloads
 
