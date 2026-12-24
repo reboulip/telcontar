@@ -29,7 +29,8 @@ import json
 import logging
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -278,6 +279,37 @@ def _hide_on_windows(path: Path, *, platform: str = sys.platform, kernel32: Any 
         logger.debug("could not hide %s", path, exc_info=True)
 
 
+def can_allow_folders() -> bool:
+    """Whether ``tct allow-folders`` can work here (see ``install/folders.py``)."""
+    return sys.platform == "win32" and bool(getattr(sys, "frozen", False))
+
+
+@contextmanager
+def creating_in(root: Path) -> Iterator[None]:
+    """Name the cause when the system refuses the first write in an existing folder.
+
+    Defender's controlled folder access protects Documents, Desktop and Pictures, OneDrive included.
+    It answers "file not found" (WinError 2), not "access denied", to a program it does not know.
+    """
+    try:
+        yield
+    except (FileNotFoundError, PermissionError) as exc:
+        logger.warning("cannot write in %s", root, exc_info=True)
+        hint = "Check that you may create files there, or pick another folder."
+        if sys.platform == "win32":
+            hint = (
+                "Windows may protect this folder against ransomware (Controlled folder access). "
+                + ("Run `tct allow-folders`, then try again. " if can_allow_folders() else "")
+                + "Or pick a folder outside Documents, Desktop and Pictures."
+            )
+        raise TctError(
+            ErrorCode.write_refused,
+            f"the system refuses that telcontar writes in {root}",
+            hint,
+            {"path": os.fspath(root), "can_allow": can_allow_folders()},
+        ) from exc
+
+
 def init_base(
     home: TctHome,
     root: Path,
@@ -320,20 +352,21 @@ def init_base(
         profile=profile,
         created_by=version,
     )
-    layout.tct.mkdir(exist_ok=True)
-    create_kb_toml(layout, settings)
-    _hide_on_windows(layout.tct)
-    History(layout, clock=clock, new_id=new_id, by=f"tct/{version}", read_only=False).append(
-        KIND_INIT,
-        actor=actor,
-        summary=f"Base created: {settings.name}",
-        data={
-            "kb_id": settings.kb_id,
-            "name": settings.name,
-            "profile": settings.profile,
-            "schema": settings.schema,
-        },
-    )
+    with creating_in(root):
+        layout.tct.mkdir(exist_ok=True)
+        create_kb_toml(layout, settings)
+        _hide_on_windows(layout.tct)
+        History(layout, clock=clock, new_id=new_id, by=f"tct/{version}", read_only=False).append(
+            KIND_INIT,
+            actor=actor,
+            summary=f"Base created: {settings.name}",
+            data={
+                "kb_id": settings.kb_id,
+                "name": settings.name,
+                "profile": settings.profile,
+                "schema": settings.schema,
+            },
+        )
     return InitResult(settings.kb_id, root, settings.name, settings.profile, settings.schema, True)
 
 

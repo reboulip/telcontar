@@ -69,7 +69,7 @@
                   ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; app" />
     <CustomAction Id="RemoveIntegrations" Directory="INSTALLFOLDER" Execute="immediate"
                   Return="ignore"
-                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; uninstall --all --keep-data" />
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; uninstall --all --keep-data --ui-level [UILevel]" />
     <InstallExecuteSequence>
       <Custom Action="StopDaemon" Before="RemoveIntegrations"
               Condition='REMOVE="ALL" OR WIX_UPGRADE_DETECTED' />

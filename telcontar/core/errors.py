@@ -39,6 +39,7 @@ class ErrorCode(StrEnum):
     daemon_unavailable = "daemon_unavailable"
     policy_locked = "policy_locked"
     update_failed = "update_failed"
+    write_refused = "write_refused"
 
 
 class TctError(Exception):

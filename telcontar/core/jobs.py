@@ -481,4 +481,4 @@ class JobRunner:
 
 
 def _error_record(exc: TctError) -> dict[str, Any]:
-    return {"code": str(exc.code), "message": exc.message, "hint": exc.hint}
+    return exc.to_dict()

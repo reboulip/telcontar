@@ -403,6 +403,30 @@ describe("bases and journal", () => {
     expect(calls.find((c) => c.method === "kb.migrate").params).toEqual({ path: "/old" });
   });
 
+  it("asks Windows for a protected folder, and says it opens again", async () => {
+    const calls = [];
+    const refusal = Object.assign(new Error("refused"), { code: "write_refused", data: { path: "/d", can_allow: true } });
+    const session = scripted(
+      {
+        ...base,
+        "kb.list": { bases: [] },
+        "kb.init": refusal,
+        "kb.allow_folders": { job_id: "J1" },
+        "job.status": { state: "succeeded", result: {} },
+      },
+      calls,
+    );
+    render(<App open={async () => session} env={env("#/-/bases")} />);
+    await waitFor(() => screen.getByTestId("no-bases"));
+    fireEvent.input(screen.getByTestId("base-path"), { target: { value: "/d" } });
+    fireEvent.submit(screen.getByTestId("new-base"));
+    const panel = await waitFor(() => screen.getByTestId("allow-folders"));
+    expect(calls.some((c) => c.method === "kb.allow_folders")).toBe(false); // not before the click
+    fireEvent.click(panel.querySelector("button"));
+    await waitFor(() => expect(panel.textContent).toContain("new tab"));
+    expect(calls.find((c) => c.method === "kb.allow_folders").params).toEqual({ path: "/d", profile: "generic" });
+  });
+
   it("undoes an applied plan and restores a trash batch, never purges", async () => {
     const calls = [];
     let applied = [{ plan_id: "P1", title: "Tidy", state: "applied", ops: 2 }];

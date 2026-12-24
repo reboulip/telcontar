@@ -27,5 +27,6 @@
   "loading_long": "Es wird noch gelesen. Eine große Basis braucht einige Sekunden.",
   "error_nothing_to_review": "Hier gibt es nichts zu prüfen.",
   "unreachable": "telcontar antwortet nicht. Starten Sie es erneut und laden Sie dann diese Seite neu.",
-  "error_update_failed": "Das Update ist fehlgeschlagen. Diese Version funktioniert weiter. Versuchen Sie es erneut oder laden Sie die Datei von der Versionsseite."
+  "error_update_failed": "Das Update ist fehlgeschlagen. Diese Version funktioniert weiter. Versuchen Sie es erneut oder laden Sie die Datei von der Versionsseite.",
+  "error_write_refused": "Das System lässt telcontar nicht in diesen Ordner schreiben. Öffnen Sie unter Windows die Windows-Sicherheit, dann Viren- & Bedrohungsschutz, Ransomware-Schutz, und lassen Sie tct.exe beim überwachten Ordnerzugriff zu. Führen Sie danach tct daemon --stop aus und öffnen Sie telcontar neu. Oder wählen Sie einen Ordner außerhalb von Dokumente, Desktop und Bilder."
 }

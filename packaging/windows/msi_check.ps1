@@ -61,6 +61,14 @@ function Test-ClaudeEntry {
 
 function Get-MenuCount { @($menuKeys | Where-Object { Test-Path $_ }).Count }
 
+# Defender's service restarts at times when its settings change (0x800106ba): try again for a minute.
+function Invoke-Defender([scriptblock]$Action) {
+    for ($try = 1; ; $try++) {
+        try { return & $Action }
+        catch { if ($try -ge 12) { throw }; Start-Sleep -Seconds 5 }
+    }
+}
+
 try {
     # Bit 8 of the summary "Word Count" property: the package needs no elevation.
     # The installer COM object only supports late binding.
@@ -128,6 +136,41 @@ try {
         Tee-Object (Join-Path $OutDir 'install-integrations.log')
     $checks.integrations_installed = ($LASTEXITCODE -eq 0) -and (Test-ClaudeEntry) -and
         ((Get-MenuCount) -eq 2)
+
+    # --- a base in Documents, which Defender's controlled folder access guards (issue #84) ---
+    # A runner excludes C:\ from Defender, which also turns this protection off, and that is how 2.0.0
+    # shipped without anyone seeing it: take the exclusions out for this check, and put them back after.
+    $before = Invoke-Defender { Get-MpPreference }
+    $base = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'tct-protected'
+    New-Item -ItemType Directory -Force $base | Out-Null
+    try {
+        Invoke-Defender {
+            foreach ($path in $before.ExclusionPath) { Remove-MpPreference -ExclusionPath $path }
+            Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced `
+                -EnableControlledFolderAccess Enabled
+        }
+        Start-Sleep -Seconds 20
+        $facts.defender = Invoke-Defender { Get-MpComputerStatus } |
+            Select-Object AMRunningMode, RealTimeProtectionEnabled, IsTamperProtected
+        $facts.protected_init = (& $tct init $base --json 2>&1) -join ' '
+        $checks.protected_folder_is_named = $facts.protected_init -match 'write_refused'
+        # The runner is elevated: Windows does not ask. The question itself is for a person to try.
+        $facts.allow_folders = (& $tct allow-folders 2>&1) -join ' '
+        $checks.program_is_allowed = (Invoke-Defender { Get-MpPreference }).ControlledFolderAccessAllowedApplications -contains $tct
+        Start-Sleep -Seconds 10
+        $facts.allowed_init = (& $tct init $base --json 2>&1) -join ' '
+        $checks.allowed_program_makes_the_base = Test-Path (Join-Path $base '.tct\kb.toml')
+    }
+    finally {
+        Invoke-Defender {
+            Set-MpPreference -EnableControlledFolderAccess Disabled `
+                -DisableRealtimeMonitoring $before.DisableRealtimeMonitoring `
+                -MAPSReporting $before.MAPSReporting
+            Remove-MpPreference -ControlledFolderAccessAllowedApplications $tct
+            foreach ($path in $before.ExclusionPath) { Add-MpPreference -ExclusionPath $path }
+        }
+        & $tct daemon --stop | Out-Null
+    }
 
     # --- upgrade, as "tct update" runs it, while an AI app keeps a "tct mcp" open ---
     $start = [Diagnostics.ProcessStartInfo]::new($tct, 'mcp')

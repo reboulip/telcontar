@@ -205,12 +205,12 @@ def seed_runtimes(env: InstallEnv) -> None:
 
 
 def msi_uninstall_args() -> list[str]:
-    """The arguments the MSI's ``RemoveIntegrations`` action gives ``tct.exe``."""
+    """The arguments the MSI's ``RemoveIntegrations`` action gives ``tct.exe``, silent (UILevel 2)."""
     ns = {"wix": "http://wixtoolset.org/schemas/v4/wxs"}
     root = ET.parse(WINDOWS / "telcontar.wxs").getroot()
     action = root.find(".//wix:CustomAction[@Id='RemoveIntegrations']", ns)
     assert action is not None
-    program, *args = shlex.split(action.attrib["ExeCommand"])
+    program, *args = shlex.split(action.attrib["ExeCommand"].replace("[UILevel]", "2"))
     assert program == "[INSTALLFOLDER]tct.exe"
     return args
 
@@ -251,9 +251,9 @@ def test_everything_connected_then_uninstalled_leaves_no_trace(
     assert base_before and ".tct" in base_before
 
     args = msi_uninstall_args()
-    assert args == ["uninstall", "--all", "--keep-data"]
+    assert args == ["uninstall", "--all", "--keep-data", "--ui-level", "2"]
     if data == "--remove-data":
-        args[-1] = data
+        args[2] = data
     gone = runner.invoke(app, args)
     assert gone.exit_code == 0, gone.output
 

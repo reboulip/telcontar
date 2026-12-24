@@ -181,3 +181,19 @@ def test_hiding_does_nothing_elsewhere_and_never_fails(tmp_path: Path) -> None:
     missing = _FakeKernel32(-1)  # the call failed: do not write attributes
     _hide_on_windows(tmp_path, platform="win32", kernel32=missing)
     assert missing.set_to is None
+
+
+@pytest.mark.parametrize("refusal", [FileNotFoundError(2, "not found"), PermissionError(13, "no")])
+def test_a_folder_the_system_protects_is_named_as_such(
+    home: TctHome, folder: Path, monkeypatch: pytest.MonkeyPatch, refusal: OSError
+) -> None:
+    """Defender's controlled folder access answers "file not found" to a new folder (issue #84)."""
+
+    def refuse(self: Path, *args: Any, **kwargs: Any) -> None:
+        raise refusal
+
+    monkeypatch.setattr(Path, "mkdir", refuse)
+    with pytest.raises(TctError) as caught:
+        _init(home, folder)
+    assert caught.value.code == ErrorCode.write_refused
+    assert caught.value.data == {"path": str(folder), "can_allow": False}

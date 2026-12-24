@@ -27,5 +27,6 @@
   "loading_long": "Still reading. A large base takes a few seconds.",
   "error_nothing_to_review": "There is nothing to review here.",
   "unreachable": "telcontar does not answer. Start it again, then reload this page.",
-  "error_update_failed": "The update did not go through. This version still works. Try again, or take the file from the release page."
+  "error_update_failed": "The update did not go through. This version still works. Try again, or take the file from the release page.",
+  "error_write_refused": "The system does not let telcontar write in this folder. On Windows, open Windows Security, then Virus & threat protection, Ransomware protection, Allow an app through Controlled folder access, and add tct.exe. Then run tct daemon --stop and open telcontar again. Or pick a folder outside Documents, Desktop and Pictures."
 }

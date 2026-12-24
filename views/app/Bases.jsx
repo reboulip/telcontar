@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { problem } from "../shared/i18n.js";
 import { Waiting } from "../shared/parts.jsx";
+import { AllowFolders } from "./AllowFolders.jsx";
 import { runJob } from "./jobs.js";
 
 // shortcut: the built-in profile ids, copied from telcontar/profiles; kb.init refuses any other.
@@ -13,6 +14,7 @@ export function Bases({ session, navigate, refreshBases, t }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [old, setOld] = useState(""); // the folder of a 1.x base, once the user tried to add it
+  const [refused, setRefused] = useState(false); // Windows protects the folder, and telcontar can ask
   const said = (error) => setNote(problem(error));
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export function Bases({ session, navigate, refreshBases, t }) {
     value: form[name],
     onInput: (event) => {
       setOld("");
+      setRefused(false);
       setForm({ ...form, [name]: event.currentTarget.value });
     },
   });
@@ -38,6 +41,7 @@ export function Bases({ session, navigate, refreshBases, t }) {
     event.preventDefault();
     setBusy(true);
     setOld("");
+    setRefused(false);
     setNote(t("bases.creating"));
     try {
       const made = old
@@ -54,6 +58,9 @@ export function Bases({ session, navigate, refreshBases, t }) {
     } catch (error) {
       if (error.code === "migration_required") {
         setOld(error.data?.path || form.path.trim());
+        setNote("");
+      } else if (error.data?.can_allow) {
+        setRefused(true);
         setNote("");
       } else said(error);
     }
@@ -142,6 +149,13 @@ export function Bases({ session, navigate, refreshBases, t }) {
           </div>
         </fieldset>
       </form>
+      {refused && (
+        <AllowFolders
+          session={session}
+          base={{ path: form.path.trim(), profile: form.profile, ...(form.name.trim() ? { name: form.name.trim() } : {}) }}
+          t={t}
+        />
+      )}
       <p role="status" class="toast" data-testid="result">
         {note}
       </p>

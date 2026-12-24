@@ -178,8 +178,10 @@ def main() -> None:
         _reads(exe, env)
         try:
             _checks(exe, root, base, env)
-        finally:  # the daemon holds daemon.lock: the folder, or an installed tct.exe, could not go
-            subprocess.run([str(exe), "daemon", "--stop"], env=env, capture_output=True, timeout=60)
+        finally:  # its files stay open until it ends, and the next step moves the bundle: wait
+            subprocess.run(
+                [str(exe), "daemon", "--stop-all"], env=env, capture_output=True, timeout=60
+            )
 
 
 if __name__ == "__main__":

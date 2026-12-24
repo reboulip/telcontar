@@ -32,6 +32,7 @@ PINNED_CODES = {
     "daemon_unavailable",
     "policy_locked",
     "update_failed",
+    "write_refused",
 }
 
 

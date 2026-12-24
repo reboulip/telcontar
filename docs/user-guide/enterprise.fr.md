@@ -166,6 +166,11 @@ key_env = "TCT_PROVIDER_KEY"     # la variable d'environnement qui contient la c
 - Le MSI Windows est **par utilisateur** et ne demande pas de droits d'administrateur. La version 2.0 n'a pas de paquet par
   machine. Si la stratégie de Windows Installer réserve les MSI aux administrateurs (erreur 1625), déployez le MSI avec vos
   outils, ou validez le zip.
+- L'**accès contrôlé aux dossiers** de Defender, quand votre organisation l'active, empêche telcontar d'écrire
+  dans Documents, Bureau et Images, car il ne connaît pas le programme. Un utilisateur sans droits
+  d'administrateur ne peut pas l'autoriser : ajoutez pour lui `%LOCALAPPDATA%\Programs\Telcontar\tct.exe` aux
+  applications autorisées (Intune, stratégie de groupe, ou
+  `Add-MpPreference -ControlledFolderAccessAllowedApplications`).
 - Les fichiers ne sont pas signés. Une règle qui bloque les programmes non signés les bloque.
 - Chaque fichier a un `.sha256`, une attestation de provenance et un SBOM
   ([Vérifier un téléchargement](../getting-started/installation.md#verify-a-download)).
