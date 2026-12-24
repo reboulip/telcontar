@@ -252,6 +252,7 @@ th, td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-ali
 .rules > div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .rules dt { color: var(--quiet); }
 .rules dd { margin: 0; }
+.names { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 
 /* The graph. */
 .graph { height: 440px; margin-top: 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }

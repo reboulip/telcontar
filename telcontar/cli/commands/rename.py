@@ -79,7 +79,8 @@ def rename(
             raise TctError(
                 ErrorCode.approval_required,
                 f"{result['renames']} renames wait for you in plan {plan_id}",
-                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}`.",
+                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}` and "
+                f"`tct plan apply {plan_id}`.",
                 {"plan_id": plan_id, "reason": "person_needed"},
             )
         if result["job_id"]:

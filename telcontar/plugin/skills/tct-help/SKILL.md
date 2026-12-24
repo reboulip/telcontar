@@ -21,6 +21,7 @@ model. Say where to do it. You cannot do it for them, and you never ask for a ke
 | Read the folder again after changes | **Dashboard** > **Scan now** | **Tableau de bord** > **Scanner maintenant** | **Übersicht** > **Jetzt scannen** | `tct scan` |
 | Start an analysis: the user sees the estimate, then agrees | **Dashboard** > **Analyse the documents** | **Tableau de bord** > **Analyser les documents** | **Übersicht** > **Dokumente analysieren** | `tct analyze --run` |
 | Read, approve or refuse a plan | **Plans** > **Approve and apply** | **Plans** > **Approuver et appliquer** | **Pläne** > **Genehmigen und anwenden** | `tct plan preview`, `tct plan approve`, `tct plan apply` |
+| Rename the files by one convention: the assistant proposes it, the user approves | **Conversations** > **See how the base is doing** | **Conversations** > **Voir l'état de la base** | **Gespräche** > **Den Zustand der Basis sehen** | `tct rename` |
 | Undo an applied plan | **Journal** > **Undo** | **Journal** > **Annuler** | **Journal** > **Rückgängig** | `tct undo` |
 | Take a file back from the trash | **Journal** > **Restore** | **Journal** > **Restaurer** | **Journal** > **Wiederherstellen** | `tct restore` |
 | Empty the trash for good: in a terminal only, never in the app | **Journal** > **Trash** | **Journal** > **Corbeille** | **Journal** > **Papierkorb** | `tct purge` |

@@ -26,8 +26,21 @@ Use this skill when the user asks to tidy a folder of documents, to find duplica
    Give the full list of findings only when the user asks.
    Each finding names the skill that deals with it: `tct-bundles` for old versions and
    contradictions, `tct-ventilate` for documents outside the filing plan, `tct-analyse-document`
-   for weakly read folders. Long paths and names: offer a rename plan.
+   for weakly read folders. For names, propose a naming convention: see "Names" below.
 4. Deal only with what the user chooses. For exact duplicates, follow the steps below.
+
+## Names
+
+1. Choose one pattern from the fields the documents have, such as `{date:%Y-%m-%d} {type} {title}`.
+   Keep it short. A document that lacks a field of the pattern keeps its name.
+2. Call `policy_propose` with `naming` only, and a one-sentence `rationale`. The user sees names
+   before and after, then approves. If they want another form, correct the pattern and propose again.
+   Without the MCP tools: `tct rename --pattern "<pattern>"`, which the user runs in a terminal.
+3. Once approved, telcontar renames at once. The user has no plan to read. If `renamed` has
+   `approval_required`, their settings ask for each plan: call `plan_preview`, then `plan_apply`.
+   Else follow its `job_id` with `job_status`.
+4. Report: how many files were renamed, how many keep their name and why (`left_aside`), the least
+   sure names to check (`least_sure`), and that `tct undo` puts all the old names back.
 
 ## Duplicate cleanup
 

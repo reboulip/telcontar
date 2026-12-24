@@ -39,7 +39,7 @@ KINDS: dict[str, tuple[str | None, str | None, str | None]] = {
     "open_contradictions": ("tct-bundles", "bundles", "tct contradictions"),
     "outside_plan": ("tct-ventilate", "ventilate", "tct ventilate"),
     "long_paths": (None, None, None),
-    "nonconforming_names": (None, None, "tct rename"),
+    "nonconforming_names": ("tct-check", "check", "tct rename"),
     "low_reliability": ("tct-analyse-document", None, "tct analyze"),
 }
 

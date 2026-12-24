@@ -1416,7 +1416,19 @@ def build_server(
         version, naming = policy.taxonomy_version, policy.naming
         if version is None:  # the server adds the naming to the rules in force
             assert naming is not None
+            wire = {"kb": kb, "policy": policy.model_dump(mode="json"), "rationale": rationale}
+            try:  # the same proposal as the tool body, which finds it again
+                made = await relay.request(ctx, "policy.propose", wire)
+            except TctError:
+                return None  # the tool body reports it
             question = NAMING_QUESTION[lang].format(
+                count=made["to_rename"],
+                aside=sum(made["left_aside"].values()),
+                examples="".join(
+                    f"{shortened(e['path'])} → {plain(e['name'], 120)}\n"
+                    for e in made["examples"]
+                    if e["name"]
+                ),
                 naming=plain(naming.pattern, 100),
                 length=naming.max_length or 255,
                 rename=policy.thresholds.rename_min_confidence,
@@ -1462,8 +1474,10 @@ def build_server(
     ) -> Annotated[CallToolResult, Proposed]:
         """Propose which operations may run without asking the user (approval mode `policy`), then
         ask them in a form. The taxonomy of `structure` must be validated. With `naming` and no
-        `structure`, only the naming convention changes: any other rule sent is left out. Declined:
-        the proposal is kept and changes nothing; the user can run `tct policy approve`."""
+        `structure`, only the naming convention changes: any other rule sent is left out. The user
+        sees examples; once they approve, the documents are renamed at once: `renamed` says how
+        many, follow its `job_id`. Declined: the proposal is kept and changes nothing; the user can
+        run `tct policy approve`."""
         try:
             body = policy.model_dump(mode="json")
             wire = {"kb": kb, "policy": body, "rationale": rationale}
@@ -1475,6 +1489,8 @@ def build_server(
                     ctx, "policy.approve", {**accepted, "via": "elicitation"}
                 )
                 said = {**made, "status": done["status"], "approval": "approved"}
+                if policy.structure is None:
+                    said["renamed"] = await relay.request(ctx, "naming.apply", {"kb": kb})
             else:
                 said = {**made, "approval": answer or "not_asked"}
             version = str(made["version"])

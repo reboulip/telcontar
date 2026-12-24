@@ -239,6 +239,32 @@ describe.each(Object.keys(adapters))("policy approval, %s adapter", (kind) => {
   });
 });
 
+it("shows names before and after, renames on approval, then says what is left", async () => {
+  const policy = { ...rules, structure: null, naming: { pattern: "{date} {title}" } };
+  const examples = [{ path: "in/scan 1.pdf", name: "2025-03-01 Lease.pdf", confidence: 0.9 }];
+  const data = { version: 1, approved: null, digest: "abc", policy, examples, to_rename: 12, left_aside: { not_sure: 3 } };
+  const after = { ...data, approved: 1, examples: [], to_rename: 0, left_aside: {} };
+  const then = { renames: 12, least_sure: [{ path: "in/a.pdf", name: "2024 Note.pdf" }], left_aside: { not_sure: 3 }, job_id: "J1", approval_required: false };
+  const wrap = (body, more) => ({ view: "policy", id: "1", kb: "K", lang: "en", data: body, ...more });
+  const sent = [];
+  const told = [];
+  const transport = {
+    load: async () => wrap(data),
+    act: async (...args) => (sent.push(args), wrap(after, { then })),
+    onData: () => () => {},
+    tell: async (text) => told.push(text),
+  };
+  render(<PlanReview transport={transport} />);
+  await waitFor(() => expect(screen.getByTestId("examples").textContent).toBe("scan 1.pdf → 2025-03-01 Lease.pdf"));
+  expect(screen.getByTestId("aside").textContent).toBe("3 not sure enough");
+  expect(screen.getByTestId("approve").textContent).toBe("Approve and rename 12 files");
+  fireEvent.click(screen.getByTestId("approve"));
+  await waitFor(() => expect(screen.getByTestId("least_sure").textContent).toBe("a.pdf → 2024 Note.pdf"));
+  expect(sent).toEqual([["rename", { digest: "abc" }]]);
+  expect(screen.getByTestId("result").textContent).toContain("12 files are being renamed");
+  expect(told[0]).toContain("J1");
+});
+
 it("shows a naming convention approved alone, without the filing rules it does not have", async () => {
   const policy = { ...rules, structure: null, naming: { pattern: "{date} {title}" } };
   const data = { version: 1, mode: "policy", approved: null, digest: "abc", policy };

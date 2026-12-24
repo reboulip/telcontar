@@ -111,7 +111,8 @@ def ventilate(
             raise TctError(
                 ErrorCode.approval_required,
                 f"{result['moves']} moves wait for you in plan {plan_id}",
-                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}`.",
+                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}` and "
+                f"`tct plan apply {plan_id}`.",
                 {"plan_id": plan_id, "reason": "person_needed", "counts": done["counts"]},
             )
         started = await client.call(

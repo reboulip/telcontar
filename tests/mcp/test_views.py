@@ -235,7 +235,9 @@ async def test_a_run_in_several_batches_shows_one_view(
         for row in rows:  # one batch each
             item = {"doc": row["doc_id"], "category": "text", "confidence": 0.5}
             await call("placement_set", placements=[item], run_id=run_id, model="m")
-            await call("capitalise_set", items=[{"doc": row["doc_id"], "value": 0.5, "justification": "w"}])
+            await call(
+                "capitalise_set", items=[{"doc": row["doc_id"], "value": 0.5, "justification": "w"}]
+            )
         listed = await call("placement_review", run_id=run_id)
         assert listed["kind"] == "ventilation" and listed["total"] == len(rows)
         assert (await call("capitalise_review"))["kind"] == "capitalisation"

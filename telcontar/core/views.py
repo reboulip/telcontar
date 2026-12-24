@@ -73,7 +73,11 @@ VIEWS: dict[str, View] = {
         page="plan",
         load="kb.policy",
         id_param="version",
-        actions={"approve": Action("policy.approve", ("digest",))},
+        load_params={"effect": True},
+        actions={
+            "approve": Action("policy.approve", ("digest",)),
+            "rename": Action("policy.approve", ("digest",), then="naming.apply"),
+        },
     ),
     "taxonomy": View(
         page="taxonomy",

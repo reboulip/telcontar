@@ -27,5 +27,15 @@
   "when_failed_extraction": "documents that cannot be read",
   "when_conflicting_type": "documents of a doubtful type",
   "when_superseded_after_capitalisation": "old versions you chose to archive",
-  "sample_value": "{share} of the filed documents"
+  "sample_value": "{share} of the filed documents",
+  "examples": "Examples",
+  "aside": "Keep their name",
+  "least_sure": "Least sure names, to check",
+  "missing_field": "{count} without a field of the name",
+  "not_sure": "{count} not sure enough",
+  "invalid_name": "{count} with a name that is not valid",
+  "approve_rename": "Approve and rename {count} {count:file|files}",
+  "renaming": "Approved. {count} {count:file is|files are} being renamed. Undo it in the journal, or with tct undo.",
+  "rename_waits": "Approved. The renames wait for you in the plans: your settings ask you about each plan.",
+  "told": "I approved the naming convention in the view. {count} {count:file is|files are} being renamed (job {job}). Follow it, then tell me the result."
 }

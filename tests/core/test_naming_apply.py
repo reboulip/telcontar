@@ -63,6 +63,21 @@ async def test_the_sure_names_change_at_once_and_only_once(
     assert undone and names(client, kb) == before
 
 
+async def test_the_policy_view_shows_examples_and_approving_there_renames(
+    client: InProcessClient, kb: str
+) -> None:
+    await titled(client, kb, "in/invoice-1.txt", "March invoice")
+    made = await client.call("policy.propose", {"kb": kb, "policy": RULE, "rationale": "names"})
+    asked = {"kb": kb, "view": "policy", "id": str(made["version"])}
+    offered = (await client.engine.call("view.load", asked, actor="app"))["data"]
+    assert offered["to_rename"] == 1 and offered["examples"][0]["name"] == "March invoice.txt"
+    act = {**asked, "action": "rename", "args": {"digest": offered["digest"]}}
+    done = await client.engine.call("view.act", act, actor="app")
+    assert done["data"]["approved"] == made["version"] and done["then"]["renames"] == 1
+    assert (await client.job_wait(done["then"]["job_id"]))["state"] == "succeeded"
+    assert "March invoice.txt" in names(client, kb)
+
+
 async def test_two_documents_with_one_name_keep_both(client: InProcessClient, kb: str) -> None:
     await titled(client, kb, "in/invoice-1.txt", "Same")
     await titled(client, kb, "in/letter.txt", "Same")

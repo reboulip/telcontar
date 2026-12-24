@@ -44,6 +44,9 @@ class Proposed(BaseModel):
     left_aside: dict[naming.Reason, int] = Field(
         default={}, description="Documents that keep a name outside the convention, and why."
     )
+    renamed: naming.ApplyResult | None = Field(
+        default=None, description="A naming approved in the form: the renames it started."
+    )
 
 
 class ApproveParams(_Params):
@@ -70,6 +73,7 @@ class Revoked(BaseModel):
 
 class ShowParams(_Params):
     version: int | None = Field(default=None, ge=1, description="Default: in force, else newest.")
+    effect: bool = Field(default=False, description="Also say what a proposed naming renames.")
 
 
 class VersionLine(BaseModel):
@@ -89,6 +93,22 @@ class ShowResult(BaseModel):
     versions: list[VersionLine]
     problems: list[str]
     note: str
+    examples: list[naming.NewName] = []
+    """With ``effect``, as in ``Proposed``."""
+    to_rename: int = 0
+    left_aside: dict[naming.Reason, int] = {}
+
+
+def _effect(ctx: CallContext, kb: KnowledgeBase, body: policy.PolicyBody) -> dict[str, Any]:
+    """What the naming of these rules would rename."""
+    if body.naming is None:
+        return {}
+    renames = naming.survey(kb, body)
+    return {
+        "examples": naming.shown(ctx, kb, renames.names[:EXAMPLES]),
+        "to_rename": len(renames.names),
+        "left_aside": renames.left_aside,
+    }
 
 
 def _check_taxonomy(kb: KnowledgeBase, body: policy.PolicyBody, *, validated: bool) -> None:
@@ -122,14 +142,7 @@ def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
     _check_taxonomy(kb, body, validated=False)
     versions, _ = policy.load_all(kb.layout)
     digest = policy.digest_of(body)
-    effect: dict[str, Any] = {}
-    if body.naming is not None:
-        renames = naming.survey(kb, body)
-        effect = {
-            "examples": naming.shown(ctx, kb, renames.names[:EXAMPLES]),
-            "to_rename": len(renames.names),
-            "left_aside": renames.left_aside,
-        }
+    effect = _effect(ctx, kb, body)
     for found in versions.values():
         if found.digest == digest and found.status in ("proposed", "approved"):
             return Proposed(
@@ -250,4 +263,9 @@ def kb_policy(ctx: CallContext, params: ShowParams) -> ShowResult:
         ],
         problems=problems,
         note=note,
+        **(
+            _effect(ctx, kb, shown)
+            if params.effect and shown and shown.status == "proposed"
+            else {}
+        ),
     )

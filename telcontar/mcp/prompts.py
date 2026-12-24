@@ -159,7 +159,11 @@ CHECK = {
         "trash operation per non-canonical copy with plan_add_ops (reason "
         "exact_duplicate_non_canonical; at most 10000 per plan), plan_preview, then plan_apply: "
         "the user approves it. Never say a file was removed: it goes to the trash and the user "
-        "can undo it."
+        "can undo it.\n"
+        "5. For names: propose one convention with policy_propose, `naming` only (a pattern such as "
+        "{{date:%Y-%m-%d}} {{type}} {{title}}, from fields the documents have). The user sees "
+        "examples and approves or corrects it; the renames then run at once. Say how many, which "
+        "names are left and why, the least sure ones, and that tct undo puts the old names back."
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
@@ -173,7 +177,12 @@ CHECK = {
         "rationale), une opération trash par copie non canonique avec plan_add_ops (reason "
         "exact_duplicate_non_canonical), plan_preview, puis plan_apply : l'utilisateur "
         "l'approuve. Ne jamais dire qu'un fichier est supprimé : il va à la corbeille et "
-        "l'utilisateur peut annuler."
+        "l'utilisateur peut annuler.\n"
+        "5. Pour les noms : proposer une convention avec policy_propose, `naming` seul (un motif "
+        "comme {{date:%Y-%m-%d}} {{type}} {{title}}, avec des champs que les documents ont). "
+        "L'utilisateur voit des exemples et l'approuve ou la corrige ; les renommages partent "
+        "aussitôt. Dire combien, quels noms restent et pourquoi, les moins sûrs, et que tct undo "
+        "remet les anciens noms."
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
@@ -187,7 +196,12 @@ CHECK = {
         "mit plan_add_ops je nicht kanonischer Kopie eine trash-Operation (reason "
         "exact_duplicate_non_canonical), plan_preview, dann plan_apply: der Benutzer gibt ihn "
         "frei. Nie sagen, eine Datei sei gelöscht: sie kommt in den Papierkorb und der Benutzer "
-        "kann es rückgängig machen."
+        "kann es rückgängig machen.\n"
+        "5. Für Namen: mit policy_propose eine Namensregel vorschlagen, nur `naming` (ein Muster "
+        "wie {{date:%Y-%m-%d}} {{type}} {{title}}, aus Feldern, die die Dokumente haben). Der "
+        "Benutzer sieht Beispiele und genehmigt oder ändert sie; die Umbenennungen laufen dann "
+        "sofort. Sagen, wie viele, welche Namen bleiben und warum, die unsichersten, und dass tct "
+        "undo die alten Namen wiederherstellt."
     ),
 }
 DISCOVER = {

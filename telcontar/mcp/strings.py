@@ -156,15 +156,21 @@ TAXONOMY_QUESTION = {
 }
 
 NAMING_QUESTION = {
-    "en": "Approve this naming convention? Renames that follow it will run without asking you.\n"
+    "en": "Approve this naming convention? Documents renamed at once: {count}.\n{examples}"
+    "Documents that keep their name, a field missing or not sure enough: {aside}.\n"
+    "Later renames that follow it will run without asking you; `tct undo` puts the old names back.\n"
     "{naming} (at most {length} characters). What a model read in a document counts from a "
     "confidence of {rename}.\nYour other rules do not change.\n{reason}",
-    "fr": "Approuver cette convention de nommage ? Les renommages qui la suivent s'exécuteront "
-    "sans vous demander.\n{naming} (au plus {length} caractères). Ce qu'un modèle a lu dans un "
+    "fr": "Approuver cette convention de nommage ? Documents renommés aussitôt : {count}.\n"
+    "{examples}Documents qui gardent leur nom, un champ manque ou n'est pas assez sûr : {aside}.\n"
+    "Les prochains renommages qui la suivent s'exécuteront sans vous demander ; `tct undo` remet "
+    "les anciens noms.\n{naming} (au plus {length} caractères). Ce qu'un modèle a lu dans un "
     "document compte à partir d'une confiance de {rename}.\nVos autres règles ne changent pas.\n"
     "{reason}",
-    "de": "Diese Namensregel genehmigen? Umbenennungen, die ihr folgen, laufen ohne Rückfrage.\n"
-    "{naming} (höchstens {length} Zeichen). Was ein Modell in einem Dokument gelesen hat, zählt ab "
+    "de": "Diese Namensregel genehmigen? Sofort umbenannte Dokumente: {count}.\n{examples}"
+    "Dokumente, die ihren Namen behalten, ein Feld fehlt oder ist nicht sicher genug: {aside}.\n"
+    "Spätere Umbenennungen, die ihr folgen, laufen ohne Rückfrage; `tct undo` stellt die alten "
+    "Namen wieder her.\n{naming} (höchstens {length} Zeichen). Was ein Modell in einem Dokument gelesen hat, zählt ab "
     "einer Sicherheit von {rename}.\nIhre anderen Regeln ändern sich nicht.\n{reason}",
 }
 POLICY_QUESTION = {

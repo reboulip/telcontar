@@ -1,8 +1,9 @@
-import { Star, Waiting } from "../shared/parts.jsx";
+import { nameOf, Star, Waiting } from "../shared/parts.jsx";
 
 // The rules of one policy version (`data` is the result of kb.policy), and its approval.
 export function PolicyReview({ view, t }) {
-  const { envelope, message, busy, act } = view;
+  const { envelope, message, busy, act, tell } = view;
+  const report = envelope.then; // what "Approve and rename" started
   const data = envelope.data;
   const policy = data.policy;
   if (!policy) return <Waiting message={message || t("policy.none")} />;
@@ -10,6 +11,17 @@ export function PolicyReview({ view, t }) {
     values?.length ? values.map((value) => t.code("policy.when_", value)).join(", ") : t("policy.nothing");
   const inForce = data.approved === data.version;
   const waits = !inForce && ["proposed", "approved"].includes(policy.status);
+  const names = report ? report.least_sure : data.examples || [];
+  const aside = Object.entries((report || data).left_aside || {});
+  const said = ({ then }) => {
+    if (then.approval_required) return t("policy.rename_waits");
+    return then.renames ? t("policy.renaming", { count: then.renames }) : t("policy.approved");
+  };
+  const approve = async () => {
+    if (!data.to_rename) return act("approve", { digest: data.digest }, t("policy.approved"));
+    const done = await act("rename", { digest: data.digest }, said);
+    if (done?.then.job_id) tell(t("policy.told", { count: done.then.renames, job: done.then.job_id }));
+  };
   const rows = [
     ...(policy.structure // absent: a naming convention approved alone
       ? [
@@ -19,6 +31,21 @@ export function PolicyReview({ view, t }) {
       : []),
     ["naming", policy.naming ? <code>{policy.naming.pattern}</code> : t("policy.nothing")],
     ...(policy.naming ? [["rename_min", t.percent(policy.thresholds.rename_min_confidence)]] : []),
+    ...(names.length
+      ? [
+          [
+            report ? "least_sure" : "examples",
+            <ul class="names">
+              {names.map(({ path, name }) => (
+                <li key={path}>
+                  {nameOf(path)} → {name}
+                </li>
+              ))}
+            </ul>,
+          ],
+        ]
+      : []),
+    ...(aside.length ? [["aside", aside.map(([why, count]) => t(`policy.${why}`, { count })).join(", ")]] : []),
     ["trash", list(policy.trash_criteria)],
     ["quarantine", list(policy.quarantine_criteria)],
     ["archive", list(policy.archive_criteria)],
@@ -47,9 +74,9 @@ export function PolicyReview({ view, t }) {
           data-testid="approve"
           hidden={!waits}
           disabled={busy || !waits}
-          onClick={() => act("approve", { digest: data.digest }, t("policy.approved"))}
+          onClick={approve}
         >
-          {t("policy.approve")}
+          {data.to_rename ? t("policy.approve_rename", { count: data.to_rename }) : t("policy.approve")}
         </button>
         <p class="aside">{t("policy.revocable")}</p>
         <p role="status" data-testid="result">
