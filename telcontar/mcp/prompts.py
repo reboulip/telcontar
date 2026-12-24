@@ -1,9 +1,10 @@
-"""The seven prompts of the MCP surface (ADR-29), in English, French and German.
+"""The eight prompts of the MCP surface (ADR-29), in English, French and German.
 
 The ids are English and the same in every language; title, description and text are translated,
 and the language is chosen when the server starts. Only the prompts of shipped journeys are
 registered (``ENABLED``): ``check`` (the duplicate-cleanup slice of the health check), ``discover``,
-``ask``, ``taxonomy``, ``ventilate``, ``bundles`` and ``capitalise``. The others are written down, tested, and
+``ask``, ``taxonomy``, ``ventilate``, ``bundles``, ``capitalise`` and
+``profile``. The others are written down, tested, and
 switched on by the phase that ships their skill.
 """
 
@@ -98,6 +99,22 @@ PROMPTS: dict[str, PromptDef] = {
             "de": PromptText("Dokumente bündeln", "Zusammengehörige Dokumente zusammenführen."),
         },
     ),
+    "profile": PromptDef(
+        "tct-profile",
+        {
+            "en": PromptText(
+                "Prepare a profile", "Propose the document types and fields that fit the base."
+            ),
+            "fr": PromptText(
+                "Préparer un profil",
+                "Proposer les types de documents et les champs adaptés à la base.",
+            ),
+            "de": PromptText(
+                "Ein Profil vorbereiten",
+                "Dokumenttypen und Felder vorschlagen, die zur Basis passen.",
+            ),
+        },
+    ),
     "capitalise": PromptDef(
         "tct-capitalise",
         {
@@ -127,7 +144,9 @@ PROMPTS: dict[str, PromptDef] = {
     ),
 }
 
-ENABLED = frozenset({"check", "discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise"})
+ENABLED = frozenset(
+    {"check", "discover", "ask", "taxonomy", "ventilate", "bundles", "profile", "capitalise"}
+)
 
 CHECK = {
     "en": (
@@ -323,6 +342,36 @@ VENTILATE = {
         "Der Benutzer genehmigt den Plan."
     ),
 }
+PROFILE = {
+    "en": (
+        "Follow the skill {skill} if it is installed. Otherwise:\n"
+        "1. profile_draft with no header: the profile file as it is now, and the schema.\n"
+        "2. Look at a few real documents with doc_list, discovery_sample and doc_text.\n"
+        "3. Propose the document types and fields that are missing: only the differences from a "
+        "shipped profile, never text copied from a document.\n"
+        "4. profile_draft with the header and the body, until check.valid is true. You cannot save "
+        "a profile: the user reads the draft and saves it in the app."
+    ),
+    "fr": (
+        "Suivre la skill {skill} si elle est installée. Sinon :\n"
+        "1. profile_draft sans header : le fichier du profil tel qu'il est, et le schéma.\n"
+        "2. Regarder quelques vrais documents avec doc_list, discovery_sample et doc_text.\n"
+        "3. Proposer les types de documents et les champs qui manquent : seulement les différences "
+        "avec un profil livré, jamais un texte copié d'un document.\n"
+        "4. profile_draft avec le header et le corps, jusqu'à ce que check.valid soit true. Vous ne "
+        "pouvez pas enregistrer un profil : l'utilisateur lit le brouillon et l'enregistre dans "
+        "l'application."
+    ),
+    "de": (
+        "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
+        "1. profile_draft ohne header: die Profildatei, wie sie jetzt ist, und das Schema.\n"
+        "2. Einige echte Dokumente mit doc_list, discovery_sample und doc_text ansehen.\n"
+        "3. Die fehlenden Dokumenttypen und Felder vorschlagen: nur die Unterschiede zu einem "
+        "mitgelieferten Profil, nie kopierten Text aus einem Dokument.\n"
+        "4. profile_draft mit header und body, bis check.valid true ist. Sie können kein Profil "
+        "speichern: Der Benutzer liest den Entwurf und speichert ihn in der App."
+    ),
+}
 CAPITALISE = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
@@ -399,6 +448,7 @@ BODY = {
     "capitalise": CAPITALISE,
     "check": CHECK,
     "discover": DISCOVER,
+    "profile": PROFILE,
     "ask": ASK,
     "taxonomy": TAXONOMY,
     "ventilate": VENTILATE,

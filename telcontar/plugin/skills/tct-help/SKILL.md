@@ -27,6 +27,7 @@ model. Say where to do it. You cannot do it for them, and you never ask for a ke
 | See or change the classification plan | **Classification** | **Classement** | **Ablageplan** | `tct taxonomy show` |
 | Settle the documents telcontar is not sure about | **Reviews** | **Revues** | **Prüfungen** | `tct check` |
 | Change the kinds of documents and the fields (the profile of the base) | **Settings** > **Edit the profile of this base** | **Réglages** > **Modifier le profil de cette base** | **Einstellungen** > **Profil dieser Basis bearbeiten** | none |
+| Have the assistant propose document types that fit; the user saves them | **Dialogue** > **Prepare a profile** | **Dialogue** > **Préparer un profil** | **Dialog** > **Ein Profil vorbereiten** | none |
 | Set the model and its key | **Settings** > **Model of the dialogue** | **Réglages** > **Modèle du dialogue** | **Einstellungen** > **Modell des Dialogs** | `tct setup` |
 | Choose what needs an approval | **Settings** > **Your approval** | **Réglages** > **Votre accord** | **Einstellungen** > **Ihre Zustimmung** | `tct policy show` |
 | Choose what may leave the computer | **Settings** > **Text sent out** | **Réglages** > **Texte envoyé à l'extérieur** | **Einstellungen** > **Nach außen gesendeter Text** | none |

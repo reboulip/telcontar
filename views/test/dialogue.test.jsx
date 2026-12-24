@@ -226,5 +226,6 @@ describe("dialogue", () => {
     expect(routeOfView("dashboard", "current")).toEqual({ screen: "dashboard", obj: "" });
     expect(routeOfView("bundles", "current")).toEqual({ screen: "reviews", obj: "bundles-current" });
     expect(routeOfView("subgraph", "D1")).toBe(null);
+    expect(routeOfView("profile", "draft")).toEqual({ screen: "settings", obj: "profile" });
   });
 });

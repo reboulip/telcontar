@@ -1491,7 +1491,12 @@ def build_server(
                         f"{f['kind']} {f['count'] if f['status'] != 'not_checked' else '?'}"
                         for f in found["findings"]
                     )
-                if prompt_id in ("discover", "ask", "taxonomy"):  # wrapped as untrusted by the core
+                if prompt_id in (
+                    "discover",
+                    "ask",
+                    "taxonomy",
+                    "profile",
+                ):  # wrapped as untrusted by the core
                     sheet = (await relay.request(ctx, "kb.readme", {})).get("text") or None
                 if prompt_id == "taxonomy":
                     stats = await relay.request(ctx, "kb.stats", {"depth": 2})

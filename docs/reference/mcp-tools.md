@@ -202,7 +202,8 @@ base memory (`.tct/memory.md`, readable at `tct://kb/memory`).
 
 ### `job_status`
 
-State, progress and result of a job. Poll it until the state is not `queued` or `running`.
+State, progress and result of a job. It waits up to 10 seconds for the job to end: call it again
+while the state is `queued` or `running`.
 
 - **Inputs:** `job_id`.
 - **Annotations:** read-only, idempotent. No `kb`.
@@ -590,6 +591,7 @@ optional `instructions` argument.
 | `bundles` | Group related documents / Constituer des bundles / Dokumente bündeln | `tct-bundles` |
 | `capitalise` | Capitalise knowledge / Capitaliser / Wissen sichern | `tct-capitalise` |
 | `check` | Health check / Bilan de santé / Gesundheitscheck | `tct-check` |
+| `profile` | Prepare a profile / Préparer un profil / Ein Profil vorbereiten | `tct-profile` |
 
 `ask` also takes `question`. Details: [Prompts](../developer/v2/specs/mcp-surface.md#prompts).
 
@@ -609,3 +611,5 @@ that exist.
 | `tct-bundles` | Gather the documents about one subject; surface versions, copies and contradictions. |
 | `tct-capitalise` | Say what each document is still worth, keep its knowledge, set the rest aside. |
 | `tct-check` | Health check: duplicates, old versions, contradictions, filing, names. |
+| `tct-profile` | Prepare a profile that fits the base; the user saves it in the app. |
+| `tct-help` | Say where an action is, in the app or in a terminal. |

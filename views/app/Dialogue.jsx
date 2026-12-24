@@ -7,7 +7,7 @@ import { drawGraph } from "../subgraph/draw.js";
 import { Subgraph } from "../subgraph/Subgraph.jsx";
 import { talkOf } from "./talk.js";
 
-const JOURNEYS = ["ask", "check", "discover", "taxonomy", "ventilate", "bundles", "capitalise"];
+const JOURNEYS = ["ask", "check", "discover", "taxonomy", "ventilate", "bundles", "capitalise", "profile"];
 const ENDED = new Set(["succeeded", "failed", "cancelled", "interrupted"]);
 const MAC = /mac/i.test(globalThis.navigator?.platform || "");
 const RECENT = 3; // past conversations shown at once: the journeys stay in sight
@@ -18,6 +18,7 @@ export function routeOfView(view, id) {
   if (view === "plan") return { screen: "plans", obj: id };
   if (view === "policy") return { screen: "plans", obj: `policy-${id}` };
   if (["review", "capitalisation", "bundle", "bundles"].includes(view)) return { screen: "reviews", obj: `${view}-${id}` };
+  if (view === "profile") return { screen: "settings", obj: "profile" };
   if (view === "taxonomy" || view === "dashboard") return { screen: view, obj: "" };
   return null;
 }
@@ -72,7 +73,10 @@ export function Dialogue({ session, kb, navigate, t, route }) {
       if (event.job_id !== jobId) continue;
       if (event.type === "runtime.chat.text") update((m) => ({ text: m.text + event.delta }));
       else if (event.type === "runtime.chat.tool") update((m) => ({ tools: [...m.tools, event.tool] }));
-      else if (event.type === "runtime.chat.view") update((m) => ({ views: [...m.views, { view: event.view, id: event.id }] }));
+      else if (event.type === "runtime.chat.view") {
+        const { view, id, draft } = event; // a profile: the last draft counts
+        update((m) => ({ views: [...m.views.filter((v) => !draft || !v.draft), { view, id, ...(draft ? { draft } : {}) }] }));
+      }
       else if (event.type === "runtime.chat.ask") {
         setAsk(event);
         setAnswer(initial(event.schema, event.schema) || {});
@@ -169,6 +173,7 @@ export function Dialogue({ session, kb, navigate, t, route }) {
 
   const openView = (shown) => {
     const where = routeOfView(shown.view, shown.id);
+    if (shown.draft) talk.profile = shown.draft; // the editor of the profile takes it
     return where ? navigate(where) : setGraph(shown);
   };
   const followLink = (address) => {

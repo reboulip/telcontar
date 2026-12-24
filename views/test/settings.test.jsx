@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../app/App.jsx";
+import { talkOf } from "../app/talk.js";
 import { SchemaForm } from "../shared/SchemaForm.jsx";
 import { appTransport } from "../shared/adapter.js";
 import schema from "../../telcontar/core/profiles/schema-v1.json";
@@ -239,6 +240,26 @@ describe("profile editor", () => {
     const sent = calls.filter((c) => c.method === "profile.save").at(-1).params;
     expect(sent).toEqual({ kb: "K1", header, body: "Our notes.", digest: null });
     expect(screen.getByTestId("profile-state").textContent).toContain(".tct/profile.md");
+  });
+
+  it("takes the assistant's draft once, and writes nothing before the user saves", async () => {
+    const calls = [];
+    const header = { schema: 1, id: "generic_local", version: 1, extends: "generic" };
+    const file = { profile: "generic", header, body: "", digest: null, builtins: ["generic"], json_schema: schema };
+    const session = world(calls, { "profile.get": file, "profile.save": (p) => ({ ...file, ...p }) });
+    const draft = { header: { ...header, document_types: [{ id: "quote" }] }, body: "A price before an order." };
+    talkOf(session, "K1").profile = draft;
+    const draw = () => render(<App open={async () => session} env={env("#/K1/settings/profile")} />);
+    draw();
+    await waitFor(() => expect(screen.getByTestId("profile-body").value).toBe(draft.body));
+    expect(screen.getByTestId("result").textContent).toContain("nothing has changed yet");
+    expect(calls.some((c) => c.method === "profile.save")).toBe(false);
+    fireEvent.click(screen.getByTestId("save-profile"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Profile saved."));
+    expect(calls.find((c) => c.method === "profile.save").params).toEqual({ kb: "K1", ...draft, digest: null });
+    cleanup();
+    draw();
+    await waitFor(() => expect(screen.getByTestId("profile-body").value).toBe(""));
   });
 
   it("builds lists, maps and either-or fields from the schema", () => {

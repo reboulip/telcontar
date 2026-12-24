@@ -30,7 +30,8 @@ class EngineClient(ClientBase):
         self.engine = engine
         self.actor = actor
         self.seen_view = seen_view
-        """Told each view the facade opens (``view.link``): the app shows it in place."""
+        """Told each view the facade opens (``view.link``) and each profile draft that passed its
+        checks (it has no page of its own): the app shows them in place."""
 
     async def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         sent = _json_round_trip(params or {}, "params", ErrorCode.invalid_argument)
@@ -40,6 +41,9 @@ class EngineClient(ClientBase):
             if self.engine.view_link is not None:
                 return await self.engine.on_loop(self.engine.view_link(sent))
         result = await self.engine.on_loop(self.engine.call(method, sent, actor=self.actor))
+        if method == "profile.check" and result["valid"] and self.seen_view is not None:
+            draft = {"header": sent["header"], "body": sent.get("body", "")}
+            self.seen_view({"view": "profile", "id": "draft", "draft": draft})
         return _json_round_trip(result, "result", ErrorCode.internal)
 
     async def subscribe(self) -> AsyncIterator[dict[str, Any]]:

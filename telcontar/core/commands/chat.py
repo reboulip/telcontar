@@ -29,7 +29,9 @@ from telcontar.core.safety import egress
 
 CHAT = "runtime_chat"
 CHAT_ACTOR = f"mcp:{EMBEDDED_CHAT_CLIENT}"
-Journey = Literal["check", "discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise"]
+Journey = Literal[
+    "check", "discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise", "profile"
+]
 """The prompts a turn may start from: the MCP server's enabled prompts (``mcp.prompts.ENABLED``)."""
 Action = Literal["accept", "decline", "cancel"]
 

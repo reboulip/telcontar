@@ -177,8 +177,11 @@ async def turn(
     messages: list[Any] = []
 
     def seen_view(asked: dict[str, Any]) -> None:
-        said.views.append({"view": asked.get("view"), "id": asked.get("id")})
-        tell(engine, "runtime.chat.view", kb, ids, view=asked.get("view"), id=asked.get("id"))
+        shown = {key: asked[key] for key in ("view", "id", "draft") if key in asked}
+        if "draft" in shown:  # each correction is a new draft: the last one counts
+            said.views = [view for view in said.views if "draft" not in view]
+        said.views.append(shown)
+        tell(engine, "runtime.chat.view", kb, ids, **shown)
 
     toolset = build_toolset(
         engine,
