@@ -7,7 +7,8 @@ and **tools** (to act). You can start one:
 - in your AI runtime: ask for it in your own words, or start its prompt (in Claude Code, prompts
   are slash commands such as `/mcp__telcontar__discover`);
 - in the local app: **Dialogue**, pick the journey, then **Send** (this uses the
-  built-in runtime);
+  built-in runtime). You can add your own words; only a question needs them.
+  Ctrl+Enter (Cmd+Enter on a Mac) also sends;
 - for some journeys, from the command line or the Windows right-click menu.
 
 Every journey reads the base's identity sheet, status and memory first. Every file change goes
@@ -22,9 +23,14 @@ through a [plan](how-it-works.md#plans).
 | [Bundles](#bundles) | `bundles` | `tct-bundles` | `tct contradictions` |
 | [Capitalisation](#capitalisation) | `capitalise` | `tct-capitalise` | — |
 | [Duplicates and health check](#duplicates-and-health-check) | `check` | `tct-check` | `tct duplicates`, `tct check` |
+| [Profile](#prepare-a-profile) | `profile` | `tct-profile` | — |
 
 Analysis has its own skill, `tct-analyse-document`: the other journeys use it when a document
 needs a higher [knowledge level](how-it-works.md#knowledge-levels). `tct analyze` prepares it.
+
+In the app, open the **Dashboard**, then **Analyse the documents**. Choose how much to read, then
+**See the estimate**. Nothing is sent before you press **Start**. It stops by itself at twice the
+estimate, and goes on if you leave the page.
 
 ---
 
@@ -168,6 +174,13 @@ without reading any content again. It changes nothing.
 | paths over 260 characters (or 400 within the base) | — |
 | names that are not portable or do not follow the naming convention | — |
 | folders with low reliability | analysis (`tct analyze`) |
+
+## Prepare a profile
+
+**Goal:** document types and fields that fit your documents.
+
+The assistant reads the identity sheet and a small sample, then drafts a [profile](profiles.md). Only you
+can save it: see [Prepare a profile with the assistant](profiles.md#prepare-a-profile-with-the-assistant).
 
 ## Registers
 

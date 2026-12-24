@@ -139,6 +139,18 @@ tct install --list     # die Assistenten auf diesem Computer
 
 Um an telcontar selbst zu arbeiten, siehe [Mitarbeiten](../developer/contributing.md) (englisch).
 
+## Rechtsklick-Menü unter Windows {#explorer-menu}
+
+Ein Menü **Telcontar** auf den Ordnern im Windows-Explorer: die Übersicht öffnen, den Ordner erkunden, neue
+Dateien ablegen, ihn in Ihrem Agenten öffnen. Unter Windows 11 steht es unter **Weitere Optionen anzeigen**.
+Die Einrichtung bietet es an (die App und `tct setup`), in Ihrer Sprache. Sie können es auch selbst
+hinzufügen oder entfernen:
+
+```bash
+tct install explorer
+tct uninstall explorer
+```
+
 ---
 
 ## Einen Download prüfen {#verify-a-download}

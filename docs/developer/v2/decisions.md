@@ -690,8 +690,9 @@ content id.
 during an analyze job, and `worklist.next` then re-checks the items. A `batch_tokens` passed together
 with `worklist_id` is ignored. An identical re-produced value is not rewritten (it keeps its time),
 so `reproduce_by` serves that item twice and then skips it. A worklist started by a local actor
-(`tct analyze`, actor `cli`) counts `blocked: 0` under local-only mode, because `egress.decide` runs
-for the actor that starts the job; the MCP runtime that reads the worklist is still refused on each
+without `embedded` (`tct analyze` without `--run`, actor `cli`) counts `blocked: 0` under local-only mode,
+because `egress.decide` runs for the actor that starts the job (amended 2026-12-24: with `embedded`, so
+with `tct analyze --run` and in the app, it runs for the embedded runtime); the MCP runtime that reads the worklist is still refused on each
 `doc_text` call, so no text leaks, but the estimate and the counts are optimistic. After a real
 daemon kill the ledger can hold the rows of one document twice (they are written before the
 checkpoint); the counts, the items and their order are safe, because the checkpoint state is

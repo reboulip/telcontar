@@ -38,8 +38,9 @@ code (egress, sensitivity, search, analysis) are known and on purpose:
   to search.
 - **Blocked documents are counted, not logged.** `kb.analyze` leaves out a document that the egress
   policy would refuse the runtime and counts it `blocked`; it writes no `egress` row (the later
-  `doc.text` call logs its own). The decision is made for the actor that starts the job: a
-  worklist started by `tct analyze` (actor `cli`, local) counts `blocked: 0` under local-only mode.
+  `doc.text` call logs its own). The decision is made for the actor that starts the job, or for the
+  embedded runtime when the job has `embedded` (`tct analyze --run`, the app): a worklist started by
+  `tct analyze` without `--run` (actor `cli`, local) counts `blocked: 0` under local-only mode.
   The MCP runtime that reads the worklist is still refused on each `doc_text` call, so no text
   leaks, but the estimate and the counts are optimistic.
 - **A block is per call.** It is never stored on the document, so a policy change takes effect at
@@ -272,9 +273,11 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
   `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
   `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`,
-  `update.apply`, `kb.allow_folders`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
-  provider commands, AL5b added the three `setup.*`). `runtime.serve` is not on it. `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
+  provider commands, AL5b added the three `setup.*`, Phase 39 `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the
+  dashboard, and `kb.pick_folder`, which takes no parameter: nothing from the page reaches its PowerShell
+  script). `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
   or `bridge` token cannot call it. A relative `path` or `kb` is refused, as on the IPC.
 - **Host and Origin.** Every request needs the server's own `Host` (DNS rebinding). A write needs the
@@ -497,7 +500,9 @@ Recorded in Phase 37 (the dialogue screen in the app, AL12, Gate G4 D-02):
   and can accept a server form, such as the approval of a plan, as the user: a plan the user did not
   look at can be approved that way. This is the AL1 limit again (an `app` token acts as the user), now
   with a larger reach; a model still cannot do either, since the three commands are user-only and no
-  `mcp:*` actor holds an `app` token.
+  `mcp:*` actor holds an `app` token. Since Phase 39, `runtime.serve` is on the list too: such a program
+  can start a headless analysis, which spends tokens up to twice the `budget_tokens` it sends (or the
+  base's `cap_tokens`). The egress and sensitivity policy still applies to what the run reads.
 - **Reading the events is user-only.** `runtime.chat_events` calls `require_user`
   (`approval_required` for any `mcp:*` actor, including the chat's own), because the events carry
   what the documents say. The buffer is in the daemon's memory only (the last 20 chats, 5,000 events

@@ -6,7 +6,8 @@ Chaque parcours a un **prompt** (pour le lancer), une **compétence** (*skill*, 
 
 - dans votre assistant d'IA : demandez avec vos mots, ou lancez son prompt (dans Claude Code, une commande comme
   `/mcp__telcontar__discover`) ;
-- dans l'application : **Dialogue**, choisissez le parcours, puis **Envoyer** (avec l'assistant intégré) ;
+- dans l'application : **Dialogue**, choisissez le parcours, puis **Envoyer** (avec l'assistant intégré). Vous pouvez
+  ajouter vos mots ; seule une question en a besoin. Ctrl+Entrée (Cmd+Entrée sur un Mac) envoie aussi ;
 - pour certains, depuis la ligne de commande ou le clic droit de Windows.
 
 Chaque parcours lit d'abord la fiche d'identité, l'état et la mémoire de la base. Tout changement de fichier passe
@@ -21,9 +22,14 @@ par un [plan](how-it-works.md#plans).
 | [Regroupement](#bundles) | `bundles` | `tct-bundles` | `tct contradictions` |
 | [Capitalisation](#capitalisation) | `capitalise` | `tct-capitalise` | — |
 | [Doublons et bilan de santé](#duplicates-and-health-check) | `check` | `tct-check` | `tct duplicates`, `tct check` |
+| [Profil](#prepare-profile) | `profile` | `tct-profile` | — |
 
 L'analyse a sa propre compétence, `tct-analyse-document` : les autres parcours s'en servent quand un document
 demande un [niveau de connaissance](how-it-works.md#knowledge-levels) plus haut. `tct analyze` la prépare.
+
+Dans l'application, ouvrez le **Tableau de bord**, puis **Analyser les documents**. Choisissez ce qu'il faut
+lire, puis **Voir l'estimation**. Rien n'est envoyé avant que vous appuyiez sur **Lancer**. L'analyse
+s'arrête d'elle-même au double de l'estimation, et continue si vous quittez la page.
 
 ---
 
@@ -163,6 +169,13 @@ contenu. Il ne change rien.
 | chemins de plus de 260 caractères (ou 400 dans la base) | — |
 | noms non portables, ou hors de la convention de nommage | — |
 | dossiers peu fiables | l'analyse (`tct analyze`) |
+
+## Préparer un profil {#prepare-profile}
+
+**But :** des types de documents et des champs adaptés à vos documents.
+
+L'assistant lit la fiche d'identité et un petit échantillon, puis rédige un brouillon de [profil](profiles.md). Vous seul
+pouvez l'enregistrer : voir [Préparer un profil avec l'assistant](profiles.md#prepare-with-assistant).
 
 ## Registres
 

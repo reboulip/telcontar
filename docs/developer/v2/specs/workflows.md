@@ -16,6 +16,7 @@ Q-29.*
 | [Bundles](#uc-bun-bundles) | `bundles` | `tct-bundles` | member comparison, batch review |
 | [Capitalisation](#uc-cap-working-documents-vs-documents-to-capitalise) | `capitalise` | `tct-capitalise` | batch review |
 | [Health check](#health-check-tct-check-prompt-check) | `check` | `tct-check` | plan |
+| [Prepare a profile](#prepare-a-profile-prompt-profile) | `profile` | `tct-profile` | profile editor (app) |
 
 The user guide tells [how to run each one](../../../user-guide/journeys.md). The tools and their limits
 are in [MCP surface](mcp-surface.md).
@@ -263,6 +264,14 @@ The user approves it. The copies go to the trash, and `tct undo` brings them bac
 5. the first path in alphabetical order.
 
 The user can choose another copy, because a plan trashes only what a person approved.
+
+## Prepare a profile — prompt `profile`
+
+The assistant reads the identity sheet and a small sample of documents, and drafts the document types and
+fields that are missing, as differences from a shipped profile (`extends`). It checks the draft with
+`profile_draft` and saves nothing: the user reads it and saves it in the app. Documents already analysed
+keep their values until they are read again (`reproduce_by`), at the full cost. See
+[Profiles](profiles.md#prepare-a-profile-with-the-assistant).
 
 ## After 2.0
 

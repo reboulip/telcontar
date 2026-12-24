@@ -113,6 +113,33 @@ schema, and a text area for the body. *Code: `telcontar/core/commands/profile.py
        `profile.saved`.
 - **The form** covers only what the schema uses. It shapes the value; the server checks it.
 
+## Checking a draft
+
+**`profile.check {kb, header, body}`** (read-only) makes the file text and checks it exactly as
+`profile.save` does, and writes nothing. It returns `{valid, errors, document_types}`:
+`document_types` lists the types of a valid draft, the inherited ones included. A
+`profile_validation` refusal comes back as `valid: false` with its errors; another refusal, such as
+`policy_locked`, is raised.
+
+The MCP tool **`profile_draft(header?, body?, kb?)`** lets an assistant prepare a profile. Without
+`header` it returns the `profile.get` result (`file`); with one, the `profile.check` result (`check`).
+No tool saves a profile: the user does, in the app.
+
+## Prepare a profile with the assistant
+
+The journey of the prompt `profile` and the skill `tct-profile`:
+
+- The draft extends a shipped profile and holds only the differences; inherited entries stay (one with the
+  same `id` changes it, none can be removed). With a local profile already, it starts from that file, and
+  saving replaces the whole file. It never copies document text.
+- In the app, the checked draft waits behind "Open the profile", which fills the editor
+  ([App & runtime](app-runtime.md#dialogue)). In another client, the user gets the draft and saves it with
+  the editor of `tct app`. Only the user saves.
+- Documents already analysed keep their values. To read them again: `analyze` with
+  `{"reproduce_by": "*tct-analyse-document@*"}`, or `tct analyze --reproduce-by
+  "*tct-analyse-document@*" --run`; every field is redone, so the assistant gives the estimate and asks
+  first.
+
 ## Acceptance criteria
 
 1. The three converted profiles validate and round-trip (load → dump → load) unchanged.

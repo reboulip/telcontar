@@ -20,13 +20,15 @@ again later (**Settings → Run the setup again**).
 1. **Language**: English, French or German.
 2. **AI runtimes**: the runtimes found on this machine. Each one you pick gets the telcontar MCP server
    and its skills ([Runtimes](../user-guide/runtimes.md)).
-3. **Model access** for the app's dialogue: an OpenAI-compatible endpoint, a model and a key. The key
+3. **Right-click menu** (Windows only): a Telcontar menu on the folders of Windows Explorer
+   ([Installation](installation.md#explorer-menu)).
+4. **Model access** for the app's dialogue: an OpenAI-compatible endpoint, a model and a key. The key
    goes to the OS keyring, never to a file. Skip this step if you only use an AI assistant.
-4. **Local models** (optional): each model with its size, speed, quality and licence
+5. **Local models** (optional): each model with its size, speed, quality and licence
    ([Local inference](../user-guide/local-inference.md)).
-5. **A first base**: a folder and a kind of documents. A **base** is a folder that telcontar knows. The
+6. **A first base**: a folder and a kind of documents. A **base** is a folder that telcontar knows. The
    wizard scans it, and estimates what a first discovery would cost.
-6. **Check**: each connected runtime has its entry, the local models are intact, the model answers.
+7. **Check**: each connected runtime has its entry, the local models are intact, the model answers.
 
 The wizard lists every change before it makes one. Your files stay where they are: telcontar only adds a
 `.tct/` folder beside them.
@@ -66,7 +68,7 @@ telcontar's markers, is never touched.
     ```
 
     A discovery needs a model: do it from your assistant or the app. On Windows you can also right-click
-    the folder: **Telcontar → Discover this folder** (after `tct install explorer`).
+    the folder: **Telcontar → Discover this folder** (with the menu from the setup, or after `tct install explorer`).
 
 ## 3. See where the base stands
 

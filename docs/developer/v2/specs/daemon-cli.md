@@ -30,7 +30,9 @@ Every facade calls the core through one interface, `telcontar.core.client.KbClie
 **Results are plain JSON.** `InProcessClient` passes parameters and results through JSON, so a value
 that would not cross the socket fails in a test. A parameter that is not JSON raises
 `invalid_argument`; a result that is not raises `internal`. Tuples come back as lists. A failure
-raises a `TctError` (see [Error codes](mcp-surface.md#error-codes)).
+raises a `TctError` (see [Error codes](mcp-surface.md#error-codes)). A write that the system refuses in
+an open base (its rights, a read-only folder, Windows Controlled folder access) is `write_refused`,
+from every command and job, with `data {path, can_allow}`.
 
 | Member | Purpose |
 |---|---|
@@ -42,7 +44,7 @@ raises a `TctError` (see [Error codes](mcp-surface.md#error-codes)).
 | `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base (the engine's `aclose(interrupt=True)` interrupts them instead, so they resume; the daemon uses it). `DaemonClient` only disconnects. |
 | `async with` | `__aenter__` returns the client; `__aexit__` calls `aclose()`. |
 
-Eighty-seven core commands exist (Gate G5 first run: `kb.forget`; Phase 37: AL4 added `graph.subgraph` and AL3b `runtime.serve`; AL9 added `bundle.review` and `bundle.decide`; AL1 added `kb.list`, `plan.list`, `settings.get` and `settings.save`; AL3a added `runtime.providers`, `runtime.provider_set`, `runtime.key_set` and `runtime.check`; Phase 36: AK1 added `bundle.candidates` and `bundle.page`, AK2 `bundle.upsert` and `bundle.get`, AK5 `kb.check`, AK4 `kb.export`, AK3 `capitalise.page`, `capitalise.set`, `capitalise.review`, `capitalise.decide` and `capitalise.plan`; Phase 35: AJ1 added `taxonomy.save` and `kb.taxonomy`, AJ5 `view.token`, `view.load` and `view.act`, AJ3 `placement.suggest`, `placement.page` and `placement.plan`, AJ2 `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy`, AJ4 `placement.calibrate`, `placement.set`, `review.get` and `review.decide`, AJ6 `plan.amend` and `plan.reject`), all in the table below. The daemon also answers
+Every core command is in the table below. The daemon also answers
 `rpc.hello`, `daemon.status`, `daemon.stop`, `view.link` and (Phase 37) `app.link` itself. The commands are modules of
 `telcontar/core/commands/`: `kb.init`, `kb.open`, `kb.close`, `kb.list` and `kb.forget` are in `kb.py`, `plan.list` in `plan_list.py`, `settings.get` and `settings.save` in `settings.py`, `kb.log` in `history.py`, `kb.rebuild` in
 `rebuild.py`, `kb.scan` in `scan.py`, `kb.analyze` and `worklist.next` in `analyze.py`, `kb.diff` in `diff.py`, `kb.search` in `search.py`, `kb.profile` in `profile.py`, `kb.stats` in `stats.py`, `kb.status` in
@@ -76,6 +78,7 @@ Modules: `kb.py`, `history.py`, `rebuild.py`, `scan.py`, `diff.py`, `stats.py`, 
 | `kb.stats` | `depth` (1 to 8, default 1) | `documents`, `by_state`, `duplicates`, `contents`, `size_bytes`, `formats`, `folders`, `years`, `coverage` |
 | `kb.check` | `limit` (1 to 500, default 50) | `v` (1), `last_scan`, `findings`. See [Workflows](workflows.md#health-check-tct-check-prompt-check) |
 | `kb.duplicates` | none | `groups`, `files`, `extra`. See [MCP surface](mcp-surface.md#documents-and-duplicates) |
+| `kb.pick_folder` | none (no base needed) | job `pick_folder`; its result is `{path}`, `null` when the user cancels. Opens the Windows folder dialog; `not_supported` off Windows or when it cannot show (user only) |
 
 - **`kb.init`** refuses a profile that is not built in (`invalid_argument`). A local profile is chosen
   later, in `.tct/kb.toml`.
@@ -109,12 +112,14 @@ Modules: `doc.py`, `doc_text.py`, `doc_write.py`, `notes.py`, `profile.py`.
 | `kb.profile` | none | the merged profile: see [Resources](mcp-surface.md#resources-tct) |
 | `profile.get` | none | `profile` (the `kb.toml` value), `header` and `body` (of `.tct/profile.md` as written, or a new child of the built-in profile), `digest`, `builtins`, `json_schema` |
 | `profile.save` | `header`, `body` (at most 500,000 characters), `digest` (from `profile.get`) | the `profile.get` result (write, user only) |
+| `profile.check` | `header`, `body` (at most 500,000 characters) | `valid`, `errors` (each `{pointer, message}`, and `line`, `column` when known), `document_types`. Writes nothing: see [Profiles](profiles.md#checking-a-draft) |
 
 - **`doc.get`** finds a document by id, else by path; a path that several documents had goes to the one
   that is not missing. `fields` gives the value a reader sees, with its provenance, its `owner` (`doc` or
   `content`), its `stale` reasons and its `reliability` (source weight × confidence). `markers` is
   `{excluded, quarantined, failed}`. `same_content` lists the other live paths with the same bytes.
-- **`doc.set_metadata`** refuses the whole call when a field is outside the profile (`data.errors`).
+- **`doc.set_metadata`** refuses the whole call when a field is outside the profile, or a `type` is not a
+  document type of the profile, from any source (`data.errors`).
 - **`profile.save`** checks as loading does. A refusal (`profile_validation`, or `invalid_argument` with
   `stale_digest` when the file changed) writes nothing. It sets `profile = "local"` in `kb.toml` and
   records `profile.saved`. See [Profiles](profiles.md#rules).
@@ -126,7 +131,7 @@ The rules of each command are in [MCP surface](mcp-surface.md).
 
 | Command | Params | Result |
 |---|---|---|
-| `kb.analyze` | `depth`, `selection`, `batch_tokens`, `model` | job (write). See [Analysis contract](mcp-surface.md#analysis-contract) |
+| `kb.analyze` | `depth`, `selection`, `batch_tokens`, `model`, `embedded` (the embedded runtime will serve it: the egress policy decides for that runtime, so what it may not read counts as `blocked`, and the result's `estimate` adds `runtime_tokens` and `runtime_price_usd`, `null` without a price) | job (write). See [Analysis contract](mcp-surface.md#analysis-contract) |
 | `worklist.next` | `worklist_id` | the next batch (it marks the items, so it writes) |
 | `kb.search` | `query`, `mode`, `limit` | `query`, `hits`. See [Dialogue tools](mcp-surface.md#dialogue-tools) |
 | `discovery.sample` | `session_id` | the next round (write). See [Discovery tools](mcp-surface.md#discovery-tools) |
@@ -274,7 +279,7 @@ model never chooses where its own calls go or with which key, and never starts a
 | Command | Params | Result |
 |---|---|---|
 | `runtime.serve` | `worklist_id`, `budget_tokens` (the estimate the user agreed to), `run_id` (the placement run that a placement worklist fills) | job `runtime_serve`; its result is the `ServeReport` (write) |
-| `runtime.chat` | `text` (1 to 20,000 characters), `chat_id` (go on with this chat), `prompt` (start from a journey) | `job_id`, `chat_id`; job `runtime_chat`, one turn at a time per base; its result is the `ChatReport` (write) |
+| `runtime.chat` | `text` (at most 20,000 characters; may be empty with a `prompt` other than `ask`, else `invalid_argument`), `chat_id` (go on with this chat), `prompt` (start from a journey) | `job_id`, `chat_id`, `said` (what the conversation shows as the user's words: the text, or the title of the journey in the base's language; a chat started with no text is named after it); job `runtime_chat`, one turn at a time per base; its result is the `ChatReport` (write) |
 | `runtime.answer` | `request_id`, `action` (`accept`, `decline`, `cancel`), `content` | `request_id`, `action` (write). An unknown or answered request is `invalid_argument` |
 | `runtime.chat_events` | `chat_id`, `since` (the `next` of the last answer, default 0) | `events` (each `{type, seq, job_id, …}`), `next`. A question already answered is left out |
 | `runtime.chats` | — | `chats`: `chat_id`, `title` (the user's first line), `updated_at`, the last 30, newest first |
@@ -288,8 +293,12 @@ For `runtime.serve` also `kb_read_only`, and `job_running` while an `analyze`, `
 **`runtime.serve`** stops at `min(2 × budget_tokens, cap_tokens)`; a `cap_tokens` of 0 is no cap. The
 `ServeReport` is `worklist_id`, `batches`, `items`, `remaining`, `failed` (documents the model could not
 finish, offered again by the next run), `requests`, `input_tokens`, `output_tokens`, `total_tokens`,
-`limit_tokens`, `stopped` (`done`, `limit`, or `error` when the provider keeps refusing) and `price_usd`
-(at the user's price, else null). The language of a run is the base's pin, else the user's, else `en`.
+`limit_tokens`, `stopped` (`done`, `limit`, `error` when the provider keeps refusing, or `cancelled`)
+and `price_usd` (at the user's price, else null). The language of a run is the base's pin, else the
+user's, else `en`. The job reports its progress (`done`, `total`: documents, each counted once). After
+`job.cancel` the run stops, the documents in flight included, and the job ends `succeeded` with the
+report, so the tokens spent are known. When a run stops early, `remaining` counts the documents not done.
+`tct analyze --run` prints a line for a cancelled run.
 
 **`runtime.chat`** runs as `mcp:tct-embedded-chat` and stops at 30 model requests, or at `cap_tokens`.
 The `ChatReport` is `chat_id`, `text`, `tools`, `requests`, `input_tokens`, `output_tokens`,
@@ -314,7 +323,7 @@ Module: `setup.py`. No base is needed. See
 
 | Command | Params | Result |
 |---|---|---|
-| `setup.facts` | none | `language`, `runtimes` (each `{id, label, detected, connected}`), `provider`, `model_lines`, `fits`, `profiles`, `default_profile` |
+| `setup.facts` | none | `language`, `runtimes` (each `{id, label, detected, connected}`), `explorer` (is the right-click menu installed; `null` off Windows), `provider`, `model_lines`, `fits`, `profiles`, `default_profile` |
 | `setup.plan` | `answers` (the model of the `tct setup --answers` file), `key` (never in `answers`) | `steps` (each `{name, changes, notes}`), `digest`. Nothing changes. The digest covers the changes, not the notes |
 | `setup.apply` | `answers`, `key`, `digest` | exclusive job `setup`; its result is `{steps}` (write, user only) |
 
@@ -436,10 +445,10 @@ the user's own programs, never an AI client.
   `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
   `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
-  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply` and `kb.allow_folders` (37 methods; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel` and `kb.pick_folder` (42 methods; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
   and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
-  the four provider commands for the settings screen; `runtime.serve` is not in it). Another method is `404 not_found`; a `link` or `bridge` token
+  the four provider commands for the settings screen). Another method is `404 not_found`; a `link` or `bridge` token
   is `403 bad_token`. Never `trash.purge` (the one deletion stays in the terminal), nor
   `plan.approve` or `policy.approve` directly: an approval goes through `view.act`, from the view
   that showed what is approved.
@@ -573,7 +582,8 @@ waits, and prints the worklist id, the documents and batches, the estimate (toke
 local CPU minutes), what was left out and the warnings. A runtime then serves the worklist with the
 skill `tct-analyse-document`.
 
-With **`--run`** the embedded runtime does the model pass. The command prints on stderr how many
+With **`--run`** the embedded runtime does the model pass: `kb.analyze` gets `embedded`, so the estimate and
+the `blocked` count are those of that runtime (`tct ventilate --llm` does the same). The command prints on stderr how many
 documents the model will read, the tokens, the price, and where it stops (twice that, or the cap of the
 base), then asks "Run the model now?" (default no). It calls `runtime.serve`, waits and prints what the
 model read. When the limit stopped it, run the command again to go on. `--json` gains `served`, the

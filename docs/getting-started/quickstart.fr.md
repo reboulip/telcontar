@@ -20,13 +20,15 @@ chaque étape, et recommencer plus tard (**Réglages → Relancer la configurati
 1. **Langue** : anglais, français ou allemand.
 2. **Assistants d'IA** : ceux trouvés sur cette machine. Chaque assistant choisi reçoit le serveur MCP de
    telcontar et ses compétences ([Assistants](../user-guide/runtimes.md)).
-3. **Modèle du dialogue** de l'application : un service compatible OpenAI, un modèle et une clé. La clé va dans
+3. **Menu du clic droit** (Windows seulement) : un menu Telcontar sur les dossiers de l'Explorateur Windows
+   ([Installation](installation.md#explorer-menu)).
+4. **Modèle du dialogue** de l'application : un service compatible OpenAI, un modèle et une clé. La clé va dans
    le trousseau du système, jamais dans un fichier. Passez cette étape si vous n'utilisez qu'un assistant d'IA.
-4. **Modèles locaux** (facultatif) : chaque modèle avec sa taille, sa vitesse, sa qualité et sa licence
+5. **Modèles locaux** (facultatif) : chaque modèle avec sa taille, sa vitesse, sa qualité et sa licence
    ([Modèles locaux](../user-guide/local-inference.md)).
-5. **Une première base** : un dossier et un type de documents. Une **base** est un dossier que telcontar
+6. **Une première base** : un dossier et un type de documents. Une **base** est un dossier que telcontar
    connaît. L'assistant la scanne et estime le coût d'une première découverte.
-6. **Vérification** : chaque assistant connecté a son entrée, les modèles locaux sont intacts, le modèle répond.
+7. **Vérification** : chaque assistant connecté a son entrée, les modèles locaux sont intacts, le modèle répond.
 
 L'assistant liste chaque changement avant de le faire. Vos fichiers restent à leur place : telcontar ajoute
 seulement un dossier `.tct/` à côté d'eux.
@@ -66,8 +68,8 @@ ou de corriger. Vos réponses deviennent la **fiche d'identité** de la base, da
     ```
 
     Une découverte demande un modèle : faites-la depuis votre assistant ou l'application. Sous Windows, vous
-    pouvez aussi faire un clic droit sur le dossier : **Telcontar → Découvrir ce dossier** (après
-    `tct install explorer`).
+    pouvez aussi faire un clic droit sur le dossier : **Telcontar → Découvrir ce dossier** (avec le
+    menu ajouté à la configuration, ou après `tct install explorer`).
 
 ## 3. Voir où en est la base
 

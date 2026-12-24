@@ -137,6 +137,7 @@ fichier vaut accord de l'utilisateur, et les changements listés sont faits.
 ```toml
 language = "fr"
 runtimes = ["claude-code", "vscode"]
+explorer = true                  # le menu du clic droit des dossiers (Windows seulement)
 models = ["gliner25-multi-int4"]
 base = "D:\\Projets\\SIRH"
 profile = "is_it_project"
@@ -153,6 +154,8 @@ key_env = "TCT_PROVIDER_KEY"     # la variable d'environnement qui contient la c
 - Le fichier ne contient jamais de clé : un champ `key` est refusé, comme une variable `key_env` absente. La clé va dans le
   trousseau de l'utilisateur.
 - Les champs inconnus sont refusés. Tous les champs sont facultatifs.
+- `explorer = true` est refusé hors de Windows (`not_supported`), avant tout changement. `tct uninstall explorer`
+  retire le menu.
 - **Depuis telcontar 1.x.** Sans `[provider]` dans le fichier ni dans telcontar 2, la configuration reprend l'adresse, le
   modèle et la clé de la version 1, si les règles machine les permettent. Une `base` organisée par la version 1 est migrée. La
   liste des changements dit les deux. Les réglages de la version 1 restent tels quels.

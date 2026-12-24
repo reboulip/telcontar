@@ -40,7 +40,8 @@ and `job_cancel` take no `kb`.
 **Actor.** The client name of the MCP `clientInfo` becomes the actor `mcp:<name>` in the base history.
 
 **Progress.** There is no MCP progress notification for a job: a client polls `job_status`
-(`progress {done, total}`).
+(`progress {done, total}`). While the job is queued or running, `job_status` waits up to 10 seconds
+for it to end before it answers: each poll is a paid model request.
 
 **Startup.** The median to the `initialize` answer is 1.4 to 1.6 s on the development host. The SDK
 import alone takes 0.95 s. The budget of 1.5 s is therefore missed at the median; see
@@ -48,7 +49,7 @@ import alone takes 0.95 s. The budget of 1.5 s is therefore missed at the median
 
 ## Tool catalogue
 
-The server has 40 tools for a model. "Read" is `readOnlyHint` true; the others write. `plan_apply` is
+The server has 42 tools for a model. "Read" is `readOnlyHint` true; the others write. `plan_apply` is
 the only destructive tool. A **job** returns a `job_id` at once.
 
 | Tool | Role | Kind | Section |
@@ -58,6 +59,8 @@ the only destructive tool. A **job** returns a `job_id` at once.
 | `kb_status` | State of the base, by folder, state or type | read | |
 | `kb_dashboard` | Show the dashboard to the user | read, view | [MCP Apps](#mcp-apps) |
 | `kb_log` | History of the base | read | |
+| `kb_read` | What a `tct://kb/<view>` resource gives | read | [Resources](#resources-tct) |
+| `profile_draft` | Read the profile file and its schema, or check a draft; never saves | read | [Profiles](profiles.md#checking-a-draft) |
 | `kb_duplicates` | Groups of identical files | read | [below](#documents-and-duplicates) |
 | `doc_list`, `doc_get` | List documents; one record with its provenance | read | |
 | `doc_text` | Extracted text, by fragment; applies the egress and sensitivity policy | read | [below](#documents-and-duplicates) |
@@ -84,7 +87,7 @@ the only destructive tool. A **job** returns a `job_id` at once.
 | `kb_export` | Write the registers | write, idempotent | [Registers](#bundle-candidates-and-registers) |
 
 Six more tools, `view_*`, serve the views and not the model: see [MCP Apps](#mcp-apps). Approve, undo,
-restore and purge have no tool.
+restore and purge have no tool, and no tool saves a profile.
 
 ### Documents and duplicates
 
@@ -161,6 +164,11 @@ All resources return JSON text for the default base. `{doc}` is a document id or
 The `kb` resources are one template, `tct://kb/{view}`. The SDK refuses a `Context` on a static
 resource, and the `Context` is how a resource knows the client name and reaches the subscriptions.
 
+**`kb_read(view, kb?)`** is the way for a client that shows no resource to the model. It returns
+`{view, content}`, where `content` is the JSON of `tct://kb/<view>`. The views are `profile`,
+`taxonomy`, `readme`, `glossary`, `memory`, `check` and `policy`; the status and the log have
+`kb_status` and `kb_log`. The server instructions, the prompts and the skills name it.
+
 **`tct://kb/profile`** is the `schema_ref` of an analysis worklist: `{id, version, label,
 document_types [{id, label}], fields [{name, required, importance, evidence_required, version, label,
 description}], concept_types, ku_types, roles, body}`. `ku_types` holds the common types and the
@@ -190,13 +198,15 @@ notifications come from the daemon events `job.state`, `kb.dirty` and `daemon.re
 | `ventilate` | File new documents / Ventiler les nouveaux fichiers / Neue Dateien einordnen | `tct-ventilate` |
 | `bundles` | Group related documents / Constituer des bundles / Dokumente bündeln | `tct-bundles` |
 | `capitalise` | Capitalise knowledge / Capitaliser / Wissen sichern | `tct-capitalise` |
+| `profile` | Prepare a profile / Préparer un profil / Ein Profil vorbereiten | `tct-profile` |
 | `check` | Health check / Bilan de santé / Gesundheitscheck | `tct-check` |
 
 The code is `telcontar/mcp/prompts.py`. The id is English and stable (ADR-29); title, description and
 text are translated. Every prompt takes optional `instructions`; `ask` also takes `question`.
 
 **What a prompt says.** Follow the skill if it is installed; otherwise follow the steps written in the
-prompt, which are those of the [skill](#skills). Then one shared line (`prompts.SHORT`): answer
+prompt, which are those of the [skill](#skills). Then two shared lines: call `kb_read` when a
+`tct://kb/<view>` resource cannot be read (`prompts.VIEWS`), and (`prompts.SHORT`) answer
 briefly, a short summary first, details on request, and say in one line what waits for the user and
 where. The `check` prompt also tells the model never to say that a file is removed, since it goes to
 the trash.
@@ -206,7 +216,7 @@ requested and left out when the base cannot be reached. Then:
 
 | Prompt | Also embeds |
 |---|---|
-| `discover`, `ask`, `taxonomy` | the identity sheet, wrapped as untrusted and cut at 4,000 characters |
+| `discover`, `ask`, `taxonomy`, `profile` | the identity sheet, wrapped as untrusted and cut at 4,000 characters |
 | `taxonomy` | the current folders with their document counts (depth 2, at most 80), wrapped as untrusted |
 | `check` | the count of each finding (`?` for a kind not checked), with no path and no document text |
 
@@ -217,13 +227,17 @@ The language drives the server instructions, the forms and the prompts.
 
 ## Skills
 
-A skill is one `SKILL.md` per journey (Agent Skills format), in `telcontar/plugin/skills/`. It holds
+A skill is one `SKILL.md` per journey (Agent Skills format), in `telcontar/plugin/skills/`, plus
+`tct-help`, which is no journey. It holds
 the procedure that the model follows. It uses the MCP tools, or `tct … --json`; it never imports
 telcontar. It is written once, in English, and answers in the language of the base.
 
 [`tct install`](integration-deployment.md#tct-install-runtime-int-01-int-04) copies the skills to the
 runtimes that have a documented skills folder. The Skills extension of MCP will serve them when the SDK
 and the clients support it. `tests/mcp/test_prompts.py` checks that a skill names only tools that exist.
+
+Where a step reads a `tct://kb/<view>` resource, the skill calls `kb_read` with that view, or reads
+the resource.
 
 Rules in every skill:
 
@@ -235,16 +249,19 @@ Rules in every skill:
 
 | Skill | Steps | Its own rules |
 |---|---|---|
-| `tct-check` | read `tct://kb/check`; point each finding to its journey; deal with what the user chooses; for exact copies `kb_duplicates`, then a plan of `trash` ops with the reason `exact_duplicate_non_canonical` | for long paths and names, offer a rename plan |
-| `tct-analyse-document` | `kb_status`; `analyze` at `L2` or `L3`; `job_status`; show the estimate; read `tct://kb/profile`; loop `analyze(worklist_id)`, `doc_text`, `doc_set_metadata` until `items` is empty; report | below |
+| `tct-check` | `kb_read` `check`; point each finding to its journey; deal with what the user chooses; for exact copies `kb_duplicates`, then a plan of `trash` ops with the reason `exact_duplicate_non_canonical` | for long paths and names, offer a rename plan |
+| `tct-analyse-document` | `kb_status`; `analyze` at `L2` or `L3`; `job_status`; show the estimate; `kb_read` `profile` (unless it is in the instructions); loop `analyze(worklist_id)`, `doc_text`, `doc_set_metadata` until `items` is empty; report | below |
 | `tct-discover` | `discovery_sample`; `doc_text` on each pick; `discovery_save`; repeat; ask which sections the user confirms; close | read only what the sample names; save hypotheses only; never edit `README.md` |
-| `tct-dialogue` | read the sheet, the glossary and the memory; `search` with `mode` `any`; `graph_query` with a template; `doc_text` on the passages to cite; answer; `note_save` on request | see [Dialogue tools](#dialogue-tools) |
-| `tct-taxonomy` | read `tct://kb/taxonomy` and varied documents; ask how the user looks for documents; save a draft; the user validates; `placement_suggest`, `placement_plan`, `plan_preview`, `plan_apply` | 5 to 15 categories, at most 3 levels |
-| `tct-ventilate` | read the validated taxonomy; `placement_suggest`; for the undecided documents `analyze` with `selection {placement_run}`, `doc_text`, `placement_set`; `placement_plan`, `plan_preview`, `plan_apply` | an honest `confidence` |
+| `tct-dialogue` | read the sheet, `kb_read` `glossary` and `memory`; `search` with `mode` `any`; `graph_query` with a template; `doc_text` on the passages to cite; answer; `note_save` on request | see [Dialogue tools](#dialogue-tools) |
+| `tct-taxonomy` | `kb_read` `taxonomy`; read varied documents; ask how the user looks for documents; save a draft; the user validates; `placement_suggest`, `placement_plan`, `plan_preview`, `plan_apply` | 5 to 15 categories, at most 3 levels |
+| `tct-ventilate` | `kb_read` `taxonomy` (unless the categories are in the instructions); `placement_suggest`; for the undecided documents `analyze` with `selection {placement_run}`, `doc_text`, `placement_set`; `placement_plan`, `plan_preview`, `plan_apply` | an honest `confidence` |
 | `tct-bundles` | `bundle_candidates`; read each real group; `bundle_upsert`; declare clashes with `ku_upsert`; the user validates (`bundle_review`) and settles; act by plan (`trash` for `duplicate` members, reason `bundle_duplicate`; `archive` for `superseded` ones) | a candidate group is a guess: read before saying |
 | `tct-capitalise` | `capitalise_list` with `pending_only`; record the units of a document that has none (`analyze` at `L3`); `capitalise_set`; the user decides in the view; `capitalise_plan` again while `remaining` is above 0 | judge a document for the future reader, not for its type |
+| `tct-profile` | `kb_read` `readme`; `profile_draft` with no header; `kb_read` `profile`; `doc_list`, `discovery_sample`, `doc_text` on a dozen documents; `profile_draft` with the header and body until `check.valid` | write only the differences from a shipped profile, never document text; only the user saves; see [Profiles](profiles.md#prepare-a-profile-with-the-assistant) |
+| `tct-help` | answer "where is it, how do I do it" from its table of screens, buttons and commands (en, fr, de) | name nothing outside the table; approving, purging, saving the profile and setting the model are the user's. `tests/agent/test_help.py` checks the labels and commands |
 
-Each journey starts with `kb_status`, and `kb_scan` when needed.
+Each journey starts with `kb_status`, and `kb_scan` when needed (`tct-profile` starts with the identity
+sheet).
 
 **`tct-analyse-document`** has stricter rules, because it writes most of the records:
 
@@ -252,6 +269,8 @@ Each journey starts with `kb_status`, and `kb_scan` when needed.
   the batch, never with the source `human`;
 - give a confidence and, where the profile asks, evidence: a fragment id and a short exact quote;
 - stop on `budget_exceeded`, wait on `job_running`, skip a document whose text is `egress_blocked`;
+- go on only while documents progress: when a batch repeats the one before, or nothing could be written,
+  stop, say what blocks and what the user can do;
 - at `L3`, also record knowledge: look up what exists with `graph_query`, then `graph_upsert` and
   `ku_upsert`, using only fragments read in this turn. A statement that clashes with a recorded one is
   declared, never resolved.
@@ -269,7 +288,7 @@ exist. It says:
 - pass ids and cursors back as received;
 - the names of the main skills and graph tools;
 - how to answer: a short summary first; do not explain tokens, modes, policies or forms;
-- read the hint of an error; use `kb_status` when the client has no resources.
+- read the hint of an error; use `kb_read` when the client has no resources.
 
 ## Elicitation
 
@@ -342,7 +361,8 @@ So the shape depends on the client program (`clientInfo.name`, which a model can
 - A job outlives the client. After a daemon restart it resumes from its last checkpoint when its kind
   can (scan, analyze). A `placement` job runs again from the start.
 - The core marks each such command `task_capable`. When the MCP SDK supports the Tasks extension, the
-  flag will turn these tools into native tasks. Until then the client polls `job_status`.
+  flag will turn these tools into native tasks. Until then the client polls `job_status`, which waits up
+  to 10 seconds while the job runs.
 - `kb.rebuild` is a synchronous command, not a job.
 
 ## Analysis contract
@@ -358,8 +378,9 @@ and writes. *References: ADR-28,
 3. The runtime loops: `analyze(worklist_id)` for the next batch (`worklist.next`), `doc_text` for the
    fragments, `doc_set_metadata` for the fields; at `L3` also `graph_upsert` and `ku_upsert`.
 
-An unchanged fragment is never offered twice for the same `basis` (the read-once rule), and a journey
-resumes where it stopped.
+An unchanged fragment is offered at most twice for the same `basis` (the read-once rule), and a journey
+resumes where it stopped. An offer counts when the runtime reads the text with `doc_text`, not when
+the batch is served: see [Read once](document-state.md#analysis-worklists-and-the-read-once-rule).
 
 **Inputs.** `depth` is `L2` (default) or `L3`. `batch_tokens` is 1,000 to 200,000 (default 30,000).
 `model` is the runtime's model id: it prices the estimate and names the producer. `selection` is
@@ -375,7 +396,8 @@ optional; without it, every live document that is not current is taken.
 | `placement_run` | the undecided documents of a placement run (below) |
 
 **Job result:** `{worklist_id, depth, estimate, batches, items, counts, local_cpu_minutes, warnings,
-schema_ref}`. `worklist_id` is `wl-<job_id>`; `schema_ref` is `tct://kb/profile`. `counts` is
+schema_ref}`. `worklist_id` is `wl-<job_id>`; `schema_ref` is `tct://kb/profile` (or `kb_read`
+with the view `profile`). `counts` is
 `{current, blocked, skipped, failed}`, plus `duplicate` for the documents with the same content as an
 item, whose fields they share.
 
@@ -414,9 +436,10 @@ it is marked failed ("replaced by an analysis with other settings") and a new jo
   `worklist.next` checks every item again against the live base.
 - `reproduce_by` serves an item twice, then skips it, when the new value is identical to the old one.
 - `batch_tokens` given with a `worklist_id` is ignored.
-- A worklist started by a local actor (`tct analyze`) counts `blocked: 0` under local-only mode. The
-  runtime that reads it is still refused at each `doc_text`, so no text leaks, but the estimate is
-  optimistic.
+- A worklist started by a local actor without `embedded` (`tct analyze` without `--run`) counts
+  `blocked: 0` under local-only mode. The runtime that reads it is still refused at each `doc_text`, so
+  no text leaks, but the estimate is optimistic. With `embedded` (`--run`, the app), the egress policy
+  decides for the embedded runtime.
 - After a daemon kill the ledger can hold the rows of one document twice. The items and counts are safe;
   the ledger is for reports only.
 
@@ -973,7 +996,7 @@ empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is n
 
 | Primitive | When the client lacks it |
 |---|---|
-| Resources | the read tools (`kb_status`, `doc_get`, `doc_text`) return the same data |
+| Resources | the read tools (`kb_read`, `kb_status`, `kb_log`, `doc_get`, `doc_text`, `job_status`) return the same data |
 | Prompts | the same guidance is in the server instructions and the skills |
 | Elicitation | `approval_required`, and the user approves outside the model (the app, `tct plan approve`); see [Elicitation](#elicitation). `plan_apply` is annotated destructive, so the host may also ask for its own confirmation |
 | MCP Apps | the usual result, plus a browser link to the local view |
@@ -1008,7 +1031,7 @@ receives a code it does not know keeps it as a string; an error with no code bec
 | `policy_locked` | The machine policy refuses the change (ADR-41); exit code 3 | `{setting, source}` |
 | `config_invalid` | `config.toml`, or a trusted machine policy, is not valid | |
 | `update_failed` | A newer release could not be listed, downloaded, checked or installed. The running version is unchanged | |
-| `write_refused` | The system refuses the first write in the folder of a new base: its rights, or Defender's controlled folder access (which answers "file not found") | `{path, can_allow}`: `can_allow` when `tct allow-folders` works here |
+| `write_refused` | The system refuses a write in a base, the first one of a new base included: its rights, a read-only folder, or Defender's controlled folder access (which answers "file not found"). Any command or job; a plan operation fails with this reason and the others go on | `{path, can_allow}`: `path` is the base folder, `can_allow` when `tct allow-folders` works here |
 | `keyring_unavailable` | The OS keyring cannot be used. There is no plaintext fallback | |
 | `daemon_unavailable` | The daemon does not answer and cannot start, or the connection was lost during a write, which may or may not have run; exit code 1 | |
 | `not_supported` | Unknown method, or a capability that is missing (below) | `engine` |

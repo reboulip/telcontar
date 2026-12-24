@@ -20,13 +20,15 @@ beginnen (**Einstellungen → Einrichtung erneut starten**).
 1. **Sprache**: Englisch, Französisch oder Deutsch.
 2. **KI-Assistenten**: die auf diesem Computer gefundenen. Jeder gewählte bekommt den MCP-Server von telcontar und seine Skills
    ([Assistenten](../user-guide/runtimes.md)).
-3. **Modell für den Dialog** der App: ein OpenAI-kompatibler Dienst, ein Modell und ein Schlüssel. Der Schlüssel kommt in den
+3. **Rechtsklick-Menü** (nur Windows): ein Telcontar-Menü auf den Ordnern im Windows-Explorer
+   ([Installation](installation.md#explorer-menu)).
+4. **Modell für den Dialog** der App: ein OpenAI-kompatibler Dienst, ein Modell und ein Schlüssel. Der Schlüssel kommt in den
    Schlüsselbund des Systems, nie in eine Datei. Überspringen Sie den Schritt, wenn Sie nur einen KI-Assistenten nutzen.
-4. **Lokale Modelle** (freiwillig): jedes Modell mit Größe, Tempo, Qualität und Lizenz
+5. **Lokale Modelle** (freiwillig): jedes Modell mit Größe, Tempo, Qualität und Lizenz
    ([Lokale Modelle](../user-guide/local-inference.md)).
-5. **Eine erste Basis**: ein Ordner und eine Art von Dokumenten. Eine **Basis** ist ein Ordner, den telcontar kennt. Der Assistent
+6. **Eine erste Basis**: ein Ordner und eine Art von Dokumenten. Eine **Basis** ist ein Ordner, den telcontar kennt. Der Assistent
    scannt sie und schätzt, was eine erste Erkundung kostet.
-6. **Prüfung**: Jeder verbundene Assistent hat seinen Eintrag, die lokalen Modelle sind heil, das Modell antwortet.
+7. **Prüfung**: Jeder verbundene Assistent hat seinen Eintrag, die lokalen Modelle sind heil, das Modell antwortet.
 
 Der Assistent zeigt jede Änderung, bevor er sie macht. Ihre Dateien bleiben, wo sie sind: Telcontar legt nur einen Ordner `.tct/`
 daneben an.
@@ -65,7 +67,7 @@ Ihre Antworten werden zum **Steckbrief** der Basis, in einem markierten Block de
     ```
 
     Eine Erkundung braucht ein Modell: Machen Sie sie in Ihrem Assistenten oder in der App. Unter Windows geht auch ein Rechtsklick
-    auf den Ordner: **Telcontar → Diesen Ordner erkunden** (nach `tct install explorer`).
+    auf den Ordner: **Telcontar → Diesen Ordner erkunden** (mit dem Menü aus der Einrichtung, oder nach `tct install explorer`).
 
 ## 3. Sehen, wo die Basis steht
 

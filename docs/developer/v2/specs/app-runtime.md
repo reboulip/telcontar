@@ -32,6 +32,14 @@ Every screen follows three rules:
 **Bases.** The list of `kb.list`; a base whose folder is missing is shown but cannot be opened. "New
 base" takes an absolute folder path, a name and a built-in profile, then runs `kb.init`, `kb.open` and
 `kb.scan`. A 1.x folder gets an offer to migrate it (`kb.migrate`), then the scan.
+On Windows, "Choose the folder…" under the path field opens the system's folder dialog
+(`kb.pick_folder`) and fills the path; the setup wizard has the same button. Elsewhere, or when the dialog
+fails, the user types the path.
+
+**Protected folder.** When a call, or the job it asks about, fails with `write_refused` and
+`can_allow`, the app shows the panel that runs `kb.allow_folders` (see [`tct
+allow-folders`](daemon-cli.md#install-and-run)). It shows at the top of any screen of an open base,
+until the user goes to another base; the bases screen shows its own, for a new base.
 
 **Journal.** The applied plans with an Undo button, the trash batches with a Restore button, and the base
 history, 50 events a page. There is no purge: it stays in the terminal, with its confirmation.
@@ -83,6 +91,24 @@ map with no folder or with more than 500 rows), a table of the same folders, fol
 their command, in the user's language. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts `kb.scan` and waits for the job (`job_running` gives a "try
 again" message); a view in a conversation has no scan button.
+
+**Analysis panel** (app only, `views/app/Analysis.jsx`). "Analyse the documents", beside "Scan now",
+opens it at `#/<kb>/dashboard/analyse`; so do the analysis suggestions (`tct analyze`) and an entry
+in the dialogue's list of journeys.
+
+1. **Choose** an excerpt (`L2`) or the full documents (`L3`). Without an active provider that has a key,
+   the panel sends the user to the settings.
+2. **Prepare:** `kb.analyze` with `embedded: true`. Nothing is sent to the model.
+3. **Agree:** the documents to read, the tokens, the price at the user's price if set, and the counts
+   left out (`blocked`, `failed`, `skipped`, `duplicate`, `current`). Nothing is sent before "Start".
+4. **Run:** `runtime.serve` with `budget_tokens` = the estimate, so the run stops at twice that or at
+   the cap. The panel shows the progress, and "Stop" calls `job.cancel`.
+5. **Report:** how it ended, the documents read and left, the tokens and price spent, and "Go on" when
+   it did not finish or a document failed.
+
+The jobs run in the daemon: on coming back, or after a reload while one runs, the panel finds them.
+An analysis prepared elsewhere (it may serve a placement) shows its progress only. The dashboard
+leaves `analyze` and `runtime_serve` jobs out of its job lines in the app.
 
 - **Sources** are in `views/`, one folder per view with an `index.html`; `views/shared/` holds the
   adapter, the data hook, the theme and the strings. `npm --prefix views run build` writes one self-contained page
@@ -165,7 +191,8 @@ deployment](integration-deployment.md#setup-wizard-int-06)). *Code: `views/app/S
 
 - **When.** At the first run, and from the button of the Settings screen (`#/-/settings/setup`).
 - **Questions:** the language, which the rest of the wizard then speaks; the AI runtimes found and not
-  yet connected; a model of the user's own (an empty key keeps the stored one); the local models that the
+  yet connected; on Windows, the right-click menu of Explorer (ticked until it is installed, then shown
+  as there); a model of the user's own (an empty key keeps the stored one); the local models that the
   machine runs well; a first base and its profile. A new run starts from the provider in use, so showing
   the changes with no edit changes nothing.
 - **Plan, then apply.** "Show the changes" calls `setup.plan`. "Make these changes" calls `setup.apply`
@@ -224,9 +251,10 @@ policy](safety-policy.md#embedded-runtime).
 `runtime.serve` serves a worklist as a job. `tct analyze --run` and `tct ventilate --llm` start it. The
 parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.md#the-embedded-runtime).
 
-- **The code serves the batches, not the model.** `driver.serve` calls `worklist.next` and runs one fresh
-  agent per document. Its instructions are the skill of the journey (`tct-analyse-document` or
-  `tct-ventilate`), and it has only the tools of that journey:
+- **The code serves the batches, not the model.** `driver.serve` calls `worklist.next` and does one fresh
+  agent run per document. Its instructions are the skill of the journey (`tct-analyse-document` or
+  `tct-ventilate`) and what the skill says to read first, and it has only the tools of that journey
+  (`kb_read` is not one of them):
 
     | Worklist | Tools |
     |---|---|
@@ -234,16 +262,33 @@ parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.
     | `L3` | these, and `graph_query`, `graph_upsert`, `ku_upsert` |
     | `P2`, `P3` (placement) | `doc_text`, `placement_set` |
 
+- **Read once per worklist.** For `L2` and `L3`, the profile: `document_types`, `fields` (without
+  `importance` and `version`) and `body`; `L3` adds `concept_types`, `roles` and `ku_types`. For
+  placement, the categories of the run's taxonomy version (`id`, `name`, `parent`, `definition`,
+  `unless`). In the instructions, this costs no request per document.
 - **Why one run per document.** A run per batch sends every document read so far again with each request,
   so its cost grows with the square of the batch. One run per document keeps the cost linear.
-- **Estimate.** `(requests − 1) × input_tokens + requests × items × 3,000 + output_tokens`, with 3
-  requests per document (8 at `L3`). The 3,000 tokens are the skill, the server instructions and the tool
-  schemas, measured on the shipped skills.
+- **A few at once.** The first document of a run is read alone, then up to `[runtime] parallel` at once
+  (`config.toml`, default 4, 1 to 8; no screen). All share one MCP session. A batch ends before the next
+  begins. In a trial with a fake provider that takes 0.3 s an answer (`sirh` S, a limit of 200,000 tokens,
+  15 documents), 4 at once took 7.0 s against 14.8 s, with the same tokens per document. No real provider
+  has been measured yet (Gate G6).
+- **Estimate.** `(requests − 1) × input_tokens + requests × items × 4,000 + output_tokens`, with 3
+  requests per document (8 at `L3`). The 4,000 tokens cover the skill, the profile (or the categories), the
+  server instructions and the tool schemas: about 3,300 measured with the shipped skills and profiles.
+  `kb.analyze` with `embedded` puts the figure (`runtime_tokens`) and its price (`runtime_price_usd`) in
+  the job's estimate; `tct analyze --run`, `tct ventilate --llm` and the app's panel use them.
 - **Limit.** The job stops at twice the agreed estimate, or at `cap_tokens`, whichever is lower. Run the
-  command again to go on. A cancel is checked before each document.
-- **Errors.** A document that the model cannot finish is counted in `failed`, and the worklist offers it
-  again. An error of the provider (rate limit, outage, refused key) stops the run with `stopped` `error`
-  and the report of what was spent.
+  command again to go on. The limit counts the tokens of the documents in flight, and near it fewer run
+  at once.
+- **Progress and cancel.** The job counts the documents done out of those in the worklist, the failed
+  ones included, each once. A cancel is checked all along the run, at least every 0.2 s while documents
+  are in flight: they are stopped, what they spent is counted, and the job ends `succeeded` with `stopped`
+  `cancelled`.
+- **Errors.** A document that the model cannot finish, or that loops past its own request limit, is
+  counted in `failed`; the worklist offers it again and the run goes on. An error of the provider (rate
+  limit, outage, refused key) starts no other document and stops the run with `stopped` `error` and the
+  report of what was spent.
 - **Price.** It is the price that the user gave for the provider, never one shown as verified.
 
 ### Dialogue
@@ -252,11 +297,21 @@ parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.
 parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#the-embedded-runtime).
 
 - **Start.** Without `chat_id` a new chat starts. `prompt` starts from a journey (`ask`, `check`,
-  `discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`): the turn opens with that prompt, and the
-  user's text is its extra instructions.
+  `discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `profile`): the turn opens with that prompt, and the
+  user's text is its extra instructions. That text may be empty for every journey but `ask`; the
+  conversation then shows the journey's title as the user's words.
+- **What the turn is told** (`chat.INSTRUCTIONS`): it is the assistant of the app's Dialogue screen; the
+  base is chosen and open, so it leaves `kb` out and never asks for it; before a question about telcontar
+  itself, it loads the skill `tct-help` and names only the screens and commands listed there (menu and
+  settings in the app's language, the screens of the base in the base's); it says that it did something
+  only when a tool did it, offers to go on only when a step would change something, and answers briefly.
 - **The turn** has all the tools of the MCP server. It stops at 30 requests or at `cap_tokens`. A turn
-  cut by a limit is not kept in the history, because its last tool call has no answer.
+  cut by a limit is not kept in the history, because its last tool call has no answer. Each message the
+  model writes in a turn is its own paragraph, in the stream, the result and the kept conversation.
 - **Views.** A tool that opens a view gives the browser link, as for any client without views.
+- **Profile draft.** A `profile.check` that passes has no page of its own: it travels as the view
+  `{view: "profile", id: "draft", draft: {header, body}}`, in the event and the kept turn. A turn keeps
+  the last one. "Open the profile" fills the editor with it once; only the user's Save writes it.
 - **Questions.** A form of the server goes to the user and waits for `runtime.answer`, 15 minutes at
   most; then it is cancelled. For example, `plan_apply` sends its approval form: the user accepts, and
   the plan is approved with `via` `elicitation`.
@@ -272,8 +327,14 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
 
 ### The dialogue screen (AL12)
 
-A text box, a "Start from" list (the user's text only, or one of the seven journeys), Send and New chat.
+A text box, a "Start from" list (the user's text only, or one of the eight journeys), Send and New chat.
+The list of journeys also has "Analyse the documents", which opens the dashboard's [analysis
+panel](#shared-views-app-02) instead of starting a turn.
 It needs a base. *Code: `views/app/Dialogue.jsx`, `SchemaForm.jsx`.*
+
+- **The composer.** Ctrl+Enter (Cmd+Enter on a Mac) sends and Enter adds a line. The shortcut is shown
+  beside Send, but not on a narrow or touch screen. With no text, Send starts a journey other than `ask`;
+  otherwise the page asks for the question or the text.
 
 - **A turn.** The page polls the job and the events every 400 ms. It shows the text as it comes, the
   tools used, a button for each view that the turn opened, and at the end the tokens and the cost at the

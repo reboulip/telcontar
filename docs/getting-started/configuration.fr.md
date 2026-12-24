@@ -75,6 +75,8 @@ engine = "relate"                # relate (par défaut) | ladybug (demande le co
 
 [runtime]
 provider = "default"             # le service qu'utilise l'assistant intégré
+parallel = 4                     # documents lus à la fois par un passage sans écran, de 1 à 8 ; 1 pour un
+                                 # modèle local ou une limite de débit stricte (fichier seulement)
 
 [providers.default]
 base_url = "https://api.mistral.ai/v1"

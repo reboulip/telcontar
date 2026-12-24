@@ -76,6 +76,8 @@ engine = "relate"                # relate (default) | ladybug (needs the ladybug
 
 [runtime]
 provider = "default"             # the provider the built-in runtime uses
+parallel = 4                     # documents a headless run reads at once, 1 to 8; 1 for a local
+                                 # model or a strict rate limit (file only, no screen)
 
 [providers.default]
 base_url = "https://api.mistral.ai/v1"
