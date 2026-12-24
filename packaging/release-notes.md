@@ -4,7 +4,7 @@ documents that matter, and [tell us](https://github.com/reboulip/telcontar/issue
 ## Before you update to 2.1
 
 The first time 2.1 opens a base, it updates telcontar's index of that base on your PC. After that, telcontar 2.0
-refuses to open the base. To go back to 2.0, stop telcontar (`tct daemon stop`) and move the file `state.db` of the
+refuses to open the base. To go back to 2.0, stop telcontar (`tct daemon --stop`) and move the file `state.db` of the
 base out of `%LOCALAPPDATA%\telcontar\kbs\<base id>` (Linux: `~/.local/share/telcontar/kbs/<base id>`): 2.0 builds it
 again. Your documents and the records of the base do not change.
 
