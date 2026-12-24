@@ -29,6 +29,26 @@ describe("treemap", () => {
   });
 });
 
+it("sizes the boxes by the knowledge units, only when the base has some", async () => {
+  const counted = structuredClone(status);
+  Object.assign(counted.reliability.by_folder[0], { units: 7 });
+  Object.assign(counted.reliability.by_folder[1], { units: 4 });
+  Object.assign(counted.reliability.at_root, { units: 2 });
+  const boxes = layout(folderRows(counted, "units"), 100, 100);
+  expect(boxes.map((b) => b.key).sort()).toEqual(["./", "a", "a/b"]); // "c" gives none: no box
+  render(<Dashboard transport={adapters.app("dashboard", "current", counted, [])} />);
+  await waitFor(() => screen.getByTestId("map"));
+  const names = () => [...screen.getByTestId("map").querySelectorAll("title")].map((e) => e.textContent);
+  expect(names()).toContain("a, 5 documents, 80%");
+  fireEvent.click(screen.getByRole("radio", { name: "Knowledge units" }));
+  expect(names()).toEqual(expect.arrayContaining(["Not in a folder, 2 knowledge units, 60%", "a, 7 knowledge units, 80%"]));
+  expect(screen.getByTestId("folders").querySelector("tbody tr").textContent).toBe("Not in a folder1260%");
+  cleanup();
+  render(<Dashboard transport={adapters.app("dashboard", "current", status, [])} />);
+  await waitFor(() => screen.getByTestId("map"));
+  expect(screen.queryByTestId("sizes")).toBe(null);
+});
+
 describe.each(Object.keys(adapters))("dashboard, %s adapter", (kind) => {
   it("shows the counts, the folders and the next steps", async () => {
     render(<Dashboard transport={adapters[kind]("dashboard", "current", status, [])} />);

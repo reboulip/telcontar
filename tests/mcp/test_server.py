@@ -60,6 +60,8 @@ async def test_every_tool_declares_annotations_and_an_output_schema(daemon_home:
             assert hints.open_world_hint is False
             assert tool.output_schema, tool.name
             assert tool.description, tool.name
+            text = tool.description
+            assert "tct://" not in text or "kb_read" in text or tool.name == "kb_read", tool.name
         assert daemon_pid(daemon_home) is None  # listing tools did not start the daemon
 
 

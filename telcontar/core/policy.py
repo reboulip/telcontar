@@ -163,7 +163,7 @@ def get(layout: Layout, version: int) -> Policy:
         raise TctError(
             ErrorCode.invalid_argument,
             f"there is no readable policy version {version}",
-            "Read tct://kb/policy for the versions.",
+            "kb_read with the view policy (`tct policy show`) gives the versions.",
             {"reason": "unknown_version", "problems": problems},
         )
     return versions[version]

@@ -45,6 +45,20 @@ function draw(session, navigate = () => {}, route = { kb: "K1", screen: "dialogu
   render(<Dialogue session={session} kb="K1" navigate={navigate} t={translator("en")} route={route} />);
 }
 
+const at = (obj) => ({ kb: "K1", screen: "dialogue", obj });
+
+// The screen with an address that moves, as in the app.
+function drawMoving(session, obj = "") {
+  const props = { session, kb: "K1", t: translator("en") };
+  const moves = [];
+  const navigate = (to) => {
+    moves.push(to.obj);
+    view.rerender(<Dialogue {...props} navigate={navigate} route={at(to.obj)} />);
+  };
+  const view = render(<Dialogue {...props} navigate={navigate} route={at(obj)} />);
+  return { moves, navigate };
+}
+
 describe("dialogue", () => {
   it("streams a turn, shows its tools and views, and goes on with the same chat", async () => {
     const calls = [];
@@ -68,7 +82,7 @@ describe("dialogue", () => {
     expect(screen.getByTestId("usage").textContent).toContain("About 0.01 USD");
     expect(calls[0]).toEqual({ method: "runtime.chat", params: { kb: "K1", text: "How is the base?", prompt: "check" } });
     fireEvent.click(screen.getByTestId("open-plan"));
-    expect(moves).toEqual([{ screen: "plans", obj: "P1" }]);
+    expect(moves).toEqual([{ screen: "dialogue", obj: "C1" }, { screen: "plans", obj: "P1" }]);
 
     fireEvent.input(screen.getByTestId("text"), { target: { value: "And the duplicates?" } });
     fireEvent.submit(screen.getByTestId("say"));
@@ -178,7 +192,7 @@ describe("dialogue", () => {
     const session = daemon(steps, calls, { kept });
     talkOf(session, "K1").chat = "C1";
     talkOf(session, "K1").draft = "I approved the plan.";
-    draw(session);
+    draw(session, undefined, at("C1"));
     await waitFor(() => expect(screen.getAllByTestId("turn-model")).toHaveLength(2));
     await waitFor(() => expect(screen.getAllByTestId("turn-model")[1].textContent).toContain("Going on."));
     expect(screen.getAllByTestId("turn-user").map((e) => e.textContent)).toEqual(["Sort it", "And now?"]);
@@ -192,13 +206,54 @@ describe("dialogue", () => {
   it("lists the past conversations and opens one", async () => {
     const past = [{ chat_id: "C9", title: "Where is the contract?", updated_at: "2026-12-20T10:00:00Z" }];
     const kept = { C9: { turns: [{ user: "Where is the contract?", text: "There.", tools: [], views: [], stopped: "failed", total_tokens: 1 }], running: null } };
-    draw(daemon([], [], { past, kept }));
+    const { moves } = drawMoving(daemon([], [], { past, kept }));
     await waitFor(() => screen.getByTestId("past"));
     fireEvent.click(screen.getByText("Where is the contract?"));
     await waitFor(() => expect(screen.getByTestId("turn-model").textContent).toContain("There."));
     expect(screen.getByTestId("turn-model").textContent).toContain("The answer was stopped"); // how it ended
     fireEvent.click(screen.getByTestId("new-chat"));
     await waitFor(() => screen.getByTestId("past"));
+    expect(moves).toEqual(["C9", ""]);
+  });
+
+  it("gives a new conversation its address, and leaves its running turn for the list", async () => {
+    const calls = [];
+    const ask = { type: "runtime.chat.ask", request_id: "R1", message: "Apply?", schema: { type: "object", properties: {} } };
+    const past = [
+      { chat_id: "C1", title: "Slow", updated_at: "2026-12-20T10:00:00Z", running: true },
+      { chat_id: "C9", title: "Other", updated_at: "2026-12-20T10:00:00Z" },
+    ];
+    const kept = { C9: { turns: [{ user: "Other", text: "There.", tools: [], views: [], stopped: "done", total_tokens: 1 }], running: null } };
+    const session = daemon([{ events: [ask, { type: "runtime.chat.text", delta: "Slow answer" }] }], calls, { past, kept });
+    const { moves } = drawMoving(session);
+    fireEvent.input(screen.getByTestId("text"), { target: { value: "Slow" } });
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => screen.getByTestId("ask"));
+    expect(moves).toEqual(["C1"]);
+    expect(screen.getAllByTestId("turn-user")).toHaveLength(1); // the address did not start it again
+    fireEvent.click(screen.getByTestId("to-chats")); // works while the turn runs
+    await waitFor(() => screen.getByTestId("past"));
+    expect(screen.queryByTestId("ask")).toBe(null);
+    expect(screen.getByTestId("past").textContent).toContain("Answering now");
+    fireEvent.click(screen.getByText("Other"));
+    await waitFor(() => expect(screen.getByTestId("turn-model").textContent).toContain("There."));
+    await new Promise((done) => setTimeout(done, 20)); // the poll on its way comes back
+    const polls = calls.length;
+    await new Promise((done) => setTimeout(done, 20));
+    expect(calls).toHaveLength(polls); // the one left behind is no longer followed here
+    fireEvent.input(screen.getByTestId("text"), { target: { value: "Go on" } });
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => expect(calls.filter((c) => c.method === "runtime.chat")).toHaveLength(2));
+    expect(calls.findLast((c) => c.method === "runtime.chat").params.chat_id).toBe("C9");
+  });
+
+  it("keeps what a decision left to say for its conversation", async () => {
+    const session = daemon([], [], { kept: { C1: { turns: [], running: null } } });
+    Object.assign(talkOf(session, "K1"), { chat: "C1", draft: "I approved the plan." });
+    const { navigate } = drawMoving(session);
+    expect(screen.getByTestId("text").value).toBe("");
+    navigate({ obj: "C1" });
+    await waitFor(() => expect(screen.getByTestId("text").value).toBe("I approved the plan."));
   });
 
   it("opens the views the model links to, and no other address", async () => {
@@ -208,7 +263,7 @@ describe("dialogue", () => {
     fireEvent.input(screen.getByTestId("text"), { target: { value: "Go" } });
     fireEvent.submit(screen.getByTestId("say"));
     fireEvent.click(await waitFor(() => screen.getByText("your browser")));
-    expect(moves).toEqual([{ screen: "taxonomy", obj: "" }]);
+    expect(moves.at(-1)).toEqual({ screen: "taxonomy", obj: "" });
     const turn = screen.getByTestId("turn-model");
     expect(turn.textContent).not.toContain("127.0.0.1");
     expect(turn.textContent).toContain("this (https://evil.example/?q=x)");

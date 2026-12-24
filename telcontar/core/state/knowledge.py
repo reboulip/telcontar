@@ -154,6 +154,8 @@ class Bucket(BaseModel):
     key: str | None
     value: float | None
     documents: int
+    units: int = 0
+    """The knowledge units of these documents, the rejected ones left out (folders only)."""
 
 
 class Reliability(BaseModel):
@@ -169,9 +171,12 @@ class Reliability(BaseModel):
 
 
 def reliability(
-    profile: Profile, documents: Iterable[tuple[str, Mapping[str, Row]]]
+    profile: Profile,
+    documents: Iterable[tuple[str, Mapping[str, Row]]],
+    units: Mapping[str, int] | None = None,
 ) -> Reliability:
-    """Score documents given as ``(path, merged rows)``.
+    """Score documents given as ``(path, merged rows)``; ``units`` counts the knowledge units of
+    each path.
 
     Only the fields the profile declares count. A required field with no value scores 0 and still
     counts in the denominator; a missing optional field counts for nothing.
@@ -184,8 +189,9 @@ def reliability(
     per_type_docs: dict[str | None, int] = defaultdict(int)
     per_folder: dict[str, list[tuple[float, float]]] = defaultdict(list)
     per_folder_docs: dict[str, int] = defaultdict(int)
+    per_folder_units: dict[str, int] = defaultdict(int)
     at_root: list[tuple[float, float]] = []
-    at_root_docs = 0
+    at_root_docs = at_root_units = 0
     for path, merged in documents:
         scores = []
         for name, definition in declared.items():
@@ -202,14 +208,17 @@ def reliability(
         kind = _text(merged.get("type"))
         per_type[kind] += scores
         per_type_docs[kind] += 1
+        known = (units or {}).get(path, 0)
         parts = path.split("/")[:-1]
         if not parts:
             at_root += scores
             at_root_docs += 1
+            at_root_units += known
         for end in range(1, len(parts) + 1):
             folder = "/".join(parts[:end])
             per_folder[folder] += scores
             per_folder_docs[folder] += 1
+            per_folder_units[folder] += known
     return Reliability(
         base=aggregate(everything),
         by_field={name: aggregate(items) for name, items in per_field.items()},
@@ -219,11 +228,16 @@ def reliability(
         ],
         by_folder=[
             Bucket(
-                key=folder, value=aggregate(per_folder[folder]), documents=per_folder_docs[folder]
+                key=folder,
+                value=aggregate(per_folder[folder]),
+                documents=per_folder_docs[folder],
+                units=per_folder_units[folder],
             )
             for folder in sorted(per_folder)
         ],
-        at_root=Bucket(key=".", value=aggregate(at_root), documents=at_root_docs)
+        at_root=Bucket(
+            key=".", value=aggregate(at_root), documents=at_root_docs, units=at_root_units
+        )
         if at_root_docs
         else None,
     )

@@ -38,6 +38,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
   const [note, setNote] = useState("");
   const [scanning, setScanning] = useState(false);
   const [width, setWidth] = useState(960);
+  const [size, setSize] = useState("documents"); // what the area of a box follows
   const box = useRef(null);
   const ready = Boolean(envelope);
   useEffect(() => {
@@ -50,7 +51,8 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
   const say = translator(envelope.lang);
   const t = (key, values) => say(`dashboard.${key}`, values);
   const status = envelope.data;
-  const rows = folderRows(status);
+  const rows = folderRows(status, size);
+  const hasUnits = rows.some((row) => row.units > 0);
   const folders = rows.slice(1); // the first row is the whole base
   const boxes = layout(rows, width, HEIGHT);
   const shown = (value) => (value == null ? t("not_measured") : say.percent(value));
@@ -124,6 +126,17 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
         <span data-testid="base-value">{t("base_value", { value: shown(status.reliability.base) })}</span>{" "}
         <span class="muted">{t(status.reliability.base ? "reliability_hint" : "reliability_none")}</span>
       </p>
+      {boxes && hasUnits && (
+        <fieldset class="sizes" data-testid="sizes">
+          <legend>{t("size")}</legend>
+          {["documents", "units"].map((each) => (
+            <label key={each}>
+              <input type="radio" name="size" value={each} checked={size === each} onChange={() => setSize(each)} />{" "}
+              {t(`size_${each}`)}
+            </label>
+          ))}
+        </fieldset>
+      )}
       {boxes && (
         // The table below says the same: the map is for the eye only.
         <div ref={box} aria-hidden="true">
@@ -142,7 +155,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
                     stroke={b.value == null ? "#545d6b" : "#0e1116"}
                     stroke-dasharray={b.value == null ? "3 3" : undefined}
                   >
-                    <title>{`${b.key === LOOSE ? name : b.key}, ${t("documents", { count: b.documents })}, ${shown(b.value)}`}</title>
+                    <title>{`${b.key === LOOSE ? name : b.key}, ${t(size, { count: b[size] })}, ${shown(b.value)}`}</title>
                   </rect>
                   {room > 3 && h >= LINE - 1 && (
                     <text x="6" y="13" fill={b.value > 0.5 ? "#000" : "#fff"} pointer-events="none">
@@ -160,7 +173,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
             <span>
               <i class="none" /> {t("not_measured")}
             </span>
-            <span>{t("area")}</span>
+            {!hasUnits && <span>{t("area")}</span>}
           </p>
         </div>
       )}
@@ -173,6 +186,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
               <tr>
                 <th>{t("folder")}</th>
                 <th class="number">{t("count")}</th>
+                {hasUnits && <th class="number">{t("size_units")}</th>}
                 <th class="number">{t("value")}</th>
               </tr>
             </thead>
@@ -183,6 +197,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
                     {row.key === LOOSE ? t("at_root") : <Path path={row.key} />}
                   </td>
                   <td class="number">{row.documents}</td>
+                  {hasUnits && <td class="number">{row.units}</td>}
                   <td class="number">{shown(row.value)}</td>
                 </tr>
               ))}

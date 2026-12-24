@@ -54,6 +54,8 @@
   "open_subgraph": "Show the graph",
   "close_graph": "Close the graph",
   "stopped": "The answer was stopped before its end.",
+  "all": "All conversations",
+  "running": "Answering now",
   "past": "Past conversations",
   "older": "Older ones ({count})",
   "fresh": "Start a new one"

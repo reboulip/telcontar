@@ -38,15 +38,37 @@ export function viewOfLink(address) {
 // The dialogue screen (AL12): turns with the embedded runtime over runtime.chat, its events read
 // with runtime.chat_events while a turn runs, a journey to start from, the views a turn opens, and
 // the questions of the server, which only the user answers here.
-// The daemon keeps the conversations: coming back to this screen opens the current one again, its
-// running turn included, and the start of a new one lists the past ones.
-// A route's object names the journey to start from (#/<kb>/dialogue/discover: the right-click menu).
-export function Dialogue({ session, kb, navigate, t, route }) {
+// The daemon keeps the conversations: the address of one (#/<kb>/dialogue/<id>) opens it again, its
+// running turn included; without an id, the screen starts a new one and lists the past ones.
+// A route's object can also name the journey to start from (#/<kb>/dialogue/discover: the
+// right-click menu).
+export const chatOf = (obj) => (JOURNEYS.includes(obj) ? "" : obj || "");
+
+// Another conversation is another component: what the one left behind still receives goes nowhere.
+export function Dialogue(props) {
+  const obj = props.route?.obj || "";
+  const seen = useRef({ obj, id: chatOf(obj), key: 0 }).current;
+  if (seen.obj !== obj) {
+    seen.obj = obj;
+    if (seen.id !== chatOf(obj)) Object.assign(seen, { id: chatOf(obj), key: seen.key + 1 });
+  }
+  // A new conversation gets its address with its first turn, and goes on where it is.
+  const started = (id) => {
+    if (seen.id === id) return;
+    seen.id = id;
+    props.navigate({ screen: "dialogue", obj: id });
+  };
+  return <Conversation key={seen.key} {...props} id={seen.id} started={started} />;
+}
+
+function Conversation({ session, kb, navigate, t, route, id, started }) {
   const talk = talkOf(session, kb);
-  const [chat, setChat] = useState(null); // {id, next}: the chat goes on with its id
+  const chat = useRef(id); // the chat goes on with its id
+  const cursor = useRef(0); // the events already read
   const [past, setPast] = useState([]);
   const [turns, setTurns] = useState([]);
-  const [text, setText] = useState(talk.draft); // what a decision in another screen left to say
+  const mine = id === (talk.chat || ""); // what a decision in another screen left to say is for one conversation
+  const [text, setText] = useState(mine ? talk.draft : "");
   const [journey, setJourney] = useState(JOURNEYS.includes(route?.obj) ? route.obj : "");
   const [ask, setAsk] = useState(null);
   const [answer, setAnswer] = useState(null);
@@ -57,8 +79,8 @@ export function Dialogue({ session, kb, navigate, t, route }) {
   const live = useRef(true);
   useEffect(() => () => (live.current = false), []);
   useEffect(() => {
-    talk.draft = "";
-    if (talk.chat && !JOURNEYS.includes(route?.obj)) reopen(talk.chat);
+    if (mine) talk.draft = "";
+    if (id) reopen();
     else list();
   }, []);
   // A new journey in the address of a screen that is already open (a second right-click).
@@ -91,14 +113,13 @@ export function Dialogue({ session, kb, navigate, t, route }) {
     );
 
   // Follow a turn that runs until it ends.
-  const follow = async (started, from) => {
-    let next = from;
+  const follow = async (jobId) => {
     for (;;) {
-      const job = await session.call("job.status", { job_id: started.job_id });
-      const page = await session.call("runtime.chat_events", { chat_id: started.chat_id, since: next });
-      next = page.next;
+      const job = await session.call("job.status", { job_id: jobId });
+      const page = await session.call("runtime.chat_events", { chat_id: chat.current, since: cursor.current });
       if (!live.current) return;
-      apply(page.events, started.job_id);
+      cursor.current = page.next;
+      apply(page.events, jobId);
       if (ENDED.has(job.state)) {
         setAsk(null);
         if (job.state === "succeeded") update(() => ({ text: job.result.text, report: job.result }));
@@ -107,10 +128,9 @@ export function Dialogue({ session, kb, navigate, t, route }) {
       }
       await new Promise((done) => setTimeout(done, TIMING.poll));
     }
-    setChat({ id: started.chat_id, next });
   };
 
-  const reopen = async (id) => {
+  const reopen = async () => {
     setBusy(true);
     setNote("");
     try {
@@ -130,8 +150,7 @@ export function Dialogue({ session, kb, navigate, t, route }) {
       if (now) shown.push({ who: "user", text: now.text }, { who: "model", text: "", tools: [], views: [] });
       talk.chat = id;
       setTurns(shown);
-      setChat({ id, next: 0 });
-      if (now) await follow({ job_id: now.job_id, chat_id: id }, 0);
+      if (now) await follow(now.job_id);
     } catch (error) {
       setNote(problem(error));
     }
@@ -147,13 +166,15 @@ export function Dialogue({ session, kb, navigate, t, route }) {
     setBusy(true);
     setNote("");
     try {
-      const wire = { kb, ...(said ? { text: said } : {}), ...(chat ? { chat_id: chat.id } : {}), ...(journey ? { prompt: journey } : {}) };
-      const started = await session.call("runtime.chat", wire);
-      talk.chat = started.chat_id;
+      const wire = { kb, ...(said ? { text: said } : {}), ...(chat.current ? { chat_id: chat.current } : {}), ...(journey ? { prompt: journey } : {}) };
+      const sent = await session.call("runtime.chat", wire);
+      if (!live.current) return; // the user left: the list has it
+      talk.chat = chat.current = sent.chat_id;
+      started(sent.chat_id);
       setText("");
       setJourney("");
-      setTurns((before) => [...before, { who: "user", text: started.said }, { who: "model", text: "", tools: [], views: [] }]);
-      await follow(started, chat?.id === started.chat_id ? chat.next : 0);
+      setTurns((before) => [...before, { who: "user", text: sent.said }, { who: "model", text: "", tools: [], views: [] }]);
+      await follow(sent.job_id);
     } catch (error) {
       setNote(error.code === "job_running" ? t("dialogue.busy") : problem(error));
     }
@@ -191,18 +212,25 @@ export function Dialogue({ session, kb, navigate, t, route }) {
   };
   const pastRow = (row) => (
     <li key={row.chat_id}>
-      <button type="button" class="open" disabled={busy} onClick={() => reopen(row.chat_id)}>
+      <button type="button" class="open" disabled={busy} onClick={() => navigate({ screen: "dialogue", obj: row.chat_id })}>
         <span class="what">
           <bdi>{row.title}</bdi>
-          <span class="muted">{t.when(row.updated_at)}</span>
+          <span class="muted">{row.running ? t("dialogue.running") : t.when(row.updated_at)}</span>
         </span>
       </button>
     </li>
   );
+  const talking = Boolean(id || turns.length);
+  const leave = () => navigate({ screen: "dialogue", obj: "" });
   return (
     <section class="dialogue">
-      <h1 class={turns.length ? "unseen" : ""}>{t("dialogue.title")}</h1>
-      {!turns.length && (
+      {talking && (
+        <button type="button" class="back" data-testid="to-chats" onClick={leave}>
+          {t("dialogue.all")}
+        </button>
+      )}
+      <h1 class={talking ? "unseen" : ""}>{t("dialogue.title")}</h1>
+      {!talking && (
         <>
           <p class="lead">{t("dialogue.about")}</p>
           {past.length > 0 && (
@@ -347,7 +375,7 @@ export function Dialogue({ session, kb, navigate, t, route }) {
             }}
           />
           <div class="actions">
-            <label class="journey" hidden={!turns.length}>
+            <label class="journey" hidden={!talking}>
               {t("dialogue.journey")}
               <select data-testid="journey" value={journey} onChange={(event) => setJourney(event.currentTarget.value)}>
                 <option value="">{t("dialogue.free")}</option>
@@ -361,14 +389,8 @@ export function Dialogue({ session, kb, navigate, t, route }) {
             <button
               type="button"
               data-testid="new-chat"
-              hidden={!turns.length}
-              onClick={() => {
-                talk.chat = null;
-                setChat(null);
-                setTurns([]);
-                setGraph(null);
-                list();
-              }}
+              hidden={!talking}
+              onClick={leave}
             >
               {t("dialogue.new")}
             </button>

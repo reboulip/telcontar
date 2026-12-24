@@ -47,6 +47,8 @@
 
 /* The dialogue. 1.x gave the user silver and telcontar gold: they keep them. */
 .dialogue { max-width: 50rem; margin: 0 auto; }
+/* Under the header, whose height changes at 1080px: the way back stays in sight in a long conversation. */
+.dialogue > .back { position: sticky; z-index: 2; top: 59px; display: block; width: calc(100% + 8px); background: var(--page); text-align: left; }
 .turns > li { margin: 0 0 26px; }
 .turns > .user { display: flex; justify-content: flex-end; }
 .turns > .user > p { max-width: 80%; margin: 0; padding: 9px 15px; border-radius: 12px 12px 2px 12px; background: var(--silver); color: var(--page); white-space: pre-wrap; }
@@ -106,6 +108,7 @@
   .app-header .brand { min-height: 52px; }
   .app-header nav:not(nav + nav) { order: 5; overflow-x: auto; width: 100%; margin: 0 -12px; scrollbar-width: none; }
   .app-header nav button { min-height: 42px; }
+  .dialogue > .back { top: 95px; }
 }
 @media (max-width: 720px) {
   :is(.schema, .ask) :is(.choice, .schema-choice > label):has(> :is(select, input:not([type="checkbox"]))) { grid-template-columns: minmax(0, 1fr); gap: 4px; }

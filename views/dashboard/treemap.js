@@ -7,23 +7,25 @@ export const LOOSE = "./"; // the documents in no folder: no folder can have thi
 
 // One row per folder down to MAX_DEPTH, with the documents directly in it: a bucket counts every
 // document below its folder, and the documents in no folder have their own (kb.status, Reliability).
-export function folderRows(status) {
+// `size` is what the area of a box follows: "documents" or "units".
+export function folderRows(status, size = "documents") {
   const buckets = status.reliability.by_folder.filter(
     (b) => b.key && b.key.split("/").length <= MAX_DEPTH,
   );
   const parentOf = (key) => (key.includes("/") ? key.slice(0, key.lastIndexOf("/")) : ROOT);
   const below = {};
-  for (const b of buckets) below[parentOf(b.key)] = (below[parentOf(b.key)] || 0) + b.documents;
+  for (const b of buckets) below[parentOf(b.key)] = (below[parentOf(b.key)] || 0) + (b[size] || 0);
   const rows = buckets.map((b) => ({
     key: b.key,
     parent: parentOf(b.key),
     value: b.value,
     documents: b.documents,
-    own: Math.max(0, b.documents - (below[b.key] || 0)),
+    units: b.units || 0,
+    own: Math.max(0, (b[size] || 0) - (below[b.key] || 0)),
   }));
   const top = { key: ROOT, parent: null, value: status.reliability.base, documents: status.documents.live };
   const loose = status.reliability.at_root;
-  if (loose) rows.unshift({ ...loose, key: LOOSE, parent: ROOT, own: loose.documents });
+  if (loose) rows.unshift({ ...loose, key: LOOSE, parent: ROOT, own: loose[size] || 0 });
   return [{ ...top, own: 0 }, ...rows];
 }
 
@@ -36,5 +38,5 @@ export function layout(rows, width, height) {
     .sum((r) => r.own);
   if (!root.value) return null;
   treemap().size([width, height]).paddingInner(3).paddingOuter(3).paddingTop(18)(root);
-  return root.descendants().filter((n) => n.depth > 0).map((n) => ({ ...n.data, x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 }));
+  return root.descendants().filter((n) => n.depth > 0 && n.value > 0).map((n) => ({ ...n.data, x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 }));
 }

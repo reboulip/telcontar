@@ -173,6 +173,16 @@ async def test_levels_markers_and_reliability(client: InProcessClient, kb: str) 
     assert result["reliability"]["by_field"]["title"] == round(0.45 / 9, 4)  # 8 required gaps
 
 
+async def test_the_folders_count_the_knowledge_units(client: InProcessClient, kb: str) -> None:
+    opened = base_of(client, kb)
+    row = opened.state.query("SELECT content_id FROM documents WHERE path = 'docs/file-4.txt'")[0]
+    for name, state in (("K1", "proposed"), ("K2", "validated"), ("K3", "rejected")):
+        source = {"fragment": f"{row['content_id']}#p=1"}
+        opened.records.upsert("ku", name, {"status": state, "provenance": source})
+    folders = (await status(client, kb))["reliability"]["by_folder"]
+    assert {b["key"]: b["units"] for b in folders} == {"docs": 2, "notes": 0}
+
+
 async def test_a_value_made_under_an_older_field_version_is_stale(
     client: InProcessClient, kb: str
 ) -> None:

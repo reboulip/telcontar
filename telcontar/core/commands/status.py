@@ -220,11 +220,26 @@ def kb_status(ctx: CallContext, params: StatusParams) -> KbStatus:
         documents=Documents(tracked=len(tracked), live=len(live)),
         files=files,
         knowledge=Knowledge(levels={name: levels.get(name, 0) for name in LEVELS}, markers=markers),
-        reliability=reliability(profile, ((r["path"], merged_by_doc[r["doc_id"]]) for r in live)),
+        reliability=reliability(
+            profile,
+            ((r["path"], merged_by_doc[r["doc_id"]]) for r in live),
+            _units_by_path(kb, live),
+        ),
         suggestions=_suggestions(files, to_analyse, markers["stale"], jobs),
         readme=(readme := readme_state(kb)),
         readme_hint=README_NOTES.get(readme),
     )
+
+
+def _units_by_path(kb: KnowledgeBase, live: list[dict[str, Any]]) -> Counter[str]:
+    """How many knowledge units each live document gives. Two copies of a content each count its
+    units: both folders hold them."""
+    per_content: Counter[str] = Counter()
+    for _, data in kb.records.live("ku"):
+        source = (data.get("provenance") or {}).get("fragment")
+        if data.get("status") != "rejected" and isinstance(source, str):
+            per_content[source.split("#", 1)[0]] += 1
+    return Counter({row["path"]: per_content[row["content_id"]] for row in live})
 
 
 def _type_of(merged: dict[str, Any]) -> str | None:

@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from telcontar.core.clock import to_iso
 from telcontar.core.commands import command
 from telcontar.core import budget, chats
 from telcontar.core.commands.runtime import user_price
@@ -301,11 +302,29 @@ class ChatsParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class ChatRunning(BaseModel):
+    job_id: str
+    text: str
+    """What the user said."""
+
+
+def _running(ctx: CallContext, kb_id: str) -> dict[str, ChatRunning]:
+    """The turn that runs now in each conversation of the base."""
+    found = {}
+    for row in ctx.jobs.jobs(kb_id):
+        if row["kind"] == CHAT and row["state"] in (JobState.queued, JobState.running):
+            sent = ctx.jobs.get(row["job_id"]).params
+            found[sent["chat_id"]] = ChatRunning(job_id=row["job_id"], text=sent["said"])
+    return found
+
+
 class ChatRow(BaseModel):
     chat_id: str
     title: str
     """The first line the user wrote."""
     updated_at: str
+    running: bool = False
+    """A turn runs now. The file of a new conversation comes with the end of its first turn."""
 
 
 class ChatList(BaseModel):
@@ -317,8 +336,15 @@ def chat_list(ctx: CallContext, params: ChatsParams) -> ChatList:
     """The last conversations of this base, newest first. For the user only."""
     ctx.require_user("reading the dialogue")
     assert ctx.kb is not None  # needs_kb
-    rows = chats.listing(ctx.home.kb_dir(ctx.kb.kb_id))
-    return ChatList(chats=[ChatRow(**row) for row in rows])
+    kb_id = ctx.kb.kb_id
+    found = {row["chat_id"]: ChatRow(**row) for row in chats.listing(ctx.home.kb_dir(kb_id))}
+    now = []
+    for chat_id, turn in _running(ctx, kb_id).items():
+        row = found.pop(chat_id, None) or ChatRow(
+            chat_id=chat_id, title=chats.title_of(turn.text), updated_at=to_iso(ctx.now())
+        )
+        now.append(row.model_copy(update={"running": True}))
+    return ChatList(chats=[*now, *found.values()])
 
 
 class ChatGetParams(BaseModel):
@@ -337,12 +363,6 @@ class ChatTurn(BaseModel):
     total_tokens: int
 
 
-class ChatRunning(BaseModel):
-    job_id: str
-    text: str
-    """What the user said."""
-
-
 class ChatShown(BaseModel):
     turns: list[ChatTurn]
     running: ChatRunning | None
@@ -355,12 +375,7 @@ def chat_get(ctx: CallContext, params: ChatGetParams) -> ChatShown:
     ctx.require_user("reading the dialogue")
     assert ctx.kb is not None  # needs_kb
     kb_id = ctx.kb.kb_id
-    running = None
-    for row in ctx.jobs.jobs(kb_id):
-        if row["kind"] == CHAT and row["state"] in (JobState.queued, JobState.running):
-            sent = ctx.jobs.get(row["job_id"]).params
-            if sent["chat_id"] == params.chat_id:
-                running = ChatRunning(job_id=row["job_id"], text=sent["said"])
+    running = _running(ctx, kb_id).get(params.chat_id)
     found = chats.turns(ctx.home.kb_dir(kb_id), params.chat_id)
     if running and any(turn["job_id"] == running.job_id for turn in found):
         running = None  # it just ended: its turn is in the file

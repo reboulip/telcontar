@@ -152,7 +152,7 @@ CHECK = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
         "1. Call kb_status. If files are new or changed, run kb_scan and wait with job_status.\n"
-        "2. Read the resource tct://kb/check: each finding has a status, a count, examples and the "
+        "2. Call kb_read with the view check: each finding has a status, a count, examples and the "
         "journey that deals with it. Say what was not checked and why.\n"
         "3. Summarise in a few lines, most useful first, and ask the user what to deal with.\n"
         "4. For exact duplicates: kb_duplicates, then plan_create (a title and a rationale), one "
@@ -165,7 +165,7 @@ CHECK = {
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
         "1. Appeler kb_status. S'il y a des fichiers nouveaux ou modifiés, lancer kb_scan et "
         "attendre avec job_status.\n"
-        "2. Lire la ressource tct://kb/check : chaque constat a un statut, un nombre, des exemples "
+        "2. Appeler kb_read avec la vue check : chaque constat a un statut, un nombre, des exemples "
         "et le parcours qui le traite. Dire ce qui n'a pas été vérifié et pourquoi.\n"
         "3. Résumer en quelques lignes, le plus utile d'abord, et demander à l'utilisateur quoi "
         "traiter.\n"
@@ -179,7 +179,7 @@ CHECK = {
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
         "1. kb_status aufrufen. Bei neuen oder geänderten Dateien kb_scan starten und mit "
         "job_status warten.\n"
-        "2. Die Ressource tct://kb/check lesen: jeder Befund hat Status, Anzahl, Beispiele und den "
+        "2. kb_read mit der Sicht check aufrufen: jeder Befund hat Status, Anzahl, Beispiele und den "
         "Ablauf, der ihn behandelt. Sagen, was nicht geprüft wurde und warum.\n"
         "3. In wenigen Zeilen zusammenfassen, das Nützlichste zuerst, und den Benutzer fragen, was "
         "behandelt werden soll.\n"
@@ -237,7 +237,7 @@ DISCOVER = {
 ASK = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
-        "1. Read the sheet below, tct://kb/glossary and tct://kb/memory.\n"
+        "1. Read the sheet below, then kb_read with the views glossary and memory.\n"
         "2. Map the question to nodes: look up its words in the glossary, then call search with "
         "mode any (it also finds concepts, entities and knowledge units).\n"
         "3. Call graph_query on those ids: the units ABOUT a concept, the fragment a unit comes "
@@ -248,7 +248,7 @@ ASK = {
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
-        "1. Lire la fiche ci-dessous, tct://kb/glossary et tct://kb/memory.\n"
+        "1. Lire la fiche ci-dessous, puis kb_read avec les vues glossary et memory.\n"
         "2. Relier la question à des nœuds : chercher ses mots dans le glossaire, puis appeler "
         "search avec mode any (il trouve aussi concepts, entités et unités de connaissance).\n"
         "3. Appeler graph_query sur ces ids : les unités ABOUT un concept, le fragment d'où vient "
@@ -260,7 +260,7 @@ ASK = {
     ),
     "de": (
         "Dem Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
-        "1. Den Steckbrief unten, tct://kb/glossary und tct://kb/memory lesen.\n"
+        "1. Den Steckbrief unten lesen, dann kb_read mit den Sichten glossary und memory.\n"
         "2. Die Frage auf Knoten abbilden: ihre Wörter im Glossar suchen, dann search mit mode any "
         "aufrufen (findet auch Konzepte, Entitäten und Wissenseinheiten).\n"
         "3. graph_query auf diese ids aufrufen: die Einheiten ABOUT ein Konzept, das Fragment einer "
@@ -274,10 +274,10 @@ ASK = {
 TAXONOMY = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
-        "1. Read tct://kb/taxonomy and the folders listed below. Read varied documents with "
+        "1. Call kb_read with the view taxonomy and read the folders listed below. Read varied documents with "
         "discovery_sample and doc_text.\n"
         "2. Ask the user how they look for their documents. Propose a small taxonomy (a template of "
-        "tct://kb/taxonomy helps): a definition and a match rule per category.\n"
+        "that view helps): a definition and a match rule per category.\n"
         "3. Save it with taxonomy_save as a draft, show it, then save it as validated: the user "
         "validates it.\n"
         "4. placement_suggest, job_status, then placement_plan and plan_preview. Show what moves "
@@ -285,10 +285,10 @@ TAXONOMY = {
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
-        "1. Lire tct://kb/taxonomy et les dossiers listés plus bas. Lire des documents variés avec "
+        "1. Appeler kb_read avec la vue taxonomy et lire les dossiers listés plus bas. Lire des documents variés avec "
         "discovery_sample et doc_text.\n"
         "2. Demander à l'utilisateur comment il cherche ses documents. Proposer un petit plan de "
-        "classement (un modèle de tct://kb/taxonomy aide) : une définition et une règle match par "
+        "classement (un modèle de cette vue aide) : une définition et une règle match par "
         "catégorie.\n"
         "3. L'enregistrer avec taxonomy_save en brouillon, le montrer, puis l'enregistrer comme "
         "validé : l'utilisateur le valide.\n"
@@ -297,10 +297,10 @@ TAXONOMY = {
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
-        "1. tct://kb/taxonomy und die unten aufgeführten Ordner lesen. Verschiedene Dokumente mit "
+        "1. kb_read mit der Sicht taxonomy aufrufen und die unten aufgeführten Ordner lesen. Verschiedene Dokumente mit "
         "discovery_sample und doc_text lesen.\n"
         "2. Den Benutzer fragen, wie er seine Dokumente sucht. Einen kleinen Ablageplan vorschlagen "
-        "(eine Vorlage aus tct://kb/taxonomy hilft): je Kategorie eine Definition und eine "
+        "(eine Vorlage aus dieser Sicht hilft): je Kategorie eine Definition und eine "
         "match-Regel.\n"
         "3. Mit taxonomy_save als Entwurf speichern, zeigen, dann als validiert speichern: der "
         "Benutzer bestätigt ihn.\n"
@@ -311,7 +311,7 @@ TAXONOMY = {
 VENTILATE = {
     "en": (
         "Follow the skill {skill} if it is installed. Otherwise:\n"
-        "1. Read tct://kb/taxonomy. Without a validated one, use the taxonomy prompt first.\n"
+        "1. Call kb_read with the view taxonomy. Without a validated one, use the taxonomy prompt first.\n"
         "2. placement_suggest, then job_status; its result has the run_id.\n"
         '3. For the undecided documents: analyze with selection {{"placement_run": run_id}}, read '
         "each fragment with doc_text, and record a category with placement_set and an honest "
@@ -321,7 +321,7 @@ VENTILATE = {
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
-        "1. Lire tct://kb/taxonomy. Sans plan de classement validé, utiliser d'abord le prompt "
+        "1. Appeler kb_read avec la vue taxonomy. Sans plan de classement validé, utiliser d'abord le prompt "
         "taxonomy.\n"
         "2. placement_suggest, puis job_status ; son résultat contient le run_id.\n"
         '3. Pour les documents indécis : analyze avec selection {{"placement_run": run_id}}, '
@@ -332,7 +332,7 @@ VENTILATE = {
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
-        "1. tct://kb/taxonomy lesen. Ohne bestätigten Ablageplan zuerst den taxonomy-Prompt "
+        "1. kb_read mit der Sicht taxonomy aufrufen. Ohne bestätigten Ablageplan zuerst den taxonomy-Prompt "
         "verwenden.\n"
         "2. placement_suggest, dann job_status; das Ergebnis enthält die run_id.\n"
         '3. Für die offenen Dokumente: analyze mit selection {{"placement_run": run_id}}, jedes '
@@ -468,9 +468,9 @@ SHORT = {  # every journey answers the same way (Gate G4: short answers)
     "Wartet etwas auf den Benutzer, in einer Zeile sagen, was und wo.",
 }
 VIEWS = {  # most clients show no resource to the model
-    "en": "If you cannot read a tct://kb/<view> resource, call kb_read with that view.",
-    "fr": "Si une ressource tct://kb/<view> n'est pas lisible, appeler kb_read avec cette vue.",
-    "de": "Ist eine Ressource tct://kb/<view> nicht lesbar, kb_read mit dieser Ansicht aufrufen.",
+    "en": "What kb_read gives for a view is also the resource tct://kb/<view>.",
+    "fr": "Ce que kb_read donne pour une vue est aussi la ressource tct://kb/<view>.",
+    "de": "Was kb_read für eine Sicht liefert, ist auch die Ressource tct://kb/<view>.",
 }
 
 

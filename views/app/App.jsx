@@ -2,9 +2,9 @@ import { useEffect, useState } from "preact/hooks";
 import { problem, speak, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
 import { AllowFolders } from "./AllowFolders.jsx";
+import { chatOf } from "./Dialogue.jsx";
 import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
-import { talkOf } from "./talk.js";
 
 const NO_KB = "-";
 export const KEEP_ALIVE_MS = 60_000; // well under the daemon's idle timeout (15 minutes)
@@ -19,11 +19,18 @@ export function routeOf({ kb, screen, obj }) {
   return `#/${kb || NO_KB}/${screen}${obj ? `/${obj}` : ""}`;
 }
 
+// The next route, with `from`: the conversation the user just left for this screen, if any.
+export function after(before, next) {
+  if (next.kb !== before.kb) return next;
+  if (next.screen === before.screen) return { ...next, from: before.from };
+  return { ...next, from: before.screen === "dialogue" ? chatOf(before.obj) : "" };
+}
+
 const browserLang = () => (globalThis.navigator?.language || "en").slice(0, 2);
 
 export function App({ open, env = window }) {
   const [state, setState] = useState({ session: null, settings: null, bases: [], error: null });
-  const [route, setRoute] = useState(() => parseRoute(env.location.hash));
+  const [route, setRoute] = useState(() => parseRoute(env.location.hash)); // and `from`, see `after`
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
   const [update, setUpdate] = useState(null); // a newer release, unless the user turned the look off
   const [refused, setRefused] = useState(""); // the folder of a base where the system refused a write
@@ -32,7 +39,7 @@ export function App({ open, env = window }) {
   useEffect(() => {
     if (session) session.onRefused = setRefused;
   }, [session]);
-  useEffect(() => setRefused(""), [route.kb]);
+  useEffect(() => setRefused(""), [route.kb, route.screen]);
 
   useEffect(() => {
     let live = true;
@@ -42,7 +49,7 @@ export function App({ open, env = window }) {
         if (live) setState({ session: next, settings: found, bases: listed.bases, error: null });
       })
       .catch((failure) => live && setState((before) => ({ ...before, error: failure })));
-    const follow = () => setRoute(parseRoute(env.location.hash));
+    const follow = () => setRoute((before) => after(before, parseRoute(env.location.hash)));
     env.addEventListener("hashchange", follow);
     return () => {
       live = false;
@@ -221,8 +228,13 @@ export function App({ open, env = window }) {
         )}
       </header>
       <main data-testid={`screen-${current.id}`} lang={screenLang}>
-        {current.needsKb && current.id !== "dialogue" && route.kb && talkOf(session, route.kb).chat && (
-          <button type="button" class="back" data-testid="to-dialogue" onClick={() => navigate({ screen: "dialogue" })}>
+        {route.from && (
+          <button
+            type="button"
+            class="back"
+            data-testid="to-dialogue"
+            onClick={() => navigate({ screen: "dialogue", obj: route.from })}
+          >
             {t("app.to_dialogue")}
           </button>
         )}

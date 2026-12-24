@@ -1,7 +1,7 @@
 // The app page: its session, its first run, its screens, and the views it opens as the user.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { App, KEEP_ALIVE_MS, parseRoute, routeOf } from "../app/App.jsx";
+import { App, KEEP_ALIVE_MS, after, parseRoute, routeOf } from "../app/App.jsx";
 import { Bases } from "../app/Bases.jsx";
 import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
@@ -181,6 +181,32 @@ describe("app", () => {
     fireEvent.input(screen.getByTestId("text"), { target: { value: "a draft about K2" } });
     where.location.hash = "#/K1/dialogue"; // open already: no loading screen in between
     await waitFor(() => expect(screen.getByTestId("text").value).toBe(""));
+  });
+
+  it("offers the way back to a conversation only to who comes from it", () => {
+    const go = (...hashes) => hashes.map(parseRoute).reduce(after).from || "";
+    expect(go("#/K1/dialogue/C1", "#/K1/settings/profile")).toBe("C1");
+    expect(go("#/K1/dialogue/C1", "#/K1/plans/P1", "#/K1/plans")).toBe("C1");
+    expect(go("#/K1/dialogue/C1", "#/K1/plans/P1", "#/K1/journal")).toBe("");
+    expect(go("#/K1/dialogue", "#/K1/plans")).toBe("");
+    expect(go("#/K1/dialogue/discover", "#/K1/plans")).toBe("");
+    expect(go("#/K1/dialogue/C1", "#/K2/plans")).toBe("");
+  });
+
+  it("shows the way back, and clears the refused folder with the screen", async () => {
+    const session = fakeSession("en", []);
+    const where = env("#/K1/dialogue/C1");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("text"));
+    where.location.hash = "#/K1/journal";
+    fireEvent.click(await waitFor(() => screen.getByTestId("to-dialogue")));
+    expect(where.location.hash).toBe("#/K1/dialogue/C1");
+    await waitFor(() => screen.getByTestId("to-chats"));
+    session.onRefused("/base");
+    await waitFor(() => screen.getByTestId("allow-folders"));
+    where.location.hash = "#/K1/journal";
+    await waitFor(() => screen.getByTestId("to-dialogue"));
+    await waitFor(() => expect(screen.queryByTestId("allow-folders")).toBe(null));
   });
 
   it("needs a base for a base's screens", async () => {

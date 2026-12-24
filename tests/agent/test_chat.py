@@ -133,6 +133,7 @@ async def test_a_form_goes_to_the_user_and_only_the_user_answers_it(
     apply: Step = ("plan_apply", {"plan_id": plan_id, "confirm_token": token})
     refused: list[str] = []
     again: list[dict[str, Any]] = []
+    listed: list[dict[str, Any]] = []
 
     def answer(event: dict[str, Any]) -> None:
         if event["type"] != "runtime.chat.ask":
@@ -145,6 +146,7 @@ async def test_a_form_goes_to_the_user_and_only_the_user_answers_it(
                 await client.engine.call("runtime.answer", wire, actor=CHAT_ACTOR)
             except TctError as exc:
                 refused.append(exc.code)
+            listed.extend((await client.call("runtime.chats", {"kb": kb}))["chats"])
             await client.call("runtime.answer", wire)
             page = await client.call("runtime.chat_events", {"chat_id": event["chat_id"]})
             again.extend(e for e in page["events"] if e["type"] == "runtime.chat.ask")
@@ -158,6 +160,10 @@ async def test_a_form_goes_to_the_user_and_only_the_user_answers_it(
         result = fake.requests[1]["turn"].result("plan_apply")
     assert refused == [ErrorCode.approval_required]
     assert again == []  # a page that comes back to the turn is not asked twice
+    [row] = listed  # a conversation whose first turn still runs is in the list
+    assert (row["chat_id"], row["title"]) == (said["chat_id"], "Apply the plan.") and row["running"]
+    [row] = (await client.call("runtime.chats", {"kb": kb}))["chats"]
+    assert not row["running"]
     assert said["tools"] == ["plan_apply"] and "job_id" in json.dumps(result)
     assert stored(client, kb, plan_id).approval["via"] == "elicitation"
     with pytest.raises(TctError) as caught:  # answered once, and the turn is over

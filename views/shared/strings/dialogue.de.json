@@ -54,6 +54,8 @@
   "open_subgraph": "Graph zeigen",
   "close_graph": "Graph schließen",
   "stopped": "Die Antwort wurde vor dem Ende angehalten.",
+  "all": "Alle Gespräche",
+  "running": "Antwortet gerade",
   "past": "Frühere Gespräche",
   "older": "Ältere ({count})",
   "fresh": "Ein neues beginnen"

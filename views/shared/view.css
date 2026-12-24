@@ -233,6 +233,8 @@ button.more { margin-top: 12px; }
 .heading { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; justify-content: space-between; }
 .map { display: block; width: 100%; border-radius: 3px; }
 .map text { font: 500 12.5px var(--body); }
+.sizes { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; }
+.sizes legend { float: left; margin-right: 20px; color: var(--quiet); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 8px 0 0; color: var(--quiet); font-size: 14px; }
 .legend span { display: flex; gap: 8px; align-items: center; }
 .legend i { width: 72px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, #2b323d, #aeb6c4); }
