@@ -63,18 +63,53 @@ phase in progress, then the backlog.
 
 ---
 
+## Phase 40 — Navigation, review and renaming without friction (2.2.0)
+
+*(From issues #92, #94, #95, #96 and #97, triaged on 2026-12-24, with the backlog items that touch the same code. Causes marked "read in the code" were not reproduced: write the failing test first. Specs: `specs/app-runtime.md`, `specs/mcp-surface.md`, `specs/integration-deployment.md`, and ADR-40 for the renames.)*
+
+**Navigation of the app**
+
+- [ ] AO1 · Full pass over the app's journeys with Chromium (issue #95), on a synthetic corpus with the fake provider: first setup, new base, analysis, question, an old conversation, a plan approved then undone, profile, settings, change of base; also the browser's Back button, a reload, the keyboard alone and 390 px. Note what works and what does not, with captures and the number of clicks; then a critical analysis of each improvement (gain, cost, risk, what not to do). Post it on the issue. The user keeps, postpones or rejects each one, with the reason; what is kept becomes an item of this phase. No product code here.
+- [ ] AO2 · Way back in the app: from a conversation, a visible control returns to the list of conversations (`views/app/Dialogue.jsx`); "Back to the conversation" (`views/app/App.jsx`) shows only when the user comes from one. The "allow this folder" panel (`refused`, `views/app/App.jsx`) is cleared when the screen or the base changes. (requires: AO1) [#95]
+- [ ] AO3 · The journeys (`JOURNEYS`, `views/app/Dialogue.jsx`) are offered on the dashboard too, from one shared list; the "Dialogue" screen is named "Conversations" in en, fr and de, in the docs and in the `tct-help` skill. (requires: AO1) [#95]
+- [ ] AO4 · Analysis screen and report (review leftovers of Phase 39): a Stop that fails can be tried again and the keyboard focus is kept in an analysis found again (`views/app/Analysis.jsx`); `failed` counts document ids, and `served_lines` (`telcontar/cli/commands/analyze.py`) no longer promises another try; the estimate adds the length of `driver.reference` when `embedded` (`RUNTIME_OVERHEAD_TOKENS`, `telcontar/core/budget.py`).
+
+**Dashboard map**
+
+- [ ] AO5 · The documents at the root of the base get their own box in the map and their row in the table, also when the base has no folder. `layout` (`views/dashboard/treemap.js`) leaves them out on purpose and returns nothing below two rows. [#92]
+- [ ] AO6 · Switch the map between the number of documents and the number of knowledge units, shown only when the base has units; `kb.status` gives the units per folder, the root included. (requires: AO5) [#92]
+
+**Claude Desktop**
+
+- [ ] AO7 · Tools before resources: the prompts (`telcontar/mcp/prompts.py`), the server instructions (`telcontar/mcp/strings.py`, < 400 tokens each), the tool descriptions (`telcontar/mcp/server.py`) and the skills name `kb_read` first and `tct://kb/<view>` as the other way; the same for `tct://doc`, `tct://concept`, `tct://bundle` and `tct://job` where a tool already gives their content. The runtimes page says how to approve telcontar's tools once for all, and the Claude Desktop install steps give the config path of the Store version and the current menu names (Gate G4, R-00), in three languages. Move the `shortcut:` comment of `WAIT_POLLS` to its line in `server.py`. [#94]
+- [ ] AO8 · Review view (`views/review/BatchReview.jsx`): the proposed folder is preselected; accepting it or picking another one only ticks the row; nothing is saved and the list does not move before the single button at the bottom, which says what it does ("Confirm 12 placements"), then what comes next. The "File" button of the row goes; a row without a proposal is ticked when a folder is picked; the group boxes and "select all" stay. Same gestures for capitalisation and bundles, and in the app (`views/app/Reviews.jsx`). Tests: no gesture on a row saves; both gestures tick it. [#96]
+- [ ] AO9 · One review view per placement run, opened when the run is ready to review: `placement_set` opens it again at each batch today (`telcontar/mcp/server.py`; read in the code). The skill and the prompt follow. Test: a run in several batches shows one view. (requires: AO8) [#96]
+
+**Renaming by convention**
+
+- [ ] AO10 · ADR-44 and the core rule: a naming convention can be approved alone, without a taxonomy (`structure` becomes optional, `telcontar/core/policy.py`), by the user only. A plan made only of renames that follow it is a decision already taken, as in ADR-40: it needs no other approval, except in `always` mode or under a stricter machine policy. For renames only, a field filled by a model counts from `rename_min_confidence` (`VERIFIABLE_SOURCES`, `telcontar/core/conformance.py`). A plan that mixes renames and moves keeps today's rule. A policy approved before this change does not get wider without a new approval. Tests: a name that differs from the convention, or that rests on a missing field or one below the threshold, is never applied without approval. (user decisions, 2026-12-24) [#97]
+- [ ] AO11 · Rename journey, for the assistants, the CLI and the app: the assistant proposes a convention with before / after examples from the base, the user approves or corrects it, telcontar renames. The plan stays internal (journal, undo) and is not shown. The report says how many files are renamed, which are left aside and why, the least sure names, and how to undo. A taken name gets a suffix; `tct undo` gives all the old names back. The `tct-check` skill proposes the convention instead of a "rename plan". User docs in three languages. (requires: AO10) [#97]
+- [ ] AO12 · `tct ventilate` and `placement_plan` also rename the documents they file, with the approved convention, in the same plan: this is how documents added later get their name. A document whose fields are missing or not sure enough is filed and keeps its name. (requires: AO10) [#97]
+
+- [ ] AO13 · Phase 40 acceptance: the criteria of issues #92, #94, #95, #96 and #97 as tests, with the fake provider. Time a large plan of renames in `ci-windows.yml` and write the figure in the performance backlog page: `plan.apply` took 15 minutes for 1707 moves on a Windows PC at Gate G4, and its fix of 2026-12-24 was never measured there. (requires: AO2, AO3, AO4, AO6, AO7, AO9, AO11, AO12)
+- [ ] AO14 · ◆ Gate G7 — release 2.2.0: light user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G7 — release 2.2.0
+>
+> - In Claude Desktop (Claude Work): reading the base asks for no approval, or only once for all (#94); a filing in several batches shows one review view, and only the bottom button saves (#96).
+> - In the same session: make an MCP form fail and keep `mcp-server-telcontar.log` (backlog, "MCP forms in Claude Desktop").
+> - Optional, at the same time: the points "Not checked at Gate G6" of the backlog.
+>
+> **Outcome:**
+
+---
+
 ## Backlog (not scheduled)
 
 *(From the specification's sections 6.7, 11, annex C and the register. Move an item into a numbered phase to schedule it.)*
 
 - Not checked at Gate G6 (the user skipped the run, 2026-12-24): with a real provider, the time and the refusals with `[runtime] parallel` 1 and 4 (AN12), and the assistant's answers on the app and on a profile (AN5, AN7); on a Windows PC, the folder dialog in front of the browser, the Explorer menu offered by the setup, a base in a protected folder.
 - OneNote (issue #80, ADR-43 accepted 2026-12-24): today the user exports sections to Word or PDF. Reading `.one` files is taken up when the occasion comes; the ADR lists what a proof of concept must show first (licence, both storage formats, the reader process on Windows x64 and ARM64).
-- Review leftovers of Phase 39 (ponytail review, 2026-12-24):
-  - The estimate ignores the size of the profile or of the categories sent with each request (`RUNTIME_OVERHEAD_TOKENS`, `telcontar/core/budget.py`): too low with a long one, so the run stops at `limit`. Add the length of `driver.reference` when `embedded`.
-  - `failed` counts a document twice when it fails twice, and `served_lines` (`telcontar/cli/commands/analyze.py`) promises that "the next run tries again", which is false after two readings. Count document ids, and drop the promise.
-  - The "allow this folder" panel stays above another base (`refused`, `views/app/App.jsx`): clear it when the screen changes too.
-  - `views/app/Analysis.jsx`: a Stop that fails cannot be tried again (`stopping` stays true); the keyboard focus is lost in an analysis found again.
-  - `telcontar/mcp/server.py`: the `shortcut:` comment of `WAIT_POLLS` sits above `JOB_WAIT_SECONDS`.
 - Two slow tests fail (seen on 2026-12-24, before Phase 39 too): `test_the_discovery_samples_covers_and_survives_a_restart[M]` counts 1,989 documents where it allows 1,940; `test_twenty_starts_stay_near_the_budget` has a median of 2.2 to 2.5 s for 2 s in the dev container.
 - Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
 - Windows, other-user refusal of the daemon named pipe: proven at each run of `ci-windows.yml` (a second local account, on Windows Server x64); not repeated on a client PC (Gate G5: one account on the laptop).
@@ -82,15 +117,12 @@ phase in progress, then the backlog.
 - Windows 11 modern right-click menu (Gate G5 second run, R-03): the entry is under "Show more options". The first level needs an `IExplorerCommand` DLL in a signed MSIX package, so code signing first (ADR-20).
 - Mistral Vibe Work (Gate G5 second run, R-02): it takes remote MCP servers only (HTTPS). It would need an HTTP transport, authentication and a public address for a server that reads local files: an ADR on the "all local" principle first.
 - Presentation video of telcontar (Gate G5, R-11): the user gives the instructions later.
-- `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Done for 2.0.0 (2026-12-24, Gate G5 D-02): the undo journal stays open, and only the steps that crash recovery needs are flushed to the disk. On Linux, 400 moves went from 1.83 s to 1.35 s, with 40 % fewer flushes. **Not measured on Windows**: time a large plan there before any more work.
 - First `search` of a session takes minutes on `sirh` M (Gates G3 and G4). To measure again: the index work of 2026-12-22 (`search_row`) removed the slow part of an index refill.
 - Performance, the change of architecture (user decision, 2026-12-22; measurements, target, steps, risks and acceptance in `docs/developer/v2/performance-backlog.md`), in this order (P1 is AN13):
   - P2: load the CLI commands on demand (0.73 s before a command starts, 0.39 s possible). Small.
   - P3: the MCP server inside the daemon, `tct mcp` as a light relay (80 MB and 2.3 s a session today). Large, high risk: a Windows proof of concept and an ADR first.
   - P4: MinHash signatures in Rust, only if they take more than half of a `bundle.candidates` run on a real base (19 % on the synthetic corpus).
-- Plan view, drag and drop in the Claude Desktop frame does not work (Gate G4 second run, R-03); the keyboard path does. The rest of the plan view lines was closed on 2026-12-24: documents are grouped by the folder that receives them.
-- Claude Desktop install is laborious (Gate G4 second run, R-00): Store version config path, menus that differ from the docs; consider a Desktop extension bundle (`.mcpb`) installed in one click.
-- MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
+- MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`, collected at Gate G7). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
 - Capitalisation agreement 0.518 on `sirh` M with Claude (Gate G4 second run): contextual and no_value are confused both ways; review the value guidance.
 - Discovery: one correction round cost 210 tool calls on `sirh` M (Gate G4 first run); bound it.
 - `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced three (Gate G4 first run, R-05 Q3); check the generator's dates.
