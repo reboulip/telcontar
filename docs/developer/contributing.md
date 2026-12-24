@@ -311,7 +311,7 @@ uv run python scripts/check_docs_languages.py site
 
 Every page under `docs/` needs an entry in the `nav:` of `mkdocs.yml` (only `ROADMAP-ARCHIVE.md` is excluded), or the strict build fails.
 
-**Translations.** The home page, `getting-started/` and `user-guide/` exist in French and German: `page.fr.md` and `page.de.md` beside `page.md` (`mkdocs-static-i18n`). English is the source: change the three files together. A page without a translation is shown in English. A translated heading that other pages link to keeps the English anchor (`## Les plans {#plans}`). The reference and developer pages stay in English.
+**Translations.** The home page, `getting-started/`, `user-guide/` and `reference/` exist in French and German: `page.fr.md` and `page.de.md` beside `page.md` (`mkdocs-static-i18n`). English is the source: change the three files together. A page without a translation is shown in English. A translated heading that other pages link to keeps the English anchor (`## Les plans {#plans}`). The developer pages stay in English. On the reference pages the code spans (tools, parameters, codes) are the same in the three languages: `tests/packaging/test_docs_languages.py` checks it.
 
 In a sprint, the `doc-keeper` agent updates `docs/**` and `README.md` for the changed features. `CLAUDE.md` says which page owns which topic.
 

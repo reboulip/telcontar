@@ -45,10 +45,10 @@ phase in progress, then the backlog.
 **Documentation and clean-up**
 
 - [x] AN17 · Docs languages: `site_url` is missing in `mkdocs.yml`, so the home page links to `/fr/` instead of `/telcontar/fr/` (404). Set it, make the language selector easy to see, and check in CI that the language links of the built site exist, developer pages included. [#82]
-- [ ] AN18 · Translate the reference pages (`docs/reference/mcp-tools.md`, `docs/reference/profile-schema.md`) into French and German; the drift test covers the three files. The developer pages stay in English. (requires: AN1, AN6, AN17) [#82]
+- [x] AN18 · Translate the reference pages (`docs/reference/mcp-tools.md`, `docs/reference/profile-schema.md`) into French and German; the drift test covers the three files. The developer pages stay in English. (requires: AN1, AN6, AN17) [#82]
 - [x] AN19 · OneNote, study only (issue #80): local notebooks or online ones; reading `.one` files, an export by OneNote (docx, PDF), or online access, against ADR-19 and the "all local" principle; libraries, licences, Windows only or not. The outcome is an ADR with a recommendation, and no code. Post it on the issue, which stays open.
 
-- [ ] AN20 · Phase 39 acceptance: the criteria of issues #89, #90, #91, #88, #87, #85, #83 and #82 as tests, with the fake provider. (requires: AN4, AN5, AN7, AN8, AN9, AN11, AN12, AN14, AN17, AN18)
+- [x] AN20 · Phase 39 acceptance: the criteria of issues #89, #90, #91, #88, #87, #85, #83 and #82 as tests, with the fake provider. (requires: AN4, AN5, AN7, AN8, AN9, AN11, AN12, AN14, AN17, AN18)
 - [ ] AN21 · ◆ Gate G6 — release 2.1.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G6 — release 2.1.0

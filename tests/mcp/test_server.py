@@ -193,8 +193,9 @@ TOOLS = {
 }  # fmt: skip
 
 
-def test_the_reference_page_has_one_heading_per_tool() -> None:
-    page = Path(__file__).parents[2] / "docs" / "reference" / "mcp-tools.md"
+@pytest.mark.parametrize("name", ["mcp-tools.md", "mcp-tools.fr.md", "mcp-tools.de.md"])
+def test_the_reference_page_has_one_heading_per_tool(name: str) -> None:
+    page = Path(__file__).parents[2] / "docs" / "reference" / name
     headings = set(re.findall(r"^### `(\w+)`$", page.read_text("utf-8"), re.MULTILINE))
     assert headings == TOOLS, {"missing": TOOLS - headings, "stale": headings - TOOLS}
 

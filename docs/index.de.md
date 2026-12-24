@@ -46,7 +46,7 @@ Alle drei sprechen mit demselben lokalen Dienst. Er startet bei Bedarf und endet
     Wie eine Basis funktioniert, was Sie damit tun können, wie Sie einen Assistenten verbinden, wann ein
     Plan auf Sie wartet.
 
-- **[Referenz der MCP-Werkzeuge](reference/mcp-tools.md)** (englisch)
+- **[Referenz der MCP-Werkzeuge](reference/mcp-tools.md)**
 
     Jedes Werkzeug, jede Ressource, jeder Prompt und jeder Skill des MCP-Servers.
 

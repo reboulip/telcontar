@@ -45,7 +45,7 @@ Les trois parlent à un même service local, qui démarre au besoin et s'arrête
     Comment marche une base, ce que vous pouvez en faire, comment connecter un assistant, quand un plan
     vous attend.
 
-- **[Référence des outils MCP](reference/mcp-tools.md)** (en anglais)
+- **[Référence des outils MCP](reference/mcp-tools.md)**
 
     Chaque outil, ressource, prompt et compétence du serveur MCP.
 
