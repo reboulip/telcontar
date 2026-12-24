@@ -79,6 +79,10 @@ every limit; you never choose which documents to read.
       lesson, a commitment, a reference figure), each with the `fragment`, a `quote`, the `source`,
       the `producer` and a `confidence`. Skip a statement you cannot support. If a result says
       `unknown fragment`, read that fragment with `doc_text` first.
+   Go on only while documents progress. If a batch brings back the documents of the one before, or
+   if you could write nothing for a whole batch, stop: more turns would only cost the user tokens.
+   Say what blocks (no readable text, a privacy rule, a field you cannot support, a token cap) and
+   what the user can do about it. Do not offer to "go on" when nothing would change.
 7. When the loop ends, call `kb_status` and report its level counts, how many documents you wrote,
    how many were left out and why (and at `L3`, how many graph items and units you wrote). Say that
    the user can ask for a deeper pass (`L3`) or run `tct analyze` again later: unchanged documents

@@ -4,6 +4,8 @@
   "missing": "Folder not found",
   "new": "Add a folder",
   "path": "Full path of the folder",
+  "pick": "Choose the folder…",
+  "picking": "Choose the folder in the window of Windows. If you see no window, look at the taskbar.",
   "name": "Name (optional)",
   "profile": "Kind of documents",
   "create": "Add and scan",

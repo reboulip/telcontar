@@ -46,6 +46,18 @@ ANSWER_WAIT_S = 900.0
 POLL_S = 0.2
 
 
+INSTRUCTIONS = """\
+You are the assistant of the telcontar app, on its Dialogue screen. The user has already chosen the \
+base, a folder of documents, and it is open: leave out the `kb` argument of the tools, and never ask \
+for the path or the name of the base.
+Before you answer a question about telcontar itself (where something is, how to do it), load the \
+skill tct-help, and name only the screens and commands it lists. The menu and the settings are \
+written in "{app}", the screens of this base in "{base}".
+Say that you did something only when a tool did it. Offer to go on only when a next step would change \
+something; else say what blocks and what the user can do.
+Answer in the language of the user, briefly."""
+
+
 def history(folder: Path, chat_id: str) -> list[ModelMessage]:
     """What the model sees again: the last whole turns (a tool call never loses its result)."""
     turns = [t["messages"] for t in chats.turns(folder, chat_id) if t["messages"]]
@@ -176,7 +188,12 @@ async def turn(
         elicitation_handler=asker(engine, kb, ids, questions, between),
         seen_view=seen_view,
     )
-    agent: Agent[None, str] = Agent(model, toolsets=[toolset], capabilities=skills())
+    agent: Agent[None, str] = Agent(
+        model,
+        instructions=INSTRUCTIONS.format(app=engine.config.language or lang, base=lang),
+        toolsets=[toolset],
+        capabilities=skills(),
+    )
     limits = UsageLimits(request_limit=MAX_REQUESTS, total_tokens_limit=limit_tokens)
 
     fresh = False  # a new message starts: a paragraph of its own (#87)

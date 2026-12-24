@@ -6,6 +6,7 @@ from __future__ import annotations
 import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner
@@ -109,3 +110,21 @@ def test_the_app_opens_again_on_the_new_base(
     # Still refused: the app opens on its list of bases.
     CliRunner().invoke(app, ["allow-folders", "--reopen", "--", str(tmp_path / "gone")])
     assert opened[1] == URL
+
+
+async def test_the_user_picks_a_folder_in_the_dialog_of_the_system(
+    client: InProcessClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def picked() -> dict[str, Any]:
+        job = await client.call("kb.pick_folder")
+        return await client.job_wait(job["job_id"], 30)
+
+    for path in ("C:\\Dossier \u00e9t\u00e9", None):  # None: the user cancelled
+        monkeypatch.setattr(folders, "pick", lambda path=path: path)
+        assert (await picked())["result"] == {"path": path}
+    monkeypatch.undo()
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("kb.pick_folder", {}, actor="mcp:model")
+    assert caught.value.code == ErrorCode.approval_required
+    if sys.platform != "win32":
+        assert (await picked())["error"]["code"] == "not_supported"

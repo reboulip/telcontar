@@ -3,6 +3,7 @@ import { problem, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
 import { AllowFolders } from "./AllowFolders.jsx";
 import { runJob } from "./jobs.js";
+import { PickFolder } from "./PickFolder.jsx";
 
 const STEPS = ["language", "runtimes", "explorer", "provider", "models", "base", "check"]; // telcontar/install/setup.py
 
@@ -289,6 +290,7 @@ export function Setup({ session, language, done }) {
             onInput={(event) => change({ base: event.currentTarget.value })}
           />
         </label>
+          <PickFolder session={session} onPick={(base) => change({ base })} t={t} />
         {answers.base.trim() && (
           <label class="choice">
             {t("setup.profile")}{" "}

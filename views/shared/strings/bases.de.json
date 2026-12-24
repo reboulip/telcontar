@@ -4,6 +4,8 @@
   "missing": "Ordner nicht gefunden",
   "new": "Einen Ordner hinzufügen",
   "path": "Vollständiger Pfad des Ordners",
+  "pick": "Ordner auswählen…",
+  "picking": "Wählen Sie den Ordner im Fenster von Windows. Wenn Sie kein Fenster sehen, schauen Sie in die Taskleiste.",
   "name": "Name (optional)",
   "profile": "Art der Dokumente",
   "create": "Hinzufügen und scannen",
