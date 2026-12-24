@@ -896,6 +896,9 @@ Why nobody saw it:
 | Docs read-through (R-11) | Read, not played: the quick start does `cd "C:\Users\me\Documents\Project"`, then `tct init`. |
 | The error itself | Any unexpected `OSError` becomes `internal`, "reload the page": it hid the cause. |
 
+The user tried the button on the ARM64 laptop with the package of the fix (2026-12-24): it works, the
+administrator prompt included, which CI cannot show.
+
 What changed: the error `write_refused`, `tct allow-folders` and its button in the app, and a check of the MSI
 with the exclusions taken out, the protection on, and a base in Documents.
 
