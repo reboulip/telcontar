@@ -16,7 +16,7 @@ import pytest
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.daemon.client import DaemonClient
-from tests.daemon.conftest import kill_daemon
+from tests.daemon.conftest import kill_daemon, wait_until
 from tests.support.scan import build_tree
 
 
@@ -93,7 +93,15 @@ async def test_a_view_link_still_opens_after_the_daemon_restarts(
     port = urlsplit(url).port
     with socket.socket() as squatter:  # another program took the port: it may see old links
         squatter.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        squatter.bind(("127.0.0.1", port))
+
+        def bound() -> bool:  # a killed process counts as dead just before its port is free
+            try:
+                squatter.bind(("127.0.0.1", port))
+            except OSError:
+                return False
+            return True
+
+        assert wait_until(bound, 5)
         squatter.listen()
         async with DaemonClient(daemon_home, client="cli") as client:
             await client.open_kb(str(base))
