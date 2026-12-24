@@ -1,9 +1,10 @@
 """The shared views: which command feeds each one, what it may do, and the tokens that prove who
 asks.
 
-A token is an HMAC with a key of this process (a restart voids it) and binds one scope, view, base
-and object for 12 hours. ``link`` goes in the local page URL; ``bridge`` goes to the view of an MCP
-client in the result ``_meta`` and is what lets a view act for the user of a model's session.
+A token is an HMAC that binds one scope, view, base and object for 12 hours. Its key is of this
+process, so a restart voids it, except for ``link``: the daemon keeps that key with the port
+(``use_link_key``), so a link in a conversation still opens after a restart. ``link`` goes in the
+local page URL; ``bridge`` goes to the view of an MCP client in the result ``_meta`` and is what lets a view act for the user of a model's session.
 ``boot`` (60 s, used once) is in the URL ``tct app`` opens; the page trades it for an ``app``
 token, bound to no base, that calls the commands of ``APP_METHODS`` as the user.
 """
@@ -24,6 +25,13 @@ Scope = Literal["link", "bridge", "boot", "app"]
 TTL_SECONDS = 12 * 3600
 BOOT_TTL_SECONDS = 60
 _KEY = secrets.token_bytes(32)
+_link_key = secrets.token_bytes(32)
+
+
+def use_link_key(key: bytes) -> None:
+    """Sign and check the ``link`` tokens with this key from now on."""
+    global _link_key
+    _link_key = key
 
 
 @dataclass(frozen=True)
@@ -119,13 +127,14 @@ VIEWS: dict[str, View] = {
 }
 
 
-def _sign(payload: bytes) -> str:
-    return base64.urlsafe_b64encode(hmac.new(_KEY, payload, hashlib.sha256).digest()).decode()
+def _sign(payload: bytes, scope: object) -> str:
+    key = _link_key if scope == "link" else _KEY
+    return base64.urlsafe_b64encode(hmac.new(key, payload, hashlib.sha256).digest()).decode()
 
 
 APP_METHODS = frozenset(
     {
-        "kb.list", "kb.forget", "kb.open", "kb.init", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
+        "kb.list", "kb.forget", "kb.open", "kb.init", "kb.migrate", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
         "kb.log", "kb.set_lang", "plan.list", "plan.undo", "trash.list", "trash.restore",
         "job.status", "view.load", "view.act", "settings.get", "settings.save", "profile.get",
         "profile.save", "runtime.providers", "runtime.provider_set", "runtime.key_set",
@@ -144,19 +153,22 @@ def mint(
 ) -> str:
     claims = {"s": scope, "v": view, "kb": kb_id, "id": obj_id, "exp": int(now) + ttl}
     payload = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":")).encode())
-    return f"{payload.decode()}.{_sign(payload)}"
+    return f"{payload.decode()}.{_sign(payload, scope)}"
 
 
 def claims(token: str, now: float) -> dict[str, Any] | None:
-    """What a token of this process says, or ``None``: forged, damaged or expired."""
+    """What a valid token says, or ``None``: forged, damaged or expired."""
     payload, _, signature = token.partition(".")
     try:
-        if not hmac.compare_digest(signature.encode(), _sign(payload.encode()).encode()):
-            return None
         found = json.loads(base64.urlsafe_b64decode(payload.encode()))
-    except (binascii.Error, ValueError):
+        if not isinstance(found, dict):
+            return None
+        expected = _sign(payload.encode(), found.get("s"))  # the scope only picks the key
+        if not hmac.compare_digest(signature.encode(), expected.encode()):
+            return None
+    except (binascii.Error, ValueError, RecursionError):
         return None
-    return found if isinstance(found, dict) and found.get("exp", 0) > now else None
+    return found if found.get("exp", 0) > now else None
 
 
 def check(token: str, scope: Scope, view: str, kb_id: str, obj_id: str, now: float) -> bool:

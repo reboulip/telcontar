@@ -6,7 +6,8 @@ Each operation does, in this order:
 1. append a ``begin`` line to ``.tct/journal/undo/<plan_id>.jsonl`` (fsynced);
 2. act on the file system (``fsops``: it never overwrites and never deletes);
 3. re-home the records (the checksum stays the identity of a document);
-4. append a ``done``, ``skipped`` or ``failed`` line.
+4. append a ``done``, ``skipped`` or ``failed`` line. The next ``begin`` fsyncs it too: a power cut
+   loses at most the last one, and its ``begin`` is then reconciled like after a crash.
 
 The journal is the source of truth for continuing and for undoing. After a crash, a ``begin``
 with no end is reconciled from the disk: the target is there and the source is gone means it was
@@ -24,7 +25,7 @@ import json
 import os
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, BinaryIO
 
 from telcontar.core import taxonomy
 from telcontar.core.clock import to_iso
@@ -46,21 +47,31 @@ TERMINAL = ("done", "skipped", "failed")
 
 
 class Journal:
-    """The undo journal of one plan: one JSON line per step, appended and fsynced."""
+    """The undo journal of one plan: one JSON line per step. The file stays open until ``close``:
+    on Windows each opening costs an antivirus scan."""
 
     def __init__(self, layout: Layout, plan_id: str, clock: Callable[[], Any]) -> None:
         self.path = layout.journal / "undo" / f"{plan_id}.jsonl"
         self._clock = clock
+        self._file: BinaryIO | None = None
 
     def append(self, **line: Any) -> dict[str, Any]:
         entry = {"v": 1, "at": to_iso(self._clock()), **line}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         data = (json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-        with self.path.open("ab") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
+        if self._file is None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._file = self.path.open("ab")
+        self._file.write(data)
+        self._file.flush()
+        if line["step"] not in TERMINAL:
+            os.fsync(self._file.fileno())
         return entry
+
+    def close(self) -> None:
+        if self._file is not None:
+            handle, self._file = self._file, None
+            with handle:
+                os.fsync(handle.fileno())
 
     def lines(self) -> list[dict[str, Any]]:
         try:
@@ -217,6 +228,7 @@ class _Run:
                 results.append(done)
                 self.ctx.progress(seq + 1, len(plan.ops))
         finally:
+            self.journal.close()
             self.kb.records.sync()
             self.kb.state.catch_up()
             self.write_manifest()

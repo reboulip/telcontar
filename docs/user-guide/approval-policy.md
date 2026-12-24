@@ -13,7 +13,7 @@ Whatever runs is journaled, deletes nothing, and can be taken back with `tct und
 | `policy` (default) | plans that do not conform to the policy in force; with no policy in force, every plan |
 | `never` | none (still journaled, still no deletion) |
 
-Set the mode in your `config.toml`:
+Set the mode in the app (**Settings → Your approval**), or in your `config.toml`:
 
 ```toml
 [approval]

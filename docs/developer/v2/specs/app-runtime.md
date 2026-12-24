@@ -31,7 +31,7 @@ Every screen follows three rules:
 
 **Bases.** The list of `kb.list`; a base whose folder is missing is shown but cannot be opened. "New
 base" takes an absolute folder path, a name and a built-in profile, then runs `kb.init`, `kb.open` and
-`kb.scan`. A 1.x folder gets the hint to run `tct migrate`.
+`kb.scan`. A 1.x folder gets an offer to migrate it (`kb.migrate`), then the scan.
 
 **Journal.** The applied plans with an Undo button, the trash batches with a Restore button, and the base
 history, 50 events a page. There is no purge: it stays in the terminal, with its confirmation.
@@ -39,7 +39,7 @@ history, 50 events a page. There is no purge: it stays in the terminal, with its
 **Settings** (route `#/<kb or ->/settings`) holds:
 
 - the language of the app and, with a base open, the language pin of the base;
-- the approval mode, read-only: it changes in `config.toml` only;
+- the approval mode (`settings.save`, for the user only);
 - the routing per task, the egress mode and the list of local runtimes. A value that the [machine
   policy](safety-policy.md#enterprise-policy-dep-04) imposes is disabled and marked "locked", and a line
   names the source;

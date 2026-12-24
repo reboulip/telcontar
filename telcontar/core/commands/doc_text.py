@@ -55,6 +55,8 @@ class FragmentText(BaseModel):
 
 class DocText(BaseModel):
     doc_id: str
+    uri: str
+    """``file://`` address of the file: an answer that cites the document links to it."""
     content_id: str
     chars: int
     fragment_count: int
@@ -131,6 +133,7 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
     texts = serve(ctx, kb, row, fragmented, page)
     return DocText(
         doc_id=row["doc_id"],
+        uri=(kb.root / row["path"]).as_uri(),
         content_id=row["content_id"],
         chars=len(fragmented.text),
         fragment_count=len(fragmented.fragments),

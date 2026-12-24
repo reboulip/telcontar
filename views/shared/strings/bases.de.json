@@ -10,12 +10,13 @@
   "creating": "Der Ordner wird gelesen…",
   "forget": "Aus der Liste entfernen",
   "forget_hint": "Nimmt die Basis nur aus dieser Liste. Der Ordner und seine Dateien bleiben.",
-  "migrate": "Dieser Ordner enthält eine telcontar-1.x-Basis: führen Sie zuerst tct migrate darauf aus.",
+  "migrate": "telcontar 1.x hat {folder} geordnet. Version 2 kann übernehmen, was 1.x wusste. Kein Dokument wird verschoben und nichts gelöscht.",
   "about": "Eine Basis ist ein Ordner, den telcontar kennt. Öffnen Sie eine, um ihren Stand zu sehen.",
   "new_about": "Die Dateien bleiben, wo sie sind. telcontar legt daneben einen Ordner .tct an.",
   "path_example": "C:\\Users\\ich\\Dokumente",
   "profile_generic": "Beliebige Dokumente",
   "profile_is_it_project": "IT-Projekt",
   "profile_personal_files": "Persönliche Unterlagen",
-  "profile_research_papers": "Forschungsarbeiten"
+  "profile_research_papers": "Forschungsarbeiten",
+  "migrate_do": "Migrieren und einlesen"
 }

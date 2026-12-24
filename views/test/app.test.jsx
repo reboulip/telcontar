@@ -378,14 +378,29 @@ describe("bases and journal", () => {
     expect(screen.getByTestId("bases").textContent).not.toContain("Gone");
   });
 
-  it("tells the user to migrate a 1.x folder", async () => {
-    const old = Object.assign(new Error("1.x"), { code: "migration_required" });
-    const session = scripted({ ...base, "kb.list": { bases: [] }, "kb.init": old }, []);
+  it("offers to migrate a 1.x folder, and scans it", async () => {
+    const old = Object.assign(new Error("1.x"), { code: "migration_required", data: { path: "/old" } });
+    const calls = [];
+    const session = scripted(
+      {
+        ...base,
+        "kb.list": { bases: [] },
+        "kb.init": old,
+        "kb.migrate": { kb_id: "K1", status: "migrated" },
+        "kb.scan": { job_id: "J1" },
+        "job.status": { state: "succeeded", result: {} },
+      },
+      calls,
+    );
     render(<App open={async () => session} env={env("#/-/bases")} />);
     await waitFor(() => screen.getByTestId("no-bases"));
     fireEvent.input(screen.getByTestId("base-path"), { target: { value: "/old" } });
     fireEvent.submit(screen.getByTestId("new-base"));
-    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("tct migrate"));
+    await waitFor(() => expect(screen.getByTestId("migrate").textContent).toContain("/old"));
+    expect(calls.some((c) => c.method === "kb.migrate")).toBe(false); // not before the second click
+    fireEvent.submit(screen.getByTestId("new-base"));
+    await waitFor(() => expect(calls.some((c) => c.method === "kb.scan")).toBe(true));
+    expect(calls.find((c) => c.method === "kb.migrate").params).toEqual({ path: "/old" });
   });
 
   it("undoes an applied plan and restores a trash batch, never purges", async () => {

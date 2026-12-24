@@ -39,6 +39,7 @@ from telcontar.install.setup import (
     Setup,
     Step,
     model_facts,
+    provider_1x,
     run,
 )
 
@@ -65,6 +66,8 @@ class SetupFacts(BaseModel):
     runtimes: list[RuntimeRow]
     provider: str | None
     """The provider the embedded runtime uses now, if any."""
+    provider_1x: ProviderAnswer | None
+    """The model telcontar 1.x used, to start from when 2.x has none."""
     model_lines: list[str]
     """The machine, then each local model: size, speed, quality, licence, origin."""
     fits: dict[str, bool]
@@ -132,6 +135,7 @@ def setup_facts(ctx: CallContext, params: NoParams) -> SetupFacts:
             for rid, r in RUNTIMES.items()
         ],
         provider=config.runtime.provider,
+        provider_1x=provider_1x(ctx.home),
         model_lines=lines,
         fits=fits,
         profiles=sorted(builtin_ids()),

@@ -1,12 +1,13 @@
 Base « base »  profile generic, 165 documents tracked
-        new   unchanged   modified   moved   missing   ignored   duplicate
-──────────────────────────────────────────────────────────────────────────
-Files     8         130          5      10         5         7          18
-            L0    L1   L2   L3   L4   stale   failed   excluded   quarantined   trashed
-───────────────────────────────────────────────────────────────────────────────────────
-Knowledge    0   153    0    0    0       0        0          0             0         0
-               all   title   type   summary   date   author
-───────────────────────────────────────────────────────────
-Reliability   29 %    54 %    0 %       0 %   59 %     56 %
+╭─────────────┬────────────────────────────────────────────────────────────────────────╮
+│ Files       │ new 8       unchanged 130   modified 5   moved 10   missing 5          │
+│             │ ignored 7   duplicate 18                                               │
+├─────────────┼────────────────────────────────────────────────────────────────────────┤
+│ Knowledge   │ L0 0       L1 153       L2 0            L3 0        L4 0   stale 0     │
+│             │ failed 0   excluded 0   quarantined 0   trashed 0                      │
+├─────────────┼────────────────────────────────────────────────────────────────────────┤
+│ Reliability │ all 29 %      title 54 %   type 0 %   summary 0 %   date 59 %          │
+│             │ author 56 %                                                            │
+╰─────────────┴────────────────────────────────────────────────────────────────────────╯
 Suggestion: analyse the 8 new documents
 Suggestion: review the 18 duplicates → tct duplicates

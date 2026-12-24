@@ -12,6 +12,7 @@ export function Bases({ session, navigate, refreshBases, t }) {
   const [form, setForm] = useState({ path: "", name: "", profile: "generic" });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [old, setOld] = useState(""); // the folder of a 1.x base, once the user tried to add it
   const said = (error) => setNote(problem(error));
 
   useEffect(() => {
@@ -27,26 +28,34 @@ export function Bases({ session, navigate, refreshBases, t }) {
 
   const field = (name) => ({
     value: form[name],
-    onInput: (event) => setForm({ ...form, [name]: event.currentTarget.value }),
+    onInput: (event) => {
+      setOld("");
+      setForm({ ...form, [name]: event.currentTarget.value });
+    },
   });
 
   const create = async (event) => {
     event.preventDefault();
     setBusy(true);
+    setOld("");
     setNote(t("bases.creating"));
     try {
-      const made = await session.call("kb.init", {
-        path: form.path.trim(),
-        profile: form.profile,
-        ...(form.name.trim() ? { name: form.name.trim() } : {}),
-      });
+      const made = old
+        ? await session.call("kb.migrate", { path: old })
+        : await session.call("kb.init", {
+            path: form.path.trim(),
+            profile: form.profile,
+            ...(form.name.trim() ? { name: form.name.trim() } : {}),
+          });
       await session.call("kb.open", { path: made.kb_id });
       await runJob(session.call, "kb.scan", { kb: made.kb_id });
       await refreshBases();
       navigate({ kb: made.kb_id, screen: "dashboard" });
     } catch (error) {
-      if (error.code === "migration_required") setNote(t("bases.migrate"));
-      else said(error);
+      if (error.code === "migration_required") {
+        setOld(error.data?.path || form.path.trim());
+        setNote("");
+      } else said(error);
     }
     setBusy(false);
   };
@@ -121,9 +130,14 @@ export function Bases({ session, navigate, refreshBases, t }) {
               </select>
             </label>
           </div>
+          {old && (
+            <p role="alert" data-testid="migrate">
+              {t("bases.migrate", { folder: old })}
+            </p>
+          )}
           <div class="actions">
             <button type="submit" class="main">
-              {t("bases.create")}
+              {t(old ? "bases.migrate_do" : "bases.create")}
             </button>
           </div>
         </fieldset>

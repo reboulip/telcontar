@@ -1,7 +1,8 @@
 """``graph.subgraph``: the part of the graph an answer used, for the subgraph view (AL4).
 
 The seed names the nodes an answer cited; the view shows them and their direct neighbours. The
-seed travels in a view link and a token, so it is short: base64url JSON of at most 50 ids.
+seed travels in a view link and a token, so it is short: base64url JSON of at most 50 ids. An id may
+be the ``file://`` address of a document of the base, as ``doc.text`` gives it.
 """
 
 from __future__ import annotations
@@ -9,6 +10,8 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+from pathlib import Path
+from urllib.request import url2pathname
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,12 +23,14 @@ from telcontar.core.commands.graph import (
     _Collector,
     _kb,
 )
+from telcontar.core.commands.doc import find_row
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.cypher import check, refuse
+from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.egress import text_withheld
 
-MAX_IDS, MAX_ID, MAX_SEED, LIMIT = 50, 200, 8192, 200
+MAX_IDS, MAX_ID, MAX_SEED, LIMIT = 50, 2000, 8192, 200
 # Both engines read these two shapes. The second keeps a cited node that has no relation.
 AROUND = "MATCH (a)-[r]-(b) WHERE a.id IN $ids RETURN a, r, b"
 ALONE = "MATCH (a) WHERE a.id IN $ids RETURN a"
@@ -59,6 +64,13 @@ def ids_of(seed: str) -> list[str]:
     return found
 
 
+def _doc_id(kb: KnowledgeBase, address: str) -> str:
+    """The document at a ``file://`` address, looked up in the records of the base only."""
+    path = Path(url2pathname(address.removeprefix("file:")))
+    rel = path.relative_to(kb.root).as_posix() if path.is_relative_to(kb.root) else address
+    return str(find_row(kb, rel)[0]["doc_id"])
+
+
 class SubgraphParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -79,7 +91,7 @@ class SubgraphResult(BaseModel):
 def graph_subgraph(ctx: CallContext, params: SubgraphParams) -> SubgraphResult:
     """The cited nodes and their direct neighbours, read-only."""
     kb = _kb(ctx)
-    ids = ids_of(params.seed)
+    ids = [_doc_id(kb, i) if i.startswith("file://") else i for i in ids_of(params.seed)]
     store = kb.graph
     collector = _Collector(text_withheld(ctx, kb))
     truncated = False

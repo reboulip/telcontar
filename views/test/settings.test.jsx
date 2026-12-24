@@ -175,7 +175,8 @@ describe("settings", () => {
     expect(screen.getByTestId("routing-classify").disabled).toBe(true);
     expect(screen.getByTestId("routing-entities").disabled).toBe(false);
     expect(screen.getByTestId("machine-policy").textContent).toContain("/etc/telcontar/policy.toml");
-    expect(screen.getByText("telcontar asks you for every plan. Your organisation set this.")).toBeTruthy();
+    expect(screen.getByTestId("approval-always").checked).toBe(true);
+    expect(screen.getByTestId("approval-never").disabled).toBe(true);
     expect(screen.getByTestId("remove-note").textContent).toContain("tct uninstall --all");
   });
 

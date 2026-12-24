@@ -181,6 +181,9 @@ describe("dialogue", () => {
     expect(turn.querySelectorAll("a")).toHaveLength(0);
     expect(viewOfLink("http://127.0.0.1.evil.example/ui/plan/P1")).toBe(null);
     expect(viewOfLink("http://127.0.0.1:1/ui/nope/P1")).toBe(null);
+    const cited = viewOfLink("file:///base/a%23b/é.txt"); // a cited document: its record, not the file
+    expect(cited.view).toBe("subgraph");
+    expect(JSON.parse(atob(cited.id.replace(/-/g, "+").replace(/_/g, "/")))).toEqual(["file:///base/a%23b/%C3%A9.txt"]);
   });
 
   it("maps each view a turn opens to its screen, the subgraph to this one", () => {

@@ -249,8 +249,8 @@ Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `run
 | `kb.list` | none | `bases`: the bases this machine has opened, newest first, each `{kb_id, root, name, last_open, exists, open}` (read-only, no base needed). It reads `kbs/<kb_id>/kb.json` of the local state (`roots[0]`, `last_open`) and the `name` of the base's `kb.toml`; `exists` is false when the folder no longer holds `.tct/kb.toml`; `open` is true when the engine has it open. A broken `kb.json` is still listed, with no name |
 | `kb.forget` | `kb_id` | `kb_id`, `forgotten` (true). Takes a base off the list `kb.list` gives: it sets `forgotten` in `kbs/<kb_id>/kb.json` of the local state. Nothing is deleted (the folder, its `.tct` and the local state stay); opening the base again lists it again. Refused (`invalid_argument`) while the base is open; `kb_not_found` for an id the list does not hold (the app's "Remove from the list" button, for the bases whose folder is gone) |
 | `plan.list` | `states` (a list of plan states, default all); `limit` (1 to 200, default 50) | `plans` (newest first, each `{plan_id, title, state, created_at, updated_at, ops, rejected}`), `skipped` (plan files that could not be read: damaged, or from a newer telcontar) (read-only) |
-| `settings.get` | none | `language` (`null`: never chosen), `routing`, `egress`, `approval_mode` (shown, never changed from the app) (read-only, no base needed) |
-| `settings.save` | `language` (`en`, `fr`, `de`; `null` clears it); `routing` (task name to `local` or `runtime`; an unknown task is `invalid_argument`); `egress` (`mode`, `local_runtimes`) | the `settings.get` result after the change (write, user only, no base needed). It writes `config.toml` with `update_user_config` and reloads the engine's config. It never changes the approval mode or the model providers (those are `runtime.*`) |
+| `settings.get` | none | `language` (`null`: never chosen), `routing`, `egress`, `approval_mode` (read-only, no base needed) |
+| `settings.save` | `language` (`en`, `fr`, `de`; `null` clears it); `routing` (task name to `local` or `runtime`; an unknown task is `invalid_argument`); `egress` (`mode`, `local_runtimes`); `approval_mode` | the `settings.get` result after the change (write, user only, no base needed). It writes `config.toml` with `update_user_config` and reloads the engine's config. A mode below the floor of the machine policy is `policy_locked`. It never changes the model providers (those are `runtime.*`) |
 | `runtime.providers` | none | `providers` (each `{id, base_url, model, api, api_version, price_input_per_m, price_output_per_m, has_key, active}`; `has_key` is `null` when the OS keyring cannot tell), `active` (the `[runtime]` provider); never a key (read-only, user only, no base needed). See [App & runtime](app-runtime.md#embedded-runtime-adr-05-adr-15) |
 | `runtime.provider_set` | `id` (lower-case letters, digits, `-`, `_`), `base_url`, `model`, `api` (`chat_completions` default, or `responses`), `api_version` (Azure OpenAI only), `price_input_per_m`, `price_output_per_m`, `use` (also make it the active one) | the `runtime.providers` result (write, user only) |
 | `runtime.key_set` | `provider`, `key` | `provider`, `stored` (write, user only). The key goes to the OS keyring and never comes back |
@@ -398,8 +398,12 @@ server, in a thread of the daemon, on `127.0.0.1` and a random port.
 - **Checks.** Every request needs the server's own `Host` (against DNS rebinding), no `Origin` or
   its own, and a `link` token of that view and object (`?t=` for the page, the `X-Tct-Token` header
   for `/api/`). A `POST` also needs its own `Origin`.
-- **Token.** It lives 12 hours, can be used again, and needs no cookie. A daemon restart voids it. The
+- **Token.** It lives 12 hours, can be used again, and needs no cookie. The
   page removes it from the address bar, so a reload needs the link again.
+- **Links across restarts.** The daemon keeps the port of the server and the key of the `link` tokens in
+  `daemon/links.json` (readable by the user only). At its next start it takes both back and starts the server
+  at once, so a link in a conversation opens again, within its 12 hours and while a daemon runs. If the port is
+  taken, both change and the older links are void. `boot`, `app` and `bridge` tokens stay bound to one process.
 - **Actor.** The calls run as `app`, a person: an approval from a page needs nothing else.
 - **Headers.** A CSP that runs only the page's own inline scripts (by SHA-256 hash, no `eval`) and
   connects only to itself; `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
@@ -428,7 +432,7 @@ the user's own programs, never an AI client.
   later (history, a screen share) opens nothing. An `app` token lives 12 hours, is bound to no base,
   and survives only until a daemon restart.
 - **Allow-list.** `/api/call` accepts only `APP_METHODS`: `kb.list`, `kb.forget`, `kb.open`, `kb.init`,
-  `kb.scan`, `kb.status`, `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`,
+  `kb.migrate`, `kb.scan`, `kb.status`, `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`,
   `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
   `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,

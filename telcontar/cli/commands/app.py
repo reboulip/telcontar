@@ -17,7 +17,16 @@ from typing import Annotated
 import typer
 
 from telcontar.cli import app as cli
-from telcontar.cli.app import JsonOpt, KbOpt, app, console, fail, make_client, open_kb
+from telcontar.cli.app import (
+    JsonOpt,
+    KbOpt,
+    app,
+    console,
+    fail,
+    make_client,
+    migrated,
+    open_kb,
+)
 from telcontar.cli.commands.plan import interactive
 from telcontar.core.errors import ErrorCode, TctError
 
@@ -42,13 +51,14 @@ def open_browser(url: str) -> bool:
     return webbrowser.open(url)
 
 
-async def _url(kb: str | None, screen: str = "dashboard") -> str:
+async def _url(kb: str | None, screen: str = "dashboard", *, offer: bool = False) -> str:
+    """The app's link, on a base if there is one. ``offer``: a 1.x folder is an error to answer."""
     async with make_client() as client:
         url = str((await client.call("app.link", {}))["url"])
         try:
             kb_id = (await open_kb(client, kb))["kb_id"]
-        except TctError:
-            if kb is not None:
+        except TctError as exc:
+            if kb is not None or (exc.code == ErrorCode.migration_required and offer):
                 raise
             return url  # not in a base: the app starts on its list of bases
     return f"{url}#/{kb_id}/{screen}"
@@ -84,7 +94,14 @@ def open_app(
             as_json,
         )
     try:
-        url = asyncio.run(_url(kb))
+        try:
+            url = asyncio.run(_url(kb, offer=interactive() and not as_json))
+        except TctError as exc:
+            if as_json:
+                raise
+            if not migrated(exc) and (kb is not None or exc.code != ErrorCode.migration_required):
+                raise
+            url = asyncio.run(_url(kb))
     except TctError as exc:
         fail(exc, as_json)
     how = show(url, browser=browser)

@@ -10,12 +10,15 @@ install. Everywhere, you can install it with [uv](https://docs.astral.sh/uv/).
 | Claude Desktop only, on Windows | the [MCPB extension](#claude-desktop-extension-mcpb) |
 | Any OS, or the latest code | [uv](#with-uv-any-os) |
 
-After the install, run [`tct setup`](quickstart.md) once.
+After the install, a setup wizard asks what you want. It is the same one in three places: open
+**Telcontar** in the Windows Start menu, run `tct app`, or run `tct setup` to answer in a terminal. The
+app shows it the first time you open it. See the [quick start](quickstart.md).
 
-!!! note "Pre-release"
-    2.0 is not released yet. The Windows packages are built and tested by CI on GitHub's Windows
-    runners, for x64 and ARM64. A test on a clean Windows 11 PC with a standard (non-administrator)
-    user is still to come before the 2.0 release.
+!!! warning "On a work PC"
+    Have the installation approved by your IT team before you start, whichever package you take. The
+    files are not code-signed, and telcontar gives your documents' text to an AI model. This page says
+    how each package behaves, not that your organisation allows it: installing without its agreement
+    is at your own risk. For your IT team: [Enterprise deployment](../user-guide/enterprise.md).
 
 ---
 
@@ -44,8 +47,8 @@ Windows SmartScreen can show "Windows protected your PC" when you open a file:
 1. Choose **More info**.
 2. Choose **Run anyway**.
 
-On a managed PC, an application-control policy can block unsigned programs. Ask your IT team, or
-install [with uv](#with-uv-any-os).
+On a managed PC, an application-control policy can block unsigned programs. That is your
+organisation's choice: ask your IT team.
 
 The first start is slow: Microsoft Defender scans the program the first time it runs. Later
 starts are fast.
@@ -59,17 +62,24 @@ Open the `.msi` file. It installs for your user only:
 - a **Telcontar** entry in the Start menu opens the local app (`tct app`).
 
 If you see "This installation is forbidden by system policy" (**error 1625**), your PC lets only
-administrators install MSI packages. This is common on managed PCs. Use the zip, or ask your IT team
-to deploy the MSI.
+administrators install MSI packages. This is common on managed PCs: ask your IT team to deploy the MSI,
+or to approve the zip. On a PC of your own, use the zip.
 
 To upgrade, see [Update](#update).
 
 ### Windows zip
 
+The zip needs no installer. In a company, have it approved by your IT team like any other program.
+
 Unzip it anywhere. It holds a folder `telcontar-<version>-windows-<arch>` with `tct.exe`. Run
 `tct.exe` from that folder, or add the folder to your `PATH` yourself.
 
 ### Claude Desktop extension (MCPB)
+
+An `.mcpb` file is a local MCP server packed with its description. The
+[format is open](https://github.com/modelcontextprotocol/mcpb), so other programs can read it. We test
+ours in Claude Desktop only: for the other runtimes, use `tct install`
+([Runtimes](../user-guide/runtimes.md)).
 
 In Claude Desktop: **Settings → Extensions → Advanced settings → Install extension**, then pick
 the `.mcpb` file of your architecture. The extension runs `tct.exe mcp` from its own copy of
@@ -84,7 +94,8 @@ telcontar servers.
 ## With uv (any OS)
 
 [Install uv](https://docs.astral.sh/uv/getting-started/installation/) first. uv finds or downloads
-a Python 3.12 or later for you.
+a Python for you. Telcontar runs on Python 3.12 to 3.15; the `local` extra below stops at 3.14, because
+ONNX Runtime has no 3.15 package yet.
 
 ```bash
 uv tool install telcontar
@@ -96,8 +107,7 @@ To also run small models on your CPU ([local inference](../user-guide/local-infe
 uv tool install "telcontar[local]"
 ```
 
-While 2.0 is in pre-release, PyPI can still give you 1.x. To get a 2.0 pre-release, name its version
-(`uv tool install "telcontar==<version>"`), or install the wheel attached to its release:
+You can also install the wheel attached to a release:
 
 ```bash
 uv tool install ./telcontar-<version>-py3-none-any.whl

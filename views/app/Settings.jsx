@@ -5,10 +5,11 @@ import { Profile } from "./Profile.jsx";
 import { LANGUAGES, Setup } from "./Setup.jsx";
 import { Version } from "./Version.jsx";
 
+const MODES = ["policy", "always", "destructive_only", "never"];
 const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_version: "", price_input_per_m: "", price_output_per_m: "", use: true };
 
 // Screen 7: the user settings, the base's language pin, the model providers; the profile editor
-// opens from here. The approval mode is shown, never changed: it lives in config.toml only.
+// opens from here. A machine policy or a base may ask for more approval than the mode chosen here.
 export function Settings(props) {
   if (props.route.obj === "profile" && props.kb) return <Profile {...props} />;
   if (props.route.obj === "setup") {
@@ -62,7 +63,6 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
   const locked = new Set(settings.locked ?? []);
   const lock = (key) => locked.has(key);
   const mark = (key) => lock(key) && <span class="muted"> {t("settings.locked")}</span>;
-  const mode = t.code("settings.mode_", settings.approval_mode);
   const rows = providers?.providers ?? [];
   const field = (name, type = "text") => ({
     type,
@@ -151,14 +151,27 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
         <header>
           <h2>{t("settings.approvals")}</h2>
         </header>
-        <div class="fields">
-          <p>{t(lock("approval.mode") ? "settings.approval_locked" : "settings.approval", { mode })}</p>
+        <fieldset class="fields" disabled={busy}>
+          {MODES.map((mode) => (
+            <label class="choice" key={mode}>
+              <input
+                type="radio"
+                name="approval"
+                data-testid={`approval-${mode}`}
+                disabled={lock("approval.mode")}
+                checked={settings.approval_mode === mode}
+                onChange={() => save({ approval_mode: mode })}
+              />
+              {t(`settings.mode_${mode}`)}
+            </label>
+          ))}
+          <p class="muted">{t(lock("approval.mode") ? "settings.locked" : "settings.approval_hint")}</p>
           {settings.machine_policy && (
             <p class="muted" data-testid="machine-policy">
               {t("settings.machine_policy", { source: settings.machine_policy })}
             </p>
           )}
-        </div>
+        </fieldset>
       </section>
 
       <section class="section">

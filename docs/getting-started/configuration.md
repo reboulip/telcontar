@@ -78,12 +78,12 @@ engine = "relate"                # relate (default) | ladybug (needs the ladybug
 provider = "default"             # the provider the built-in runtime uses
 
 [providers.default]
-base_url = "https://example.openai.azure.com"
-model = "gpt-5"
+base_url = "https://api.mistral.ai/v1"
+model = "mistral-5-nano"
 api = "chat_completions"         # chat_completions | responses
-api_version = "2024-10-21"       # Azure OpenAI only
-price_input_per_m = 1.25         # your price per million tokens, for cost estimates
-price_output_per_m = 10.0
+# api_version = "2024-10-21"     # Azure OpenAI only
+price_input_per_m = 0.105        # your price per million tokens, for cost estimates: check it
+price_output_per_m = 0.30        # on your provider's page
 
 [daemon]
 idle_timeout = 900               # seconds with no client and no job before the daemon stops
@@ -91,19 +91,20 @@ watch = true                     # rescan a base when its files change
 watch_debounce = 2.0             # seconds of quiet that end a batch of changes
 ```
 
-The approval mode comes from this file only: no environment variable and no tool argument changes
-it. See [Approval and policy](../user-guide/approval-policy.md).
+You change the approval mode in the app's Settings or in this file: no environment variable and no tool
+argument changes it, and no AI model can. See [Approval and policy](../user-guide/approval-policy.md).
 
 ## Settings in the app
 
 The **Settings** screen of `tct app` edits:
 
 - the language of the app, and the language a base is pinned to;
+- the approval mode;
 - the routing of each task, the egress mode and the list of local runtimes;
 - the model providers: add one, store its key, choose the one in use, check that it answers;
 - the base's profile (a form, see [Domain profiles](../user-guide/profiles.md)).
 
-It shows the approval mode but does not change it: edit `config.toml`. A setting that the machine
+A setting that the machine
 policy imposes is shown as locked. The screen also opens the setup wizard again.
 
 ## Model providers and keys

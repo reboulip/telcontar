@@ -12,7 +12,6 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import urlparse
 
 import typer
 
@@ -20,39 +19,14 @@ from telcontar.cli.app import JsonOpt, app, console, run, start_scan
 from telcontar.core.client import KbClient
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome, legacy_1x_config_dir
-from telcontar.core.safety.keystore import PROVIDER_ID, KeyStore
+from telcontar.core.safety.keystore import KeyStore
 from telcontar.core.userconfig import load_user_config, update_user_config
+from telcontar.agent.legacy_1x import provider_id, read_1x_settings
 
 
 def make_keystore() -> KeyStore:
     """The key store of this process. Tests replace this one function."""
     return KeyStore()
-
-
-def provider_id(base_url: str) -> str:
-    """A provider id from the host of the 1.x endpoint: ``azure``, ``mammouth`` or a name made of
-    the host."""
-    host = (urlparse(base_url).hostname or "").lower()
-    for known in ("azure", "mammouth", "openai"):
-        if known in host:
-            return known
-    name = "".join(ch if ch.isalnum() else "-" for ch in host).strip("-")[:62]
-    return name if PROVIDER_ID.match(name) else "openai-compatible"
-
-
-def read_1x_settings(directory: Path) -> dict[str, str]:
-    """The ``KEY=value`` lines of the 1.x ``config.env`` (upper-case keys); empty if absent."""
-    try:
-        text = (directory / "config.env").read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return {}
-    found = {}
-    for line in text.splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, _, value = line.partition("=")
-            found[key.strip().upper()] = value.strip()
-    return found
 
 
 def copy_model_key(

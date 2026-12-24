@@ -8,7 +8,6 @@
   "allowed": "The text may leave this computer",
   "local_only": "The text stays on this computer",
   "local_runtimes": "Assistants that run on this computer, separated by commas",
-  "approval": "{mode} You can change this in config.toml.",
   "pin": "Language of this base",
   "follow": "Same as the app",
   "profile": "Edit the profile of this base",
@@ -39,7 +38,6 @@
   "store_key": "Store the key",
   "stored": "Key stored for {provider}.",
   "locked": "Set by your organisation.",
-  "approval_locked": "{mode} Your organisation set this.",
   "machine_policy": "Your organisation's policy: {source}",
   "remove_note": "Before you remove the program, run this command. It takes out the connections to your assistants:",
   "saved": "Saved.",
@@ -75,5 +73,6 @@
   "update_progress": "Downloading: {done} of {total} MB",
   "update_closing": "The installer is running. telcontar opens again in a new tab: you can close this one.",
   "check_updates": "Look each time the app opens",
-  "check_updates_hint": "telcontar asks GitHub for its list of versions. It sends nothing about you or your documents."
+  "check_updates_hint": "telcontar asks GitHub for its list of versions. It sends nothing about you or your documents.",
+  "approval_hint": "A base can ask for more approval than this, never for less."
 }

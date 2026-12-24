@@ -23,12 +23,14 @@ from telcontar.core.analysis.worklist import EXCERPT_TOKENS
 from telcontar.core.client import KbClient
 from telcontar.core.discovery import round_size
 from telcontar.core.errors import ErrorCode, TctError
-from telcontar.core.home import TctHome, user_home
+from telcontar.core.home import TctHome, legacy_1x_config_dir, user_home
 from telcontar.core.inference import hardware, store
 from telcontar.core.inference.manifest import load_manifest
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, KbSettings
+from telcontar.core.repository.layout import LEGACY_DIR
 from telcontar.core.tomlfile import read_toml
 from telcontar.core.userconfig import Language, ProviderApi, load_user_config, update_user_config
+from telcontar.agent.legacy_1x import provider_id, read_1x_settings
 from telcontar.install.manage import install, installed, manifest_path, read_manifest, write_atomic
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
 
@@ -84,6 +86,27 @@ def read_answers(path: Path) -> Answers:
             f"{path}: {where}: {problem['msg']}",
             "Fix the answer file; `tct setup --help` lists its fields.",
         ) from None
+
+
+def provider_1x(home: TctHome) -> ProviderAnswer | None:
+    """The model of telcontar 1.x, to start from: only while 2.x uses none, and only if 2.x may use it."""
+    from telcontar.agent import providers
+
+    found = read_1x_settings(legacy_1x_config_dir())
+    url, model = found.get("LLM_BASE_URL"), found.get("LLM_MODEL")
+    if (
+        not url
+        or not model
+        or providers.url_problem(url)
+        or load_user_config(home).runtime.provider
+    ):
+        return None
+    try:
+        machinepolicy.check_provider(url, model)
+    except TctError:
+        return None
+    version = found.get("LLM_API_VERSION") or None
+    return ProviderAnswer(id=provider_id(url), base_url=url, model=model, api_version=version)
 
 
 @dataclass
@@ -163,9 +186,12 @@ def _provider(s: Setup, apply: bool) -> Step:
     use_new = config.runtime.provider != p.id
     if use_new:
         step.changes.append(f"use provider {p.id} for the embedded runtime")
-    if s.key is not None and keys.get(p.id) != s.key:
+    key = s.key
+    if key is not None and keys.get(p.id) != key:
         step.changes.append(f"store the key of provider {p.id} in the OS keyring")
-    elif s.key is None:
+    elif key is None and (key := _key_1x(keys, p)):
+        step.changes.append(f"copy the telcontar 1.x key to provider {p.id} in the OS keyring")
+    elif key is None:
         step.notes.append(f"no key given for {p.id}: a key stored before stays in use")
     if apply and step.changes:
         update_user_config(
@@ -176,11 +202,22 @@ def _provider(s: Setup, apply: bool) -> Step:
         if use_new:
             s.record["config"].add("runtime.provider")
         stored = keys.get(p.id)
-        if s.key is not None and stored != s.key:
-            keys.set(p.id, s.key)
+        if key is not None and stored != key:
+            keys.set(p.id, key)
             if stored is None:
                 s.record["keyring"].add(p.id)
     return step
+
+
+def _key_1x(keys: Any, provider: ProviderAnswer) -> str | None:
+    """The key of 1.x, for the endpoint 1.x used it with and no other, when 2.x has none."""
+    if read_1x_settings(legacy_1x_config_dir()).get("LLM_BASE_URL") != provider.base_url:
+        return None
+    try:
+        found = None if keys.has(provider.id) else keys.read_legacy_1x()
+    except TctError:  # no keyring: the check at the end says so
+        return None
+    return str(found) if found else None
 
 
 def model_facts(home: TctHome) -> tuple[list[str], dict[str, bool]]:
@@ -276,12 +313,18 @@ async def _base(s: Setup, apply: bool, client: KbClient | None) -> Step:
     if not root.is_dir():
         raise TctError(ErrorCode.invalid_argument, f"{root} is not a folder", "Create it first.")
     fresh = not (root / ".tct").is_dir()
-    if fresh:
+    from_1x = fresh and (root / LEGACY_DIR).is_dir()
+    if from_1x:
+        step.changes.append(f"migrate the telcontar 1.x base in {root} to version 2, scan it")
+    elif fresh:
         machinepolicy.check_profile(s.answers.profile or DEFAULT_PROFILE)  # in the plan already
         step.changes.append(f"create a base in {root} (its state goes in {root / '.tct'}), scan it")
     if not apply or client is None:
         return step
-    if fresh:
+    if from_1x:  # its profile is the one that fits what 1.x knew
+        await client.call("kb.migrate", {"path": str(root)})
+        s.record["bases"].add(str(root))
+    elif fresh:
         params: dict[str, Any] = {"path": str(root)}
         if s.answers.profile:
             params["profile"] = s.answers.profile

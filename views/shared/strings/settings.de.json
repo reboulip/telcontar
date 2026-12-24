@@ -8,7 +8,6 @@
   "allowed": "Der Text darf diesen Computer verlassen",
   "local_only": "Der Text bleibt auf diesem Computer",
   "local_runtimes": "Assistenten, die auf diesem Computer laufen, durch Kommas getrennt",
-  "approval": "{mode} Das lässt sich in config.toml ändern.",
   "pin": "Sprache dieser Basis",
   "follow": "Wie die App",
   "profile": "Profil dieser Basis bearbeiten",
@@ -39,7 +38,6 @@
   "store_key": "Schlüssel speichern",
   "stored": "Schlüssel für {provider} gespeichert.",
   "locked": "Von Ihrer Organisation festgelegt.",
-  "approval_locked": "{mode} Das hat Ihre Organisation festgelegt.",
   "machine_policy": "Richtlinie Ihrer Organisation: {source}",
   "remove_note": "Führen Sie vor dem Entfernen diesen Befehl aus. Er löst die Verbindungen zu Ihren Assistenten:",
   "saved": "Gespeichert.",
@@ -75,5 +73,6 @@
   "update_progress": "Herunterladen: {done} von {total} MB",
   "update_closing": "Die Installation läuft. telcontar öffnet sich in einem neuen Tab: Sie können diesen schließen.",
   "check_updates": "Bei jedem Öffnen der App suchen",
-  "check_updates_hint": "telcontar fragt GitHub nach der Liste seiner Versionen. Es sendet nichts über Sie oder Ihre Dokumente."
+  "check_updates_hint": "telcontar fragt GitHub nach der Liste seiner Versionen. Es sendet nichts über Sie oder Ihre Dokumente.",
+  "approval_hint": "Eine Basis kann mehr Zustimmung verlangen, nie weniger."
 }

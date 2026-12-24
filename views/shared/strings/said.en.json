@@ -96,5 +96,7 @@
   "index_failed": "The index of this base does not answer. Your documents are safe. Run tct rebuild.",
   "updating": "telcontar is updating. Try again in a moment.",
   "too_large": "The answer is too large to show.",
-  "path_absolute": "{folder} is not a full path. Start from the disk or from the root."
+  "path_absolute": "{folder} is not a full path. Start from the disk or from the root.",
+  "key_1x": "Copy the telcontar 1.x key to {id}, in the keyring of this computer",
+  "base_1x": "Migrate the telcontar 1.x base of {folder} to version 2, and scan it"
 }

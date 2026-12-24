@@ -5,9 +5,10 @@ computer. It is an **MCP server**: the AI runtime you already use calls it to sc
 analyse documents, answer questions with sources and propose a better filing. Telcontar keeps what
 it learns in a `.tct/` folder beside your documents.
 
-!!! note "Pre-release"
-    These pages describe telcontar 2.0, which is in pre-release (`2.0.0.dev0`). The documentation
-    of telcontar 1.x lives with its code on the
+!!! note "2.0 is a beta"
+    It is complete, and a small group of people is trying it on real folders. Keep a copy of the
+    documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes
+    wrong. The documentation of telcontar 1.x lives with its code on the
     [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
 
 ---

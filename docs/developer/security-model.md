@@ -810,9 +810,13 @@ Recorded in Phase 35 (the shared views and the local view server):
   `app`, like a person's. For a client without MCP Apps, `plan_preview` puts that link in its text
   result, so the model reads it. A model that also has a shell or an HTTP tool could replay it
   (send the headers the server checks) and approve its own plan. Same-user code is out of scope: it
-  can already call `tct`. The token is valid 12 hours, can be used more than once, and is bound to
+  can already call `tct`. The token is valid 12 hours, also across a restart of the daemon, can be used more than once, and is bound to
   one view of one object. The server listens on `127.0.0.1` only and checks `Host` and `Origin`
   against other web pages.
+- **Accepted risk: the port of the view links while no daemon runs.** The links outlive a restart (user decision,
+  2026-12-24), so the daemon comes back on the same port. While it is stopped, another user of the machine could
+  listen there and receive the token of a link that the user clicks. The token is then of no use to them: when
+  the port is taken, the daemon changes the port and the key.
 - **Accepted risk: the other view links act as the user too.** This is a user decision
   (2026-12-12): keep it as is. The link of a policy, taxonomy or review view runs as `app` like
   the plan link. `policy_propose`, `taxonomy_save`, `placement_suggest` pages and `placement_set`
@@ -944,7 +948,7 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   no base, voided by a daemon restart) kept in `sessionStorage`. `app.link`, which mints the boot
   code, refuses every `mcp:*` client (`approval_required`).
 - **The app token acts as the user, from a fixed list.** `POST /api/call/<method>` runs as the actor
-  `app` and accepts only `APP_METHODS` (`kb.list`, `kb.forget`, `kb.open`, `kb.init`, `kb.scan`, `kb.status`,
+  `app` and accepts only `APP_METHODS` (`kb.list`, `kb.forget`, `kb.open`, `kb.init`, `kb.migrate`, `kb.scan`, `kb.status`,
   `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`, `plan.undo`, `trash.list`,
   `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
@@ -967,7 +971,8 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   something else got there first. Same-user code is out of scope (it can call `tct`).
 - **Known limit: an app session can change the egress settings.** `settings.save` is on the list: a
   program that holds an `app` token can set `[egress] mode` back to `allowed`, or list a runtime in
-  `local_runtimes`. It cannot change the approval mode or the model providers. It is the same trust
+  `local_runtimes`. Since 2026-12-24 it can also change the approval mode, `never` included (user decision:
+  the mode is in the app's Settings); a machine policy still sets the floor. It is the same trust
   as the view links of Phase 35 (accepted risk above), now with more power for a longer time.
 
 Recorded in Phase 37 (approval relaxations for plans, AL8,
@@ -1114,7 +1119,7 @@ Recorded in Phase 37 (the settings screen and the profile editor, AL2b):
   the `app` token and the `Origin` check, so the AL1 limit applies: a program that holds an `app`
   token can set a key or change the provider's `base_url` (`runtime.provider_set`), and so choose where
   the runtime sends document text, as it could already choose the egress mode with `settings.save`.
-  It cannot change the approval mode.
+  Since 2026-12-24 `settings.save` changes the approval mode too.
 - **The user-only commands stay user-only.** `kb.set_lang`, `profile.save`, `runtime.provider_set`
   and `runtime.key_set` call `require_user` (`approval_required` for any `mcp:*` actor), and no MCP
   tool exposes them: a model never changes a base's language or profile.
@@ -1344,7 +1349,7 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 | 8 | Egress and sensitivity | DEP-03, MEC-16, Q-26 | `telcontar/core/safety/egress.py`, `telcontar/core/safety/pii.py` | See 9.3. |
 | 9 | Secrets in the OS keyring only | DEP-05, Q-05, ADR-05 | `telcontar/core/safety/keystore.py`, `telcontar/agent/providers.py`, `telcontar/agent/model.py`, `telcontar/core/commands/setup.py` | One entry per provider; no plaintext fallback (`keyring_unavailable`); only `telcontar.agent`, `telcontar.cli` and the keystore import it (a test checks). The 1.x entry is read only. The key is never returned or logged, and the model client gets it passed explicitly. The setup wizard's key goes to its job as a one-shot reference in daemon memory, never in the job's stored parameters. A provider `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1` (`bad_base_url`). |
 | 10 | IPC access control | DEP-02, ARCH-05 | `telcontar/daemon/transport.py`, `telcontar/daemon/_win32.py`, `telcontar/core/home.py` | POSIX: socket mode `0600` in a `0700` folder owned by the user; on Linux `SO_PEERCRED` is checked on both ends. Windows: a pipe with an owner-only DACL, `PIPE_REJECT_REMOTE_CLIENTS` and the first-instance flag; the client checks that the server process runs as the same user. No network port. |
-| 11 | Loopback web server and tokens | DEP-02, APP-02 | `telcontar/web/server.py`, `telcontar/core/views.py` | Binds `127.0.0.1` only, on a random port. Every request needs the server's own `Host`; a write needs the page's own `Origin`. Tokens are HMAC-SHA-256 with a key made per daemon process, each bound to one scope: `link` and `bridge` (one view and object, 12 hours), `boot` (60 seconds, spent once), `app` (12 hours, bound to no base). `/api/call` accepts only the 30 `APP_METHODS` (no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash, and loads its images and fonts from `data:` only; any other response gets `default-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Bodies are JSON, at most 1 MiB. No cookie; no request is logged. |
+| 11 | Loopback web server and tokens | DEP-02, APP-02 | `telcontar/web/server.py`, `telcontar/core/views.py` | Binds `127.0.0.1` only, on a random port that is kept from one start to the next. Every request needs the server's own `Host`; a write needs the page's own `Origin`. Tokens are HMAC-SHA-256 with a key made per daemon process (the `link` key is kept with the port in `daemon/links.json`, for the user only), each bound to one scope: `link` and `bridge` (one view and object, 12 hours), `boot` (60 seconds, spent once), `app` (12 hours, bound to no base). `/api/call` accepts only the 37 `APP_METHODS` (no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash, and loads its images and fonts from `data:` only; any other response gets `default-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Bodies are JSON, at most 1 MiB. No cookie; no request is logged. |
 | 12 | No elevation, no service | DEP-02 | `telcontar/daemon/spawn.py`, `packaging/windows/telcontar.wxs` (`Scope="perUser"`) | The daemon is a user process that a client starts. Nothing in `telcontar/` creates a service or a scheduled task. The MSI installs per user and declares no elevation. The Explorer verbs are under HKCU. |
 | 13 | Supply chain | DEP-01, Q-17, ADR-20 | `uv.lock`, `.github/workflows/ci.yml` (job `audit`), `.github/pip-audit-exceptions.txt`, `.github/workflows/release.yml`, `.github/workflows/windows-build.yml` | Dependencies are locked. A pinned `pip-audit` checks the locked runtime closure on every CI run and fails on an advisory that the exceptions file does not name (each line: id, reason, review date). CycloneDX SBOMs: one for the source (both graph engines) and one per Windows architecture. Every wheel, sdist, zip, MSI, MCPB and SBOM has a `.sha256` and a build provenance attestation (`gh attestation verify <file> --repo reboulip/telcontar`). PyPI upload by Trusted Publishing (OIDC). Build tools are pinned (WiX 7.0.1; `@anthropic-ai/mcpb` 2.1.2 and `cyclonedx-bom` 9.0.2 by lockfile, `packaging/windows/mcpb-tools/package-lock.json` and `uv.lock`; the `relate-db` sdist hash is in `uv.lock`). `npm audit` lists 6 advisories in the packer's dependencies (it runs at build time on our own manifest; review at each `mcpb` release). `release.yml` runs the same `pip-audit` as CI, and fails on an exception past its review date. |
 | 14 | Machine policy | DEP-04, ADR-41 | `telcontar/core/machinepolicy.py` | Fixed sources: no environment variable, `TCT_HOME` or `platformdirs` path moves them. HKLM is trusted. The file is trusted only when SYSTEM or Administrators own it (Windows), or root owns it and no group or other user may write it (POSIX); another file is ignored and logged. A trusted source that is broken fails closed (`config_invalid`). Floors (approval, egress, sensitivity), pins (local runtimes, routing, model mirror) and allowlists (provider hosts, models, profiles, local inference). A refused value gives `policy_locked` (exit code 3) before any write. A running daemon reloads it live. `settings.get` shows `locked` and the source. |
@@ -1409,7 +1414,7 @@ service, E elevation of privilege. Controls refer to 9.4.
 
 | ID | Severity | Finding | Remediation |
 |---|---|---|---|
-| **S10** | **Low** | `policy.revoke` has no person check (`telcontar/core/commands/policy.py`, `policy_revoke`): unlike `policy.approve`, it calls neither `require_user` nor `require_user_or_form`. The spec says it is open on purpose because it only lowers trust ([Safety and policy](v2/specs/safety-policy.md#policy-mec-21), "Revoke"), and no MCP tool or app method calls it today. But any caller that reaches the core command can end the policy the user approved, and a revoked policy stays revoked (validating a taxonomy does not put it back), so conforming plans silently wait for a person again. It fails safe, but it changes a user decision without the user. | Call `ctx.require_user("policy revocation")` at the top of `policy_revoke`, with a test that an `mcp:*` actor gets `approval_required`, and update the spec's "Revoke" bullet. |
+| **S10** | **Low** | `policy.revoke` has no person check (`telcontar/core/commands/policy.py`, `policy_revoke`): unlike `policy.approve`, it calls neither `require_user` nor `require_user_or_form`. The spec says it is open on purpose because it only lowers trust ([Safety and policy](v2/specs/safety-policy.md#policy-mec-21), "Revoke"), and no MCP tool or app method calls it today. But any caller that reaches the core command can end the policy the user approved, and a revoked policy stays revoked (validating a taxonomy does not put it back), so conforming plans silently wait for a person again. It fails safe, but it changes a user decision without the user. | ~~Call `ctx.require_user("policy revocation")` at the top of `policy_revoke`, with a test that an `mcp:*` actor gets `approval_required`, and update the spec's "Revoke" bullet.~~ **[Status — 2026-12-24, accepted]** The user keeps it open on purpose (Gate G5, D-03): revoking only lowers trust, and every plan then waits for a person. |
 
 ### 9.7 The 1.x findings in 2.x
 

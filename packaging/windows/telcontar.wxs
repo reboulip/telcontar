@@ -55,6 +55,9 @@
     <CustomActionRef Id="RemoveIntegrations" />
     <CustomActionRef Id="OpenApp" />
     <Property Id="RELAUNCH" Secure="yes" />
+    <!-- The icon in Settings, Apps. The shortcut and the right-click menu use the one in tct.exe. -->
+    <Icon Id="Telcontar.ico" SourceFile="$(sys.SOURCEFILEDIR)telcontar.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Telcontar.ico" />
   </Package>
 
   <Fragment>

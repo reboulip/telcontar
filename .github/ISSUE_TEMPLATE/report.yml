@@ -1,0 +1,85 @@
+name: Problem, idea or question
+description: Tell us what happened with telcontar. English, French or German.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Do not paste document contents, file names you want to keep private, or API keys.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Problem, Idea, Question]
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Installation, update or uninstall
+        - Setup wizard
+        - App (tct app)
+        - Built-in assistant (Dialogue in the app)
+        - Command line (tct)
+        - MCP server in an AI assistant
+        - Right-click menu of Windows
+        - Local models
+        - Documentation
+        - I do not know
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Windows 11, x64
+        - Windows 11, ARM64
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: AI assistant in use
+      options:
+        - None, or the built-in assistant
+        - Claude Code
+        - Claude Desktop
+        - VS Code with Copilot
+        - opencode
+        - Hermes Agent
+        - Mistral Vibe
+        - Other (name it below)
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Installed with
+      options: [Windows MSI, Windows zip, Claude Desktop extension (.mcpb), uv, From source]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The answer of `tct --version`, or Settings → Version in the app.
+      placeholder: tct 2.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what you would like
+      description: "For a problem: what you did, step by step, what you expected, and what you got instead."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Error message and other details
+      description: The full message, the model used, a company PC with restrictions, a screenshot…

@@ -96,5 +96,7 @@
   "index_failed": "Der Index dieser Basis antwortet nicht. Ihre Dokumente sind sicher. Führen Sie tct rebuild aus.",
   "updating": "telcontar wird aktualisiert. Versuchen Sie es gleich noch einmal.",
   "too_large": "Die Antwort ist zu groß für die Anzeige.",
-  "path_absolute": "{folder} ist kein vollständiger Pfad. Beginnen Sie beim Laufwerk oder bei der Wurzel."
+  "path_absolute": "{folder} ist kein vollständiger Pfad. Beginnen Sie beim Laufwerk oder bei der Wurzel.",
+  "key_1x": "Den Schlüssel von telcontar 1.x für {id} in den Schlüsselbund dieses Computers kopieren",
+  "base_1x": "Die telcontar-1.x-Basis in {folder} auf Version 2 migrieren und einlesen"
 }

@@ -6,7 +6,7 @@ and **tools** (to act). You can start one:
 
 - in your AI runtime: ask for it in your own words, or start its prompt (in Claude Code, prompts
   are slash commands such as `/mcp__telcontar__discover`);
-- in the local app: **Dialogue**, pick the journey in **Start from**, then **Send** (this uses the
+- in the local app: **Dialogue**, pick the journey, then **Send** (this uses the
   built-in runtime);
 - for some journeys, from the command line or the Windows right-click menu.
 

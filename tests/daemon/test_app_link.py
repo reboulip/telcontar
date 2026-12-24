@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import http.client
 import json
+import socket
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -14,6 +16,7 @@ import pytest
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.daemon.client import DaemonClient
+from tests.daemon.conftest import kill_daemon
 from tests.support.scan import build_tree
 
 
@@ -57,3 +60,43 @@ async def test_an_ai_client_gets_no_app_link(daemon_home: TctHome) -> None:
         with pytest.raises(TctError) as caught:
             await client.call("app.link", {})
     assert caught.value.code == ErrorCode.approval_required
+
+
+def get(url: str) -> int:
+    parts = urlsplit(url)
+    connection = http.client.HTTPConnection(parts.hostname or "", parts.port, timeout=30)
+    connection.request("GET", f"{parts.path}?{parts.query}")
+    status = connection.getresponse().status
+    connection.close()
+    return status
+
+
+async def test_a_view_link_still_opens_after_the_daemon_restarts(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = tmp_path / "base"
+    build_tree(base, 2)
+    asked = {"view": "dashboard", "id": "current"}
+    async with DaemonClient(daemon_home, client="cli") as client:
+        kb = (await client.call("kb.init", {"path": str(base)}))["kb_id"]
+        await client.open_kb(str(base))
+        url = (await client.call("view.link", {**asked, "kb": kb}))["url"]
+    assert get(url) == 200
+    links = daemon_home.daemon_dir / "links.json"
+    if sys.platform != "win32":
+        assert links.stat().st_mode & 0o077 == 0  # the key is the user's only
+    kill_daemon(daemon_home)
+    async with DaemonClient(daemon_home, client="cli") as client:
+        await client.call("kb.list", {})
+        assert get(url) == 200  # with no new link asked
+    kill_daemon(daemon_home)
+    port = urlsplit(url).port
+    with socket.socket() as squatter:  # another program took the port: it may see old links
+        squatter.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        squatter.bind(("127.0.0.1", port))
+        squatter.listen()
+        async with DaemonClient(daemon_home, client="cli") as client:
+            await client.open_kb(str(base))
+            new = (await client.call("view.link", {**asked, "kb": kb}))["url"]
+            assert urlsplit(new).port != port and get(new) == 200
+            assert get(url.replace(f":{port}", f":{urlsplit(new).port}")) == 403  # its key is gone

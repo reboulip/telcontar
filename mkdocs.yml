@@ -36,6 +36,61 @@ extra_css:
 
 plugins:
   - search
+  # page.md is English, page.fr.md and page.de.md its translations; a page without one stays in English.
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          site_description: Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous
+          nav_translations:
+            Home: Accueil
+            Getting Started: Premiers pas
+            Installation: Installation
+            Quick Start: Démarrage rapide
+            Configuration: Configuration
+            User Guide: Guide d'utilisation
+            How It Works: Comment ça marche
+            Journeys: Parcours
+            Runtimes: Assistants
+            Approval and Policy: Accord et règles
+            Local Inference: Modèles locaux
+            Domain Profiles: Profils
+            Enterprise Deployment: Déploiement en entreprise
+            Reference: Référence
+            MCP Tools: Outils MCP (en anglais)
+            Profile Schema: Schéma des profils (en anglais)
+            Developer Guide: Développeurs (en anglais)
+            Design (2.x): Conception (en anglais)
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: Eine lokale Wissensverwaltung für Dokumente, die bei Ihnen bleiben
+          nav_translations:
+            Home: Start
+            Getting Started: Erste Schritte
+            Installation: Installation
+            Quick Start: Schnellstart
+            Configuration: Konfiguration
+            User Guide: Benutzerhandbuch
+            How It Works: So funktioniert es
+            Journeys: Abläufe
+            Runtimes: Assistenten
+            Approval and Policy: Zustimmung und Regeln
+            Local Inference: Lokale Modelle
+            Domain Profiles: Profile
+            Enterprise Deployment: Einsatz im Unternehmen
+            Reference: Referenz
+            MCP Tools: MCP-Werkzeuge (englisch)
+            Profile Schema: Profilschema (englisch)
+            Developer Guide: Entwicklung (englisch)
+            Design (2.x): Entwurf (englisch)
   - mkdocstrings:
       handlers:
         python:

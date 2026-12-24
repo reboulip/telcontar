@@ -24,6 +24,11 @@ export function routeOfView(view, id) {
 // The view a link of the daemon's own page names (its token is not needed here, nor its port: a
 // link of a past conversation still opens).
 export function viewOfLink(address) {
+  // A cited document: a browser opens no file from a web page, so its record shows, with the passages.
+  if (address.startsWith("file://")) {
+    const seed = btoa(JSON.stringify([address.replace(/[^\x00-\x7f]+/g, encodeURIComponent)])); // subgraph.py
+    return { view: "subgraph", id: seed.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") };
+  }
   const [, view, id] = address.match(/^http:\/\/127\.0\.0\.1:\d+\/ui\/([a-z]+)\/([^/?#]+)/) || [];
   return view && (view === "subgraph" || routeOfView(view, id)) ? { view, id: decodeURIComponent(id) } : null;
 }

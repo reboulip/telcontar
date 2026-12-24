@@ -42,7 +42,7 @@ async def docs(client: InProcessClient, kb: str) -> dict[str, str]:
 
 def test_a_seed_is_short_and_checked() -> None:
     assert ids_of(seed_of(["A", "B", "A"])) == ["A", "B"]
-    for bad in ([], ["x"] * 0 + [str(n) for n in range(51)], ["x" * 201], [""]):
+    for bad in ([], ["x"] * 0 + [str(n) for n in range(51)], ["x" * 2001], [""]):
         with pytest.raises(TctError) as caught:
             seed_of(bad)
         assert caught.value.code == ErrorCode.invalid_argument
@@ -61,6 +61,18 @@ async def test_the_cited_nodes_come_with_their_neighbours(client: InProcessClien
     assert all(r["src"] in ids and r["dst"] in ids for r in shown["relations"])
     [node] = [n for n in shown["nodes"] if n["id"] == cited[0]]
     assert node["label"] == "Document"
+
+
+async def test_a_link_to_a_cited_file_shows_its_document(client: InProcessClient, kb: str) -> None:
+    [(doc, path), *_] = sorted((await docs(client, kb)).items())
+    uri = (await client.call("doc.text", {"kb": kb, "doc": doc}))["uri"]
+    assert uri.startswith("file:///") and uri.endswith(path.rsplit("/", 1)[-1])
+    shown = await client.call("graph.subgraph", {"kb": kb, "seed": seed_of([uri])})
+    assert shown["seeds"] == [doc] and doc in {n["id"] for n in shown["nodes"]}
+    for outside in ("file:///etc/passwd", uri + "/../../../../etc/passwd"):
+        with pytest.raises(TctError) as caught:
+            await client.call("graph.subgraph", {"kb": kb, "seed": seed_of([outside])})
+        assert caught.value.code == ErrorCode.invalid_argument
 
 
 async def test_a_runtime_that_may_not_read_documents_gets_no_names(

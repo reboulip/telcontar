@@ -1,3 +1,6 @@
+**2.0 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
+documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues) what goes wrong.
+
 ## Windows downloads
 
 Each Windows file exists for **x64** and **ARM64**: take the one that matches your PC
@@ -13,11 +16,11 @@ Windows file is attached below, the Windows build failed for this release.
 
 **The files are not code-signed.** Windows SmartScreen can show "Windows protected your PC" when
 you open one: choose **More info**, then **Run anyway**. On a managed PC, an application-control
-policy can block unsigned programs: ask your IT team, or install from PyPI.
+policy can block unsigned programs: ask your IT team.
 
 **"This installation is forbidden by system policy" (error 1625).** Some PCs (most managed ones)
-let only administrators install MSI packages. Use the zip instead, or ask your IT team to deploy
-the MSI.
+let only administrators install MSI packages. On a work PC, ask your IT team to deploy the MSI or to
+approve the zip. On a PC of your own, use the zip.
 
 **The first start is slow.** Microsoft Defender scans the program the first time it runs; later
 starts are fast.

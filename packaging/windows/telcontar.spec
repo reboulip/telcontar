@@ -72,6 +72,7 @@ tct = EXE(  # noqa: F821
     exclude_binaries=True,
     name="tct",
     console=True,
+    icon=os.path.join(SPECPATH, "telcontar.ico"),  # noqa: F821 (Start menu, right-click menu, Apps)
     upx=False,  # UPX-packed binaries are a classic antivirus false-positive trigger
 )
 

@@ -103,11 +103,35 @@ def run(
     try:
         result = asyncio.run(go())
     except TctError as exc:
-        fail(exc, as_json)
+        if as_json or not migrated(exc):
+            fail(exc, as_json)
+        try:
+            result = asyncio.run(go())
+        except TctError as again:
+            fail(again, as_json)
     if as_json:
         typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         render(result)
+
+
+def migrated(error: TctError) -> bool:
+    """A folder of telcontar 1.x: offer to migrate it now, to a person at a terminal. True once it is
+    done, so that the caller tries again."""
+    from telcontar.cli.commands import migrate, plan
+
+    if error.code != ErrorCode.migration_required or not error.data or not plan.interactive():
+        return False
+    folder = str(error.data["path"])
+    console(stderr=True).print(
+        f"{folder} was organised by telcontar 1.x. telcontar 2 keeps what 1.x knew; it moves and "
+        "deletes no document.",
+        markup=False,
+    )
+    if not typer.confirm("Migrate it now?", default=True, err=True):
+        return False
+    migrate.migrate(Path(folder), dry_run=False, profile=None, yes=False, as_json=False)
+    return True
 
 
 def fail(error: TctError, as_json: bool) -> NoReturn:

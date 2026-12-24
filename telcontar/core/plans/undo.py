@@ -38,7 +38,10 @@ def undo_plan(kb: KnowledgeBase, plan_id: str, actor: str) -> dict[str, Any]:
         )
     journal = Journal(kb.layout, plan.plan_id, kb.clock)
     undo = _Undo(kb, plan, journal, DocumentRepository(kb.records, clock=kb.clock))
-    counts = undo.run()
+    try:
+        counts = undo.run()
+    finally:
+        journal.close()
     kb.records.sync()
     kb.state.catch_up()
     plan.state = PlanState.undone

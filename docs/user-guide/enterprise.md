@@ -63,8 +63,8 @@ labels = { "Highly Confidential" = "block" }
 mirror = "https://artifacts.example.com/hf"
 
 [allow]
-provider_hosts = ["*.openai.azure.com"]
-models = ["gpt-5"]
+provider_hosts = ["api.mistral.ai"]
+models = ["mistral-5-nano"]
 profiles = ["generic", "is_it_project"]
 local_inference = true
 updates = false               # your organisation deploys the new versions
@@ -152,15 +152,18 @@ check = true
 
 [provider]
 id = "corp"
-base_url = "https://corp.openai.azure.com"
-model = "gpt-5"
-api_version = "2024-10-21"
+base_url = "https://api.mistral.ai/v1"
+model = "mistral-5-nano"
+# api_version = "2024-10-21"     # Azure OpenAI only
 key_env = "TCT_PROVIDER_KEY"     # the environment variable that holds the key
 ```
 
 - The file never holds a key: a `key` field is refused, and so is a `key_env` variable that is
   not set. The key goes to the user's OS keyring.
 - Unknown fields are refused. Every field is optional.
+- **From telcontar 1.x.** With no `[provider]` in the file and none in telcontar 2, the setup takes over
+  the endpoint, the model and the key that 1.x used, if the machine policy allows them. A `base` that 1.x
+  organised is migrated. The list of changes says both. The 1.x settings stay as they are.
 - The same file run twice changes nothing the second time.
 - `tct setup --answers setup.toml --dry-run` lists the changes and makes none.
 - `tct uninstall setup` takes back what the wizard recorded (config keys, keyring entries,
@@ -170,7 +173,7 @@ key_env = "TCT_PROVIDER_KEY"     # the environment variable that holds the key
 
 - The Windows MSI is **per user** and needs no administrator rights. There is no per-machine
   package in 2.0. Where Windows Installer policy lets only administrators install MSI packages
-  (error 1625), deploy the MSI with your tools, or use the zip.
+  (error 1625), deploy the MSI with your tools, or approve the zip.
 - The files are not code-signed. An application-control policy that blocks unsigned programs
   blocks them.
 - Each file has a `.sha256`, a build provenance attestation and an SBOM

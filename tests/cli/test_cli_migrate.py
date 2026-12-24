@@ -11,8 +11,12 @@ import pytest
 from click.testing import Result
 from typer.testing import CliRunner
 
+from telcontar.cli import app as cli
+from telcontar.cli.commands import app as cli_app
 from telcontar.cli.commands import migrate as cli_migrate
+from telcontar.cli.commands import plan
 from telcontar.cli.main import app
+from telcontar.core.repository.base import migration_required
 from telcontar.core.safety.keystore import KeyStore
 from tests.support.keyring import InMemoryKeyring
 from tests.support.repository import tree_snapshot
@@ -87,3 +91,39 @@ def test_bad_arguments_are_usage_errors(folder: Path, tmp_path: Path) -> None:
     )
     assert not (folder / ".tct").exists()
     tct("migrate", str(tmp_path), code=2)  # no .organizer here
+
+
+def test_a_person_at_a_terminal_is_offered_the_migration(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(plan, "interactive", lambda: True)
+    monkeypatch.setattr(cli_app, "interactive", lambda: True)
+    before = tree_snapshot(folder)
+    said_no = runner.invoke(app, ["status", "--kb", str(folder)], input="n\n")
+    assert said_no.exit_code == 3 and "Migrate it now?" in said_no.output
+    assert tree_snapshot(folder) == before
+    as_json("status", "--kb", str(folder), code=3)  # a program is never asked
+    # Enter is a yes, and the command then runs
+    done = runner.invoke(app, ["status", "--kb", str(folder)], input="\n")
+    assert done.exit_code == 0 and "160 documents tracked" in done.output
+
+
+def test_the_app_offers_it_too_and_opens_whatever_the_answer(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(plan, "interactive", lambda: True)
+    monkeypatch.setattr(cli_app, "interactive", lambda: True)
+    asked = []
+
+    async def url(kb: str | None, screen: str = "dashboard", *, offer: bool = False) -> str:
+        asked.append(offer)
+        if offer:
+            raise migration_required(folder)
+        return "http://127.0.0.1:1/app"
+
+    monkeypatch.setattr(cli_app, "_url", url)
+    monkeypatch.setattr(cli_app, "open_browser", lambda _: True)
+    monkeypatch.setattr(cli, "_in_process", False)
+    monkeypatch.setattr("typer.confirm", lambda *_, **__: False)
+    cli_app.open_app(kb=None, browser=False, as_json=False)
+    assert asked == [True, False]

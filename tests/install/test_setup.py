@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -226,3 +227,30 @@ def test_a_relative_base_is_resolved_by_the_cli_and_refused_by_the_plan(
     planned = json.loads(tct("setup", "--answers", str(answers), "--dry-run", "--json").stdout)
     base = [c for s in planned["plan"] for c in s["changes"] if c.startswith("create a base")]
     assert str((tmp_path / "kbs").resolve()) in base[0]
+
+
+def test_an_upgrade_from_1x_keeps_its_model_its_key_and_its_base(
+    tmp_path: Path, tct_home: Path, fake_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from telcontar.install import setup as setup_module
+
+    old = tmp_path / "dot-telcontar"
+    old.mkdir()
+    env = "LLM_BASE_URL=http://127.0.0.1:9/v1\nLLM_MODEL=old-model\n"
+    (old / "config.env").write_text(env, encoding="utf-8")
+    monkeypatch.setattr(setup_module, "legacy_1x_config_dir", lambda: old)
+    ring = InMemoryKeyring({("telcontar", "llm_api_key"): "sk-1x"})
+    monkeypatch.setattr(providers, "make_keystore", lambda: KeyStore(ring))
+    base = tmp_path / "sirh"
+    fixture = Path(__file__).resolve().parents[1] / "fixtures/organizer-1x/sirh-S"
+    shutil.copytree(fixture, base)
+    answers = tmp_path / "silent.toml"
+    answers.write_text(f"check = false\nbase = {json.dumps(str(base))}\n", encoding="utf-8")
+    shown = " ".join(tct("setup", "--answers", str(answers), "--dry-run").output.split())
+    assert "copy the telcontar 1.x key" in shown and "migrate the telcontar 1.x base" in shown
+    tct("setup", "--answers", str(answers))
+    config = load_user_config(TctHome(tct_home))
+    assert config.providers[config.runtime.provider or ""].model == "old-model"
+    assert KeyStore(ring).get(config.runtime.provider or "") == "sk-1x"
+    assert (base / ".tct").is_dir() and not (base / ".organizer").exists()
+    assert (old / "config.env").read_text(encoding="utf-8") == env

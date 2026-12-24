@@ -36,6 +36,8 @@ def _isolated_tct_home(tct_home: Path, monkeypatch: pytest.MonkeyPatch) -> Itera
     # fake (or, on Windows, the disposable key above). A daemon subprocess reads the real one.
     monkeypatch.setattr(machinepolicy, "policy_file", lambda: tct_home.parent / "no-policy.toml")
     monkeypatch.setattr(machinepolicy, "machine_registry", lambda: winregistry.make_registry())
+    # No test finds the 1.x settings of the developer's own home.
+    monkeypatch.setattr("telcontar.install.setup.legacy_1x_config_dir", lambda: tct_home / "no-1x")
     if sys.platform != "win32":
         fake = MemoryRegistry()
         monkeypatch.setattr(winregistry, "make_registry", lambda: fake)

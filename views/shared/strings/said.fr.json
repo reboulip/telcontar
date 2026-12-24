@@ -96,5 +96,7 @@
   "index_failed": "L'index de cette base ne répond pas. Vos documents ne risquent rien. Lancez tct rebuild.",
   "updating": "telcontar se met à jour. Réessayez dans un instant.",
   "too_large": "La réponse est trop grande pour s'afficher.",
-  "path_absolute": "{folder} n'est pas un chemin complet. Partez du disque ou de la racine."
+  "path_absolute": "{folder} n'est pas un chemin complet. Partez du disque ou de la racine.",
+  "key_1x": "Copier la clé de telcontar 1.x pour {id}, dans le trousseau de cet ordinateur",
+  "base_1x": "Migrer la base telcontar 1.x de {folder} vers la version 2, et la scanner"
 }

@@ -255,6 +255,13 @@ async def test_a_save_the_policy_would_override_is_refused_whole_before_any_writ
     with pytest.raises(TctError) as caught:
         await client.call("settings.save", {"egress": {"mode": "allowed"}})
     locked(caught, "egress.mode")
+    path.write_text(
+        '[approval]\nmode = "always"\n[egress]\nmode = "local_only"\n[routing]\nclassify = "local"\n'
+    )
+    with pytest.raises(TctError) as caught:
+        await client.call("settings.save", {"approval_mode": "never"})
+    locked(caught, "approval.mode")
+    path.write_text('[egress]\nmode = "local_only"\n[routing]\nclassify = "local"\n')
     assert not client.engine.home.config_file.exists()
     saved = await client.call(  # the machine's own values, or stricter ones, are fine
         "settings.save",

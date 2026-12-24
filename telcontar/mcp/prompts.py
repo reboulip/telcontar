@@ -224,7 +224,7 @@ ASK = {
         "3. Call graph_query on those ids: the units ABOUT a concept, the fragment a unit comes "
         "from, what replaced it.\n"
         "4. Read the passages you will cite with doc_text (fragments=[locator]).\n"
-        "5. Answer with sources (path, locator). Never cite as current a hit with superseded_by "
+        "5. Answer with sources: [path, locator](uri), the uri doc_text gave. Never cite as current a hit with superseded_by "
         "set or a unit whose validity is not in_force: say it was replaced, and by what."
     ),
     "fr": (
@@ -235,7 +235,7 @@ ASK = {
         "3. Appeler graph_query sur ces ids : les unités ABOUT un concept, le fragment d'où vient "
         "une unité, ce qui l'a remplacée.\n"
         "4. Lire les passages à citer avec doc_text (fragments=[locator]).\n"
-        "5. Répondre avec les sources (chemin, locator). Ne jamais citer comme en vigueur un "
+        "5. Répondre avec les sources : [chemin, locator](uri), l'uri donnée par doc_text. Ne jamais citer comme en vigueur un "
         "résultat avec superseded_by ou une unité dont validity n'est pas in_force : dire qu'elle "
         "a été remplacée, et par quoi."
     ),
@@ -247,7 +247,7 @@ ASK = {
         "3. graph_query auf diese ids aufrufen: die Einheiten ABOUT ein Konzept, das Fragment einer "
         "Einheit, was sie ersetzt hat.\n"
         "4. Die zu zitierenden Passagen mit doc_text (fragments=[locator]) lesen.\n"
-        "5. Mit Quellen antworten (Pfad, locator). Nie einen Treffer mit superseded_by oder eine "
+        "5. Mit Quellen antworten: [Pfad, locator](uri), die uri aus doc_text. Nie einen Treffer mit superseded_by oder eine "
         "Einheit, deren validity nicht in_force ist, als gültig zitieren: sagen, dass sie ersetzt "
         "wurde, und wodurch."
     ),

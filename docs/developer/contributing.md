@@ -308,6 +308,8 @@ uv run --group docs mkdocs build --strict
 
 Every page under `docs/` needs an entry in the `nav:` of `mkdocs.yml` (only `ROADMAP-ARCHIVE.md` is excluded), or the strict build fails. The 1.x pages live on the `maint/1.x` branch.
 
+**Translations.** The home page, `getting-started/` and `user-guide/` exist in French and German: `page.fr.md` and `page.de.md` beside `page.md` (`mkdocs-static-i18n`). English is the source: change the three files together. A page without a translation is shown in English. A translated heading that other pages link to keeps the English anchor (`## Les plans {#plans}`). The reference and developer pages stay in English.
+
 In a sprint, the `doc-keeper` agent updates `docs/**` and `README.md` for the changed features. `CLAUDE.md` says which page owns which topic.
 
 ---

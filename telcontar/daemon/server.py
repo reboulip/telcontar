@@ -11,8 +11,10 @@ parameters or the results, which carry document content.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
+import secrets
 import signal
 import sys
 import threading
@@ -65,7 +67,8 @@ class Daemon:
         self.stopping = asyncio.Event()
         self.draining = False
         self.views: Any = None
-        """The local web server of the views, started by the first ``view.link``."""
+        """The local web server of the views, started by the first ``view.link``, or with the daemon
+        once a link was given."""
         engine.view_link = self.view_link  # the embedded dialogue links to the views too
         settings = engine.config.daemon
         self.watchers = Watchers(engine, settings.watch_debounce) if settings.watch else None
@@ -202,9 +205,9 @@ class Daemon:
         asked = {key: params.get(key) for key in ("view", "id")}
         if "kb" in params:
             asked["kb"] = params["kb"]
-        signed = await self.engine.call("view.token", {**asked, "scope": "link"}, actor="app")
-        if self.views is None:
+        if self.views is None:  # first: it sets the key that signs the token
             self.views = self._start_views()
+        signed = await self.engine.call("view.token", {**asked, "scope": "link"}, actor="app")
         return {"url": self.views.url(asked["view"], asked["id"], signed["token"])}
 
     def app_link(self, client: str) -> dict[str, Any]:
@@ -225,6 +228,10 @@ class Daemon:
         return {"url": f"{self.views.origin}/app?t={code}"}
 
     def _start_views(self) -> Any:
+        """Start the view server on the port it had, with the key it had, so the links given before a
+        restart still open. If the port is taken, both change: whoever holds the port may have been
+        sent an old link."""
+        from telcontar.core import views
         from telcontar.web.server import ViewServer
 
         loop = asyncio.get_running_loop()
@@ -239,7 +246,22 @@ class Daemon:
         def active() -> None:  # an open page keeps the daemon alive
             self.last_activity = time.monotonic()
 
-        server = ViewServer(call, active)
+        file = self.endpoint.links_file
+        known = _read_links(file)
+        port, key = known or (0, secrets.token_bytes(32))
+        try:
+            server = ViewServer(call, active, port)
+        except OSError:
+            log.info("port %s is taken: the older links are void", port)
+            server, key = ViewServer(call, active), secrets.token_bytes(32)
+        views.use_link_key(key)
+        if (server.server_port, key) != known:
+            try:  # a torn file only voids the older links
+                fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with open(fd, "w", encoding="ascii") as handle:
+                    json.dump({"port": server.server_port, "key": key.hex()}, handle)
+            except OSError:
+                log.warning("the links will not outlive this daemon", exc_info=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         log.info("views served on port %s", server.server_port)
         return server
@@ -306,6 +328,8 @@ class Daemon:
         )
         watcher = asyncio.create_task(self.watch_idle())
         try:
+            if self.endpoint.links_file.is_file():
+                self.views = self._start_views()
             await self.stopping.wait()
         finally:
             close_listener()
@@ -323,6 +347,18 @@ class Daemon:
                 "", encoding="ascii"
             )  # no deletion API: empty means none
             log.info("stopped pid=%s", os.getpid())
+
+
+def _read_links(file: Path) -> tuple[int, bytes] | None:
+    """The port and the key of the links given before."""
+    try:
+        found = json.loads(file.read_text(encoding="ascii"))
+        port, key = int(found["port"]), bytes.fromhex(found["key"])
+        if 1024 <= port <= 65535 and len(key) == 32:
+            return port, key
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 def _require_absolute(method: str, params: dict[str, Any]) -> None:

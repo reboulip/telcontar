@@ -75,5 +75,8 @@ internal mirror laid out like Hugging Face (a `file://` folder works too):
 mirror = "https://mirror.example.com/hf"
 ```
 
+Where a company blocks Hugging Face, the mirror is the way: no package, not even
+`telcontar[local]`, holds the weights.
+
 An administrator can impose the mirror, or turn local inference off for every user
 ([Enterprise deployment](enterprise.md)).

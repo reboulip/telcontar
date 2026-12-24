@@ -99,6 +99,9 @@ app](app-runtime.md#the-setup-wizard-al5b) runs the same steps. *Code: `telconta
 - **At a terminal** the wizard asks its questions, then "Make these changes?" (default no). A no changes
   nothing and exits 3 (`approval_required`, `declined`). Without a terminal and without `--answers`, it
   exits 2.
+- **From 1.x.** While 2.x has no provider, the wizard starts from the endpoint and the model of
+  `~/.telcontar/config.env`, and copies the 1.x key when none is given (`telcontar/agent/legacy_1x.py`); an
+  answer file with no `[provider]` does the same. The 1.x files and key are never changed.
 - **With `--answers FILE.toml`** the file is the agreement: the changes are applied without a question (a
   silent install).
 - **The same answers twice** give an empty plan the second time.
@@ -152,7 +155,9 @@ file and its build provenance attestation. SmartScreen can warn at the first lau
 
 - **Bundle.** PyInstaller one-dir (`packaging/windows/telcontar.spec`), one console program `tct.exe`. It
   holds the `[local]` extra, the skills and the web views. LadybugDB is left out.
-- **ARM64** uses a uv-managed Python 3.12, and fails unless Python itself is ARM64. uv builds `relate-db`
+- **Python 3.14** in both, the newest version with ONNX Runtime wheels. The icon is
+  `packaging/windows/telcontar.ico`, drawn from `docs/assets/favicon.svg`.
+- **ARM64** uses a uv-managed Python, and fails unless Python itself is ARM64. uv builds `relate-db`
   there from the sdist whose hash `uv.lock` pins.
 - **Files:** `telcontar-<pep440>-windows-<x64|arm64>.zip`, `.msi` and `.mcpb`, each with a `.sha256` and
   an attestation

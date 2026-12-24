@@ -34,7 +34,7 @@ jobs:
     env:
       WIX_VERSION: "7.0.1"
       # ARM64: a uv-managed Python, as in ci-windows.yml, so that it is native and not an x64 one
-      # under emulation (checked below). x64 keeps the Python the earlier releases were built with.
+      # under emulation (checked below). x64 takes any Python of the version below.
       UV_PYTHON_PREFERENCE: ${{ matrix.arch == 'arm64' && 'only-managed' || 'managed' }}
     defaults:
       run:
@@ -46,7 +46,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.14"  # the newest one with onnxruntime wheels
 
       # WiX 7 is a .NET 8 tool (it rolls forward to a later .NET).
       - name: Set up .NET

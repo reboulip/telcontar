@@ -42,13 +42,14 @@ export function Setup({ session, language, done }) {
       const found = await session.call("setup.facts");
       // a rerun starts from the provider in use: showing the changes with no edit changes nothing
       const rows = found.provider ? (await session.call("runtime.providers", {})).providers : [];
-      const now = rows.find((row) => row.active) || {};
+      // the first time, from the model telcontar 1.x used
+      const now = rows.find((row) => row.active) || found.provider_1x || {};
       setFacts(found);
       setOwn(Boolean(now.base_url));
       setAnswers({
         runtimes: found.runtimes.filter((r) => r.detected && !r.connected).map((r) => r.id),
         provider: {
-          id: found.provider || "default",
+          id: found.provider || now.id || "default",
           base_url: now.base_url || "",
           model: now.model || "",
           api: now.api,

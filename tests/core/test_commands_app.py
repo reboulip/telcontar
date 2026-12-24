@@ -101,6 +101,8 @@ async def test_the_settings_change_and_the_engine_sees_them(client: InProcessCli
     )  # fmt: skip
     assert client.engine.config.routing.classify == "local"
     assert load_user_config(client.engine.home).language == "fr"
+    asked = await client.call("settings.save", {"approval_mode": "always"})
+    assert asked["approval_mode"] == "always" == client.engine.config.approval.mode
     cleared = await client.call("settings.save", {"language": None})
     assert cleared["language"] is None and cleared["egress"]["mode"] == "local_only"
 
@@ -109,12 +111,13 @@ async def test_the_settings_change_and_the_engine_sees_them(client: InProcessCli
     "params",
     [
         {"approval": {"mode": "never"}},
+        {"approval_mode": "sometimes"},
         {"providers": {"x": {"base_url": "https://x"}}},
         {"routing": {"nonsense": "local"}},
         {"routing": {"classify": "cloud"}},
     ],
 )
-async def test_the_app_cannot_change_approvals_or_providers(
+async def test_the_app_cannot_save_an_unknown_setting_or_a_provider(
     client: InProcessClient, params: dict[str, Any]
 ) -> None:
     with pytest.raises(TctError) as caught:

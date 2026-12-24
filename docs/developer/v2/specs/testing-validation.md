@@ -872,5 +872,12 @@ Causes, and what changed:
   ([the wizard](app-runtime.md#the-setup-wizard-al5b)).
 - In the ROADMAP backlog: one tab for the app, the modern menu of Windows 11, Vibe Work.
 
+**Docs read-through (R-11) and decisions, 2026-12-24.** R-11 is ok, with sixteen comments, all treated: three
+languages for the user docs, the approval mode in Settings, the migration and the 1.x settings offered by
+themselves, the quick start in three ways, an icon, a clearer `tct status`, Python 3.14 and 3.15. The
+decisions: **D-01** release 2.0.0; **D-02** do the four small defects before it (view links across a restart,
+links to the cited documents, plan view, speed of `plan.apply`), with no new dry run by hand; **D-03**
+`policy.revoke` stays open to the model.
+
 `scripts/windows/clean_test_machine.py` takes the traces of every acceptance run (G0 to G5) off a PC. It
 only lists them unless `--apply` is given.

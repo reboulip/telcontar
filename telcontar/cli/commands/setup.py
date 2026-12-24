@@ -27,7 +27,15 @@ from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
 from telcontar.core.userconfig import load_user_config
 from telcontar.install.manage import installed
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
-from telcontar.install.setup import Answers, Setup, Step, model_facts, read_answers, run
+from telcontar.install.setup import (
+    Answers,
+    Setup,
+    Step,
+    model_facts,
+    provider_1x,
+    read_answers,
+    run,
+)
 
 PROFILES = builtin_ids()
 
@@ -60,18 +68,26 @@ def _ask(home: TctHome, env: InstallEnv) -> tuple[Answers, str | None]:
         and typer.confirm(f"Connect telcontar to {runtime.label}?", default=True)
     ]
     key = None
+    old = provider_1x(home)
+    if old:
+        console().print(f"telcontar 1.x used {old.model} at {old.base_url}", markup=False)
     if typer.confirm(
         "Use a model of your own for runs and the app's dialogue (an OpenAI-compatible endpoint)?",
-        default=config.runtime.provider is not None,
+        default=config.runtime.provider is not None or old is not None,
     ):
         provider: dict[str, Any] = {
-            "id": typer.prompt("Provider name", default=config.runtime.provider or "default"),
-            "base_url": typer.prompt("Base URL (https, or http to localhost)"),
-            "model": typer.prompt("Model"),
+            "id": typer.prompt(
+                "Provider name", default=config.runtime.provider or (old.id if old else "default")
+            ),
+            "base_url": typer.prompt(
+                "Base URL (https, or http to localhost)", default=old.base_url if old else None
+            ),
+            "model": typer.prompt("Model", default=old.model if old else None),
         }
-        key = typer.prompt(
-            "Key (hidden; empty: keep the stored one)", default="", hide_input=True
-        ).strip()
+        if old and provider["base_url"] == old.base_url:
+            provider["api_version"] = old.api_version
+        kept = "take the one of 1.x" if old else "keep the stored one"
+        key = typer.prompt(f"Key (hidden; empty: {kept})", default="", hide_input=True).strip()
         for side in ("input", "output"):
             price = typer.prompt(
                 f"Your price per million {side} tokens, USD (empty: none)", default=""
@@ -140,6 +156,8 @@ def setup(
     try:
         if answers is not None:
             chosen = read_answers(answers)
+            if chosen.provider is None:  # an upgrade from 1.x keeps its model; the plan lists it
+                chosen = chosen.model_copy(update={"provider": provider_1x(home)})
             key = _key_from_env(chosen)
         elif plan.interactive() and not as_json:
             chosen, key = _ask(home, env)

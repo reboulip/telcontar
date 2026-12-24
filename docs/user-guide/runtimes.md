@@ -78,7 +78,7 @@ runtime at once ([Uninstall](../getting-started/installation.md#uninstall)).
 ## Other ways to connect
 
 - **Claude Desktop extension.** The Windows release has a `.mcpb` extension that carries its own
-  telcontar ([Installation](../getting-started/installation.md#claude-desktop-extension-mcpb)). Use
+  telcontar. The format is open, but we test it in Claude Desktop only ([Installation](../getting-started/installation.md#claude-desktop-extension-mcpb)). Use
   it or `tct install claude-desktop`, not both.
 - **Claude Code plugin.** The repository is also a Claude Code plugin marketplace: the
   `telcontar` plugin holds the server entry and the skills. It needs `tct` on your PATH. It is not

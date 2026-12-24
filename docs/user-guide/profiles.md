@@ -30,7 +30,7 @@ Pick it when you create the base:
 tct init <folder> --profile is_it_project
 ```
 
-The setup wizard and the app's **New base** form offer the same list. An administrator can limit
+The setup wizard and the app's **Add a folder** form offer the same list. An administrator can limit
 the list ([Enterprise deployment](enterprise.md)).
 
 ## Adapt a profile to one base
@@ -55,10 +55,14 @@ document_types:
 
 The base uses it when its `.tct/kb.toml` says `profile = "local"`.
 
-The easiest way is the app: **Settings → profile editor**. It shows a form for the header and a
+The easiest way is the app: **Settings → Edit the profile of this base**. It shows a form for the header and a
 text area for the body. On a base with a built-in profile, saving creates `.tct/profile.md` that
 extends it, and switches the base to it. A profile with an error is refused, with the place of
 each error, and nothing is written.
+
+The file is plain text, so an assistant that can write files (Claude Code, for example) can also draft or
+edit it when you ask. Telcontar has no tool for that and does not check the text as it is written: open the
+profile editor afterwards and save: it shows each error with its place.
 
 The profile file travels with the folder, like the rest of `.tct/`.
 

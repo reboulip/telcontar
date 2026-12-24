@@ -256,7 +256,7 @@ on open work.
 
 - [x] AM8 · Phase 38 acceptance — release dry run on a `v2.0.0rc1`-style tag in a fork or with publishing disabled (wheel, sdist, Windows package, SBOM, attestations); enterprise-policy lock tests; `tct install explorer` round trip; `tct install` of every runtime + explorer then `tct uninstall --all` leaves config files byte-identical and no telcontar entry in HKCU or the user data dir (when removal is confirmed); final test-suite pruning review (no redundant unit tests, journey scenarios cover the six journeys, coverage gates held); gate G5 checklist completed in the gate block. (requires: AM1, AM2a, AM2b, AM4, AM5, AM6a, AM7, RV1–RV19) **G0 amendment (2026-12-05):** the dry run builds and tests the Windows x64 and ARM64 packages (D-14); the MSI is built with WiX 7.0.1.
 - [x] AM10 · POC clean-up 6/6 — last spikes and scaffolding: delete `spikes/windows-packaging/`, `spikes/g0-kit/`, the rest of `spikes/graph-engine/`, `spikes/README.md` and the empty `spikes/` folder; delete `poc-windows-packaging.yml`, `poc-g0-dryrun.yml`, `poc-win-arm64.yml`; drop `/spikes` from the sdist exclude in `pyproject.toml` and from the wheel check in `ci.yml`; every POC report keeps its figures and now cites the tag `g0-spikes` for code; `mkdocs build --strict` green; then ask the maintainer whether to delete the merged `feat/relate-win-arm64` and `feat/msi-wix7` branches. (requires: AM3, AM8)
-- [ ] AM9 · ◆ Gate G5 — release 2.0.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+- [x] AM9 · ◆ Gate G5 — release 2.0.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G5 — release 2.0.0
 >
@@ -266,7 +266,7 @@ on open work.
 > - Read the 2.0 docs end to end.
 > - If satisfied: `/release` as `2.0.0`.
 >
-> **Outcome:** *(pending)*
+> **Outcome:** validated 2026-12-24 by the user (go): "validate G5 and publish 2.0.0" (D-01), after two runs on two Windows 11 PCs (recorded in `specs/testing-validation.md`) and the read-through of the docs. D-02: view links that survive a restart, links to cited documents, plan view readability and `plan.apply` speed are done before 2.0.0, without a new manual run. D-03: `policy.revoke` stays open to the model (security-model S10, accepted). 2.0.0 is a beta in spirit, published as a full version, for a small group of testers. **Not verified by hand:** the changes made after the second run (Python 3.14 in the packages, the icon, `plan.apply` speed on Windows); the attestations of the published files; an update from one published version to the next. *(Ticked and written by Claude on the user's explicit request; the user validates the wording.)*
 
 ---
 
@@ -279,25 +279,23 @@ on open work.
 - One tab for the app (Gate G5 second run, R-03): `tct app` and the right-click menu open a new browser tab each time. A program cannot bring a browser tab to the front, and a page cannot either without a click in it. The way is a window of our own (pywebview in the packages, one instance that the next launch reuses).
 - Windows 11 modern right-click menu (Gate G5 second run, R-03): the entry is under "Show more options". The first level needs an `IExplorerCommand` DLL in a signed MSIX package, so code signing first (ADR-20).
 - Mistral Vibe Work (Gate G5 second run, R-02): it takes remote MCP servers only (HTTPS). It would need an HTTP transport, authentication and a public address for a server that reads local files: an ADR on the "all local" principle first.
-- `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Measure on Windows first (fsync of the undo journal at each step, record store writes, `Path.resolve`), then batch what can be batched without losing the crash guarantee; undo too.
+- Presentation video of telcontar (Gate G5, R-11): the user gives the instructions later.
+- AI help to write a base's profile (Gate G5, R-11): today an assistant that can write files edits `.tct/profile.md`, and only the app's editor checks it. To add: a read tool that returns the profile schema and checks a draft, and a prompt; saving stays with the user.
+- `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Done for 2.0.0 (2026-12-24, Gate G5 D-02): the undo journal stays open, and only the steps that crash recovery needs are flushed to the disk. On Linux, 400 moves went from 1.83 s to 1.35 s, with 40 % fewer flushes. **Not measured on Windows**: time a large plan there before any more work.
 - First `search` of a session takes minutes on `sirh` M (Gates G3 and G4). To measure again: the index work of 2026-12-22 (`search_row`) removed the slow part of an index refill.
 - Performance, the change of architecture (user decision, 2026-12-22; measurements, target, steps, risks and acceptance in `docs/developer/v2/performance-backlog.md`), in this order:
   - P1: reads that do not load the whole base (`doc.text`, `doc.list`, `kb.status`, the note check of `search`). Small.
   - P2: load the CLI commands on demand (0.73 s before a command starts, 0.39 s possible). Small.
   - P3: the MCP server inside the daemon, `tct mcp` as a light relay (80 MB and 2.3 s a session today). Large, high risk: a Windows proof of concept and an ADR first.
   - P4: MinHash signatures in Rust, only if they take more than half of a `bundle.candidates` run on a real base (19 % on the synthetic corpus).
-- Plan view readability (Gate G4 first run): long paths hard to read, drag and drop only from the table to the tree, Enter on a row reached « Remove ».
-- Plan view graphics (Gate G4 second run, R-03): the "after" tree must show the files each folder will hold; drag and drop does not work in the Claude Desktop frame (the keyboard path does).
-- Dialogue: a clickable link to each cited document (Gate G4 second run, R-05).
+- Plan view, drag and drop in the Claude Desktop frame does not work (Gate G4 second run, R-03); the keyboard path does. The rest of the plan view lines was closed on 2026-12-24: documents are grouped by the folder that receives them.
 - Claude Desktop install is laborious (Gate G4 second run, R-00): Store version config path, menus that differ from the docs; consider a Desktop extension bundle (`.mcpb`) installed in one click.
 - MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
 - Capitalisation agreement 0.518 on `sirh` M with Claude (Gate G4 second run): contextual and no_value are confused both ways; review the value guidance.
 - Discovery: one correction round cost 210 tool calls on `sirh` M (Gate G4 first run); bound it.
 - `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced three (Gate G4 first run, R-05 Q3); check the generator's dates.
-- View links die with the daemon (the signing key and the port are per process); keep them across a restart if users keep pages open.
 - winget manifest for the unsigned Windows package: needs a published stable URL and an external review, so it comes after the 2.0.0 release (moved out of AM3).
 - Review leftovers of Phase 38 (ponytail review, 2026-12-20; the rest was fixed on 2026-12-21):
-  - `policy.revoke` has no `require_user` gate (security-model S10). Closing it breaks `tests/core/test_policy.py` line 84, which asserts that a model actor may revoke (the spec says it is open on purpose, since revoking only lowers trust): needs your decision and an edit of that test.
   - Machine policy: an untrusted policy file (owner or folder not an administrator's) is ignored with a note in Settings, not fatal. Failing closed instead would let any other user of a shared machine stop telcontar for everyone by planting a file: decide only if an audit asks.
   - Windows: the key last-write stamp of the policy registry key, the folder-owner check and the registry-subkey refusal are written but run only in the next Windows CI run.
   - Release: the `mcpb` packer has 6 `npm audit` advisories in its dependencies (build time, our own manifest): review at each `mcpb` release.

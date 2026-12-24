@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 import typer
 from rich import box
-from rich.console import Console
+from rich.columns import Columns
 from rich.table import Table
 from rich.text import Text
 
@@ -18,14 +18,17 @@ def _percent(value: float | None) -> str:
     return "n/a" if value is None else f"{round(value * 100)} %"
 
 
-def _table(out: Console, title: str, cells: dict[str, Any]) -> None:
-    """One row of figures under their names, e.g. the levels L0-L4 side by side."""
-    table = Table("", *cells, box=box.SIMPLE_HEAD, show_edge=False, pad_edge=False)
-    table.columns[0].style = "bold"
-    for column in table.columns[1:]:
-        column.justify = "right"
-    table.add_row(title, *(str(value) for value in cells.values()))
-    out.print(table)
+TROUBLE = {"missing", "failed", "stale", "quarantined"}
+
+
+def _figures(cells: dict[str, Any]) -> Columns:
+    """``new 8   unchanged 130``, lined up: what is zero is dim, what asks for a look is yellow."""
+    shown = []
+    for name, value in cells.items():
+        empty = value in (0, "0 %", "n/a")
+        style = "dim" if empty else "bold yellow" if name in TROUBLE else "bold"
+        shown.append(Text.assemble((f"{name} ", "dim" if empty else ""), (str(value), style)))
+    return Columns(shown, padding=(0, 3))
 
 
 @app.command()
@@ -66,10 +69,14 @@ def status(
             )
         )
         file_columns = ("new", "unchanged", "modified", "moved", "missing", "ignored", "duplicate")
-        _table(out, "Files", {name: files[name] for name in file_columns})
-        _table(out, "Knowledge", {**know["levels"], **know["markers"]})
         fields = {n: _percent(v) for n, v in rel["by_field"].items() if v is not None}
-        _table(out, "Reliability", {"all": _percent(rel["base"]), **fields})
+        table = Table(box=box.ROUNDED, show_header=False, show_lines=True, width=min(out.width, 88))
+        table.add_column(style="bold cyan", no_wrap=True)
+        table.add_column(ratio=1)
+        table.add_row("Files", _figures({name: files[name] for name in file_columns}))
+        table.add_row("Knowledge", _figures({**know["levels"], **know["markers"]}))
+        table.add_row("Reliability", _figures({"all": _percent(rel["base"]), **fields}))
+        out.print(table)
         for job in result["jobs"]:
             progress = job["progress"]
             shown = (

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -37,30 +38,17 @@ def base(tmp_path: Path) -> Path:
     return root
 
 
-def _row(lines: list[str], label: str) -> list[str]:
-    """The cells of the row that starts with ``label`` (cells split on 2+ spaces)."""
-    line = next(line for line in lines if line.startswith(label))
-    return line.split()[1:]
-
-
-def test_the_human_output_is_three_tables_and_the_suggestions(base: Path) -> None:
-    lines = tct("status", "--kb", str(base)).stdout.splitlines()
+def test_the_human_output_is_one_table_and_the_suggestions(base: Path) -> None:
+    out = tct("status", "--kb", str(base)).stdout
+    lines = out.splitlines()
     assert lines[0] == "Base « base »  profile generic, 10 documents tracked"
-    header = lines[1].split()
-    assert header == ["new", "unchanged", "modified", "moved", "missing", "ignored", "duplicate"]
-    assert _row(lines, "Files") == ["2", "4", "1", "2", "1", "0", "2"]
-    assert "L0 L1 L2 L3 L4 stale failed exclud… quaran… trashed" in " ".join(lines[4].split())
-    assert _row(lines, "Knowl") == ["0", "9", "0", "0", "0", "0", "0", "0", "0", "0"]
-    assert _row(lines, "Reliability") == [
-        "5",
-        "%",
-        "13",
-        "%",
-        "0",
-        "%",
-        "0",
-        "%",
-    ]  # title: filename
+    assert all(len(line) <= 88 for line in lines)
+    text = " ".join(re.sub("[╭╮╰╯─│├┤┬┴┼]", " ", out).split())
+    assert "Files new 2 unchanged 4 modified 1 moved 2 missing 1 ignored 0 duplicate 2" in text
+    assert "Knowledge L0 0 L1 9 L2 0 L3 0 L4 0 stale 0" in text
+    assert "failed 0 excluded 0 quarantined 0 trashed 0" in text
+    # The title comes from the file name.
+    assert "Reliability all 5 % title 13 % type 0 % summary 0 %" in text
     assert lines[-2:] == [
         "Suggestion: analyse the 2 new documents",
         "Suggestion: review the 2 duplicates → tct duplicates",

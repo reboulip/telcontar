@@ -41,6 +41,11 @@ class Endpoint:
         return self.daemon_dir / "daemon.pid"
 
     @property
+    def links_file(self) -> Path:
+        """The port of the view server and the key of its links, kept across restarts."""
+        return self.daemon_dir / "links.json"
+
+    @property
     def log_file(self) -> Path:
         return self.daemon_dir / "daemon.log"
 

@@ -91,7 +91,10 @@ restore and purge have no tool.
 **`doc_text`** serves whole fragments only, at least one per page, never cut. The client reads on with
 `next_cursor` until it is null. `fragments` takes fragment ids or locators. A native locator such as
 `slide=1` finds the merged fragment that covers it. `max_chars` is 1,000 to 200,000 (default 40,000).
-Each fragment is `{fragment_id, locator, index, text_hash, tokens, chars, text}`.
+Each fragment is `{fragment_id, locator, index, text_hash, tokens, chars, text}`. The result also gives `uri`,
+the `file://` address of the file: an answer links each source to it. Terminals and editors open it; the app
+shows the document's record instead (`graph.subgraph` takes the address as an id), because a web page cannot
+open a file.
 
 It answers `invalid_argument` when the document is unknown, missing, changed since the scan or has no
 text, when a fragment is unknown, and when the cursor belongs to another document.
@@ -961,7 +964,8 @@ empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is n
   disabled when the text is withheld. Subgraph: the graph (Cytoscape) and the same nodes as buttons and
   text, so it works with a keyboard; a click opens the record or the passage. Dashboard: see
   [App and runtime](app-runtime.md#shared-views-app-02).
-- **Tokens:** an HMAC with a key of the daemon process, so a restart voids them. A token is bound to a
+- **Tokens:** an HMAC with a key of the daemon process, so a restart voids them, except for `link`: its key
+  is kept with the port ([Daemon and CLI](daemon-cli.md#the-app-phase-37-al1), "Links across restarts"). A token is bound to a
   scope (`bridge` or `link`), a view, a base and an object, and lives 12 hours. Two more scopes, `boot`
   and `app`, serve the local app only: see [Daemon and CLI](daemon-cli.md#the-app-phase-37-al1).
 

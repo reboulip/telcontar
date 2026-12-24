@@ -23,7 +23,9 @@ profile, counts, problems, quarantine_plan, quarantine_moves, renamed_to}`.
 
 - **When it is needed.** Opening or creating a base in a folder that has `.organizer/` and no `.tct/`
   fails with `migration_required` (exit 3) and the command to run. Nothing starts the migration by
-  itself.
+  itself, but every facade offers it to a person: a command at a terminal and `tct app` ask "Migrate it now?"
+  (default yes) and then go on; the app's Bases screen shows a button; the setup wizard lists it among its
+  changes. With `--json` or without a terminal, only the error comes.
 - **Refusals.** `invalid_argument` for a folder without `.organizer/`, a 2.x base that was never
   migrated, or an unknown profile. `kb_read_only` when another process holds the base.
 - **Profile.** `--profile`, else the built-in profile whose document types cover the most 1.x documents

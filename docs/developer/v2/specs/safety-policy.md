@@ -184,7 +184,9 @@ scan cannot walk while files move. For each operation, in order:
 1. append `begin` to `.tct/journal/undo/<plan_id>.jsonl`, flushed and `fsync`ed;
 2. act on the disk (`plans/fsops.py`);
 3. re-home the records: paths change, ids do not;
-4. append `done`, `skipped` or `failed`.
+4. append `done`, `skipped` or `failed`, flushed. The `fsync` of the next `begin`, or of the end of the run,
+   covers it. A power cut can lose the last one only: its `begin` is then settled from the disk, as after a
+   crash. The file stays open for the whole run.
 
 Rules of the execution:
 
@@ -244,7 +246,7 @@ under a trashed folder).
 | `destructive_only` | when it holds a `move`, `rename`, `archive`, `trash` or `quarantine` |
 | `never` | never, for any caller (still journalled, still no deletion) |
 
-- The user's mode is `[approval] mode` in `config.toml`. The `approval_mode` of `kb.toml` can only make it
+- The user's mode is `[approval] mode` in `config.toml`, set by hand or in the app's Settings. The `approval_mode` of `kb.toml` can only make it
   **stricter** (from strict to loose: `always`, `destructive_only`, `policy`, `never`). An unknown value counts
   as `always`. A [machine policy](#enterprise-policy-dep-04) can set a minimum.
 - No environment variable and no tool argument is read. So a base shared by a colleague cannot switch the
@@ -361,7 +363,8 @@ A policy says which operations may run without asking. It is a versioned YAML fi
   this machine. `taxonomy` is a digest of `physical`, `root` and `categories`. A policy is in force only when the
   anchor names it, its file says `approved`, and both digests match. So a policy edited since, or approved on
   another machine, is not in force here.
-- **Revoke.** `policy.revoke` is open to every caller, because it only lowers trust. It empties the anchor and
+- **Revoke.** `policy.revoke` is open to every caller, because it only lowers trust (confirmed by the user,
+  Gate G5, D-03). It empties the anchor and
   marks the approved files `revoked`. No MCP tool calls it.
 
 ### Default policy

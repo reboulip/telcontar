@@ -289,7 +289,7 @@ control_sample: 0.05
 What the documents tell is not here: those are Event nodes in the graph ([Knowledge model](knowledge-model.md)).
 
 **Undo journal.** One line per step: `{v, at, seq, step, op, ...}`, with `step` `begin`, `done`, `skipped`, `failed`,
-`reverted` or `revert_skipped`. It is appended and `fsync`ed; a torn last line is skipped. See
+`reverted` or `revert_skipped`. Each `begin` and each step of an undo is `fsync`ed, the other lines with the next one; a torn last line is skipped. See
 [Safety and policy](safety-policy.md#plan-lifecycle).
 
 **History.** One file per UTC month (*code: `telcontar.core.repository.history`*). One JSON object per line:

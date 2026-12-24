@@ -42,7 +42,8 @@ STRICTNESS = {"always": 3, "destructive_only": 2, "policy": 1, "never": 0}
 
 class ApprovalSettings(BaseModel):
     """``[approval]`` in ``config.toml``: when a plan needs a person's approval (``core/approval.py``).
-    Read from this file only: no environment variable and no tool argument can change it."""
+    Read from this file only: no environment variable and no tool argument can change it. The user
+    sets it in the file or in the app (``settings.save``)."""
 
     model_config = ConfigDict(extra="allow")
 

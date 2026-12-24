@@ -133,7 +133,8 @@ log; a refusal is `egress_blocked`.
 - **Inputs:** `doc`, `kb?`, `fragments?` (fragment ids or locators), `cursor?`, `max_chars?`
   (1,000 to 200,000; default 40,000).
 - **Annotations:** read-only, idempotent.
-- **Result:** `{doc_id, content_id, chars, fragment_count, fragments, next_cursor}`.
+- **Result:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
+  is the `file://` address of the file, to link to it from an answer.
 - **Spec:** [Rules for every tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
 
 ### `doc_set_metadata`

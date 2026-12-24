@@ -29,15 +29,18 @@ Call = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 class ViewServer(ThreadingHTTPServer):
     daemon_threads = True
-    # Never let another local user bind the same port and receive the token.
-    allow_reuse_address = False
+    # Never let another local user bind the same port and receive the token. On Windows this option
+    # would allow it; elsewhere it only takes back the port of a server that has just stopped.
+    allow_reuse_address = sys.platform != "win32"
 
-    def __init__(self, call: Call, on_activity: Callable[[], None] = lambda: None) -> None:
+    def __init__(
+        self, call: Call, on_activity: Callable[[], None] = lambda: None, port: int = 0
+    ) -> None:
         self.call = call
         self.on_activity = on_activity
         self.used_codes: dict[str, float] = {}  # boot code -> expiry; a code opens one session
         self.codes_lock = threading.Lock()  # one thread per request
-        super().__init__(("127.0.0.1", 0), Handler)
+        super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
 
     def server_bind(self) -> None:

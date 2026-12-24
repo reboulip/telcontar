@@ -1,8 +1,7 @@
 """``settings.get`` and ``settings.save``: the user settings the app shows and changes.
 
-``save`` takes only the language, the routing, the egress and the update settings: the approval mode and the
-model providers are never changed from here (the providers have their own ``runtime.*``
-commands). The engine reads ``config.toml`` once, so a save reloads it. A value the machine policy
+``save`` takes the language, the approval mode, the routing, the egress and the update settings, from
+the user only. The model providers have their own ``runtime.*`` commands. The engine reads ``config.toml`` once, so a save reloads it. A value the machine policy
 would override is refused before anything is written (``policy_locked``).
 """
 
@@ -22,6 +21,7 @@ from telcontar.core.userconfig import (
     EgressSettings,
     Language,
     RoutingSettings,
+    ApprovalMode,
     UserConfig,
     Where,
     load_user_config,
@@ -35,7 +35,6 @@ class Settings(BaseModel):
     routing: RoutingSettings
     egress: EgressSettings
     approval_mode: str
-    """Shown, never changed from the app."""
     version: str
     check_updates: bool
     """``[updates] check``: the app looks for a newer release when it opens."""
@@ -78,13 +77,14 @@ class SettingsSaveParams(BaseModel):
     """Task name to ``local`` or ``runtime``; only the tasks of ``[routing]``."""
     egress: EgressChange | None = None
     check_updates: bool | None = None
+    approval_mode: ApprovalMode | None = None
 
 
 @command(
     "settings.save", params=SettingsSaveParams, result=Settings, read_only=False, needs_kb=False
 )
 def settings_save(ctx: CallContext, params: SettingsSaveParams) -> Settings:
-    """Change the language, routing or egress settings (for the user only)."""
+    """Change the language, approval, routing, egress or update settings (for the user only)."""
     ctx.require_user("changing the settings")
     changes: dict[str, Any] = {}
     if "language" in params.model_fields_set:
@@ -100,6 +100,8 @@ def settings_save(ctx: CallContext, params: SettingsSaveParams) -> Settings:
         changes["routing"] = params.routing
     if params.egress is not None:
         changes["egress"] = params.egress.model_dump(exclude_none=True)
+    if params.approval_mode is not None:
+        changes["approval"] = {"mode": params.approval_mode}
     if params.check_updates is not None:
         changes["updates"] = {"check": params.check_updates}
     if changes:
