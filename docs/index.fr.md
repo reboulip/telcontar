@@ -5,7 +5,7 @@ propre ordinateur. C'est un **serveur MCP** : l'assistant que vous utilisez déj
 dossier, analyser les documents, répondre avec des sources et proposer un meilleur rangement. Telcontar
 garde ce qu'il apprend dans un dossier `.tct/`, à côté de vos documents.
 
-!!! note "La version 2.0 est une bêta"
+!!! note "La version 2.1 est une bêta"
     Elle est complète, et un petit groupe l'essaie sur de vrais dossiers. Gardez une copie des documents
     importants, et [dites-nous](https://github.com/reboulip/telcontar/issues/new/choose) ce qui ne va pas.
 

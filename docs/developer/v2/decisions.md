@@ -998,7 +998,7 @@ corpora). A text already in the cache is kept, so the fragments of a known docum
 
 ### ADR-43 — OneNote: read an export now, a `.one` reader only if users need it
 
-**Status:** Proposed 2026-12-24 (study of Phase 39, issue #80). No code. The user accepts it or not at Gate G6.
+**Status:** Accepted 2026-12-24 (study of Phase 39, issue #80). No code: way B is in the backlog of `ROADMAP.md`.
 **Context.** A business user asks that telcontar organise OneNote notebooks and answer questions about them. Facts
 found on 2026-12-24:
 
@@ -1031,7 +1031,7 @@ Readers for way B:
 - [`pyOneNote`](https://pypi.org/project/pyOneNote/) and
   [`one-extract`](https://github.com/volexity/one-extract) take out embedded files for security analysts, not the text.
 
-**Decision (proposed).**
+**Decision.**
 
 1. **Now: way A, with no code.** Export the sections to Word or PDF into the base.
 2. **Way B only if the answers on issue #80 ask for it** (many notebooks, or notes that change each week, so that an

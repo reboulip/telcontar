@@ -1,5 +1,12 @@
-**2.0 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
+**2.1 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
 documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes wrong.
+
+## Before you update to 2.1
+
+The first time 2.1 opens a base, it updates telcontar's index of that base on your PC. After that, telcontar 2.0
+refuses to open the base. To go back to 2.0, stop telcontar (`tct daemon stop`) and move the file `state.db` of the
+base out of `%LOCALAPPDATA%\telcontar\kbs\<base id>` (Linux: `~/.local/share/telcontar/kbs/<base id>`): 2.0 builds it
+again. Your documents and the records of the base do not change.
 
 ## Windows downloads
 

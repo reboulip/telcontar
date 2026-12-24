@@ -5,7 +5,7 @@ zu befragen und zu ordnen. Es ist ein **MCP-Server**: Der Assistent, den Sie sch
 den Ordner zu scannen, Dokumente zu analysieren, mit Quellen zu antworten und eine bessere Ablage
 vorzuschlagen. Was telcontar lernt, bleibt in einem Ordner `.tct/` neben Ihren Dokumenten.
 
-!!! note "Version 2.0 ist eine Beta"
+!!! note "Version 2.1 ist eine Beta"
     Sie ist vollständig, und eine kleine Gruppe erprobt sie an echten Ordnern. Behalten Sie eine Kopie
     wichtiger Dokumente, und [sagen Sie uns](https://github.com/reboulip/telcontar/issues/new/choose), was nicht
     klappt.

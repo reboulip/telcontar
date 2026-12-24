@@ -49,7 +49,7 @@ phase in progress, then the backlog.
 - [x] AN19 · OneNote, study only (issue #80): local notebooks or online ones; reading `.one` files, an export by OneNote (docx, PDF), or online access, against ADR-19 and the "all local" principle; libraries, licences, Windows only or not. The outcome is an ADR with a recommendation, and no code. Post it on the issue, which stays open.
 
 - [x] AN20 · Phase 39 acceptance: the criteria of issues #89, #90, #91, #88, #87, #85, #83 and #82 as tests, with the fake provider. (requires: AN4, AN5, AN7, AN8, AN9, AN11, AN12, AN14, AN17, AN18)
-- [ ] AN21 · ◆ Gate G6 — release 2.1.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+- [x] AN21 · ◆ Gate G6 — release 2.1.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G6 — release 2.1.0
 >
@@ -59,7 +59,7 @@ phase in progress, then the backlog.
 > - On the published site: switch languages from the home page and from a developer page.
 > - End of the 1.x maintenance, once the docs without links to `maint/1.x` are published: put the annotated tag `maint-1.x-final` on its last commit (`b449ef9`, a fix that `v1.3.0` does not have), then delete the branch, locally and on GitHub. The migration code stays in the product.
 >
-> **Outcome:** _(to fill)_
+> **Outcome:** closed 2026-12-24 by the user, without the test run of this block: "no need for a full acceptance run, you can prepare the release". ADR-43 (OneNote) is accepted. What was not checked by hand is in the backlog ("Not checked at Gate G6").
 
 ---
 
@@ -67,6 +67,15 @@ phase in progress, then the backlog.
 
 *(From the specification's sections 6.7, 11, annex C and the register. Move an item into a numbered phase to schedule it.)*
 
+- Not checked at Gate G6 (the user skipped the run, 2026-12-24): with a real provider, the time and the refusals with `[runtime] parallel` 1 and 4 (AN12), and the assistant's answers on the app and on a profile (AN5, AN7); on a Windows PC, the folder dialog in front of the browser, the Explorer menu offered by the setup, a base in a protected folder.
+- OneNote (issue #80, ADR-43 accepted 2026-12-24): today the user exports sections to Word or PDF. Reading `.one` files is taken up when the occasion comes; the ADR lists what a proof of concept must show first (licence, both storage formats, the reader process on Windows x64 and ARM64).
+- Review leftovers of Phase 39 (ponytail review, 2026-12-24):
+  - The estimate ignores the size of the profile or of the categories sent with each request (`RUNTIME_OVERHEAD_TOKENS`, `telcontar/core/budget.py`): too low with a long one, so the run stops at `limit`. Add the length of `driver.reference` when `embedded`.
+  - `failed` counts a document twice when it fails twice, and `served_lines` (`telcontar/cli/commands/analyze.py`) promises that "the next run tries again", which is false after two readings. Count document ids, and drop the promise.
+  - The "allow this folder" panel stays above another base (`refused`, `views/app/App.jsx`): clear it when the screen changes too.
+  - `views/app/Analysis.jsx`: a Stop that fails cannot be tried again (`stopping` stays true); the keyboard focus is lost in an analysis found again.
+  - `telcontar/mcp/server.py`: the `shortcut:` comment of `WAIT_POLLS` sits above `JOB_WAIT_SECONDS`.
+- Two slow tests fail (seen on 2026-12-24, before Phase 39 too): `test_the_discovery_samples_covers_and_survives_a_restart[M]` counts 1,989 documents where it allows 1,940; `test_twenty_starts_stay_near_the_budget` has a median of 2.2 to 2.5 s for 2 s in the dev container.
 - Windows ARM64, `relate-db`: no `win_arm64` wheel on PyPI, so a plain install fails there (alpha: the procedure is on the installation page). Wait for the upstream wheel, else build it and ship it in or beside the bundle (AM3) (user decision, Gate G3).
 - Windows, other-user refusal of the daemon named pipe: proven at each run of `ci-windows.yml` (a second local account, on Windows Server x64); not repeated on a client PC (Gate G5: one account on the laptop).
 - One tab for the app (Gate G5 second run, R-03): `tct app` and the right-click menu open a new browser tab each time. A program cannot bring a browser tab to the front, and a page cannot either without a click in it. The way is a window of our own (pywebview in the packages, one instance that the next launch reuses).

@@ -12,7 +12,7 @@ Every file change is a **plan**: you see it before it runs, and you can undo it 
 never deletes a document: a removed file goes to a trash inside the folder.
 
 > [!NOTE]
-> **2.0 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a
+> **2.1 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a
 > copy of the documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose)
 > what goes wrong.
 
