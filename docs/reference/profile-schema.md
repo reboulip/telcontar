@@ -143,7 +143,9 @@ falls back to English, then to the id.
 | `label` | label | no | The display name (default: the id). |
 | `description` | label | no | What the type covers. |
 
-A stored `type` value that the profile does not list is stale, with the reason `profile_mismatch`.
+`doc_set_metadata` refuses a `type` value that the profile does not list, from any source, `human`
+included. A stored `type` value that the profile does not list is stale, with the reason
+`profile_mismatch`.
 
 ### Field definition
 

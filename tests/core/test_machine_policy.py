@@ -325,6 +325,9 @@ async def test_a_profile_outside_the_allowlist_makes_no_base(
         header = {**shown["header"], "extends": "research_papers"}
         await client.call("profile.save", {"kb": kb, "header": header, "body": "", "digest": None})
     locked(caught, "allow.profiles")
+    with pytest.raises(TctError) as caught:
+        await client.call("profile.check", {"kb": kb, "header": header})
+    locked(caught, "allow.profiles")
     assert not (tmp_path / "a" / ".tct" / "profile.md").exists()
     await client.call(
         "profile.save", {"kb": kb, "header": shown["header"], "body": "", "digest": None}

@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import shutil
 import threading
 from collections.abc import AsyncIterator
 from dataclasses import asdict
@@ -19,6 +18,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, SecretStr
 
+from telcontar.core import winregistry
 from telcontar.core.client import ClientBase
 from telcontar.core.commands import command
 from telcontar.core.commands.runtime import CheckResult
@@ -30,7 +30,8 @@ from telcontar.core.jobs import JobContext, JobHandler
 from telcontar.core.profiles import builtin_ids
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
 from telcontar.core.userconfig import ProviderSettings, UserConfig, load_user_config
-from telcontar.install.manage import installed
+from telcontar.install import explorer
+from telcontar.install.manage import installed, read_manifest, tct_program
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
 from telcontar.install.setup import (
     STEPS,
@@ -64,6 +65,8 @@ class RuntimeRow(BaseModel):
 class SetupFacts(BaseModel):
     language: str | None
     runtimes: list[RuntimeRow]
+    explorer: bool | None
+    """Is the right-click menu installed? ``None`` off Windows: there is nothing to offer."""
     provider: str | None
     """The provider the embedded runtime uses now, if any."""
     provider_1x: ProviderAnswer | None
@@ -110,7 +113,7 @@ def _env() -> InstallEnv:
 
 def _wizard(ctx: CallContext, params: PlanParams) -> Setup:
     key = params.key.get_secret_value().strip() if params.key else ""
-    return Setup(params.answers, ctx.home, _env(), shutil.which("tct") or "tct", key or None)
+    return Setup(params.answers, ctx.home, _env(), tct_program(), key or None)
 
 
 def _digest(steps: list[Step]) -> str:
@@ -134,6 +137,9 @@ def setup_facts(ctx: CallContext, params: NoParams) -> SetupFacts:
             RuntimeRow(id=rid, label=r.label, detected=r.detected(env), connected=rid in done)
             for rid, r in RUNTIMES.items()
         ],
+        explorer=None
+        if winregistry.make_registry() is None
+        else explorer.TARGET in read_manifest(ctx.home),
         provider=config.runtime.provider,
         provider_1x=provider_1x(ctx.home),
         model_lines=lines,

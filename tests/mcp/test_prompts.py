@@ -17,10 +17,10 @@ from telcontar.mcp.strings import INSTRUCTIONS
 from tests.mcp.conftest import server_params
 from tests.mcp.test_server import TOOLS, _scanned_base
 
-IDS = {"discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise", "check"}
+IDS = {"discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise", "check", "profile"}
 
 
-def test_the_seven_prompts_are_written_in_three_languages() -> None:
+def test_the_eight_prompts_are_written_in_three_languages() -> None:
     assert set(prompts.PROMPTS) == IDS
     for prompt_id, definition in prompts.PROMPTS.items():
         assert re.fullmatch(r"[a-z]+", prompt_id) and definition.skill.startswith("tct-")
@@ -35,6 +35,7 @@ def test_the_seven_prompts_are_written_in_three_languages() -> None:
         "ventilate",
         "capitalise",
         "bundles",
+        "profile",
     }  # the others wait for their skill
 
 
@@ -77,7 +78,7 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     assert f"name: {folder}" in front and "description:" in front
     named = set(
         re.findall(
-            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle|contradiction)_[a-z_]+|analyze|search)`",
+            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle|contradiction|profile)_[a-z_]+|analyze|search)`",
             text,
         )
     )
@@ -126,6 +127,7 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
             "capitalise",
             "check",
             "discover",
+            "profile",
             "taxonomy",
             "ventilate",
         ]
@@ -154,6 +156,7 @@ async def test_the_server_speaks_the_language_of_the_user_setting(
             "Ventiler les nouveaux fichiers",
             "Capitaliser",
             "Constituer des bundles",
+            "Préparer un profil",
         }
 
 
@@ -184,3 +187,11 @@ def test_decided_plans_are_applied_at_once_in_skills_and_prompts(name: str) -> N
     for lang, text in prompts.BODY[name].items():
         assert "approval.required" in text and "plan_apply" in text, lang
     assert "_archive/<the folder it is in>" in prompts.BODY["bundles"]["en"]
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_profile_prompt_names_tools_that_exist_and_leaves_saving_to_the_user(lang: str) -> None:
+    text = prompts.prompt_text("profile", lang, "STATUS", "extra", "SHEET")
+    tools = set(re.findall(r"\b(?:doc|discovery|profile)_[a-z_]+\b", text))
+    assert {"profile_draft", "discovery_sample"} <= tools <= TOOLS, tools - TOOLS
+    assert "SHEET" in text and "check.valid" in text and "tct-profile" in text

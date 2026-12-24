@@ -93,7 +93,7 @@ def test_the_session_calls_the_apps_commands_and_nothing_else(server: ViewServer
     tok = json.loads(session(server, boot()).payload)["token"]
     done = call(server, "kb.list", tok, {"x": 1})
     assert done.status == 200 and server.calls == [("kb.list", {"x": 1})]  # type: ignore[attr-defined]
-    for method in ("trash.purge", "plan.approve", "policy.approve", "plan.apply", "runtime.serve"):
+    for method in ("trash.purge", "plan.approve", "policy.approve", "plan.apply", "ku.upsert"):
         assert call(server, method, tok).status == 404
     assert call(server, "kb.list", tok, ["not", "an", "object"]).status == 400
     assert call(server, "kb.list", tok, Origin="http://evil.example").status == 403

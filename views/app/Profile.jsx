@@ -4,6 +4,7 @@ import { known } from "../shared/phrases.js";
 import { Waiting } from "../shared/parts.jsx";
 import { SchemaForm } from "../shared/SchemaForm.jsx";
 import { Opened } from "./Opened.jsx";
+import { talkOf } from "./talk.js";
 
 // What a person sets first, then the lists; the format's own keys come last. A key this page does
 // not know goes before those.
@@ -17,7 +18,8 @@ const rank = (key) => (ORDER.includes(key) ? ORDER.indexOf(key) : 100 + LAST.ind
 
 // The profile editor: the header from the profile schema, the body as Markdown. It edits the
 // base's own file (.tct/profile.md), never the merged profile; on a built-in profile, saving
-// creates that file, extending the built-in one.
+// creates that file, extending the built-in one. A draft of the assistant fills it in once: nothing
+// is written before the user saves.
 export function Profile({ session, kb, lang, navigate, t }) {
   const [file, setFile] = useState(null);
   const [header, setHeader] = useState(null);
@@ -32,7 +34,13 @@ export function Profile({ session, kb, lang, navigate, t }) {
     setBody(found.body);
   };
   useEffect(() => {
-    session.call("profile.get", { kb }).then(show, (error) => setNote(problem(error)));
+    const talk = talkOf(session, kb);
+    session.call("profile.get", { kb }).then((found) => {
+      const draft = talk.profile;
+      talk.profile = null;
+      show(draft ? { ...found, ...draft } : found);
+      if (draft) setNote(t("profile.proposed"));
+    }, (error) => setNote(problem(error)));
   }, [session, kb]);
 
   const save = async () => {

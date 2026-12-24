@@ -7,7 +7,7 @@ projet, des papiers de famille ou une bibliothèque de recherche.
 
 Un profil est un fichier Markdown : un en-tête YAML (la partie structurée) et un corps Markdown (des règles en texte libre,
 que le modèle lit avant d'analyser un document). Chaque clé est dans la
-[référence du schéma](../reference/profile-schema.md) (en anglais).
+[référence du schéma](../reference/profile-schema.md).
 
 ## Profils fournis
 
@@ -59,9 +59,22 @@ l'en-tête et une zone de texte pour le corps. Sur une base au profil fourni, en
 l'étend, et la base passe à ce profil. Un profil avec une erreur est refusé, avec l'endroit de chaque erreur, et rien n'est
 écrit.
 
+### Préparer un profil avec l'assistant {#prepare-with-assistant}
+
+L'assistant peut proposer les types de documents et les champs adaptés à vos documents. Dans l'application, ouvrez
+**Dialogue**, choisissez **Préparer un profil**, puis **Envoyer**. Dans un autre assistant d'IA, lancez le prompt `profile`
+ou demandez-le. Une découverte de la base au préalable donne un meilleur résultat.
+
+Il lit un petit échantillon et contrôle son brouillon, mais il ne peut pas l'enregistrer. Dans l'application, cliquez sur
+**Ouvrir le profil** : l'éditeur montre le brouillon. Relisez-le, puis **Enregistrer le profil** : rien ne change avant.
+Dans un autre client, il vous donne le brouillon, que vous saisissez et enregistrez dans le même éditeur.
+
+Les documents déjà analysés gardent leurs valeurs. Pour les relire avec les nouveaux types, demandez à l'assistant, ou
+lancez `tct analyze --reproduce-by "*tct-analyse-document@*" --run`. Tous les champs sont refaits, au coût complet.
+
 Le fichier est du texte simple : un assistant qui sait écrire des fichiers (Claude Code, par exemple) peut donc aussi le
-préparer ou le modifier à votre demande. Telcontar n'a pas d'outil pour cela et ne contrôle pas le texte pendant l'écriture :
-ouvrez ensuite l'éditeur de profil et enregistrez, il montre chaque erreur et son endroit.
+modifier directement. Telcontar ne contrôle pas le texte dans ce cas : ouvrez ensuite l'éditeur de profil et enregistrez,
+il montre chaque erreur et son endroit.
 
 Le fichier du profil voyage avec le dossier, comme le reste de `.tct/`.
 

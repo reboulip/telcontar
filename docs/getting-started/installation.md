@@ -140,6 +140,17 @@ tct install --list     # the AI runtimes found on this machine
 
 To work on telcontar itself, see [Contributing](../developer/contributing.md).
 
+## Right-click menu on Windows {#explorer-menu}
+
+A **Telcontar** menu on folders in Windows Explorer: open the dashboard, discover the folder, file the new
+files, open it in your agent. On Windows 11 it is under **Show more options**. The setup offers it (the
+app and `tct setup`), in your language. You can also add or remove it yourself:
+
+```bash
+tct install explorer
+tct uninstall explorer
+```
+
 ---
 
 ## Verify a download

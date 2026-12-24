@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { problem, speak, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
+import { AllowFolders } from "./AllowFolders.jsx";
 import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
 import { talkOf } from "./talk.js";
@@ -25,7 +26,13 @@ export function App({ open, env = window }) {
   const [route, setRoute] = useState(() => parseRoute(env.location.hash));
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
   const [update, setUpdate] = useState(null); // a newer release, unless the user turned the look off
+  const [refused, setRefused] = useState(""); // the folder of a base where the system refused a write
   const { session, settings, bases, error } = state;
+
+  useEffect(() => {
+    if (session) session.onRefused = setRefused;
+  }, [session]);
+  useEffect(() => setRefused(""), [route.kb]);
 
   useEffect(() => {
     let live = true;
@@ -211,6 +218,10 @@ export function App({ open, env = window }) {
           <button type="button" class="back" data-testid="to-dialogue" onClick={() => navigate({ screen: "dialogue" })}>
             {t("app.to_dialogue")}
           </button>
+        )}
+        {/* the bases screen asks for itself, with the profile of the new base */}
+        {refused && current.id !== "bases" && (
+          <AllowFolders key={refused} session={session} base={{ path: refused }} t={t} />
         )}
         {body}
       </main>

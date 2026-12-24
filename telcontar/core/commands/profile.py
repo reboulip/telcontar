@@ -20,6 +20,7 @@ from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.ku import ku_types
 from telcontar.core.profiles import (
+    Profile,
     LOCAL,
     builtin_ids,
     load_profile,
@@ -169,6 +170,57 @@ def profile_get(ctx: CallContext, params: ProfileParams) -> ProfileFile:
     )
 
 
+def _checked(header: dict[str, Any], body: str, path: Path) -> tuple[str, Profile]:
+    """The text of the profile file and the profile it makes. Every check of a save is here; one that
+    fails raises, and nothing was written."""
+    # a local profile counts as the built-in one it extends; one that extends none is refused
+    machinepolicy.check_profile(header.get("extends"))
+    body = body.strip("\n")
+    text = f"---\n{yamlfile.dump(header)}---\n" + (f"\n{body}\n" if body else "")
+    return text, local_profile(text, str(path))
+
+
+class ProfileCheckParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    header: dict[str, Any]
+    body: str = Field(default="", max_length=500_000)
+
+
+class ProfileProblem(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    pointer: str
+    """Where in the header, as a JSON pointer (`/document_types/0/id`); empty for the whole file."""
+    message: str
+
+
+class ProfileCheck(BaseModel):
+    valid: bool
+    errors: list[ProfileProblem] = Field(default_factory=list)
+    document_types: list[str] = Field(default_factory=list)
+    """The types a document may have with this profile, the inherited ones included."""
+
+
+class ProfileDraft(BaseModel):
+    """What the MCP tool ``profile_draft`` answers: one part or the other."""
+
+    file: ProfileFile | None = None
+    check: ProfileCheck | None = None
+
+
+@command("profile.check", params=ProfileCheckParams, result=ProfileCheck, read_only=True)
+def profile_check(ctx: CallContext, params: ProfileCheckParams) -> ProfileCheck:
+    """Check a draft of the base's profile as ``profile.save`` would, and write nothing."""
+    try:
+        _, profile = _checked(params.header, params.body, _kb(ctx).layout.profile_md)
+    except TctError as exc:
+        if exc.code != ErrorCode.profile_validation:
+            raise
+        return ProfileCheck.model_validate({"valid": False, "errors": (exc.data or {})["errors"]})
+    return ProfileCheck(valid=True, document_types=list(profile.document_type_ids()))
+
+
 @command("profile.save", params=ProfileSaveParams, result=ProfileFile, read_only=False)
 def profile_save(ctx: CallContext, params: ProfileSaveParams) -> ProfileFile:
     """Write ``.tct/profile.md`` after the same checks as loading it (``profile_validation``), and
@@ -177,11 +229,8 @@ def profile_save(ctx: CallContext, params: ProfileSaveParams) -> ProfileFile:
     kb = _kb(ctx)
     if kb.read_only:
         raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
-    # a local profile counts as the built-in one it extends; one that extends none is refused
-    machinepolicy.check_profile(params.header.get("extends"))
     path = kb.layout.profile_md
-    body = params.body.strip("\n")
-    text = f"---\n{yamlfile.dump(params.header)}---\n" + (f"\n{body}\n" if body else "")
+    text, checked = _checked(params.header, params.body, path)
     with ctx.write_lock():
         if _digest(path) != params.digest:
             raise TctError(
@@ -190,7 +239,6 @@ def profile_save(ctx: CallContext, params: ProfileSaveParams) -> ProfileFile:
                 "Open it again, then save.",
                 {"reason": "stale_digest"},
             )
-        checked = local_profile(text, str(path))  # nothing is written if this refuses
         write_atomic(path, text.encode("utf-8"))  # the file first: `local` must find it
         if kb.settings.profile != LOCAL:
             update_kb_toml(kb.layout.kb_toml, {"profile": LOCAL})

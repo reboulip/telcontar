@@ -771,6 +771,8 @@ def test_a_closed_database_says_so_and_close_is_idempotent(
         db.catch_up,
         db.rebuild,
         lambda: db.documents_with_state(None),
+        lambda: db.document_with_copies("a.txt", None),
+        lambda: db.documents_page(None, limit=1),
     ):
         with pytest.raises(TctError) as caught:
             call()

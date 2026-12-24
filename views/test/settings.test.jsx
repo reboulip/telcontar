@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../app/App.jsx";
+import { talkOf } from "../app/talk.js";
 import { SchemaForm } from "../shared/SchemaForm.jsx";
 import { appTransport } from "../shared/adapter.js";
 import schema from "../../telcontar/core/profiles/schema-v1.json";
@@ -241,6 +242,26 @@ describe("profile editor", () => {
     expect(screen.getByTestId("profile-state").textContent).toContain(".tct/profile.md");
   });
 
+  it("takes the assistant's draft once, and writes nothing before the user saves", async () => {
+    const calls = [];
+    const header = { schema: 1, id: "generic_local", version: 1, extends: "generic" };
+    const file = { profile: "generic", header, body: "", digest: null, builtins: ["generic"], json_schema: schema };
+    const session = world(calls, { "profile.get": file, "profile.save": (p) => ({ ...file, ...p }) });
+    const draft = { header: { ...header, document_types: [{ id: "quote" }] }, body: "A price before an order." };
+    talkOf(session, "K1").profile = draft;
+    const draw = () => render(<App open={async () => session} env={env("#/K1/settings/profile")} />);
+    draw();
+    await waitFor(() => expect(screen.getByTestId("profile-body").value).toBe(draft.body));
+    expect(screen.getByTestId("result").textContent).toContain("nothing has changed yet");
+    expect(calls.some((c) => c.method === "profile.save")).toBe(false);
+    fireEvent.click(screen.getByTestId("save-profile"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Profile saved."));
+    expect(calls.find((c) => c.method === "profile.save").params).toEqual({ kb: "K1", ...draft, digest: null });
+    cleanup();
+    draw();
+    await waitFor(() => expect(screen.getByTestId("profile-body").value).toBe(""));
+  });
+
   it("builds lists, maps and either-or fields from the schema", () => {
     let value = { schema: 1, id: "p", version: 1 };
     const words = { add: "Add", remove: "Remove", none: "(none)" };
@@ -306,6 +327,7 @@ describe("setup wizard", () => {
     expect(screen.getByTestId("runtime-claude-code").checked).toBe(true); // found: on by default
     expect(screen.getByTestId("runtime-opencode").disabled).toBe(true); // already connected
     expect(screen.queryByTestId("runtime-cursor")).toBe(null); // not on this machine
+    expect(screen.queryByTestId("setup-menu")).toBe(null); // not Windows
     expect(screen.getByTestId("model-small").checked).toBe(true);
     expect(screen.getByTestId("model-big").checked).toBe(false); // short for this machine
     fireEvent.click(screen.getByTestId("own-model"));
@@ -350,6 +372,31 @@ describe("setup wizard", () => {
     expect(screen.getByTestId("setup-done").textContent).toContain("a first discovery reads about 8");
     fireEvent.click(screen.getByTestId("setup-finish"));
     await waitFor(() => expect(where.location.hash).toBe("#/-/settings"));
+  });
+
+  it("offers the right-click menu on Windows, ticked, until it is there", async () => {
+    const calls = [];
+    const facts = {
+      language: "en", runtimes: [], explorer: false, provider: null, model_lines: [], fits: {}, profiles: ["generic"], default_profile: "generic",
+    };
+    const open = async (found) => {
+      const session = world(calls, { "setup.facts": found, "setup.plan": () => ({ steps: [], digest: "d1" }) });
+      render(<App open={async () => session} env={env("#/-/settings")} />);
+      await waitFor(() => screen.getByTestId("rerun-setup"));
+      fireEvent.click(screen.getByTestId("rerun-setup"));
+      return waitFor(() => screen.getByTestId("setup-menu"));
+    };
+    const box = await open(facts);
+    expect([box.checked, box.disabled]).toEqual([true, false]);
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    expect(calls.findLast((c) => c.method === "setup.plan").params.answers.explorer).toBe(true);
+    cleanup();
+    const there = await open({ ...facts, explorer: true });
+    expect([there.checked, there.disabled]).toEqual([true, true]);
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    expect(calls.findLast((c) => c.method === "setup.plan").params.answers.explorer).toBe(undefined);
   });
 
   it("runs again from the provider in use, so showing the changes keeps it as it is", async () => {

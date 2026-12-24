@@ -17,6 +17,7 @@ No ``from __future__ import annotations`` here: the SDK evaluates the annotation
 
 import asyncio
 import json
+import time
 import sys
 from collections import Counter
 from collections.abc import Awaitable, Callable
@@ -44,6 +45,7 @@ from telcontar.core.commands.doc import DocDetail, DocItem
 from telcontar.core.commands.doc_text import DocText
 from telcontar.core.analysis.worklist import Selection
 from telcontar.core.commands.analyze import AnalyzeReply
+from telcontar.core.commands.profile import ProfileDraft
 from telcontar.core.commands.search import SearchResult
 from telcontar.core.commands.duplicates import DuplicatesResult
 from telcontar.core.commands.doc_write import (
@@ -156,6 +158,11 @@ READ_ONLY = hints(read_only=True, idempotent=True)
 WRITE = hints(read_only=False, idempotent=False)
 WRITE_IDEMPOTENT = hints(read_only=False, idempotent=True)
 DESTRUCTIVE_IDEMPOTENT = hints(read_only=False, idempotent=True, destructive=True)
+
+
+class KbView(BaseModel):
+    view: str
+    content: dict[str, Any]
 
 
 class Approval(BaseModel):
@@ -340,6 +347,7 @@ class Relay:
 WAIT_SECONDS = 2.0
 # shortcut: by client kind, not measured per client. Claude Desktop (views) likely keeps the SDK's
 # 60 s request timeout; opencode allows 12 h and Claude Code hours. Upgrade if a client times out.
+JOB_WAIT_SECONDS = 10.0  # job_status, while the job runs: a poll is a paid model request
 WAIT_POLLS = {"views": 25, "link": 150}  # 50 s and 5 min
 
 NO_KB = {"kb.init", "job.status", "job.cancel"}
@@ -391,6 +399,11 @@ def summarise(result: dict[str, Any]) -> str:
         return f"{len(result['events'])} events" + (
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
         )
+    if "check" in result:
+        errors = len(result["check"]["errors"])
+        return f"{errors} errors in the draft" if errors else "the draft is valid"
+    if "view" in result and "content" in result:
+        return f"the {result['view']} of the base"
     if "chars" in result:
         more = " (more: pass next_cursor)" if result.get("next_cursor") else ""
         if "fragments" in result:
@@ -458,6 +471,40 @@ def build_server(
         the next steps, as a page they read. For your own answers, use kb_status."""
         result = await relay.call(ctx, "kb.status", {"kb": kb})
         return await with_view(relay, ctx, result, "dashboard", "current", lang, kb)
+
+    @mcp.tool(title="Read a view of the base", annotations=READ_ONLY)
+    async def kb_read(
+        ctx: Context,
+        view: Literal["profile", "taxonomy", "readme", "glossary", "memory", "check", "policy"],
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, KbView]:
+        """The same content as the resource tct://kb/<view>, for a client that cannot read
+        resources: the profile, the filing plan, the identity sheet, the glossary, the memory, the
+        health check or the approval policy."""
+        try:
+            content = await relay.request(ctx, f"kb.{view}", {"kb": kb})
+        except TctError as exc:
+            return failure(exc)
+        return ok({"view": view, "content": content})
+
+    @mcp.tool(title="Prepare a profile", annotations=READ_ONLY)
+    async def profile_draft(
+        ctx: Context,
+        header: dict[str, Any] | None = None,
+        body: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, ProfileDraft]:
+        """Prepare the base's profile (document types, fields, guidance) without writing it. With no
+        header: the base's own profile file and the schema of a header. With a header (and the
+        Markdown body): the checks of a save, each error with its place. Only the user saves a
+        profile, in the app."""
+        try:
+            if header is None:
+                return ok({"file": await relay.request(ctx, "profile.get", {"kb": kb})})
+            draft = {"kb": kb, "header": header, "body": body}
+            return ok({"check": await relay.request(ctx, "profile.check", draft)})
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Base history", annotations=READ_ONLY)
     async def kb_log(
@@ -1444,7 +1491,12 @@ def build_server(
                         f"{f['kind']} {f['count'] if f['status'] != 'not_checked' else '?'}"
                         for f in found["findings"]
                     )
-                if prompt_id in ("discover", "ask", "taxonomy"):  # wrapped as untrusted by the core
+                if prompt_id in (
+                    "discover",
+                    "ask",
+                    "taxonomy",
+                    "profile",
+                ):  # wrapped as untrusted by the core
                     sheet = (await relay.request(ctx, "kb.readme", {})).get("text") or None
                 if prompt_id == "taxonomy":
                     stats = await relay.request(ctx, "kb.stats", {"depth": 2})
@@ -1548,8 +1600,17 @@ def build_server(
 
     @mcp.tool(title="Job status", annotations=READ_ONLY)
     async def job_status(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:
-        """State, progress and result of a job. Poll it until the state is not queued or running."""
-        return await relay.call(ctx, "job.status", {"job_id": job_id})
+        """State, progress and result of a job. It waits up to 10 seconds for the job to end: call it
+        again while the state is queued or running."""
+        try:
+            until = time.monotonic() + JOB_WAIT_SECONDS
+            while True:
+                now = await relay.request(ctx, "job.status", {"job_id": job_id})
+                if now["state"] not in ("queued", "running") or time.monotonic() >= until:
+                    return ok(now)
+                await asyncio.sleep(0.2)
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Cancel a job", annotations=WRITE_IDEMPOTENT)
     async def job_cancel(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:

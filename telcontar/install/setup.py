@@ -31,9 +31,11 @@ from telcontar.core.repository.layout import LEGACY_DIR
 from telcontar.core.tomlfile import read_toml
 from telcontar.core.userconfig import Language, ProviderApi, load_user_config, update_user_config
 from telcontar.agent.legacy_1x import provider_id, read_1x_settings
+from telcontar.install import explorer
 from telcontar.install.manage import install, installed, manifest_path, read_manifest, write_atomic
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
 
+EXPLORER = r"HKCU\Software\Classes\Directory"
 RECORD = ("config", "keyring", "models", "bases")
 DISCOVERY_ROUNDS = 3
 """A discovery stops after at least two rounds that change nothing: three is the usual case."""
@@ -60,6 +62,8 @@ class Answers(BaseModel):
 
     language: Language | None = None
     runtimes: list[str] = Field(default_factory=list)
+    explorer: bool = False
+    """Add the right-click menu of Windows Explorer."""
     provider: ProviderAnswer | None = None
     models: list[str] = Field(default_factory=list)
     base: str | None = None
@@ -163,6 +167,20 @@ def _runtimes(s: Setup, apply: bool) -> Step:
                 f"{runtime.label}: telcontar never deletes, but a shell can. To block it, add "
                 f"deny rules ({runtime.deny_where}): {', '.join(result.deny)}"
             )
+    return step
+
+
+def _explorer(s: Setup, apply: bool) -> Step:
+    """The right-click menu. ``explorer.install`` records it: ``tct uninstall explorer`` removes it."""
+    step = Step("explorer")
+    if not s.answers.explorer:
+        return step
+    done = explorer.install(
+        s.home, command=s.command, language=s.answers.language, dry_run=not apply
+    )
+    if done.changes:  # one menu, not one line for each registry key
+        step.changes.append(f"add the Telcontar menu to the right-click of folders ({EXPLORER})")
+    step.notes += done.notes
     return step
 
 
@@ -372,7 +390,7 @@ async def _check(s: Setup) -> Step:
     return step
 
 
-STEPS = ("language", "runtimes", "provider", "models", "base", "check")
+STEPS = ("language", "runtimes", "explorer", "provider", "models", "base", "check")
 
 
 async def run(
@@ -386,7 +404,7 @@ async def run(
     ``at`` hears the index in ``STEPS`` of each step that starts."""
     steps: list[Step] = []
     try:  # a step that fails partway still leaves what the earlier steps changed on record
-        for index, step in enumerate((_language, _runtimes, _provider, _models)):
+        for index, step in enumerate((_language, _runtimes, _explorer, _provider, _models)):
             at(index)
             steps.append(step(s, apply))
         at(STEPS.index("base"))

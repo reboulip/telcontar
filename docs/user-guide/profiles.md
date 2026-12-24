@@ -60,9 +60,22 @@ text area for the body. On a base with a built-in profile, saving creates `.tct/
 extends it, and switches the base to it. A profile with an error is refused, with the place of
 each error, and nothing is written.
 
-The file is plain text, so an assistant that can write files (Claude Code, for example) can also draft or
-edit it when you ask. Telcontar has no tool for that and does not check the text as it is written: open the
-profile editor afterwards and save: it shows each error with its place.
+### Prepare a profile with the assistant
+
+The assistant can propose the document types and fields that fit your documents. In the app, open
+**Dialogue**, pick **Prepare a profile**, then **Send**. In another AI runtime, start the prompt `profile`
+or ask for it. A discovery of the base first gives a better result.
+
+It reads a small sample and checks its draft, but it cannot save it. In the app, click **Open the profile**:
+the editor shows the draft. Read it, then **Save the profile**: nothing changes before that. In another
+client, it gives you the draft, which you enter and save in the same editor.
+
+Documents already analysed keep their values. To read them again with the new types, ask the assistant, or
+run `tct analyze --reproduce-by "*tct-analyse-document@*" --run`. Every field is redone, at the full cost.
+
+The file is plain text, so an assistant that can write files (Claude Code, for example) can also edit it
+directly. Telcontar does not check the text then: open the profile editor afterwards and save, it shows each
+error with its place.
 
 The profile file travels with the folder, like the rest of `.tct/`.
 

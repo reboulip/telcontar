@@ -6,6 +6,7 @@
   "body": "Consignes pour l'analyse (Markdown)",
   "save": "Enregistrer le profil",
   "saved": "Profil enregistré.",
+  "proposed": "L'assistant a préparé ce profil. Relisez-le, puis enregistrez-le : rien n'a encore changé.",
   "stale": "Le fichier a changé depuis son ouverture : ouvrez-le à nouveau.",
   "invalid": "Le profil n'est pas valide :",
   "add": "Ajouter",

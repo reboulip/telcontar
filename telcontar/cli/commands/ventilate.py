@@ -79,7 +79,9 @@ def ventilate(
         result = {**done, "stages": ["rules", "neighbours", "classifier", "llm", "human"]}
         if llm and done["counts"].get("undecided"):
             selection = {**wire.get("selection", {}), "placement_run": done["run_id"]}
-            started = await client.call("kb.analyze", {"kb": kb_id, "selection": selection})
+            started = await client.call(
+                "kb.analyze", {"kb": kb_id, "selection": selection, "embedded": True}
+            )
             prepared = await _job(client, started["job_id"])
             result["served"] = await serve(client, kb_id, prepared, yes, done["run_id"])
             left = await client.call(

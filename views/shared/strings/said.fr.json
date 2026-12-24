@@ -10,6 +10,7 @@
   "skill_update": "{runtime} : mettre à jour la compétence {file}",
   "alone_differs": "{runtime} : {file} existe déjà et diffère. telcontar n'y touche pas.",
   "alone_unread": "{runtime} : telcontar ne peut pas lire {file} et n'y touche pas.",
+  "explorer": "Ajouter le menu Telcontar au clic droit des dossiers ({key})",
   "provider_write": "Enregistrer le service {id} dans {file}",
   "provider_use": "Utiliser le service {id} pour le dialogue",
   "provider_key": "Ranger la clé de {id} dans le trousseau de cet ordinateur",

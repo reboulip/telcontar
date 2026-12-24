@@ -38,7 +38,8 @@ class Turn:
         return found[-1] if found else None
 
 
-Step = tuple[str, dict[str, Any]]
+# a tool call, with the text the model says before it if any
+Step = tuple[str, dict[str, Any]] | tuple[str, dict[str, Any], str]
 Policy = Callable[[Turn], "Step | str"]
 
 
@@ -96,6 +97,10 @@ def _responses_turn(request: dict[str, Any]) -> Turn:
         if i.get("type") == "function_call_output"
     ]
     return Turn(tools, prompt, results)
+
+
+NO_CHOICES = "<no choices>"
+"""A policy returns it for a completion with no choices, as some gateways send now and then."""
 
 
 class FakeLLM:
@@ -205,9 +210,12 @@ def _call_id() -> str:
 
 def _completion(model: str, step: Step | str, usage_in: int) -> dict[str, Any]:
     message: dict[str, Any] = {"role": "assistant", "content": None}
-    if isinstance(step, str):
+    if step == NO_CHOICES:
+        pass
+    elif isinstance(step, str):
         message["content"] = step
     else:
+        message["content"] = step[2] if len(step) > 2 else None
         function = {"name": step[0], "arguments": json.dumps(step[1])}
         message["tool_calls"] = [{"id": _call_id(), "type": "function", "function": function}]
     finish = "stop" if isinstance(step, str) else "tool_calls"
@@ -216,7 +224,9 @@ def _completion(model: str, step: Step | str, usage_in: int) -> dict[str, Any]:
         "object": "chat.completion",
         "created": 0,
         "model": model,
-        "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+        "choices": []
+        if step == NO_CHOICES
+        else [{"index": 0, "message": message, "finish_reason": finish}],
         "usage": {
             "prompt_tokens": usage_in,
             "completion_tokens": OUTPUT_TOKENS,
@@ -249,6 +259,8 @@ def _stream(http: Any, model: str, step: Step | str, usage_in: int | None) -> No
             send({"content": word + " "})
         send({}, "stop")
     else:
+        if len(step) > 2:
+            send({"role": "assistant", "content": step[2]})
         arguments = json.dumps(step[1])
         half = len(arguments) // 2
         head = {"name": step[0], "arguments": arguments[:half]}

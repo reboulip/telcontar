@@ -254,9 +254,13 @@ def _suggestions(files: dict[str, int], stale: int, jobs: list[JobInfo]) -> list
     if any(job.state == JobState.interrupted and job.kind == "scan" for job in jobs):
         found.append(Suggestion(text="resume the interrupted scan", command="tct scan"))
     if files["new"]:
-        found.append(Suggestion(text=f"analyse the {files['new']} new documents", command=None))
+        found.append(
+            Suggestion(text=f"analyse the {files['new']} new documents", command="tct analyze")
+        )
     if stale:
-        found.append(Suggestion(text=f"reproduce the {stale} out-of-date documents", command=None))
+        found.append(
+            Suggestion(text=f"reproduce the {stale} out-of-date documents", command="tct analyze")
+        )
     if files["duplicate"]:
         found.append(
             Suggestion(

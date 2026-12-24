@@ -569,6 +569,19 @@ Proven only on Windows:
 | the menu in a real registry | `tests/install/test_explorer_windows.py`, in `ci-windows.yml` |
 | policy values in a real registry, the owner check of the policy file | `tests/core/test_machine_policy_windows.py`, in `ci-windows.yml` |
 
+### Phase 39: the assistant and the app
+
+`tests/journeys/test_phase39_acceptance.py` runs in process on eight small text files, with a fake provider
+and a price of the user.
+
+- **An analysis from the app** (#88, #89). As the `app` actor: prepare, read the estimate, and check that no
+  request left; serve and cancel after the first document; prepare again (no document is `skipped`) and
+  finish; then depth `L3`. Every document has a type of the profile.
+- **What the assistant is told** (#91). In French: the instructions of the turn, then the help skill with the
+  French names of the screens. The answer of a real model is for Gate G6.
+
+The docstring of the file names the tests of the other issues, beside their code.
+
 ## Benchmarks
 
 `uv run python -m benchmarks.run <name>` runs one benchmark, from a source checkout only. The scripted ones

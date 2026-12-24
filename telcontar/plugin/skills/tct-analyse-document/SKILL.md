@@ -56,9 +56,10 @@ every limit; you never choose which documents to read.
    `counts` of documents left out (`current`, `blocked`, `skipped`, `failed`, `duplicate`), the `warnings` and the
    `worklist_id`. Show a short summary to the user. If `items` is 0, say there is nothing to do and
    stop. Otherwise ask whether to go on.
-5. Read the profile once: the resource `tct://kb/profile`. It lists the document types, and for each
+5. Read the profile once: call `kb_read` with the view `profile` (or read the resource
+   `tct://kb/profile`), unless it is already in your instructions. It lists the document types, and for each
    field whether it is required and whether it needs evidence, and it has the guidance text of the
-   user. If your client cannot read resources, ask the user to paste the profile.
+   user.
 6. Loop. Call `analyze` with the `worklist_id`. It returns a batch of `items`. If `items` is empty,
    the work is done. For each item:
    1. Read its fragments with `doc_text`: pass `doc` (the `doc_id`) and `fragments` (the fragment
@@ -78,6 +79,10 @@ every limit; you never choose which documents to read.
       lesson, a commitment, a reference figure), each with the `fragment`, a `quote`, the `source`,
       the `producer` and a `confidence`. Skip a statement you cannot support. If a result says
       `unknown fragment`, read that fragment with `doc_text` first.
+   Go on only while documents progress. If a batch brings back the documents of the one before, or
+   if you could write nothing for a whole batch, stop: more turns would only cost the user tokens.
+   Say what blocks (no readable text, a privacy rule, a field you cannot support, a token cap) and
+   what the user can do about it. Do not offer to "go on" when nothing would change.
 7. When the loop ends, call `kb_status` and report its level counts, how many documents you wrote,
    how many were left out and why (and at `L3`, how many graph items and units you wrote). Say that
    the user can ask for a deeper pass (`L3`) or run `tct analyze` again later: unchanged documents

@@ -117,3 +117,6 @@ jobs:
 
       - name: Build docs (strict)
         run: uv run mkdocs build --strict
+
+      - name: Check the language links
+        run: uv run python scripts/check_docs_languages.py site

@@ -73,6 +73,7 @@ async def test_a_turn_streams_its_text_tools_and_views_and_the_chat_goes_on(
         assert said["requests"] == 4 and said["total_tokens"] > 0
         first = fake.requests[0]
         assert first["stream"] and "load_capability" in first["tools"]
+        assert "never ask for the path" in first["body"] and "tct-help" in first["body"]  # (#91)
         assert not any(name.startswith("view_") for name in first["tools"])  # app-only tools
         body = "answer from the base, with sources"
         assert body not in first["body"]  # a skill's body comes only once it is loaded
@@ -89,6 +90,26 @@ async def test_a_turn_streams_its_text_tools_and_views_and_the_chat_goes_on(
     assert tools[:3] == ["load_capability", "kb_status", "kb_dashboard"]
     [view] = [e for e in seen if e["type"] == "runtime.chat.view"]
     assert (view["view"], view["id"], view["chat_id"]) == ("dashboard", "current", said["chat_id"])
+
+
+async def test_each_message_of_a_turn_is_a_paragraph(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    steps: list[Step] = [
+        ("kb_status", {}, "First sample read."),
+        ("kb_status", {}),  # no text with this call
+        ("kb_status", {}, "Second sample read."),
+    ]
+    seen = listen(client)
+    with FakeLLM(script(*steps, final="Done."), key=KEY) as fake:
+        provider(fake)
+        said = await send(client, kb, "Discover the base")
+    await asyncio.sleep(0.05)
+    wanted = ["First sample read.", "Second sample read.", "Done."]
+    assert said["text"].strip().split("\n\n") == wanted
+    streamed = "".join(e["delta"] for e in seen if e["type"] == "runtime.chat.text")
+    kept = await client.call("runtime.chat_get", {"kb": kb, "chat_id": said["chat_id"]})
+    assert streamed == said["text"] == kept["turns"][0]["text"]
 
 
 async def test_a_journey_starts_from_its_prompt(
@@ -255,3 +276,23 @@ async def test_a_page_polls_the_events_of_a_chat_with_a_cursor(
     with pytest.raises(TctError) as caught:
         await client.engine.call("runtime.chat_events", {"chat_id": chat}, actor=CHAT_ACTOR)
     assert caught.value.code == ErrorCode.approval_required
+
+
+async def test_a_journey_starts_with_no_text_and_the_chat_is_named_after_it(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    client.engine.config = client.engine.config.model_copy(update={"language": "fr"})
+    with FakeLLM(script(), key=KEY) as fake:
+        provider(fake)
+        client.engine.config = client.engine.config.model_copy(update={"language": "fr"})
+        started = await client.call("runtime.chat", {"kb": kb, "prompt": "discover"})
+        assert (await client.job_wait(started["job_id"]))["state"] == "succeeded"
+        assert started["said"] == "Découvrir la base"
+        assert "tct-discover" in fake.requests[0]["turn"].prompt
+        assert "Découvrir la base" not in fake.requests[0]["turn"].prompt  # only what it says
+    rows = (await client.call("runtime.chats", {"kb": kb}))["chats"]
+    assert [row["title"] for row in rows] == ["Découvrir la base"]
+    for blank in ({}, {"text": " \n"}, {"prompt": "ask"}, {"text": " ", "prompt": "ask"}):
+        with pytest.raises(TctError) as refused:
+            await client.call("runtime.chat", {"kb": kb, **blank})
+        assert refused.value.code == ErrorCode.invalid_argument

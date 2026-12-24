@@ -1,5 +1,7 @@
 site_name: Telcontar
 site_description: Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk
+# The language links of the home pages need the path of the site (scripts/check_docs_languages.py).
+site_url: https://reboulip.github.io/telcontar/
 repo_url: https://github.com/reboulip/telcontar
 repo_name: telcontar
 docs_dir: docs
@@ -64,8 +66,8 @@ plugins:
             Domain Profiles: Profils
             Enterprise Deployment: Déploiement en entreprise
             Reference: Référence
-            MCP Tools: Outils MCP (en anglais)
-            Profile Schema: Schéma des profils (en anglais)
+            MCP Tools: Outils MCP
+            Profile Schema: Schéma des profils
             Developer Guide: Développeurs (en anglais)
             Design (2.x): Conception (en anglais)
         - locale: de
@@ -87,8 +89,8 @@ plugins:
             Domain Profiles: Profile
             Enterprise Deployment: Einsatz im Unternehmen
             Reference: Referenz
-            MCP Tools: MCP-Werkzeuge (englisch)
-            Profile Schema: Profilschema (englisch)
+            MCP Tools: MCP-Werkzeuge
+            Profile Schema: Profilschema
             Developer Guide: Entwicklung (englisch)
             Design (2.x): Entwurf (englisch)
   - mkdocstrings:
@@ -164,3 +166,7 @@ nav:
       - POC-5 View Toolchain: developer/v2/poc/view-toolchain.md
       - POC-6 Daemon IPC: developer/v2/poc/daemon-ipc.md
       - POC-7 Windows Packaging: developer/v2/poc/windows-packaging.md
+
+validation:
+  links:
+    anchors: warn

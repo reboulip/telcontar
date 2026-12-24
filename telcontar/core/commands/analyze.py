@@ -28,7 +28,7 @@ from telcontar.core.analysis.worklist import DEFAULT_BATCH_TOKENS, Depth, Select
 from telcontar.core.clock import now_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
-from telcontar.core.context import CallContext
+from telcontar.core.context import EMBEDDED_JOB_CLIENT, CallContext
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import content_fragments
@@ -61,6 +61,11 @@ class AnalyzeParams(BaseModel):
         default=None,
         description="The model id of the runtime: prices the estimate, names the producer",
     )
+    embedded: bool = Field(
+        default=False,
+        description="The embedded runtime will serve it: the egress policy is asked for that "
+        "runtime, and the estimate says what it will spend.",
+    )
 
 
 class AnalyzeStarted(BaseModel):
@@ -77,7 +82,7 @@ class AnalyzeResult(BaseModel):
     items: int
     counts: dict[str, int]
     """``current`` (nothing to do), ``blocked`` (the egress policy refuses the runtime), ``skipped``
-    (every fragment was offered twice already), ``failed`` (no text could be read), ``duplicate``
+    (every fragment was read twice already), ``failed`` (no text could be read), ``duplicate``
     (same content as an item of this worklist, whose fields it shares; absent when there is none,
     and never when placing: each copy gets its own category)."""
     local_cpu_minutes: float
@@ -198,6 +203,7 @@ def analyze_handler(engine: Engine) -> JobHandler:
             )
         params = AnalyzeParams.model_validate(ctx.params.get("analyze", {}))
         actor = str(ctx.params.get("actor", "mcp"))
+        reader = f"mcp:{EMBEDDED_JOB_CLIENT}" if params.embedded else actor  # who gets the text
         profile = load_profile(kb.settings.profile, root=kb.root)
         local = stages.LocalStages(engine.home, engine.config)
         worklist_id = f"wl-{ctx.job_id}"
@@ -231,10 +237,10 @@ def analyze_handler(engine: Engine) -> JobHandler:
         docs = state["docs"]
         for i in range(state["i"], len(docs)):
             ctx.raise_if_cancelled()
-            _prepare(engine, kb, ctx, profile, local, params, actor, worklist_id, docs[i], state)
+            _prepare(engine, kb, ctx, profile, local, params, reader, worklist_id, docs[i], state)
             state["i"] = i + 1
             ctx.checkpoint(state, i + 1, len(docs))
-        return _finish(kb, ctx, local, params, worklist_id, state)
+        return _finish(engine, kb, ctx, local, params, worklist_id, state)
 
     return handler
 
@@ -376,6 +382,7 @@ def _write_type(
 
 
 def _finish(
+    engine: Engine,
     kb: KnowledgeBase,
     ctx: JobContext,
     local: stages.LocalStages,
@@ -388,6 +395,17 @@ def _finish(
     cpu_minutes = round(state["cpu_tokens"] / 1000 / docs_per_s / 60, 2) if docs_per_s else 0.0
     cost = budget.estimate([state["tokens"]], items, params.model)
     estimate = {**cost.model_dump(), "local_cpu_minutes": cpu_minutes}
+    if params.embedded:
+        from telcontar.core.commands.runtime import (
+            user_price,
+        )  # it loads the engine: not for the MCP server
+
+        tokens, price = budget.runtime_tokens(cost, params.depth), user_price(engine.config)
+        out = cost.output_tokens
+        estimate["runtime_tokens"] = tokens
+        estimate["runtime_price_usd"] = (
+            None if price is None else round(budget.cost(price, tokens - out, out), 4)
+        )
     warnings = list(local.warnings)
     if local.runs_classifier:
         warnings.append(
@@ -499,8 +517,8 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
         wl = found[0]
         sel = Selection.model_validate_json(wl["selection_json"])
         queue = kb.state.query(
-            "SELECT * FROM worklist_item WHERE worklist_id = ? AND status IN ('pending', 'offered') "
-            "ORDER BY seq",
+            "SELECT * FROM worklist_item WHERE worklist_id = ? AND status IN "
+            "('pending', 'offered', 'read') ORDER BY seq",
             (params.worklist_id,),
         )
         batch: list[tuple[Any, WorkItem]] = []
@@ -572,10 +590,13 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
                 [(status, params.worklist_id, seq) for seq, status in marks.items()],
             )
             for item in consumed:
+                if not item["offers"]:
+                    continue  # written elsewhere, never served here
                 conn.executemany(
-                    "UPDATE offer SET count = ? WHERE doc_id = ? AND depth = ? AND text_hash = ?",
+                    "INSERT INTO offer(doc_id, depth, text_hash, count, at) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(doc_id, depth, text_hash) DO UPDATE SET count = excluded.count",
                     [
-                        (worklist.MAX_OFFERS, item["doc_id"], wl["depth"], p["hash"])
+                        (item["doc_id"], wl["depth"], p["hash"], worklist.MAX_OFFERS, at)
                         for p in json.loads(item["fragments_json"])
                     ],
                 )
@@ -585,13 +606,6 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
                     "WHERE worklist_id = ? AND seq = ?",
                     (params.worklist_id, item["seq"]),
                 )
-                for piece in json.loads(item["fragments_json"]):
-                    conn.execute(
-                        "INSERT INTO offer(doc_id, depth, text_hash, count, at) VALUES (?, ?, ?, 1, ?) "
-                        "ON CONFLICT(doc_id, depth, text_hash) DO UPDATE SET count = count + 1, "
-                        "at = excluded.at",
-                        (item["doc_id"], wl["depth"], piece["hash"], at),
-                    )
     if sel.placement_run is not None:  # what the model is given to place, for the ledger
         budget.record(
             kb,

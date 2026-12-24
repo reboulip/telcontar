@@ -5,7 +5,7 @@ Konzepte und Wissenseinheiten zählen, wie Dateien heißen und mit welchen Vorla
 den Papieren eines Haushalts oder einer Forschungsbibliothek.
 
 Ein Profil ist eine Markdown-Datei: ein YAML-Kopf (der geordnete Teil) und ein Markdown-Text (freie Regeln, die das Modell vor der Analyse eines Dokuments liest). Jeder Schlüssel steht
-in der [Referenz des Schemas](../reference/profile-schema.md) (englisch).
+in der [Referenz des Schemas](../reference/profile-schema.md).
 
 ## Mitgelieferte Profile
 
@@ -54,8 +54,19 @@ Am einfachsten geht es in der App: **Einstellungen → Profil dieser Basis bearb
 mitgeliefertem Profil legt das Speichern eine `.tct/profile.md` an, die es erweitert, und die Basis wechselt dorthin. Ein Profil mit einem Fehler wird abgelehnt, mit dem Ort jedes
 Fehlers, und nichts wird geschrieben.
 
-Die Datei ist einfacher Text: Ein Assistent, der Dateien schreiben kann (zum Beispiel Claude Code), kann sie auf Ihre Bitte also auch entwerfen oder ändern. Telcontar hat dafür kein
-Werkzeug und prüft den Text beim Schreiben nicht: Öffnen Sie danach den Profil-Editor und speichern Sie, er zeigt jeden Fehler mit seinem Ort.
+### Ein Profil mit dem Assistenten vorbereiten {#prepare-with-assistant}
+
+Der Assistent kann die Dokumenttypen und Felder vorschlagen, die zu Ihren Dokumenten passen. In der App öffnen Sie **Dialog**, wählen **Ein Profil vorbereiten**, dann
+**Senden**. In einem anderen KI-Assistenten starten Sie den Prompt `profile` oder bitten darum. Eine Erkundung der Basis vorab gibt ein besseres Ergebnis.
+
+Er liest eine kleine Stichprobe und prüft seinen Entwurf, kann ihn aber nicht speichern. In der App klicken Sie auf **Profil öffnen**: Der Editor zeigt den Entwurf. Lesen Sie ihn,
+dann **Profil speichern**: Vorher ändert sich nichts. In einem anderen Client gibt er Ihnen den Entwurf, den Sie im selben Editor eingeben und speichern.
+
+Schon analysierte Dokumente behalten ihre Werte. Um sie mit den neuen Typen erneut zu lesen, bitten Sie den Assistenten, oder starten Sie
+`tct analyze --reproduce-by "*tct-analyse-document@*" --run`. Alle Felder werden neu erstellt, zu den vollen Kosten.
+
+Die Datei ist einfacher Text: Ein Assistent, der Dateien schreiben kann (zum Beispiel Claude Code), kann sie also auch direkt ändern. Telcontar prüft den Text dann nicht: Öffnen Sie
+danach den Profil-Editor und speichern Sie, er zeigt jeden Fehler mit seinem Ort.
 
 Die Profildatei reist mit dem Ordner, wie der Rest von `.tct/`.
 

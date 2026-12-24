@@ -43,7 +43,7 @@ import math
 import os
 import sqlite3
 import threading
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC
@@ -567,14 +567,75 @@ class StateDB:
             rows = [dict(row) for row in conn.execute("SELECT * FROM documents ORDER BY doc_id")]
         return annotate_states(rows, latest_scan)
 
-    def field_rows(self) -> dict[tuple[str, str], dict[str, dict[str, Any]]]:
-        """Every stored field value, as ``{(owner_kind, owner_id): {name: row}}`` (one query).
+    def document_with_copies(self, ref: str, latest_scan: str | None) -> list[dict[str, Any]]:
+        """The document an id or a path names, first, then the others with the same content (by
+        ``doc_id``), as ``documents_with_state`` gives them; empty when there is none. Of several
+        documents with this path, the one on disk, else the last."""
+        if _text(ref) is None:
+            return []
+        with _mapped(), self._snapshot() as conn:
+            found = conn.execute(
+                "SELECT doc_id, content_id FROM documents WHERE doc_id = ?", (ref.upper(),)
+            ).fetchone()
+            if found is None:
+                named = conn.execute(
+                    "SELECT doc_id, content_id, missing_since FROM documents WHERE path = ? "
+                    "ORDER BY doc_id",
+                    (ref,),
+                ).fetchall()
+                if not named:
+                    return []
+                found = next((r for r in named if r["missing_since"] is None), named[-1])
+            same = conn.execute(
+                "SELECT * FROM documents WHERE content_id = ? ORDER BY doc_id",
+                (found["content_id"],),
+            ).fetchall()
+        rows = annotate_states([dict(row) for row in same], latest_scan)
+        return sorted(rows, key=lambda row: row["doc_id"] != found["doc_id"])
+
+    def documents_page(
+        self, latest_scan: str | None, *, after: str = "", prefix: str = "", limit: int
+    ) -> list[dict[str, Any]]:
+        """The next ``limit`` documents after the id ``after`` whose path starts with ``prefix``, as
+        ``documents_with_state`` gives them, plus ``content_producer`` (the pre-qualification stamp
+        of the content)."""
+        if _text(after) is None or _text(prefix) is None:
+            return []
+        with _mapped(), self._snapshot() as conn:
+            rows = [
+                dict(row)
+                for row in conn.execute(
+                    "SELECT d.*, c.prequal_producer AS content_producer, "
+                    "(SELECT COUNT(*) FROM documents o WHERE o.content_id = d.content_id "
+                    "AND o.missing_since IS NULL AND NOT o.ignored) AS copies "
+                    "FROM documents d LEFT JOIN contents c ON c.content_id = d.content_id "
+                    "WHERE d.doc_id > ? AND substr(d.path, 1, ?) = ? ORDER BY d.doc_id LIMIT ?",
+                    (after, len(prefix), prefix, limit),
+                )
+            ]
+        copies = {row["content_id"]: row.pop("copies") for row in rows}
+        return annotate_states(rows, latest_scan, copies)
+
+    def field_rows(
+        self, documents: Iterable[Mapping[str, Any]] | None = None
+    ) -> dict[tuple[str, str], dict[str, dict[str, Any]]]:
+        """The stored field values, as ``{(owner_kind, owner_id): {name: row}}``: every one, or those
+        of these ``documents`` rows and of their contents.
 
         ``owner_kind`` is ``doc`` or ``content``; a row has the columns of the ``fields`` table.
         """
+        queries: list[tuple[str, list[str]]] = [("SELECT * FROM fields", [])]
+        if documents is not None:
+            documents = list(documents)
+            queries = []
+            for kind, key in (("doc", "doc_id"), ("content", "content_id")):
+                ids = sorted({row[key] for row in documents})
+                marks = ",".join("?" * len(ids))
+                sql = f"SELECT * FROM fields WHERE owner_kind = '{kind}' AND owner_id IN ({marks})"
+                queries.append((sql, ids))
         owners: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
         with _mapped(), self._snapshot() as conn:
-            for row in conn.execute("SELECT * FROM fields"):
+            for row in (row for sql, ids in queries for row in conn.execute(sql, ids)):
                 owners.setdefault((row["owner_kind"], row["owner_id"]), {})[row["name"]] = dict(row)
         return owners
 

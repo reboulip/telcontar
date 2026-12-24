@@ -15,7 +15,8 @@ description: Build the classification plan (taxonomy) of a telcontar knowledge b
 
 ## Steps
 
-1. Read `tct://kb/taxonomy` (existing versions, templates, gaps). The `taxonomy` prompt lists the
+1. Call `kb_read` with the view `taxonomy`, or read `tct://kb/taxonomy` (existing versions,
+   templates, gaps). The `taxonomy` prompt lists the
    current folders. Read varied documents: `discovery_sample`, then `doc_text`.
 2. Ask the user how they look for their documents (by project, by activity, by life domain...).
 3. Propose the categories as intents the user can judge. For each: a stable `id`, a `name`, a

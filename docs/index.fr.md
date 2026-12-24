@@ -5,11 +5,9 @@ propre ordinateur. C'est un **serveur MCP** : l'assistant que vous utilisez déj
 dossier, analyser les documents, répondre avec des sources et proposer un meilleur rangement. Telcontar
 garde ce qu'il apprend dans un dossier `.tct/`, à côté de vos documents.
 
-!!! note "La version 2.0 est une bêta"
+!!! note "La version 2.1 est une bêta"
     Elle est complète, et un petit groupe l'essaie sur de vrais dossiers. Gardez une copie des documents
-    importants, et [dites-nous](https://github.com/reboulip/telcontar/issues/new/choose) ce qui ne va pas. La
-    documentation de telcontar 1.x reste avec son code, sur la branche
-    [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x).
+    importants, et [dites-nous](https://github.com/reboulip/telcontar/issues/new/choose) ce qui ne va pas.
 
 ---
 
@@ -47,7 +45,7 @@ Les trois parlent à un même service local, qui démarre au besoin et s'arrête
     Comment marche une base, ce que vous pouvez en faire, comment connecter un assistant, quand un plan
     vous attend.
 
-- **[Référence des outils MCP](reference/mcp-tools.md)** (en anglais)
+- **[Référence des outils MCP](reference/mcp-tools.md)**
 
     Chaque outil, ressource, prompt et compétence du serveur MCP.
 

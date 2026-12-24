@@ -145,6 +145,7 @@ question: the file is the user's agreement, and the changes it lists are made.
 ```toml
 language = "fr"
 runtimes = ["claude-code", "vscode"]
+explorer = true                  # the right-click menu of folders (Windows only)
 models = ["gliner25-multi-int4"]
 base = "D:\\Projects\\SIRH"
 profile = "is_it_project"
@@ -161,6 +162,8 @@ key_env = "TCT_PROVIDER_KEY"     # the environment variable that holds the key
 - The file never holds a key: a `key` field is refused, and so is a `key_env` variable that is
   not set. The key goes to the user's OS keyring.
 - Unknown fields are refused. Every field is optional.
+- `explorer = true` is refused off Windows (`not_supported`), before any change. `tct uninstall explorer`
+  removes the menu.
 - **From telcontar 1.x.** With no `[provider]` in the file and none in telcontar 2, the setup takes over
   the endpoint, the model and the key that 1.x used, if the machine policy allows them. A `base` that 1.x
   organised is migrated. The list of changes says both. The 1.x settings stay as they are.

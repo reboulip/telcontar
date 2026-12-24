@@ -459,7 +459,7 @@ A provider key is never in the file: it is in the OS keyring.
 
 A SQLite file in WAL mode, in the local state, never in the shared folder (ADR-07).
 
-**Schema.** Versioned migrations; the version is `PRAGMA user_version` (8 today). A later change appends a script and never
+**Schema.** Versioned migrations; the version is `PRAGMA user_version` (11 today, so 2.0.x refuses this index). A later change appends a script and never
 edits an old one. A newer version than the code knows, or a Python whose `sqlite3` has no FTS5, makes `kb.open` fail with
 `not_supported`. Moving `state.db` aside lets the base open and rebuild its index.
 
@@ -476,7 +476,7 @@ edits an old one. A newer version than the code knows, or a Python whose `sqlite
 | `fingerprints`, `fp_untrusted` | the hash cache; the racy paths to hash again |
 | `egress` | one row per fragment that `doc.text` served or refused to an actor that is not local: `at`, `actor`, `destination`, `doc_id`, `content_id`, `fragment_id`, `chars`, `decision`, `reason` |
 | `ledger` | tokens and price per analysis operation, for reports only |
-| `worklist`, `worklist_item` | the analysis and placement worklists, and the state of each item (`pending`, `offered`, `done`, `skipped`, `gone`) |
+| `worklist`, `worklist_item` | the analysis and placement worklists, and the state of each item (`pending`, `offered`, `read`, `done`, `skipped`, `gone`) |
 | `offer` | the [read-once record](document-state.md#analysis-worklists-and-the-read-once-rule): `doc_id`, `depth`, `text_hash`, `count`, `at` |
 | `placement_run`, `placement_item` | the placement runs, and the answer for each document |
 
@@ -517,8 +517,8 @@ writer lock. With the in-memory store of the tests, jobs are not durable.
 - `kb.rebuild` refills the whole index. The first search refills it too when the state was rebuilt from the records (a new
   machine). When the scans kept the index whole, the search skips that refill, which took minutes on a base of 2,000
   documents.
-- `search_row` keeps the row number of each `content` and `fragment` row. To index a content again, telcontar deletes its
-  rows by number and does not scan the index.
+- `search_row` keeps the row number of each `content`, `fragment` and `note` row. To index a content or a note again,
+  telcontar deletes its rows by number and does not scan the index; looking for a changed note reads only the note rows.
 
 The rules of the search itself are in [Safety and policy](safety-policy.md#search).
 

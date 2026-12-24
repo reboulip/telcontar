@@ -5,7 +5,8 @@ Starten), einen **Skill** (das Vorgehen des Modells) und **Werkzeuge** (zum Hand
 
 - in Ihrem KI-Assistenten: Bitten Sie in eigenen Worten, oder starten Sie den Prompt (in Claude Code ein Befehl wie
   `/mcp__telcontar__discover`);
-- in der App: **Dialog**, den Ablauf wählen, dann **Senden** (mit dem eingebauten Assistenten);
+- in der App: **Dialog**, den Ablauf wählen, dann **Senden** (mit dem eingebauten Assistenten). Eigene Worte sind
+  möglich; nötig sind sie nur für eine Frage. Strg+Eingabe (Cmd+Eingabe auf einem Mac) sendet ebenfalls;
 - einige auch über die Befehlszeile oder das Rechtsklick-Menü von Windows.
 
 Jeder Ablauf liest zuerst Steckbrief, Zustand und Gedächtnis der Basis. Jede Änderung an Dateien geht durch einen
@@ -20,9 +21,14 @@ Jeder Ablauf liest zuerst Steckbrief, Zustand und Gedächtnis der Basis. Jede Ä
 | [Gruppen](#bundles) | `bundles` | `tct-bundles` | `tct contradictions` |
 | [Bewertung](#capitalisation) | `capitalise` | `tct-capitalise` | — |
 | [Kopien und Zustandsprüfung](#duplicates-and-health-check) | `check` | `tct-check` | `tct duplicates`, `tct check` |
+| [Profil](#prepare-profile) | `profile` | `tct-profile` | — |
 
 Die Analyse hat einen eigenen Skill, `tct-analyse-document`: Die anderen Abläufe nutzen ihn, wenn ein Dokument eine höhere
 [Wissensstufe](how-it-works.md#knowledge-levels) braucht. `tct analyze` bereitet sie vor.
+
+In der App öffnen Sie die **Übersicht**, dann **Dokumente analysieren**. Wählen Sie, wie viel gelesen wird,
+dann **Schätzung ansehen**. Vor **Starten** wird nichts gesendet. Die Analyse hält beim Doppelten der
+Schätzung von selbst an und läuft weiter, wenn Sie die Seite verlassen.
 
 ---
 
@@ -152,6 +158,13 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 | Pfade über 260 Zeichen (oder 400 in der Basis) | — |
 | Namen, die nicht überall gehen oder der Schreibweise nicht folgen | — |
 | Ordner mit geringer Verlässlichkeit | die Analyse (`tct analyze`) |
+
+## Ein Profil vorbereiten {#prepare-profile}
+
+**Ziel:** Dokumenttypen und Felder, die zu Ihren Dokumenten passen.
+
+Der Assistent liest den Steckbrief und eine kleine Stichprobe und entwirft ein [Profil](profiles.md). Speichern können
+nur Sie: siehe [Ein Profil mit dem Assistenten vorbereiten](profiles.md#prepare-with-assistant).
 
 ## Register
 

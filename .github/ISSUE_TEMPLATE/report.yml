@@ -5,6 +5,8 @@ body:
     attributes:
       value: |
         This page is public. Do not paste document contents, file names you want to keep private, or API keys.
+
+        For a problem, the system, the installation and the version help a lot. Leave them empty if they do not matter (documentation, idea, question).
   - type: dropdown
     id: kind
     attributes:
@@ -39,8 +41,6 @@ body:
         - Windows 10
         - macOS
         - Linux
-    validations:
-      required: true
   - type: dropdown
     id: runtime
     attributes:
@@ -54,23 +54,29 @@ body:
         - Hermes Agent
         - Mistral Vibe
         - Other (name it below)
-    validations:
-      required: true
   - type: dropdown
     id: package
     attributes:
       label: Installed with
       options: [Windows MSI, Windows zip, Claude Desktop extension (.mcpb), uv, From source]
-    validations:
-      required: true
-  - type: input
+  - type: dropdown
     id: version
     attributes:
       label: Version
       description: The answer of `tct --version`, or Settings → Version in the app.
-      placeholder: tct 2.0.0
-    validations:
-      required: true
+      options:
+        - 2.1.0
+        - 2.0.1
+        - 2.0.0
+        - 1.3.0
+        - 1.2.0
+        - 1.1.1
+        - 1.1.0
+        - 1.0.0
+        - 0.1.0b3
+        - 0.1.0b2
+        - 0.1.0b1
+      default: 0
   - type: textarea
     id: what
     attributes:

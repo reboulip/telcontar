@@ -67,6 +67,7 @@
   "reason_already_quarantined": "already set aside",
   "reason_source_missing": "not found",
   "reason_invalid_target": "this destination is not possible",
+  "reason_write_refused": "the system refuses writes in this folder",
   "check_policy_deviation": "{count} {count:operation goes|operations go} beyond the rules you approved: that is why you are asked",
   "check_name_collision": "{count} {count:name is|names are} already taken",
   "check_path_too_long": "{count} {count:path is|paths are} too long for some programs",

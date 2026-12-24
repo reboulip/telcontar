@@ -74,6 +74,8 @@ engine = "relate"                # relate (Vorgabe) | ladybug (braucht den Zusat
 
 [runtime]
 provider = "default"             # der Dienst des eingebauten Assistenten
+parallel = 4                     # gleichzeitig gelesene Dokumente eines Laufs ohne Dialog, 1 bis 8; 1 für
+                                 # ein lokales Modell oder ein strenges Ratenlimit (nur in der Datei)
 
 [providers.default]
 base_url = "https://api.mistral.ai/v1"

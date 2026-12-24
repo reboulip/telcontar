@@ -6,19 +6,17 @@ A locally-run **knowledge-management engine whose main product is an MCP server*
 
 Intelligence comes from an **agentic runtime** that calls the MCP server (Claude Code, Claude Desktop, and four others; `tct install <runtime>` connects them), or from the **embedded runtime** (`tct app`, `tct analyze --run`) on any OpenAI-compatible endpoint, with optional tier-0 local models. The server itself stays deterministic: it persists what the model reasons out.
 
-1.x (the host + server directory organizer, last release v1.3.x) lives on the `maint/1.x` branch, with its docs. `develop` and `main` carry 2.x only.
-
 **Architecture:** one core library, three facades (MCP server, `tct` CLI, local web app) and a per-user local daemon that owns the bases. See below and `docs/developer/v2/`.
 
 ## Telcontar 2.x status
 
-2.x was planned as ROADMAP Phases 28–38 (the refonte, started 2026-11-28). Phase 38 (Windows integration, enterprise policy, packages, 2.0 docs) is implemented except **gate G5**, the clean Windows 11 VM validation, which the user runs. Rules:
+2.0.0 was released on 2026-12-24 (Phases 28–38, gates G0 to G5 passed; see `docs/ROADMAP-ARCHIVE.md`). Work goes on from Phase 39 in `ROADMAP.md`. Rules:
 
 - **Read `docs/developer/v2/` before any 2.x work** — `index.md` (overview, phase map), `decisions.md` (ADRs), `architecture.md`, and the detailed `specs/*.md` that each ROADMAP item cites. The French functional spec is the Claude Doc <https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q>; requirement IDs (`ARCH-`, `MEC-`, `UC-`, `APP-`, `INT-`, `DEP-`, `Q-`) come from it.
-- **Code goes in the `telcontar/` package.** 1.x fixes go to the `maint/1.x` branch (from tag `v1.3.0`), released as `v1.3.x` tags; 2.x pre-releases (`2.0.0a1`, `2.0.0b1`) go `develop` → `main` as usual.
+- **Code goes in the `telcontar/` package.** 1.x is no longer maintained (2026-12-24): only the migration of its folders stays (`tct migrate`). Pre-releases (`2.0.0a1`, `2.0.0b1`) go `develop` → `main` as usual.
 - **Validation uses synthetic corpora with ground truth only** (`benchmarks/corpusgen/`, `docs/developer/v2/specs/testing-validation.md`) — no real user corpus is available.
 - **Tests isolate user state through `TCT_HOME`** (autouse fixture, plus a fake Windows registry and a fake machine policy); the `~/.telcontar` leak rule under "Conventions for Claude" applies to the user data/config dirs.
-- Windows-only code (registry, MSI, right-click verbs, uninstall custom actions) is proven only by the CI dry runs (`ci-windows.yml`, `release.yml` with `dry_run`) until gate G5.
+- Windows-only code (registry, MSI, right-click verbs, uninstall custom actions) is proven only by the CI dry runs (`ci-windows.yml`, `release.yml` with `dry_run`), then by the user at a gate.
 
 ## Communication Style
 
@@ -171,15 +169,15 @@ Which doc owns which topic — the `doc-keeper` agent (and anyone editing docs b
 | `README.md` | User-facing: what telcontar is, install options, first run, links. |
 | `docs/getting-started/*.md` | Installation (packages, verification, uninstall), quickstart, configuration. |
 | `docs/user-guide/*.md` | How it works, journeys, runtimes, approval and policy, local inference, enterprise policy, profiles. |
-| `docs/index.md` | Docs home page (links to the 1.x docs on `maint/1.x`). |
+| `docs/index.md` | Docs home page. |
 | `docs/reference/mcp-tools.md` | Per-tool reference, one heading per tool (drift test). `profile-schema.md`: the 2.x profile schema. |
 | `docs/developer/v2/specs/*.md` | Detailed specs per area, with "as built" blocks for what shipped. Keep them true of the code. |
 | `docs/developer/v2/decisions.md`, `architecture.md`, `index.md` | ADRs, target/actual architecture, status and phase map. |
-| `docs/developer/security-model.md` | Living security audit and 2.x validation dossier (DEP-06): trust boundaries, threat model, findings register and remediation plan. When a change closes or partially closes a finding, mark the affected remediation item `**[Status — YYYY-MM-DD, see Px #N]**` (Done / Mitigated / Remediated / Partially remediated), strike through the closed portion with `~~...~~` and replace it with what actually changed, then apply the same marker to the corresponding §5 row. Touch only the specific finding a change affects; never rewrite unrelated rows or history. |
+| `docs/developer/security-model.md` | Living security audit and 2.x validation dossier (DEP-06): trust boundaries, threat model, findings register and remediation plan. When a change closes or partially closes a finding, mark the affected remediation item `**[Status — YYYY-MM-DD, see Px #N]**` (Done / Mitigated / Remediated / Partially remediated), strike through the closed portion with `~~...~~` and replace it with what actually changed, then update the state of the finding in its register row (§9.6 or §9.7). Touch only the specific finding a change affects; never rewrite unrelated rows or history. |
 | `docs/developer/contributing.md`, `adding-profiles.md` | Contributor workflow and toolchain; writing a profile. |
 | New `docs/**/*.md` pages | Create one only when a change introduces a substantial subsystem with no home above. **Every new page needs a `nav:` entry in `mkdocs.yml` in the same edit** — `mkdocs build --strict` (the CI docs gate) fails on any page present on disk but missing from `nav:`. |
 
-Match the existing format of whatever page you're editing. Document only what is true in the code as it stands, not intended or planned behaviour. The 1.x docs (architecture, module reference, NiceGUI web UI, 1.x user guide) live on `maint/1.x`.
+Match the existing format of whatever page you're editing. Document only what is true in the code as it stands, not intended or planned behaviour.
 
 ## Development Setup
 
@@ -191,7 +189,7 @@ uv sync --group dev --group test
 # Activate the pre-commit hook (one-time per clone)
 uv run pre-commit install
 
-# Run the tct CLI (2.x); 1.x server/host live on the maint/1.x branch
+# Run the tct CLI
 uv run tct --help
 
 # Initialise and scan a folder
@@ -248,7 +246,7 @@ Releases are **automated** by `.github/workflows/release.yml`, which triggers on
 
 Releases are always tagged on `main`: first merge the `develop` → `main` PR (per the Branch Model), then bump the version and tag.
 
-1. Bump `version` in `pyproject.toml` (PEP 440 — e.g. `1.0.0`, or `0.1.0b2` for a beta), commit.
+1. Bump `version` in `pyproject.toml` (PEP 440 — e.g. `1.0.0`, or `0.1.0b2` for a beta), add it at the top of the Version list in `.github/ISSUE_TEMPLATE/report.yml` (`tests/packaging/test_version.py` checks it), commit.
    Commit message: `chore: bump version to X.Y.Z (beta)` — drop " (beta)" for a stable release.
 2. Push the branch, then push an annotated tag `vX.Y.Z[abrc]N` (e.g. `v0.1.0b2`).
 
@@ -260,7 +258,7 @@ CI then runs `uv build` and creates a GitHub Release with the wheel + sdist atta
 
 ## Issue Tracking
 
-ROADMAP items that resolve a GitHub issue must tag it inline: `[#N]` at the end of the line (see Phases 10–11 for examples). On every push to `main` (i.e. after a develop→main PR or hotfix merges), `.github/workflows/close-resolved-issues.yml` scans ROADMAP.md for `[x]` items carrying an `[#N]` tag and auto-closes the matching issue if still open, with a comment citing the roadmap line and commit SHA. No manual issue-closing should be needed once this convention is followed.
+ROADMAP items that resolve a GitHub issue must tag it inline: `[#N]` at the end of the line (see Phase 39 for examples). On every push to `main` (i.e. after a develop→main PR or hotfix merges), `.github/workflows/close-resolved-issues.yml` scans ROADMAP.md for `[x]` items carrying an `[#N]` tag and auto-closes the matching issue if still open, with a comment citing the roadmap line and commit SHA. No manual issue-closing should be needed once this convention is followed.
 
 ## Workflow Agents
 
@@ -290,7 +288,7 @@ All seven — `feature-forecast`, `sprint-planner`, `doc-keeper`, `/test-select`
 - If an item depends on a later-listed item, note it inline: `(requires: C5)`. dev-pipeline uses this to detect and handle prerequisite inversion — implementing the dependency first and noting the reordering in the commit body.
 - Example: `- [ ] C3 · execute_plan — ... (requires: C5)`
 - **Gates:** an unchecked item tagged `[gate]` (e.g. `- [ ] AC12 · ◆ Gate G0 — … [gate]`, followed by a `> #### ◆ Gate` checklist block) is a user validation point. dev-pipeline never implements or ticks it; since it stays unchecked, its phase stays the active milestone, so no sprint starts the next phase until the user ticks the gate and fills its `**Outcome:**` line.
-- 2.x items (Phases 28–38) cite requirement IDs and the `docs/developer/v2/specs/` page that details them; each phase ends with an acceptance item, then (for some phases) a gate.
+- Items cite requirement IDs and the `docs/developer/v2/specs/` page that details them; each phase ends with an acceptance item, then (for some phases) a gate.
 
 ## Concurrent sessions
 

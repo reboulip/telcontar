@@ -10,6 +10,7 @@
   "skill_update": "{runtime}: update the skill {file}",
   "alone_differs": "{runtime}: {file} is there already and differs. telcontar leaves it alone.",
   "alone_unread": "{runtime}: telcontar cannot read {file} and leaves it alone.",
+  "explorer": "Add the Telcontar menu to the right-click of folders ({key})",
   "provider_write": "Save the service {id} in {file}",
   "provider_use": "Use the service {id} for the dialogue",
   "provider_key": "Keep the key of {id} in this computer's keyring",

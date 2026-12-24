@@ -9,5 +9,5 @@ Base « base »  profile generic, 165 documents tracked
 │ Reliability │ all 29 %      title 54 %   type 0 %   summary 0 %   date 59 %          │
 │             │ author 56 %                                                            │
 ╰─────────────┴────────────────────────────────────────────────────────────────────────╯
-Suggestion: analyse the 8 new documents
+Suggestion: analyse the 8 new documents → tct analyze
 Suggestion: review the 18 duplicates → tct duplicates

@@ -15,7 +15,8 @@ description: File the documents of a telcontar knowledge base into its taxonomy.
 
 ## Steps
 
-1. Read `tct://kb/taxonomy`. Without a validated taxonomy, use the skill tct-taxonomy first.
+1. Call `kb_read` with the view `taxonomy` (or read `tct://kb/taxonomy`), unless the categories are
+   already in your instructions. Without a validated taxonomy, use the skill tct-taxonomy first.
 2. Call `placement_suggest`, then `job_status` until the job ends; its result has the `run_id`.
    Rules and neighbours settle what they can, on this machine.
 3. For what stays undecided, call `analyze` with `selection: {"placement_run": run_id}`. When the

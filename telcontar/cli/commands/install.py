@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import shutil
 from dataclasses import asdict
 from typing import Annotated
 
@@ -15,7 +13,13 @@ from telcontar.cli.commands import plan
 from telcontar.core.errors import TctError
 from telcontar.core.home import TctHome
 from telcontar.install import explorer
-from telcontar.install.manage import Result, detect, install as install_runtime, installed
+from telcontar.install.manage import (
+    tct_program,
+    Result,
+    detect,
+    install as install_runtime,
+    installed,
+)
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
 from telcontar.install.uninstall import (
     uninstall as uninstall_runtime,
@@ -95,7 +99,7 @@ def install_command(
             + (f" (not {unknown[0]!r})" if unknown else ""),
             param_hint="RUNTIME",
         )
-    command = command or os.path.abspath(shutil.which("tct") or "tct")
+    command = command or tct_program()
     try:
         results = [
             explorer.install(home, command=command, dry_run=dry_run)

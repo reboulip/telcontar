@@ -7,7 +7,9 @@ text; a human value counts for both). A value that already outranks what the dep
 (MEC-05: an embedded title, 0.8, beats an excerpt reading, 0.7) is not asked for again: a model's
 answer could not replace it. The reading *basis* of a fragment is ``(doc_id, depth,
 text_hash)``: the same text of the same document is offered at most ``MAX_OFFERS`` times, even
-after the document changed and got a new content id.
+after the document changed and got a new content id. An offer counts when the runtime reads the text,
+not when the batch is served: a batch nobody read costs its documents nothing. Within one worklist,
+an item is served at most ``MAX_OFFERS`` times, read or not.
 """
 
 from __future__ import annotations
@@ -121,6 +123,60 @@ def offer_counts(kb: Any, doc_id: str, depth: str, hashes: Iterable[str]) -> dic
         (doc_id, depth, *wanted),
     )
     return {r["text_hash"]: r["count"] for r in rows}
+
+
+def count_read(kb: Any, doc_id: str, content_id: str, fragment_ids: Iterable[str], at: str) -> None:
+    """A runtime read these fragments: count one offer for the served items they belong to. The caller
+    holds the write lock. An item counts once each time it is served, however many pages it takes;
+    several worklists that wait for the same text count once."""
+    read = set(fragment_ids)
+    waiting = kb.state.query(
+        "SELECT i.worklist_id, i.seq, i.fragments_json, w.depth FROM worklist_item i "
+        "JOIN worklist w ON w.worklist_id = i.worklist_id "
+        "WHERE i.doc_id = ? AND i.content_id = ? AND i.status = 'offered'",
+        (doc_id, content_id),
+    )
+    served = [(row, json.loads(row["fragments_json"])) for row in waiting]
+    items = [(row, pieces) for row, pieces in served if any(p["id"] in read for p in pieces)]
+    if not items:
+        return
+    offers = {(row["depth"], p["hash"]) for row, pieces in items for p in pieces}
+    with kb.state.transaction() as conn:
+        conn.executemany(
+            "INSERT INTO offer(doc_id, depth, text_hash, count, at) VALUES (?, ?, ?, 1, ?) "
+            "ON CONFLICT(doc_id, depth, text_hash) DO UPDATE SET count = count + 1, "
+            "at = excluded.at",
+            [(doc_id, depth, text_hash, at) for depth, text_hash in sorted(offers)],
+        )
+        conn.executemany(
+            "UPDATE worklist_item SET status = 'read' WHERE worklist_id = ? AND seq = ?",
+            [(row["worklist_id"], row["seq"]) for row, _ in items],
+        )
+
+
+def give_back(kb: Any, worklist_id: str, doc_ids: Iterable[str]) -> None:
+    """The run stopped before the model could answer for these documents: undo what ``count_read``
+    counted, or two stops would leave them out for good. The caller holds the write lock."""
+    with kb.state.transaction() as conn:
+        for doc_id in doc_ids:
+            for row in conn.execute(
+                "SELECT i.seq, i.fragments_json, w.depth FROM worklist_item i "
+                "JOIN worklist w ON w.worklist_id = i.worklist_id "
+                "WHERE i.worklist_id = ? AND i.doc_id = ? AND i.status = 'read'",
+                (worklist_id, doc_id),
+            ).fetchall():
+                conn.executemany(
+                    "UPDATE offer SET count = count - 1 "
+                    "WHERE doc_id = ? AND depth = ? AND text_hash = ? AND count > 0",
+                    [
+                        (doc_id, row["depth"], text_hash)
+                        for text_hash in {p["hash"] for p in json.loads(row["fragments_json"])}
+                    ],
+                )
+                conn.execute(
+                    "UPDATE worklist_item SET status = 'offered' WHERE worklist_id = ? AND seq = ?",
+                    (worklist_id, row["seq"]),
+                )
 
 
 def producer_hint(model: str | None) -> str:

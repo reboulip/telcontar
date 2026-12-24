@@ -125,6 +125,7 @@ geschehen.
 ```toml
 language = "de"
 runtimes = ["claude-code", "vscode"]
+explorer = true                  # das Rechtsklick-Menü der Ordner (nur Windows)
 models = ["gliner25-multi-int4"]
 base = "D:\\Projekte\\SIRH"
 profile = "is_it_project"
@@ -140,6 +141,8 @@ key_env = "TCT_PROVIDER_KEY"     # die Umgebungsvariable mit dem Schlüssel
 
 - Die Datei enthält nie einen Schlüssel: Ein Feld `key` wird abgewiesen, ebenso eine nicht gesetzte Variable `key_env`. Der Schlüssel kommt in den Schlüsselbund des Benutzers.
 - Unbekannte Felder werden abgewiesen. Jedes Feld ist freiwillig.
+- `explorer = true` wird außerhalb von Windows abgewiesen (`not_supported`), vor jeder Änderung. `tct uninstall explorer`
+  entfernt das Menü.
 - **Von telcontar 1.x.** Ohne `[provider]` in der Datei und in telcontar 2 übernimmt die Einrichtung Adresse, Modell und Schlüssel von 1.x, wenn die Computerregeln sie erlauben. Eine `base`, die
   1.x geordnet hat, wird migriert. Die Liste der Änderungen nennt beides. Die Einstellungen von 1.x bleiben, wie sie sind.
 - Dieselbe Datei ändert beim zweiten Lauf nichts.

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 import os
 import shutil
 import tomllib
@@ -292,3 +293,13 @@ def _runtimes(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 __all__ = ["Result", "detect", "install", "installed", "refresh_skills"]
+
+
+def tct_program() -> str:
+    """The ``tct`` a runtime or Explorer starts, with its full path where one is found. The daemon
+    runs as ``python -m telcontar``: its PATH may lack ``tct``, which is then beside its Python."""
+    if getattr(sys, "frozen", False):
+        return sys.executable
+    beside = str(Path(sys.executable).parent)
+    found = shutil.which("tct") or shutil.which("tct", path=beside)
+    return os.path.abspath(found) if found else "tct"

@@ -50,7 +50,7 @@ def test_the_human_output_is_one_table_and_the_suggestions(base: Path) -> None:
     # The title comes from the file name.
     assert "Reliability all 5 % title 13 % type 0 % summary 0 %" in text
     assert lines[-2:] == [
-        "Suggestion: analyse the 2 new documents",
+        "Suggestion: analyse the 2 new documents → tct analyze",
         "Suggestion: review the 2 duplicates → tct duplicates",
     ]
 

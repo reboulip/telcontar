@@ -14,6 +14,7 @@ import pytest
 from telcontar.core.analysis import stages
 from telcontar.core.client import InProcessClient
 from telcontar.core.commands import analyze as analyze_command
+from telcontar.core.errors import TctError
 from telcontar.core.inference.routing import Route
 from telcontar.core.safety import pii
 from telcontar.core.userconfig import UserConfig
@@ -125,14 +126,46 @@ async def test_written_fields_make_a_document_current_at_that_depth_only(
     assert (await prepare(client, kb, depth="L3"))["counts"]["current"] == 3
 
 
-async def test_an_item_is_served_twice_then_skipped(client: InProcessClient, kb: str) -> None:
-    result = await prepare(client, kb)
-    wid = result["worklist_id"]
-    assert len((await next_batch(client, kb, wid))["items"]) == 3
-    assert len((await next_batch(client, kb, wid))["items"]) == 3  # nothing was written
-    assert (await next_batch(client, kb, wid))["items"] == []
+async def read(
+    client: InProcessClient, kb: str, item: dict[str, Any], actor: str = MODEL, **more: Any
+) -> dict[str, Any]:
+    wanted = {"fragments": [f["fragment_id"] for f in item["fragments"]], **more}
+    wire = {"kb": kb, "doc": item["doc_id"], **wanted}
+    return await client.engine.call("doc.text", wire, actor=actor)
+
+
+async def test_an_item_is_read_twice_then_skipped(client: InProcessClient, kb: str) -> None:
+    wid = (await prepare(client, kb))["worklist_id"]
+    for _ in range(2):
+        batch = await next_batch(client, kb, wid)
+        assert len(batch["items"]) == 3  # nothing was written
+        for item in batch["items"][:2]:
+            await read(client, kb, item)
+            await read(client, kb, item)  # a second page, or the same one: one offer still
+        await read(client, kb, batch["items"][2], actor="cli")  # a person's reading does not count
+    assert (await next_batch(client, kb, wid))["items"] == []  # the bound of one worklist
     later = await prepare(client, kb)
-    assert later["items"] == 0 and later["counts"]["skipped"] == 3
+    assert later["items"] == 1 and later["counts"]["skipped"] == 2
+
+
+async def test_batches_nobody_read_lose_no_document(client: InProcessClient, kb: str) -> None:
+    worklists = [(await prepare(client, kb))["worklist_id"] for _ in range(3)]
+    for wid in worklists:  # served and left, three times over
+        await next_batch(client, kb, wid)
+        batch = await next_batch(client, kb, wid)
+    assert (await prepare(client, kb))["items"] == 3
+    await read(client, kb, batch["items"][0])  # three worklists wait for this text: one reading
+    counts = base_of(client, kb).state.query("SELECT count FROM offer")
+    assert [row["count"] for row in counts] == [1]
+    assert (await prepare(client, kb))["items"] == 3
+
+
+async def test_a_blocked_reading_uses_no_offer(client: InProcessClient, kb: str) -> None:
+    batch = await next_batch(client, kb, (await prepare(client, kb))["worklist_id"])
+    client.engine.config = UserConfig.model_validate({"egress": {"mode": "local_only"}})
+    with pytest.raises(TctError):
+        await read(client, kb, batch["items"][0])
+    assert not base_of(client, kb).state.query("SELECT * FROM offer")
 
 
 async def test_a_batch_holds_whole_items_up_to_the_token_budget(

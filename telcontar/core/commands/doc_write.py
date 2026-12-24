@@ -9,7 +9,8 @@ may also come from the chat: the model relays what the user just said, stored wi
 ``chat`` (Gate G4, AL10; ``CallContext.person_or_chat``). The state transitions keep the form.
 
 Provenance is kept: the basis (content id, field version) is computed here, a field outside the
-profile is refused, and a field that needs evidence has none refused.
+profile or a document type it does not have is refused, and so is a value that needs evidence and
+has none.
 """
 
 from __future__ import annotations
@@ -149,6 +150,8 @@ def _problem(profile: Any, name: str, field: FieldInput) -> str | None:
     definition = profile.doc.fields.get(name)
     if definition is None:
         return f"the profile has no field {name!r} (fields: {', '.join(profile.doc.fields)})"
+    if name == "type" and field.value not in (valid := profile.document_type_ids()):
+        return f"the profile has no document type {field.value!r} (types: {', '.join(valid)})"
     if field.source != "human":
         if field.confidence is None:
             return "confidence is required (0 to 1)"

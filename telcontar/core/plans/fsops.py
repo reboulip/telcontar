@@ -69,7 +69,8 @@ def _rename(source: Path, target: Path) -> None:
         if code in (errno.EEXIST, errno.ENOTEMPTY):
             raise FileExistsError(code, os.strerror(code), os.fspath(target))
         if code not in (errno.ENOSYS, errno.EINVAL):
-            raise OSError(code, os.strerror(code), os.fspath(source))
+            # both ends named, as os.rename does
+            raise OSError(code, os.strerror(code), os.fspath(source), None, os.fspath(target))
     # shortcut: a check then a rename leaves a small window; used only where renameat2 is missing
     if os.path.lexists(target):
         raise FileExistsError(errno.EEXIST, "file exists", os.fspath(target))

@@ -191,7 +191,8 @@ document. *Code: `telcontar.core.commands.doc_write`.*
 producer?}` with at most 10 pieces of evidence.
 
 - Every name must be a field of the profile. Otherwise the call is `invalid_argument` with `data.errors`, and **nothing
-  is written**.
+  is written**. The same holds for a `type` value that is not a document type of the profile, from any source, `human`
+  included; the error lists the valid ids.
 - A caller may give the sources `excerpt`, `fulltext`, `local_classifier`, `local_llm` and `human`. The core deduces the
   others itself.
 - A value that is not human needs a `confidence` and a `producer`. From `excerpt` or `fulltext` it also needs evidence,
@@ -317,10 +318,15 @@ R(S) = \frac{\sum_{d \in S} \sum_{f} i(f) \, r(d,f)}{\sum_{d \in S} \sum_{f} i(f
 - **Read once.** The key of a reading is the document, the depth and the hash of the fragment. A fragment is offered at
   most twice, and never again once its item is done. So an edited document is offered only its changed fragments, and
   `L3` after `L2` reads again.
+- **What counts as an offer.** A non-local actor reads a fragment of a served item with `doc.text`: the count goes up
+  once per serving, however many pages, and once for several worklists that wait for the same text. The item becomes
+  `read`. A batch that nobody reads, a blocked reading and a reading by a person (CLI, app) do not count. Within one
+  worklist an item is still served at most twice, read or not.
 - **Reproduce.** With `reproduce_by`, the fields of that producer are wanted again, and the read-once rule does not
   apply. An identical value keeps its time, so such an item is served twice and then skipped.
 - **Serving.** `worklist.next` gives whole items up to `batch_tokens`. Before each batch it checks every item against the
-  live base: gone or changed is `gone`; nothing more to find is `done`; offered twice is `skipped`.
+  live base: gone or changed is `gone`; nothing more to find is `done`; served twice in this worklist, or no fragment left to
+  offer, is `skipped`.
 - **Counts:** `current`, `blocked` (the [egress policy](safety-policy.md#egress-dep-03) would refuse the text), `skipped`
   and `failed`.
 

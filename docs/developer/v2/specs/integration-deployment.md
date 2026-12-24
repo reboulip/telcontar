@@ -83,13 +83,14 @@ the convention and was not verified in a real Claude Code.
 
 ## Setup wizard (INT-06)
 
-`tct setup` prepares a machine in six steps, each optional. The [first screen of the
+`tct setup` prepares a machine in seven steps, each optional. The [first screen of the
 app](app-runtime.md#the-setup-wizard-al5b) runs the same steps. *Code: `telcontar/install/setup.py`.*
 
 | Step | What it does |
 |---|---|
 | Language | writes `language` in `config.toml` |
 | Runtimes | runs `tct install` on the chosen ones, and prints their deny rules |
+| Explorer | adds the [right-click menu](#right-click-menu), in the language of the answers. Windows only: the wizard does not offer it elsewhere, and an answer file that asks for it is refused (`not_supported`) |
 | Provider | writes `[providers.<id>]` and `[runtime] provider`; stores the key in the OS keyring |
 | Models | shows the machine, then each local model (size, speed, quality, licence, origin), and downloads the chosen ones |
 | Base | creates a base in an existing folder, scans it, and estimates the tokens of a first discovery |
@@ -117,6 +118,7 @@ app](app-runtime.md#the-setup-wizard-al5b) runs the same steps. *Code: `telconta
 |---|---|
 | `language` | `en`, `fr` or `de` |
 | `runtimes` | a list of runtime ids |
+| `explorer` | `true` adds the right-click menu; default false |
 | `[provider]` | `id` (default `default`), `base_url`, `model`, `api`, `api_version`, `price_input_per_m`, `price_output_per_m`, `key_env` |
 | `models` | a list of local model keys |
 | `base`, `profile` | a folder; a profile |
@@ -127,7 +129,8 @@ it. At a terminal the key is asked hidden, and an empty answer keeps the stored 
 
 **Record and uninstall.** The install manifest records under `setup` only what the wizard itself changed:
 `config` keys, `keyring` entries, `models`, `bases`. `tct uninstall setup` removes the recorded keys,
-keyring entries and model files. A base that it created stays, with the documents and `.tct/`.
+keyring entries and model files. A base that it created stays, with the documents and `.tct/`. The
+right-click menu has its own record: `tct uninstall explorer` removes it.
 
 **For the app,** three daemon commands run the same steps: `setup.facts`, `setup.plan` and `setup.apply`
 ([Daemon & CLI](daemon-cli.md#setup)). The key reaches the job through the daemon's memory only, never
@@ -284,8 +287,8 @@ after 2.0, with MSIX.
   `03-ventilate`, `04-agent`: each has `MUIVerb=<label>` and a `command` subkey whose default
   value is `"<tct>" explorer <action> "%V"`. Explorer starts `tct` itself, not through `cmd.exe`.
   Nine keys per root.
-- **Labels** follow `language` in `config.toml` at install time (en, fr, de; another language
-  gives en). A reinstall updates them.
+- **Labels** follow `language` in `config.toml` at install time, or the language of the setup answers,
+  else the one of the system (en, fr, de; another language gives en). A reinstall updates them.
 - **`tct install explorer [--dry-run] [--command <tct>]`** lists every key, writes them and
   records `manifest["explorer"] = {"keys": {...}, "command": "<tct>"}`. A second install changes
   nothing. A root that exists and is not recorded is left alone. Off Windows: `not_supported`.

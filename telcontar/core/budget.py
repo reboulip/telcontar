@@ -84,9 +84,10 @@ def estimate(
     )
 
 
-RUNTIME_OVERHEAD_TOKENS = 3000
-"""What each request of the embedded runtime sends besides the document: its skill, the server's
-instructions and the tool schemas (about 2 500 tokens with the shipped skills, 2026-12-19)."""
+RUNTIME_OVERHEAD_TOKENS = 4000
+"""What each request of the embedded runtime sends besides the document: its skill, the profile (or
+the categories), the server's instructions and the tool schemas (about 3 300 tokens with the shipped
+skills and profiles, 2026-12-24)."""
 RUNTIME_REQUESTS = {"L2": 3, "L3": 8, "P2": 3, "P3": 3}
 """Requests per document: read it, write, answer. At L3 it also queries and records the graph."""
 

@@ -2,10 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, KEEP_ALIVE_MS, parseRoute, routeOf } from "../app/App.jsx";
+import { Bases } from "../app/Bases.jsx";
 import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { appTransport } from "../shared/adapter.js";
+import { translator } from "../shared/i18n.js";
 import bundle from "./fixtures/bundle.json";
 import bundles from "./fixtures/bundles.json";
 import plan from "./fixtures/plan-preview.json";
@@ -41,6 +43,24 @@ describe("session", () => {
     await again.call("kb.list");
     expect(sent.at(-1).headers["X-Tct-Token"]).toBe("app-token");
     expect(again.view("plan", "P", "K")).toBe(again.view("plan", "P", "K"));
+  });
+
+  it("tells the app when the system refused a write, in a call or in a job", async () => {
+    const data = { path: "/d", can_allow: true };
+    const answers = {
+      "/api/session": reply(200, { token: "x" }),
+      "/api/call/note.save": reply(403, { code: "write_refused", message: "no", data }),
+      "/api/call/job.status": reply(200, { state: "failed", error: { code: "write_refused", data } }),
+      "/api/call/kb.status": reply(200, { data }),
+    };
+    const location = { search: "?t=boot", pathname: "/app", hash: "" };
+    const session = await openSession({ location, history: null, fetch: async (url) => answers[url], storage: storage() });
+    session.onRefused = vi.fn();
+    await session.call("kb.status");
+    expect(session.onRefused).not.toHaveBeenCalled();
+    await expect(session.call("note.save")).rejects.toMatchObject({ code: "write_refused" });
+    await session.call("job.status");
+    expect(session.onRefused.mock.calls).toEqual([["/d"], ["/d"]]);
   });
 
   it("refuses a spent code in a new tab", async () => {
@@ -427,6 +447,17 @@ describe("bases and journal", () => {
     expect(calls.find((c) => c.method === "kb.allow_folders").params).toEqual({ path: "/d", profile: "generic" });
   });
 
+  it("asks for the folder of an open base on any of its screens", async () => {
+    const session = fakeSession("en", []);
+    render(<App open={async () => session} env={env("#/K1/plans")} />);
+    await waitFor(() => expect(session.onRefused).toBeTruthy());
+    expect(screen.queryByTestId("allow-folders")).toBe(null);
+    session.onRefused("/d");
+    await waitFor(() => screen.getByTestId("allow-folders"));
+    fireEvent.click(screen.getByTestId("nav-bases"));
+    await waitFor(() => expect(screen.queryByTestId("allow-folders")).toBe(null));
+  });
+
   it("undoes an applied plan and restores a trash batch, never purges", async () => {
     const calls = [];
     let applied = [{ plan_id: "P1", title: "Tidy", state: "applied", ops: 2 }];
@@ -483,5 +514,30 @@ describe("bases and journal", () => {
     expect(screen.getByTestId("undone-batches").querySelectorAll("li")).toHaveLength(2);
     expect(screen.getByTestId("restore-B1")).toBeTruthy(); // still there for a file that could not go back
     expect(screen.getByTestId("no-applied")).toBeTruthy();
+  });
+});
+
+describe("folder dialog", () => {
+  const windows = (platform) => vi.stubGlobal("navigator", { platform, language: "en" });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fills the path on Windows, changes nothing on cancel, and is not offered elsewhere", async () => {
+    let result = { path: "C:\\Docs" };
+    const call = async (method) => (method === "kb.list" ? { bases: [] } : method === "job.status" ? { state: "succeeded", result } : { job_id: "J" });
+    const draw = () => render(<Bases session={{ call }} navigate={() => {}} refreshBases={() => {}} t={translator("en")} />);
+    windows("Win32");
+    draw();
+    fireEvent.click(await waitFor(() => screen.getByTestId("pick-folder")));
+    await waitFor(() => expect(screen.getByTestId("base-path").value).toBe("C:\\Docs"));
+    result = { path: null };
+    await waitFor(() => expect(screen.getByTestId("pick-folder").disabled).toBe(false));
+    fireEvent.click(screen.getByTestId("pick-folder"));
+    await waitFor(() => expect(screen.getByTestId("pick-folder").disabled).toBe(false));
+    expect(screen.getByTestId("base-path").value).toBe("C:\\Docs");
+    cleanup();
+    windows("Linux x86_64");
+    draw();
+    await waitFor(() => screen.getByTestId("base-path"));
+    expect(screen.queryByTestId("pick-folder")).toBe(null);
   });
 });

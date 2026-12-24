@@ -19,7 +19,7 @@ INSTRUCTIONS = {
         "Answers: a short summary first; lists and details only when the user asks. Do not explain tokens, "
         "modes, policies or forms: say in one line what waits for the user, and where.\n"
         "Errors carry a stable code and a hint: read the hint before retrying.\n"
-        "Without resource support, use kb_status instead of tct://kb/status."
+        "No resources? kb_read(view) returns tct://kb/<view>."
     ),
     "fr": (
         "telcontar tient une base de connaissances locale sur un dossier de documents.\n"
@@ -35,7 +35,7 @@ INSTRUCTIONS = {
         "Réponses : un résumé court d'abord ; listes et détails seulement sur demande. Ne pas expliquer "
         "jetons, modes, politiques ou formulaires : dire en une ligne ce qui attend l'utilisateur, et où.\n"
         "Les erreurs portent un code stable et une piste : la lire avant de réessayer.\n"
-        "Sans ressources : kb_status au lieu de tct://kb/status."
+        "Sans ressources : kb_read(view) donne tct://kb/<view>."
     ),
     "de": (
         "telcontar führt eine lokale Wissensbasis über einen Dokumentenordner.\n"
@@ -51,7 +51,7 @@ INSTRUCTIONS = {
         "Antworten: zuerst eine kurze Zusammenfassung; Listen und Details nur auf Wunsch. Keine Tokens, Modi, "
         "Richtlinien oder Formulare erklären: in einer Zeile sagen, was auf den Benutzer wartet und wo.\n"
         "Fehler tragen einen stabilen Code und einen Hinweis: ihn vor einem Neuversuch lesen.\n"
-        "Ohne Ressourcen kb_status statt tct://kb/status verwenden."
+        "Ohne Ressourcen liefert kb_read(view) tct://kb/<view>."
     ),
 }
 

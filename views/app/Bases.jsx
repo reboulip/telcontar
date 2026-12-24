@@ -3,6 +3,7 @@ import { problem } from "../shared/i18n.js";
 import { Waiting } from "../shared/parts.jsx";
 import { AllowFolders } from "./AllowFolders.jsx";
 import { runJob } from "./jobs.js";
+import { PickFolder } from "./PickFolder.jsx";
 
 // shortcut: the built-in profile ids, copied from telcontar/profiles; kb.init refuses any other.
 const PROFILES = ["generic", "is_it_project", "personal_files", "research_papers"];
@@ -28,14 +29,12 @@ export function Bases({ session, navigate, refreshBases, t }) {
       return refreshBases();
     }, said);
 
-  const field = (name) => ({
-    value: form[name],
-    onInput: (event) => {
-      setOld("");
-      setRefused(false);
-      setForm({ ...form, [name]: event.currentTarget.value });
-    },
-  });
+  const change = (name, value) => {
+    setOld("");
+    setRefused(false);
+    setForm((before) => ({ ...before, [name]: value }));
+  };
+  const field = (name) => ({ value: form[name], onInput: (event) => change(name, event.currentTarget.value) });
 
   const create = async (event) => {
     event.preventDefault();
@@ -122,6 +121,7 @@ export function Bases({ session, navigate, refreshBases, t }) {
           <label class="choice">
             {t("bases.path")} <input required data-testid="base-path" placeholder={t("bases.path_example")} {...field("path")} />
           </label>
+          <PickFolder session={session} onPick={(path) => change("path", path)} t={t} />
           <div class="pair">
             <label class="choice">
               {t("bases.name")} <input data-testid="base-name" {...field("name")} />

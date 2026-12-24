@@ -262,3 +262,35 @@ def test_foreign_keys_cascade_a_document_delete_to_its_versions(conn: sqlite3.Co
     conn.execute("INSERT INTO doc_versions(doc_id, seq, content_id) VALUES('d', 0, 'old')")
     conn.execute("DELETE FROM documents WHERE doc_id = 'd'")
     assert conn.execute("SELECT COUNT(*) FROM doc_versions").fetchone()[0] == 0
+
+
+def test_version_10_gives_back_the_offers_nobody_read(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS[:9])
+    migrate(conn)
+    conn.executemany(
+        "INSERT INTO offer(doc_id, depth, text_hash, count, at) VALUES (?, 'L2', 'h', 2, 't')",
+        [("READ",), ("BLOCKED",), ("SERVED",)],
+    )
+    conn.executemany(
+        "INSERT INTO egress(at, actor, destination, doc_id, content_id, chars, decision) "
+        "VALUES ('t', 'mcp:x', 'runtime_llm', ?, 'c', 1, ?)",
+        [("READ", "allowed"), ("BLOCKED", "blocked")],
+    )
+    monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS)
+    migrate(conn)
+    assert [row["doc_id"] for row in conn.execute("SELECT doc_id FROM offer")] == ["READ"]
+
+
+def test_version_11_numbers_the_notes(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS[:10])
+    migrate(conn)
+    conn.execute("INSERT INTO search_fts(text, kind, ref, locator) VALUES ('t', 'note', 'm', 's')")
+    monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS)
+    migrate(conn)
+    assert [tuple(row) for row in conn.execute("SELECT kind, ref FROM search_row")] == [
+        ("note", "m")
+    ]

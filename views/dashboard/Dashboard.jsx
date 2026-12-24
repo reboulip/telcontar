@@ -29,8 +29,11 @@ export function step(text, t) {
 }
 
 // `data` is the result of kb.status. `scan` (the app only) starts a scan and resolves when it
-// ends; `pages` (the app only) opens the page that does what a command does; `children` (the app only) is what waits for the user in this base.
-export function Dashboard({ transport, scan, pages, children }) {
+// ends, and `analyse` opens the analysis, which shows its own jobs; `pages` (the app only) opens the
+// page that does what a command does; `children(reload)` (the app only) is what waits for the user in this base.
+const ANALYSIS_JOBS = ["analyze", "runtime_serve"];
+
+export function Dashboard({ transport, scan, analyse, pages, children }) {
   const { envelope, message, reload } = useView(transport);
   const [note, setNote] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -76,20 +79,27 @@ export function Dashboard({ transport, scan, pages, children }) {
           </p>
         </div>
         {scan && (
-          <button type="button" data-testid="scan" disabled={scanning} onClick={startScan}>
-            {t("scan")}
-          </button>
+          <div class="actions">
+            <button type="button" data-testid="scan" disabled={scanning} onClick={startScan}>
+              {t("scan")}
+            </button>
+            {analyse && (
+              <button type="button" data-testid="analyse" onClick={analyse}>
+                {t("analyse")}
+              </button>
+            )}
+          </div>
         )}
       </div>
       <p role="status" data-testid="result">
         {note || message}
       </p>
-      {status.jobs.map((job) => (
+      {status.jobs.filter((job) => !analyse || !ANALYSIS_JOBS.includes(job.kind)).map((job) => (
         <p key={job.job_id} class="muted">
           {t("job", { kind: say.code("dashboard.job_", job.kind), done: job.progress?.done ?? 0 })}
         </p>
       ))}
-      {children}
+      {children?.(reload)}
       {status.suggestions.length > 0 && (
         <>
           <h2>{t("suggestions")}</h2>

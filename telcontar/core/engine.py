@@ -32,6 +32,7 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.ids import is_ulid
 from telcontar.core.jobs import JobRunner, JobStore
+from telcontar.core.repository.base import refusal
 from telcontar.core.userconfig import UserConfig, load_user_config
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,13 @@ class Engine:
         # The store the runner uses. ``kb.open`` looks at it: a routing store gets the open base's
         # own job table attached, so jobs survive a restart.
         self.job_store = job_store
-        self.jobs = JobRunner(clock=clock, emit=self.emit, store=job_store, write_lock=self.kb_lock)
+        self.jobs = JobRunner(
+            clock=clock,
+            emit=self.emit,
+            store=job_store,
+            write_lock=self.kb_lock,
+            explain=self._explain,
+        )
         # The daemon's ``view.link`` (it serves the views), for the embedded runtime's facade.
         self.view_link: Callable[[dict[str, Any]], Coroutine[Any, Any, dict[str, Any]]] | None = (
             None
@@ -86,6 +93,12 @@ class Engine:
         """Add an open base. If that base is already registered, return the registered handle."""
         with self._state:
             return self._kbs.setdefault(handle.kb_id, handle)
+
+    def _explain(self, kb_id: str | None, exc: BaseException) -> TctError | None:
+        """The cause of a failure in a base that the user can act on, if there is one."""
+        with self._state:
+            kb = self._kbs.get(kb_id or "")
+        return None if kb is None else refusal(kb.root, exc)
 
     def unregister_kb(self, kb_id: str) -> KbHandle | None:
         """Forget an open base and return its handle (the caller closes it)."""
@@ -255,6 +268,8 @@ class Engine:
             raise
         except Exception as exc:
             logger.exception("command %s failed", cmd.name)
+            if context.kb is not None and (named := refusal(context.kb.root, exc)) is not None:
+                raise named from exc
             raise TctError(
                 ErrorCode.internal,
                 f"{type(exc).__name__} in {cmd.name}",

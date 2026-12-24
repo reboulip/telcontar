@@ -4,6 +4,8 @@
   "missing": "Dossier introuvable",
   "new": "Ajouter un dossier",
   "path": "Chemin complet du dossier",
+  "pick": "Choisir le dossier…",
+  "picking": "Choisissez le dossier dans la fenêtre de Windows. Si vous ne voyez pas de fenêtre, regardez la barre des tâches.",
   "name": "Nom (facultatif)",
   "profile": "Type de documents",
   "create": "Ajouter et scanner",

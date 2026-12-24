@@ -10,6 +10,7 @@
   "skill_update": "{runtime}: den Skill {file} aktualisieren",
   "alone_differs": "{runtime}: {file} gibt es schon, mit anderem Inhalt. telcontar lässt es unverändert.",
   "alone_unread": "{runtime}: telcontar kann {file} nicht lesen und lässt es unverändert.",
+  "explorer": "Das Telcontar-Menü zum Rechtsklick auf Ordner hinzufügen ({key})",
   "provider_write": "Dienst {id} in {file} speichern",
   "provider_use": "Dienst {id} für den Dialog verwenden",
   "provider_key": "Schlüssel von {id} im Schlüsselbund dieses Computers ablegen",

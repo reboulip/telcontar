@@ -87,6 +87,31 @@ to see the base; for the model's own answers, `kb_status` is the tool.
 - **Result:** the same as `kb_status`.
 - **Spec:** [MCP Apps](../developer/v2/specs/mcp-surface.md#mcp-apps).
 
+### `kb_read`
+
+What the resource `tct://kb/<view>` gives, as a tool: most clients do not show resources to the
+model. The status and the history have their own tools, `kb_status` and `kb_log`.
+
+- **Inputs:** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` or `policy`),
+  `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{view, content}`; `content` is the JSON of the [resource](#resources).
+
+### `profile_draft`
+
+Prepare the base's profile without writing it. Without `header`, it gives the base's own profile file
+(or a new header that extends the built-in profile) and the schema of a header. With `header`, it runs
+the checks of a save. Only the user saves a profile, in the app: Settings, "Edit the profile of this
+base". `kb_read` with the view `profile` gives the merged profile instead, the inherited parts
+included.
+
+- **Inputs:** `header?` (the YAML header, as an object), `body?` (Markdown guidance), `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{file}` (`profile`, `header`, `body`, `digest`, `builtins`, `json_schema`) or
+  `{check: {valid, errors, document_types}}`. Each error has a `pointer` (the place in the header)
+  and a `message`. A profile the machine policy forbids is the error `policy_locked`.
+- **Spec:** [Profiles](../developer/v2/specs/profiles.md).
+
 ### `kb_log`
 
 The base history, newest first, paginated.
@@ -141,7 +166,8 @@ log; a refusal is `egress_blocked`.
 
 Write profile fields of a document. Each value carries a source, a confidence from 0 to 1, a
 producer, and evidence (a fragment and a quote) where the profile asks for it. A field outside the
-profile is refused. A value a model read never overwrites one the user wrote.
+profile is refused, and so is a `type` that is not one of its document types, whatever the source
+(the error lists the valid ids). A value a model read never overwrites one the user wrote.
 
 - **Inputs:** `doc`, `fields` (a map of field name to value), `reason?`, `kb?`.
 - **Annotations:** write, idempotent.
@@ -176,7 +202,8 @@ base memory (`.tct/memory.md`, readable at `tct://kb/memory`).
 
 ### `job_status`
 
-State, progress and result of a job. Poll it until the state is not `queued` or `running`.
+State, progress and result of a job. It waits up to 10 seconds for the job to end: call it again
+while the state is `queued` or `running`.
 
 - **Inputs:** `job_id`.
 - **Annotations:** read-only, idempotent. No `kb`.
@@ -263,7 +290,8 @@ fragments to read (`doc_text`) and fields to write (`doc_set_metadata`). Skill:
 
 - **Inputs:** `depth?` (`L2` or `L3`; default `L2`), `selection?`, `worklist_id?`,
   `batch_tokens?` (default 30,000), `model?`, `kb?`.
-- **Annotations:** write (it records offers). A job without `worklist_id`.
+- **Annotations:** write (it updates the worklist). A job without `worklist_id`. An offer of a
+  text counts when `doc_text` reads it, not when the batch is served.
 - **Result:** `{job_id}` or `{batch}`.
 - **Spec:** [Analysis contract](../developer/v2/specs/mcp-surface.md#analysis-contract).
 
@@ -524,7 +552,8 @@ data and needs no token. Every other action needs the view's bridge token. See
 
 ## Resources
 
-All resources return JSON for the default base. `{doc}` is a document id or a base-relative path.
+All resources return JSON for the default base. A client that cannot read them calls `kb_read` (or
+`kb_status`, `kb_log`, `doc_get`, `doc_text` and `job_status`). `{doc}` is a document id or a base-relative path.
 
 | URI | Content |
 |---|---|
@@ -562,6 +591,7 @@ optional `instructions` argument.
 | `bundles` | Group related documents / Constituer des bundles / Dokumente bündeln | `tct-bundles` |
 | `capitalise` | Capitalise knowledge / Capitaliser / Wissen sichern | `tct-capitalise` |
 | `check` | Health check / Bilan de santé / Gesundheitscheck | `tct-check` |
+| `profile` | Prepare a profile / Préparer un profil / Ein Profil vorbereiten | `tct-profile` |
 
 `ask` also takes `question`. Details: [Prompts](../developer/v2/specs/mcp-surface.md#prompts).
 
@@ -581,3 +611,5 @@ that exist.
 | `tct-bundles` | Gather the documents about one subject; surface versions, copies and contradictions. |
 | `tct-capitalise` | Say what each document is still worth, keep its knowledge, set the rest aside. |
 | `tct-check` | Health check: duplicates, old versions, contradictions, filing, names. |
+| `tct-profile` | Prepare a profile that fits the base; the user saves it in the app. |
+| `tct-help` | Say where an action is, in the app or in a terminal. |

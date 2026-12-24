@@ -6,6 +6,7 @@
   "body": "Guidance for the analysis (Markdown)",
   "save": "Save the profile",
   "saved": "Profile saved.",
+  "proposed": "The assistant prepared this profile. Read it, then save it: nothing has changed yet.",
   "stale": "The file changed since you opened it: open it again.",
   "invalid": "The profile is not valid:",
   "add": "Add",

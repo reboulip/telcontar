@@ -14,7 +14,6 @@ import typer
 
 from telcontar.cli.app import JsonOpt, KbOpt, app, console, open_kb, run
 from telcontar.cli.commands import plan
-from telcontar.core import budget
 from telcontar.core.client import KbClient
 from telcontar.core.errors import ErrorCode, TctError
 
@@ -40,16 +39,6 @@ async def finished(client: KbClient, job_id: str, again: str) -> dict[str, Any]:
     return dict(status["result"])
 
 
-def _price(rows: list[dict[str, Any]], tokens_in: int, tokens_out: int) -> float | None:
-    active = next((r for r in rows if r["active"]), None)
-    if active is None or None in (active["price_input_per_m"], active["price_output_per_m"]):
-        return None
-    price = budget.Price(
-        input_per_m=active["price_input_per_m"], output_per_m=active["price_output_per_m"]
-    )
-    return round(budget.cost(price, tokens_in, tokens_out), 4)
-
-
 async def serve(
     client: KbClient, kb_id: str, prepared: dict[str, Any], yes: bool, run_id: str | None = None
 ) -> dict[str, Any] | None:
@@ -57,13 +46,11 @@ async def serve(
     when there is nothing to serve."""
     if not prepared["items"]:
         return None
-    estimate = budget.Estimate.model_validate(prepared["estimate"])
-    expected = budget.runtime_tokens(estimate, str(prepared["depth"]))
-    listed = await client.call("runtime.providers", {})
-    price = _price(listed["providers"], expected - estimate.output_tokens, estimate.output_tokens)
+    estimate = prepared["estimate"]  # prepared with ``embedded``
+    expected, price = estimate["runtime_tokens"], estimate["runtime_price_usd"]
     typer.echo(
         f"the model will read {prepared['items']} documents: about {expected} tokens with its "
-        f"instructions ({estimate.input_tokens} of document text)"
+        f"instructions ({estimate['input_tokens']} of document text)"
         + (f", about {price} USD at your price" if price is not None else " (no price set)")
         + "; it stops at twice that, or at the cap of the base",
         err=True,
@@ -114,6 +101,10 @@ def served_lines(report: dict[str, Any]) -> list[str]:
             f"stopped: the provider kept refusing; {report['remaining']} documents left: "
             "run the command again later"
         )
+    elif report["stopped"] == "cancelled":
+        lines.append(
+            f"stopped by you; {report['remaining']} documents left: run the command again to go on"
+        )
     return lines
 
 
@@ -138,7 +129,7 @@ def analyze(
 ) -> None:
     """Prepare the model pass of an analysis and print the worklist id and the estimate; with
     --run, have the embedded runtime do it."""
-    params: dict[str, Any] = {"depth": depth, "model": model}
+    params: dict[str, Any] = {"depth": depth, "model": model, "embedded": run_it}
     if reproduce_by is not None:
         params["selection"] = {"reproduce_by": reproduce_by}
 

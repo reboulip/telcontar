@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import shutil
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
@@ -20,12 +19,14 @@ from pydantic import ValidationError
 
 from telcontar.cli.app import JsonOpt, app, console, fail, make_client
 from telcontar.cli.commands import plan
+from telcontar.core import winregistry
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.profiles.loader import builtin_ids
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE
 from telcontar.core.userconfig import load_user_config
-from telcontar.install.manage import installed
+from telcontar.install import explorer
+from telcontar.install.manage import installed, read_manifest, tct_program
 from telcontar.install.runtimes import RUNTIMES, InstallEnv
 from telcontar.install.setup import (
     Answers,
@@ -67,6 +68,11 @@ def _ask(home: TctHome, env: InstallEnv) -> tuple[Answers, str | None]:
         and rid not in done
         and typer.confirm(f"Connect telcontar to {runtime.label}?", default=True)
     ]
+    if winregistry.make_registry() is not None and explorer.TARGET not in read_manifest(home):
+        out["explorer"] = typer.confirm(
+            "Add the Telcontar menu to the right-click of folders in Windows Explorer?",
+            default=True,
+        )
     key = None
     old = provider_1x(home)
     if old:
@@ -137,7 +143,7 @@ def setup(
         Path | None,
         typer.Option(
             "--answers",
-            help="An answer file (TOML) for a silent install: language, runtimes, provider "
+            help="An answer file (TOML) for a silent install: language, runtimes, explorer, provider "
             "(the key in the variable key_env), models, base, profile, check.",
         ),
     ] = None,
@@ -170,7 +176,7 @@ def setup(
         where = Path(chosen.base or "")
         if chosen.base and not where.is_absolute() and where.parts[:1] != ("~",):
             chosen = chosen.model_copy(update={"base": str(where.resolve())})
-        program = command or shutil.which("tct") or "tct"
+        program = command or tct_program()
         wizard = Setup(chosen, home, env, program, key)
         steps = asyncio.run(run(wizard, apply=False))
         changes = [change for step in steps for change in step.changes]

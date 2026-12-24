@@ -8,11 +8,9 @@ how it is built, and why.
 It keeps the safety base of 1.x (content identity, plan → approve → execute, never delete, undo
 journal, path guards, egress log), but not its host process.
 
-!!! info "Status (2026-12-20)"
-    Roadmap Phases 28 to 38 are implemented, and gates G0 to G4 are passed. **Gate G5 is open**: the
-    check on a clean Windows 11 machine. Until then these Windows-only parts are proven in CI dry
-    runs only: the right-click menu, the MSI as a standard user and its uninstall actions, the owner
-    check of the machine policy, the Claude Desktop extension.
+!!! info "Status (2026-12-24)"
+    Release 2.0.0 is out: roadmap Phases 28 to 38 are done and gates G0 to G5 are passed. The work in
+    progress is in `ROADMAP.md`, from Phase 39.
 
 !!! note "How to read the specs"
     A spec describes the design. Its *Implemented* and *as built* notes describe the code. Where
@@ -27,7 +25,7 @@ journal, path guards, egress log), but not its host process.
 | [Architecture](architecture.md) | Components, process model, storage, data flow. |
 | [Performance backlog](performance-backlog.md) | The performance work put off until after 2.0: measurements, target, steps, risks. |
 | `specs/*.md` (below) | Detailed, implementable specifications per subsystem. Sprint planners read these. |
-| `ROADMAP.md`, Phases 28–38 | The delivery plan: one roadmap phase per sprint, with validation gates. |
+| `ROADMAP.md` and `docs/ROADMAP-ARCHIVE.md` | The delivery plan: one roadmap phase per sprint, with validation gates. Finished phases are in the archive. |
 
 ## Requirement IDs
 
@@ -87,8 +85,8 @@ validation gates sit between them.
 - **The code is in the `telcontar/` package** (`core`, `daemon`, `mcp`, `cli`, `web`, `agent`,
   `install`). The 1.x folders (`host/`, `server/`, `config/`) were deleted on 2026-12-06: 1.x pinned
   `mcp<2`, so both could not share one environment. The `telcontar` command is an alias of `tct`.
-- **1.x** is in maintenance on the `maint/1.x` branch (from tag `v1.3.0`): security fixes only,
-  released as `v1.3.x` tags.
+- **1.x** is no longer maintained (2026-12-24). Its code stays at the `v1.*` tags. 2.x still migrates its
+  folders ([Migration](specs/migration-1x.md)).
 - **2.x pre-releases** go through the normal `develop` → `main` PR and are tagged on `main`. CI marks
   them as prereleases.
 - **Validation uses synthetic corpora only**, generated with their ground truth. See
@@ -120,7 +118,7 @@ from a 2 vCPU Linux container, GitHub runners and synthetic corpora (ADR-22).
 - A read-only LadybugDB can still read and write files from Cypher, so a parser lets only listed
   statements through.
 
-**Found on the way:** `lxml` 6.2.0 broke `.docx` extraction. Both `develop` and `maint/1.x` exclude
+**Found on the way:** `lxml` 6.2.0 broke `.docx` extraction. The dependencies exclude
 that version.
 
 ### G0 outcome (2026-12-05)

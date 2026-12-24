@@ -1,4 +1,5 @@
-"""Let this program write in the folders that Windows protects (Defender's controlled folder access).
+"""The folders of Windows: let this program write in the ones it protects (Defender's controlled
+folder access), and let the user pick one in the system's dialog.
 
 Only an administrator may allow a program, so Windows asks the user (UAC): telcontar never allows
 itself in silence. Defender reads the permission when a program starts: the daemon must start again
@@ -38,10 +39,14 @@ def script(verb: str, program: str, powershell: str) -> str:
     )
 
 
+def _powershell() -> str:
+    system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    return str(system / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+
+
 def elevated(verb: str) -> bool:
     """Whether the user accepted and Defender took it. Tests replace this one function."""
-    system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
-    powershell = str(system / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+    powershell = _powershell()
     done = subprocess.run(
         [powershell, "-NoProfile", "-Command", script(verb, sys.executable, powershell)],
         stdin=subprocess.DEVNULL,
@@ -50,6 +55,45 @@ def elevated(verb: str) -> bool:
         check=False,
     )
     return done.returncode == 0
+
+
+# The dialog of the system. The form in front of everything owns it: the daemon has no window, and a
+# dialog without an owner would open behind the browser. Nothing from the page is in this text.
+# shortcut: the older tree of folders; use IFileOpenDialog if users ask for the Explorer one.
+PICK = """
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$front = New-Object Windows.Forms.Form -Property @{TopMost = $true}
+$ask = New-Object Windows.Forms.FolderBrowserDialog
+if ($ask.ShowDialog($front) -eq 'OK') { [Console]::Out.Write($ask.SelectedPath) }
+"""
+
+
+def pick() -> str | None:
+    """The folder the user picks in the system's dialog; ``None`` when they cancel. In a process of
+    its own: the dialog loads the Explorer extensions of the computer. Tests replace this one
+    function."""
+    if sys.platform != "win32":
+        raise TctError(
+            ErrorCode.not_supported,
+            "the folder dialog exists on Windows only",
+            "Type the path of the folder.",
+        )
+    done = subprocess.run(
+        [_powershell(), "-NoProfile", "-Sta", "-Command", PICK],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        check=False,
+    )
+    if done.returncode != 0:
+        raise TctError(
+            ErrorCode.not_supported,
+            "Windows could not show its folder dialog",
+            "Type the path of the folder.",
+        )
+    return done.stdout.decode("utf-8") or None
 
 
 def allow(home: TctHome) -> None:

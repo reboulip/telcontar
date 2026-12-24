@@ -143,6 +143,18 @@ tct install --list     # les assistants trouvés sur cette machine
 
 Pour travailler sur telcontar lui-même, voir [Contribuer](../developer/contributing.md) (en anglais).
 
+## Menu du clic droit sous Windows {#explorer-menu}
+
+Un menu **Telcontar** sur les dossiers de l'Explorateur Windows : ouvrir le tableau de bord, découvrir le
+dossier, classer les nouveaux fichiers, l'ouvrir dans votre agent. Sous Windows 11, il est dans **Afficher
+plus d'options**. La configuration le propose (l'application et `tct setup`), dans votre langue. Vous pouvez
+aussi l'ajouter ou le retirer vous-même :
+
+```bash
+tct install explorer
+tct uninstall explorer
+```
+
 ---
 
 ## Vérifier un téléchargement {#verify-a-download}

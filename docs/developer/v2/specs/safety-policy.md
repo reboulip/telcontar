@@ -472,8 +472,9 @@ The checks, in order:
 
 **Work that sends nothing.** The local inference stages and `kb.analyze` run on the machine and write no `egress`
 row. `kb.analyze` asks for the same decision for each document, and leaves out of the worklist (`blocked`) what the
-runtime may not read. It asks for the actor that starts the job: a worklist started with `tct analyze` counts
-`blocked` 0 in local-only mode, and the runtime that reads it is still refused at each `doc_text` call.
+runtime may not read. It asks for the actor that starts the job, or for the embedded runtime with `embedded`
+(`tct analyze --run`, the app): a worklist started with `tct analyze` without `--run` counts `blocked` 0 in
+local-only mode, and the runtime that reads it is still refused at each `doc_text` call.
 
 ## Sensitivity policy (MEC-16, Q-26)
 

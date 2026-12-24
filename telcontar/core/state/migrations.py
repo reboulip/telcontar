@@ -262,6 +262,19 @@ INSERT INTO search_row(row, kind, ref)
     SELECT rowid, kind, ref FROM search_fts WHERE kind IN ('content', 'fragment');
 """
 
+MIGRATION_10 = """
+-- local: an offer counts once a runtime read the text (``doc.text``), no more when it is only served
+CREATE INDEX worklist_item_doc ON worklist_item(doc_id);
+-- what was served and never read is offered again
+DELETE FROM offer WHERE doc_id NOT IN (SELECT doc_id FROM egress WHERE decision <> 'blocked');
+"""
+
+MIGRATION_11 = """
+-- the note rows too: looking for a changed note reads them, not the whole index
+INSERT INTO search_row(row, kind, ref)
+    SELECT rowid, kind, ref FROM search_fts WHERE kind = 'note';
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
@@ -273,6 +286,8 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_7,
     MIGRATION_8,
     MIGRATION_9,
+    MIGRATION_10,
+    MIGRATION_11,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 

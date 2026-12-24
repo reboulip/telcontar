@@ -46,6 +46,18 @@ ANSWER_WAIT_S = 900.0
 POLL_S = 0.2
 
 
+INSTRUCTIONS = """\
+You are the assistant of the telcontar app, on its Dialogue screen. The user has already chosen the \
+base, a folder of documents, and it is open: leave out the `kb` argument of the tools, and never ask \
+for the path or the name of the base.
+Before you answer a question about telcontar itself (where something is, how to do it), load the \
+skill tct-help, and name only the screens and commands it lists. The menu and the settings are \
+written in "{app}", the screens of this base in "{base}".
+Say that you did something only when a tool did it. Offer to go on only when a next step would change \
+something; else say what blocks and what the user can do.
+Answer in the language of the user, briefly."""
+
+
 def history(folder: Path, chat_id: str) -> list[ModelMessage]:
     """What the model sees again: the last whole turns (a tool call never loses its result)."""
     turns = [t["messages"] for t in chats.turns(folder, chat_id) if t["messages"]]
@@ -152,19 +164,24 @@ async def turn(
     lang: str = "en",
     limit_tokens: int | None = None,
     job_id: str = "",
+    shown: str = "",
     questions: Questions,
     between: Callable[[], None] = lambda: None,
 ) -> Said:
     """One turn of ``chat_id`` on ``kb``: the user's ``text`` (or a journey's prompt with it), the
-    model's answer, streamed as events. ``between`` raises when the turn is cancelled."""
+    model's answer, streamed as events. ``shown`` is kept as the user's words when the journey
+    starts with no text. ``between`` raises when the turn is cancelled."""
     ids = {"chat_id": chat_id, "job_id": job_id}
     said = Said()
     folder = engine.home.kb_dir(kb)
     messages: list[Any] = []
 
     def seen_view(asked: dict[str, Any]) -> None:
-        said.views.append({"view": asked.get("view"), "id": asked.get("id")})
-        tell(engine, "runtime.chat.view", kb, ids, view=asked.get("view"), id=asked.get("id"))
+        shown = {key: asked[key] for key in ("view", "id", "draft") if key in asked}
+        if "draft" in shown:  # each correction is a new draft: the last one counts
+            said.views = [view for view in said.views if "draft" not in view]
+        said.views.append(shown)
+        tell(engine, "runtime.chat.view", kb, ids, **shown)
 
     toolset = build_toolset(
         engine,
@@ -174,11 +191,23 @@ async def turn(
         elicitation_handler=asker(engine, kb, ids, questions, between),
         seen_view=seen_view,
     )
-    agent: Agent[None, str] = Agent(model, toolsets=[toolset], capabilities=skills())
+    agent: Agent[None, str] = Agent(
+        model,
+        instructions=INSTRUCTIONS.format(app=engine.config.language or lang, base=lang),
+        toolsets=[toolset],
+        capabilities=skills(),
+    )
     limits = UsageLimits(request_limit=MAX_REQUESTS, total_tokens_limit=limit_tokens)
 
-    def say(piece: str) -> None:
+    fresh = False  # a new message starts: a paragraph of its own (#87)
+
+    def say(piece: str, start: bool = False) -> None:
+        nonlocal fresh
+        fresh = fresh or start
         if piece:
+            if fresh and said.text:
+                piece = "\n\n" + piece
+            fresh = False
             said.text += piece
             tell(engine, "runtime.chat.text", kb, ids, delta=piece)
 
@@ -194,7 +223,7 @@ async def turn(
                 async for event in events:
                     between()
                     if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
-                        say(event.part.content)
+                        say(event.part.content, start=True)
                     elif isinstance(event, PartDeltaEvent) and isinstance(
                         event.delta, TextPartDelta
                     ):
@@ -217,7 +246,7 @@ async def turn(
                 chat_id,
                 {
                     "job_id": job_id,
-                    "user": text,
+                    "user": shown or text,
                     "text": said.text,
                     "tools": said.tools,
                     "views": said.views,
