@@ -3,7 +3,7 @@ import { problem } from "../shared/i18n.js";
 import { runJob } from "./jobs.js";
 
 // Settings, "Version": look for a newer release, then install it (an MSI install) or say how.
-// `found` is what the app saw when it opened, if the user asked it to look.
+// `found` is what the app saw when it opened, unless the user turned that off.
 export function Version({ session, settings, found, locked, save, t }) {
   const [release, setRelease] = useState(found);
   const [state, setState] = useState(""); // "" | checking | installing | closing

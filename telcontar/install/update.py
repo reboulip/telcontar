@@ -1,8 +1,8 @@
 """Look for a newer release, and install it over an MSI install.
 
-Two network calls, only when the user asks (the app's button, ``tct update``, or the
-``[updates] check`` setting, off by default): the release list of the project on GitHub, then the
-MSI. Neither sends anything about the user, the machine or a base. The MSI is run only when its
+Two network calls: the release list of the project on GitHub (when the app opens, unless the user
+turned ``[updates] check`` off, and on the app's button or ``tct update``), then the MSI, only when
+the user asks. Neither sends anything about the user, the machine or a base. The MSI is run only when its
 SHA-256 is the one GitHub publishes for that file; the packages are not signed (ADR-20), so this
 trusts the project's GitHub releases, as a download by hand does.
 

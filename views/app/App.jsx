@@ -24,7 +24,7 @@ export function App({ open, env = window }) {
   const [state, setState] = useState({ session: null, settings: null, bases: [], error: null });
   const [route, setRoute] = useState(() => parseRoute(env.location.hash));
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
-  const [update, setUpdate] = useState(null); // a newer release, when the user asked to look
+  const [update, setUpdate] = useState(null); // a newer release, unless the user turned the look off
   const { session, settings, bases, error } = state;
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export function App({ open, env = window }) {
     return () => clearInterval(timer);
   }, [session]);
 
-  // Once per opening, and only if the user turned it on. No answer (offline) says nothing.
+  // Once per opening, unless the user turned it off. No answer (offline) says nothing.
   const looks = settings?.check_updates;
   useEffect(() => {
     if (session && looks) session.call("update.check").then((found) => found.latest && setUpdate(found), () => {});

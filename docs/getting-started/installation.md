@@ -161,8 +161,9 @@ Each release also carries CycloneDX SBOM files, each with its `.sha256` and its 
 downloads the new version, checks its SHA-256 and installs it: telcontar stops, then opens again in a
 new tab. `tct update` does the same in a terminal.
 
-telcontar looks for a new version only when you ask. To make the app look each time it opens, tick the
-box in the same place. It asks GitHub for the list of releases, and sends nothing about you.
+The app looks for a new version each time it opens, and shows a button at the top when there is one. It
+installs nothing until you click. It asks GitHub for the list of releases, and sends nothing about you.
+To stop this, clear the box in the same place.
 
 | You installed with | To update |
 |---|---|

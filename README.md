@@ -80,6 +80,8 @@ Windows release files are not code-signed yet, so SmartScreen can warn: choose *
   mode, only the runtimes you declared local get text.
 - Telcontar itself uses the network for what you set up: the model provider of the built-in
   runtime, and model downloads from Hugging Face or your mirror.
+- When the app opens, it asks GitHub for the list of releases, to tell you about a new version. It
+  sends nothing about you. You can turn this off in Settings → Version.
 - The daemon has no network port. The app listens on `127.0.0.1` only.
 
 ## Licence

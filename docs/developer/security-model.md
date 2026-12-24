@@ -1145,8 +1145,10 @@ the AL5a block above):
   create a base.
 - **An update runs a downloaded program.** `update.check` and `update.apply` are user-only, and
   `allow.updates = false` in the machine policy forbids them. telcontar asks
-  `api.github.com` for the releases only on a click, on `tct update`, or at the opening of the app once
-  the user turned `[updates] check` on (off by default). The address of the MSI is built from the
+  `api.github.com` for the releases on a click, on `tct update`, and at each opening of the app unless
+  the user turned `[updates] check` off (on by default). This is the only network call that telcontar
+  makes by itself: GitHub sees an address and a request for a public list, nothing about the user's data.
+  An installation never starts without the user. The address of the MSI is built from the
   repository's name, not read in the answer. The file runs only when its SHA-256 is the digest GitHub
   publishes for it. *Limit:* the packages are not signed, and the build attestation is not checked here
   (`gh attestation verify` does it by hand). So who controls the project's GitHub releases controls the
@@ -1282,7 +1284,8 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
    runtime's model provider, which telcontar does not choose; the egress policy decides at
    `doc.text`. (b) The embedded runtime sends prompts and tool results to the provider the user
    configured, with a key from the OS keyring. (c) Tier-0 model downloads come in from the default
-   source or the configured mirror and are checked against pinned hashes.
+   source or the configured mirror and are checked against pinned hashes. (d) The look for a newer
+   release asks GitHub for a public list and sends no user data.
 6. **B6 — Installer and uninstaller.** They write outside the base: runtime config files and skill
    folders in the user profile, HKCU keys, keyring entries. Each change is listed first and recorded
    (9.4 #15).

@@ -96,6 +96,7 @@ async def test_the_app_page_runs_under_its_csp_and_opens_a_plan(
             await client.call("kb.init", {"path": str(base)})
             kb = (await client.open_kb(base))["kb_id"]
             await client.call("plan.create", {"kb": kb, "title": "tidy"})
+            await client.call("settings.save", {"check_updates": False})  # no test asks GitHub
             url = (await client.call("app.link", {}))["url"]
 
             page = await browser.new_page()

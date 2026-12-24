@@ -69,7 +69,7 @@ extract_ku = "runtime"
 # mirror = "https://mirror.example.com/hf"   # an internal mirror for model downloads (unset: Hugging Face)
 
 [updates]
-check = false                    # look for a new version each time the app opens
+check = true                     # look for a new version each time the app opens
 
 [graph]
 engine = "relate"                # relate (default) | ladybug (needs the ladybug extra)

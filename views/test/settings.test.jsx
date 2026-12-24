@@ -111,12 +111,18 @@ describe("the version", () => {
     expect(screen.queryByTestId("update-apply")).toBe(null);
   });
 
-  it("looks at the opening when the user turned it on, and the header says it", async () => {
+  it("looks at the opening unless the user turned it off, and the header says it", async () => {
     const settings = { language: "en", routing: {}, egress: { mode: "allowed", local_runtimes: [] }, approval_mode: "policy", check_updates: true, version: "2.0.0" };
     const target = env("#/-/bases");
     render(<App open={async () => world([], { "settings.get": settings, "update.check": release })} env={target} />);
     fireEvent.click(await waitFor(() => screen.getByTestId("to-update")));
     await waitFor(() => screen.getByTestId("update-apply"));
+    cleanup();
+    const calls = [];
+    const off = { ...settings, check_updates: false };
+    render(<App open={async () => world(calls, { "settings.get": off })} env={env("#/-/settings")} />);
+    await waitFor(() => screen.getByTestId("update-check"));
+    expect(calls.some((c) => c.method === "update.check")).toBe(false);
     cleanup();
     const locked = { ...settings, check_updates: false, locked: ["updates.check"] };
     render(<App open={async () => world([], { "settings.get": locked })} env={env("#/-/settings")} />);

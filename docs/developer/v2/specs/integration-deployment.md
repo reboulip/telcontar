@@ -311,8 +311,8 @@ after 2.0, with MSIX.
 `packaging/windows/telcontar.wxs`.*
 
 - **Newer release.** The highest version among the published GitHub releases. A pre-release counts only
-  for a user who runs one. It is asked for on a click, by `tct update`, or when the app opens with
-  `[updates] check = true` (default false).
+  for a user who runs one. It is asked for on a click, by `tct update`, and when the app opens unless
+  `[updates] check = false` (default true). Nothing is installed without a click.
 - **MSI install.** The job `update` downloads the MSI of the program's architecture to
   `TCT_HOME/updates/telcontar.msi` (one file, that the next update replaces), checks its SHA-256, and runs
   `msiexec /i … /passive /norestart RELAUNCH=1`, with a log beside it. It is refused while another job

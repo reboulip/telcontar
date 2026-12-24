@@ -135,9 +135,9 @@ class UpdateSettings(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    check: bool = False
-    """Ask GitHub for a newer release each time the app opens. Off until the user says so: nothing
-    else in telcontar calls the network by itself."""
+    check: bool = True
+    """Ask GitHub for a newer release each time the app opens. The only network call that telcontar
+    makes by itself; it sends nothing about the user."""
 
 
 ProviderApi = Literal["chat_completions", "responses"]

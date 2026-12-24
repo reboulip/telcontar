@@ -181,9 +181,10 @@ async def test_the_machine_policy_can_forbid_it(
     assert github.asked == []
 
 
-async def test_the_setting_is_off_until_the_user_turns_it_on(client: InProcessClient) -> None:
+async def test_the_setting_is_on_until_the_user_turns_it_off(client: InProcessClient) -> None:
+    assert (await client.call("settings.get", {}))["check_updates"] is True
+    assert (await client.call("settings.save", {"check_updates": False}))["check_updates"] is False
     assert (await client.call("settings.get", {}))["check_updates"] is False
-    assert (await client.call("settings.save", {"check_updates": True}))["check_updates"] is True
 
 
 def test_the_command_line(github: GitHub, installer: Installer, monkeypatch: Any) -> None:
