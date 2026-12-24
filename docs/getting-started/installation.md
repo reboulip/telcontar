@@ -53,6 +53,20 @@ organisation's choice: ask your IT team.
 The first start is slow: Microsoft Defender scans the program the first time it runs. Later
 starts are fast.
 
+### Windows blocks a base in Documents {#protected-folders}
+
+Windows can protect Documents, Desktop and Pictures against ransomware, also when OneDrive holds them
+("Controlled folder access"). A program that Windows does not know cannot write there, so telcontar cannot
+make a base: the error is `write_refused` (in 2.0.0, `internal`). To allow telcontar:
+
+1. Open **Windows Security → Virus & threat protection → Ransomware protection**.
+2. Choose **Allow an app through Controlled folder access**, and add
+   `%LOCALAPPDATA%\Programs\Telcontar\tct.exe` (with the zip, the `tct.exe` you run). Windows asks for
+   administrator rights.
+3. Run `tct daemon --stop`, then open telcontar again: Windows reads the permission when a program starts.
+
+Or keep the base in a folder outside the protected ones. On a managed PC, ask your IT team.
+
 ### Windows MSI
 
 Open the `.msi` file. It installs for your user only:

@@ -1008,6 +1008,7 @@ receives a code it does not know keeps it as a string; an error with no code bec
 | `policy_locked` | The machine policy refuses the change (ADR-41); exit code 3 | `{setting, source}` |
 | `config_invalid` | `config.toml`, or a trusted machine policy, is not valid | |
 | `update_failed` | A newer release could not be listed, downloaded, checked or installed. The running version is unchanged | |
+| `write_refused` | The system refuses the first write in the folder of a new base: its rights, or Defender's controlled folder access (which answers "file not found") | `path` |
 | `keyring_unavailable` | The OS keyring cannot be used. There is no plaintext fallback | |
 | `daemon_unavailable` | The daemon does not answer and cannot start, or the connection was lost during a write, which may or may not have run; exit code 1 | |
 | `not_supported` | Unknown method, or a capability that is missing (below) | `engine` |

@@ -27,5 +27,6 @@
   "loading_long": "Lecture toujours en cours. Une grande base demande quelques secondes.",
   "error_nothing_to_review": "Il n'y a rien à relire ici.",
   "unreachable": "telcontar ne répond pas. Relancez-le, puis rechargez cette page.",
-  "error_update_failed": "La mise à jour n'a pas abouti. Cette version marche toujours. Réessayez, ou prenez le fichier sur la page des versions."
+  "error_update_failed": "La mise à jour n'a pas abouti. Cette version marche toujours. Réessayez, ou prenez le fichier sur la page des versions.",
+  "error_write_refused": "Le système ne laisse pas telcontar écrire dans ce dossier. Sous Windows, ouvrez Sécurité Windows, puis Protection contre les virus et menaces, Protection contre les ransomwares, et autorisez tct.exe dans l'accès contrôlé aux dossiers. Lancez ensuite tct daemon --stop et rouvrez telcontar. Ou choisissez un dossier hors de Documents, Bureau et Images."
 }

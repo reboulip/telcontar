@@ -51,6 +51,22 @@ Fragen Sie Ihre IT-Abteilung.
 
 Der erste Start ist langsam: Microsoft Defender prüft das Programm. Danach startet es schnell.
 
+### Windows blockiert eine Basis in Dokumente {#protected-folders}
+
+Windows kann Dokumente, Desktop und Bilder vor Ransomware schützen, auch wenn sie in OneDrive liegen
+(„Überwachter Ordnerzugriff“). Ein Programm, das Windows nicht kennt, kann dort nicht schreiben, also kann
+telcontar dort keine Basis anlegen. Der Fehler ist `write_refused` (in 2.0.0 `internal`). So lassen Sie
+telcontar zu:
+
+1. Öffnen Sie **Windows-Sicherheit → Viren- & Bedrohungsschutz → Ransomware-Schutz**.
+2. Wählen Sie, eine App durch den überwachten Ordnerzugriff zuzulassen, und fügen Sie
+   `%LOCALAPPDATA%\Programs\Telcontar\tct.exe` hinzu (beim Zip die `tct.exe`, die Sie starten). Windows
+   verlangt Administratorrechte.
+3. Führen Sie `tct daemon --stop` aus und öffnen Sie telcontar neu: Windows liest die Erlaubnis beim Start
+   eines Programms.
+
+Oder legen Sie die Basis in einen Ordner, der nicht geschützt ist. Auf einem verwalteten PC fragen Sie Ihre IT.
+
 ### Windows-MSI {#windows-msi}
 
 Öffnen Sie die `.msi`-Datei. Sie installiert nur für Ihr Konto:

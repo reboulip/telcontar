@@ -37,7 +37,7 @@ from telcontar.core.migration import (
 )
 from telcontar.core.profiles import Profile, builtin_ids, load_profile
 from telcontar.core.provenance import Basis, FieldSource, FieldValue
-from telcontar.core.repository.base import KnowledgeBase, init_base, open_base
+from telcontar.core.repository.base import KnowledgeBase, creating_in, init_base, open_base
 from telcontar.core.repository.history import KIND_MIGRATION
 from telcontar.core.repository.jsonl import write_atomic
 from telcontar.core.repository.kbtoml import DEFAULT_PROFILE, update_kb_toml
@@ -260,7 +260,8 @@ def _run(
     marker_path = layout.journal / "migration-1x.json"
     if marker is None:  # written first, so a run interrupted inside ``init_base`` can resume
         marker = {"v": 1, "steps": [], "started": now_iso(clock)}
-        _write_marker(marker_path, marker)
+        with creating_in(root):
+            _write_marker(marker_path, marker)
     if not layout.kb_toml.is_file():
         init_base(
             ctx.home,

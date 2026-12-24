@@ -129,6 +129,32 @@ try {
     $checks.integrations_installed = ($LASTEXITCODE -eq 0) -and (Test-ClaudeEntry) -and
         ((Get-MenuCount) -eq 2)
 
+    # --- a base in Documents, which Defender's controlled folder access guards (issue #84) ---
+    # The runner's Defender is idle: wake it up for this check, and put it back after.
+    $before = Get-MpPreference
+    $base = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'tct-protected'
+    New-Item -ItemType Directory -Force $base | Out-Null
+    try {
+        Set-MpPreference -DisableRealtimeMonitoring $false
+        Set-MpPreference -EnableControlledFolderAccess Enabled
+        Start-Sleep -Seconds 10
+        $facts.defender = Get-MpComputerStatus |
+            Select-Object AMRunningMode, RealTimeProtectionEnabled, IsTamperProtected
+        $facts.protected_init = (& $tct init $base --json 2>&1) -join ' '
+        $checks.protected_folder_is_named = $facts.protected_init -match 'write_refused'
+        & $tct daemon --stop | Out-Null
+        Add-MpPreference -ControlledFolderAccessAllowedApplications $tct
+        Start-Sleep -Seconds 10
+        $facts.allowed_init = (& $tct init $base --json 2>&1) -join ' '
+        $checks.allowed_program_makes_the_base = Test-Path (Join-Path $base '.tct\kb.toml')
+    }
+    finally {
+        Set-MpPreference -EnableControlledFolderAccess Disabled
+        Remove-MpPreference -ControlledFolderAccessAllowedApplications $tct
+        Set-MpPreference -DisableRealtimeMonitoring $before.DisableRealtimeMonitoring
+        & $tct daemon --stop | Out-Null
+    }
+
     # --- upgrade, as "tct update" runs it, while an AI app keeps a "tct mcp" open ---
     $start = [Diagnostics.ProcessStartInfo]::new($tct, 'mcp')
     $start.UseShellExecute = $false
