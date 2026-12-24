@@ -1,5 +1,7 @@
 site_name: Telcontar
 site_description: Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk
+# The language links of the home pages need the path of the site (scripts/check_docs_languages.py).
+site_url: https://reboulip.github.io/telcontar/
 repo_url: https://github.com/reboulip/telcontar
 repo_name: telcontar
 docs_dir: docs

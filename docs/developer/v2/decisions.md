@@ -696,6 +696,13 @@ for the actor that starts the job; the MCP runtime that reads the worklist is st
 daemon kill the ledger can hold the rows of one document twice (they are written before the
 checkpoint); the counts, the items and their order are safe, because the checkpoint state is
 reloaded from the store. The ledger is for reports only.
+**Amendment (2026-12-24, Phase 39).** An offer now counts when the runtime reads the text, not when
+the batch is served: a non-local `doc.text` on a served item adds one per (document, depth, text
+hash), once per serving, and the item takes the new status `read`. A batch nobody read costs its
+documents nothing. Within one worklist an item is still served at most `MAX_OFFERS` times. Items 1
+and 3 above read with this change. `state.db` migration 10 removes the offers of documents that no
+runtime read.
+
 **Consequences.** A second run over an unchanged base offers nothing and reads nothing. Tests for it
 are in `tests/mcp/test_phase33_acceptance.py`. The offer record is local state: after `state.db` is
 set aside, the next analysis offers every fragment again.
@@ -987,6 +994,55 @@ checked: a crash there must not stop the daemon.
 **Known limits.** This is a separation, not a sandbox: the reader has the rights of the user. It has no memory limit. A
 text can differ from the one that markitdown gave in its layout (never in its words, on 1,330 files of the synthetic
 corpora). A text already in the cache is kept, so the fragments of a known document do not change.
+
+### ADR-43 — OneNote: read an export now, a `.one` reader only if users need it
+
+**Status:** Proposed 2026-12-24 (study of Phase 39, issue #80). No code. The user accepts it or not at Gate G6.
+**Context.** A business user asks that telcontar organise OneNote notebooks and answer questions about them. Facts
+found on 2026-12-24:
+
+- A notebook kept on a disk is a folder. Each section is a `.one` file, which holds several pages.
+- An online notebook (OneDrive, SharePoint, Teams) is **not** in the synced folder: the sync client shows an internet
+  shortcut in its place ([Microsoft](https://support.microsoft.com/kb/2819334)). ADR-19 counts on file sync, so it does
+  not cover these notebooks.
+- telcontar keeps a `.one` file in the inventory, without its text (read in the code). It reads the `.docx`, `.pdf` and
+  `.html` files that an export makes.
+- OneNote for Windows exports a page, a section or a whole notebook
+  ([Microsoft](https://support.microsoft.com/en-au/office/export-a-copy-of-a-page-section-or-notebook-0958461c-fc32-4659-9341-707d5a457e09)).
+  On the web and on a Mac, only one page at a time.
+
+| Way | Notebooks | Systems | Library and licence | Network, secrets | Verdict |
+|---|---|---|---|---|---|
+| A. The user exports sections to Word or PDF | Local and online | Export: Windows. Reading: all | None to add | None | **Now** |
+| B. telcontar reads `.one` | Local, and online ones downloaded as files | All | See below | None | **If needed**, after a proof of concept |
+| C. telcontar drives the OneNote app (COM) | Those the app has open | Windows, with the app | None | None | No: one system, and a second program to depend on |
+| D. Microsoft Graph | Online | All | An HTTP client | An app registration, a sign-in by the user ([no app-only access since 2025-03-31](https://learn.microsoft.com/en-us/graph/integrate-with-onenote)), network | No: against ADR-19 and local execution |
+
+Readers for way B:
+
+- [`aspose-note-foss`](https://pypi.org/project/aspose-note-foss/) 26.9.0: Python only, 55 KB, no dependency for reading,
+  so nothing to build for Windows ARM64. It gives pages, text, tables and attachments. Its licence file is MIT, but its
+  package metadata says `LicenseRef-Aspose-Split`: ask the publisher before using it. The project is one year old and
+  little used. It does not open encrypted sections.
+- [`onenote_parser`](https://github.com/msiemens/onenote.rs) 2.1 (Rust, MPL-2.0): reads the desktop format and the one
+  that OneDrive gives. Joplin's import is based on it. It has no Python package: telcontar would build and ship one for
+  each system.
+- [`pyOneNote`](https://pypi.org/project/pyOneNote/) and
+  [`one-extract`](https://github.com/volexity/one-extract) take out embedded files for security analysts, not the text.
+
+**Decision (proposed).**
+
+1. **Now: way A, with no code.** Export the sections to Word or PDF into the base.
+2. **Way B only if the answers on issue #80 ask for it** (many notebooks, or notes that change each week, so that an
+   export by hand does not hold). A proof of concept comes first. It passes when the licence is clear, when the reader
+   gives the text of both storage formats on real files, and when it runs in the reader process (ADR-42) on Windows x64
+   and ARM64.
+3. In way B a section is **one document** and its pages are **fragments**. telcontar can then file and search sections.
+   It does not move pages between sections, and it never writes a `.one` file.
+4. Ways C and D are not taken in 2.x.
+
+**Known limits.** No reader was run in this study: what is said of them comes from their own pages. An export is a copy:
+it does not follow the notebook, and it must be made again after a change.
 
 ---
 

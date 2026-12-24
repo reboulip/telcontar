@@ -19,7 +19,7 @@ function daemon(steps, calls, { refuse, past = [], kept = {} } = {}) {
   const answers = {
     "runtime.chat": (p) => {
       if (refuse) throw Object.assign(new Error("busy"), { code: refuse });
-      return { job_id: `J${calls.filter((c) => c.method === "runtime.chat").length}`, chat_id: p.chat_id || "C1" };
+      return { job_id: `J${calls.filter((c) => c.method === "runtime.chat").length}`, chat_id: p.chat_id || "C1", said: p.text || "Discover the knowledge base" };
     },
     "job.status": (p) => {
       const step = steps[polled];
@@ -113,6 +113,40 @@ describe("dialogue", () => {
     cleanup();
     draw(daemon([], []), undefined, { kb: "K1", screen: "dialogue", obj: "nope" });
     expect(screen.getByTestId("journey").value).toBe("");
+  });
+
+  it("starts a journey with no text, but asks for the question of 'Ask'", async () => {
+    const calls = [];
+    draw(daemon([{ done: report("Here is the base.") }], calls), undefined, { kb: "K1", screen: "dialogue", obj: "ask" });
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Write your question first."));
+    expect(document.activeElement).toBe(screen.getByTestId("text"));
+    expect(calls).toEqual([]);
+    fireEvent.change(screen.getByTestId("journey"), { target: { value: "" } });
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Write your request"));
+    fireEvent.change(screen.getByTestId("journey"), { target: { value: "discover" } });
+    fireEvent.submit(screen.getByTestId("say"));
+    await waitFor(() => screen.getByTestId("usage"));
+    expect(calls[0]).toEqual({ method: "runtime.chat", params: { kb: "K1", prompt: "discover" } });
+    expect(screen.getByTestId("turn-user").textContent).toBe("Discover the knowledge base");
+  });
+
+  it("sends with Ctrl+Enter or Cmd+Enter; Enter keeps its new line", async () => {
+    const calls = [];
+    draw(daemon([{ done: report("One.") }, { done: report("Two.") }], calls));
+    const box = screen.getByTestId("text");
+    fireEvent.input(box, { target: { value: "First" } });
+    expect(fireEvent.keyDown(box, { key: "Enter" })).toBe(true); // not prevented: the browser adds the line
+    expect(calls).toEqual([]);
+    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+    await waitFor(() => screen.getByTestId("usage"));
+    await waitFor(() => expect(box.closest("fieldset").disabled).toBe(false));
+    fireEvent.input(box, { target: { value: "Second" } });
+    fireEvent.keyDown(box, { key: "Enter", metaKey: true });
+    await waitFor(() => expect(screen.getAllByTestId("usage")).toHaveLength(2));
+    expect(calls.filter((c) => c.method === "runtime.chat").map((c) => c.params.text)).toEqual(["First", "Second"]);
+    expect(screen.getByTestId("say").textContent).toContain("Ctrl+Enter sends");
   });
 
   it("follows a new journey in the address of the screen that is open", async () => {

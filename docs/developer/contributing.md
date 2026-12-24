@@ -304,6 +304,9 @@ uv run --group docs mkdocs serve
 
 # Build (strict — fails on warnings)
 uv run --group docs mkdocs build --strict
+
+# Then check that every page links to its three languages
+uv run python scripts/check_docs_languages.py site
 ```
 
 Every page under `docs/` needs an entry in the `nav:` of `mkdocs.yml` (only `ROADMAP-ARCHIVE.md` is excluded), or the strict build fails.

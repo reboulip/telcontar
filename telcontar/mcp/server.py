@@ -17,6 +17,7 @@ No ``from __future__ import annotations`` here: the SDK evaluates the annotation
 
 import asyncio
 import json
+import time
 import sys
 from collections import Counter
 from collections.abc import Awaitable, Callable
@@ -346,6 +347,7 @@ class Relay:
 WAIT_SECONDS = 2.0
 # shortcut: by client kind, not measured per client. Claude Desktop (views) likely keeps the SDK's
 # 60 s request timeout; opencode allows 12 h and Claude Code hours. Upgrade if a client times out.
+JOB_WAIT_SECONDS = 10.0  # job_status, while the job runs: a poll is a paid model request
 WAIT_POLLS = {"views": 25, "link": 150}  # 50 s and 5 min
 
 NO_KB = {"kb.init", "job.status", "job.cancel"}
@@ -1593,8 +1595,17 @@ def build_server(
 
     @mcp.tool(title="Job status", annotations=READ_ONLY)
     async def job_status(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:
-        """State, progress and result of a job. Poll it until the state is not queued or running."""
-        return await relay.call(ctx, "job.status", {"job_id": job_id})
+        """State, progress and result of a job. It waits up to 10 seconds for the job to end: call it
+        again while the state is queued or running."""
+        try:
+            until = time.monotonic() + JOB_WAIT_SECONDS
+            while True:
+                now = await relay.request(ctx, "job.status", {"job_id": job_id})
+                if now["state"] not in ("queued", "running") or time.monotonic() >= until:
+                    return ok(now)
+                await asyncio.sleep(0.2)
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Cancel a job", annotations=WRITE_IDEMPOTENT)
     async def job_cancel(ctx: Context, job_id: str) -> Annotated[CallToolResult, JobInfo]:

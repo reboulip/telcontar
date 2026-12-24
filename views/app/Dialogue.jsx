@@ -9,6 +9,7 @@ import { talkOf } from "./talk.js";
 
 const JOURNEYS = ["ask", "check", "discover", "taxonomy", "ventilate", "bundles", "capitalise"];
 const ENDED = new Set(["succeeded", "failed", "cancelled", "interrupted"]);
+const MAC = /mac/i.test(globalThis.navigator?.platform || "");
 const RECENT = 3; // past conversations shown at once: the journeys stay in sight
 export const TIMING = { poll: 400 }; // tests set it lower
 
@@ -135,16 +136,19 @@ export function Dialogue({ session, kb, navigate, t, route }) {
 
   const send = async () => {
     const said = text.trim();
-    if (!said) return;
+    if (!said && (!journey || journey === "ask")) {
+      setNote(t(journey ? "dialogue.need_question" : "dialogue.need_text"));
+      return box.current?.focus();
+    }
     setBusy(true);
     setNote("");
     try {
-      const wire = { kb, text: said, ...(chat ? { chat_id: chat.id } : {}), ...(journey ? { prompt: journey } : {}) };
+      const wire = { kb, ...(said ? { text: said } : {}), ...(chat ? { chat_id: chat.id } : {}), ...(journey ? { prompt: journey } : {}) };
       const started = await session.call("runtime.chat", wire);
       talk.chat = started.chat_id;
       setText("");
       setJourney("");
-      setTurns((before) => [...before, { who: "user", text: said }, { who: "model", text: "", tools: [], views: [] }]);
+      setTurns((before) => [...before, { who: "user", text: started.said }, { who: "model", text: "", tools: [], views: [] }]);
       await follow(started, chat?.id === started.chat_id ? chat.next : 0);
     } catch (error) {
       setNote(error.code === "job_running" ? t("dialogue.busy") : problem(error));
@@ -321,7 +325,13 @@ export function Dialogue({ session, kb, navigate, t, route }) {
             aria-label={t("dialogue.text")}
             placeholder={t(journey ? `dialogue.say_${journey === "ask" ? "ask" : "journey"}` : "dialogue.text")}
             value={text}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
             onInput={(event) => setText(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
+              event.preventDefault();
+              if (!event.repeat) send();
+            }}
           />
           <div class="actions">
             <label class="journey" hidden={!turns.length}>
@@ -352,6 +362,7 @@ export function Dialogue({ session, kb, navigate, t, route }) {
             <button type="submit" class="main" data-testid="send">
               {t("dialogue.send")}
             </button>
+            <span class="muted keys">{t("dialogue.keys", { key: MAC ? "⌘" : t("dialogue.ctrl") })}</span>
           </div>
         </fieldset>
       </form>

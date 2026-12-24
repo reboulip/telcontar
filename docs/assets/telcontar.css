@@ -111,3 +111,10 @@
 .md-typeset [class] > :is(.admonition-title, summary) { background: none; font-weight: 500; }
 .md-typeset [class] > :is(.admonition-title, summary)::before { background-color: var(--tone); }
 .md-typeset [class] > summary::after { color: var(--quiet); }
+
+/* The language selector: a labelled box, not a bare icon. */
+.md-select > .md-header__button { display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border: 1px solid var(--edge); border-radius: 4px; font-size: 0.7rem; }
+.md-select > .md-header__button::after { content: "English ▾"; }
+:lang(fr) .md-select > .md-header__button::after { content: "Français ▾"; }
+:lang(de) .md-select > .md-header__button::after { content: "Deutsch ▾"; }
+@media (max-width: 30em) { .md-select > .md-header__button svg { display: none; } }

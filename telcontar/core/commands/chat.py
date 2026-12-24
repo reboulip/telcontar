@@ -14,7 +14,7 @@ import threading
 from collections import OrderedDict, deque
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from telcontar.core.commands import command
 from telcontar.core import budget, chats
@@ -37,7 +37,9 @@ Action = Literal["accept", "decline", "cancel"]
 class ChatSendParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    text: str = Field(min_length=1, max_length=20_000)
+    text: str = Field(
+        default="", max_length=20_000, description="Empty only with a journey other than ask."
+    )
     chat_id: str | None = Field(
         default=None, max_length=100, description="Go on with this chat; none starts a new one."
     )
@@ -45,10 +47,18 @@ class ChatSendParams(BaseModel):
         default=None, description="Start from this journey's prompt, with the text as its extra."
     )
 
+    @model_validator(mode="after")
+    def _says_something(self) -> ChatSendParams:
+        if not self.text.strip() and self.prompt in (None, "ask"):
+            raise ValueError("text is empty: write a question, or start from a journey")
+        return self
+
 
 class ChatStarted(BaseModel):
     job_id: str
     chat_id: str
+    said: str
+    """What the conversation shows as the user's words: the text, or the title of the journey."""
 
 
 class ChatReport(BaseModel):
@@ -183,6 +193,7 @@ def chat_handler(engine: Engine) -> JobHandler:
                 lang=job.params["lang"],
                 limit_tokens=int(job.params["limit_tokens"]) or None,
                 job_id=job.job_id,
+                shown=job.params["said"],
                 questions=QUESTIONS,
                 between=job.raise_if_cancelled,
             )
@@ -220,6 +231,7 @@ def chat_send(ctx: CallContext, params: ChatSendParams) -> ChatStarted:
     turn at a time per base. For the user only: the model never starts a paid turn."""
     ctx.require_user("talking to the embedded runtime")
     from telcontar.agent import providers
+    from telcontar.mcp.prompts import PROMPTS
 
     kb = ctx.kb
     if not isinstance(kb, KnowledgeBase):
@@ -235,14 +247,17 @@ def chat_send(ctx: CallContext, params: ChatSendParams) -> ChatStarted:
     chat_id = params.chat_id or new_ulid()
     chats.turns(ctx.home.kb_dir(kb.kb_id), chat_id)  # a bad id fails now, not in the job
     ctx.jobs.register(CHAT, chat_handler(ctx.engine))
+    lang = kb.settings.lang or ctx.config.language or "en"  # the base's pin wins
+    said = params.text.strip() or PROMPTS[params.prompt or "ask"].text[lang].title
     wire = {
         "send": params.model_dump(mode="json"),
         "chat_id": chat_id,
-        "lang": kb.settings.lang or ctx.config.language or "en",  # the base's pin wins
+        "said": said,
+        "lang": lang,
         "limit_tokens": kb.settings.cap_tokens,
     }
     job = ctx.jobs.start(CHAT, kb=kb.kb_id, params=wire)
-    return ChatStarted(job_id=job.job_id, chat_id=chat_id)
+    return ChatStarted(job_id=job.job_id, chat_id=chat_id, said=said)
 
 
 @command(
@@ -343,7 +358,7 @@ def chat_get(ctx: CallContext, params: ChatGetParams) -> ChatShown:
         if row["kind"] == CHAT and row["state"] in (JobState.queued, JobState.running):
             sent = ctx.jobs.get(row["job_id"]).params
             if sent["chat_id"] == params.chat_id:
-                running = ChatRunning(job_id=row["job_id"], text=sent["send"]["text"])
+                running = ChatRunning(job_id=row["job_id"], text=sent["said"])
     found = chats.turns(ctx.home.kb_dir(kb_id), params.chat_id)
     if running and any(turn["job_id"] == running.job_id for turn in found):
         running = None  # it just ended: its turn is in the file

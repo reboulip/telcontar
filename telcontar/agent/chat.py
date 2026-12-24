@@ -152,11 +152,13 @@ async def turn(
     lang: str = "en",
     limit_tokens: int | None = None,
     job_id: str = "",
+    shown: str = "",
     questions: Questions,
     between: Callable[[], None] = lambda: None,
 ) -> Said:
     """One turn of ``chat_id`` on ``kb``: the user's ``text`` (or a journey's prompt with it), the
-    model's answer, streamed as events. ``between`` raises when the turn is cancelled."""
+    model's answer, streamed as events. ``shown`` is kept as the user's words when the journey
+    starts with no text. ``between`` raises when the turn is cancelled."""
     ids = {"chat_id": chat_id, "job_id": job_id}
     said = Said()
     folder = engine.home.kb_dir(kb)
@@ -224,7 +226,7 @@ async def turn(
                 chat_id,
                 {
                     "job_id": job_id,
-                    "user": text,
+                    "user": shown or text,
                     "text": said.text,
                     "tools": said.tools,
                     "views": said.views,

@@ -275,3 +275,23 @@ async def test_a_page_polls_the_events_of_a_chat_with_a_cursor(
     with pytest.raises(TctError) as caught:
         await client.engine.call("runtime.chat_events", {"chat_id": chat}, actor=CHAT_ACTOR)
     assert caught.value.code == ErrorCode.approval_required
+
+
+async def test_a_journey_starts_with_no_text_and_the_chat_is_named_after_it(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    client.engine.config = client.engine.config.model_copy(update={"language": "fr"})
+    with FakeLLM(script(), key=KEY) as fake:
+        provider(fake)
+        client.engine.config = client.engine.config.model_copy(update={"language": "fr"})
+        started = await client.call("runtime.chat", {"kb": kb, "prompt": "discover"})
+        assert (await client.job_wait(started["job_id"]))["state"] == "succeeded"
+        assert started["said"] == "Découvrir la base"
+        assert "tct-discover" in fake.requests[0]["turn"].prompt
+        assert "Découvrir la base" not in fake.requests[0]["turn"].prompt  # only what it says
+    rows = (await client.call("runtime.chats", {"kb": kb}))["chats"]
+    assert [row["title"] for row in rows] == ["Découvrir la base"]
+    for blank in ({}, {"text": " \n"}, {"prompt": "ask"}, {"text": " ", "prompt": "ask"}):
+        with pytest.raises(TctError) as refused:
+            await client.call("runtime.chat", {"kb": kb, **blank})
+        assert refused.value.code == ErrorCode.invalid_argument

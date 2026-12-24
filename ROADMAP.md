@@ -19,7 +19,7 @@ phase in progress, then the backlog.
 - [x] AN1 · Read tool for the base's resources: one read-only MCP tool that returns what `tct://kb/{view}` serves (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check`, `policy`), through the same core calls. Today the embedded runtime gets tools only (`build_toolset`, `telcontar/agent/runtime.py`), so the skills stop at "read `tct://kb/profile`". Skills, prompts (`telcontar/mcp/prompts.py`) and server instructions (`telcontar/mcp/strings.py`, < 400 tokens each) name the tool as the way without resources; the "paste the profile" sentence goes. Add it to the `TOOLS` of `telcontar/agent/driver.py`, so that `tct analyze --run` and ventilation see the types and the taxonomy. Document it in `docs/reference/mcp-tools.md` (drift test). [#89]
 - [x] AN2 · `doc.set_metadata` refuses a `type` that is not in the profile, with the valid ids in the error (`_problem`, `telcontar/core/commands/doc_write.py`), for every source, `human` included. [#89]
 - [x] AN3 · A batch served and never read does not use up its documents: `worklist.next` counts an offer when it serves (`telcontar/core/commands/analyze.py`), and after `MAX_OFFERS` the document is `skipped`. Count the offer when a fragment of the item is read (`doc.text`), and keep a bound for a batch asked again and again without a read. (read in the code) [#89]
-- [ ] AN4 · Tests through the embedded runtime's own tools: L2 and L3 on a `generic` base, in the dialogue and with `runtime.serve`, with the fake provider and only what `build_toolset` gives. The scripted runtime reads the resource directly, which hid the bug. (requires: AN1, AN2, AN3) [#89]
+- [x] AN4 · Tests through the embedded runtime's own tools: L2 and L3 on a `generic` base, in the dialogue and with `runtime.serve`, with the fake provider and only what `build_toolset` gives. The scripted runtime reads the resource directly, which hid the bug. (requires: AN1, AN2, AN3) [#89]
 - [ ] AN5 · The assistant knows the app: the chat turn tells the model that it runs in the app, on a base that is open (never ask for its path), and a help skill loaded on demand maps each user action to its screen and its command: the profile editor, approve a plan, undo, empty the trash, set the provider, start an analysis. Screen names in en, fr and de come from `views/shared/strings/`. It says an analysis goes on only when documents progress, else what blocks and what to do. A test checks that every screen, button label and `tct` command it names exists. [#91]
 - [x] AN6 · Profile draft, read-only tool: returns the header schema and the base's own profile (`profile.get`), and checks a draft with the checks of `profile.save` (`local_profile`, the machine policy), each error with its place. It writes nothing. [#90]
 - [ ] AN7 · "Prepare a profile" journey: a skill and a prompt that start from the identity sheet and a sample, extend a shipped profile and write only the differences. The checked draft opens in the profile editor of the app, filled in; the user saves (`profile.save` stays user-only). The next analysis uses the new types. (requires: AN1, AN6) [#90]
@@ -27,7 +27,7 @@ phase in progress, then the backlog.
 **Conversation**
 
 - [x] AN8 · One paragraph per message: a new text part after a tool call starts on a new line. `say()` in `telcontar/agent/chat.py` glues the parts together; put the break there, so that the stream, the final text and the kept conversation agree. [#87]
-- [ ] AN9 · Composer (`views/app/Dialogue.jsx`): a journey starts with no text (also `runtime.chat` and the prompts, when a journey is given; free text still needs words, and "Ask" needs a question); Ctrl+Enter (Cmd+Enter) sends, Enter keeps its new line; the shortcut is shown. [#85]
+- [x] AN9 · Composer (`views/app/Dialogue.jsx`): a journey starts with no text (also `runtime.chat` and the prompts, when a journey is given; free text still needs words, and "Ask" needs a question); Ctrl+Enter (Cmd+Enter) sends, Enter keeps its new line; the shortcut is shown. [#85]
 
 **Guided analysis**
 
@@ -44,9 +44,9 @@ phase in progress, then the backlog.
 
 **Documentation and clean-up**
 
-- [ ] AN17 · Docs languages: `site_url` is missing in `mkdocs.yml`, so the home page links to `/fr/` instead of `/telcontar/fr/` (404). Set it, make the language selector easy to see, and check in CI that the language links of the built site exist, developer pages included. [#82]
+- [x] AN17 · Docs languages: `site_url` is missing in `mkdocs.yml`, so the home page links to `/fr/` instead of `/telcontar/fr/` (404). Set it, make the language selector easy to see, and check in CI that the language links of the built site exist, developer pages included. [#82]
 - [ ] AN18 · Translate the reference pages (`docs/reference/mcp-tools.md`, `docs/reference/profile-schema.md`) into French and German; the drift test covers the three files. The developer pages stay in English. (requires: AN1, AN6, AN17) [#82]
-- [ ] AN19 · OneNote, study only (issue #80): local notebooks or online ones; reading `.one` files, an export by OneNote (docx, PDF), or online access, against ADR-19 and the "all local" principle; libraries, licences, Windows only or not. The outcome is an ADR with a recommendation, and no code. Post it on the issue, which stays open.
+- [x] AN19 · OneNote, study only (issue #80): local notebooks or online ones; reading `.one` files, an export by OneNote (docx, PDF), or online access, against ADR-19 and the "all local" principle; libraries, licences, Windows only or not. The outcome is an ADR with a recommendation, and no code. Post it on the issue, which stays open.
 
 - [ ] AN20 · Phase 39 acceptance: the criteria of issues #89, #90, #91, #88, #87, #85, #83 and #82 as tests, with the fake provider. (requires: AN4, AN5, AN7, AN8, AN9, AN11, AN12, AN14, AN17, AN18)
 - [ ] AN21 · ◆ Gate G6 — release 2.1.0: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
