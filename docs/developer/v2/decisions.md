@@ -452,6 +452,8 @@ new `telcontar/` package; useful 1.x modules (guards, extraction, egress, creden
 **ported** into the core in Phases 29–30; `host/`, `server/`, `config/`, the NiceGUI app and the
 1.x test suite were deleted in Phase 31 (2026-12-06), when the MCP SDK v2 replaced `mcp<2`
 (`mcp>=2.3,<2.4`). The `telcontar` script stays as an alias of `tct` until 3.0.
+**Amended 2026-12-24 (user decision):** the maintenance of 1.x ends and `maint/1.x` goes away (ROADMAP, Gate G6). The
+migration of 1.x folders stays in the product.
 
 ### ADR-22 — Validation on synthetic corpora with ground truth
 

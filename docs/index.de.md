@@ -8,8 +8,7 @@ vorzuschlagen. Was telcontar lernt, bleibt in einem Ordner `.tct/` neben Ihren D
 !!! note "Version 2.0 ist eine Beta"
     Sie ist vollständig, und eine kleine Gruppe erprobt sie an echten Ordnern. Behalten Sie eine Kopie
     wichtiger Dokumente, und [sagen Sie uns](https://github.com/reboulip/telcontar/issues/new/choose), was nicht
-    klappt. Die Dokumentation von telcontar 1.x liegt bei ihrem Code, im Zweig
-    [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x).
+    klappt.
 
 ---
 

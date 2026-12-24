@@ -5,8 +5,7 @@ flows through them. One core library holds the logic; the MCP server, the local 
 line are thin facades over it.
 
 Each spec gives the details of its part. Where this page and a spec differ, the spec is the rule. The
-[overview](index.md) gives the status. The 1.x architecture is on the
-[maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
+[overview](index.md) gives the status.
 
 ## Component overview
 

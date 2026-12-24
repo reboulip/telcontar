@@ -14,8 +14,7 @@ never deletes a document: a removed file goes to a trash inside the folder.
 > [!NOTE]
 > **2.0 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a
 > copy of the documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose)
-> what goes wrong. The 1.x code and its documentation live on the
-> [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x) branch.
+> what goes wrong.
 
 ## One engine, three ways in
 

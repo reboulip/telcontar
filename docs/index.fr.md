@@ -7,9 +7,7 @@ garde ce qu'il apprend dans un dossier `.tct/`, à côté de vos documents.
 
 !!! note "La version 2.0 est une bêta"
     Elle est complète, et un petit groupe l'essaie sur de vrais dossiers. Gardez une copie des documents
-    importants, et [dites-nous](https://github.com/reboulip/telcontar/issues/new/choose) ce qui ne va pas. La
-    documentation de telcontar 1.x reste avec son code, sur la branche
-    [maint/1.x](https://github.com/reboulip/telcontar/tree/maint/1.x).
+    importants, et [dites-nous](https://github.com/reboulip/telcontar/issues/new/choose) ce qui ne va pas.
 
 ---
 
