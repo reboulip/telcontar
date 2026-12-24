@@ -6,21 +6,27 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Local AI document organizer — profile-driven, MCP-powered, backend-agnostic">
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
       
       
       
       
-        <link rel="prev" href="../how-it-works/">
+        <link rel="prev" href="../local-inference/">
       
       
-        <link rel="next" href="../approval-modes/">
+        <link rel="next" href="../enterprise/">
       
       
         
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../fr/user-guide/profiles/" hreflang="fr">
+        
+          <link rel="alternate" href="../../de/user-guide/profiles/" hreflang="de">
+        
       
       
-      <link rel="icon" href="../../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/favicon.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
@@ -43,15 +49,11 @@
     
     
       
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/telcontar.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -64,12 +66,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -94,8 +94,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -120,34 +119,40 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+      <div class="md-header__option">
+  <div class="md-select">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
-    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../fr/user-guide/profiles/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/user-guide/profiles/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
     
     
       
@@ -305,15 +310,8 @@
   
     
     
-      
-  
-  
-  
-  
-    
-    
       <li class="md-tabs__item">
-        <a href="../../developer/architecture/core/" class="md-tabs__link">
+        <a href="../../developer/contributing/" class="md-tabs__link">
           
   
   
@@ -324,6 +322,23 @@
     
   
 
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../developer/v2/" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
     
   
 
@@ -354,8 +369,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     Telcontar
@@ -489,14 +503,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../getting-started/configuration/" class="md-nav__link">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Configuration
+    Quick Start
   
 
     
@@ -517,14 +531,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../getting-started/quickstart/" class="md-nav__link">
+      <a href="../../getting-started/configuration/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Quick Start
+    Configuration
   
 
     
@@ -634,6 +648,118 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -697,10 +823,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#bundled-profiles" class="md-nav__link">
+  <a href="#built-in-profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bundled profiles
+        Built-in profiles
       
     </span>
   </a>
@@ -708,66 +834,33 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#profile-is_it_project" class="md-nav__link">
+  <a href="#choose-a-profile" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Profile: is_it_project
+        Choose a profile
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Profile: is_it_project">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adapt-a-profile-to-one-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adapt a profile to one base
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Adapt a profile to one base">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#document-types" class="md-nav__link">
+  <a href="#when-you-change-a-field" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Document types
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#entity-model" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Entity model
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#extraction" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Extraction
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#synthesis" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Synthesis
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#naming-convention" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Naming convention
+        When you change a field
       
     </span>
   </a>
@@ -780,165 +873,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#profile-research_papers" class="md-nav__link">
+  <a href="#profiles-from-telcontar-1x" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Profile: research_papers
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Profile: research_papers">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#document-types_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Document types
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#entity-model_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Entity model
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#extraction_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Extraction
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#synthesis_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Synthesis
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#naming-convention_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Naming convention
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#profile-personal_files" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Profile: personal_files
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Profile: personal_files">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#document-types_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Document types
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#entity-model_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Entity model
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#extraction_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Extraction
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#synthesis_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Synthesis
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#naming-convention_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Naming convention
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#selecting-a-profile" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Selecting a profile
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#creating-a-new-profile" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Creating a new profile
+        Profiles from telcontar 1.x
       
     </span>
   </a>
@@ -961,42 +899,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../approval-modes/" class="md-nav__link">
+      <a href="../enterprise/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Approval Modes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../outputs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Outputs
+    Enterprise Deployment
   
 
     
@@ -1125,150 +1035,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    API
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/server/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    server
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/host/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    host
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    config
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1334,266 +1100,6 @@
   
   
   
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Architecture
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Architecture
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Module Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Module Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/adding-profiles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adding a Profile
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../developer/contributing/" class="md-nav__link">
         
@@ -1644,6 +1150,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1651,14 +1216,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../developer/internals/plan-lifecycle/" class="md-nav__link">
+      <a href="../../developer/v2/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Internals — Plan Lifecycle
+    Overview
   
 
     
@@ -1667,6 +1232,798 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1700,377 +2057,94 @@
 
 
 <h1 id="domain-profiles">Domain Profiles<a class="headerlink" href="#domain-profiles" title="Permanent link">&para;</a></h1>
-<p>A <strong>domain profile</strong> is a TOML file under <code>profiles/</code> that externalises everything corpus-specific from the engine:</p>
-<ul>
-<li>The controlled <strong>document-type vocabulary</strong> (<code>record_document</code> validates against it)</li>
-<li>The <strong>entity/role taxonomy</strong> and how many key actors to surface in the synthesis</li>
-<li><strong>Extraction guardrails</strong> — which metadata fields are required vs best-effort</li>
-<li>The <strong>naming convention</strong> instructions injected into the agent's system prompt</li>
-<li><strong>Output sinks</strong> (currently <code>local_markdown</code>; plugin-based extensions planned)</li>
-</ul>
-<p>Swapping profiles changes telcontar's entire domain model — no code changes, no restart needed beyond pointing <code>PROFILE=</code> at the new file.</p>
-<hr />
-<h2 id="bundled-profiles">Bundled profiles<a class="headerlink" href="#bundled-profiles" title="Permanent link">&para;</a></h2>
-<p>Three profiles ship with telcontar. Each proves that the engine is domain-agnostic: swap <code>PROFILE=</code> and the agent's entire vocabulary, naming convention, entity model, and synthesis style change with no code modification.</p>
+<p>A <strong>profile</strong> adapts telcontar to one kind of corpus. It says which document types exist, which
+fields each document should get, which roles people play, which concepts and knowledge units
+matter, how files are named, and which taxonomy templates to start from. Everything
+domain-specific lives there, so the same engine serves a project folder, a household archive or a
+research library.</p>
+<p>A profile is one Markdown file: a YAML header (the structured part) and a Markdown body (free-text
+rules that the model reads before it analyses a document). Every key is in the
+<a href="../../reference/profile-schema/">Profile schema reference</a>.</p>
+<h2 id="built-in-profiles">Built-in profiles<a class="headerlink" href="#built-in-profiles" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Profile</th>
-<th>File</th>
-<th>Language</th>
-<th>Corpus</th>
+<th>Id</th>
+<th>For</th>
+<th>Required fields</th>
+<th>Taxonomy templates</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>is_it_project</code></td>
-<td><code>profiles/is_it_project.toml</code></td>
-<td>French</td>
-<td>Corporate IS/IT project document piles</td>
+<td><code>generic</code> (default)</td>
+<td>any folder: reports, minutes, presentations, spreadsheets, correspondence, contracts, invoices, forms</td>
+<td><code>title</code>, <code>type</code>, <code>summary</code></td>
+<td>none</td>
 </tr>
 <tr>
-<td><code>research_papers</code></td>
-<td><code>profiles/research_papers.toml</code></td>
-<td>English</td>
-<td>Academic research-paper corpora</td>
+<td><code>is_it_project</code></td>
+<td>an IS/IT project: decisions, steering committee decks, working documents, formal communication</td>
+<td><code>title</code>, <code>type</code>, <code>summary</code>, <code>purpose</code></td>
+<td><code>by_process</code>, <code>by_work_package</code></td>
 </tr>
 <tr>
 <td><code>personal_files</code></td>
-<td><code>profiles/personal_files.toml</code></td>
-<td>French</td>
-<td>Personal and administrative household documents</td>
+<td>household papers: invoices, contracts, bank statements, payslips, tax, health</td>
+<td><code>title</code>, <code>type</code>, <code>summary</code>, <code>purpose</code></td>
+<td><code>by_life_domain</code></td>
+</tr>
+<tr>
+<td><code>research_papers</code></td>
+<td>a research library: articles, preprints, theses, reviews, datasets</td>
+<td><code>title</code>, <code>type</code>, <code>summary</code>, <code>purpose</code></td>
+<td><code>by_activity</code></td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h2 id="profile-is_it_project">Profile: <code>is_it_project</code><a class="headerlink" href="#profile-is_it_project" title="Permanent link">&para;</a></h2>
-<p>The <code>profiles/is_it_project.toml</code> profile is designed for <strong>corporate IS/IT project document piles</strong> (PMO-flavoured, French-language vocabulary).</p>
-<h3 id="document-types">Document types<a class="headerlink" href="#document-types" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>ID</th>
-<th>Label</th>
-<th>When to use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>communication_formelle</code></td>
-<td>Communication formelle</td>
-<td>Official notes, letters, announcements to stakeholders</td>
-</tr>
-<tr>
-<td><code>releve_de_decision</code></td>
-<td>Relevé de décision</td>
-<td>Decision logs from steering committees or arbitrage</td>
-</tr>
-<tr>
-<td><code>document_de_travail</code></td>
-<td>Document de travail</td>
-<td>In-progress deliverables and analyses</td>
-</tr>
-<tr>
-<td><code>support_copil</code></td>
-<td>Support de comité de pilotage</td>
-<td>COPIL slides or dossiers</td>
-</tr>
-<tr>
-<td><code>support_reunion</code></td>
-<td>Support de réunion de travail</td>
-<td>Operational meeting materials</td>
-</tr>
-<tr>
-<td><code>draft_officiel</code></td>
-<td>Draft de document officiel</td>
-<td>Preparatory versions of documents to be made official</td>
-</tr>
-<tr>
-<td><code>notes</code></td>
-<td>Notes</td>
-<td>Unstructured personal or meeting notes</td>
-</tr>
-<tr>
-<td><code>echanges</code></td>
-<td>Échanges</td>
-<td>Email threads or message exchanges</td>
-</tr>
-<tr>
-<td><code>autre</code></td>
-<td>Autres (préciser)</td>
-<td>Anything not covered above</td>
-</tr>
-</tbody>
-</table>
-<h3 id="entity-model">Entity model<a class="headerlink" href="#entity-model" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Kind</th>
-<th>Roles</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>person</code></td>
-<td><code>author</code>, <code>mentioned</code>, <code>sponsor</code>, <code>chef_de_projet</code>, <code>metier</code>, <code>prestataire</code>, <code>autre</code></td>
-</tr>
-<tr>
-<td><code>org</code></td>
-<td>same roles</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong><code>salient_cap = 5</code></strong> — at most 5 key actors are surfaced in the synthesis</li>
-<li><strong>Author guardrail</strong> — the agent only assigns the <code>author</code> role when the author is explicitly named in the document; it never infers one</li>
-</ul>
-<h3 id="extraction">Extraction<a class="headerlink" href="#extraction" title="Permanent link">&para;</a></h3>
-<p>Required fields: <code>title</code>, <code>summary</code>, <code>provenance</code></p>
-<p>Optional (best-effort): <code>date</code>, <code>author</code></p>
-<h3 id="synthesis">Synthesis<a class="headerlink" href="#synthesis" title="Permanent link">&para;</a></h3>
-<p>The profile defines a French-language project narrative for SUMMARY.md with the title <strong>"Synthèse du projet"</strong> and six ordered sections:</p>
-<table>
-<thead>
-<tr>
-<th>Order</th>
-<th>Section</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>Vue d'ensemble — objet du corpus et état d'avancement général</td>
-</tr>
-<tr>
-<td>2</td>
-<td>Acteurs principaux — qui intervient et à quel titre (rôles), d'après les acteurs classés (<code>get_actors</code>)</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Chronologie — les évènements clés datés (journal d'évènements), par ordre chronologique</td>
-</tr>
-<tr>
-<td>4</td>
-<td>Documents clés — les livrables majeurs et leur apport (provenance)</td>
-</tr>
-<tr>
-<td>5</td>
-<td>Doublons et versions — duplicats et versions modifiées repérés</td>
-</tr>
-<tr>
-<td>6</td>
-<td>Points d'attention — risques, manques ou décisions en suspens, uniquement si étayés</td>
-</tr>
-</tbody>
-</table>
-<p>The agent composes the prose for each section from the registry (<code>list_documents</code> / <code>get_registry</code>), the event journal (<code>list_events</code>), the knowledge graph (<code>get_graph</code>), and the ranked actors (<code>get_actors</code>). It never invents facts not present in the data. <code>write_summary</code> persists the resulting Markdown to <code>SUMMARY.md</code> in the target directory.</p>
-<h3 id="naming-convention">Naming convention<a class="headerlink" href="#naming-convention" title="Permanent link">&para;</a></h3>
-<p>Files are renamed to <code>snake_case</code> with an ISO date prefix when known (<code>YYYY-MM-DD_</code>). Accents are transliterated, extensions kept, redundant version suffixes dropped.</p>
-<hr />
-<hr />
-<h2 id="profile-research_papers">Profile: <code>research_papers</code><a class="headerlink" href="#profile-research_papers" title="Permanent link">&para;</a></h2>
-<p>The <code>profiles/research_papers.toml</code> profile is designed for <strong>academic research-paper corpora</strong> (English, scholarly vocabulary).</p>
-<h3 id="document-types_1">Document types<a class="headerlink" href="#document-types_1" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>ID</th>
-<th>Label</th>
-<th>When to use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>journal_article</code></td>
-<td>Journal article</td>
-<td>Peer-reviewed article published in an academic journal</td>
-</tr>
-<tr>
-<td><code>preprint</code></td>
-<td>Preprint</td>
-<td>Manuscript shared before peer review (arXiv, bioRxiv, SSRN, …)</td>
-</tr>
-<tr>
-<td><code>conference_paper</code></td>
-<td>Conference paper</td>
-<td>Paper published in conference or workshop proceedings</td>
-</tr>
-<tr>
-<td><code>review</code></td>
-<td>Review / survey</td>
-<td>Literature review, survey, or systematic review of a field</td>
-</tr>
-<tr>
-<td><code>thesis</code></td>
-<td>Thesis / dissertation</td>
-<td>Master's or doctoral thesis</td>
-</tr>
-<tr>
-<td><code>book_chapter</code></td>
-<td>Book chapter</td>
-<td>Chapter in an edited volume or monograph</td>
-</tr>
-<tr>
-<td><code>technical_report</code></td>
-<td>Technical report</td>
-<td>Working paper, white paper, or institutional technical report</td>
-</tr>
-<tr>
-<td><code>dataset_doc</code></td>
-<td>Dataset / supplementary</td>
-<td>Data paper, dataset description, or supplementary material</td>
-</tr>
-<tr>
-<td><code>notes</code></td>
-<td>Reading notes</td>
-<td>Personal reading notes or annotations, not a published work</td>
-</tr>
-<tr>
-<td><code>autre</code></td>
-<td>Other (specify)</td>
-<td>Type not covered above; specify in attributes</td>
-</tr>
-</tbody>
-</table>
-<h3 id="entity-model_1">Entity model<a class="headerlink" href="#entity-model_1" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Kind</th>
-<th>Roles</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>person</code></td>
-<td><code>author</code>, <code>coauthor</code>, <code>advisor</code>, <code>editor</code>, <code>reviewer</code>, <code>cited</code>, <code>autre</code></td>
-</tr>
-<tr>
-<td><code>org</code></td>
-<td><code>institution</code></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong><code>salient_cap = 5</code></strong> — at most 5 key researchers are surfaced in the synthesis</li>
-<li><strong>Author guardrail</strong> — the agent only assigns <code>author</code> or <code>coauthor</code> when the attribution is explicit in the document; it never infers one</li>
-</ul>
-<h3 id="extraction_1">Extraction<a class="headerlink" href="#extraction_1" title="Permanent link">&para;</a></h3>
-<p>Required fields: <code>title</code>, <code>summary</code>, <code>provenance</code></p>
-<p>Optional (best-effort): <code>date</code>, <code>author</code></p>
-<h3 id="synthesis_1">Synthesis<a class="headerlink" href="#synthesis_1" title="Permanent link">&para;</a></h3>
-<p>The profile defines an English-language literature synthesis for SUMMARY.md with the title <strong>"Research corpus synthesis"</strong> and seven ordered sections: Overview, Key researchers, Timeline, Key works, Themes &amp; threads, Duplicates &amp; versions, Gaps &amp; open questions.</p>
-<p>The agent draws on the registry, the event journal (<code>list_events</code>), the knowledge graph (<code>get_graph</code>), and the ranked researchers (<code>get_actors</code>). It never invents a citation, author, venue, or date absent from the data.</p>
-<h3 id="naming-convention_1">Naming convention<a class="headerlink" href="#naming-convention_1" title="Permanent link">&para;</a></h3>
-<p>Files are renamed to <code>firstauthor_year_keyword</code> in snake_case (e.g. <code>smith_2021_transformers.pdf</code>). Accents are transliterated, extensions kept, redundant suffixes such as "final" or "v2" dropped when the year already disambiguates.</p>
-<hr />
-<h2 id="profile-personal_files">Profile: <code>personal_files</code><a class="headerlink" href="#profile-personal_files" title="Permanent link">&para;</a></h2>
-<p>The <code>profiles/personal_files.toml</code> profile is designed for <strong>personal and administrative household documents</strong> (French, issuer/recipient role model).</p>
-<p><strong>Note:</strong> this profile deliberately omits the <code>author</code> concept — a bank statement or invoice does not have an author in the usual sense. The <code>author</code> role is absent from the role taxonomy and <code>author</code> is not an extraction field. This intentional asymmetry demonstrates that extraction fields and roles are fully profile-driven.</p>
-<h3 id="document-types_2">Document types<a class="headerlink" href="#document-types_2" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>ID</th>
-<th>Label</th>
-<th>When to use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>facture</code></td>
-<td>Facture</td>
-<td>Facture ou reçu d'achat (énergie, télécom, commerce, santé…)</td>
-</tr>
-<tr>
-<td><code>contrat</code></td>
-<td>Contrat</td>
-<td>Contrat ou convention (bail, assurance, abonnement, prêt)</td>
-</tr>
-<tr>
-<td><code>releve_bancaire</code></td>
-<td>Relevé bancaire</td>
-<td>Relevé de compte, relevé de carte ou document bancaire</td>
-</tr>
-<tr>
-<td><code>courrier_administratif</code></td>
-<td>Courrier administratif</td>
-<td>Courrier d'une administration ou d'un organisme (CAF, impôts, sécu)</td>
-</tr>
-<tr>
-<td><code>attestation</code></td>
-<td>Attestation / justificatif</td>
-<td>Attestation, certificat ou justificatif (domicile, assurance, scolarité)</td>
-</tr>
-<tr>
-<td><code>fiche_de_paie</code></td>
-<td>Fiche de paie</td>
-<td>Bulletin de salaire ou document lié à la rémunération</td>
-</tr>
-<tr>
-<td><code>impot</code></td>
-<td>Document fiscal</td>
-<td>Avis d'imposition, déclaration de revenus ou document fiscal</td>
-</tr>
-<tr>
-<td><code>sante</code></td>
-<td>Document de santé</td>
-<td>Document médical, remboursement, ordonnance ou mutuelle</td>
-</tr>
-<tr>
-<td><code>notes</code></td>
-<td>Notes</td>
-<td>Notes personnelles non structurées</td>
-</tr>
-<tr>
-<td><code>autre</code></td>
-<td>Autre (préciser)</td>
-<td>Type non couvert ci-dessus ; préciser dans les attributs</td>
-</tr>
-</tbody>
-</table>
-<h3 id="entity-model_2">Entity model<a class="headerlink" href="#entity-model_2" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Kind</th>
-<th>Roles</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>person</code></td>
-<td><code>titulaire</code>, <code>emetteur</code>, <code>destinataire</code>, <code>mentionne</code>, <code>autre</code></td>
-</tr>
-<tr>
-<td><code>org</code></td>
-<td><code>organisme</code></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong><code>salient_cap = 5</code></strong> — at most 5 key actors (household members, recurring organisations) are surfaced in the synthesis</li>
-<li><strong>No author concept</strong> — the <code>author</code> role does not exist in this profile; use <code>emetteur</code> for the issuing organisation and <code>titulaire</code> for the household member the document concerns</li>
-</ul>
-<h3 id="extraction_2">Extraction<a class="headerlink" href="#extraction_2" title="Permanent link">&para;</a></h3>
-<p>Required fields: <code>title</code>, <code>summary</code>, <code>provenance</code></p>
-<p>Optional (best-effort): <code>date</code></p>
-<p>Note that <code>author</code> is intentionally absent from <code>optional</code> — the engine will not attempt to extract it for this corpus.</p>
-<h3 id="synthesis_2">Synthesis<a class="headerlink" href="#synthesis_2" title="Permanent link">&para;</a></h3>
-<p>The profile defines a French-language personal synthesis for SUMMARY.md with the title <strong>"Synthèse des documents personnels"</strong> and six ordered sections: Vue d'ensemble, Acteurs et organismes, Chronologie, Pièces importantes, Doublons et versions, Points d'attention.</p>
-<p>The agent draws on the registry, the event journal, the knowledge graph, and the ranked actors. It never invents a date, amount, or organisation absent from the data.</p>
-<h3 id="naming-convention_2">Naming convention<a class="headerlink" href="#naming-convention_2" title="Permanent link">&para;</a></h3>
-<p>Files are renamed to <code>snake_case</code> with an ISO date prefix when known: <code>YYYY-MM-DD_type_organisme</code> (e.g. <code>2024-03-12_facture_edf.pdf</code>). Accents are transliterated, extensions kept, redundant suffixes (« copie », « v2 ») dropped when the date already distinguishes the document.</p>
-<hr />
-<h2 id="selecting-a-profile">Selecting a profile<a class="headerlink" href="#selecting-a-profile" title="Permanent link">&para;</a></h2>
-<p>Set the <code>PROFILE</code> variable in <code>.env</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="na">PROFILE</span><span class="o">=</span><span class="s">is_it_project</span><span class="w">   </span><span class="c1"># default</span>
+<p><code>purpose</code> says why the document is in the folder. A document's
+<a href="../how-it-works/#knowledge-levels">knowledge level</a> depends on the required fields of its profile.</p>
+<h2 id="choose-a-profile">Choose a profile<a class="headerlink" href="#choose-a-profile" title="Permanent link">&para;</a></h2>
+<p>Pick it when you create the base:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>tct<span class="w"> </span>init<span class="w"> </span>&lt;folder&gt;<span class="w"> </span>--profile<span class="w"> </span>is_it_project
 </code></pre></div>
-<p>The engine loads <code>{PROFILES_DIR}/{PROFILE}.toml</code> at startup.</p>
-<hr />
-<h2 id="creating-a-new-profile">Creating a new profile<a class="headerlink" href="#creating-a-new-profile" title="Permanent link">&para;</a></h2>
-<p>See <a href="../../developer/adding-profiles/">Adding a Profile</a> for a step-by-step guide to authoring a new <code>.toml</code> and what each field controls.</p>
+<p>The setup wizard and the app's <strong>Add a folder</strong> form offer the same list. An administrator can limit
+the list (<a href="../enterprise/">Enterprise deployment</a>).</p>
+<h2 id="adapt-a-profile-to-one-base">Adapt a profile to one base<a class="headerlink" href="#adapt-a-profile-to-one-base" title="Permanent link">&para;</a></h2>
+<p>A base can have its own profile, <code>.tct/profile.md</code>. It usually <strong>extends</strong> a built-in profile and
+states only what changes:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>---
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>schema: 1
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>id: my_project
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>version: 1
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>extends: is_it_project
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>document_types:
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="gu">  - { id: test_report, label: { en: &quot;Test report&quot;, fr: &quot;Rapport de test&quot; } }</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="gu">---</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="gu">## Rules</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">-</span><span class="w"> </span>A test report is filed by the date of the test campaign.
+</code></pre></div>
+<p>The base uses it when its <code>.tct/kb.toml</code> says <code>profile = "local"</code>.</p>
+<p>The easiest way is the app: <strong>Settings → Edit the profile of this base</strong>. It shows a form for the header and a
+text area for the body. On a base with a built-in profile, saving creates <code>.tct/profile.md</code> that
+extends it, and switches the base to it. A profile with an error is refused, with the place of
+each error, and nothing is written.</p>
+<p>The file is plain text, so an assistant that can write files (Claude Code, for example) can also draft or
+edit it when you ask. Telcontar has no tool for that and does not check the text as it is written: open the
+profile editor afterwards and save: it shows each error with its place.</p>
+<p>The profile file travels with the folder, like the rest of <code>.tct/</code>.</p>
+<h3 id="when-you-change-a-field">When you change a field<a class="headerlink" href="#when-you-change-a-field" title="Permanent link">&para;</a></h3>
+<p>Each field definition has its own <code>version</code>. Raise it by hand when the <strong>meaning</strong> of the field
+changes: the values produced under the old meaning become <code>stale</code>, and <code>tct status</code> counts them.
+A change of importance alone marks nothing stale.</p>
+<h2 id="profiles-from-telcontar-1x">Profiles from telcontar 1.x<a class="headerlink" href="#profiles-from-telcontar-1x" title="Permanent link">&para;</a></h2>
+<p>1.x profiles were TOML files. Convert one with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>tct<span class="w"> </span>profile<span class="w"> </span>convert<span class="w"> </span>my_profile.toml<span class="w"> </span>--output<span class="w"> </span>profile.md
+</code></pre></div>
+<p>The three 1.x profiles are already converted: they are the built-in <code>is_it_project</code>,
+<code>personal_files</code> and <code>research_papers</code>.</p>
 
 
 

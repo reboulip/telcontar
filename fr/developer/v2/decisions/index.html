@@ -1,0 +1,3630 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous">
+      
+      
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../architecture/">
+      
+      
+        
+          <link rel="alternate" href="../../../../developer/v2/decisions/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../de/developer/v2/decisions/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Architecture Decisions - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#architecture-decisions-2x" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Architecture Decisions
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../developer/v2/decisions/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../de/developer/v2/decisions/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Premiers pas
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Guide d'utilisation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Développeurs (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Conception (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Premiers pas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Premiers pas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Démarrage rapide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'utilisation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide d'utilisation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comment ça marche
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parcours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accord et règles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Déploiement en entreprise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outils MCP (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schéma des profils (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Développeurs (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Développeurs (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conception (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conception (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#gate-g0-decisions-2026-12-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gate G0 decisions (2026-12-05)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structural-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structural decisions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structural decisions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-01-one-core-three-facades-arch-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-01 — One core, three facades (ARCH-01)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-02-mcp-revision-2026-07-28-via-the-python-sdk-v2-arch-02-arch-04-arch-06" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-02 — MCP revision 2026-07-28 via the Python SDK v2 (ARCH-02, ARCH-04, ARCH-06)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-03-graceful-degradation-tools-and-prompts-are-the-floor-arch-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-03 — Graceful degradation: tools and prompts are the floor (ARCH-03)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-04-short-technical-tool-catalogue-procedures-in-skills-arch-07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-04 — Short technical tool catalogue; procedures in skills (ARCH-07)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-05-who-reasons-the-client-runtime-plus-local-inference-no-key-on-the-server-q-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-05 — Who reasons: the client runtime, plus local inference; no key on the server (Q-05)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-06-a-local-daemon-owns-the-knowledge-bases-q-06-arch-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-06 — A local daemon owns the knowledge bases (Q-06, ARCH-05)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-07-text-files-in-tct-are-the-source-of-truth-q-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-07 — Text files in .tct/ are the source of truth (Q-03)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-08-hybrid-state-location-portable-mode-q-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-08 — Hybrid state location; portable mode (Q-04)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-09-ladybugdb-as-the-graph-engine-as-a-rebuildable-projection-q-07-mec-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-09 — LadybugDB as the graph engine, as a rebuildable projection (Q-07, MEC-08)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-10-trash-and-quarantine-are-distinct-q-10-mec-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-11-approval-by-policy-mec-21-q-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-11 — Approval by policy (MEC-21, Q-14)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-12-domain-profiles-in-markdown-with-yaml-front-matter-mec-22-q-32-q-23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-12 — Domain profiles in Markdown with YAML front matter (MEC-22, Q-32, Q-23)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-13-graph-first-dialogue-semantic-search-after-20-q-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-13 — Graph-first dialogue; semantic search after 2.0 (Q-20)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-14-local-inference-as-an-optional-extra-telcontarlocal-q-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-14 — Local inference as an optional extra (telcontar[local]) (Q-31)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-15-local-web-app-plus-a-minimal-embedded-runtime-q-15-q-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-15 — Local web app plus a minimal embedded runtime (Q-15, Q-16)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-16-fragments-are-the-unit-of-knowledge-mec-19-q-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-17-knowledge-unit-typology-short-common-list-extensible-per-profile-q-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-17 — Knowledge-unit typology: short common list, extensible per profile (Q-08)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-18-physical-classification-by-default-virtual-as-an-option-q-09-mec-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-18 — Physical classification by default, virtual as an option (Q-09, MEC-14)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-19-one-user-per-base-locally-remote-sources-stay-a-track-q-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-19 — One user per base, locally; remote sources stay a track (Q-22)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-20-signing-via-signpath-foundation-q-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-20 — Signing via SignPath Foundation (Q-17)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repository-level-decisions-2026-11-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repository-level decisions (2026-11-28)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repository-level decisions (2026-11-28)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-21-branching-and-code-layout-during-the-refonte" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-21 — Branching and code layout during the refonte
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-22-validation-on-synthetic-corpora-with-ground-truth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-22 — Validation on synthetic corpora with ground truth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-23-english-for-repository-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-23 — English for repository files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-decisions-made-in-the-detailed-specs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design decisions made in the detailed specs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design decisions made in the detailed specs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-31-file-axis-state-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-31 — File-axis state semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-32-l1-pre-qualification-where-deductions-live" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-32 — L1 pre-qualification: where deductions live
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-33-profile-versions-are-per-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-33 — Profile versions are per field
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-34-analysis-worklist-read-once-budget-and-local-stages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-34 — Analysis: worklist, read-once, budget and local stages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-35-the-knowledge-graph-is-a-rebuildable-projection-of-the-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-35 — The knowledge graph is a rebuildable projection of the records
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-36-who-may-validate-reject-or-merge-in-the-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-36 — Who may validate, reject or merge in the graph
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-37-the-identity-sheet-the-readme-and-the-discovery-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-37 — The identity sheet, the README and the discovery session
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-38-the-shape-of-the-approval-form-depends-on-the-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-38 — The shape of the approval form depends on the client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-39 — Unattended runs may apply a plan that conforms to the approved policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-40-approval-relaxations-after-gate-g4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-40 — Approval relaxations after Gate G4
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-41-the-machine-policy-floors-pins-and-allowlists-an-administrator-imposes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-41 — The machine policy: floors, pins and allowlists an administrator imposes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-42-files-are-parsed-in-a-reader-process" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-42 — Files are parsed in a reader process
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#minor-decisions-from-the-register" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Minor decisions from the register
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="architecture-decisions-2x">Architecture decisions (2.x)<a class="headerlink" href="#architecture-decisions-2x" title="Permanent link">&para;</a></h1>
+<p>This page records why telcontar 2.x is built the way it is. For how it works today, read
+<a href="../architecture/">Architecture</a> and the specs.</p>
+<p><strong>How to read a record.</strong> An ADR gives the context, the decision, the options set aside and the
+consequences, as they were on the day of the decision. The dated outcomes that follow say what
+changed since. When they differ, the latest one counts.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Accepted</strong></td>
+<td>decided by the product owner</td>
+</tr>
+<tr>
+<td><strong>Conditional</strong></td>
+<td>accepted, subject to a proof or a pending check</td>
+</tr>
+<tr>
+<td><strong>Amended</strong></td>
+<td>changed after the first decision</td>
+</tr>
+</tbody>
+</table>
+<p>An outcome of Phase 0 marked "provisional" was confirmed or changed at gate G0, below. The numbers
+<code>Q-nn</code> are those of the register (section 12) of the
+<a href="https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q">French specification</a>. All 32 questions were
+decided on 2026-11-28.</p>
+<hr />
+<h2 id="gate-g0-decisions-2026-12-05">Gate G0 decisions (2026-12-05)<a class="headerlink" href="#gate-g0-decisions-2026-12-05" title="Permanent link">&para;</a></h2>
+<p>The maintainer answered the G0 acceptance book between 2026-12-02 and 2026-12-05, and <strong>validated the
+gate on 2026-12-05 (D-13: go)</strong>. The ADRs below carry the details.</p>
+<table>
+<thead>
+<tr>
+<th>Book</th>
+<th>Subject</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-01</td>
+<td>Graph engine</td>
+<td><strong>Relate 1.5.0 by default, LadybugDB 0.23.0 as fallback</strong>, both behind the graph access layer with one contract test suite; SQLite tables as last resort. Both are measured again before AI1 pins them.</td>
+</tr>
+<tr>
+<td>D-02</td>
+<td>MCP SDK v2</td>
+<td>Accept the workarounds; keep them as a backlog to review at each SDK release.</td>
+</tr>
+<tr>
+<td>D-03</td>
+<td>Approval without a form</td>
+<td>Approval outside the model, in <code>tct</code> or the local app. The model-visible <code>confirm_token</code> never applies a plan.</td>
+</tr>
+<tr>
+<td>D-04</td>
+<td>Tier 0</td>
+<td>Optional extra; entities and PII local; classification and prequalification through the runtime. The wizard shows hardware check, size, speed, quality, licence and origin so the user decides.</td>
+</tr>
+<tr>
+<td>D-05</td>
+<td>Embedded agent</td>
+<td>Pydantic AI core, without <code>pydantic-ai-skills</code>; revisit if that package is patched and starts on Windows.</td>
+</tr>
+<tr>
+<td>D-06</td>
+<td>Views</td>
+<td>Vite and Preact, with a decision token of the view's own.</td>
+</tr>
+<tr>
+<td>D-07</td>
+<td>Daemon channel</td>
+<td>Accept the GitHub proof; a client machine at G2.</td>
+</tr>
+<tr>
+<td>D-08</td>
+<td>Daemon survival on Windows</td>
+<td>WMI launch, with resume at next start as fallback; prove it on a managed PC (moved from Phase 31 to Gate G2; the launch is built in Phase 31).</td>
+</tr>
+<tr>
+<td>D-09</td>
+<td>MSI tool</td>
+<td>WiX 7.0.1, <code>wix7</code> EULA accepted in the workflow (personal, open-source project).</td>
+</tr>
+<tr>
+<td>D-10</td>
+<td>MSI refused by policy</td>
+<td>MSI, with the zip as fallback and the 1625 refusal documented.</td>
+</tr>
+<tr>
+<td>D-11</td>
+<td>ADR-24 to ADR-30</td>
+<td>Confirmed. ADR-28 clarified: without local inference, the client runtime does the analysis; with no client, the embedded runtime does.</td>
+</tr>
+<tr>
+<td>D-12</td>
+<td>Items to amend</td>
+<td>Applied to the roadmap and specs, with the four points below.</td>
+</tr>
+<tr>
+<td>D-13</td>
+<td>Gate G0 verdict</td>
+<td>Validated (go), 2026-12-05.</td>
+</tr>
+<tr>
+<td>D-14</td>
+<td>Windows ARM64</td>
+<td>2.0 ships natively on ARM64 as well as x64, one package per architecture.</td>
+</tr>
+<tr>
+<td>Point 1</td>
+<td>Model API</td>
+<td>Chat Completions (default) and Responses, selectable per provider.</td>
+</tr>
+<tr>
+<td>Point 2</td>
+<td>Model key</td>
+<td>One keyring entry per provider, own to 2.x; the 1.x entry is read once to migrate and never modified.</td>
+</tr>
+<tr>
+<td>Point 3</td>
+<td>Tier-0 classification</td>
+<td>Opt-in, never the default; Phase 33 checks measured floors instead of 5 docs/s.</td>
+</tr>
+<tr>
+<td>Point 4</td>
+<td>Unattended approval</td>
+<td>Decided by the user in Phase 35: an unattended run may apply a plan when every operation conforms to a policy the user approved; deviations and below-threshold cases wait for a person (<a href="#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy">ADR-39</a>).</td>
+</tr>
+<tr>
+<td>Point 5</td>
+<td>Browser links of the views</td>
+<td>Decided by the user in Phase 35 (2026-12-12): keep as is. The links of the policy, taxonomy and review pages can act as the user, like the plan link. Accepted risk, stated in the <a href="../../security-model/">security model</a>, section 8.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Windows ARM64 (D-14).</strong> The release workflow builds the <code>relate-db</code> wheel. <code>ci-windows.yml</code> runs the
+suites on <code>windows-latest</code> and <code>windows-11-arm</code>. <code>[tool.uv] required-environments</code> (Windows ARM64, Python
+below 3.15) makes <code>uv.lock</code> hold an <code>onnxruntime</code> with a <code>win_arm64</code> wheel (1.32).</p>
+<p><strong>Findings of the checks:</strong></p>
+<ul>
+<li>Claude Desktop declares MCP Apps but no elicitation. Claude Code declares elicitation but no MCP Apps.</li>
+<li>An x64 <code>uv</code> creates an x64 Python on Windows ARM64, and the emulation makes classification 6 times
+  slower (<a href="../poc/local-inference/">report</a>).</li>
+<li>Windows Defender scans an unsigned executable on its first run.</li>
+</ul>
+<hr />
+<h2 id="structural-decisions">Structural decisions<a class="headerlink" href="#structural-decisions" title="Permanent link">&para;</a></h2>
+<h3 id="adr-01-one-core-three-facades-arch-01">ADR-01 — One core, three facades (ARCH-01)<a class="headerlink" href="#adr-01-one-core-three-facades-arch-01" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Context.</strong> In 1.x the business orchestration lives in <code>host/agent.py</code> (2,564 lines): pre-pass,
+cost gate, analyzer, digest, ORGANIZE loop, <code>ask_user</code>, plan-completion guard. A third-party
+runtime that connects to the MCP server sees 45 tools and none of these guarantees.
+<strong>Decision.</strong> A single Python library (<code>telcontar.core</code>) holds all logic. The MCP server, the
+<code>tct</code> CLI and the local web app are facades with no business logic.
+<strong>Consequences.</strong> Every guarantee (read-once, plan approval, never delete, egress policy) is
+enforced in the core and therefore holds for every client. Facades are thin and are tested
+through contract tests, not by re-testing logic.</p>
+<h3 id="adr-02-mcp-revision-2026-07-28-via-the-python-sdk-v2-arch-02-arch-04-arch-06">ADR-02 — MCP revision 2026-07-28 via the Python SDK v2 (ARCH-02, ARCH-04, ARCH-06)<a class="headerlink" href="#adr-02-mcp-revision-2026-07-28-via-the-python-sdk-v2-arch-02-arch-04-arch-06" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted (SDK capabilities verified in Phase 0, POC-2).
+<strong>Context.</strong> 1.x uses SDK 1.28, older than the stateless 2026-07-28 revision. That revision
+deprecates sampling, roots and logging, and has no protocol session.
+<strong>Decision.</strong> The server uses the official SDK v2 (<code>MCPServer</code>). Every piece of conversational
+state (plan, job, discovery session) is an explicit identifier passed back by the model. No
+sampling, roots or protocol logging; the server logs locally.
+<strong>Consequences.</strong> Server-side state lives in the knowledge base, never in a connection. The SDK
+v2 also serves older clients. Because 1.x pins <code>mcp&lt;2</code>, the 1.x code is removed when the SDK is
+bumped (ADR-21).</p>
+<p><strong>Phase 31 outcome (2026-12-06):</strong> the SDK is pinned <code>mcp&gt;=2.3,&lt;2.4</code> and the 1.x code is removed
+(ADR-21). The read surface (AF4) follows the POC-2 workarounds: the 2026-07-28 <code>subscriptions/listen</code>
+is served by the SDK, and the 2025-11-25 <code>resources/subscribe</code> handlers are registered through the
+private <code>_lowlevel_server.add_request_handler</code> hook, which <code>tests/mcp</code> checks first on every SDK
+bump. The <code>kb</code> resources are one template, <code>tct://kb/{view}</code>, because the SDK injects a <code>Context</code>
+only into templates and the facade needs it for the client name and the listen bus.</p>
+<p><strong>Phase 0 outcome (POC-2, 2026-11-28, provisional):</strong> go with workarounds
+(<a href="../poc/mcp-sdk-v2/">report</a>). <code>mcp</code> 2.3.0 covers tools with output schemas, resources and
+subscription, translated prompts, form elicitation and MCP Apps, for 2026-07-28 and 2025-11-25
+clients, including SDK 1.28. It has no Tasks runtime and no Skills extension: telcontar keeps job
+tools and file-installed skills. Approval goes through <code>Resolve(...)</code>; older clients need our own
+<code>resources/subscribe</code> handler (private SDK API, covered by contract tests); errors are returned as
+<code>CallToolResult(is_error=True)</code>; app-only tools are filtered in the server. The SDK is pinned to a
+minor version. Importing it costs about 0.9 s, so the 1.5 s startup budget had little room: gate G2 (2026-12-08) amended it to a median under 2 s and a worst run under 3 s. The
+Claude Code and opencode checks are pending.</p>
+<h3 id="adr-03-graceful-degradation-tools-and-prompts-are-the-floor-arch-03">ADR-03 — Graceful degradation: tools and prompts are the floor (ARCH-03)<a class="headerlink" href="#adr-03-graceful-degradation-tools-and-prompts-are-the-floor-arch-03" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Context.</strong> Every MCP client supports tools and prompts; support for resources, elicitation,
+MCP Apps, tasks and skills varies by runtime (specification section 8).
+<strong>Decision.</strong> Every journey completes with tools and prompts alone. Resources, elicitation, MCP
+Apps, tasks and skills improve the experience when the client declares them.
+<strong>Consequences.</strong> No logic may live only in an MCP App or only in a skill. Each primitive has a
+documented fallback (see <a href="../specs/mcp-surface/#fallbacks">MCP surface</a>). Plan approval was to fall
+back to the host's native confirmation of <code>plan_apply</code>; gate G0 (D-03) replaced this by an approval
+outside the model, in <code>tct</code> or the app.</p>
+<h3 id="adr-04-short-technical-tool-catalogue-procedures-in-skills-arch-07">ADR-04 — Short technical tool catalogue; procedures in skills (ARCH-07)<a class="headerlink" href="#adr-04-short-technical-tool-catalogue-procedures-in-skills-arch-07" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> About 25 atomic, technical tools replace the 45 mixed tools of 1.x. Reading goes
+through resources; procedures (the journeys) go through skills and prompts shipped with the
+server. Deterministic skill scripts call the CLI (<code>tct stats --json</code>, <code>tct sample</code>) instead of
+duplicating code.
+<strong>Consequences.</strong> <code>propose_*</code> (10 tools) collapse into one typed <code>plan_add_ops</code>. Business macros
+(<code>write_summary</code>, <code>build_graph</code>, <code>find_duplicates</code>) become skills over atomic tools. Undo stays a
+user-only action (CLI, app), never an agent tool.</p>
+<h3 id="adr-05-who-reasons-the-client-runtime-plus-local-inference-no-key-on-the-server-q-05">ADR-05 — Who reasons: the client runtime, plus local inference; no key on the server (Q-05)<a class="headerlink" href="#adr-05-who-reasons-the-client-runtime-plus-local-inference-no-key-on-the-server-q-05" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Context.</strong> Sampling is deprecated, so the server cannot borrow the client's model. Options were
+runtime only, server only (1.x style endpoint), or mixed.
+<strong>Decision.</strong> An LLM is always reached through a <strong>client runtime</strong>, and the key always stays on
+the client side. Two paths: (1) an existing runtime (Claude Code, opencode, Vibe…) which manages
+its own model access; (2) without one, telcontar's <strong>embedded runtime</strong> (Pydantic AI, ADR-15),
+which keeps its key in the OS keyring. The MCP server itself holds no model key. Low-cost bulk
+work (pre-qualification, classification, entities) goes to <strong>local inference</strong> (ADR-14). A
+server-side endpoint, jev included, is set aside for now.
+<strong>Consequences.</strong> Outside an existing runtime (CLI, right-click, app, scheduled tasks) the
+embedded runtime reaches the LLM. Interactive and deep analysis run in the runtime, in batches
+and jobs so they do not saturate its context. Jev (TypeSafe) is parked (Q-13 moot).</p>
+<p><strong>Gate G4 outcome (2026-12-18):</strong> the embedded runtime's providers are <strong>OpenAI-compatible endpoints
+only</strong> (Chat Completions by default, the Responses API per provider, Azure OpenAI with
+<code>api_version</code>); the other providers Pydantic AI supports natively are not offered. Its scope is
+widened, see ADR-15. Implemented in Phase 37 (AL3a, <code>telcontar/agent/</code>): the key stays in the OS
+keyring, the provider commands are user-only and a <code>base_url</code> is https or http to this machine.</p>
+<h3 id="adr-06-a-local-daemon-owns-the-knowledge-bases-q-06-arch-05">ADR-06 — A local daemon owns the knowledge bases (Q-06, ARCH-05)<a class="headerlink" href="#adr-06-a-local-daemon-owns-the-knowledge-bases-q-06-arch-05" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Context.</strong> The graph engine (like SQLite in write mode) accepts one writer per base, and several
+clients may want the same base at once (a runtime, the app, the right-click, a scheduled task).
+<strong>Decision.</strong> An on-demand local daemon (<code>tct daemon</code>). The first client starts it; it owns the
+bases and stops after inactivity. <code>tct mcp</code> (stdio), the CLI and the app connect to it through a
+local named channel (named pipe on Windows, Unix socket elsewhere). A permanent Windows service
+is rejected (admin rights, heavier cyber review).
+<strong>Consequences.</strong> One writer, durable jobs that survive the client, file watching and the
+embedded runtime in one place. Cost: a process lifecycle to handle (start, idle stop, upgrade,
+crash). See <a href="../specs/daemon-cli/">Daemon &amp; CLI</a>.</p>
+<p><strong>Gate G2 outcome (2026-12-08):</strong> on Windows ARM64 (laptop) and x86 (managed work PC) the detached
+launch works (3.3 s and 9.7 s to answer; the daemon runs in a job object and stops cleanly), and
+<code>tests/daemon/test_windows.py</code> with <code>tests/mcp/test_phase32_acceptance.py</code> pass (11 tests) on both.
+Not verified on any real Windows host: the refusal of another OS user at the named pipe (needs a
+second account; the managed PC does not allow one), covered by <code>ci-windows.yml</code> only.</p>
+<p><strong>Phase 0 outcome (POC-6, 2026-11-29, provisional):</strong> go with workarounds
+(<a href="../poc/daemon-ipc/">report</a>). The on-demand daemon works on Linux and Windows: one daemon under
+concurrent starts, one SQLite writer for two CLIs and an MCP relay, idle stop, crash recovery.
+Open failure: on Windows the MCP SDK's job object kills a daemon started by <code>tct mcp</code> when the host
+exits. Phase 31 must either start the daemon outside the job (a WMI launch survived in CI; not
+tested with endpoint protection or the unsigned packaged build) or accept resume-on-next-start. The
+cross-user pipe check is pending.</p>
+<p><strong>Phase 31 outcome (AF1, 2026-12-06):</strong> the daemon is built (<code>telcontar/daemon/</code>). The socket lives
+under the data folder (<code>&lt;home&gt;/daemon/daemon.sock</code>, with a <code>/tmp/telcontar-&lt;uid&gt;/</code> fallback over
+100 bytes), never under <code>$XDG_RUNTIME_DIR</code>. On Windows the launch order is: plain detached when not
+in a Job Object, break away, then WMI, then inside the job (the jobs then resume at the next start).
+The WMI path is ported from the POC-6 spike but is not run in the Linux container; the managed-PC
+proof moves to Gate G2 (D-08; <code>tests/daemon/test_windows.py</code> runs on <code>ci-windows.yml</code>). A stale
+socket is replaced by binding beside it and renaming over it, because telcontar calls no deletion
+API (MEC-18). A cross-user check exists on both platforms (<code>SO_PEERCRED</code>, and the process-token
+check on the pipe); the manual check on Windows stays at Gate G2. File watching uses <code>watchfiles</code>,
+not <code>watchdog</code> (user decision, 2026-12-06: a <code>win_arm64</code> wheel in the lock, and no noise from read
+events); the daemon runs one watcher per open base and scans a changed base on its own unless the
+base's <code>kb.toml</code> sets <code>auto_scan = false</code> (see <a href="../specs/daemon-cli/#file-watching-mec-17">Daemon &amp; CLI</a>).</p>
+<h3 id="adr-07-text-files-in-tct-are-the-source-of-truth-q-03">ADR-07 — Text files in <code>.tct/</code> are the source of truth (Q-03)<a class="headerlink" href="#adr-07-text-files-in-tct-are-the-source-of-truth-q-03" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Context.</strong> Options were SQLite with text exports, text files with derived indexes, or the graph
+engine alone.
+<strong>Decision.</strong> Records, knowledge units, taxonomies and the journal are <strong>text files in <code>.tct/</code></strong>
+(JSONL and YAML). Locally, <strong>SQLite</strong> holds operational state and the full-text index (FTS5);
+<strong>the graph engine</strong> (LadybugDB, ADR-09) holds the graph and vectors. Both are rebuildable from
+<code>.tct/</code>.
+<strong>Consequences.</strong> The engines stay replaceable; a colleague who opens the directory rebuilds
+indexes without paying for analysis again. The core must write text records atomically and keep
+them sync-friendly (see <a href="../specs/repository/">Repository</a>).</p>
+<h3 id="adr-08-hybrid-state-location-portable-mode-q-04">ADR-08 — Hybrid state location; portable mode (Q-04)<a class="headerlink" href="#adr-08-hybrid-state-location-portable-mode-q-04" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> Shareable, expensive results travel with the directory in <code>.tct/</code> (text). Open
+databases (state.db, graph, caches) stay in a per-user local folder. A <code>portable</code> setting in
+<code>kb.toml</code> puts local state in <code>.tct/local/</code> (excluded from sharing) for non-synced locations (local
+disk, USB key); it is refused on OneDrive, SharePoint, Dropbox and network shares. Costly
+embeddings, if ever shared, travel as closed Parquet files under <code>records/</code>, never as an open
+database.
+<strong>Consequences.</strong> No open binary database is ever exposed to sync conflicts; one writer per base
+holds even when colleagues share the folder.</p>
+<h3 id="adr-09-ladybugdb-as-the-graph-engine-as-a-rebuildable-projection-q-07-mec-08">ADR-09 — LadybugDB as the graph engine, as a rebuildable projection (Q-07, MEC-08)<a class="headerlink" href="#adr-09-ladybugdb-as-the-graph-engine-as-a-rebuildable-projection-q-07-mec-08" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Amended at gate G0 (2026-12-05): <strong>Relate is the default engine, LadybugDB the fallback</strong>,
+SQLite tables the last resort. The text below is the original decision, which was conditional on
+POC-1; the outcomes after it tell how it changed.
+<strong>Context.</strong> LadybugDB is the MIT-licensed community fork of Kuzu (embedded property graph,
+Cypher, full-text and vector indexes, graph algorithms). It is young, mostly carried by one
+maintainer, still 0.x (migrations by export/import), and single-writer.
+<strong>Decision.</strong> Use it behind a core <strong>graph access layer</strong> that isolates the engine, with a pinned
+version, as a projection rebuilt from <code>.tct/records/</code>.
+<strong>Consequences.</strong> Replacing the engine costs one adapter, not a data migration.</p>
+<p><strong>Phase 0 outcome (POC-1, 2026-11-29, provisional):</strong> go with workarounds
+(<a href="../poc/graph-engine/">report</a>). <code>ladybug</code> pinned to 0.23.0, its <code>fts</code> extension vendored and pinned
+by SHA-256. On <code>sirh</code> M (Linux, 2 vCPU) the rebuild takes 4 s and the worst journey query p95 is
+57 ms. Algorithms run in <code>networkx</code> (the native <code>algo</code> extension does not load). Only the daemon
+opens the database. A read-only database is not a security boundary: <code>graph_query</code> accepts
+allow-listed Cypher only. On Windows the wheel loads only when <code>libssl-3-x64.dll</code> and
+<code>libcrypto-3-x64.dll</code> sit beside it, so the package carries OpenSSL 3 and owns its updates.
+<strong>Plan B is now SQLite node and edge tables</strong> (not DuckDB + DuckPGQ): faster on most queries, built
+in and offline, but no Cypher. Upgrades change the pin and rebuild from <code>.tct/records/</code>.</p>
+<p><strong>Follow-up (2026-12-03, proposed):</strong> Relate 1.5.0 (Neo4j Labs, Apache-2.0) was measured the same
+way (<a href="../poc/graph-engine/#follow-up-relate-2026-12-03">report</a>). It loads without extra DLLs, has
+built-in full text with accent folding, and its read-only handle and <code>EXPLAIN</code> contain
+model-written Cypher; it loads as installed and frozen on the Windows runner. On <code>sirh</code> M its 3-hop
+neighbourhood p95 is 346 ms on the Linux host (criterion 300 ms) and 231 ms on the Windows runner;
+it holds the whole graph in memory (1.2 GB for L); it is three weeks old. Proposed: Relate replaces
+SQLite as plan B, because it keeps the Cypher contract; SQLite tables stay the last resort. Both
+engines are checked again before AI1 pins one.</p>
+<p><strong>Follow-up (2026-12-05, Windows ARM64):</strong> LadybugDB publishes no extension for <code>win_arm64</code>, so
+it has no full-text search there. Relate has no <code>win_arm64</code> wheel on PyPI; its sdist builds in CI
+and passes natively (<a href="../poc/graph-engine/#windows-arm64-2026-12-05">report</a>). An x64 build runs on
+ARM64 through Windows emulation. Whether 2.0 ships a native ARM64 build is decision D-14 of the G0
+book; a native build with LadybugDB is not possible today.</p>
+<p><strong>G0 outcome (2026-12-05):</strong> decided D-01. <strong>Relate 1.5.0 is the default engine and LadybugDB 0.23.0
+the fallback</strong>, both behind the graph access layer with one contract test suite, because Relate
+needs no DLL, folds accents, contains model-written Cypher and runs natively on Windows ARM64, where
+LadybugDB has no full text. On the maintainer's ARM64 laptop, <code>sirh</code> M gives a 3-hop p95 of 160 ms
+(criterion 300 ms) and a rebuild of 6 to 10 s. Windows Sandbox confirms both frozen checks. Native ARM64 (D-14)
+needs a <code>relate-db</code> wheel built by us from the pinned sdist. The graph stays a projection
+rebuilt from <code>.tct/records/</code>, so swapping engines costs an adapter. AI1 pins both and measures
+both again on Windows before it does.</p>
+<h3 id="adr-10-trash-and-quarantine-are-distinct-q-10-mec-18">ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)<a class="headerlink" href="#adr-10-trash-and-quarantine-are-distinct-q-10-mec-18" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> The <strong>trash</strong> is <code>.tct/bin/</code>: an approved plan moves discarded files there (each batch
+keeps original paths for exact restore). Only <strong>purge</strong>, a user-only and journaled action, deletes.
+<strong>Quarantine</strong> becomes a marker on a document record (to re-analyse, or awaiting a human decision,
+with a reason); the file does not move. "Never delete" stays absolute for the agent.
+<strong>Why <code>.tct/bin/</code>.</strong> One hidden folder at the root, already excluded from scans and indexes, that
+travels with the directory (a colleague can restore). <code>.bin/</code> is generic and may already exist;
+<code>.tct-bin/</code> adds a second root folder for no gain (on one volume, trashing is a rename either way).</p>
+<h3 id="adr-11-approval-by-policy-mec-21-q-14">ADR-11 — Approval by policy (MEC-21, Q-14)<a class="headerlink" href="#adr-11-approval-by-policy-mec-21-q-14" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> The user approves <strong>principles</strong>, not each operation: target structure (taxonomy),
+decision criteria (trash, quarantine, archive), naming convention, confidence thresholds. Plans
+that conform to the approved, versioned policy run without line-by-line review; deviations, cases
+below threshold and a control sample surface for review. Everything stays journaled and undoable.
+Ventilation may run unattended inside an approved policy.
+<strong>Consequences.</strong> <code>APPROVAL_MODE</code> remains and is enforced by the server; <code>destructive_only</code> finally
+matches its documentation (read-only and non-destructive ops run freely).</p>
+<h3 id="adr-12-domain-profiles-in-markdown-with-yaml-front-matter-mec-22-q-32-q-23">ADR-12 — Domain profiles in Markdown with YAML front matter (MEC-22, Q-32, Q-23)<a class="headerlink" href="#adr-12-domain-profiles-in-markdown-with-yaml-front-matter-mec-22-q-32-q-23" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> A profile is a Markdown file: a schema-validated YAML header (types, roles, fields,
+naming, KU types, capitalisation criteria, expected documents, taxonomy templates) plus free-text
+rules that guide the model. A generic profile is the default; the three 1.x profiles are kept and
+converted; each base may override its profile; the app edits profiles.</p>
+<h3 id="adr-13-graph-first-dialogue-semantic-search-after-20-q-20">ADR-13 — Graph-first dialogue; semantic search after 2.0 (Q-20)<a class="headerlink" href="#adr-13-graph-first-dialogue-semantic-search-after-20-q-20" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> Dialogue resolves a request to graph nodes (concepts and aliases, actors,
+organisations, events, categories) and navigates relations down to knowledge units, fragments and
+documents. Full-text search (SQLite FTS5) only finds entry points and fills gaps; full text is
+read last. Semantic search is an option after 2.0.</p>
+<h3 id="adr-14-local-inference-as-an-optional-extra-telcontarlocal-q-31">ADR-14 — Local inference as an optional extra (<code>telcontar[local]</code>) (Q-31)<a class="headerlink" href="#adr-14-local-inference-as-an-optional-extra-telcontarlocal-q-31" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted (model choices validated in Phase 0, POC-3).
+<strong>Decision.</strong> Tier 0 (CPU, no LLM: GLiNER2-family entity/PII extraction, zero-shot classifiers,
+multilingual embeddings and a reranker, run by ONNX Runtime, about 1 GB) is optional but
+recommended. Tier 1 (a small local LLM via llama.cpp, Ollama or LM Studio, for extraction and graph
+population) is optional; the roadmap schedules it after 2.0 (scope cut accepted on 2026-11-28 —
+the 2.0 critical path does not need it). Without local inference, the fallback is LLM analysis through the runtime (costlier,
+lighter in dependencies). Routing is a <strong>global, permanent per-task-type setting</strong> (local vs
+runtime), never decided document by document. Weights are downloaded by <code>tct models pull</code> after a
+hardware check, with verified hashes and an optional internal mirror; licence and origin are shown,
+with a non-Chinese alternative at each tier.</p>
+<p><strong>Phase 0 outcome (POC-3, 2026-11-29, provisional):</strong> go with workarounds
+(<a href="../poc/local-inference/">report</a>). Tier 0 stays optional and is not preselected. Models: GLiNER2.5
+multi (entities, PII) and GLiNER2.5 multi-Decide (classification), quantised ONNX, both Apache-2.0
+and non-Chinese. Default routing: <code>entities</code> and <code>pii</code> local as a background job when the extra is
+installed; <code>prequalify</code> and <code>classify</code> runtime; <code>pair_presort</code> lexical (MinHash) with no model. No
+reranker in 2.0. No model reaches 5 documents/s on 2 vCPU. All quality figures are synthetic
+(ADR-22). Keeping entities and PII local despite the speed failure needs confirmation at gate G0.</p>
+<p><strong>G0 outcome (2026-12-05):</strong> confirmed (D-04). Tier 0 is optional; entities and PII run local as a
+background job. Classification is opt-in and never the default, and Phase 33 checks measured floors
+(entities and PII at least 0.2 docs/s on 2 vCPU) instead of 5 docs/s. The wizard shows hardware
+check, size, speed, quality, licence and origin before any download. The maintainer's Snapdragon X
+laptop measures 0.54 docs/s (entities) natively and a sixth of the classification speed under x64
+emulation, so native ARM64 builds matter.</p>
+<h3 id="adr-15-local-web-app-plus-a-minimal-embedded-runtime-q-15-q-16">ADR-15 — Local web app plus a minimal embedded runtime (Q-15, Q-16)<a class="headerlink" href="#adr-15-local-web-app-plus-a-minimal-embedded-runtime-q-15-q-16" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted; the embedded runtime's scope beyond the 2.0 minimum was to be decided after
+first user feedback, and Gate G4 widened it (see its outcome below).
+<strong>Decision.</strong> App form B: a light local web app served by the daemon, opened in the browser or a
+pywebview window. Its views are also the MCP Apps (one code base). The embedded runtime is built
+on <strong>Pydantic AI</strong> (fast-agent watched as an alternative); its 2.0 scope is bulk analysis,
+ventilation, right-click and scheduled tasks. Full dialogue in the app is decided after 2.0
+feedback. The view toolchain may use a JavaScript build chain (Node a priori); the exact stack is
+chosen by Phase 0 POC-5.
+<strong>Rejected.</strong> Embedding opencode, Goose or Hermes (heavy binaries, moving APIs, code agents with a
+shell to restrain); writing our own agent loop (the 1.x maintenance trap); keeping NiceGUI
+(nothing reusable as MCP Apps).</p>
+<p><strong>Phase 0 outcome (POC-4, 2026-11-29, provisional):</strong> go with workarounds
+(<a href="../poc/embedded-runtime/">report</a>). <code>pydantic-ai-slim[openai,mcp]</code> 2.77.0 installs with <code>mcp</code> 2.3.0
+and covers tools, prompts, resources, subscription, form elicitation, streaming and deferred
+skills, at about 46 MB added to a minimal core. telcontar ports the <code>reasoning_effort</code> retry as a
+wrapper model. Skills use the core deferred capability, not <code>pydantic-ai-skills</code> (its defaults can
+run scripts and read files). The runtime always registers an elicitation handler, is built from an
+explicit capability list with a test on the exact tool set, and receives its key and endpoint from
+telcontar. A real provider and the Windows keyring are pending. fast-agent was not evaluated.</p>
+<p><strong>Phase 0 outcome (POC-5, 2026-11-29, provisional):</strong> go with workarounds
+(<a href="../poc/view-toolchain/">report</a>). Views are built with Vite and Preact into one self-contained
+HTML page each. Sources in <code>views/</code>; built pages committed under <code>telcontar/web/views/</code> and
+rebuilt and compared in CI, so Node is needed only to change or test them. The reference MCP Apps
+host does not declare MCP Apps in its client capabilities, so app-only tools cannot be protected by
+that declaration alone. A real MCP Apps client is pending.</p>
+<p><strong>G0 outcome (2026-12-05):</strong> decisions D-05 and D-06 and four points. Pydantic AI stays, without
+<code>pydantic-ai-skills</code> (it does not start on Windows; revisit if patched). A real endpoint ran the
+skill, streaming and approval, and the Windows keyring check passed. Claude Desktop renders the
+view and records a decision, declares MCP Apps and declares no elicitation, so the view carries a
+decision token of its own. The runtime speaks Chat Completions by default and the Responses API
+where the provider selects it. It keeps one keyring entry per provider, own to 2.x; the 1.x entry
+(service <code>telcontar</code>, key <code>llm_api_key</code>) is read once to migrate and never modified.</p>
+<p><strong>Gate G4 outcome (2026-12-18):</strong> the 2.0 scope of the embedded runtime is widened, by user
+decision: every journey of the specs (discovery, dialogue, taxonomy, ventilation, bundles,
+capitalisation, health check) runs in it, and it takes in the backlog item "full dialogue in the app
+(app option C, Q-15)", so the dialogue is no longer left to feedback after 2.0. Its providers are
+OpenAI-compatible endpoints only (ADR-05). Built in three steps: AL3a (the core, Phase 37), AL3b
+(headless jobs) and AL3c (the dialogue). AL3a is in <code>telcontar/agent/</code>: <code>pydantic-ai-slim[mcp]</code>
+pinned to 2.82.0 (not the <code>[openai]</code> extra, which pulls <code>tiktoken</code>, with no win_arm64 wheel), a
+contract test on each bump, and the exact tool set tested. Details:
+<a href="../specs/app-runtime/#embedded-runtime-adr-05-adr-15">App &amp; runtime</a>.</p>
+<p><strong>Phase 37 outcome, AL3b (2026-12-19):</strong> the headless runs serve a worklist with <strong>one agent run per
+document</strong>, not one per batch: a run per batch resent every document read so far with each
+request, so the cost grew with the square of the batch, while one run per document keeps each
+request to one document's text and the cost linear in the corpus. The code serves the batches
+(<code>worklist.next</code>), the model gets the journey's skill and only that journey's tools, the user starts
+the run (<code>runtime.serve</code> is user-only) after an estimate, and the run stops at twice the estimate or
+at the base's cap. See <a href="../specs/app-runtime/#headless-runs">App &amp; runtime</a>.</p>
+<h3 id="adr-16-fragments-are-the-unit-of-knowledge-mec-19-q-30">ADR-16 — Fragments are the unit of knowledge (MEC-19, Q-30)<a class="headerlink" href="#adr-16-fragments-are-the-unit-of-knowledge-mec-19-q-30" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> The document stays the unit of identity and action (move, classify, dedupe, trash).
+The fragment, cut along the format's native structure (slide, PDF page, titled Word section, Excel
+sheet, e-mail in a thread), is the unit of knowledge: mentions, entities and KUs attach to it and
+aggregate to the document. Poor fragments (title slide, near-empty page) merge into the next one.</p>
+<h3 id="adr-17-knowledge-unit-typology-short-common-list-extensible-per-profile-q-08">ADR-17 — Knowledge-unit typology: short common list, extensible per profile (Q-08)<a class="headerlink" href="#adr-17-knowledge-unit-typology-short-common-list-extensible-per-profile-q-08" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted. See <a href="../specs/knowledge-model/#knowledge-units-mec-11-q-08">Knowledge model</a>.</p>
+<h3 id="adr-18-physical-classification-by-default-virtual-as-an-option-q-09-mec-14">ADR-18 — Physical classification by default, virtual as an option (Q-09, MEC-14)<a class="headerlink" href="#adr-18-physical-classification-by-default-virtual-as-an-option-q-09-mec-14" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> Applying a taxonomy moves files by default. Virtual organisation (categories and
+views without moving files) is an option, recommended where a move breaks links (SharePoint).</p>
+<h3 id="adr-19-one-user-per-base-locally-remote-sources-stay-a-track-q-22">ADR-19 — One user per base, locally; remote sources stay a track (Q-22)<a class="headerlink" href="#adr-19-one-user-per-base-locally-remote-sources-stay-a-track-q-22" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> No shared multi-user service or SaaS in 2.x. SharePoint and OneDrive are covered by
+their file sync. Remote sources without a file view (a MediaWiki, an EDMS behind its own MCP
+server) are out of scope but must not be closed off: the core keeps a <strong>source interface</strong> (the
+file system is its first implementation), identifiers that do not assume a file path, and plan
+operations described independently of the file system (specification annex C).</p>
+<h3 id="adr-20-signing-via-signpath-foundation-q-17">ADR-20 — Signing via SignPath Foundation (Q-17)<a class="headerlink" href="#adr-20-signing-via-signpath-foundation-q-17" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Amended on 2026-11-29: signing is deferred to the backlog; Windows ships an
+unsigned MSI.</p>
+<p><strong>Amendment (2026-11-29).</strong> SignPath Foundation refused the application for now, because the
+project is not yet adopted widely enough. Windows artifacts are still produced, but unsigned,
+with a <code>.sha256</code> file and a build provenance attestation. No other certificate (Certum) is
+bought for now. MSIX-first no longer applies: Microsoft supports unsigned MSIX packages for
+testing only, and one with executables needs admin rights
+(<a href="https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package">unsigned packages</a>).
+The maintainer chose an <strong>unsigned MSI</strong> (per user, no admin) around the PyInstaller bundle,
+with the zip kept beside it. POC-7 did not test an MSI; Phase 38 does.
+Apply again when adoption has grown. The text below is the original decision.</p>
+<p><strong>Decision.</strong> Sign Windows builds through SignPath Foundation (free for OSI open source; signed
+from the public repository via GitHub Actions; publisher shown as "SignPath Foundation"; admission
+not guaranteed). Fallback: a Certum Open Source certificate (about €69 the first year). Azure
+Artifact Signing only accepts individuals in the US and Canada, so it only applies if a legal
+entity carries the project. Signing does not bypass SmartScreen reputation building or AppLocker /
+WDAC rules; a stable publisher reduces the latter to one IT rule.</p>
+<p><strong>Phase 0 outcome (POC-7, 2026-11-29, provisional):</strong> Windows package format: unsigned per-user MSI
+(WiX), zip kept (<a href="../poc/windows-packaging/">report</a>). The MSI was not tested in Phase 28. The MCPB
+<code>binary</code> server type accepts the PyInstaller build in CI; Claude Desktop is not yet checked. MSIX
+waits for code signing.</p>
+<p><strong>G0 outcome (2026-12-05):</strong> unsigned per-user MSI confirmed, zip kept (D-10). The MSI installs,
+updates and uninstalls on the maintainer's laptop; Claude Desktop installs the <code>.mcpb</code> (45 tools).
+The tool is WiX 7.0.1 (D-09), built in CI with the <code>wix7</code> EULA accepted. A non-administrator account
+on a client machine is not tested; the zip covers it. Windows ARM64 gets its own package (D-14).</p>
+<hr />
+<h2 id="repository-level-decisions-2026-11-28">Repository-level decisions (2026-11-28)<a class="headerlink" href="#repository-level-decisions-2026-11-28" title="Permanent link">&para;</a></h2>
+<h3 id="adr-21-branching-and-code-layout-during-the-refonte">ADR-21 — Branching and code layout during the refonte<a class="headerlink" href="#adr-21-branching-and-code-layout-during-the-refonte" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> <code>develop</code> carries 2.x. <code>maint/1.x</code> is branched from tag <code>v1.3.0</code> for security fixes
+(<code>v1.3.x</code> tags). 2.x pre-releases go <code>develop</code> → <code>main</code> and are tagged there. New code lives in a
+new <code>telcontar/</code> package; useful 1.x modules (guards, extraction, egress, credentials) are
+<strong>ported</strong> into the core in Phases 29–30; <code>host/</code>, <code>server/</code>, <code>config/</code>, the NiceGUI app and the
+1.x test suite were deleted in Phase 31 (2026-12-06), when the MCP SDK v2 replaced <code>mcp&lt;2</code>
+(<code>mcp&gt;=2.3,&lt;2.4</code>). The <code>telcontar</code> script stays as an alias of <code>tct</code> until 3.0.</p>
+<h3 id="adr-22-validation-on-synthetic-corpora-with-ground-truth">ADR-22 — Validation on synthetic corpora with ground truth<a class="headerlink" href="#adr-22-validation-on-synthetic-corpora-with-ground-truth" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted.
+<strong>Decision.</strong> All milestone checks that the specification phrases as "on real corpora" use
+<strong>generated synthetic corpora</strong> with a ground-truth manifest (three domains, three languages, three
+sizes). See <a href="../specs/testing-validation/">Testing &amp; validation</a>.
+<strong>Consequences.</strong> Reproducible, CI-runnable gates. Known weakness: synthetic text under-represents
+real-world mess (scans, odd encodings, real French prose quality); model-quality claims are
+therefore labelled "on synthetic corpora" until a user confirms them on real data.</p>
+<h3 id="adr-23-english-for-repository-files">ADR-23 — English for repository files<a class="headerlink" href="#adr-23-english-for-repository-files" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted. Roadmap, specs and docs are written in English; requirement and question IDs
+link back to the French specification.</p>
+<hr />
+<h2 id="design-decisions-made-in-the-detailed-specs">Design decisions made in the detailed specs<a class="headerlink" href="#design-decisions-made-in-the-detailed-specs" title="Permanent link">&para;</a></h2>
+<p>These fill gaps that the specification leaves open. The product owner <strong>accepted ADR-24 to ADR-30 on
+2026-11-28</strong>. ADR-31 and ADR-32 came later, in the Phase 29 sprint, and are not covered by that
+acceptance. The product owner decided ADR-33 in the Phase 30 sprint. Record any change here.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Spec</th>
+<th>Implemented in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADR-24</td>
+<td>Two identifiers: <code>content_id</code> = sha256 of the bytes (identity of analysis, as in 1.x) and <code>doc_id</code> = a ULID that follows one document's lineage across modifications and moves. Duplicates are several locations sharing one <code>content_id</code>.</td>
+<td><a href="../specs/repository/#identifiers">Repository</a></td>
+<td>Phase 29</td>
+</tr>
+<tr>
+<td>ADR-25</td>
+<td>Record files are append-only JSONL <strong>shards</strong>, 256 per sharded kind, last-write-wins per id, compacted atomically; one schema version per line. See below for the shard key.</td>
+<td><a href="../specs/repository/#record-files">Repository</a></td>
+<td>Phase 29</td>
+</tr>
+<tr>
+<td>ADR-26</td>
+<td>Local state under <code>platformdirs</code> user data dir (<code>%LOCALAPPDATA%\telcontar\</code> on Windows), one folder per base id; overridable by <code>TCT_HOME</code> for tests.</td>
+<td><a href="../specs/repository/#local-state">Repository</a></td>
+<td>Phase 29</td>
+</tr>
+<tr>
+<td>ADR-27</td>
+<td>Daemon IPC = JSON-RPC 2.0 over a per-user named pipe / Unix socket. A <code>KbClient</code> interface has an in-process implementation (tests) and a daemon implementation (the default). See below for the measures.</td>
+<td><a href="../specs/daemon-cli/">Daemon &amp; CLI</a></td>
+<td>Phases 28, 29, 31</td>
+</tr>
+<tr>
+<td>ADR-28</td>
+<td><code>analyze</code> never calls an LLM itself: it runs local-inference stages and returns a worklist of batches that the runtime (existing or embedded) reasons over and writes back with <code>doc_set_metadata</code>.</td>
+<td><a href="../specs/mcp-surface/#analysis-contract">MCP surface</a></td>
+<td>Phase 33</td>
+</tr>
+<tr>
+<td>ADR-29</td>
+<td>Prompt and skill identifiers in English (<code>discover</code>, <code>taxonomy</code>, <code>ventilate</code>, <code>bundles</code>, <code>capitalise</code>, <code>ask</code>, <code>check</code>), since English became the default language (Q-25) after the specification listed French ids (<code>decouvrir</code>, <code>plan-classement</code>, …). Titles stay translated in EN/FR/DE.</td>
+<td><a href="../specs/mcp-surface/#prompts">MCP surface</a></td>
+<td>Phase 32</td>
+</tr>
+<tr>
+<td>ADR-30</td>
+<td><code>APPROVAL_MODE</code> gains a <code>policy</code> value implementing MEC-21 (conforming ops auto-approved; deviations, below-threshold cases and a control sample reviewed); <code>policy_propose</code> is an MCP tool but approving a policy is user-only.</td>
+<td><a href="../specs/safety-policy/#approval">Safety &amp; policy</a></td>
+<td>Phase 35</td>
+</tr>
+<tr>
+<td>ADR-31</td>
+<td>File-axis state is <strong>derived from stored facts and never stored</strong>; <code>new</code>, <code>modified</code> and <code>moved</code> are relative to the last completed scan. See <a href="#adr-31-file-axis-state-semantics">ADR-31</a>.</td>
+<td><a href="../specs/document-state/#file-axis">Document state</a></td>
+<td>Phase 29</td>
+</tr>
+<tr>
+<td>ADR-32</td>
+<td>L1 pre-qualification writes <strong>location deductions on the document record and embedded deductions on the content record</strong>, one source per field per document. See <a href="#adr-32-l1-pre-qualification-where-deductions-live">ADR-32</a>.</td>
+<td><a href="../specs/document-state/#knowledge-axis">Document state</a></td>
+<td>Phase 29</td>
+</tr>
+<tr>
+<td>ADR-33</td>
+<td>A stored value's <code>basis.profile_version</code> holds the <strong>version of the field's definition</strong> in the profile (<code>fields.&lt;f&gt;.version</code>), not the profile's own version. See <a href="#adr-33-profile-versions-are-per-field">ADR-33</a>.</td>
+<td><a href="../specs/profiles/#rules">Profiles</a></td>
+<td>Phase 30</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ADR-25, the shard key (clarified 2026-12-05).</strong> Ids are not hex: a ULID starts with its timestamp, and a
+fragment id holds a locator. So the shard is the first two hex digits of <code>sha256(shard_key)</code>. The key is
+the record id, except for a fragment, which follows its content id. Only <code>doc</code>, <code>content</code>, <code>fragment</code>
+and <code>ku</code> are sharded; the other kinds are one file each.</p>
+<p><strong>ADR-27, the outcomes.</strong></p>
+<ul>
+<li><em>POC-6 (provisional):</em> one JSON object per line, with stdlib <code>asyncio</code> and <code>pywin32</code>. The relay adds 1.2
+  to 3.1 ms p95 on CI runners, and 5.5 to 7.8 ms on a loaded 2 vCPU host (target: under 5 ms). The Unix
+  socket lives under the data directory, not <code>$XDG_RUNTIME_DIR</code>.</li>
+<li><em>Phase 31 (2026-12-06):</em> <code>DaemonClient</code> is the default client of the CLI. The protocol version is 1, and a
+  line is at most 16 MiB. After a lost connection, a read-only method is sent once more; a write raises
+  <code>daemon_unavailable</code>.</li>
+</ul>
+<h3 id="adr-31-file-axis-state-semantics">ADR-31 — File-axis state semantics<a class="headerlink" href="#adr-31-file-axis-state-semantics" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided in the Phase 29 sprint (item AD6, 2026-12-06) and implemented in
+<code>telcontar.core.state</code>. It was added after ADR-24 to ADR-30 were accepted (2026-11-28); like them, a
+later phase may amend it.
+<strong>Context.</strong> The file axis (<code>new</code>, <code>unchanged</code>, <code>modified</code>, <code>moved</code>, <code>missing</code>, <code>ignored</code>, plus the
+<code>duplicate</code> flag) is what <code>kb.scan</code>, <code>doc.list</code> and, later, <code>tct status</code> report. It must read the
+same after <code>state.db</code> is deleted and rebuilt, and the <code>counts</code> of a scan must agree with <code>doc.list</code>.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>Derived, never stored.</strong> The records and <code>state.db</code> keep raw facts only: <code>ignored</code>, the
+   <code>missing</code> stamp and <code>last_change</code> (kind and scan). <code>state</code> and <code>duplicate</code> are computed at every
+   read. Storing a state would put history into <code>state.db</code>.</li>
+<li><strong>Relative to the last completed scan.</strong> <code>new</code>, <code>modified</code> and <code>moved</code> show only while
+   <code>last_change.scan</code> is the latest completed scan; after the next scan the document reads
+   <code>unchanged</code>. A scan is completed when its <code>scan</code> history event exists, so a failed or cancelled
+   scan has none.</li>
+<li><strong>Derivation order</strong>, first match wins: <code>ignored</code>, <code>missing</code>, the change kind of the latest
+   completed scan, <code>unchanged</code>. <code>duplicate</code> is a separate flag: true for a live document (neither
+   missing nor ignored) whose content is shared by at least two live documents.</li>
+<li><strong>Classification order</strong>, first match wins, a claimed file or document takes no further part:
+   a live document and a file at the same path (exact string, never case-folded) are <code>unchanged</code> or,
+   if the content differs, <code>modified</code>; a missing document whose own path holds an unclaimed file is
+   <code>present</code> (same content) or <code>modified</code>; content moves pair the unclaimed files of one content with
+   the unclaimed documents of that content (live ones whose path vanished, and missing ones) in
+   three passes, same file name, then same parent folder, then lexical order, with names compared by
+   NFC and case folding, and each pair is <code>moved</code>; a file still unclaimed is <code>new</code>; a live document
+   still unclaimed is <code>missing</code> (sticky). Documents under an ignored path get no change. A
+   protected path (a folder the walk could not read, a nested base, a link, a file that could not
+   be hashed) never becomes <code>missing</code> and never pairs: not seeing a file proves nothing.</li>
+<li><strong>Counts.</strong> The <code>counts</code> of a scan are the distribution of the derived states over all documents
+   after the scan, plus the derived <code>duplicate</code> total. An unchanged rescan reports <code>unchanged = N</code>.
+   The <code>scan</code> event stores the same counts.</li>
+<li><strong>A trashed file is <code>missing</code> (amended in Phase 32, AG2).</strong> A plan's <code>trash</code> op moves the file
+   into <code>.tct/bin/</code>, so it is gone from its path and the derivation reads it <code>missing</code>. No file
+   state is added. The document record carries the <code>trashed</code> marker (set by the plan, cleared by a
+   restore or an undo), which tells a trashed document from one that simply vanished. The marker is
+   a knowledge-axis marker, so <code>doc.list --state</code> (file-axis states) has no <code>trashed</code> filter;
+   <code>kb.status</code> counts it and <code>tct status --state trashed</code> filters on it.</li>
+</ol>
+<p><strong>Known limits, on purpose.</strong> A swap of two names reads as <code>modified</code> twice, not as two moves. An
+old document whose path now holds a different file reads as <code>modified</code>, not as a new file. A
+<code>missing</code> document whose content reappears anywhere reads as <code>moved</code>. All empty files share one
+content id, so they are duplicates of each other. Path equality is exact, so the NFC and NFD
+spellings of one name pair as a move. A <code>.tctignore</code> change between a crash and a resume is not
+re-evaluated for the stored change set. A <code>TctError</code> in the commit phase fails the job and leaves
+the partial effects: those documents read <code>unchanged</code> until the next scan.
+<strong>Consequences.</strong> Deleting <code>state.db</code> and reopening the base, or <code>kb.rebuild</code>, gives the same states
+and counts, because they come from the records and the history. They also depend on the history:
+without the <code>scan</code> event, every change reads <code>unchanged</code>. ADR-07's "rebuildable from <code>.tct/</code>"
+covers the projection tables only. The local-only tables of <code>state.db</code> (<code>jobs</code>, <code>scan_work</code>,
+<code>fingerprints</code>, <code>fp_untrusted</code>) are lost when the file is set aside; the next scan then rehashes
+every file, and the states stay identical.</p>
+<h3 id="adr-32-l1-pre-qualification-where-deductions-live">ADR-32 — L1 pre-qualification: where deductions live<a class="headerlink" href="#adr-32-l1-pre-qualification-where-deductions-live" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided in the Phase 29 sprint (item AD7, 2026-12-06) and implemented in
+<code>telcontar.core.state.prequal</code>. Like ADR-31, it was added after ADR-24 to ADR-30 were accepted
+(2026-11-28); a later phase may amend it.
+<strong>Context.</strong> L1 records what a file's name, folders and own metadata already tell, with no model.
+A name depends on where the file is, metadata on its bytes, and ADR-24 says copies share bytes but
+not names. The sweep runs at every scan, so it must write nothing when nothing changed, and it must
+not make a field flip between two values from one scan to the next.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>Placement.</strong> Deductions from the file name (source <code>filename</code>) and from the folder names
+   (source <code>path</code>) go on the <strong>document</strong> record: each copy keeps its own. Deductions from embedded
+   metadata (source <code>embedded</code>) go on the <strong>content</strong> record, shared by every document with the
+   same bytes (the analysis is shared, ADR-24); <code>content.embedded</code> keeps the raw dict. The fields
+   are <code>title</code>, <code>author</code> and <code>date</code>, the producer is <code>tct-prequal@1</code>, and each <code>basis</code> holds the
+   current content id (profile, taxonomy and prompt versions are null: profile-agnostic until
+   Phase 30).</li>
+<li><strong>One source per field per document.</strong> <code>filename</code> and <code>path</code> weigh the same (0.4) and
+   <code>place_field</code> replaces on a tie, so two sources writing one field would flip it at every scan.
+   The file name wins; a folder title or date is only a fallback when the file name gives none.</li>
+<li><strong>Dates</strong> are ISO prefixes (<code>YYYY</code>, <code>YYYY-MM</code>, <code>YYYY-MM-DD</code>). From embedded metadata, the date is
+   the date part (UTC) of <code>created</code>. A day-first date in a name (<code>14.03.2026</code>) is read only when it
+   is unambiguous.</li>
+<li><strong>Confidence</strong>: <code>filename</code> 0.5 for a title and 0.6 for a date; <code>path</code> 0.4 and 0.5; <code>embedded</code> 0.8
+   for a title, 0.7 for an author, 0.8 for a date. When two sources disagree, the source weights
+   decide (<code>embedded</code> 0.8 beats <code>filename</code> 0.4).</li>
+<li><strong>Provisional level.</strong> A document is <code>L1</code> only when both its document stamp and its content stamp
+   carry <code>tct-prequal@1</code>, else <code>L0</code>. It is computed in <code>doc.list</code> from the projection: no column and
+   no migration. <code>PREQUAL_PRODUCER</code> is bumped whenever the rules change, so that every record counts
+   as unstamped and is processed again.</li>
+<li><strong>One idempotent sweep</strong> after the commit phase, replayed after a crash. It never touches
+   <code>last_change</code>, <code>missing</code> or the file state. An unchanged rescan writes no record line and opens no
+   file.</li>
+</ol>
+<p><strong>Known limits, on purpose.</strong> When a moved document stops matching a name rule, the old deduced
+value stays: no field is ever deleted. A human edit lives on the content record, so every copy
+sees it, and an embedded deduction that arrives after a human value becomes a proposal. An <code>.eml</code>
+has no magic number, so it is read by its extension and its headers. Month names in file names are
+not read. The size guard only detects a size change between hashing and reading. A cloud-only
+file whose content is still unstamped is read, and so downloaded, and nothing releases it
+afterwards. Windows, OneDrive and NFC/NFD names are unverified.
+<strong>Consequences.</strong> Measured once during the AD7 sprint, not asserted by a test: a first scan of
+3,000 files took 18.6 s with the hook and 4.8 s without (about 4.6 ms per document), and an
+unchanged rescan took 1.3 s. A reader of a document sees the strongest source of each field
+(<code>merged_fields</code>), so an embedded title beats a file-name title.</p>
+<h3 id="adr-33-profile-versions-are-per-field">ADR-33 — Profile versions are per field<a class="headerlink" href="#adr-33-profile-versions-are-per-field" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided by the product owner in the Phase 30 sprint (item AE1, 2026-12-06) and
+implemented in <code>telcontar.core.profiles</code>. A later phase may amend it.
+<strong>Context.</strong> The profile spec said a profile change marks affected fields <code>stale</code>, but only those
+whose definition changed. A single profile-level version cannot say which fields changed, and
+bumping it for a harmless edit (an importance tweak) would mark every stored value stale.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>The basis holds the field's version.</strong> <code>basis.profile_version</code> of a stored value is the
+   <code>version</code> of that field's definition (<code>fields.&lt;f&gt;.version</code>, an integer, default 1). A person bumps
+   it by hand when the <em>meaning</em> of the field changes. Changing an importance does not mark values
+   stale.</li>
+<li><strong><code>null</code> means the profile was not used.</strong> A producer that did not use the profile (the L1
+   pre-qualification, ADR-32) stores <code>null</code>, and such a value is never profile-stale.</li>
+<li><strong>The profile-level <code>version</code> is informational.</strong> Nothing compares it with a stored value.
+   <code>Profile.field_version(name)</code> returns the field's version, or <code>None</code> when the profile has no such
+   field (a value stored under it is then stale).</li>
+<li><strong>Stale reasons are derived at read time, never stored:</strong> <code>content</code>, <code>profile</code>, <code>taxonomy</code>,
+   <code>prompt</code> and <code>profile_mismatch</code>.</li>
+</ol>
+<p><strong>Consequences.</strong> Editing a profile never rewrites stored values. The cost is manual: a meaning
+change that nobody versions leaves old values looking current.</p>
+<h3 id="adr-34-analysis-worklist-read-once-budget-and-local-stages">ADR-34 — Analysis: worklist, read-once, budget and local stages<a class="headerlink" href="#adr-34-analysis-worklist-read-once-budget-and-local-stages" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided in the Phase 33 sprint (items AH3, AH4 and AH5, 2026-12-09) and implemented in
+<code>telcontar.core.commands.analyze</code>, <code>telcontar.core.analysis</code>, <code>telcontar.core.budget</code> and
+<code>telcontar.core.inference.routing</code>. It refines the analysis contract of ADR-28 and the local
+inference of ADR-14. A later phase may amend it.
+<strong>Context.</strong> The server holds no model key (ADR-05): the client runtime reads the text and writes the
+fields. The server must still decide which documents and fragments the runtime reads, never offer
+the same text again and again, stop a run that costs too much, and use the local models when they
+are there. A document that was edited keeps most of its fragments, so the rule cannot hang on the
+content id.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>Read-once.</strong> The basis of a reading is <code>(doc_id, depth, fragment text_hash)</code>, kept in the local
+   table <code>offer</code>. A fragment is offered at most twice (<code>MAX_OFFERS</code> = 2). When an item is done (its
+   required fields have values at the depth), its fragments are <em>consumed</em>: their count is set to
+   the maximum, so they are not offered again. The key holds the text hash, not the content id, so an
+   edited document is offered only the fragments that changed. The depth is in the key, so <code>L3</code>
+   after <code>L2</code> reads again. An item with no fragment left is <code>skipped</code>.</li>
+<li><strong>Depth.</strong> <code>L2</code> reads an excerpt: the leading fragments up to 2,000 tokens, at least one. <code>L3</code>
+   reads every fragment. A document is <em>current at a depth</em> when each required field of its profile
+   has a value that is not stale and whose source level reaches the depth; a <code>human</code> value counts for
+   both. A value below the depth also counts when its weight (MEC-05: human 1.0, fulltext 0.9,
+   embedded 0.8, excerpt 0.7) is at least that of the source a reading at the depth would write
+   (<code>excerpt</code> at <code>L2</code>, <code>fulltext</code> at <code>L3</code>): such a reading could not replace it, so asking for the
+   field would only spend tokens. An <code>embedded</code> title is therefore not asked for at <code>L2</code> but is
+   asked for at <code>L3</code>. The <code>level</code> of such a document stays <code>L1</code> after an <code>L2</code> analysis (the level is
+   read from the sources), yet a second <code>L2</code> run offers nothing; <code>L3</code> raises it.
+   <em>Amended after gate G3 (R-06): the status showed 121 of 143 analysed documents at <code>L1</code> while the
+   worklist had nothing left, and the user could not tell a finished <code>L2</code> pass from a half-done one.
+   One function, <code>knowledge.row_level</code>, now gives both rules: an <code>embedded</code> value counts as <code>L2</code>, so
+   such a document is <code>L2</code> after an <code>L2</code> analysis.</em></li>
+<li><strong>One job, one worklist.</strong> <code>kb.analyze</code> is a job of kind <code>analyze</code> (task-capable). One job does the
+   selection, the local stages, the estimate, the cap check and the storing of the worklist. Its id
+   is <code>wl-&lt;job_id&gt;</code>. It never calls a model. It is resumable at a document boundary: the checkpoint
+   holds the selected document ids and the position, and a resumed job keeps its id. <code>kb.analyze</code>
+   resumes an interrupted analyze job only when the new parameters equal the stored ones; otherwise
+   that job is marked failed ("replaced by an analysis with other settings") and a new one starts. <code>analyze</code>
+   (the MCP tool) without <code>worklist_id</code> starts the job; with <code>worklist_id</code> it serves the next batch
+   through <code>worklist.next</code>. The batch size is the <code>batch_tokens</code> stored with the worklist, not a
+   parameter of the later call. An item has the status <code>pending</code>, <code>offered</code>, <code>done</code>, <code>skipped</code> or
+   <code>gone</code>; <code>worklist.next</code> checks every item against the live base before it serves it.</li>
+<li><strong>Budget.</strong> The cap is <strong>per run</strong>: <code>check_cap</code> compares the estimate of this call with
+   <code>cap_tokens</code> of <code>kb.toml [budget]</code> (0 means no cap) and raises <code>budget_exceeded</code>, which fails the
+   job. It never reads the ledger. The price table <code>PRICES</code> is empty on purpose: no price is bundled
+   that nobody verified, so an estimate is in tokens, and <code>price_usd</code> is <code>None</code>, never 0. The <code>ledger</code>
+   table records the cost of the local stages for reports only; a cap never reads it.</li>
+<li><strong>Local stages.</strong> <code>route(task, config, home)</code> says where a task runs, from the user's <code>[routing]</code>
+   (global and permanent). A task routed <code>local</code> whose model or extra is missing falls back to the
+   runtime with a warning in the job result, and the job goes on. Local stages send no text anywhere,
+   so they write no <code>egress</code> row, and local-only mode does not block them. Entities (when routed
+   local) write the person sidecar from the whole text; the classifier is opt-in.</li>
+<li><strong>Egress is decided twice, logged once.</strong> <code>analyze</code> asks <code>egress.decide</code> for each document and
+   leaves out what the policy would refuse the runtime (<code>blocked</code>); it writes no <code>egress</code> row. The
+   later <code>doc.text</code> call applies the policy again and logs its own rows.</li>
+</ol>
+<p><strong>Known limits, on purpose.</strong> <code>job_running</code> is checked only when <code>analyze</code> starts: a scan may start
+during an analyze job, and <code>worklist.next</code> then re-checks the items. A <code>batch_tokens</code> passed together
+with <code>worklist_id</code> is ignored. An identical re-produced value is not rewritten (it keeps its time),
+so <code>reproduce_by</code> serves that item twice and then skips it. A worklist started by a local actor
+(<code>tct analyze</code>, actor <code>cli</code>) counts <code>blocked: 0</code> under local-only mode, because <code>egress.decide</code> runs
+for the actor that starts the job; the MCP runtime that reads the worklist is still refused on each
+<code>doc_text</code> call, so no text leaks, but the estimate and the counts are optimistic. After a real
+daemon kill the ledger can hold the rows of one document twice (they are written before the
+checkpoint); the counts, the items and their order are safe, because the checkpoint state is
+reloaded from the store. The ledger is for reports only.
+<strong>Consequences.</strong> A second run over an unchanged base offers nothing and reads nothing. Tests for it
+are in <code>tests/mcp/test_phase33_acceptance.py</code>. The offer record is local state: after <code>state.db</code> is
+set aside, the next analysis offers every fragment again.</p>
+<h3 id="adr-35-the-knowledge-graph-is-a-rebuildable-projection-of-the-records">ADR-35 — The knowledge graph is a rebuildable projection of the records<a class="headerlink" href="#adr-35-the-knowledge-graph-is-a-rebuildable-projection-of-the-records" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided in the Phase 34 sprint (items AI1 to AI7, 2026-12-10) and implemented in
+<code>telcontar.core.graph</code>. It builds on <a href="#adr-09-ladybugdb-as-the-graph-engine-as-a-rebuildable-projection-q-07-mec-08">ADR-09</a>
+as amended at G0 (Relate the default engine, LadybugDB the fallback). A later phase may amend it.
+<strong>Context.</strong> G0 proved that either engine can hold the graph, with deviations: no full-text index
+inside the graph, a bulk loader that loses data silently with wrong options, and a read-only handle
+that does not make model-written Cypher safe. The graph must never be the only copy of anything,
+must stay readable by a model without letting the model write, and must survive an engine change.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>Records are the truth.</strong> The graph holds nothing the records do not hold. It is rebuilt from
+   <code>.tct/records/</code> (and the ontology) by <code>core/graph/projection.py</code>. The same projection functions
+   serve a write and a rebuild, so a graph kept up to date by writes equals a rebuilt one. The
+   acceptance test compares both, value by value (a NULL is not an empty string, <code>0</code> is not <code>False</code>),
+   on both engines, and compares the two engines with each other.</li>
+<li><strong>Freshness by stamps.</strong> A stamps file lists the size and mtime of every record file the graph was
+   built from. A read that finds a stamp changed rebuilds. A write of nodes and relations applies in
+   place. A tombstone, a merge, or a change to documents, contents or fragments rebuilds on the next
+   read (<code>GraphStore.invalidate</code>). The graph folder is local state: deleting it costs a rebuild.</li>
+<li><strong>Engine.</strong> Relate is the default (<code>[graph] engine</code> in <code>config.toml</code>); LadybugDB is opt-in. Pins:
+   <code>relate-db==1.5.0</code>, <code>ladybug==0.23.0</code>. LadybugDB loads by <code>UNWIND</code> batches, not by its bulk
+   loader. The buffer pool stays 256 MiB: a 128 MiB pool changed nothing in the measured memory.</li>
+<li><strong>No full text in the graph.</strong> Entry points come from <code>state.db</code> (SQLite FTS5), which indexes
+   content, fragments, notes, knowledge units, concepts and entities. The graph answers <em>how things
+   relate</em>; the search answers <em>where to start</em>.</li>
+<li><strong>Read-only Cypher.</strong> <code>graph_query</code> accepts a checked subset (allow-list of clauses and
+   functions, one statement, bounded). The checker, not the engine handle, is the boundary. A fuzz
+   list of 59 statements (write clauses, <code>LOAD</code>, <code>COPY</code>, <code>CALL</code>, stacked statements, case and
+   whitespace tricks) is refused over MCP on both engines, and the graph is unchanged afterwards.
+   The skill's Cypher templates use only the subset both engines run; a test runs each on both and
+   compares the rows.</li>
+<li><strong>Budgets, measured on <code>sirh</code> M</strong> (18 k nodes, 24 k relations; ground truth only, so not like for
+   like with the POC-1 figures): rebuild 8.4 s (Relate) and 5.6 s (LadybugDB); p95 under 220 ms on
+   every journey query; peak memory 360 MB (Relate) and 648 to 657 MB (LadybugDB). The budget is
+   600 MB; it gates Relate. LadybugDB is over it and is reported, not gated.</li>
+</ol>
+<p><strong>Consequences.</strong> <code>tct rebuild --graph</code> is always safe. A model's only write path to the graph is
+<code>graph_upsert</code> and <code>ku_upsert</code>, which go through the records (ADR-36). <code>uv run python -m
+benchmarks.run graph</code> repeats the measures.</p>
+<h3 id="adr-36-who-may-validate-reject-or-merge-in-the-graph">ADR-36 — Who may validate, reject or merge in the graph<a class="headerlink" href="#adr-36-who-may-validate-reject-or-merge-in-the-graph" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided in the Phase 34 sprint (items AI2 to AI4, 2026-12-10), implemented in
+<code>telcontar.core.commands.graph</code> and <code>telcontar.core.commands.ku</code>. A later phase may amend it.
+<strong>Context.</strong> A model writes concepts, entities, relations and knowledge units. The graph is what
+later answers rely on, so a model must not be able to give its own work the weight of a decision.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>A model alone</strong> may create and update nodes and relations with status <code>proposed</code>, and may merge
+   two nodes when its confidence is at least 0.8 and neither node was validated by a person.</li>
+<li><strong>A person</strong> (the CLI user, or an MCP form the user answers) is needed for <code>validated</code>, for
+   <code>rejected</code> and for source <code>human</code> on <code>graph_upsert</code>, for a merge below that confidence, and for a
+   merge that touches a node a person validated. Without a person the core raises <code>approval_required</code>
+   with <code>data.reason</code> <code>person_needed</code>. A node a person validated is not changed by a model.</li>
+<li><strong>Knowledge units.</strong> <code>ku_upsert</code> lets a model <em>reject</em> a unit it produced, with no form, because a
+   rejection removes a claim; it never lets a model <em>validate</em>. A correction that replaces a decision
+   is written as a <code>SUPERSEDES</code> relation with source <code>human</code>, after a form the user answers.</li>
+</ol>
+<p><strong>Known gaps.</strong> The two paths differ: <code>graph_upsert</code> asks a person for any rejection, <code>ku_upsert</code>
+does not. The form cannot predict a merge over a node a person validated until the call is made.
+Both are listed for gate G3.</p>
+<h3 id="adr-37-the-identity-sheet-the-readme-and-the-discovery-session">ADR-37 — The identity sheet, the README and the discovery session<a class="headerlink" href="#adr-37-the-identity-sheet-the-readme-and-the-discovery-session" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided in the Phase 34 sprint (items AI5 and AI6, 2026-12-10), implemented in
+<code>telcontar.core.sheet</code>, <code>telcontar.core.identity</code> and <code>telcontar.core.discovery</code>. A later phase may
+amend it. It refines Q-12 and Q-27.
+<strong>Context.</strong> The discovery of a base ends in a short description of it that a person can read and
+correct. It must reach the base's <code>README.md</code> without ever taking over a file the user wrote.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>The sheet is a record kind.</strong> Each save writes a new version (<code>v&lt;N&gt;</code>) with its sections; a
+   pointer record <code>readme</code> holds the rendered version. Saving the same section text again keeps the
+   section's date, so no new version appears. A hypothesis is a section that renders with an
+   <code>_(hypothesis)_</code> line.</li>
+<li><strong>Markers are consent.</strong> Telcontar writes only between <code>&lt;!-- tct:begin</code> and <code>&lt;!-- tct:end</code> in
+   the root <code>README.md</code>. It never touches a README without markers and never recreates a deleted one.
+   It creates one only when none ever existed. The result of a write is one of <code>created</code>, <code>updated</code>,
+   <code>unchanged</code>, <code>no_markers</code>, <code>damaged</code>, <code>missing</code>, <code>unreadable</code>, <code>edited</code>, <code>busy</code>, <code>none</code>. The write
+   is read back against the rendered version; the temporary file lives under <code>.tct/tmp</code>.
+   There is no plan to approve: the markers are the approval.</li>
+<li><strong>The README is not corpus.</strong> A root README that carries the begin marker is excluded from the
+   scan and the watcher.</li>
+<li><strong>Sessions.</strong> A discovery session is one record. Each round samples at most
+   <code>min(sample_cap, ceil(sample_ratio × population))</code> documents (kb.toml <code>[discovery]</code>, 0.10 and 30
+   by default; clamped), never a document twice, until every zone is read; it survives a restart.
+   The stop decision is advice computed from the record (<code>stop_state</code>); <code>close</code> does not check it.</li>
+</ol>
+<p><strong>Known limits.</strong> A model with file tools can edit the README, and that edit counts as the user's
+confirmation (the skill forbids it). <code>kb.readme</code> and <code>discovery.sample</code> do not check <code>text_withheld</code>.
+The main-actors check of the discovery acceptance is a copy of the world model: the generator
+declares the actors, it does not plant them in the documents.</p>
+<hr />
+<h3 id="adr-38-the-shape-of-the-approval-form-depends-on-the-client">ADR-38 — The shape of the approval form depends on the client<a class="headerlink" href="#adr-38-the-shape-of-the-approval-form-depends-on-the-client" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided at Gate G3 (2026-12-12), implemented in <code>telcontar.mcp.server</code>. It amends the
+single field-less form of the Gate G2 rework (AH10).
+<strong>Context.</strong> A form with no field is one step in Claude Code. opencode accepts such a form by itself,
+without showing it, so a write was journalled as approved by a person who saw nothing.
+<strong>Decision.</strong> The client named <code>claude-code</code> in <code>clientInfo</code> gets the field-less form. Every other
+client gets one boolean field, <code>approve</code>, true by default, which forces it to show the form. The model
+cannot change <code>clientInfo</code>.
+<strong>Known limits.</strong> A client that fills the default and accepts by itself would still approve. The
+opencode behaviour is read from its source and was not re-run after the change.</p>
+<hr />
+<h3 id="adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy">ADR-39 — Unattended runs may apply a plan that conforms to the approved policy<a class="headerlink" href="#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Decided by the user in Phase 35 (2026-12-12), implemented in AJ2. It settles Point 4 of
+Gate G0 and refines ADR-11 and ADR-30.
+<strong>Context.</strong> Ventilation must be able to run with nobody watching (Q-14), and until this decision
+no unattended run could apply a plan.
+<strong>Decision.</strong> In the <code>policy</code> approval mode, a plan in which every operation conforms to a policy
+the user approved, and whose preview has no error, applies without further approval. One deviation
+or below-threshold case makes the whole plan wait for a person. The control sample does not block:
+it lists operations to check after the apply. The approval of a policy is anchored on each machine
+by the digest of its rules, so a policy file edited or synced from elsewhere approves nothing. An
+approval by the policy holds for one run of a plan.
+<strong>Consequences.</strong> The history records such an approval as <code>policy:v&lt;N&gt;</code>, with the digest and the
+sample. A placement made by a model stays below threshold until a calibration measures one.
+<code>tct ventilate</code> is the unattended runner. Details and known limits:
+<a href="../specs/safety-policy/#policy-mec-21">Safety &amp; policy</a> and the
+<a href="../../security-model/">security model</a>, section 8.</p>
+<hr />
+<h3 id="adr-40-approval-relaxations-after-gate-g4">ADR-40 — Approval relaxations after Gate G4<a class="headerlink" href="#adr-40-approval-relaxations-after-gate-g4" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-18 (user decision at Gate G4 and at the Phase 37 sprint planning). The
+chat relay (AL10) is implemented in <code>telcontar.core.context</code> (<code>CallContext.person_or_chat</code>), and the
+plan relaxations (AL8) in <code>telcontar.core.decided</code>, <code>telcontar.core.policy</code>,
+<code>telcontar.core.approval</code>, <code>telcontar.core.calibration</code> and <code>telcontar.core.commands.placement</code>, and
+the bundles (AL9) in <code>telcontar.core.bundles</code> and <code>telcontar.core.commands.bundles</code>. It
+amends ADR-36 and ADR-37, the trust rule of <a href="../specs/safety-policy/#trust-rule">Safety &amp; policy</a>,
+and (AL8) ADR-11 (approval modes), ADR-30 (default policy and its anchor) and ADR-39 (calibration
+floors).
+<strong>Context.</strong> Claude Desktop shows no approval form, and a form that follows an answer the user already
+gave in the chat asks the same question twice.</p>
+<p><strong>Decision, part 1: the chat relay (AL10).</strong></p>
+<ol>
+<li>A model may relay what the user just said in the conversation. The MCP facade does not ask a form
+   for a human value any more: <code>placement_set</code> with source <code>human</code>, <code>graph_upsert</code> (<code>validated</code>,
+   <code>rejected</code>, source <code>human</code>, and the merges only a person may do) and <code>doc_set_metadata</code> with a
+   <code>human</code> field. The core records such a write with the producer or <code>status_by</code> <code>chat</code>, not <code>user</code>.</li>
+<li>Only an <code>mcp:&lt;client&gt;</code> actor may do it. A person (<code>cli</code>, <code>app</code>, <code>in-process</code>) is <code>user</code>. The
+   <code>system</code> and <code>daemon</code> actors are refused, and so is the headless client of the embedded runtime
+   (<code>tct-embedded-job</code>): nobody watches such a run, so there is no user's word to relay. The refusal
+   is <code>approval_required</code> with <code>data.reason</code> <code>person_needed</code>. The embedded dialogue
+   (<code>tct-embedded-chat</code>) is not headless.</li>
+<li>A form stays where a view or the CLI is the gesture, and as the fallback for a client that shows
+   one. Every other write that raises trust keeps <code>require_user_or_form</code> (<code>doc_set_state</code>,
+   capitalisation, knowledge units, reviews, bundles, taxonomy, policy).</li>
+<li>A chat relay may change a node or relation a person validated only for an item that itself raises
+   trust (or needs a person), as <code>discovery_save</code> already did since commit 23a34a2.</li>
+</ol>
+<p><strong>Known limits.</strong> A model can claim the user's word: a prompt injection in a document, or a model
+error, records a human value as <code>chat</code>. The tool descriptions tell the model to send it only for
+what the user just said, in their words. The mitigations are in the
+<a href="../../security-model/">security model</a>, section 8.</p>
+<p><strong>Decision, part 2: plans (AL8).</strong></p>
+<ol>
+<li><strong>Decided plans.</strong> A plan made only of operations that carry out a decision the user already took
+   runs without another approval in every mode except <code>always</code>: a <code>trash</code> of a <code>duplicate</code> member
+   of a bundle a person validated (<code>user</code>, <code>elicitation</code> or <code>view</code>, never <code>chat</code>), a <code>trash</code> of a
+   document judged <code>no_value</code> that holds no decision in force, an <code>archive</code> to <code>_archive/&lt;folder&gt;</code> of
+   a <code>superseded</code> member or of a <code>contextual</code> document. A document that a bundle that is not
+   rejected keeps is never decided away. Each operation is checked again against the records at
+   preview and at apply (a plan file says nothing of where it came from), the approval is recorded
+   as <code>decisions</code> / <code>decided</code> and holds for one run, and the preview's confirm token is still
+   required.</li>
+<li><strong>Default policy on validation.</strong> Validating a taxonomy also puts a policy in force for that
+   version: the policy in force carried over to the new version, else the default one (quarantine of
+   failed extractions only, no trash, placement from 0.9, a 10 % control sample). One gesture
+   instead of two. A revoked policy stays revoked. The consent sentence is shown where the user
+   validates (MCP form, terminal, editor).</li>
+<li><strong>Model placements without a calibration.</strong> The <code>llm</code> stage has a floor of 0, so a placement by a
+   model at or above the policy threshold conforms; it was 1.0 before, so none ever did. The control
+   sample still lists operations to check by hand.</li>
+<li><strong>Default approval mode <code>policy</code>.</strong> It was <code>always</code>. With no policy in force it behaves like
+   <code>always</code>, so nothing changes for a user who has not validated a taxonomy.</li>
+<li><strong>Sure and unsure placements.</strong> In <code>policy</code> mode with a policy in force for the taxonomy version,
+   <code>placement.plan</code> puts only the sure filings in the plan and returns the rest as <code>unsure</code>; the sure
+   part runs at once and the user files the others in the review view.</li>
+<li><strong>No view when nothing needs approval.</strong> <code>plan_preview</code> returns no view and no link when approval
+   is not required; the model calls <code>plan_apply</code> at once and says in one line what changed.</li>
+</ol>
+<p><strong>Known limits (part 2).</strong> A plan that carries out the user's own decisions now runs with no
+approval and no sight of the final plan; the decisions are the user's, but a bundle validated in a
+form or view still shows only what the form showed. The default policy puts sure filings in force
+after one validation gesture, with a consent sentence and no second step. Model placements above
+0.9 now run without a person: only the control sample, <code>tct undo</code> and the history stand between a
+wrong filing and the tree. The default policy never trashes. The mitigations are in the
+<a href="../../security-model/">security model</a>, section 8.</p>
+<p><strong>Decision, part 3: bundles (AL9).</strong></p>
+<ol>
+<li><strong>Only the contradictions that matter.</strong> A contradiction is shown to the user only when it
+   changes which document to read: it is open, no unit of it has been replaced, and it sets two
+   texts against each other that a reader would both open (documents live at the last scan, outside
+   an archive folder, not replaced by a <code>SUPERSEDES</code>, and not a <code>duplicate</code> or <code>superseded</code> member
+   of a standing bundle). The bundle view, the <code>tct://bundle/{id}</code> resource and the health check
+   (<code>kb.check</code>) show only those, the view adds a line with the number of the others (<code>others</code>), and
+   <code>contradiction.list</code> and <code>tct contradictions</code> still list every one, with a <code>matters</code> flag.</li>
+<li><strong>The surest bundles in one gesture.</strong> The new read-only tool <code>bundle_review</code> lists the proposed
+   bundles in the batch review page, the sure ones first and checked: every member but the canonical
+   one is a byte copy of it, or the confidence reaches the policy's placement threshold (0.9 with
+   no policy). The user validates them in one click. The answers go to <code>bundle.decide</code>, which needs
+   a person (the CLI, the app, a form or the view) and is not an MCP tool. A bundle validated this
+   way is the user's word (<code>status_by</code> <code>user</code>, <code>elicitation</code> or <code>view</code>, never <code>chat</code>), so it also
+   counts for the decided plans of part 2.</li>
+</ol>
+<p><strong>Known limits (part 3).</strong> An <code>accept</code> checks only that the bundle is still <code>proposed</code>, not that its
+members are those on the screen (a marked shortcut in <code>bundle_decide</code>): a model that edits a bundle
+while the user reviews could change what is validated. Filtering hides a contradiction between two
+texts that nobody is expected to open: a document that is later put back in use shows it again, but a
+filtered one is not listed in the bundle view, only in <code>tct contradictions</code>. "Sure" for a byte copy
+rests on the content id, not on a reading.</p>
+<hr />
+<h3 id="adr-41-the-machine-policy-floors-pins-and-allowlists-an-administrator-imposes">ADR-41 — The machine policy: floors, pins and allowlists an administrator imposes<a class="headerlink" href="#adr-41-the-machine-policy-floors-pins-and-allowlists-an-administrator-imposes" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-20 (user decision at the Phase 38 sprint planning), implemented in AM2a
+(<code>telcontar.core.machinepolicy</code>). It implements DEP-04. It is called the "machine policy" so it is
+never confused with the approval policy of MEC-21 (<code>core/policy.py</code>, <code>tct policy</code>).
+<strong>Context.</strong> A company must be able to impose its rules (approval, egress, sensitivity, providers,
+profiles, local inference) on every user of a PC, and a user must not be able to relax them.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>Sources.</strong> A TOML file that mirrors the keys of <code>config.toml</code>, plus <code>schema = 1</code> and an
+   <code>[allow]</code> table: <code>/etc/telcontar/policy.toml</code> (Linux), <code>/Library/Application
+   Support/telcontar/policy.toml</code> (macOS), <code>&lt;ProgramData&gt;\telcontar\policy.toml</code> (Windows, with
+   ProgramData from <code>SHGetFolderPathW</code>, never from <code>%ProgramData%</code>). On Windows also the flat values
+   of <code>HKLM\Software\Policies\telcontar</code> (GPO, Intune): each value name is the dotted key; per key
+   the registry beats the file. No environment variable, <code>TCT_HOME</code> or <code>platformdirs</code> path moves a
+   source.</li>
+<li><strong>One effective config.</strong> <code>load_user_config</code> applies the policy, so every reader sees the
+   effective values. Precedence: machine policy &gt; user config &gt; base; a base can still only tighten.</li>
+<li><strong>Floors</strong> (the stricter value wins, a user may be stricter): <code>approval.mode</code>, <code>egress.mode</code>,
+   <code>sensitivity.*</code>. <strong>Pins</strong> (the machine value replaces the user's): <code>egress.local_runtimes</code>,
+   <code>routing.&lt;task&gt;</code>, <code>models.mirror</code>. <strong>Allowlists</strong> (<code>[allow]</code>): <code>provider_hosts</code> (a host or
+   <code>*.domain</code>), <code>models</code>, <code>profiles</code>, <code>local_inference</code> (false: every task is routed to the
+   runtime, beating a routing pin, and no model is downloaded).</li>
+<li><strong>Trust.</strong> HKLM is trusted. A file is used only when an administrator owns it (Windows: SYSTEM
+   or Administrators; POSIX: root, not writable by group or others). Another file is ignored, never
+   fatal, so a user can neither impose nor break the policy. A trusted source that is unreadable,
+   broken, holds an unknown key or a newer <code>schema</code> fails closed (<code>config_invalid</code>).</li>
+<li><strong>Refusals.</strong> A new error code, <code>policy_locked</code> (exit code 3), with <code>data {setting, source}</code>,
+   is raised before any write: <code>settings.save</code> when an asked value would not become the effective
+   one, a provider or model outside the allowlists (set, setup, and use), a profile outside the
+   allowlist (<code>kb.init</code>, setup, <code>profile.save</code> of a local profile by its <code>extends</code>), a model
+   download without local inference (<code>store.pull</code>, setup). The floors themselves surface as the
+   existing <code>approval_required</code> and <code>egress_blocked</code>.</li>
+<li><strong>Live.</strong> The engine reloads the config when the policy file or the registry values change, so a
+   running daemon follows.</li>
+</ol>
+<p><strong>Known limits.</strong> The file's DACL is not walked: only its owner is checked. <code>local_inference =
+false</code> with a sensitivity <code>person</code> rule of <code>mask</code> or <code>block</code> blocks every <code>doc_text</code> to a non-local
+runtime with <code>pii_unchecked</code> (no local entity stage writes the person spans). Details:
+<a href="../specs/safety-policy/#enterprise-policy-dep-04">Safety &amp; policy</a>.</p>
+<hr />
+<h3 id="adr-42-files-are-parsed-in-a-reader-process">ADR-42 — Files are parsed in a reader process<a class="headerlink" href="#adr-42-files-are-parsed-in-a-reader-process" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-22 (user decision after the <a href="../performance-backlog/">performance review</a>), implemented in
+<code>telcontar.core.extraction.process</code> and <code>formats.py</code>.
+<strong>Context.</strong> <code>markitdown</code> read Office files and PDFs with pure Python. It took two thirds of the time of the first
+search for related folders (326 s of 488 s on 2,000 documents), and loading it added 137 MB to the daemon. It also
+brought <code>pandas</code>, <code>magika</code> and <code>pillow</code>. The fast readers (<code>lxml</code>, PDFium) are C and C++ code that reads files nobody
+checked: a crash there must not stop the daemon.
+<strong>Decision.</strong></p>
+<ol>
+<li>The readers use <code>lxml</code>, <code>openpyxl</code>, <code>xlrd</code> and <code>pypdfium2</code>. <code>markitdown</code> and <code>pdfminer.six</code> are removed.</li>
+<li>They run in a child process of the daemon, started at the first file that needs one and stopped after 60 s without
+   work. The daemon sends the bytes over a pipe and gets text back.</li>
+<li>The facades and the daemon do not change: the reader is a detail of the core library.</li>
+</ol>
+<p><strong>Known limits.</strong> This is a separation, not a sandbox: the reader has the rights of the user. It has no memory limit. A
+text can differ from the one that markitdown gave in its layout (never in its words, on 1,330 files of the synthetic
+corpora). A text already in the cache is kept, so the fragments of a known document do not change.</p>
+<hr />
+<h2 id="minor-decisions-from-the-register">Minor decisions from the register<a class="headerlink" href="#minor-decisions-from-the-register" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Q</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-01</td>
+<td>"un README.md et un état de …" reads "état des lieux" (inventory report).</td>
+</tr>
+<tr>
+<td>Q-02</td>
+<td>Memory folder named <code>.tct/</code> (after the <code>tct</code> command); <code>.tctignore</code> for exclusions.</td>
+</tr>
+<tr>
+<td>Q-11</td>
+<td>Merging documents into a consolidated one: after 2.0.</td>
+</tr>
+<tr>
+<td>Q-12</td>
+<td>The base's identity sheet is <code>README.md</code> at the directory root, with a maintenance marker.</td>
+</tr>
+<tr>
+<td>Q-13</td>
+<td>Jev questions moot while the server-side endpoint is set aside (ADR-05).</td>
+</tr>
+<tr>
+<td>Q-18</td>
+<td>Right-click submenu "Telcontar": Open dashboard, Discover this folder, Ventilate new files, Open in my agent.</td>
+</tr>
+<tr>
+<td>Q-19</td>
+<td>Officially supported runtimes, covered by CI scenarios: Claude Code, Claude Desktop and Cowork, VS Code, opencode. Hermes: community support.</td>
+</tr>
+<tr>
+<td>Q-21</td>
+<td>Notes and syntheses from dialogue live in <code>.tct/notes/</code>, exportable.</td>
+</tr>
+<tr>
+<td>Q-24</td>
+<td>2.x migrates a 1.x <code>.organizer/</code> on first open.</td>
+</tr>
+<tr>
+<td>Q-25</td>
+<td>English, French, German; English by default; language chosen at first start; <code>kb.toml</code> may pin it per base.</td>
+</tr>
+<tr>
+<td>Q-26</td>
+<td>Sensitivity policy: <strong>not</strong> blocking by default; configurable when wanted (enterprise policy may impose it).</td>
+</tr>
+<tr>
+<td>Q-27</td>
+<td>Discovery sample: 10 % of the base, capped at 30 documents per round, configurable.</td>
+</tr>
+<tr>
+<td>Q-28</td>
+<td>Four capitalisation dispositions (reference, useful, contextual → archive after extraction, no value → trash); thresholds calibrated on a pilot corpus (synthetic, per ADR-22).</td>
+</tr>
+<tr>
+<td>Q-29</td>
+<td>The user resolves contradictions; the justification is recorded.</td>
+</tr>
+<tr>
+<td>Q-30</td>
+<td>Native-structure fragments; a title slide or near-empty page attaches to the next fragment.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

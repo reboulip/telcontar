@@ -1,0 +1,2539 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous">
+      
+      
+      
+      
+        <link rel="prev" href="../graph-engine/">
+      
+      
+        <link rel="next" href="../local-inference/">
+      
+      
+        
+          <link rel="alternate" href="../../../../../developer/v2/poc/mcp-sdk-v2/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../../de/developer/v2/poc/mcp-sdk-v2/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>POC-2 MCP SDK v2 - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#poc-2-mcp-python-sdk-v2" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              POC-2 MCP SDK v2
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../../developer/v2/poc/mcp-sdk-v2/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../../de/developer/v2/poc/mcp-sdk-v2/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Premiers pas
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Guide d'utilisation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Développeurs (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Conception (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Premiers pas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Premiers pas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Démarrage rapide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'utilisation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide d'utilisation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comment ça marche
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parcours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accord et règles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Déploiement en entreprise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outils MCP (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schéma des profils (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Développeurs (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Développeurs (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conception (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conception (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-as-run-and-deviations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol as run and deviations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#environment-and-pinned-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment and pinned versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-vs-go-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results vs go criteria
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results vs go criteria">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#automated-smoke-headless-claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automated smoke (headless Claude Code)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maintainer-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gaps-and-workarounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaps and workarounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unverified-assumptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unverified assumptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proposed-adr-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposed ADR update
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-to-amend-phases-29-38" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items to amend (Phases 29-38)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="poc-2-mcp-python-sdk-v2">POC-2 — MCP Python SDK v2<a class="headerlink" href="#poc-2-mcp-python-sdk-v2" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Outcome: Go with workarounds — provisional</p>
+<p>The SDK v2 client and an SDK 1.x client get every feature the surface spec needs, on stdio and
+streamable HTTP. Several features need our own code. Two go criteria concern the Claude Code
+interface: they are pending the maintainer check at gate G0. Startup is under 1.5 s at the
+median but not in the worst run.</p>
+</div>
+<h2 id="question">Question<a class="headerlink" href="#question" title="Permanent link">&para;</a></h2>
+<p>Does the MCP Python SDK v2 give us what the <a href="../../specs/mcp-surface/">MCP surface spec</a> needs
+(ADR-02)?</p>
+<h2 id="protocol-as-run-and-deviations">Protocol as run and deviations<a class="headerlink" href="#protocol-as-run-and-deviations" title="Permanent link">&para;</a></h2>
+<p>A minimal <code>MCPServer</code> (<a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/mcp-sdk-v2/server.py"><code>spikes/mcp-sdk-v2/server.py</code></a>;
+tag <code>g0-spikes</code>, the folder was removed from <code>develop</code> in Phase 37) provides:</p>
+<ul>
+<li>nine tools with output schemas and the four annotations, including a job-returning <code>kb_scan</code>
+  and a destructive <code>plan_apply</code> with form elicitation;</li>
+<li>the subscribable resource <code>tct://kb/status</code> and the MCP App resource <code>ui://tct/plan</code>;</li>
+<li>the prompt <code>check</code> with translated title, description and text, and server instructions in
+  en / fr / de.</li>
+</ul>
+<p>It was driven by:</p>
+<table>
+<thead>
+<tr>
+<th>Driver</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>drive_v2.py</code></td>
+<td>SDK v2 client; stdio and HTTP; protocols 2026-07-28 and 2025-11-25; 139 checks</td>
+</tr>
+<tr>
+<td><code>drive_v1.py</code></td>
+<td>SDK 1.x client in its own venv; stdio and HTTP; protocol 2025-11-25; 24 checks</td>
+</tr>
+<tr>
+<td><code>measure_startup.py</code></td>
+<td>spawn to <code>initialize</code> response over stdio, 20 runs per series</td>
+</tr>
+<tr>
+<td><code>claude -p</code></td>
+<td>automated smoke, headless, built-in tools disabled, only this server loaded</td>
+</tr>
+</tbody>
+</table>
+<p>Deviations from the <a href="../../specs/poc-plan/#poc-2-mcp-sdk-v2">protocol</a>:</p>
+<ul>
+<li>The manual checks in Claude Code and opencode were not done. They are the maintainer's.</li>
+<li>Plans are simulated in memory on synthetic fixtures. No file is changed.</li>
+<li>The server has more tools than the minimum, so that POC-4 and POC-5 can reuse it.</li>
+</ul>
+<h2 id="environment-and-pinned-versions">Environment and pinned versions<a class="headerlink" href="#environment-and-pinned-versions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mcp</code> (server and v2 client)</td>
+<td>2.3.0 (stable, released 2026-10-02; 2.0.0 was 2026-07-28)</td>
+</tr>
+<tr>
+<td><code>mcp-types</code></td>
+<td>2.3.0</td>
+</tr>
+<tr>
+<td><code>pydantic</code> / <code>starlette</code> / <code>uvicorn</code> / <code>httpx2</code></td>
+<td>2.14.4 / 1.10.0 / 0.55.0 / 2.16.2</td>
+</tr>
+<tr>
+<td><code>mcp</code> (1.x client)</td>
+<td>1.28.0</td>
+</tr>
+<tr>
+<td>Claude Code (smoke only)</td>
+<td>2.1.332</td>
+</tr>
+<tr>
+<td>Python / OS</td>
+<td>3.13.15, Linux container, 2 vCPU</td>
+</tr>
+</tbody>
+</table>
+<p>Not measured: Windows, Python 3.12, a laptop, dependency weight inside the telcontar wheel (the
+spike venv is 40 MB in total, which is not that figure).</p>
+<h2 id="results-vs-go-criteria">Results vs go criteria<a class="headerlink" href="#results-vs-go-criteria" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Threshold</th>
+<th>Measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All features work with the v2 client</td>
+<td>all</td>
+<td>137 of 139 checks pass; 2 are one known gap on 2025-11-25 connections (server <code>extensions</code> capability not sent)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>1.x client can call tools, read resources, get prompts</td>
+<td>those three</td>
+<td>24 of 24, also subscription and form elicitation</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Claude Code shows the prompt titles</td>
+<td>translated title visible</td>
+<td>interface not observed in CI; maintainer: shown as expected (Claude Code 2.1.333, Windows)</td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05)</td>
+</tr>
+<tr>
+<td>Claude Code renders the elicitation form</td>
+<td>form visible</td>
+<td>headless mode answered <code>cancel</code>; maintainer: form shown, decline and accept behave as expected</td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05)</td>
+</tr>
+<tr>
+<td>Startup to first response, median</td>
+<td>&lt; 1.5 s</td>
+<td>1.07 to 1.27 s over four series of 20 runs</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Startup to first response, worst run</td>
+<td>&lt; 1.5 s</td>
+<td>series maxima 2.40, 1.47, 1.62, 1.80 s on a host shared with other work</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>opencode</td>
+<td>manual run</td>
+<td>opencode did not start on the maintainer's laptop</td>
+<td>DEFERRED to Phase 32 (G0 book R-05; decision D-03 makes the token path moot)</td>
+</tr>
+</tbody>
+</table>
+<p>Details behind the first row:</p>
+<ul>
+<li>Elicitation accept applies the plan. Decline, cancel and <code>approve=false</code> leave it pending.</li>
+<li>A client without elicitation gets <code>approval_required</code>, then succeeds with <code>confirm_token</code>. (The
+  POC result. Phase 32 changed it: the token alone never approves, see
+  <a href="../../specs/safety-policy/#approval">Safety and policy</a>.)</li>
+<li>Subscription works with <code>subscriptions/listen</code> (2026-07-28) and with <code>resources/subscribe</code>
+  (2025-11-25, our own handler).</li>
+<li>The streamable HTTP app answers a CORS preflight from <code>http://localhost:8080</code>. It rejects a
+  foreign origin (400 on preflight, 403 on POST).</li>
+</ul>
+<p>Server instructions are 620 to 684 characters. Token counts with <code>tiktoken</code> (a proxy, not the
+Claude tokenizer): <code>o200k_base</code> en 136, fr 156, de 147; <code>cl100k_base</code> en 136, fr 176, de 179.
+All are under the 400-token budget.</p>
+<p>Startup: <code>python -X importtime</code> shows about 0.99 s cumulative for <code>import server</code>, of which
+0.90 s is <code>import mcp</code>. <code>import mcp</code> also loads the client stack (about 0.31 s), which a server
+does not need.</p>
+<h3 id="automated-smoke-headless-claude-code">Automated smoke (headless Claude Code)<a class="headerlink" href="#automated-smoke-headless-claude-code" title="Permanent link">&para;</a></h3>
+<p>This is not the manual check. Observed in the server trace and in the reply:</p>
+<ul>
+<li>Claude Code negotiated protocol 2026-07-28 (<code>server/discover</code>, <code>subscriptions/listen</code>).</li>
+<li>It declared form and URL elicitation, and roots. Its discovery and list requests also declared
+  the <code>io.modelcontextprotocol/tasks</code> extension; its <code>tools/call</code> requests did not.</li>
+<li>It did not declare MCP Apps, so <code>plan_decide</code> stayed hidden.</li>
+<li>It received the French server instructions.</li>
+<li><code>kb_status</code> and <code>plan_preview</code> worked. The model saw <code>confirm_token</code>.</li>
+<li><code>plan_apply</code> raised a form elicitation. Headless mode answered <code>cancel</code>. The plan stayed
+  pending and the tool returned <code>plan_not_approved</code>.</li>
+<li>The stdio server inherited the Claude Code environment, including one variable with <code>TOKEN</code> in
+  its name (<code>CLAUDE_CODE_MESSAGING_TOKEN</code>; names only were recorded).</li>
+</ul>
+<h2 id="maintainer-checks">Maintainer checks<a class="headerlink" href="#maintainer-checks" title="Permanent link">&para;</a></h2>
+<p>The runbook is in <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/mcp-sdk-v2/README.md"><code>spikes/mcp-sdk-v2/README.md</code></a>;
+configurations are in <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/mcp-sdk-v2/runtime-configs"><code>spikes/mcp-sdk-v2/runtime-configs/</code></a>
+(both at the tag <code>g0-spikes</code>).</p>
+<p><em>Where the spike's checks live now (Phase 37, AL7).</em> <code>drive_v2.py</code> (the SDK v2 client) is covered by
+<code>tests/mcp/</code> (<code>test_server.py</code>, <code>test_prompts.py</code>, <code>test_views.py</code>, <code>test_approval.py</code>,
+<code>test_dialogue.py</code>); <code>drive_v1.py</code> (an SDK 1.x client) by <code>tests/mcp/test_sdk_v1_client.py</code> with
+<code>tests/mcp/client_v1/drive.py</code> (slow, run by CI); the client configuration templates by the golden
+files of <code>tests/install/test_install.py</code> (the product writes the real entries). The HTTP transport
+runs and <code>measure_startup.py</code> were not carried over: the MCP facade is stdio, and the <code>tests/mcp</code>
+startup gate covers startup (see <a href="../../specs/testing-validation/#mcp-facade-startup">Testing &amp; validation</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code shows the translated prompt title</td>
+<td><code>/</code> menu, server started with <code>--lang fr</code></td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05)</td>
+</tr>
+<tr>
+<td>Claude Code renders the elicitation form; decline and accept</td>
+<td><code>plan_apply</code> on <code>plan-sirh-001</code></td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05)</td>
+</tr>
+<tr>
+<td>Claude Code offers <code>tct://kb/status</code> and follows a job</td>
+<td><code>@</code> menu, <code>kb_scan</code> then <code>job_status</code></td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05): the scan job finished. The prompt names the skill <code>tct-check</code>, which no file installs in the test folder: Claude Code answers "Unknown skill" and the model follows the server instructions instead (skills ship as files, Phase 32)</td>
+</tr>
+<tr>
+<td>opencode: tools, prompt, approval path</td>
+<td>same steps; verify the config format first</td>
+<td>DEFERRED to Phase 32 (opencode did not start)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gaps-and-workarounds">Gaps and workarounds<a class="headerlink" href="#gaps-and-workarounds" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Gap in SDK 2.3.0</th>
+<th>Workaround used here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No Tasks runtime. <code>mcp_types</code> has task models; the server has no <code>tasks/*</code> handlers and no task store.</td>
+<td>Long tools return <code>job_id</code>; <code>job_status</code> and <code>job_cancel</code>; the job is an <code>asyncio</code> task.</td>
+</tr>
+<tr>
+<td>No Skills extension. The <code>mcp</code> and <code>mcp_types</code> packages contain no skills code.</td>
+<td>Install skills as files. The prompt and the instructions name the skill.</td>
+</tr>
+<tr>
+<td><code>MCPServer</code> has no public hook for <code>resources/subscribe</code> (handshake-era clients).</td>
+<td>Register handlers on the private <code>mcp._lowlevel_server</code>, keep the subscribed sessions (keyed on the private <code>session._connection</code>), call <code>send_resource_updated</code>.</td>
+</tr>
+<tr>
+<td>The two eras need two notifications. <code>ctx.notify_resource_updated</code> reaches <code>listen</code> streams only.</td>
+<td>Send both from one helper.</td>
+</tr>
+<tr>
+<td><code>ctx.elicit()</code> sends a server-to-client request, which 2026-07-28 does not have (from the source and docstrings; not executed).</td>
+<td>Always ask through <code>Annotated[..., Resolve(fn)]</code>, which covers both eras. The resolver decides whether to ask.</td>
+</tr>
+<tr>
+<td>A resolver that asks a client without the capability raises a protocol error (from the source).</td>
+<td>The resolver returns <code>None</code> for such clients; the tool then runs the two-step path.</td>
+</tr>
+<tr>
+<td>No structured error type. <code>ToolError</code> yields a prefixed text.</td>
+<td>Return <code>CallToolResult(is_error=True)</code> with <code>{code, message, hint}</code>, and declare the return as <code>Annotated[CallToolResult, Model]</code>. Neither side validates an error against the output schema.</td>
+</tr>
+<tr>
+<td>Argument validation errors are SDK text without a <code>code</code>.</td>
+<td>None. Accept it, or add a middleware that rewrites them (not tried).</td>
+</tr>
+<tr>
+<td><code>_meta.ui.visibility=["app"]</code> is only a hint; every client receives the tool.</td>
+<td>A server middleware removes <code>plan_decide</code> from <code>tools/list</code>, and the tool refuses the call, unless the client declares MCP Apps (<code>--app-tools auto</code>).</td>
+</tr>
+<tr>
+<td>On 2025-11-25 the server's <code>extensions</code> capability is dropped: that wire schema has no such field. Client extensions still reach the server.</td>
+<td>Do not depend on the client seeing it; tool <code>_meta.ui</code> is sent on both eras.</td>
+</tr>
+<tr>
+<td><code>run("streamable-http")</code> has no CORS option.</td>
+<td>Wrap <code>streamable_http_app()</code> in Starlette's <code>CORSMiddleware</code> and run uvicorn.</td>
+</tr>
+<tr>
+<td><code>MCPServer.middleware</code> is documented as provisional.</td>
+<td>Pin the SDK to a minor version and cover the middleware with contract tests.</td>
+</tr>
+<tr>
+<td>Prompt translation has no protocol support.</td>
+<td>Register title, description and text in the language chosen at start. Works.</td>
+</tr>
+</tbody>
+</table>
+<p>Two points concern our design rather than the SDK:</p>
+<ul>
+<li><code>confirm_token</code> is in the <code>plan_preview</code> result, so the model sees it. It stops a model from
+  skipping the preview, but it cannot prove that a user used the view. Any client that declares
+  MCP Apps but ignores <code>visibility</code> would let its model call <code>plan_decide</code>.</li>
+<li>A server started by a runtime inherits that runtime's environment. The core must not read
+  model keys from the environment (DEP-05).</li>
+</ul>
+<h2 id="unverified-assumptions">Unverified assumptions<a class="headerlink" href="#unverified-assumptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A host that declares MCP Apps honours <code>visibility</code>. No Apps host was run here (POC-5).</li>
+<li>Claude Code in interactive mode declares the same capabilities as in headless mode.</li>
+<li><code>pydantic-ai</code> can be installed with <code>mcp</code> 2.3.0 (POC-4).</li>
+<li>The opencode configuration format in <code>runtime-configs/opencode.json</code>.</li>
+<li>The daemon relay of Phase 31 keeps startup under 1.5 s: the relay adds imports of its own on
+  top of the SDK's 0.9 s.</li>
+<li>Windows behaviour of stdio and of the startup time.</li>
+</ul>
+<h2 id="proposed-adr-update">Proposed ADR update<a class="headerlink" href="#proposed-adr-update" title="Permanent link">&para;</a></h2>
+<p>Text to add to ADR-02:</p>
+<blockquote>
+<p><strong>Phase 0 outcome (POC-2, 2026-11-28):</strong> Go with workarounds, provisional until the Claude Code
+and opencode checks at G0. <code>mcp</code> 2.3.0 covers tools with output schemas, resources and
+subscription, translated prompts, form elicitation and MCP Apps, for 2026-07-28 and 2025-11-25
+clients, including SDK 1.28. It has no Tasks runtime and no Skills extension: telcontar keeps
+job tools and file-installed skills. Telcontar asks for approval through <code>Resolve(...)</code>, keeps
+its own <code>resources/subscribe</code> handler for older clients (private SDK API, covered by contract
+tests), returns errors as <code>CallToolResult(is_error=True)</code>, and filters app-only tools in the
+server. The SDK is pinned to a minor version. Importing the SDK costs about 0.9 s on the CI-class
+host, so the 1.5 s startup budget leaves little room.</p>
+</blockquote>
+<h2 id="items-to-amend-phases-29-38">Items to amend (Phases 29-38)<a class="headerlink" href="#items-to-amend-phases-29-38" title="Permanent link">&para;</a></h2>
+<p>Proposals only; AC11 and gate G0 decide.</p>
+<ul>
+<li>Spec <a href="../../specs/mcp-surface/#rules-for-every-tool">MCP surface</a>: add the codes this server
+  needed (<code>plan_not_found</code>, <code>job_not_found</code>, <code>plan_already_applied</code>) or map them to listed codes.
+  State that argument validation errors carry no code.</li>
+<li>AF3: add a startup budget test; import nothing heavy before the first response; measure the
+  worst run, not only the median.</li>
+<li>AF4 and AF6: notify both subscription eras; test the private subscribe hook on every SDK bump.</li>
+<li>AF5: no change in scope. Claude Code already declares the Tasks extension in some requests, so
+  the <code>task_capable</code> switch is worth keeping.</li>
+<li>AG3: ask through <code>Resolve(...)</code>; treat a client <code>cancel</code> (headless runtimes) as pending; decide
+  whether headless runs may use the two-step path when the client declares elicitation.</li>
+<li>AJ5 and AJ6: give the view its own decision token, sent in the result <code>_meta</code> and not in the
+  structured content; keep the server-side filter for app-only tools.</li>
+</ul>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>From the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>g0-spikes
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">S</span><span class="o">=</span>spikes/mcp-sdk-v2
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--project<span class="w"> </span><span class="nv">$S</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>sync<span class="w"> </span>--project<span class="w"> </span><span class="nv">$S</span>/client-v1
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nv">$S</span>/.venv/bin/python<span class="w"> </span><span class="nv">$S</span>/drive_v2.py
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nv">$S</span>/client-v1/.venv/bin/python<span class="w"> </span><span class="nv">$S</span>/drive_v1.py
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nv">$S</span>/.venv/bin/python<span class="w"> </span><span class="nv">$S</span>/measure_startup.py
+</code></pre></div>
+<p>The spike lives only at the tag <code>g0-spikes</code> (the product suite replaced it, see above). Results are
+written to <code>spikes/mcp-sdk-v2/.cache/</code> (not committed). The smoke command is in the spike's README
+at the tag.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

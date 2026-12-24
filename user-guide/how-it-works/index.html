@@ -6,21 +6,27 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Local AI document organizer — profile-driven, MCP-powered, backend-agnostic">
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
       
       
       
       
-        <link rel="prev" href="../../getting-started/quickstart/">
+        <link rel="prev" href="../../getting-started/configuration/">
       
       
-        <link rel="next" href="../profiles/">
+        <link rel="next" href="../journeys/">
       
       
         
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../fr/user-guide/how-it-works/" hreflang="fr">
+        
+          <link rel="alternate" href="../../de/user-guide/how-it-works/" hreflang="de">
+        
       
       
-      <link rel="icon" href="../../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/favicon.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
@@ -43,15 +49,11 @@
     
     
       
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/telcontar.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -64,12 +66,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -94,8 +94,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -120,34 +119,40 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+      <div class="md-header__option">
+  <div class="md-select">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
-    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../fr/user-guide/how-it-works/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/user-guide/how-it-works/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
     
     
       
@@ -305,15 +310,8 @@
   
     
     
-      
-  
-  
-  
-  
-    
-    
       <li class="md-tabs__item">
-        <a href="../../developer/architecture/core/" class="md-tabs__link">
+        <a href="../../developer/contributing/" class="md-tabs__link">
           
   
   
@@ -324,6 +322,23 @@
     
   
 
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../developer/v2/" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
     
   
 
@@ -354,8 +369,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     Telcontar
@@ -489,14 +503,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../getting-started/configuration/" class="md-nav__link">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Configuration
+    Quick Start
   
 
     
@@ -517,14 +531,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../getting-started/quickstart/" class="md-nav__link">
+      <a href="../../getting-started/configuration/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Quick Start
+    Configuration
   
 
     
@@ -669,10 +683,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#startup-flow" class="md-nav__link">
+  <a href="#bases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Startup flow
+        Bases
       
     </span>
   </a>
@@ -680,10 +694,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-starter-pane" class="md-nav__link">
+  <a href="#scans" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The starter pane
+        Scans
       
     </span>
   </a>
@@ -691,60 +705,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-agent-loop" class="md-nav__link">
+  <a href="#knowledge-levels" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The agent loop
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="The agent loop">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#analysis-before-the-chat-loop-starts" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Analysis — before the chat loop starts
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#phase-a-organize" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Phase A — Organize
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#phase-b-synthesize" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Phase B — Synthesize
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-cost-estimate-approval-gate" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The cost-estimate approval gate
+        Knowledge levels
       
     </span>
   </a>
@@ -752,10 +716,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-ask_user-chat-checkpoint" class="md-nav__link">
+  <a href="#knowledge" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The ask_user chat checkpoint
+        Knowledge
       
     </span>
   </a>
@@ -763,10 +727,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-approval-gate" class="md-nav__link">
+  <a href="#plans" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The approval gate
+        Plans
       
     </span>
   </a>
@@ -774,138 +738,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#persistence" class="md-nav__link">
+  <a href="#the-trash" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Persistence
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Persistence">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#undoing-an-operation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Undoing an operation
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#chatting-during-and-after-a-run-live-chat-resumable-chat" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Chatting during and after a run (live chat + resumable chat)
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Chatting during and after a run (live chat + resumable chat)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#live-mid-run-chat" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Live mid-run chat
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#continuing-after-a-run-resumable-chat" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Continuing after a run (resumable chat)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#recovering-from-a-bad-llm-config-mid-run" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recovering from a bad LLM config mid-run
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#interactive-query-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Interactive query mode
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Interactive query mode">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#how-to-start-query-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How to start query mode
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#what-happens" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What happens
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#safety-guarantees-in-query-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Safety guarantees in query mode
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#document-preview-while-organizing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Document preview while organizing
+        The trash
       
     </span>
   </a>
@@ -913,10 +749,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#browsing-the-corpus-directly" class="md-nav__link">
+  <a href="#who-decides" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Browsing the corpus directly
+        Who decides
       
     </span>
   </a>
@@ -924,10 +760,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exploring-the-knowledge-graph" class="md-nav__link">
+  <a href="#the-daemon" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exploring the knowledge graph
+        The daemon
       
     </span>
   </a>
@@ -935,10 +771,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#sessions-listing-and-resuming-past-runs" class="md-nav__link">
+  <a href="#what-telcontar-writes-for-you" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Sessions — listing and resuming past runs
+        What telcontar writes for you
       
     </span>
   </a>
@@ -946,10 +782,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-servers-safety-invariants" class="md-nav__link">
+  <a href="#the-built-in-runtime" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The server's safety invariants
+        The built-in runtime
       
     </span>
   </a>
@@ -960,6 +796,118 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1000,42 +948,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../approval-modes/" class="md-nav__link">
+      <a href="../enterprise/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Approval Modes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../outputs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Outputs
+    Enterprise Deployment
   
 
     
@@ -1164,150 +1084,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    API
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/server/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    server
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/host/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    host
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    config
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1373,266 +1149,6 @@
   
   
   
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Architecture
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Architecture
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Module Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Module Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/adding-profiles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adding a Profile
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../developer/contributing/" class="md-nav__link">
         
@@ -1683,6 +1199,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1690,14 +1265,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../developer/internals/plan-lifecycle/" class="md-nav__link">
+      <a href="../../developer/v2/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Internals — Plan Lifecycle
+    Overview
   
 
     
@@ -1706,6 +1281,798 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1739,298 +2106,272 @@
 
 
 <h1 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h1>
-<p>Telcontar is built around two processes that communicate over the <strong>Model Context Protocol (MCP)</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>User
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  │
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  ▼
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>MCP Host  (NiceGUI web UI + agent loop)
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  │  stdio transport
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  ▼
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>MCP Server  (guarded file tools, plan engine, registry)
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  │
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  ▼
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>Local filesystem  +  .organizer/ state
+<p>Telcontar manages a folder of documents that stays yours: Explorer, Office and your sync client
+keep working on it. Telcontar adds a memory beside the documents, and a way to change the folder
+that you control.</p>
+<h2 id="bases">Bases<a class="headerlink" href="#bases" title="Permanent link">&para;</a></h2>
+<p>A <strong>base</strong> is a folder that telcontar manages. <code>tct init</code> (or the setup wizard, or the app) makes
+one. Its memory is the <code>.tct/</code> folder at its root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&lt;your folder&gt;/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── README.md        the identity sheet, in a marked block (written by discovery)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── .tctignore       optional exclusions, .gitignore syntax
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── _archive/        documents set aside by capitalisation, under their original folders
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>└── .tct/
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    ├── kb.toml      identity and settings of the base
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    ├── memory.md    durable instructions and decisions, in plain Markdown
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ├── profile.md   optional: the base&#39;s own profile
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    ├── records/     what telcontar knows: documents, fields, graph, knowledge units
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    ├── taxonomy/    the classification plans, versioned
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    ├── policy/      the approval policies, versioned
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    ├── plans/       one file per plan
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    ├── journal/     the base history and the undo journal
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    ├── notes/       notes and exported registers
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    └── bin/         the trash
 </code></pre></div>
-<hr />
-<h2 id="startup-flow">Startup flow<a class="headerlink" href="#startup-flow" title="Permanent link">&para;</a></h2>
-<p>When you run <code>telcontar</code>, the app checks whether a minimum configuration (AI service URL + API key) is present:</p>
-<ul>
-<li><strong>First run</strong> — the <strong>setup wizard</strong> (<code>/setup</code>) appears automatically. It guides you through choosing an endpoint (Azure OpenAI or another OpenAI-compatible service), entering the service URL and API key, and selecting a document profile. The key is stored in the OS credential store (Windows Credential Manager / macOS Keychain); other settings go to <code>~/.telcontar/config.env</code>.</li>
-<li><strong>Returning user</strong> — the startup page appears directly, with a directory tree in the sidebar and <strong>Use selected directory</strong> / <strong>Query</strong> actions. Each folder in the sidebar tree shows a status icon: a red open circle means telcontar does not manage the folder yet, a yellow warning means it is managed but some files are not analyzed yet, and a green check means everything is up to date (a grey icon means the check is still running or the result is unknown). The startup page repeats the status for the selected folder, with a legend. When the selected folder is yellow, an <strong>Auto-class</strong> button becomes available: after you confirm, it analyzes the new files and files the top-level ones into your existing folders (files in sub-folders are recorded where they are), with progress shown on the page. It is disabled while an organize session or another auto-class run is active on the same folder, and its moves can be undone from the Journal.</li>
-<li><strong>From anywhere</strong> — a persistent nav bar at the top of every page offers <strong>Conversation / Corpus / Query / Graph / Sessions / Settings</strong> tabs. Conversation, Corpus, Query, and Graph each enable as a run or an analyzed corpus becomes available; <strong>Sessions</strong> and <strong>Settings</strong> are always enabled, since a session can belong to any directory, not just the one currently open. <strong>⚙ Settings</strong>, also reachable from the sidebar on every page, lets you change the URL, API key, profile, and approval mode, including mid-run.</li>
-</ul>
-<hr />
-<h2 id="the-starter-pane">The starter pane<a class="headerlink" href="#the-starter-pane" title="Permanent link">&para;</a></h2>
-<p>Pressing <strong>Organize</strong> does not launch the agent immediately. The <code>OrganizerScreen</code> opens on a <strong>starter pane</strong> first:</p>
-<ul>
-<li>A code-generated, deterministic <strong>directory overview</strong> (<code>_directory_overview</code>) — file count, subfolder count, and the most common file extensions, computed by scanning names and directory structure only. No file content is read and no LLM call is made.</li>
-<li>An optional, multi-line <strong>steering instructions</strong> field for free text, e.g. "group by workstream", "keep the 2024 invoices together", or "don't quarantine drafts". Pressing Enter in this field inserts a newline rather than starting the run.</li>
-<li>A <strong>Documents per analysis batch</strong> number field, letting you override the number of documents sent to the model per analysis batch for this run (default 10).</li>
-<li>A <strong>Start organizing</strong> button.</li>
-</ul>
-<p>Only once you proceed does the chat transcript appear and the agent loop start. Any instructions you typed are shown as a <code>you</code> turn in the transcript and passed to <code>run_agent_loop(..., instructions=...)</code>, which appends them to the agent's first user message so the run follows your intent instead of organizing blind.</p>
-<p>The full path of the directory being organized stays visible above the transcript for the whole run, not just on the starter pane, and the sidebar tree highlights the matching folder — so it's always clear which directory a long-running organize is actually working on.</p>
-<hr />
-<h2 id="the-agent-loop">The agent loop<a class="headerlink" href="#the-agent-loop" title="Permanent link">&para;</a></h2>
-<p>Once you proceed past the starter pane, the <strong>host</strong> launches the <strong>server</strong> as a subprocess. Before any chat turn happens, telcontar analyzes the corpus deterministically; only once that finishes does the LLM tool-calling loop begin, and it follows a fixed two-phase workflow.</p>
-<h3 id="analysis-before-the-chat-loop-starts">Analysis — before the chat loop starts<a class="headerlink" href="#analysis-before-the-chat-loop-starts" title="Permanent link">&para;</a></h3>
-<p>This step is <strong>not</strong> the model reasoning turn-by-turn — it is host-orchestrated code, in two stages, so that each document's content is sent to the model <strong>at most once, ever</strong>:</p>
-<ol>
-<li><strong>Deterministic discovery (no LLM call).</strong> The host recursively walks the <strong>whole directory tree</strong> (re-walking any subpath the server marks <code>truncated</code>, repeating until none remain anywhere — full coverage is mandatory), computes a sha256 checksum for every discovered file, and looks each checksum up against the registry to split the corpus into documents already known from a previous run and genuinely new ones. A known document whose on-disk location has drifted since it was last seen is silently corrected in the registry.</li>
-<li><strong>Isolated, per-batch analysis of the NEW documents only.</strong> If there are new documents, telcontar pauses once to show a rough cost estimate scoped to just those new documents — see <a href="#the-cost-estimate-approval-gate">The cost-estimate approval gate</a> below. On approval, the new documents are processed in <strong>batches of 10</strong> (smaller only for unusually large individual files): each batch's content is fetched (<code>read_file_batch</code> or <code>extract_text_batch</code> for PDF/Office) and sent to the model in a single, isolated call that must return one structured record — title, type, summary, date, entities — per document in the batch, in order; that call never joins the chat conversation you see afterward. The results are upserted into the <strong>registry</strong> via <code>record_document_batch</code>.</li>
-</ol>
-<p>The registry is <strong>content-addressed</strong>: if you rename a file, telcontar still recognises it by checksum on the next run, so a re-run only ever analyzes documents it hasn't seen before — previously-known documents are reused from the registry without being re-read or re-sent to the model at all.</p>
-<p>Once analysis finishes, the host builds a compact <strong>corpus digest</strong> — every document's title, type, and path, plus totals — and hands it to the agent as the first message of the chat loop, in place of a blank "please organize" instruction. From here on, the chat-loop agent works from the digest and the read-only registry tools (<code>list_documents</code>, <code>get_registry</code>, <code>find_duplicates</code>, <code>find_modified_documents</code>, …) — it can no longer read raw file content, checksum a file, or record a document itself; those tools simply aren't offered to it.</p>
-<h3 id="phase-a-organize">Phase A — Organize<a class="headerlink" href="#phase-a-organize" title="Permanent link">&para;</a></h3>
-<p>If the directory already has folders (left by an earlier telcontar run or built by hand), telcontar first summarizes them — folder count, depth, how many documents are filed versus loose, how consistent each folder's contents are — and asks you whether to <strong>keep</strong> the structure (file documents into the existing folders) or <strong>replace</strong> it (design a new tree with new folder names and quarantine the old folders). If you skip the question, the agent decides and explains its choice in the plan rationale. Old folders are quarantined only once every document in them has its own staged move; leftovers such as <code>INDEX.md</code> are fine.</p>
-<ol>
-<li>The agent designs a <strong>relevant target taxonomy</strong> — a small, shallow, readable folder tree derived from the document types and themes already recorded (e.g. grouped by document type, workstream, or phase). It may redesign the <strong>existing nested layout entirely</strong> — documents already sitting in subfolders are reorganized too, not just those at the top level; it can call <code>walk_tree</code> to check the current on-disk layout first. Folders are only created for categories the corpus actually contains.</li>
-<li>The agent calls <code>create_plan</code> to open a new plan</li>
-<li>It stages operations with <code>propose_create_dir</code> for each new folder (idempotent and collision-safe), <code>propose_rename</code>, <code>propose_move</code> (filing each document into the taxonomy), <code>propose_quarantine</code> for duplicates or clutter (and <code>propose_quarantine_dir</code> for a whole old folder when replacing an existing structure) — each carrying a concrete, stated reason shown at approval time; "unreadable" alone is never accepted as a sufficient reason on its own — <code>propose_create_file</code>/<code>propose_update_file</code> for any new or updated files, and <code>propose_archive_document</code> to withdraw a document from active memory when appropriate — <strong>every filesystem mutation is staged this way; there is no tool that writes to disk directly</strong></li>
-<li>It calls <code>review_plan</code> for a deduplication pre-flight check</li>
-<li>It calls <code>set_plan_rationale</code> with a short plain-language paragraph explaining the plan's philosophy — how it grouped, renamed, and quarantined documents and why — and <code>set_plan_folder_notes</code> with a one-line purpose note for each target folder. The host shows the rationale above the op list in the approval modal, followed by a target-layout tree with the folder notes beside each folder</li>
-<li>It calls <code>execute_plan</code> — at this point the <strong>approval gate</strong> fires. If the agent instead ends its turn right after staging/reviewing the plan without calling <code>execute_plan</code>, telcontar detects the built-but-unpresented plan and re-prompts it once automatically — you should never see a plan silently go missing</li>
-</ol>
-<p>At any point before or while building the plan, the agent may pause to check in with the user — genuine clarifying questions, competing options to choose between, or a mix — see <a href="#the-ask_user-chat-checkpoint">The ask_user chat checkpoint</a> below.</p>
-<h3 id="phase-b-synthesize">Phase B — Synthesize<a class="headerlink" href="#phase-b-synthesize" title="Permanent link">&para;</a></h3>
-<ol>
-<li>Throughout the run, the agent records key project milestones with <code>create_event</code> — one short, verb-led, dated sentence per decision or delivery</li>
-<li>The agent calls <code>build_graph</code> to project the registry and events into the knowledge graph, then <code>get_actors</code> for the ranked main actors and <code>list_events</code> for the timeline</li>
-<li><code>write_index</code> walks the organized tree and emits <code>INDEX.md</code> + <code>manifest.json</code></li>
-<li>The agent composes the project narrative as Markdown — structured by the sections defined in the active profile's <code>[synthesis]</code> table — drawing on <code>list_documents</code>, <code>get_registry</code>, <code>list_events</code>, <code>get_graph</code>, and <code>get_actors</code>. It calls <code>write_summary</code> to persist the result as <code>SUMMARY.md</code></li>
-<li>The agent responds with a final text summary and the loop ends</li>
-</ol>
-<hr />
-<h2 id="the-cost-estimate-approval-gate">The cost-estimate approval gate<a class="headerlink" href="#the-cost-estimate-approval-gate" title="Permanent link">&para;</a></h2>
-<p>After deterministic discovery finds the corpus's <strong>new</strong> (previously-unanalyzed) documents but before any of their content is actually fetched, telcontar pauses once to show a rough cost estimate scoped to just those new documents, and lets you decide whether to proceed. This is the run's <strong>primary cost control</strong> — a single upfront checkpoint before the model can trigger real analysis spend, distinct from the adaptive turn budget that only acts as a backstop against a runaway or looping agent.</p>
-<p>Because the estimate only ever covers new documents, re-running Organize on a folder that's mostly already analyzed shows a small estimate (or none at all — the gate is skipped entirely when there is nothing new to analyze), not a recalculation of the whole corpus. The estimate itself is a rough, local calculation from the file sizes discovery already found (no extraction and no LLM call needed to produce it), shown as e.g. "~42 new document(s) (10 already analyzed, skipped), ~18,500 input tokens estimated, batched in groups of 10 — proceed?".</p>
-<p>This estimate covers <strong>analysis only</strong> — the ANALYZE phase that reads and records the new documents. The chat-driven ORGANIZE phase that follows (planning, staging, and any follow-up chat turns) adds further LLM calls of its own, so the session's actual running token total — shown on the status bar once the run is underway — will end up noticeably higher than this upfront estimate. That running total is cumulative for the whole screen's session (Organize or Query), not just the latest call, and also breaks out how many of the input tokens were served from cache.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Discovery finishes; N new (previously-unanalyzed) documents found
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>       │
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>       ▼
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Host computes a size-based estimate scoped to just those N documents,
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>shows CostEstimateModal
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>       │
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>   User reviews
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>   ├── Proceed
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>   │       │
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>   │       ▼
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>   │   The new documents are analyzed, then the chat loop begins
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>   │
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>   └── Cancel
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>           │
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>           ▼
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>       Analysis is skipped for this run — the new documents stay
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>       unrecorded; the chat loop begins with only the already-known
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>       documents in the digest
-</code></pre></div>
-<p>In <code>APPROVAL_MODE=never</code>, this gate is skipped automatically (the estimate is still emitted for observability, it just never blocks). In <code>always</code> and <code>destructive_only</code>, it shows once per run whenever there are new documents to analyze.</p>
-<hr />
-<h2 id="the-ask_user-chat-checkpoint">The ask_user chat checkpoint<a class="headerlink" href="#the-ask_user-chat-checkpoint" title="Permanent link">&para;</a></h2>
-<p>At any point before or while building the plan, the agent <strong>may</strong> call <code>ask_user</code> with a short batch of items — plain clarifying questions, multiple-choice options for the user to pick from, or a mix in the same call — when it hits genuine ambiguity (unclear document type, competing taxonomy groupings, ambiguous naming) or there are genuinely several valid ways to classify or handle the corpus (e.g. group COPIL decks by date vs. by workstream vs. one flat folder). If there is no real ambiguity, the agent skips this and proceeds with its own best judgement.</p>
-<p>One trigger isn't discretionary: if the agent identifies a file as unreadable — present on disk but missing from the registry, with the corpus digest's error count corroborating an extraction failure — it must <strong>not</strong> quarantine it unilaterally. It calls <code>ask_user</code> first, naming the file(s) in one batched question, and only stages <code>propose_quarantine</code> on confirmation, with the reason "unreadable — user confirmed disposable"; declining or skipping leaves the file exactly where it is. This rule is scoped to the unreadable case specifically — duplicates and superseded documents stay a deterministic judgement the agent makes and quarantines directly, no ask needed.</p>
-<p>This is a <strong>host-side</strong> capability, not an MCP server tool: <code>ask_user</code> is a synthetic tool the host injects into the model's tool list, and it is never forwarded to the MCP server. There is no once-per-run cap: the agent can check in as many times as it genuinely needs to.</p>
-<p>You're asked via a modal dialog, matching the plan-approval and cost-estimate dialogs: each question gets its own radio-button choice (when the agent supplied options) plus one free-text "Additional comment" field, and <strong>Submit</strong> / <strong>Skip — you decide</strong> buttons. Submitting composes the reply from your selections — <code>"&lt;question&gt; → &lt;selected option&gt;"</code> per answered question, plus your comment if you added one — and sends it back to the agent; <strong>Skip</strong> tells the agent to proceed with its own best judgement instead.</p>
-<p>The agent is instructed not to stall or use this to offload every decision — only for real, close judgement calls; otherwise it proceeds with its own best judgement.</p>
-<hr />
-<h2 id="the-approval-gate">The approval gate<a class="headerlink" href="#the-approval-gate" title="Permanent link">&para;</a></h2>
-<p>Before any file is moved or renamed, telcontar shows the full plan to the user and waits for explicit approval. This is the heart of the safety model:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Agent proposes plan
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>       │
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>       ▼
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Host writes the full ops list to .organizer/plan_ops.json,
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>fetches plan details  →  shows the plan-approval dialog
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>       │
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>   User reviews
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>   ├── Approve (with optional per-op deselection)
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>   │       │
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>   │       ▼
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>   │   approve_plan → execute_plan
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>   │       │
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>   │       ▼
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>   │   Each op executed + journaled + registry reconciled
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>   │
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>   ├── Refine (free-text change request, e.g. &quot;merge the drafts into one folder&quot;)
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>   │       │
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>   │       ▼
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>   │   Plan is NOT executed — the request is fed back to the agent, which
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>   │   revises the plan (ops, rationale, folder notes) and calls execute_plan
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>   │   again to re-present it
-<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>   │
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>   └── Reject
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>           │
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>           ▼
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>       Agent receives &quot;Plan rejected&quot; and revises
-</code></pre></div>
-<p>The approval dialog also shows the path to the full ops JSON snapshot (<code>.organizer/plan_ops.json</code>) it just wrote, next to a <strong>Reveal in file explorer</strong> button that opens your OS file manager with that file selected (on Linux, its containing folder, since there's no portable "select this file" command there) — a shortcut for inspecting the raw plan without navigating there by hand.</p>
-<p>The gate is controlled by <code>APPROVAL_MODE</code>. See <a href="../approval-modes/">Approval Modes</a>.</p>
-<p>The plan is only ever shown when the agent calls <code>execute_plan</code> — if it finishes staging and reviewing a plan but ends its turn without calling <code>execute_plan</code>, telcontar recognises the still-pending plan and re-prompts the agent once to submit it, instead of silently ending the run with an unpresented plan. If that single re-prompt still doesn't get the agent to call <code>execute_plan</code>, the run ends normally but its final message names the unexecuted plan rather than losing it without a trace.</p>
-<hr />
-<h2 id="persistence">Persistence<a class="headerlink" href="#persistence" title="Permanent link">&para;</a></h2>
-<p>All state lives under <code>.organizer/</code> <strong>inside the target directory</strong> you organized — memory is per-directory, so each organized folder keeps its own registry, plans, and journals. (<code>PROFILES_DIR</code> and <code>.organizer/NAMING.md</code> are the exception — they stay project-level, since they're cross-corpus conventions rather than per-run memory.)</p>
+<p>What is <strong>costly or decided</strong> (analysis results, your validations, taxonomies, policies, the
+journal) is text in <code>.tct/</code>. It travels with the folder when you copy or sync it. What can be
+<strong>recomputed</strong> (the search index, the knowledge graph, the text cache) lives in your
+<a href="../../getting-started/configuration/#the-data-folder">data folder</a> and is rebuilt when needed.</p>
+<p>Telcontar never writes into your documents. Their metadata lives in <code>.tct/</code>.</p>
+<h2 id="scans">Scans<a class="headerlink" href="#scans" title="Permanent link">&para;</a></h2>
+<p><code>tct scan</code> takes the inventory. For each file it records the path, the size, the dates and a
+content hash. The hash is the document's identity, so telcontar follows a file that you move or
+rename. Each file then has a state:</p>
 <table>
 <thead>
 <tr>
-<th>File</th>
-<th>What it stores</th>
+<th>State</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>.organizer/registry.json</code></td>
-<td>Document records keyed by sha256 — the engine's memory</td>
+<td><code>new</code></td>
+<td>seen for the first time</td>
 </tr>
 <tr>
-<td><code>.organizer/plans/&lt;uuid&gt;.json</code></td>
-<td>One JSON file per plan, with ops and state machine</td>
+<td><code>unchanged</code></td>
+<td>same path, same content</td>
 </tr>
 <tr>
-<td><code>.organizer/plan_ops.json</code></td>
-<td>Inspectable snapshot of the most recently presented plan's full op list (plan id, rationale, folder notes, ops) — overwritten each time a plan is shown for approval</td>
+<td><code>modified</code></td>
+<td>same path, new content: a new version</td>
 </tr>
 <tr>
-<td><code>.organizer/journal.jsonl</code></td>
-<td>Append-only undo log — every executed file op recorded</td>
+<td><code>moved</code></td>
+<td>same content, other path</td>
 </tr>
 <tr>
-<td><code>.organizer/events.jsonl</code></td>
-<td>Append-only project event journal — verb-led narrative entries</td>
+<td><code>missing</code></td>
+<td>tracked, no longer on disk</td>
 </tr>
 <tr>
-<td><code>.organizer/graph.json</code></td>
-<td>Knowledge graph — derived from registry + events; rebuilt on demand</td>
+<td><code>ignored</code></td>
+<td>excluded by <code>.tctignore</code></td>
 </tr>
 <tr>
-<td><code>.organizer/archive.jsonl</code></td>
-<td>Append-only archive log — documents withdrawn from active memory</td>
+<td><code>duplicate</code></td>
+<td>same content at several paths (combines with the other states)</td>
 </tr>
 </tbody>
 </table>
-<p>Because the registry is keyed by checksum, moving or renaming a file does <strong>not</strong> lose its analysis. The <code>execute_plan</code> function reconciles paths automatically as files move.</p>
-<h3 id="undoing-an-operation">Undoing an operation<a class="headerlink" href="#undoing-an-operation" title="Permanent link">&para;</a></h3>
-<p>Undo is a <strong>manual, user-only action</strong> — the agent has no tool to trigger it. Click the <strong>Journal</strong> button in the toolbar (visible from the moment a run's page loads, before you even start organizing) to open the operations-journal viewer, then <strong>Undo last operation</strong> followed by a confirmation step. This calls <code>server.tools.undo_last</code> directly, bypassing the agent entirely. The Undo button is disabled — replaced with an explanatory label — while a tool call is actively in progress, since undo rewrites the whole journal file while the agent's own tool call may still be appending to it.</p>
-<hr />
-<h2 id="chatting-during-and-after-a-run-live-chat-resumable-chat">Chatting during and after a run (live chat + resumable chat)<a class="headerlink" href="#chatting-during-and-after-a-run-live-chat-resumable-chat" title="Permanent link">&para;</a></h2>
-<p>The chat box at the bottom of the run page is enabled from the moment you press <strong>Start organizing</strong> — you don't have to wait for the agent to stop before you can type. The same MCP server subprocess stays open for as long as the page does, whether the agent is actively working or fully idle.</p>
-<h3 id="live-mid-run-chat">Live mid-run chat<a class="headerlink" href="#live-mid-run-chat" title="Permanent link">&para;</a></h3>
-<p>While the agent is still working — even during the pre-pass/analysis stage, before the first chat turn — a message you type is queued and woven into the run at the next opportunity, without waiting for it to finish: right before the run's first LLM call, after every turn's batch of tool calls completes, and — most importantly — at the moment the agent would otherwise stop (its response carries no more tool calls). At that last point, if a message is waiting, the agent takes it as a new instruction and keeps going instead of ending the run. This lets you course-correct an in-progress run, e.g. "actually, group by year instead", without waiting for it to finish first.</p>
-<p>This queue is separate from <a href="#the-ask_user-chat-checkpoint">the <code>ask_user</code> chat checkpoint</a> — <code>ask_user</code> uses its own modal dialog and never touches this queue.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Run in progress (pre-pass / analysis / a turn&#39;s tool calls)
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>       │
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>   You type a message  →  echoed as a &quot;you&quot; turn, queued
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>       │
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>       ▼
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>Host drains the queue at the next opportunity:
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  • before the first LLM call
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  • after each turn&#39;s tool-call batch
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>  • when the agent&#39;s response has no tool calls (would otherwise stop)
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>       │
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>       ▼
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>Queued message(s) injected as a new user turn; the agent continues
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>instead of ending the run
-</code></pre></div>
-<h3 id="continuing-after-a-run-resumable-chat">Continuing after a run (resumable chat)<a class="headerlink" href="#continuing-after-a-run-resumable-chat" title="Permanent link">&para;</a></h3>
-<p>A run doesn't have to end the conversation, either. Once it reaches a <strong>terminal state</strong> — it finishes normally, hits an error, or exhausts its turn budget — with nothing left waiting in the queue at that instant, typing a message still works exactly as before:</p>
+<p>While the daemon runs, it watches your open bases and rescans after a change. <code>tct status</code> shows
+the result; <code>tct diff &lt;date&gt;</code> lists what changed since a date.</p>
+<h2 id="knowledge-levels">Knowledge levels<a class="headerlink" href="#knowledge-levels" title="Permanent link">&para;</a></h2>
+<p>Each document also has a <strong>knowledge level</strong>: what telcontar knows about it.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What telcontar knows</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>L0</code> inventoried</td>
+<td>path, size, dates, hash</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>L1</code> pre-qualified</td>
+<td>deductions from the name, the folder and the file's own properties (Office author, PDF title, dates)</td>
+<td>none, local</td>
+</tr>
+<tr>
+<td><code>L2</code> skimmed</td>
+<td>type, date, title, short summary, from an excerpt</td>
+<td>low</td>
+</tr>
+<tr>
+<td><code>L3</code> analysed</td>
+<td>full record, entities, concepts, knowledge units, from the whole text</td>
+<td>high</td>
+</tr>
+<tr>
+<td><code>L4</code> validated</td>
+<td>the required fields confirmed by you</td>
+<td>your time</td>
+</tr>
+</tbody>
+</table>
+<p>A scan brings every document to <code>L1</code> at no cost. Only the documents that need it go higher:
+<code>tct analyze</code> prepares an analysis for a model, and shows the estimate first.</p>
+<p><strong>Provenance.</strong> Each field records where its value came from (the file name, an excerpt, the whole
+text, a local model, you) and how sure it is. A value you gave is never overwritten by a model: a
+model's different value is kept beside it as a proposal.</p>
+<p><strong>Markers</strong> flag what needs attention, at any level:</p>
+<table>
+<thead>
+<tr>
+<th>Marker</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stale</code></td>
+<td>the content, the profile or the taxonomy changed since the field was produced</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>extraction or analysis was impossible (encrypted, corrupt, ...)</td>
+</tr>
+<tr>
+<td><code>excluded</code></td>
+<td>you excluded the document from analysis</td>
+</tr>
+<tr>
+<td><code>quarantined</code></td>
+<td>set aside for a decision; the file stays where it is</td>
+</tr>
+<tr>
+<td><code>trashed</code></td>
+<td>a plan moved the file to the trash</td>
+</tr>
+</tbody>
+</table>
+<h2 id="knowledge">Knowledge<a class="headerlink" href="#knowledge" title="Permanent link">&para;</a></h2>
+<p>Beyond the fields of each document, telcontar builds a <strong>knowledge graph</strong>: documents, people and
+organisations, domain concepts with their aliases, and <strong>knowledge units</strong> (a decision, a
+requirement, a lesson, ...) with the passage they come from. When two units disagree, telcontar
+records a <strong>contradiction</strong>; only you resolve it (<code>tct contradictions</code>). A document that another
+replaces is marked as superseded, and the dialogue never cites it as current.</p>
+<p><code>search</code> (an MCP tool) finds documents, passages, concepts, people and knowledge units in the
+local index.</p>
+<h2 id="plans">Plans<a class="headerlink" href="#plans" title="Permanent link">&para;</a></h2>
+<p>Telcontar changes your folder only through a <strong>plan</strong>: a list of operations, each one of
+<code>move</code>, <code>rename</code>, <code>mkdir</code>, <code>trash</code>, <code>archive</code> (move into an archive folder), <code>quarantine</code> (a
+marker only), <code>write_file</code> (a new file, never over an existing one) and <code>set_category</code>.</p>
 <ol>
-<li>Echoes it into the transcript as a <code>you</code> turn</li>
-<li>Resumes the agent loop with the conversation history returned by the previous call, plus your new message appended as a fresh user turn</li>
-<li>Runs with the <strong>same organize-mode toolset</strong> as the initial run — plan, execute, write, and every registry/graph/event read tool (document-content tools such as reading or re-extracting a file stay unavailable, since the corpus was already analyzed) — so a follow-up like "quarantine the drafts too" or "actually group these by workstream" continues the <em>same</em> conversation instead of starting a fresh one; it also stays just as "live" as the initial run, since the chat queue is wired into every continuation call too</li>
+<li>A model (or a command) drafts the plan.</li>
+<li>The <strong>preview</strong> simulates it and checks it: name collisions, paths too long for Windows or
+   SharePoint, forbidden characters, folders left empty, marked documents.</li>
+<li>You <strong>approve</strong> it, unless your approval mode or your policy lets it run
+   (<a href="../approval-policy/">Approval and policy</a>).</li>
+<li>Telcontar <strong>applies</strong> it and writes each step to the undo journal before the next one. A plan
+   that stopped half-way continues where it stopped when you apply it again.</li>
+<li>You can <strong>undo</strong> it: <code>tct undo</code>, or the app's Journal screen. Files go back; a name that is
+   taken meanwhile gets a suffix.</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Run reaches a terminal state (done / error / max turns),
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>nothing waiting in the queue
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>       │
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>       ▼
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Status shows &quot;Done&quot;; Query this corpus / Browse corpus buttons appear
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>       │
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>   You type a message (chat box stays active)
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>       │
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>       ▼
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>Message echoed as a &quot;you&quot; turn; the agent loop resumes on the SAME
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>session with (history=&lt;previous&gt;, message=&lt;your text&gt;)
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>       │
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>       ▼
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>Agent responds — may call any tool, including execute_plan (a new
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>plan gets a new approval) — the chat box stays enabled throughout,
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>live for this continuation just like the initial run
-</code></pre></div>
-<p>This is distinct from <strong>query mode</strong>: query mode opens a <em>separate</em> page on a <em>separate</em> MCP session with a strictly read-only toolset — safe for "just asking" without risking a mutation. The chat box instead continues the mutating conversation in place. Query mode becomes available once a run reaches its first terminal state; the chat box is available for the whole run, live or stopped.</p>
-<p>A couple of things carry over differently on a continuation:</p>
+<p>Two rules hold for every operation:</p>
 <ul>
-<li>Each chat message gets its <strong>own fresh turn budget</strong>, not a share of the original run's. Since a continuation doesn't re-run the discovery/analysis stage, the adaptive turn-budget calculation (which scales with corpus size) resets to its floor of 50 turns — in practice not a limitation, since a follow-up message is normally a small, targeted ask rather than a fresh full-corpus analysis.</li>
-<li>The desktop notification fires only once, on the <em>first</em> terminal state — not again after every subsequent chat turn.</li>
-<li>If a turn raises an unhandled error partway through a batch of tool calls, telcontar no longer crashes the conversation: any tool call left without a result is answered with a synthetic error so the history stays valid, and you can keep typing to try again.</li>
+<li><strong>Never overwrite.</strong> A name that is taken gets a numbered suffix (<code>report (2).docx</code>), or the
+  operation is skipped.</li>
+<li><strong>Never delete.</strong> A removed file goes to the trash.</li>
 </ul>
-<h3 id="recovering-from-a-bad-llm-config-mid-run">Recovering from a bad LLM config mid-run<a class="headerlink" href="#recovering-from-a-bad-llm-config-mid-run" title="Permanent link">&para;</a></h3>
-<p>If a run is stuck on a bad LLM config — a wrong model name, a <code>429</code> — you don't need to stop it and restart telcontar. Open <strong>⚙ Settings</strong> from any screen and fix <code>LLM_BASE_URL</code>/<code>LLM_API_KEY</code>/<code>LLM_MODEL</code>/<code>LLM_API_VERSION</code>, then save. The running session (organize or query) picks up the change automatically on its next LLM call and posts a chat message telling you what it reconnected to — the new model and the endpoint's host, never the key. Everything else on the Settings screen — approval mode, document profile — only applies to sessions started after the save; it does not change how the session already in progress behaves.</p>
-<hr />
-<h2 id="interactive-query-mode">Interactive query mode<a class="headerlink" href="#interactive-query-mode" title="Permanent link">&para;</a></h2>
-<p>After a corpus has been analyzed (its <code>.organizer/</code> memory exists), telcontar offers a <strong>read-only query mode</strong> where you can ask natural-language questions about it without reorganizing anything.</p>
-<h3 id="how-to-start-query-mode">How to start query mode<a class="headerlink" href="#how-to-start-query-mode" title="Permanent link">&para;</a></h3>
+<h2 id="the-trash">The trash<a class="headerlink" href="#the-trash" title="Permanent link">&para;</a></h2>
+<p>The trash is <code>.tct/bin/</code> inside the base. A plan's removed files go to <code>.tct/bin/&lt;plan id&gt;/</code>, under
+their original paths.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tct restore --list</code></td>
+<td>lists the trash batches</td>
+</tr>
+<tr>
+<td><code>tct restore &lt;batch&gt;</code></td>
+<td>puts a batch (or one <code>--path</code>) back where it was</td>
+</tr>
+<tr>
+<td><code>tct purge &lt;batch&gt;</code> or <code>tct purge --older-than-days 30</code></td>
+<td>deletes batches for good, after asking</td>
+</tr>
+</tbody>
+</table>
+<p><code>tct purge</code> is the only deletion in telcontar. No AI tool can undo, restore or purge, and the app
+has no purge button.</p>
+<h2 id="who-decides">Who decides<a class="headerlink" href="#who-decides" title="Permanent link">&para;</a></h2>
+<p>The model proposes; you decide. Some acts need <strong>you</strong>, in a terminal, in the app, or in a form or
+view that your AI runtime shows you: approving or rejecting a plan, undoing, restoring, purging,
+validating a taxonomy or a policy, validating a document's state, resolving a contradiction.</p>
+<p>A model may always lower trust (exclude a document, write a value it read). To raise trust (a
+value marked as yours, a validation), it needs your answer: in a form, or relayed from what you
+just said in the chat. A headless run of the built-in runtime can never do it.</p>
+<h2 id="the-daemon">The daemon<a class="headerlink" href="#the-daemon" title="Permanent link">&para;</a></h2>
+<p>One local daemon serves the command line, the app and every AI runtime. It owns the bases: one
+writer per base, so two clients never write at once.</p>
 <ul>
-<li>From the startup page, click <strong>Query</strong>. The selected folder — or one of its parent folders — must contain a <code>.organizer/</code> from a previous Organize run; telcontar walks up from the folder you picked until it finds one, so choosing a subfolder of a previously-organized tree still resolves to that tree's memory. If none is found, an error asks you to run Organize first.</li>
-<li>From the run page, click <strong>Query this corpus</strong> once organizing completes.</li>
-<li>From the nav bar's <strong>Query</strong> tab, available on any page once telcontar can resolve an analyzed corpus for the current directory.</li>
+<li>It starts when a client needs it and stops after 15 minutes with no client and no job
+  (<code>[daemon] idle_timeout</code>).</li>
+<li>Long work (a scan, an analysis, applying a plan) runs as a <strong>job</strong>. A job that a crash or a stop
+  interrupts resumes when its base opens again, if its kind can resume (a scan can).</li>
+<li>It has no network port. Clients reach it through a named pipe (Windows) or a Unix socket that
+  only your user can open.</li>
+<li>The app and the views are served on <code>127.0.0.1</code>, on a random port, with a token in the link.</li>
 </ul>
-<p>Clicking <strong>Query this corpus</strong> or the nav bar's <strong>Query</strong> tab reuses an existing query session for the same directory if one is already open, so returning to it resumes the same conversation instead of starting a fresh one; the startup page's <strong>Query</strong> button always starts a new session.</p>
-<h3 id="what-happens">What happens<a class="headerlink" href="#what-happens" title="Permanent link">&para;</a></h3>
-<p>The host opens the query page — the same chat-transcript layout as the Organize run page, with a question input and step-log strip in place of the steering-instructions starter pane. A single MCP server subprocess stays open for the whole session, and conversation history is threaded across questions so the model retains context.</p>
-<p>For each question:</p>
-<ol>
-<li>The host sends the query-mode system prompt (built from the active profile) plus the user's question to the model.</li>
-<li>The model calls read-only tools to gather facts:</li>
-<li><code>list_documents</code> / <code>get_registry</code> / <code>get_document</code> / <code>lookup_documents</code> — recorded documents and their metadata (<code>lookup_documents</code> is the batch form of <code>get_document</code>, one round trip for many checksums)</li>
-<li><code>list_events</code> — the dated project timeline</li>
-<li><code>get_graph</code> / <code>get_actors</code> — the knowledge graph and ranked main actors</li>
-<li><code>find_duplicates</code> / <code>find_modified_documents</code> — duplicate clusters and modified versions</li>
-<li><code>list_archived</code> — documents withdrawn from active memory</li>
-<li><code>list_dir</code> / <code>read_file</code> / <code>extract_text</code> / <code>compare_documents</code> / <code>compute_checksum</code> — for ad-hoc file inspection</li>
-<li><code>read_file_batch</code> / <code>extract_text_batch</code> / <code>compute_checksum_batch</code> — batch forms of the above, for inspecting several files in one round trip</li>
-<li>The model produces an answer citing specifics (titles, dates, actor names, event sentences) drawn only from the tool results.</li>
-<li>The answer appears in the log; the next question can be typed immediately.</li>
-</ol>
-<h3 id="safety-guarantees-in-query-mode">Safety guarantees in query mode<a class="headerlink" href="#safety-guarantees-in-query-mode" title="Permanent link">&para;</a></h3>
-<p>The host exposes only the tools in <code>QUERY_ALLOWED_TOOLS</code> to the model — no plan, execution, write, <code>build_graph</code>, <code>create_event</code>, or archive tools are available. Even if the model were to name a mutating tool, the host blocks it before forwarding to the server (defense in depth). Query mode <strong>cannot modify the corpus</strong>.</p>
-<hr />
-<h2 id="document-preview-while-organizing">Document preview while organizing<a class="headerlink" href="#document-preview-while-organizing" title="Permanent link">&para;</a></h2>
-<p>Once a run has started, clicking a file in the sidebar tree opens a live preview in the sidebar itself, stacked below the internal-step detail view (opening one hides the other). If the file has already been analyzed, the preview shows the same fields as the corpus browser's detail pane — title, type, date, status, summary, provenance, and entities. If it hasn't been analyzed yet, the preview instead shows just the filename plus basic filesystem details (size, last modified) — no content is read or sent anywhere for an unanalyzed file. Clicking a folder, or nothing at all, collapses it back to its placeholder.</p>
-<hr />
-<h2 id="browsing-the-corpus-directly">Browsing the corpus directly<a class="headerlink" href="#browsing-the-corpus-directly" title="Permanent link">&para;</a></h2>
-<p>The web UI also has a <strong>corpus browser</strong> — a sortable, filterable table over every analyzed document, with no LLM call and no agent turn involved at all. It's reachable via the <strong>Browse corpus</strong> button beside <strong>Query this corpus</strong>, once a run finishes.</p>
+<p><code>tct daemon --status</code> shows it; <code>tct daemon --stop</code> stops it.</p>
+<h2 id="what-telcontar-writes-for-you">What telcontar writes for you<a class="headerlink" href="#what-telcontar-writes-for-you" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Where</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity sheet</td>
+<td><code>README.md</code> at the base root, in a marked block</td>
+<td>discovery</td>
+</tr>
+<tr>
+<td>Notes</td>
+<td><code>.tct/notes/&lt;name&gt;.md</code></td>
+<td>the dialogue, on request</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td><code>.tct/memory.md</code> (appended only)</td>
+<td>durable instructions you give</td>
+</tr>
+<tr>
+<td>Registers: decisions, glossary, actors, chronology, <code>INDEX.md</code>, <code>manifest.json</code></td>
+<td><code>.tct/notes/registers/</code>, or a folder of the base through a plan</td>
+<td><code>tct export</code></td>
+</tr>
+</tbody>
+</table>
+<p>A file you edited by hand is never overwritten by an export: telcontar reports it as <code>edited</code> and
+leaves it.</p>
+<h2 id="the-built-in-runtime">The built-in runtime<a class="headerlink" href="#the-built-in-runtime" title="Permanent link">&para;</a></h2>
+<p>If you have no AI runtime, telcontar has its own: the <strong>built-in runtime</strong>, an agent that runs in
+the daemon with your model provider and key. It sees only telcontar's tools (no shell, no file
+access) and has no more rights than any other AI client.</p>
 <ul>
-<li><strong>Search</strong> filters the table as you type, matched against each document's full title, type, and summary text — not just the shortened preview shown in the table.</li>
-<li><strong>Columns</strong> — title, type, date, status, summary, entities — sort by clicking their header. The summary and entities columns show short previews (entities lists up to three names, then "+N" for the rest).</li>
-<li><strong>Clicking a row</strong> opens a detail pane beside the table with that document's location (its path within the organized folder), full summary, full provenance, and every recorded entity (name, role, kind) — nothing truncated.</li>
-<li>The table refreshes itself automatically every few seconds, so it stays in sync as a plan is approved and files get renamed or moved elsewhere — press the refresh button beside the heading for an immediate update instead of waiting.</li>
+<li>The app's <strong>Dialogue</strong> screen chats with it over every journey. It keeps your conversations on this
+  computer, so you can come back to one.</li>
+<li><code>tct analyze --run</code> and <code>tct ventilate --llm</code> run it headless, one document at a time. They show
+  the estimate and ask first (<code>--yes</code> for a scheduled task). A run stops at twice the estimate, or
+  at the base's <code>cap_tokens</code>.</li>
 </ul>
-<hr />
-<h2 id="exploring-the-knowledge-graph">Exploring the knowledge graph<a class="headerlink" href="#exploring-the-knowledge-graph" title="Permanent link">&para;</a></h2>
-<p>The web UI also has a <strong>knowledge graph</strong> view — a ranked table of the corpus's actors (people, organizations, and other recorded entities) plus, optionally, a force-directed graph — with no LLM call and no agent turn involved. It's reachable via the <strong>Knowledge graph</strong> button beside <strong>Browse corpus</strong>, once a run finishes, or the nav bar's <strong>Graph</strong> tab from any page once telcontar can resolve an analyzed corpus for the current directory.</p>
-<ul>
-<li><strong>Ranked actors table</strong> — sorted by how central each person/organization is to the corpus (documents mentioning them, co-occurrence with other actors, and event mentions), with sortable Documents/Co-occurrence/Mentions columns.</li>
-<li><strong>Clicking a row</strong> opens a detail pane: for a document, the same fields as the corpus browser's detail pane; for an entity, its roles and a clickable list of referencing documents; for an event, its full sentence and the entities it mentions.</li>
-<li><strong>Top actors</strong> limits the table (and, if shown, the graph panel) to the top 25/50/100 by that same ranking.</li>
-<li><strong>Events</strong> are off by default in the graph panel — event-to-entity matching is an approximation and can produce a few extra, imprecise connections for short names — turn it on to include event nodes.</li>
-<li><strong>Show force-directed view</strong> reveals an optional interactive graph panel (documents, entities, and — if enabled — events, as connected nodes) below the table; off by default to keep the page light for a large corpus.</li>
-</ul>
-<hr />
-<h2 id="sessions-listing-and-resuming-past-runs">Sessions — listing and resuming past runs<a class="headerlink" href="#sessions-listing-and-resuming-past-runs" title="Permanent link">&para;</a></h2>
-<p>The nav bar's <strong>Sessions</strong> tab (<code>/sessions</code>) lists every Organize or Query session telcontar has ever started, grouped by directory — including sessions from a previous launch of telcontar, not just this browser tab or this process.</p>
-<ul>
-<li><strong>Live sessions</strong> show an <strong>Open</strong> button that jumps straight back into the running conversation, the same as clicking any other in-progress run.</li>
-<li><strong>Dead sessions</strong> (from a process that has since closed) show a <strong>View</strong> button that opens a read-only replay of the conversation so far, plus a <strong>Resume</strong> button. Resuming restarts the session exactly where it left off — same conversation history, same directory — so you can pick up a run you closed telcontar in the middle of instead of starting over.</li>
-<li>Status (<code>live</code>/<code>running</code>/<code>done</code>/<code>error</code>) and the last-active time are shown next to each entry, so you can tell at a glance which sessions are still worth resuming.</li>
-</ul>
-<p>Only session metadata (which directory, when, what status) is ever stored outside the directory being organized; the actual conversation content stays inside that directory's own <code>.organizer/</code> folder, the same place its registry and journal already live — see <a href="../../getting-started/configuration/#persistent-state-locations">Configuration</a>.</p>
-<hr />
-<h2 id="the-servers-safety-invariants">The server's safety invariants<a class="headerlink" href="#the-servers-safety-invariants" title="Permanent link">&para;</a></h2>
-<p>The MCP server enforces five non-negotiable rules in code:</p>
-<ol>
-<li><strong>No delete tool exists.</strong> The only removal path is <code>propose_quarantine</code> (or <code>propose_quarantine_dir</code> for a whole old folder holding only leftovers), which moves files or folders to <code>QUARANTINE_DIR</code>. This also holds for folders <code>execute_plan</code> leaves empty after its own moves: per <code>EMPTY_FOLDER_POLICY</code> (default <code>quarantine</code>), an emptied folder is moved into <code>QUARANTINE_DIR</code> too, never deleted (Y6, GH #57).</li>
-<li><strong>No overwrite.</strong> <code>check_no_overwrite</code> raises <code>FileExistsError</code> before any move or rename touches an existing destination.</li>
-<li><strong>Every destructive op is journaled.</strong> <code>execute_plan</code> appends to the undo journal before returning success — including the folders its own empty-folder sweep disposes of, so <code>undo_last</code> reverses those the same way as any other move/quarantine.</li>
-<li><strong>Hard-stop on repeated failures.</strong> More than 3 failures in one <code>execute_plan</code> run triggers a hard stop and surfaces the failed ops to the user.</li>
-<li><strong>Every mutation goes through the plan flow.</strong> There is no tool that writes, moves, renames, quarantines, or archives a file directly — the agent must always stage a <code>propose_*</code> op and apply it via <code>execute_plan</code>. Undo, correspondingly, is not something the agent can trigger at all: it's a manual action in the web UI (see <a href="#persistence">Persistence</a> below).</li>
-</ol>
 
 
 

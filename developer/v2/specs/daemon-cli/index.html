@@ -1,0 +1,3731 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
+      
+      
+      
+      
+        <link rel="prev" href="../mcp-surface/">
+      
+      
+        <link rel="next" href="../safety-policy/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../../../fr/developer/v2/specs/daemon-cli/" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../de/developer/v2/specs/daemon-cli/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Daemon & CLI - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#spec-daemon-ipc-and-cli" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Daemon & CLI
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../fr/developer/v2/specs/daemon-cli/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../de/developer/v2/specs/daemon-cli/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Developer Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How It Works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#kbclient-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KbClient interface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="KbClient interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bases-and-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bases and history
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documents-profile-and-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documents, profile and notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analysis-search-and-knowledge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analysis, search and knowledge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jobs-plans-and-trash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jobs, plans and trash
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#taxonomy-and-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Taxonomy and policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#placement-and-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Placement and review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bundles-capitalisation-and-registers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bundles, capitalisation and registers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Views
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-app-settings-and-providers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status, app, settings and providers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-embedded-runtime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The embedded runtime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#daemon-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Daemon lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ipc-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IPC protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-view-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local view server
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Local view server">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-app-phase-37-al1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The app (Phase 37, AL1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tct-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tct mcp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-watching-mec-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File watching (MEC-17)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cli-tct" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CLI (tct)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CLI (tct)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#read-a-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read a base
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#build-and-maintain-a-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build and maintain a base
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decide-and-undo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decide and undo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#install-and-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install and run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tct-analyze" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tct analyze
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tct-ventilate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tct ventilate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tct-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tct app
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acceptance-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Acceptance criteria
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="spec-daemon-ipc-and-cli">Spec — Daemon, IPC and CLI<a class="headerlink" href="#spec-daemon-ipc-and-cli" title="Permanent link">&para;</a></h1>
+<p>One local daemon per user owns the open bases. The <code>tct</code> command line, the MCP server and the app are
+its clients. This page specifies the interface they share (<code>KbClient</code>), the core commands, the daemon,
+its protocol, its web server, and the command line.</p>
+<p><em>References: ARCH-01, ARCH-05, Q-06, MEC-17 (file watching), DEP-02, ADR-06, ADR-27, and
+<a href="../../poc/daemon-ipc/">POC-6</a>.</em></p>
+<h2 id="kbclient-interface"><code>KbClient</code> interface<a class="headerlink" href="#kbclient-interface" title="Permanent link">&para;</a></h2>
+<p>Every facade calls the core through one interface, <code>telcontar.core.client.KbClient</code>, a
+<code>typing.Protocol</code>. A facade never knows which implementation runs:</p>
+<table>
+<thead>
+<tr>
+<th>Implementation</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DaemonClient</code> (<code>telcontar.daemon.client</code>)</td>
+<td>the CLI by default, <code>tct mcp</code>, the app</td>
+</tr>
+<tr>
+<td><code>InProcessClient</code></td>
+<td>the tests, and <code>tct --in-process</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>connect(*, user_home=None, in_process=False, client="cli")</code> gives a facade its client.</p>
+<ul>
+<li>By default it returns a <code>DaemonClient</code> for <code>TctHome.from_env()</code>. With <code>in_process</code>, it returns an
+  <code>InProcessClient</code> with durable jobs (<code>RoutingJobStore</code>).</li>
+<li><code>client</code> names the facade (<code>cli</code>, <code>mcp:&lt;name&gt;</code>, <code>app</code>) and becomes the actor in the history.</li>
+<li><code>user_home</code> lets <code>kb.init</code> refuse to make a base of the user's home folder.</li>
+<li>The CLI calls it through <code>telcontar.cli.app.make_client()</code>, which tests replace. The hidden option
+  <code>--in-process</code>, or <code>TCT_IN_PROCESS=1</code>, keeps the core in the CLI process.</li>
+<li>The module imports neither <code>Engine</code> nor the state layer at start, because <code>tct mcp</code> must start fast.</li>
+</ul>
+<p><strong>Results are plain JSON.</strong> <code>InProcessClient</code> passes parameters and results through JSON, so a value
+that would not cross the socket fails in a test. A parameter that is not JSON raises
+<code>invalid_argument</code>; a result that is not raises <code>internal</code>. Tuples come back as lists. A failure
+raises a <code>TctError</code> (see <a href="../mcp-surface/#error-codes">Error codes</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call(method, params=None)</code></td>
+<td>Run one core command, named <code>&lt;object&gt;.&lt;verb&gt;</code>; return its result dict.</td>
+</tr>
+<tr>
+<td><code>open_kb(path)</code>, <code>close_kb(kb)</code></td>
+<td>Shorthands for <code>kb.open</code> and <code>kb.close</code>.</td>
+</tr>
+<tr>
+<td><code>job_status(job_id)</code>, <code>job_cancel(job_id)</code></td>
+<td>The job record; ask the job to stop at its next safe point.</td>
+</tr>
+<tr>
+<td><code>job_wait(job_id, timeout=None)</code></td>
+<td>Poll until the state is final (<code>succeeded</code>, <code>failed</code>, <code>cancelled</code> or <code>interrupted</code>). <code>TimeoutError</code> after <code>timeout</code> seconds.</td>
+</tr>
+<tr>
+<td><code>subscribe()</code></td>
+<td>Async iterator of change events: dicts with <code>type</code>, <code>kb</code> and <code>at</code>. The job runner emits <code>job.state</code> and <code>job.progress</code>, both with the job <code>kind</code>.</td>
+</tr>
+<tr>
+<td><code>aclose()</code></td>
+<td>Release the client. <code>InProcessClient</code> cancels running jobs, stops the workers and closes every open base (the engine's <code>aclose(interrupt=True)</code> interrupts them instead, so they resume; the daemon uses it). <code>DaemonClient</code> only disconnects.</td>
+</tr>
+<tr>
+<td><code>async with</code></td>
+<td><code>__aenter__</code> returns the client; <code>__aexit__</code> calls <code>aclose()</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Eighty-seven core commands exist (Gate G5 first run: <code>kb.forget</code>; Phase 37: AL4 added <code>graph.subgraph</code> and AL3b <code>runtime.serve</code>; AL9 added <code>bundle.review</code> and <code>bundle.decide</code>; AL1 added <code>kb.list</code>, <code>plan.list</code>, <code>settings.get</code> and <code>settings.save</code>; AL3a added <code>runtime.providers</code>, <code>runtime.provider_set</code>, <code>runtime.key_set</code> and <code>runtime.check</code>; Phase 36: AK1 added <code>bundle.candidates</code> and <code>bundle.page</code>, AK2 <code>bundle.upsert</code> and <code>bundle.get</code>, AK5 <code>kb.check</code>, AK4 <code>kb.export</code>, AK3 <code>capitalise.page</code>, <code>capitalise.set</code>, <code>capitalise.review</code>, <code>capitalise.decide</code> and <code>capitalise.plan</code>; Phase 35: AJ1 added <code>taxonomy.save</code> and <code>kb.taxonomy</code>, AJ5 <code>view.token</code>, <code>view.load</code> and <code>view.act</code>, AJ3 <code>placement.suggest</code>, <code>placement.page</code> and <code>placement.plan</code>, AJ2 <code>policy.propose</code>, <code>policy.approve</code>, <code>policy.revoke</code> and <code>kb.policy</code>, AJ4 <code>placement.calibrate</code>, <code>placement.set</code>, <code>review.get</code> and <code>review.decide</code>, AJ6 <code>plan.amend</code> and <code>plan.reject</code>), all in the table below. The daemon also answers
+<code>rpc.hello</code>, <code>daemon.status</code>, <code>daemon.stop</code>, <code>view.link</code> and (Phase 37) <code>app.link</code> itself. The commands are modules of
+<code>telcontar/core/commands/</code>: <code>kb.init</code>, <code>kb.open</code>, <code>kb.close</code>, <code>kb.list</code> and <code>kb.forget</code> are in <code>kb.py</code>, <code>plan.list</code> in <code>plan_list.py</code>, <code>settings.get</code> and <code>settings.save</code> in <code>settings.py</code>, <code>kb.log</code> in <code>history.py</code>, <code>kb.rebuild</code> in
+<code>rebuild.py</code>, <code>kb.scan</code> in <code>scan.py</code>, <code>kb.analyze</code> and <code>worklist.next</code> in <code>analyze.py</code>, <code>kb.diff</code> in <code>diff.py</code>, <code>kb.search</code> in <code>search.py</code>, <code>kb.profile</code> in <code>profile.py</code>, <code>kb.stats</code> in <code>stats.py</code>, <code>kb.status</code> in
+<code>status.py</code>, <code>kb.migrate</code> in <code>migrate.py</code>, <code>kb.duplicates</code> in <code>duplicates.py</code>, <code>kb.memory</code> and
+<code>note.save</code> in <code>notes.py</code>, <code>doc.list</code> and <code>doc.get</code> in <code>doc.py</code>, <code>doc.text</code> in <code>doc_text.py</code>,
+<code>doc.set_metadata</code> and <code>doc.set_state</code> in <code>doc_write.py</code>, <code>job.status</code> and <code>job.cancel</code> in <code>job.py</code>,
+<code>plan.create</code>, <code>plan.add_ops</code> and <code>plan.preview</code> in <code>plan.py</code>, <code>plan.apply</code>, <code>plan.undo</code> and
+<code>plan.approve</code> in <code>plan_apply.py</code>, <code>plan.amend</code> and <code>plan.reject</code> in <code>plan_amend.py</code>, <code>plan.migrate_quarantine</code> in <code>migrate_plan.py</code>, <code>taxonomy.save</code> and <code>kb.taxonomy</code> in <code>taxonomy.py</code>, <code>view.token</code>, <code>view.load</code> and <code>view.act</code> in <code>view.py</code>, <code>placement.suggest</code>, <code>placement.page</code>, <code>placement.plan</code>, <code>placement.calibrate</code> and <code>placement.set</code> in <code>placement.py</code>, <code>review.get</code> and <code>review.decide</code> in <code>review.py</code>, <code>policy.propose</code>, <code>policy.approve</code>, <code>policy.revoke</code> and <code>kb.policy</code> in <code>policy.py</code>, <code>bundle.candidates</code> and <code>bundle.page</code> in <code>bundle_candidates.py</code>, <code>kb.export</code> in <code>export.py</code>, the five <code>capitalise.*</code> commands in <code>capitalise.py</code>, <code>bundle.upsert</code>, <code>bundle.get</code>, <code>bundle.review</code> and <code>bundle.decide</code> in <code>bundles.py</code>, <code>kb.check</code> in <code>check.py</code>, the five <code>runtime.*</code> commands in <code>runtime.py</code>, <code>graph.subgraph</code> in <code>subgraph.py</code>, and <code>trash.list</code>,
+<code>trash.restore</code> and <code>trash.purge</code> in <code>trash.py</code>. <code>open_kb</code> and <code>close_kb</code> wrap <code>kb.open</code> and
+<code>kb.close</code>:</p>
+<p>"Write" means that the engine refuses the command on a base opened read-only (<code>kb_read_only</code>). "User
+only" means that every <code>mcp:*</code> actor gets <code>approval_required</code>, as do the <code>daemon</code> and <code>system</code> actors.
+A <strong>job</strong> command returns <code>{job_id}</code> at once; the results below are then those of the job.</p>
+<h3 id="bases-and-history">Bases and history<a class="headerlink" href="#bases-and-history" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>kb.py</code>, <code>history.py</code>, <code>rebuild.py</code>, <code>scan.py</code>, <code>diff.py</code>, <code>stats.py</code>, <code>check.py</code>,
+<code>duplicates.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb.init</code></td>
+<td><code>path</code>, <code>name</code> (default: the folder name), <code>profile</code> (default <code>generic</code>), <code>portable</code></td>
+<td><code>kb_id</code>, <code>root</code>, <code>name</code>, <code>profile</code>, <code>schema_version</code>, <code>created</code></td>
+</tr>
+<tr>
+<td><code>kb.open</code></td>
+<td><code>path</code>: a folder inside a base, or a base id</td>
+<td>the same, with <code>read_only</code>, <code>read_only_reason</code>, <code>lang</code></td>
+</tr>
+<tr>
+<td><code>kb.close</code></td>
+<td>none</td>
+<td><code>kb_id</code>, <code>closed</code></td>
+</tr>
+<tr>
+<td><code>kb.set_lang</code></td>
+<td><code>lang</code> (<code>en</code>, <code>fr</code>, <code>de</code>; <code>null</code> removes the pin)</td>
+<td><code>kb_id</code>, <code>lang</code> (write, user only)</td>
+</tr>
+<tr>
+<td><code>kb.log</code></td>
+<td><code>since</code>, <code>until</code>, <code>kinds</code>, <code>limit</code> (1 to 500, default 50), <code>cursor</code>, <code>order</code> (<code>desc</code> default, or <code>asc</code>)</td>
+<td><code>events</code> (each <code>{v, id, at, by, actor, kind, data, summary}</code>), <code>next_cursor</code></td>
+</tr>
+<tr>
+<td><code>kb.scan</code></td>
+<td>none</td>
+<td>job; its result is the scan summary</td>
+</tr>
+<tr>
+<td><code>kb.rebuild</code></td>
+<td><code>scope</code>: <code>index</code> (default), <code>graph</code> or <code>all</code></td>
+<td><code>scope</code>, <code>shards_replayed</code>, <code>documents</code>, <code>contents</code>, <code>nodes</code>, <code>relations</code>, <code>skipped</code>; a field is null when its scope was not rebuilt (write)</td>
+</tr>
+<tr>
+<td><code>kb.diff</code></td>
+<td><code>since</code>; <code>limit</code> (1 to 5,000, default 200)</td>
+<td><code>since</code> (a UTC instant), <code>new</code>, <code>modified</code>, <code>moved</code> (each <code>{from, to}</code>), <code>missing</code>, <code>truncated</code></td>
+</tr>
+<tr>
+<td><code>kb.stats</code></td>
+<td><code>depth</code> (1 to 8, default 1)</td>
+<td><code>documents</code>, <code>by_state</code>, <code>duplicates</code>, <code>contents</code>, <code>size_bytes</code>, <code>formats</code>, <code>folders</code>, <code>years</code>, <code>coverage</code></td>
+</tr>
+<tr>
+<td><code>kb.check</code></td>
+<td><code>limit</code> (1 to 500, default 50)</td>
+<td><code>v</code> (1), <code>last_scan</code>, <code>findings</code>. See <a href="../workflows/#health-check-tct-check-prompt-check">Workflows</a></td>
+</tr>
+<tr>
+<td><code>kb.duplicates</code></td>
+<td>none</td>
+<td><code>groups</code>, <code>files</code>, <code>extra</code>. See <a href="../mcp-surface/#documents-and-duplicates">MCP surface</a></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>kb.init</code></strong> refuses a profile that is not built in (<code>invalid_argument</code>). A local profile is chosen
+  later, in <code>.tct/kb.toml</code>.</li>
+<li><strong><code>kb.init</code> and <code>kb.open</code></strong> raise <code>migration_required</code> (<code>data.path</code>) for a folder that holds
+  <code>.organizer/</code> and no <code>.tct/</code>.</li>
+<li><strong><code>kb.close</code> and <code>kb.rebuild</code></strong> refuse with <code>job_running</code> while a job of the base is not final.
+  <code>kb.rebuild</code> is synchronous, not a job.</li>
+<li><strong><code>kb.scan</code></strong> raises <code>job_running</code> (<code>data.job_id</code>) when a scan runs. It resumes an <code>interrupted</code> scan
+  under the same id.</li>
+<li><strong><code>kb.diff</code></strong> takes a date, a date-time with a time zone, a history event id or a scan id. It reads
+  the index only, so a document changed twice shows its last change. A date includes the instant; an id
+  excludes it. A rename counts as moved. The lists are sorted by path and cut to <code>limit</code>.</li>
+<li><strong><code>kb.stats</code></strong> is deterministic. It counts live documents only, except <code>by_state</code>. <code>folders</code> groups by
+  the first <code>depth</code> path segments (<code>.</code> for the root). <code>years</code> comes from the <code>date</code> field.</li>
+</ul>
+<p>What these commands do on disk is in <a href="../repository/#creating-and-opening-a-base">Repository</a>.</p>
+<h3 id="documents-profile-and-notes">Documents, profile and notes<a class="headerlink" href="#documents-profile-and-notes" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>doc.py</code>, <code>doc_text.py</code>, <code>doc_write.py</code>, <code>notes.py</code>, <code>profile.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>doc.list</code></td>
+<td><code>state</code> (a list), <code>level</code> (<code>L0</code> to <code>L4</code>), <code>path_prefix</code>, <code>cursor</code>, <code>limit</code> (1 to 500, default 50)</td>
+<td><code>items</code> (each <code>{doc_id, path, state, duplicate, content_id, from, level}</code>), <code>next_cursor</code></td>
+</tr>
+<tr>
+<td><code>doc.get</code></td>
+<td><code>doc</code>: an id or a base-relative path</td>
+<td>the record: <code>doc_id</code>, <code>path</code>, <code>state</code>, <code>duplicate</code>, <code>content_id</code>, <code>from</code>, <code>level</code>, <code>size</code>, <code>first_seen</code>, <code>last_change</code>, <code>missing</code>, <code>versions</code>, <code>locations</code>, <code>fields</code>, <code>proposals</code>, <code>markers</code>, <code>embedded</code>, <code>same_content</code></td>
+</tr>
+<tr>
+<td><code>doc.text</code></td>
+<td><code>doc</code>, <code>fragments</code>, <code>cursor</code>, <code>max_chars</code></td>
+<td>see <a href="../mcp-surface/#documents-and-duplicates">MCP surface</a></td>
+</tr>
+<tr>
+<td><code>doc.set_metadata</code></td>
+<td><code>doc</code>; <code>fields</code>: name to <code>{value, source, confidence?, evidence, producer?}</code>; <code>reason</code>; <code>via</code></td>
+<td><code>doc_id</code>, <code>fields</code> (each <code>{field, changed}</code>) (write). See <a href="../document-state/#provenance-per-field-mec-04">Document state</a></td>
+</tr>
+<tr>
+<td><code>doc.set_state</code></td>
+<td><code>doc</code>; <code>state</code> (<code>exclude</code>, <code>quarantine</code>, <code>include</code>, <code>release</code>, <code>validate</code>); <code>reason</code>; <code>via</code></td>
+<td><code>doc_id</code>, <code>state</code>, <code>changed</code> (write). See <a href="../safety-policy/#trust-rule">trust rule</a></td>
+</tr>
+<tr>
+<td><code>note.save</code></td>
+<td><code>kind</code> (<code>note</code> or <code>memory</code>), <code>text</code>, <code>name</code> (a note only)</td>
+<td><code>kind</code>, <code>path</code>, <code>chars</code> (write). See <a href="../repository/#notes-and-memory-tctnotes-tctmemorymd">Repository</a></td>
+</tr>
+<tr>
+<td><code>kb.memory</code></td>
+<td>none</td>
+<td><code>text</code>, <code>chars</code> of <code>.tct/memory.md</code></td>
+</tr>
+<tr>
+<td><code>kb.profile</code></td>
+<td>none</td>
+<td>the merged profile: see <a href="../mcp-surface/#resources-tct">Resources</a></td>
+</tr>
+<tr>
+<td><code>profile.get</code></td>
+<td>none</td>
+<td><code>profile</code> (the <code>kb.toml</code> value), <code>header</code> and <code>body</code> (of <code>.tct/profile.md</code> as written, or a new child of the built-in profile), <code>digest</code>, <code>builtins</code>, <code>json_schema</code></td>
+</tr>
+<tr>
+<td><code>profile.save</code></td>
+<td><code>header</code>, <code>body</code> (at most 500,000 characters), <code>digest</code> (from <code>profile.get</code>)</td>
+<td>the <code>profile.get</code> result (write, user only)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>doc.get</code></strong> finds a document by id, else by path; a path that several documents had goes to the one
+  that is not missing. <code>fields</code> gives the value a reader sees, with its provenance, its <code>owner</code> (<code>doc</code> or
+  <code>content</code>), its <code>stale</code> reasons and its <code>reliability</code> (source weight × confidence). <code>markers</code> is
+  <code>{excluded, quarantined, failed}</code>. <code>same_content</code> lists the other live paths with the same bytes.</li>
+<li><strong><code>doc.set_metadata</code></strong> refuses the whole call when a field is outside the profile (<code>data.errors</code>).</li>
+<li><strong><code>profile.save</code></strong> checks as loading does. A refusal (<code>profile_validation</code>, or <code>invalid_argument</code> with
+  <code>stale_digest</code> when the file changed) writes nothing. It sets <code>profile = "local"</code> in <code>kb.toml</code> and
+  records <code>profile.saved</code>. See <a href="../profiles/#rules">Profiles</a>.</li>
+</ul>
+<h3 id="analysis-search-and-knowledge">Analysis, search and knowledge<a class="headerlink" href="#analysis-search-and-knowledge" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>analyze.py</code>, <code>search.py</code>, <code>discovery.py</code>, <code>concepts.py</code>, <code>ku.py</code>, <code>graph.py</code>, <code>subgraph.py</code>.
+The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb.analyze</code></td>
+<td><code>depth</code>, <code>selection</code>, <code>batch_tokens</code>, <code>model</code></td>
+<td>job (write). See <a href="../mcp-surface/#analysis-contract">Analysis contract</a></td>
+</tr>
+<tr>
+<td><code>worklist.next</code></td>
+<td><code>worklist_id</code></td>
+<td>the next batch (it marks the items, so it writes)</td>
+</tr>
+<tr>
+<td><code>kb.search</code></td>
+<td><code>query</code>, <code>mode</code>, <code>limit</code></td>
+<td><code>query</code>, <code>hits</code>. See <a href="../mcp-surface/#dialogue-tools">Dialogue tools</a></td>
+</tr>
+<tr>
+<td><code>discovery.sample</code></td>
+<td><code>session_id</code></td>
+<td>the next round (write). See <a href="../mcp-surface/#discovery-tools">Discovery tools</a></td>
+</tr>
+<tr>
+<td><code>discovery.save</code></td>
+<td><code>session_id</code>, <code>read</code>, <code>skipped</code>, <code>hypotheses</code>, <code>sections</code>, <code>close</code>, <code>reason</code></td>
+<td>the outcome (write)</td>
+</tr>
+<tr>
+<td><code>kb.readme</code></td>
+<td>none</td>
+<td>the identity sheet, with the user's pending edits</td>
+</tr>
+<tr>
+<td><code>kb.glossary</code></td>
+<td>none</td>
+<td><code>concepts</code> (each <code>{id, pref_label, alt_labels, definition, concept_type}</code>, at most 500), <code>count</code>, <code>truncated</code></td>
+</tr>
+<tr>
+<td><code>concept.get</code></td>
+<td><code>concept</code></td>
+<td><code>id</code> (the root), <code>requested</code>, <code>pref_label</code>, <code>alt_labels</code>, <code>definition</code>, <code>concept_type</code>, <code>status</code>, <code>merged</code>, <code>source</code>, <code>confidence</code></td>
+</tr>
+<tr>
+<td><code>ku.upsert</code></td>
+<td><code>units</code> (at most 50), <code>contradictions</code> (at most 20), <code>reason</code></td>
+<td>see <a href="../mcp-surface/#ku_upsert">Graph tools</a> (write)</td>
+</tr>
+<tr>
+<td><code>contradiction.list</code></td>
+<td><code>status</code> (<code>open</code> default, <code>resolved</code>, <code>all</code>), <code>limit</code> (1 to 200, default 50), <code>id</code></td>
+<td><code>items</code> (each <code>{id, status, why, kus, proposed, resolution, matters}</code>), <code>count</code>, <code>truncated</code></td>
+</tr>
+<tr>
+<td><code>contradiction.resolve</code></td>
+<td><code>id</code>, <code>outcome</code> (<code>winner</code> or <code>both_valid</code>), <code>winner</code>, <code>justification</code> (1 to 2,000 characters), <code>bundle_id</code>, <code>via</code></td>
+<td><code>id</code>, <code>outcome</code>, <code>winner</code>, <code>changed</code> (write, a person or a form)</td>
+</tr>
+<tr>
+<td><code>graph.query</code></td>
+<td><code>cypher</code>, <code>params</code>, <code>limit</code>, <code>view</code></td>
+<td>see <a href="../mcp-surface/#graph_query">Graph tools</a></td>
+</tr>
+<tr>
+<td><code>graph.upsert</code></td>
+<td><code>nodes</code>, <code>relations</code>, <code>reason</code>, <code>via</code></td>
+<td>see <a href="../mcp-surface/#graph_upsert">Graph tools</a> (write)</td>
+</tr>
+<tr>
+<td><code>graph.subgraph</code></td>
+<td><code>seed</code></td>
+<td><code>seed</code>, <code>engine</code>, <code>seeds</code>, <code>nodes</code>, <code>relations</code>, <code>truncated</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>kb.search</code></strong> ranks by BM25 (a lower <code>score</code> is better) over live documents and notes. A <code>content</code> or
+  <code>note</code> hit has a snippet of at most 200 characters. A query with no word character is
+  <code>invalid_argument</code>.</li>
+<li><strong><code>contradiction.list</code></strong>: <code>matters</code> is true when the contradiction changes which document to read.
+  With <code>bundle_id</code>, <code>contradiction.resolve</code> takes only a contradiction of that bundle. The losing unit
+  becomes <code>replaced</code>. See <a href="../knowledge-model/#contradictions-q-29">Knowledge model</a>.</li>
+</ul>
+<h3 id="jobs-plans-and-trash">Jobs, plans and trash<a class="headerlink" href="#jobs-plans-and-trash" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>job.py</code>, <code>plan.py</code>, <code>plan_apply.py</code>, <code>plan_amend.py</code>, <code>plan_list.py</code>, <code>migrate_plan.py</code>,
+<code>trash.py</code>. The rules are in <a href="../safety-policy/#plan-lifecycle">Safety and policy</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job.status</code>, <code>job.cancel</code></td>
+<td><code>job_id</code> (no base needed)</td>
+<td>the job record: state, progress, result, error</td>
+</tr>
+<tr>
+<td><code>plan.create</code></td>
+<td><code>title</code> (1 to 200 characters), <code>rationale</code> (at most 500), <code>taxonomy_version</code></td>
+<td><code>plan_id</code>, <code>title</code>, <code>state</code>, <code>revision</code>, <code>op_count</code> (write)</td>
+</tr>
+<tr>
+<td><code>plan.add_ops</code></td>
+<td><code>plan_id</code>, <code>ops</code> (1 to 1,000)</td>
+<td>the same (write; one bad op rejects the whole call)</td>
+</tr>
+<tr>
+<td><code>plan.preview</code></td>
+<td><code>plan_id</code>, <code>limit</code> (1 to 5,000, default 200)</td>
+<td>below (write: it stores the state and the token)</td>
+</tr>
+<tr>
+<td><code>plan.state</code></td>
+<td><code>plan_id</code></td>
+<td><code>plan_id</code>, <code>revision</code>, <code>state</code>, <code>rejection</code>, <code>approved_via</code>, <code>job_id</code></td>
+</tr>
+<tr>
+<td><code>plan.approve</code></td>
+<td><code>plan_id</code>, <code>confirm_token</code>, <code>via</code></td>
+<td><code>plan_id</code>, <code>state</code>, <code>approved_by</code>, <code>via</code> (write; a person, a form or a view)</td>
+</tr>
+<tr>
+<td><code>plan.amend</code></td>
+<td><code>plan_id</code>, <code>revision</code>, <code>remove</code> (operation numbers), <code>retarget</code> (<code>{seq, dest_dir}</code>, moves only), <code>via</code></td>
+<td><code>plan_id</code>, <code>revision</code>, <code>state</code> (write; a person or a view)</td>
+</tr>
+<tr>
+<td><code>plan.reject</code></td>
+<td><code>plan_id</code>, <code>revision</code>, <code>note</code> (at most 500 characters), <code>via</code></td>
+<td>the same (write; a person or a view)</td>
+</tr>
+<tr>
+<td><code>plan.apply</code></td>
+<td><code>plan_id</code>, <code>confirm_token</code></td>
+<td>job <code>plan_apply</code>: <code>plan_id</code>, <code>job_id</code>, <code>state</code> (write)</td>
+</tr>
+<tr>
+<td><code>plan.undo</code></td>
+<td><code>plan_id</code> (default: the last applied plan)</td>
+<td><code>plan_id</code>, <code>state</code>, <code>counts</code> (<code>reverted</code>, <code>kept</code>) (write, user only)</td>
+</tr>
+<tr>
+<td><code>plan.migrate_quarantine</code></td>
+<td>none</td>
+<td>the same as <code>plan.create</code> (write, user only)</td>
+</tr>
+<tr>
+<td><code>trash.list</code></td>
+<td><code>older_than_days</code></td>
+<td><code>batches</code> (each <code>{batch, at, reason, plan_id, entries}</code>)</td>
+</tr>
+<tr>
+<td><code>trash.restore</code></td>
+<td><code>batch</code>, <code>path</code></td>
+<td><code>batch</code>, <code>restored</code> (each <code>{original, to}</code>), <code>skipped</code> (write, user only)</td>
+</tr>
+<tr>
+<td><code>trash.purge</code></td>
+<td><code>batches</code> (1 to 1,000 names)</td>
+<td><code>purged</code>, <code>files</code> (write, user only)</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>plan.preview</code></strong> returns <code>plan_id</code>, <code>revision</code>, <code>state</code>, <code>confirm_token</code>, <code>ok</code>, <code>counts</code> (with
+<code>by_code</code>, the number of checks per code), <code>changes</code>, <code>checks</code>, <code>truncated</code>, <code>title</code>, <code>rationale</code>,
+<code>rejected</code>, <code>folders</code>, <code>approval</code> and <code>intents</code>.</p>
+<ul>
+<li><code>approval</code> is <code>{mode, required, decided}</code>. <code>decided</code> is true when every operation carries out a
+  decision the user took.</li>
+<li><code>intents</code> describes a plan under a taxonomy: per category <code>{category, name, folder, definition, why,
+  unless, documents}</code>, the largest first.</li>
+</ul>
+<h3 id="taxonomy-and-policy">Taxonomy and policy<a class="headerlink" href="#taxonomy-and-policy" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>taxonomy.py</code>, <code>policy.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>taxonomy.save</code></td>
+<td><code>version</code>, <code>updated_at</code>, <code>taxonomy</code>, <code>template</code>, <code>status</code>, <code>reason</code>, <code>via</code></td>
+<td>see <a href="../mcp-surface/#taxonomy_save">Taxonomy tools</a> (write; validating needs a person or a form)</td>
+</tr>
+<tr>
+<td><code>kb.taxonomy</code></td>
+<td><code>version</code> (default: the latest), <code>limit</code> (1 to 5,000, default 200)</td>
+<td>see <a href="../mcp-surface/#kbtaxonomy">Taxonomy tools</a></td>
+</tr>
+<tr>
+<td><code>policy.propose</code></td>
+<td><code>policy</code>, <code>rationale</code> (1 to 500 characters)</td>
+<td><code>version</code>, <code>digest</code>, <code>status</code>, <code>created</code> (write, any caller)</td>
+</tr>
+<tr>
+<td><code>policy.approve</code></td>
+<td><code>version</code> (default: the newest proposal), <code>digest</code>, <code>via</code></td>
+<td><code>version</code>, <code>digest</code>, <code>status</code> (write, a person or a form)</td>
+</tr>
+<tr>
+<td><code>policy.revoke</code></td>
+<td>none</td>
+<td><code>revoked</code>, the version numbers (write, any caller)</td>
+</tr>
+<tr>
+<td><code>kb.policy</code></td>
+<td><code>version</code> (default: in force, else newest)</td>
+<td><code>version</code> (0: none), <code>mode</code>, <code>approved</code> (the version in force here, or null), <code>digest</code>, <code>policy</code>, <code>versions</code>, <code>problems</code>, <code>note</code></td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../safety-policy/#policy-mec-21">Safety and policy</a>.</p>
+<h3 id="placement-and-review">Placement and review<a class="headerlink" href="#placement-and-review" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>placement.py</code>, <code>review.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>placement.suggest</code></td>
+<td><code>selection</code> (<code>docs</code>, <code>path_prefix</code>), <code>taxonomy_version</code>, <code>calibrate</code> (all optional)</td>
+<td><code>job_id</code> (write, task-capable: a job of kind <code>placement</code>, resumable by running again). See <a href="../mcp-surface/#placement-tools">MCP surface</a></td>
+</tr>
+<tr>
+<td><code>placement.calibrate</code></td>
+<td>the same as <code>placement.suggest</code></td>
+<td><code>job_id</code> (the same job with <code>calibrate</code> true; its result is <code>{taxonomy_version, calibration {thresholds, decisions, validated}}</code>). See <a href="../safety-policy/#policy-mec-21">Safety and policy</a></td>
+</tr>
+<tr>
+<td><code>placement.set</code></td>
+<td><code>placements</code> (1 to 200), <code>source</code> (<code>model</code> default, or <code>human</code>), <code>run_id</code>, <code>model</code>, <code>via</code></td>
+<td><code>written</code>, <code>unchanged</code>, <code>dropped</code> (write; <code>human</code> needs a person, a form or a view, or the user's word relayed in the chat by an <code>mcp:*</code> actor (producer <code>chat</code>, gate G4); <code>via</code> <code>elicitation</code> takes at most 20). See <a href="../mcp-surface/#placement-tools">MCP surface</a></td>
+</tr>
+<tr>
+<td><code>review.get</code></td>
+<td><code>batch_id</code> (a run id), <code>offset</code>, <code>limit</code> (1 to 2,000, default 200)</td>
+<td><code>batch_id</code>, <code>kind</code> (<code>ventilation</code>), <code>total</code>, <code>rows</code> (each <code>{doc_id, path, title, proposal, alternatives, decided, sure, note}</code>, <code>sure</code> when the run filed it without the user, the undecided and least sure first, what the user already chose last), <code>options</code>. Read-only; the review view calls it</td>
+</tr>
+<tr>
+<td><code>review.decide</code></td>
+<td><code>batch_id</code>, <code>decisions</code> (1 to 2,000 of <code>{doc_id, action, value}</code>; <code>action</code> <code>accept</code>, <code>change</code> or <code>skip</code>), <code>via</code></td>
+<td>the same as <code>placement.set</code> (write, a person or a form; records <code>validated</code> placements)</td>
+</tr>
+<tr>
+<td><code>placement.page</code></td>
+<td><code>run_id</code> (default: the newest), <code>undecided_only</code>, <code>offset</code>, <code>limit</code> (1 to 5,000, default 100)</td>
+<td><code>run_id</code>, <code>taxonomy_version</code>, <code>counts</code>, <code>total</code>, <code>rows</code> (read-only)</td>
+</tr>
+<tr>
+<td><code>placement.plan</code></td>
+<td><code>run_id</code> (default: the newest), <code>rationale</code> (1 to 500 characters)</td>
+<td>the same as <code>plan.create</code>, <code>remaining</code> and <code>unsure</code> (write; a plan of the decided documents, at most 10,000 operations; <code>remaining</code> counts the documents left for the next plan, made after this one is applied; <code>unsure</code> counts the decided documents left out because they are below the policy threshold, in <code>policy</code> mode with a policy in force for the run's taxonomy version, Phase 37; with nothing sure, <code>invalid_argument</code> with <code>data.reason</code> <code>nothing_to_do</code> and <code>data.unsure</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bundles-capitalisation-and-registers">Bundles, capitalisation and registers<a class="headerlink" href="#bundles-capitalisation-and-registers" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>bundle_candidates.py</code>, <code>bundles.py</code>, <code>capitalise.py</code>, <code>export.py</code>. The rules are in
+<a href="../mcp-surface/#bundle-tools">Bundle tools</a> and <a href="../mcp-surface/#capitalisation-tools">Capitalisation tools</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bundle.candidates</code></td>
+<td><code>selection</code></td>
+<td>job, not resumable (write)</td>
+</tr>
+<tr>
+<td><code>bundle.page</code></td>
+<td><code>run_id</code> (default: the newest), <code>offset</code>, <code>limit</code> (1 to 500, default 50)</td>
+<td><code>run_id</code>, <code>counts</code>, <code>warnings</code>, <code>total</code>, <code>groups</code></td>
+</tr>
+<tr>
+<td><code>bundle.upsert</code></td>
+<td><code>bundle_id</code>, <code>subject</code>, <code>synthesis</code>, <code>members</code>, <code>relations</code>, <code>status</code>, <code>source</code>, <code>producer</code>, <code>confidence</code>, <code>reason</code>, <code>via</code></td>
+<td><code>bundle_id</code>, <code>created</code>, <code>changed</code>, <code>status</code>, <code>relations</code> (write)</td>
+</tr>
+<tr>
+<td><code>bundle.get</code></td>
+<td><code>bundle_id</code></td>
+<td>the bundle, with the <code>action</code> of each member</td>
+</tr>
+<tr>
+<td><code>bundle.review</code></td>
+<td><code>offset</code>, <code>limit</code> (1 to 2,000, default 200)</td>
+<td>the shape of <code>review.get</code>, <code>kind</code> <code>bundles</code></td>
+</tr>
+<tr>
+<td><code>bundle.decide</code></td>
+<td><code>decisions</code> (each <code>{doc_id: a bundle id, action, value}</code>), <code>via</code></td>
+<td><code>written</code>, <code>unchanged</code>, <code>dropped</code> (write; a person, a form or a view)</td>
+</tr>
+<tr>
+<td><code>capitalise.page</code></td>
+<td><code>selection</code>, <code>pending_only</code>, <code>offset</code>, <code>limit</code> (1 to 500, default 100)</td>
+<td><code>total</code>, <code>rows</code></td>
+</tr>
+<tr>
+<td><code>capitalise.set</code></td>
+<td><code>items</code> (1 to 200 of <code>{doc, value, justification}</code>), <code>model</code></td>
+<td><code>written</code>, <code>unchanged</code>, <code>guarded</code>, <code>dropped</code> (write)</td>
+</tr>
+<tr>
+<td><code>capitalise.review</code></td>
+<td><code>offset</code>, <code>limit</code> (1 to 2,000, default 200)</td>
+<td>the shape of <code>review.get</code>, <code>kind</code> <code>capitalisation</code></td>
+</tr>
+<tr>
+<td><code>capitalise.decide</code></td>
+<td><code>decisions</code> (1 to 2,000 of <code>{doc_id, action, value}</code>), <code>via</code></td>
+<td>the same as <code>capitalise.set</code> (write; a person, a form or a view; a form takes at most 20)</td>
+</tr>
+<tr>
+<td><code>capitalise.plan</code></td>
+<td><code>rationale</code> (1 to 500 characters)</td>
+<td>the same as <code>plan.create</code>, with <code>remaining</code> and <code>guarded</code> (write)</td>
+</tr>
+<tr>
+<td><code>kb.export</code></td>
+<td><code>registers</code>, <code>folder</code>, <code>rationale</code> (at most 500 characters)</td>
+<td><code>files</code> (each <code>{name, path, outcome}</code>), <code>plan_id</code> (write)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="views">Views<a class="headerlink" href="#views" title="Permanent link">&para;</a></h3>
+<p>Module: <code>view.py</code>. No tool exposes <code>view.token</code>. See <a href="../mcp-surface/#mcp-apps">MCP Apps</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view.token</code></td>
+<td><code>view</code>, <code>id</code>, <code>scope</code> (<code>link</code> or <code>bridge</code>)</td>
+<td><code>token</code>, <code>kb</code>, <code>lang</code></td>
+</tr>
+<tr>
+<td><code>view.load</code></td>
+<td><code>view</code>, <code>id</code></td>
+<td><code>view</code>, <code>id</code>, <code>kb</code>, <code>lang</code>, <code>data</code> (not read-only: a preview stores the <code>confirm_token</code>)</td>
+</tr>
+<tr>
+<td><code>view.act</code></td>
+<td><code>view</code>, <code>id</code>, <code>action</code>, <code>args</code>, <code>token</code></td>
+<td>the same, after the act (write). An <code>mcp:*</code> actor needs the bridge token to act</td>
+</tr>
+</tbody>
+</table>
+<h3 id="status-app-settings-and-providers">Status, app, settings and providers<a class="headerlink" href="#status-app-settings-and-providers" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>status.py</code>, <code>migrate.py</code>, <code>kb.py</code>, <code>plan_list.py</code>, <code>settings.py</code>, <code>runtime.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb.status</code></td>
+<td><code>path</code> (a base-relative folder), <code>state</code> (a list), <code>type</code>; all optional</td>
+<td><code>v</code> (1), <code>kb</code>, <code>filters</code>, <code>last_scan</code>, <code>jobs</code>, <code>documents</code>, <code>files</code>, <code>knowledge</code>, <code>reliability</code>, <code>suggestions</code>, <code>readme</code> (the state of the root README: <code>none</code>, <code>current</code>, <code>edited</code>, <code>no_markers</code>, <code>damaged</code>, <code>missing</code> or <code>unreadable</code>; Phase 34) (see <a href="../document-state/#tct-status">Document state</a>)</td>
+</tr>
+<tr>
+<td><code>kb.migrate</code></td>
+<td><code>path</code>; <code>dry_run</code> (default <code>false</code>); <code>profile</code> (a built-in id, default: the best fit)</td>
+<td><code>status</code> (<code>preview</code>, <code>migrated</code>, <code>resumed</code> or <code>nothing_to_do</code>), <code>kb_id</code>, <code>root</code>, <code>profile</code>, <code>counts</code> (<code>documents</code>, <code>quarantined</code>, <code>archived</code>, <code>entities</code>, <code>relations</code>, <code>events</code>, <code>archive_entries</code>, <code>skipped</code>), <code>problems</code>, <code>quarantine_plan</code> (<code>pending</code> or <code>none</code>), <code>quarantine_moves</code> (each <code>{source, to}</code>), <code>renamed_to</code></td>
+</tr>
+<tr>
+<td><code>kb.list</code></td>
+<td>none</td>
+<td><code>bases</code>: the bases this machine has opened, newest first, each <code>{kb_id, root, name, last_open, exists, open}</code> (read-only, no base needed). It reads <code>kbs/&lt;kb_id&gt;/kb.json</code> of the local state (<code>roots[0]</code>, <code>last_open</code>) and the <code>name</code> of the base's <code>kb.toml</code>; <code>exists</code> is false when the folder no longer holds <code>.tct/kb.toml</code>; <code>open</code> is true when the engine has it open. A broken <code>kb.json</code> is still listed, with no name</td>
+</tr>
+<tr>
+<td><code>kb.forget</code></td>
+<td><code>kb_id</code></td>
+<td><code>kb_id</code>, <code>forgotten</code> (true). Takes a base off the list <code>kb.list</code> gives: it sets <code>forgotten</code> in <code>kbs/&lt;kb_id&gt;/kb.json</code> of the local state. Nothing is deleted (the folder, its <code>.tct</code> and the local state stay); opening the base again lists it again. Refused (<code>invalid_argument</code>) while the base is open; <code>kb_not_found</code> for an id the list does not hold (the app's "Remove from the list" button, for the bases whose folder is gone)</td>
+</tr>
+<tr>
+<td><code>plan.list</code></td>
+<td><code>states</code> (a list of plan states, default all); <code>limit</code> (1 to 200, default 50)</td>
+<td><code>plans</code> (newest first, each <code>{plan_id, title, state, created_at, updated_at, ops, rejected}</code>), <code>skipped</code> (plan files that could not be read: damaged, or from a newer telcontar) (read-only)</td>
+</tr>
+<tr>
+<td><code>settings.get</code></td>
+<td>none</td>
+<td><code>language</code> (<code>null</code>: never chosen), <code>routing</code>, <code>egress</code>, <code>approval_mode</code> (read-only, no base needed)</td>
+</tr>
+<tr>
+<td><code>settings.save</code></td>
+<td><code>language</code> (<code>en</code>, <code>fr</code>, <code>de</code>; <code>null</code> clears it); <code>routing</code> (task name to <code>local</code> or <code>runtime</code>; an unknown task is <code>invalid_argument</code>); <code>egress</code> (<code>mode</code>, <code>local_runtimes</code>); <code>approval_mode</code></td>
+<td>the <code>settings.get</code> result after the change (write, user only, no base needed). It writes <code>config.toml</code> with <code>update_user_config</code> and reloads the engine's config. A mode below the floor of the machine policy is <code>policy_locked</code>. It never changes the model providers (those are <code>runtime.*</code>)</td>
+</tr>
+<tr>
+<td><code>runtime.providers</code></td>
+<td>none</td>
+<td><code>providers</code> (each <code>{id, base_url, model, api, api_version, price_input_per_m, price_output_per_m, has_key, active}</code>; <code>has_key</code> is <code>null</code> when the OS keyring cannot tell), <code>active</code> (the <code>[runtime]</code> provider); never a key (read-only, user only, no base needed). See <a href="../app-runtime/#embedded-runtime-adr-05-adr-15">App &amp; runtime</a></td>
+</tr>
+<tr>
+<td><code>runtime.provider_set</code></td>
+<td><code>id</code> (lower-case letters, digits, <code>-</code>, <code>_</code>), <code>base_url</code>, <code>model</code>, <code>api</code> (<code>chat_completions</code> default, or <code>responses</code>), <code>api_version</code> (Azure OpenAI only), <code>price_input_per_m</code>, <code>price_output_per_m</code>, <code>use</code> (also make it the active one)</td>
+<td>the <code>runtime.providers</code> result (write, user only)</td>
+</tr>
+<tr>
+<td><code>runtime.key_set</code></td>
+<td><code>provider</code>, <code>key</code></td>
+<td><code>provider</code>, <code>stored</code> (write, user only). The key goes to the OS keyring and never comes back</td>
+</tr>
+<tr>
+<td><code>runtime.check</code></td>
+<td><code>provider</code> (default: the active one)</td>
+<td><code>provider</code>, <code>model</code>, <code>reasoning_effort</code> (the effort the endpoint accepted) (user only)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>kb.status</code></strong> is the one schema of <code>tct status --json</code> and of the MCP tool <code>kb_status</code>. It holds no
+  absolute path.</li>
+<li><strong><code>runtime.provider_set</code></strong> replaces the whole entry: a field left unset leaves <code>config.toml</code>.
+  <code>base_url</code> must be https, or http to <code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code>.</li>
+<li><strong><code>runtime.check</code></strong> sends one short request (16 tokens, 30 s). <code>model_unavailable</code> gives a
+  <code>data.reason</code>: <code>no_provider</code>, <code>unknown_provider</code>, <code>bad_base_url</code>, <code>bad_config</code>, <code>no_model</code>, <code>no_key</code>,
+  <code>bad_key</code>, <code>unknown_model</code>, <code>unreachable</code> or <code>refused</code>.</li>
+</ul>
+<h3 id="the-embedded-runtime">The embedded runtime<a class="headerlink" href="#the-embedded-runtime" title="Permanent link">&para;</a></h3>
+<p>Modules: <code>runtime.py</code>, <code>chat.py</code>. All these commands are user only, and no MCP tool exposes them: a
+model never chooses where its own calls go or with which key, and never starts a paid run. They import
+<code>telcontar.agent</code> inside each command, because the runtime packages are heavy. See
+<a href="../app-runtime/#embedded-runtime-adr-05-adr-15">App &amp; embedded runtime</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runtime.serve</code></td>
+<td><code>worklist_id</code>, <code>budget_tokens</code> (the estimate the user agreed to), <code>run_id</code> (the placement run that a placement worklist fills)</td>
+<td>job <code>runtime_serve</code>; its result is the <code>ServeReport</code> (write)</td>
+</tr>
+<tr>
+<td><code>runtime.chat</code></td>
+<td><code>text</code> (1 to 20,000 characters), <code>chat_id</code> (go on with this chat), <code>prompt</code> (start from a journey)</td>
+<td><code>job_id</code>, <code>chat_id</code>; job <code>runtime_chat</code>, one turn at a time per base; its result is the <code>ChatReport</code> (write)</td>
+</tr>
+<tr>
+<td><code>runtime.answer</code></td>
+<td><code>request_id</code>, <code>action</code> (<code>accept</code>, <code>decline</code>, <code>cancel</code>), <code>content</code></td>
+<td><code>request_id</code>, <code>action</code> (write). An unknown or answered request is <code>invalid_argument</code></td>
+</tr>
+<tr>
+<td><code>runtime.chat_events</code></td>
+<td><code>chat_id</code>, <code>since</code> (the <code>next</code> of the last answer, default 0)</td>
+<td><code>events</code> (each <code>{type, seq, job_id, …}</code>), <code>next</code>. A question already answered is left out</td>
+</tr>
+<tr>
+<td><code>runtime.chats</code></td>
+<td>—</td>
+<td><code>chats</code>: <code>chat_id</code>, <code>title</code> (the user's first line), <code>updated_at</code>, the last 30, newest first</td>
+</tr>
+<tr>
+<td><code>runtime.chat_get</code></td>
+<td><code>chat_id</code></td>
+<td><code>turns</code> (<code>user</code>, <code>text</code>, <code>tools</code>, <code>views</code>, <code>stopped</code>, <code>total_tokens</code>), <code>running</code> (<code>job_id</code>, <code>text</code>) or null</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Refusals before a start.</strong> <code>egress_blocked</code> (<code>data.reason</code> <code>local_only</code>) when the base or the user is
+local-only and the embedded client is not declared local. <code>model_unavailable</code> with no provider or key.
+For <code>runtime.serve</code> also <code>kb_read_only</code>, and <code>job_running</code> while an <code>analyze</code>, <code>scan</code>, <code>plan_apply</code> or
+<code>runtime_serve</code> job runs; <code>kb.analyze</code> and <code>plan.apply</code> also wait for a <code>runtime_serve</code> job.</p>
+<p><strong><code>runtime.serve</code></strong> stops at <code>min(2 × budget_tokens, cap_tokens)</code>; a <code>cap_tokens</code> of 0 is no cap. The
+<code>ServeReport</code> is <code>worklist_id</code>, <code>batches</code>, <code>items</code>, <code>remaining</code>, <code>failed</code> (documents the model could not
+finish, offered again by the next run), <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>total_tokens</code>,
+<code>limit_tokens</code>, <code>stopped</code> (<code>done</code>, <code>limit</code>, or <code>error</code> when the provider keeps refusing) and <code>price_usd</code>
+(at the user's price, else null). The language of a run is the base's pin, else the user's, else <code>en</code>.</p>
+<p><strong><code>runtime.chat</code></strong> runs as <code>mcp:tct-embedded-chat</code> and stops at 30 model requests, or at <code>cap_tokens</code>.
+The <code>ChatReport</code> is <code>chat_id</code>, <code>text</code>, <code>tools</code>, <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>,
+<code>total_tokens</code>, <code>stopped</code> (<code>done</code> or <code>limit</code>) and <code>price_usd</code>.</p>
+<p><strong>Chat events</strong> go to the subscribers of <code>events.subscribe</code>, and to a buffer that <code>runtime.chat_events</code>
+reads, because the app polls:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runtime.chat.text</code></td>
+<td><code>delta</code></td>
+</tr>
+<tr>
+<td><code>runtime.chat.tool</code></td>
+<td><code>tool</code></td>
+</tr>
+<tr>
+<td><code>runtime.chat.view</code></td>
+<td><code>view</code>, <code>id</code></td>
+</tr>
+<tr>
+<td><code>runtime.chat.ask</code></td>
+<td><code>request_id</code>, <code>message</code>, <code>schema</code>: a form of the server, for the user</td>
+</tr>
+</tbody>
+</table>
+<p>The end of a turn is the job's own state event.</p>
+<h3 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
+<p>Module: <code>setup.py</code>. No base is needed. See
+<a href="../integration-deployment/#setup-wizard-int-06">Integration &amp; deployment</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Params</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup.facts</code></td>
+<td>none</td>
+<td><code>language</code>, <code>runtimes</code> (each <code>{id, label, detected, connected}</code>), <code>provider</code>, <code>model_lines</code>, <code>fits</code>, <code>profiles</code>, <code>default_profile</code></td>
+</tr>
+<tr>
+<td><code>setup.plan</code></td>
+<td><code>answers</code> (the model of the <code>tct setup --answers</code> file), <code>key</code> (never in <code>answers</code>)</td>
+<td><code>steps</code> (each <code>{name, changes, notes}</code>), <code>digest</code>. Nothing changes. The digest covers the changes, not the notes</td>
+</tr>
+<tr>
+<td><code>setup.apply</code></td>
+<td><code>answers</code>, <code>key</code>, <code>digest</code></td>
+<td>exclusive job <code>setup</code>; its result is <code>{steps}</code> (write, user only)</td>
+</tr>
+</tbody>
+</table>
+<p><code>setup.apply</code> computes the plan again: a different digest is <code>invalid_argument</code> with <code>stale_digest</code>. The
+key reaches the job through the daemon's memory only.</p>
+<h2 id="daemon-lifecycle">Daemon lifecycle<a class="headerlink" href="#daemon-lifecycle" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p><strong>Endpoint.</strong> Each <code>TctHome</code> has its own daemon (<code>telcontar.daemon.endpoint.resolve</code>).</p>
+<table>
+<thead>
+<tr>
+<th>OS</th>
+<th>Endpoint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>the pipe <code>\\.\pipe\telcontar-&lt;sha(SID)[:16]&gt;-&lt;sha(home.lower())[:8]&gt;</code></td>
+</tr>
+<tr>
+<td>others</td>
+<td>the socket <code>&lt;home&gt;/daemon/daemon.sock</code>; when that path is over 100 bytes, <code>/tmp/telcontar-&lt;uid&gt;/&lt;sha256(home)[:16]&gt;.sock</code></td>
+</tr>
+</tbody>
+</table>
+<p>It is never <code>$XDG_RUNTIME_DIR</code>, which not every session sets.</p>
+</li>
+<li>
+<p><strong>Start.</strong> If nothing answers, the client takes <code>start.lock</code>, so that two clients never start two
+   daemons, and runs <code>telcontar daemon --home &lt;root&gt; --user-home &lt;path&gt;</code>. The folders are arguments
+   because a WMI launch inherits no environment. The client waits up to 20 s
+   (<code>TCT_DAEMON_START_TIMEOUT</code>): on a managed Windows PC, Python alone needs 5 to 6 s.</p>
+</li>
+<li><strong>Leaving the parent (Windows).</strong> An AI runtime can start its children in a Job Object that kills
+   them when it closes. So the launch tries, in order: a detached process when there is no job; a break
+   away from the job; WMI; a start inside the job (D-08). In the last case, the interrupted jobs resume at the next start.
+   <code>daemon.status</code> reports <code>in_job_object</code>.</li>
+<li><strong>Handshake.</strong> The client sends <code>rpc.hello {protocol, version, client}</code>; <code>PROTOCOL</code> is 1.<ul>
+<li>An older client is refused with <code>not_supported</code> (<code>daemon_protocol</code>, <code>client_protocol</code>).</li>
+<li>A newer client makes the daemon drain: it refuses new jobs, then stops once none runs, so that the
+  client can start the matching version.</li>
+<li>Another package version with the same protocol is only logged.</li>
+<li>The reply lists <code>read_only_methods</code>, so that a client never imports the command registry.</li>
+</ul>
+</li>
+<li><strong>Bases.</strong> The daemon opens bases on demand and holds one <strong>writer lock per base</strong>. The lock is in
+   the user's local state, so a base shared by several users is outside the model (ADR-19).</li>
+<li><strong>Idle stop.</strong> With no client and no running job for <code>[daemon] idle_timeout</code> seconds (default 900;
+   <code>--idle-timeout</code> overrides it), the daemon saves its jobs, closes the bases and stops. An open app
+   calls <code>settings.get</code> every minute, which keeps the daemon running.</li>
+<li><strong>Interrupted jobs.</strong> <code>SIGTERM</code> and <code>daemon.stop</code> record each running job as <code>interrupted</code> with its
+   checkpoint. When its base opens next, a job of a resumable kind restarts from there; a <code>placement</code>
+   job runs again from the start. The others are marked <code>failed</code> ("cannot resume").</li>
+</ol>
+<p><strong>Files in <code>&lt;home&gt;/daemon/</code>:</strong> <code>daemon.lock</code> (one daemon per home: a second one exits 0 at once),
+<code>start.lock</code>, <code>daemon.pid</code>, <code>daemon.log</code> (3 files of 1 MB: method, duration and error code only, never
+params or results) and <code>daemon.err</code>. telcontar deletes none of them (MEC-18): the pid file is emptied,
+and a stale socket is replaced by a rename.</p>
+<h2 id="ipc-protocol">IPC protocol<a class="headerlink" href="#ipc-protocol" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Format:</strong> JSON-RPC 2.0, one message per line, at most 16 MiB (<code>telcontar.daemon.protocol</code>). Methods
+  have the names of the core commands. The daemon answers six itself: <code>rpc.hello</code>, <code>daemon.status</code>,
+  <code>daemon.stop</code>, <code>events.subscribe</code>, <code>view.link</code> and <code>app.link</code>.</li>
+<li><strong>Errors:</strong> <code>{"code": -32000, "message", "data": TctError.to_dict()}</code>. Events are notifications with
+  <code>method: "event"</code>.</li>
+<li><strong>Paths</strong> must be absolute, because the daemon does not share the client's folder: the <code>path</code> of
+  <code>kb.init</code>, <code>kb.open</code> and <code>kb.migrate</code>, and any <code>kb</code> that is not a base id. Otherwise
+  <code>invalid_argument</code>.</li>
+<li><strong>Lost connection.</strong> <code>DaemonClient</code> sends a read again once. A write raises <code>daemon_unavailable</code>: it
+  may or may not have run. After a restart, <code>subscribe()</code> first yields <code>daemon.reconnected</code>.</li>
+<li><strong>Facades never call <code>kb.close</code>:</strong> it would close the base for every client.</li>
+</ul>
+<p><strong>Access control</strong> is the operating system's; there is no network port.</p>
+<ul>
+<li>Linux: the socket has the mode <code>0600</code> in a <code>0700</code> folder, and both ends check <code>SO_PEERCRED</code>.</li>
+<li>Windows: the pipe has an owner-only DACL, <code>PIPE_REJECT_REMOTE_CLIENTS</code> and the first-instance flag.
+  The client checks that the server process runs as the same user. It reads the process token, not the
+  pipe owner, because an elevated daemon owns its pipe as Administrators. The check fails closed.</li>
+</ul>
+<h2 id="local-view-server">Local view server<a class="headerlink" href="#local-view-server" title="Permanent link">&para;</a></h2>
+<p><em>Code: <code>telcontar/web/server.py</code>, <code>telcontar/web/pages.py</code>. Reference: DEP-02.</em></p>
+<p><code>view.link {view, id, kb?}</code> (a daemon method, read-only) returns <code>{url}</code>,
+<code>http://127.0.0.1:&lt;port&gt;/ui/&lt;view&gt;/&lt;id&gt;?t=&lt;token&gt;</code>, with a <code>link</code> token. The first call starts the
+server, in a thread of the daemon, on <code>127.0.0.1</code> and a random port.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /ui/&lt;view&gt;/&lt;id&gt;?t=&lt;token&gt;</code></td>
+<td>the built page; a token that is wrong or too old gives a small HTML page in the browser's language, with status 403</td>
+</tr>
+<tr>
+<td><code>GET /api/&lt;view&gt;/&lt;id&gt;</code></td>
+<td><code>view.load</code></td>
+</tr>
+<tr>
+<td><code>POST /api/&lt;view&gt;/&lt;id&gt;/&lt;action&gt;</code></td>
+<td><code>view.act</code>, body <code>{"args": {…}}</code>, <code>application/json</code>, at most 1 MiB</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Checks.</strong> Every request needs the server's own <code>Host</code> (against DNS rebinding), no <code>Origin</code> or
+  its own, and a <code>link</code> token of that view and object (<code>?t=</code> for the page, the <code>X-Tct-Token</code> header
+  for <code>/api/</code>). A <code>POST</code> also needs its own <code>Origin</code>.</li>
+<li><strong>Token.</strong> It lives 12 hours, can be used again, and needs no cookie. The
+  page removes it from the address bar, so a reload needs the link again.</li>
+<li><strong>Links across restarts.</strong> The daemon keeps the port of the server and the key of the <code>link</code> tokens in
+  <code>daemon/links.json</code> (readable by the user only). At its next start it takes both back and starts the server
+  at once, so a link in a conversation opens again, within its 12 hours and while a daemon runs. If the port is
+  taken, both change and the older links are void. <code>boot</code>, <code>app</code> and <code>bridge</code> tokens stay bound to one process.</li>
+<li><strong>Actor.</strong> The calls run as <code>app</code>, a person: an approval from a page needs nothing else.</li>
+<li><strong>Headers.</strong> A CSP that runs only the page's own inline scripts (by SHA-256 hash, no <code>eval</code>) and
+  connects only to itself; <code>nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: no-referrer</code>,
+  <code>Cache-Control: no-store</code>. Requests are not logged, because the URL holds the token.</li>
+<li><strong>Errors</strong> are <code>TctError</code> JSON: 400 <code>invalid_argument</code>, 404 <code>*_not_found</code>, 409 others, 500
+  <code>internal</code>. Refusals of the server itself are <code>{code, message}</code> (403, 404, 413, 415).</li>
+<li>An open page reads its data again every 30 s, which keeps the daemon running.</li>
+</ul>
+<h3 id="the-app-phase-37-al1">The app (Phase 37, AL1)<a class="headerlink" href="#the-app-phase-37-al1" title="Permanent link">&para;</a></h3>
+<p>The same server serves the app of <code>tct app</code>. Its design is in
+<a href="../app-runtime/#the-app-shell">App &amp; embedded runtime</a>.</p>
+<p><code>app.link {}</code> (a daemon method) starts the server if needed and returns <code>{url}</code>,
+<code>http://127.0.0.1:&lt;port&gt;/app?t=&lt;boot code&gt;</code>. Any <code>mcp:*</code> client gets <code>approval_required</code>: the app is for
+the user's own programs, never an AI client.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /app</code></td>
+<td>the app page, with the same CSP as the views; it holds no secret</td>
+</tr>
+<tr>
+<td><code>POST /api/session</code></td>
+<td>body <code>{"code": &lt;boot code&gt;}</code>; answers <code>{"token": &lt;app token&gt;}</code>; a used, expired or invalid code is <code>403 bad_token</code></td>
+</tr>
+<tr>
+<td><code>POST /api/call/&lt;method&gt;</code></td>
+<td>body <code>{"params": {…}}</code>, header <code>X-Tct-Token</code> (an <code>app</code> token); runs <code>&lt;method&gt;</code> as the actor <code>app</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Tokens.</strong> Scopes are now <code>link</code>, <code>bridge</code>, <code>boot</code> and <code>app</code>. A <code>boot</code> token lives 60 s
+  (<code>BOOT_TTL_SECONDS</code>) and is spent once: the server keeps a locked set of used codes, so a URL seen
+  later (history, a screen share) opens nothing. An <code>app</code> token lives 12 hours, is bound to no base,
+  and survives only until a daemon restart.</li>
+<li><strong>Allow-list.</strong> <code>/api/call</code> accepts only <code>APP_METHODS</code>: <code>kb.list</code>, <code>kb.forget</code>, <code>kb.open</code>, <code>kb.init</code>,
+  <code>kb.migrate</code>, <code>kb.scan</code>, <code>kb.status</code>, <code>kb.policy</code>, <code>kb.taxonomy</code>, <code>kb.log</code>, <code>kb.set_lang</code>, <code>plan.list</code>,
+  <code>plan.undo</code>, <code>trash.list</code>, <code>trash.restore</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>,
+  <code>settings.save</code>, <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>,
+  <code>runtime.key_set</code>, <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>,
+  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code> and <code>update.apply</code> (36 methods; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
+  AL5b added the three <code>setup.*</code>; AL2a added <code>kb.init</code>, <code>kb.scan</code>, <code>plan.undo</code>, <code>trash.list</code>
+  and <code>trash.restore</code> for the bases and journal screens; AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and
+  the four provider commands for the settings screen; <code>runtime.serve</code> is not in it). Another method is <code>404 not_found</code>; a <code>link</code> or <code>bridge</code> token
+  is <code>403 bad_token</code>. Never <code>trash.purge</code> (the one deletion stays in the terminal), nor
+  <code>plan.approve</code> or <code>policy.approve</code> directly: an approval goes through <code>view.act</code>, from the view
+  that showed what is approved.</li>
+<li><strong>Checks.</strong> Every request needs the server's own <code>Host</code>. A write (<code>POST</code>) needs the page's own
+  <code>Origin</code>; a read (<code>GET /app</code>) takes no <code>Origin</code> or its own. The body is JSON only (415 otherwise),
+  at most 1 MiB (413), and an object (400). A relative <code>path</code> or <code>kb</code> is <code>invalid_argument</code>.</li>
+</ul>
+<h2 id="tct-mcp"><code>tct mcp</code><a class="headerlink" href="#tct-mcp" title="Permanent link">&para;</a></h2>
+<p><code>tct mcp [--lang en|fr|de] [--kb PATH]</code> is a stdio MCP server that runs inside the runtime's process
+tree and relays to the daemon. It holds no state: if the daemon restarts, it reconnects at the next
+call. Nothing but the protocol goes to stdout. The default base, the actor and the language are in
+<a href="../mcp-surface/#the-facade-tct-mcp">MCP surface</a>.</p>
+<p><strong>Startup budget:</strong> a median under 2 s and a worst run under 3 s to the <code>initialize</code> answer (raised from
+1.5 s at gate G2: the SDK import alone takes 0.95 s). To hold it, <code>cli.main.main()</code> takes an argparse
+fast path for <code>mcp</code> (<code>telcontar.mcp.run</code>) and does not load the Typer app. The Typer <code>mcp</code> command is
+there only for <code>tct --help</code>.</p>
+<h2 id="file-watching-mec-17">File watching (MEC-17)<a class="headerlink" href="#file-watching-mec-17" title="Permanent link">&para;</a></h2>
+<p>The daemon watches each open base with <code>watchfiles</code> (<code>telcontar.daemon.watcher</code>; chosen over <code>watchdog</code>
+because it has win_arm64 wheels and raises no noise on reads). A base opened later gets its watcher at
+the next 0.2 s tick.</p>
+<ul>
+<li><code>.tct/</code> is filtered out: a scan writes there, and watching it would be a loop.</li>
+<li>A batch of changes closes after <code>[daemon] watch_debounce</code> seconds of quiet (default 2.0). It marks the
+  base dirty (<code>dirty_kbs</code> in <code>daemon.status</code>) and emits <code>kb.dirty {kb, at, changes, reason}</code>. The MCP
+  facade turns it into an update of <code>tct://kb/status</code>.</li>
+<li>It then starts <code>kb.scan</code> with the actor <code>daemon</code>, unless the base's <code>kb.toml</code> says
+  <code>auto_scan = false</code>. The base then stays dirty.</li>
+<li>A batch that arrives during a scan starts one more scan after it. The dirty mark goes when a scan that
+  started after the last batch succeeds.</li>
+<li>A watcher failure (inotify out of watches, a Windows buffer overflow, a missing folder) is logged,
+  marks the base dirty with the reason <code>watcher_failed: &lt;ExceptionName&gt;</code>, and starts a scan. The watcher
+  starts again after 60 s.</li>
+</ul>
+<p><code>[daemon] watch = false</code> turns watching off. Only <code>ci-windows.yml</code> exercises the real Windows
+behaviour; the overflow is tested with an injected failure. A drop-box folder that is filed
+automatically comes after 2.0.</p>
+<h2 id="cli-tct">CLI (<code>tct</code>)<a class="headerlink" href="#cli-tct" title="Permanent link">&para;</a></h2>
+<p>Typer and Rich. Each command is a module of <code>telcontar/cli/commands/</code>, imported automatically: adding a
+command means adding a file. All share the Typer <code>app</code> of <code>telcontar/cli/app.py</code>. <code>telcontar</code> stays an
+alias of <code>tct</code> until 3.0 and prints a notice on stderr.</p>
+<ul>
+<li><strong><code>--json</code></strong> prints the exact core result on stdout (UTF-8, indented by 2). An error is <code>{"error":
+  {"code", "message", "hint", "data"?}}</code> on stdout. Without <code>--json</code>, the result is rendered with Rich,
+  and an error goes to stderr as <code>error &lt;code&gt;: &lt;message&gt;</code> with a <code>hint:</code> line. <code>tct version --json</code> is
+  the one exception: a compact <code>{"name", "version"}</code>.</li>
+<li><strong><code>--kb &lt;folder|id&gt;</code></strong> is on every command that works on a base, except <code>init</code> and <code>migrate</code>. The
+  default is the base that holds the current folder.</li>
+<li><strong>A document</strong> is an id or a path relative to the current folder.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>1</td>
+<td>any other error</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>invalid_argument</code>, usage errors</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>approval_required</code>, <code>plan_not_approved</code>, <code>migration_required</code>, <code>policy_locked</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>budget_exceeded</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Commands that need a person</strong> (<code>plan approve</code>, <code>policy approve</code>, <code>taxonomy validate</code>, <code>contradictions
+resolve</code>) work only at a terminal (stdin and stderr are TTYs). They show what is approved on stderr, ask
+with "no" as the default, and have no <code>--yes</code>. Without a terminal, or on a no, they exit 3.</p>
+<h3 id="read-a-base">Read a base<a class="headerlink" href="#read-a-base" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tct status [--path P] [--state S]... [--type T]</code></td>
+<td>the state of the base (<code>kb.status</code>). See <a href="../document-state/#tct-status">Document state</a></td>
+</tr>
+<tr>
+<td><code>tct check [--limit 1..500]</code></td>
+<td>the health check (<code>kb.check</code>, default 10 items per finding). It changes nothing</td>
+</tr>
+<tr>
+<td><code>tct duplicates</code></td>
+<td>identical files, with "(keep)" after the copy to keep (<code>kb.duplicates</code>)</td>
+</tr>
+<tr>
+<td><code>tct log [--since --until --kind --limit --cursor --oldest-first]</code></td>
+<td>the history (<code>kb.log</code>); <code>--kind</code> repeats</td>
+</tr>
+<tr>
+<td><code>tct show &lt;doc&gt;</code></td>
+<td>a record with its provenance (<code>doc.get</code>)</td>
+</tr>
+<tr>
+<td><code>tct diff &lt;since&gt; [--limit]</code></td>
+<td>what changed since a date, an event or a scan (<code>kb.diff</code>)</td>
+</tr>
+<tr>
+<td><code>tct stats [--depth]</code></td>
+<td>deterministic counts, for skills (<code>kb.stats</code>)</td>
+</tr>
+<tr>
+<td><code>tct contradictions [--all]</code></td>
+<td>the open contradictions; those that change which document to read are marked</td>
+</tr>
+<tr>
+<td><code>tct taxonomy show [--version N]</code></td>
+<td>the categories with their documents; with no taxonomy, the templates of the profile</td>
+</tr>
+<tr>
+<td><code>tct policy show [--version N]</code></td>
+<td>the mode, and the policy in force, else the newest</td>
+</tr>
+</tbody>
+</table>
+<h3 id="build-and-maintain-a-base">Build and maintain a base<a class="headerlink" href="#build-and-maintain-a-base" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tct init [dir] [--name --profile]</code></td>
+<td>create a base (<code>kb.init</code>)</td>
+</tr>
+<tr>
+<td><code>tct scan</code></td>
+<td>scan, wait, print the summary. It joins a scan that already runs and resumes an interrupted one</td>
+</tr>
+<tr>
+<td><code>tct sample [--session ID]</code></td>
+<td>show the next discovery round and the stop state (<code>discovery.sample</code>, which records the round)</td>
+</tr>
+<tr>
+<td><code>tct analyze</code></td>
+<td>prepare an analysis, and run it with <code>--run</code> (below)</td>
+</tr>
+<tr>
+<td><code>tct ventilate</code></td>
+<td>file documents with the local stages (below)</td>
+</tr>
+<tr>
+<td><code>tct export [register]... [--to FOLDER]</code></td>
+<td>write the registers (<code>kb.export</code>); <code>--to</code> drafts a plan. See <a href="../repository/#derived-registers-tctnotesregisters">Repository</a></td>
+</tr>
+<tr>
+<td><code>tct rebuild --index\|--graph\|--all</code></td>
+<td>rebuild the local index, the graph or both from <code>.tct/</code>. With no option it exits 2, because a rebuild takes time</td>
+</tr>
+<tr>
+<td><code>tct migrate [dir] [--dry-run] [--profile ID] [--yes]</code></td>
+<td>migrate a 1.x <code>.organizer/</code>, scan, then offer to copy the 1.x model settings and key once. See <a href="../migration-1x/">Migration</a></td>
+</tr>
+<tr>
+<td><code>tct profile convert &lt;toml&gt; [-o PATH]</code></td>
+<td>convert a 1.x profile, to stdout or to a new file. No base, no daemon</td>
+</tr>
+</tbody>
+</table>
+<h3 id="decide-and-undo">Decide and undo<a class="headerlink" href="#decide-and-undo" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tct plan preview &lt;id&gt;</code></td>
+<td>the changes, the checks, whether approval is needed, and the operations to check by hand under a policy</td>
+</tr>
+<tr>
+<td><code>tct plan approve &lt;id&gt;</code></td>
+<td>approve, after the preview (a person)</td>
+</tr>
+<tr>
+<td><code>tct plan apply &lt;id&gt;</code></td>
+<td>apply an approved plan and wait</td>
+</tr>
+<tr>
+<td><code>tct plan quarantine-1x</code></td>
+<td>draft the plan that moves the 1.x <code>_quarantine/</code> files to the trash</td>
+</tr>
+<tr>
+<td><code>tct undo [plan_id]</code></td>
+<td>take back a plan, by default the last applied one</td>
+</tr>
+<tr>
+<td><code>tct restore [batch] [--path P] [--list]</code></td>
+<td>put a trash batch back; a taken name gets a suffix</td>
+</tr>
+<tr>
+<td><code>tct purge [batches...] [--older-than-days N] [--list] [--yes]</code></td>
+<td>delete trash batches for good, after asking. It is the only deletion in the product</td>
+</tr>
+<tr>
+<td><code>tct contradictions resolve &lt;id&gt; (--winner KU \| --keep-both) [--justification TEXT]</code></td>
+<td>settle a contradiction (a person)</td>
+</tr>
+<tr>
+<td><code>tct taxonomy validate</code></td>
+<td>validate the latest version (a person). It says first that this also puts a policy in force. A taxonomy written meanwhile is refused</td>
+</tr>
+<tr>
+<td><code>tct policy approve [--version N]</code>, <code>tct policy revoke</code></td>
+<td>approve the newest proposal (a person); end the policy in force (no terminal needed)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="install-and-run">Install and run<a class="headerlink" href="#install-and-run" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tct setup [--answers FILE.toml] [--dry-run] [--command PROG]</code></td>
+<td>the <a href="../integration-deployment/#setup-wizard-int-06">setup wizard</a></td>
+</tr>
+<tr>
+<td><code>tct install &lt;runtime&gt;... [--dry-run]</code>, <code>--list</code></td>
+<td>connect telcontar to a runtime; <code>tct install explorer</code> adds the right-click menu</td>
+</tr>
+<tr>
+<td><code>tct uninstall &lt;runtime&gt;...</code>, <code>--all [--keep-data\|--remove-data]</code></td>
+<td>take it back. See <a href="../integration-deployment/#tct-install-runtime-int-01-int-04">Integration &amp; deployment</a></td>
+</tr>
+<tr>
+<td><code>tct update [--check] [--yes]</code></td>
+<td>a newer release: see <a href="../integration-deployment/#updates">Updates</a></td>
+</tr>
+<tr>
+<td><code>tct models list\|pull\|verify [KEY...]</code></td>
+<td>the local models. See <a href="../local-inference/#models-and-downloads">Local inference</a></td>
+</tr>
+<tr>
+<td><code>tct app [--browser]</code></td>
+<td>open the local app (below)</td>
+</tr>
+<tr>
+<td><code>tct daemon [--status] [--stop] [--detach] [--idle-timeout S]</code></td>
+<td>run the daemon in the foreground, or control it. <code>--status --json</code> prints <code>{"running": false}</code> and exits 0 when none runs</td>
+</tr>
+<tr>
+<td><code>tct mcp</code></td>
+<td>the MCP server, started by the runtimes</td>
+</tr>
+<tr>
+<td><code>tct explorer &lt;action&gt; &lt;folder&gt;</code></td>
+<td>hidden: what the right-click verbs run. See <a href="../integration-deployment/#right-click-menu">Right-click menu</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="tct-analyze"><code>tct analyze</code><a class="headerlink" href="#tct-analyze" title="Permanent link">&para;</a></h3>
+<p><code>tct analyze [--depth L2|L3] [--reproduce-by PRODUCER] [--model ID] [--run] [--yes]</code> starts <code>kb.analyze</code>,
+waits, and prints the worklist id, the documents and batches, the estimate (tokens, price when known,
+local CPU minutes), what was left out and the warnings. A runtime then serves the worklist with the
+skill <code>tct-analyse-document</code>.</p>
+<p>With <strong><code>--run</code></strong> the embedded runtime does the model pass. The command prints on stderr how many
+documents the model will read, the tokens, the price, and where it stops (twice that, or the cap of the
+base), then asks "Run the model now?" (default no). It calls <code>runtime.serve</code>, waits and prints what the
+model read. When the limit stopped it, run the command again to go on. <code>--json</code> gains <code>served</code>, the
+<code>ServeReport</code>.</p>
+<ul>
+<li><code>--yes</code> answers the question, for scheduled tasks. Without a terminal and without <code>--yes</code>, it exits 3
+  (<code>confirmation_needed</code>). On a no, nothing is sent and the worklist stays ready.</li>
+<li><code>job_running</code> is reported, not joined.</li>
+</ul>
+<h3 id="tct-ventilate"><code>tct ventilate</code><a class="headerlink" href="#tct-ventilate" title="Permanent link">&para;</a></h3>
+<p><code>tct ventilate [--path PREFIX] [--calibrate] [--llm] [--yes]</code> runs <code>placement.suggest</code>, drafts
+<code>placement.plan</code>, previews it, and applies it <strong>only when the preview needs no approval</strong>. It never
+approves: otherwise it exits 3 (<code>person_needed</code>, <code>data.plan_id</code>) and the plan waits. It prints the
+counts, the operations to check by hand and the <code>tct undo</code> hint. When the plan could not take every
+document, it says how many are left.</p>
+<ul>
+<li><code>--calibrate</code> only measures the thresholds of the stages (<code>placement.calibrate</code>).</li>
+<li><code>--llm</code> also serves the undecided documents with the embedded runtime, as <code>tct analyze --run</code> does.</li>
+</ul>
+<h3 id="tct-app"><code>tct app</code><a class="headerlink" href="#tct-app" title="Permanent link">&para;</a></h3>
+<p>It calls <code>app.link</code>, so it needs the daemon (<code>not_supported</code> with <code>--in-process</code>). With a base (the
+current folder or <code>--kb</code>), the app opens on its dashboard; else on the list of bases.</p>
+<p>It opens a pywebview window on Windows where <code>webview</code> is importable and <code>--browser</code> is absent, else the
+browser. On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
+it is printed on stderr only at a terminal, and never in <code>--json</code> (<code>{"opened": bool, "how": "window",
+"browser" or null}</code>). When nothing opened and there is no terminal, it exits 1.</p>
+<h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Two CLI processes and one <code>tct mcp</code> on the same base at once: all succeed; writes are
+   serialised; no lock error reaches the user.</li>
+<li>Killing the client of a running scan does not stop the scan; <code>tct status</code> shows its progress.</li>
+<li>Killing the daemon during a resumable job and restarting it resumes the job from its checkpoint. This
+   holds for a scan and for an <code>analyze</code> job.</li>
+<li>Idle stop happens after the timeout with no client; never while a job runs.</li>
+<li>Windows named pipe and Linux socket refuse a connection from another OS user (manual check on
+   Windows).</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>POC-6 scenario</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>S5 (<code>job_running</code> is the answer for the second scan)</td>
+<td><code>tests/daemon/test_acceptance.py</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>S6</td>
+<td><code>tests/daemon/test_acceptance.py</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>S10 (<code>SIGKILL</code> in the middle of a scan)</td>
+<td><code>tests/daemon/test_acceptance.py</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>S7</td>
+<td><code>tests/daemon/test_lifecycle.py</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>S8</td>
+<td><code>test_endpoint.py</code>, <code>test_windows.py</code>; another user: by hand</td>
+</tr>
+</tbody>
+</table>
+<p>The same file holds S2 (five clients at once get one daemon) and S9 (the daemon outlives the process that
+started it; the Windows variant is in <code>tests/daemon/test_windows.py</code>). S1, S3 and S4 are measurements, not
+contracts.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

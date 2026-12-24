@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Local AI document organizer — profile-driven, MCP-powered, backend-agnostic">
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
       
       
       
@@ -14,13 +14,19 @@
         <link rel="prev" href="../..">
       
       
-        <link rel="next" href="../configuration/">
+        <link rel="next" href="../quickstart/">
       
       
         
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../fr/getting-started/installation/" hreflang="fr">
+        
+          <link rel="alternate" href="../../de/getting-started/installation/" hreflang="de">
+        
       
       
-      <link rel="icon" href="../../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/favicon.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
@@ -43,15 +49,11 @@
     
     
       
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/telcontar.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -64,12 +66,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -94,8 +94,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -120,34 +119,40 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+      <div class="md-header__option">
+  <div class="md-select">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
-    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../fr/getting-started/installation/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/getting-started/installation/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
     
     
       
@@ -305,15 +310,8 @@
   
     
     
-      
-  
-  
-  
-  
-    
-    
       <li class="md-tabs__item">
-        <a href="../../developer/architecture/core/" class="md-tabs__link">
+        <a href="../../developer/contributing/" class="md-tabs__link">
           
   
   
@@ -324,6 +322,23 @@
     
   
 
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../developer/v2/" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
     
   
 
@@ -354,8 +369,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     Telcontar
@@ -526,33 +540,55 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#windows-standalone-download" class="md-nav__link">
+  <a href="#windows-packages" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Windows: standalone download
+        Windows packages
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Windows packages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-files-are-not-code-signed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The files are not code-signed
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#prerequisites" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#windows-msi" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prerequisites
+        Windows MSI
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Prerequisites">
-      <ul class="md-nav__list">
+</li>
         
           <li class="md-nav__item">
-  <a href="#install-uv" class="md-nav__link">
+  <a href="#windows-zip" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install uv
+        Windows zip
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#claude-desktop-extension-mcpb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop extension (MCPB)
       
     </span>
   </a>
@@ -565,10 +601,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#install-telcontar" class="md-nav__link">
+  <a href="#with-uv-any-os" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install telcontar
+        With uv (any OS)
       
     </span>
   </a>
@@ -576,32 +612,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#first-run" class="md-nav__link">
+  <a href="#verify-a-download" class="md-nav__link">
     <span class="md-ellipsis">
       
-        First run
+        Verify a download
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verify a download">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#software-bill-of-materials-sbom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software bill of materials (SBOM)
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#verify-the-install" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verify the install
-      
-    </span>
-  </a>
+        
+      </ul>
+    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#entry-points" class="md-nav__link">
+  <a href="#update" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Entry points
+        Update
       
     </span>
   </a>
@@ -613,17 +655,6 @@
     <span class="md-ellipsis">
       
         Uninstall
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#advanced-developer-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Advanced: developer setup
       
     </span>
   </a>
@@ -646,14 +677,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../configuration/" class="md-nav__link">
+      <a href="../quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Configuration
+    Quick Start
   
 
     
@@ -674,14 +705,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../quickstart/" class="md-nav__link">
+      <a href="../configuration/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Quick Start
+    Configuration
   
 
     
@@ -789,6 +820,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/profiles/" class="md-nav__link">
         
   
@@ -817,42 +960,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/approval-modes/" class="md-nav__link">
+      <a href="../../user-guide/enterprise/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Approval Modes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/outputs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Outputs
+    Enterprise Deployment
   
 
     
@@ -981,150 +1096,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    API
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/server/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    server
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/host/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    host
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    config
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1190,266 +1161,6 @@
   
   
   
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Architecture
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Architecture
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Module Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Module Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/adding-profiles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adding a Profile
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../developer/contributing/" class="md-nav__link">
         
@@ -1500,6 +1211,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1507,14 +1277,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../developer/internals/plan-lifecycle/" class="md-nav__link">
+      <a href="../../developer/v2/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Internals — Plan Lifecycle
+    Overview
   
 
     
@@ -1523,6 +1293,798 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1556,155 +2118,245 @@
 
 
 <h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
-<h2 id="windows-standalone-download">Windows: standalone download<a class="headerlink" href="#windows-standalone-download" title="Permanent link">&para;</a></h2>
-<p>On Windows you can skip Python and uv. Each <a href="https://github.com/reboulip/telcontar/releases">GitHub release</a> carries <code>telcontar-&lt;version&gt;-windows-x64.zip</code>.</p>
-<ol>
-<li>Download the zip and its <code>.sha256</code> file.</li>
-<li>Unzip the whole folder. Do not run <code>telcontar.exe</code> from inside the zip.</li>
-<li>Double-click <code>telcontar.exe</code>. The setup wizard opens.</li>
-</ol>
-<p><code>telcontar-cli.exe</code>, in the same folder, is the console build. Use it from a terminal (<code>telcontar-cli.exe --version</code>, <code>--auto-class</code>). Keep both files together.</p>
-<p>If the app does not start, read <code>%USERPROFILE%\.telcontar\telcontar.log</code>.</p>
+<p>Telcontar runs on Windows, Linux and macOS. On Windows you can use a package with no Python to
+install. Everywhere, you can install it with <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+<table>
+<thead>
+<tr>
+<th>You want</th>
+<th>Take</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows, no Python, <code>tct</code> on your PATH</td>
+<td>the <a href="#windows-msi">MSI</a></td>
+</tr>
+<tr>
+<td>Windows, no installer (or MSI refused by your PC)</td>
+<td>the <a href="#windows-zip">zip</a></td>
+</tr>
+<tr>
+<td>Claude Desktop only, on Windows</td>
+<td>the <a href="#claude-desktop-extension-mcpb">MCPB extension</a></td>
+</tr>
+<tr>
+<td>Any OS, or the latest code</td>
+<td><a href="#with-uv-any-os">uv</a></td>
+</tr>
+</tbody>
+</table>
+<p>After the install, a setup wizard asks what you want. It is the same one in three places: open
+<strong>Telcontar</strong> in the Windows Start menu, run <code>tct app</code>, or run <code>tct setup</code> to answer in a terminal. The
+app shows it the first time you open it. See the <a href="../quickstart/">quick start</a>.</p>
 <div class="admonition warning">
-<p class="admonition-title">The build is not code-signed</p>
-<p>Windows SmartScreen can show "Windows protected your PC" on first launch. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. On a managed PC, application-control policy can block unsigned programs. In that case, use <code>uv tool install telcontar</code> below — it needs no <code>.exe</code> download.</p>
-<p>Code signing is planned for later. Until then, check the download as shown below.</p>
+<p class="admonition-title">On a work PC</p>
+<p>Have the installation approved by your IT team before you start, whichever package you take. The
+files are not code-signed, and telcontar gives your documents' text to an AI model. This page says
+how each package behaves, not that your organisation allows it: installing without its agreement
+is at your own risk. For your IT team: <a href="../../user-guide/enterprise/">Enterprise deployment</a>.</p>
 </div>
-<p>To check the download, compare the hash and verify where the build came from:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="n">telcontar</span><span class="p">-&lt;</span><span class="n">version</span><span class="p">&gt;</span><span class="n">-windows-x64</span><span class="p">.</span><span class="n">zip</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span>   <span class="c"># must match the .sha256 file</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">gh</span> <span class="n">attestation</span> <span class="n">verify</span> <span class="n">telcontar</span><span class="p">-&lt;</span><span class="n">version</span><span class="p">&gt;</span><span class="n">-windows-x64</span><span class="p">.</span><span class="n">zip</span> <span class="p">-</span><span class="n">-repo</span> <span class="n">reboulip</span><span class="p">/</span><span class="n">telcontar</span>
-</code></pre></div>
-<p>The CI workflow builds the zip from the tagged source. It runs the finished build through a start-up and MCP-server test before it attaches the zip to the release.</p>
 <hr />
-<h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
+<h2 id="windows-packages">Windows packages<a class="headerlink" href="#windows-packages" title="Permanent link">&para;</a></h2>
+<p>Each release has its Windows files for <strong>x64</strong> and <strong>ARM64</strong>. Take the one that matches your PC
+(Settings → System → About → System type). They are attached to the
+<a href="https://github.com/reboulip/telcontar/releases">release page</a> only when the whole Windows build
+passed.</p>
 <table>
 <thead>
 <tr>
-<th>Requirement</th>
-<th>Notes</th>
+<th>File</th>
+<th>What it is</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Python 3.12+</td>
-<td>Tested on 3.12 and 3.13</td>
+<td><code>telcontar-&lt;version&gt;-windows-&lt;arch&gt;.msi</code></td>
+<td>Installer for your user only. No administrator rights.</td>
 </tr>
 <tr>
-<td><a href="https://docs.astral.sh/uv/">uv</a></td>
-<td>Package and environment manager</td>
+<td><code>telcontar-&lt;version&gt;-windows-&lt;arch&gt;.zip</code></td>
+<td>The same program, no installer.</td>
 </tr>
 <tr>
-<td>OpenAI-compatible endpoint</td>
-<td>Azure OpenAI, Mammouth, or any other provider with an OpenAI-compatible chat-completions API</td>
+<td><code>telcontar-&lt;version&gt;-windows-&lt;arch&gt;.mcpb</code></td>
+<td>Extension for Claude Desktop.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="install-uv">Install uv<a class="headerlink" href="#install-uv" title="Permanent link">&para;</a></h3>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Windows (PowerShell)</label><label for="__tabbed_1_2">macOS / Linux</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">ByPass</span> <span class="n">-c</span> <span class="s2">&quot;irm https://astral.sh/uv/install.ps1 | iex&quot;</span>
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>-LsSf<span class="w"> </span>https://astral.sh/uv/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
-</code></pre></div>
-</div>
-</div>
-</div>
+<p>Each file has a <code>.sha256</code> file beside it. See <a href="#verify-a-download">Verify a download</a>.</p>
+<p>The packages hold the program <code>tct.exe</code> and everything it needs, including the code for local
+models (the model weights download later, when you ask for them).</p>
+<h3 id="the-files-are-not-code-signed">The files are not code-signed<a class="headerlink" href="#the-files-are-not-code-signed" title="Permanent link">&para;</a></h3>
+<p>Windows SmartScreen can show "Windows protected your PC" when you open a file:</p>
+<ol>
+<li>Choose <strong>More info</strong>.</li>
+<li>Choose <strong>Run anyway</strong>.</li>
+</ol>
+<p>On a managed PC, an application-control policy can block unsigned programs. That is your
+organisation's choice: ask your IT team.</p>
+<p>The first start is slow: Microsoft Defender scans the program the first time it runs. Later
+starts are fast.</p>
+<h3 id="windows-msi">Windows MSI<a class="headerlink" href="#windows-msi" title="Permanent link">&para;</a></h3>
+<p>Open the <code>.msi</code> file. It installs for your user only:</p>
+<ul>
+<li>the program goes to <code>%LOCALAPPDATA%\Programs\Telcontar</code>;</li>
+<li>that folder is added to your user <code>PATH</code>, so <code>tct</code> works in a <strong>new</strong> terminal;</li>
+<li>a <strong>Telcontar</strong> entry in the Start menu opens the local app (<code>tct app</code>).</li>
+</ul>
+<p>If you see "This installation is forbidden by system policy" (<strong>error 1625</strong>), your PC lets only
+administrators install MSI packages. This is common on managed PCs: ask your IT team to deploy the MSI,
+or to approve the zip. On a PC of your own, use the zip.</p>
+<p>To upgrade, see <a href="#update">Update</a>.</p>
+<h3 id="windows-zip">Windows zip<a class="headerlink" href="#windows-zip" title="Permanent link">&para;</a></h3>
+<p>The zip needs no installer. In a company, have it approved by your IT team like any other program.</p>
+<p>Unzip it anywhere. It holds a folder <code>telcontar-&lt;version&gt;-windows-&lt;arch&gt;</code> with <code>tct.exe</code>. Run
+<code>tct.exe</code> from that folder, or add the folder to your <code>PATH</code> yourself.</p>
+<h3 id="claude-desktop-extension-mcpb">Claude Desktop extension (MCPB)<a class="headerlink" href="#claude-desktop-extension-mcpb" title="Permanent link">&para;</a></h3>
+<p>An <code>.mcpb</code> file is a local MCP server packed with its description. The
+<a href="https://github.com/modelcontextprotocol/mcpb">format is open</a>, so other programs can read it. We test
+ours in Claude Desktop only: for the other runtimes, use <code>tct install</code>
+(<a href="../../user-guide/runtimes/">Runtimes</a>).</p>
+<p>In Claude Desktop: <strong>Settings → Extensions → Advanced settings → Install extension</strong>, then pick
+the <code>.mcpb</code> file of your architecture. The extension runs <code>tct.exe mcp</code> from its own copy of
+telcontar. It does not put <code>tct</code> on your PATH: for the command line and the app, install the MSI
+or the zip too.</p>
+<p>Use the extension <strong>or</strong> <code>tct install claude-desktop</code>, not both, or Claude Desktop gets two
+telcontar servers.</p>
 <hr />
-<h2 id="install-telcontar">Install telcontar<a class="headerlink" href="#install-telcontar" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">From PyPI (recommended)</label><label for="__tabbed_2_2">From GitHub</label><label for="__tabbed_2_3">From a local clone</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>telcontar
+<h2 id="with-uv-any-os">With uv (any OS)<a class="headerlink" href="#with-uv-any-os" title="Permanent link">&para;</a></h2>
+<p><a href="https://docs.astral.sh/uv/getting-started/installation/">Install uv</a> first. uv finds or downloads
+a Python for you. Telcontar runs on Python 3.12 to 3.15; the <code>local</code> extra below stops at 3.14, because
+ONNX Runtime has no 3.15 package yet.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>telcontar
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>git+https://github.com/reboulip/telcontar.git
+<p>To also run small models on your CPU (<a href="../../user-guide/local-inference/">local inference</a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;telcontar[local]&quot;</span>
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/reboulip/telcontar.git
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">cd</span><span class="w"> </span>telcontar
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>.
+<p>You can also install the wheel attached to a release:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>./telcontar-&lt;version&gt;-py3-none-any.whl
 </code></pre></div>
-</div>
-</div>
-</div>
-<p><code>uv tool install</code> places <code>telcontar</code> in your PATH so you can run it from any directory.</p>
+<p>On Windows ARM64, uv builds one dependency (<code>relate-db</code>) from source: the machine needs a Rust
+toolchain. The ARM64 MSI and zip need none.</p>
+<p>Check the install:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>--version
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>tct<span class="w"> </span>install<span class="w"> </span>--list<span class="w">     </span><span class="c1"># the AI runtimes found on this machine</span>
+</code></pre></div>
+<p>To work on telcontar itself, see <a href="../../developer/contributing/">Contributing</a>.</p>
 <hr />
-<h2 id="first-run">First run<a class="headerlink" href="#first-run" title="Permanent link">&para;</a></h2>
-<p>Launch the app once to complete the setup wizard:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>telcontar
+<h2 id="verify-a-download">Verify a download<a class="headerlink" href="#verify-a-download" title="Permanent link">&para;</a></h2>
+<p>Each release file has two proofs:</p>
+<ul>
+<li>a <strong><code>.sha256</code> file</strong>, <code>&lt;hash&gt;  &lt;file name&gt;</code>;</li>
+<li>a <strong>build provenance attestation</strong>: it proves that this repository's release workflow built
+  the file.</li>
+</ul>
+<p>Check the hash in PowerShell (the answer must be <code>True</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
 </code></pre></div>
-<p>The wizard asks for your AI service URL and API key, then saves them securely (OS credential store on Windows and macOS, or <code>~/.telcontar/config.env</code> as fallback). No manual editing of config files required.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>You can re-open the settings at any time from any page using the nav bar's <strong>Settings</strong> tab or the <strong>⚙ Settings</strong> entry in the sidebar.</p>
-</div>
-<hr />
-<h2 id="verify-the-install">Verify the install<a class="headerlink" href="#verify-the-install" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Confirm the entry point resolves</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>telcontar<span class="w"> </span>--help
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Check the installed version</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>telcontar<span class="w"> </span>--version
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Run the test suite (if you cloned the repo)</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>pytest<span class="w"> </span>-q
+<p>On Linux (<code>shasum -a 256 -c</code> on macOS):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
 </code></pre></div>
-<hr />
-<h2 id="entry-points">Entry points<a class="headerlink" href="#entry-points" title="Permanent link">&para;</a></h2>
+<p>Check the attestation with the <a href="https://cli.github.com/">GitHub CLI</a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
+</code></pre></div>
+<h3 id="software-bill-of-materials-sbom">Software bill of materials (SBOM)<a class="headerlink" href="#software-bill-of-materials-sbom" title="Permanent link">&para;</a></h3>
+<p>Each release also carries CycloneDX SBOM files, each with its <code>.sha256</code> and its attestation:</p>
 <table>
 <thead>
 <tr>
-<th>Command</th>
-<th>What it does</th>
+<th>File</th>
+<th>Lists</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>telcontar</code></td>
-<td>Launches the NiceGUI web UI, by default in its own native window (via <code>pywebview</code>, Windows only — falls back to a browser tab automatically if unavailable) — the normal way to use telcontar</td>
+<td><code>telcontar-&lt;version&gt;-source.cdx.json</code></td>
+<td>the locked dependencies of the wheel and the sdist, with every extra</td>
 </tr>
 <tr>
-<td><code>telcontar-server</code></td>
-<td>Starts the MCP server over stdio (usually invoked automatically by the host)</td>
+<td><code>telcontar-&lt;version&gt;-windows-&lt;arch&gt;.cdx.json</code></td>
+<td>the build environment of that Windows package (it also lists the build tools)</td>
 </tr>
 </tbody>
 </table>
-<p>Both accept <code>--help</code> and <code>--version</code>, which print and exit immediately without launching either UI or the server.</p>
-<p><code>telcontar</code> also accepts <code>--browser</code> (launches the web UI in the system browser instead of a native window) and <code>--target PATH</code> (skips the landing page's directory picker and jumps straight to a run for <code>PATH</code>).</p>
-<p><code>telcontar --auto-class --target PATH [--dry-run]</code> runs headless: it never opens the web UI. For a directory telcontar has already organized, it analyzes the <strong>new</strong> documents sitting directly at the root, records them in the registry, and moves each into one of the folders that already exist. Nothing else changes: no renames, no new folders, no quarantine, and no approval prompt (the flag is your consent for that run, whatever <code>APPROVAL_MODE</code> says). The directory must already contain <code>.organizer/</code>, <code>INDEX.md</code> and <code>.organizer/registry.json</code>; otherwise the command exits with code 2 and leaves the directory untouched. New documents in sub-folders are reported but not touched, duplicates stay where they are, and a document with no fitting folder (or whose move would collide with an existing name) is left in place. After moving, it refreshes <code>INDEX.md</code> and <code>manifest.json</code>, then re-composes <code>SUMMARY.md</code> with one LLM call. <code>--dry-run</code> still analyzes and places (so it calls the LLM) but records nothing, moves nothing, writes no index or summary, and prints "Would file N of M". <code>--dry-run</code> is only valid with <code>--auto-class</code>. Exit codes: <code>0</code> done (including nothing to do or documents left in place), <code>1</code> done with errors (analysis failures, failed moves, or a failed index/summary refresh), <code>2</code> precondition or configuration error.</p>
+<hr />
+<h2 id="update">Update<a class="headerlink" href="#update" title="Permanent link">&para;</a></h2>
+<p><strong>From the app:</strong> Settings → <strong>Version</strong> → <strong>Look for a new version</strong>. With the MSI, one more click
+downloads the new version, checks its SHA-256 and installs it: telcontar stops, then opens again in a
+new tab. <code>tct update</code> does the same in a terminal.</p>
+<p>The app looks for a new version each time it opens, and shows a button at the top when there is one. It
+installs nothing until you click. It asks GitHub for the list of releases, and sends nothing about you.
+To stop this, clear the box in the same place.</p>
+<table>
+<thead>
+<tr>
+<th>You installed with</th>
+<th>To update</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the MSI</td>
+<td>the app or <code>tct update</code>, or open the newer MSI yourself</td>
+</tr>
+<tr>
+<td>uv</td>
+<td><code>tct daemon --stop</code>, then <code>uv tool upgrade telcontar</code></td>
+</tr>
+<tr>
+<td>the zip</td>
+<td>unzip the newer one, and remove the old folder</td>
+</tr>
+<tr>
+<td>the MCPB extension</td>
+<td>install the newer <code>.mcpb</code> in Claude Desktop</td>
+</tr>
+</tbody>
+</table>
+<p>Your settings, your bases and the runtimes you connected stay. The skills in your runtimes follow the
+new version, unless you edited them. An MSI update ends the telcontar servers that your AI apps keep
+open: close those apps and open them again.</p>
+<p>An older MSI does not install over a newer version. To go back, uninstall first; your data stays.</p>
 <hr />
 <h2 id="uninstall">Uninstall<a class="headerlink" href="#uninstall" title="Permanent link">&para;</a></h2>
-<p>telcontar changes nothing in the Windows registry, adds no service, scheduled task or start-up
-entry, and installs nothing outside the places below.</p>
-<ol>
-<li>Remove the program:<ul>
-<li><strong>Windows zip:</strong> delete the unzipped folder.</li>
-<li><strong>uv / PyPI:</strong> run <code>uv tool uninstall telcontar</code>.</li>
-</ul>
-</li>
-<li>Remove your settings and logs: delete the folder <code>%USERPROFILE%\.telcontar\</code> (Windows) or
-   <code>~/.telcontar/</code> (macOS, Linux).</li>
-<li>Remove the stored API key: in <strong>Windows Credential Manager</strong> (Windows Credentials), delete the
-   generic credential named <code>telcontar</code> (or <code>llm_api_key@telcontar</code>); on macOS, delete the <code>telcontar</code> item in Keychain Access.</li>
-</ol>
-<p>Your documents stay as they are. In each directory you organized, telcontar's memory is the
-<code>.organizer/</code> folder and the quarantine folder (<code>_quarantine/</code> by default). telcontar never deletes
-them for you: delete <code>.organizer/</code> if you no longer want the memory, and review <code>_quarantine/</code>
-before you delete anything in it.</p>
-<hr />
-<h2 id="advanced-developer-setup">Advanced: developer setup<a class="headerlink" href="#advanced-developer-setup" title="Permanent link">&para;</a></h2>
-<p>If you want to contribute or run the full test suite, clone and sync the dev dependencies instead:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/reboulip/telcontar.git
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">cd</span><span class="w"> </span>telcontar
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--all-groups
+<p>Telcontar writes some things outside its install folder: entries in your AI runtimes' config
+files, skills, the Windows right-click menu, keys in the OS keyring. Remove them first, then the
+program.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
 </code></pre></div>
-<p>For dev, point <code>LLM_BASE_URL</code>/<code>LLM_API_KEY</code> at your endpoint via a <code>.env</code> file in the project root.  See <a href="../configuration/">Configuration</a> for the full reference.</p>
-<p>For the full toolchain (ruff, mypy, ty, pre-commit hooks) and contribution workflow, see <a href="../../developer/contributing/">Contributing</a>.</p>
+<ol>
+<li>It stops the daemon.</li>
+<li>It takes back what telcontar installed: the runtime entries and skills, what <code>tct setup</code>
+   recorded, the right-click menu and the keyring entries of telcontar's providers. A config file
+   you edited since keeps your edits; only the telcontar entry leaves it.</li>
+<li>It asks whether to remove the data folder (settings, base indexes, downloaded models). The
+   default is no. <code>--keep-data</code> or <code>--remove-data</code> answers in advance.</li>
+</ol>
+<p>The data folder also stays without a terminal, with <code>--json</code>, or when a step failed (run the command
+again). If you keep it, the providers stay in <code>config.toml</code> without their keys: enter a key again in
+Settings after a new install.</p>
+<p>Then remove the program:</p>
+<ul>
+<li><strong>MSI:</strong> Settings → Apps → Telcontar → Uninstall. The MSI also runs
+  <code>tct uninstall --all --keep-data</code> on its way out, and it keeps your data folder
+  (<code>%LOCALAPPDATA%\telcontar</code>).</li>
+<li><strong>Zip:</strong> delete its folder.</li>
+<li><strong>MCPB:</strong> remove the extension in Claude Desktop's settings.</li>
+<li><strong>uv:</strong> <code>uv tool uninstall telcontar</code>.</li>
+</ul>
+<p><strong>Never removed</strong> by any uninstall:</p>
+<ul>
+<li>your documents;</li>
+<li>each base's <code>.tct/</code> folder, with its trash (<code>.tct/bin/</code>) and its records. <code>tct uninstall --all</code>
+  prints the path of each one: delete it by hand if you want that memory gone;</li>
+<li>the identity sheet <code>README.md</code> that a base wrote at its root;</li>
+<li>a machine policy that an administrator set (<a href="../../user-guide/enterprise/">Enterprise deployment</a>);</li>
+<li>the folder and keyring entry of telcontar 1.x.</li>
+</ul>
+<p>To remove one runtime only: <code>tct uninstall &lt;runtime&gt;</code> (for example <code>tct uninstall opencode</code>). See
+<a href="../../user-guide/runtimes/">Runtimes</a>.</p>
 
 
 

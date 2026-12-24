@@ -1,0 +1,2911 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
+      
+      
+      
+      
+        <link rel="prev" href="../repository/">
+      
+      
+        <link rel="next" href="../knowledge-model/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../../../fr/developer/v2/specs/document-state/" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../de/developer/v2/specs/document-state/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Document State - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#spec-document-state-provenance-and-reliability" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Document State
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../fr/developer/v2/specs/document-state/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../de/developer/v2/specs/document-state/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Developer Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How It Works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#two-independent-axes-mec-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two independent axes (MEC-03)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Two independent axes (MEC-03)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-axis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File axis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-scan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#knowledge-axis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Knowledge axis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pre-qualification-l1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pre-qualification (L1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#provenance-per-field-mec-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Provenance per field (MEC-04)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Provenance per field (MEC-04)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#writing-fields-and-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing fields and states
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#document-and-content-records-adr-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Document and content records (ADR-24)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Document and content records (ADR-24)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#text-extraction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text extraction
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reliability-mec-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reliability (MEC-05)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#budget-mec-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budget (MEC-12)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#analysis-worklists-and-the-read-once-rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analysis worklists and the read-once rule
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tct-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tct status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acceptance-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Acceptance criteria
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="spec-document-state-provenance-and-reliability">Spec — Document state, provenance and reliability<a class="headerlink" href="#spec-document-state-provenance-and-reliability" title="Permanent link">&para;</a></h1>
+<p>What telcontar knows about each document, where each value comes from, and how far to trust it. This page also
+specifies the scan, the token budget, the analysis worklists and <code>tct status</code>.</p>
+<p><em>References: MEC-03, MEC-04, MEC-05, MEC-12, ADR-24, ADR-31 to ADR-34.</em></p>
+<h2 id="two-independent-axes-mec-03">Two independent axes (MEC-03)<a class="headerlink" href="#two-independent-axes-mec-03" title="Permanent link">&para;</a></h2>
+<p>The <strong>file axis</strong> says what the scan observes. The <strong>knowledge axis</strong> says what telcontar knows. Nothing derived is
+stored: states, levels, scores and <code>stale</code> are computed at each read, so a rebuild gives the same answers.</p>
+<h3 id="file-axis">File axis<a class="headerlink" href="#file-axis" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>new</code></td>
+<td>on disk, never seen</td>
+</tr>
+<tr>
+<td><code>unchanged</code></td>
+<td>same path, same content</td>
+</tr>
+<tr>
+<td><code>modified</code></td>
+<td>same path, other content: a new version</td>
+</tr>
+<tr>
+<td><code>moved</code></td>
+<td>same content, other path, and the old path is gone</td>
+</tr>
+<tr>
+<td><code>missing</code></td>
+<td>tracked, absent from the disk</td>
+</tr>
+<tr>
+<td><code>duplicate</code></td>
+<td>same content at two live paths or more</td>
+</tr>
+<tr>
+<td><code>ignored</code></td>
+<td>excluded by <code>.tctignore</code></td>
+</tr>
+</tbody>
+</table>
+<p>The first match wins: <code>ignored</code>, then <code>missing</code>, then the change that the latest completed scan recorded (<code>new</code>,
+<code>modified</code> or <code>moved</code>), else <code>unchanged</code>. <code>duplicate</code> is a separate flag of a live document (neither missing nor
+ignored), so it combines with the others.</p>
+<p>A <code>missing</code> document keeps its records. When it comes back at its own path it reads <code>unchanged</code> or <code>modified</code>;
+anywhere else it reads <code>moved</code>.</p>
+<h3 id="the-scan">The scan<a class="headerlink" href="#the-scan" title="Permanent link">&para;</a></h3>
+<p><em>Code: <code>telcontar.core.state.scan</code>, <code>classify</code>, <code>status</code>. The semantics and their limits are in
+<a href="../../decisions/#adr-31-file-axis-state-semantics">ADR-31</a>.</em></p>
+<p><code>kb.scan</code> is a job. Its phases are walk, fingerprint, classify, commit, prequalify and finish. Each is durable before
+the next starts.</p>
+<ul>
+<li><strong>Fingerprints.</strong> A cached hash is used again only when the path, size and mtime are the same and the file is not
+  <em>racy</em> (its mtime is within 2 s of the moment it is looked at). A racy file is hashed again at the next scan. So a
+  scan of an unchanged base hashes nothing else, and writes no record line.</li>
+<li><strong>Moves</strong> are paired by content in three passes: same file name (NFC, case ignored), then same parent folder, then
+  lexical order.</li>
+<li><strong>Protected paths.</strong> A path in an unreadable folder, a nested base or a link, or a file that could not be hashed,
+  never becomes <code>missing</code>.</li>
+<li><strong>Interrupted scans.</strong> <code>kb.scan</code> resumes the same job. Walk, fingerprint and classify start again and use the stored
+  hashes. Commit, prequalify and finish replay the stored change set, so a <code>moved</code> file does not read as <code>unchanged</code>.</li>
+<li><strong>Cancel</strong> works only before the commit. After it, the scan finishes.</li>
+<li><strong>Cloud-only files</strong> (OneDrive, SharePoint) are downloaded only when no valid fingerprint exists. On Windows the scan
+  then releases the copies that it downloaded itself, if they did not change. A failed release is counted in <code>errors</code>
+  and never stops the scan. This is not verified on a real OneDrive folder.</li>
+</ul>
+<p>The result of the job:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scan_id</code></td>
+<td>the job id</td>
+</tr>
+<tr>
+<td><code>counts</code></td>
+<td>the states of <strong>all</strong> documents after the scan, with <code>duplicate</code>; an unchanged base reports <code>unchanged = N</code></td>
+</tr>
+<tr>
+<td><code>hashed_files</code>, <code>hashed_bytes</code></td>
+<td>what was hashed</td>
+</tr>
+<tr>
+<td><code>prequalified</code>, <code>embedded_reads</code></td>
+<td>the documents on which the L1 sweep wrote, and the files it opened. After a crash they count only the replayed call</td>
+</tr>
+<tr>
+<td><code>cloud_downloaded</code>, <code>cloud_released</code></td>
+<td>cloud files</td>
+</tr>
+<tr>
+<td><code>skipped</code></td>
+<td><code>links</code>, <code>sub_bases</code>, <code>unreadable</code> (sockets and devices included), <code>undecodable</code></td>
+</tr>
+<tr>
+<td><code>errors</code>, <code>duration_ms</code></td>
+<td><code>{path, reason}</code> per failure; the time</td>
+</tr>
+</tbody>
+</table>
+<h3 id="knowledge-axis">Knowledge axis<a class="headerlink" href="#knowledge-axis" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What telcontar knows</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>L0</code> inventoried</td>
+<td>path, size, dates, fingerprint</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>L1</code> pre-qualified</td>
+<td>what the name, the path and the embedded metadata tell</td>
+<td>none, local</td>
+</tr>
+<tr>
+<td><code>L2</code> skimmed</td>
+<td>type, date, title, short summary, probable category, from an excerpt</td>
+<td>low</td>
+</tr>
+<tr>
+<td><code>L3</code> analysed</td>
+<td>full record, entities, concepts, knowledge units, from the full text</td>
+<td>high</td>
+</tr>
+<tr>
+<td><code>L4</code> validated</td>
+<td>the record, confirmed by a person</td>
+<td>human time</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Marker</th>
+<th>Set when</th>
+<th>Cleared when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stale</code></td>
+<td>the content or the profile changed since the analysis that gave a field</td>
+<td>the field is produced again</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>the text cannot be extracted, with a reason</td>
+<td>a retry succeeds</td>
+</tr>
+<tr>
+<td><code>excluded</code></td>
+<td>the user or a model sets the document aside from analysis</td>
+<td>the user includes it again</td>
+</tr>
+<tr>
+<td><code>quarantined</code></td>
+<td>the document waits for a person's decision; the file stays in place</td>
+<td>the user releases it</td>
+</tr>
+<tr>
+<td><code>trashed</code></td>
+<td>a plan moved the file to <code>.tct/bin/</code>; its file state is then <code>missing</code></td>
+<td>restore, or undo of the plan</td>
+</tr>
+</tbody>
+</table>
+<p>Only the documents that justify it go up a level. A change destroys nothing: it flags what to review.</p>
+<p><strong>The level of a document</strong> is the weakest level among its required fields (required by the profile), never under its
+floor. <em>Code: <code>telcontar.core.state.knowledge</code>.</em></p>
+<ul>
+<li><strong>The floor</strong> is <code>L1</code> when the document and its content both carry the stamp of the current pre-qualification, else
+  <code>L0</code>.</li>
+<li>If a required field has no value, or the profile requires none, the level is the floor.</li>
+<li>A stale value still counts.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Source of the value</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>filename</code>, <code>path</code></td>
+<td><code>L1</code></td>
+</tr>
+<tr>
+<td><code>embedded</code></td>
+<td><code>L2</code>: it outranks an excerpt, so a reading at <code>L2</code> could not replace it</td>
+</tr>
+<tr>
+<td><code>excerpt</code>, <code>local_classifier</code>, <code>migrated_1x</code></td>
+<td><code>L2</code></td>
+</tr>
+<tr>
+<td><code>fulltext</code>, <code>local_llm</code></td>
+<td><code>L3</code></td>
+</tr>
+<tr>
+<td><code>human</code></td>
+<td><code>L4</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stale reasons</strong> of a field, in this order: <code>content</code>, <code>profile</code>, <code>taxonomy</code>, <code>prompt</code>, <code>profile_mismatch</code>.</p>
+<ul>
+<li><code>content</code>: the value comes from other bytes.</li>
+<li><code>profile</code>: the definition of the field changed. The version is that of the <strong>field</strong>, not of the profile, and <code>null</code>
+  means that the producer did not use the profile
+  (<a href="../../decisions/#adr-33-profile-versions-are-per-field">ADR-33</a>).</li>
+<li><code>taxonomy</code>, <code>prompt</code>: reserved. No value has these versions today.</li>
+<li><code>profile_mismatch</code>: the <code>type</code> is not one of the profile's document types.</li>
+</ul>
+<h3 id="pre-qualification-l1">Pre-qualification (L1)<a class="headerlink" href="#pre-qualification-l1" title="Permanent link">&para;</a></h3>
+<p>It runs in every scan, after the commit. It is deterministic, local and free: no model, no network. It writes three
+fields, <code>title</code>, <code>author</code> and <code>date</code>, with the producer <code>tct-prequal@1</code>. It never reads the profile.
+<em>Code: <code>telcontar.core.state.prequal</code>, <code>telcontar.core.extraction.embedded</code>.</em></p>
+<table>
+<thead>
+<tr>
+<th>Deduced from</th>
+<th>Source</th>
+<th>Stored on</th>
+<th><code>title</code></th>
+<th><code>author</code></th>
+<th><code>date</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the file name</td>
+<td><code>filename</code></td>
+<td>the document, because each copy has its own name</td>
+<td>0.5</td>
+<td>–</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>the folder names</td>
+<td><code>path</code></td>
+<td>the document</td>
+<td>0.4</td>
+<td>–</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>embedded metadata</td>
+<td><code>embedded</code></td>
+<td>the content: duplicates share it (ADR-24)</td>
+<td>0.8</td>
+<td>0.7</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>What it visits:</strong> the live documents that changed in this scan or have no current stamp, and the contents without a
+  stamp. It opens a file once. A transient read error leaves the content without a stamp, so the next scan tries again.
+  A file that is encrypted, corrupt or too large gives no facts, and is stamped.</li>
+<li><strong>One source per field.</strong> The file name wins over the folder, because two sources of equal weight would flip the value
+  at every scan. A folder title skips generic names (<code>scans</code>, <code>Documents</code>, <code>Downloads</code>).</li>
+<li><strong>Dates</strong> are ISO prefixes, as precise as the text (<code>YYYY</code>, <code>YYYY-MM</code>, <code>YYYY-MM-DD</code>). From embedded metadata, only
+  <code>created</code> counts. A day-first date is read only when it is unambiguous (<code>03-04-2026</code> gives the year). Month names are
+  not read.</li>
+<li><strong>Titles</strong> lose dates, version tokens (<code>v2</code>, <code>rev 1</code>), status words (<code>final</code>, <code>brouillon</code>, <code>entwurf</code>) and copy markers
+  (<code>copie</code>, <code>(2)</code>), in English, French and German. A generic name (<code>IMG_1234</code>, <code>scan</code>, a long hex name) gives no title.</li>
+<li><strong>Tool defaults</strong> are dropped: <code>User</code>, <code>Administrateur</code>, <code>Microsoft Office User</code>, <code>Untitled</code>, <code>Document1</code>,
+  <code>PowerPoint Presentation</code> and the like, in three languages. The raw metadata stays in <code>content.embedded</code>.</li>
+<li>When the rules change, change <code>PREQUAL_PRODUCER</code>: every record is then processed again.</li>
+</ul>
+<p><strong>Embedded readers</strong> never raise, and never log file content. The first bytes give the format:</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Read</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Office Open XML</td>
+<td><code>docProps/core.xml</code></td>
+<td>1 MiB; XML with a DOCTYPE or an ENTITY is refused</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>the document information, in the reader process</td>
+<td>50 MiB; 10 s</td>
+</tr>
+<tr>
+<td><code>.eml</code></td>
+<td><code>Subject</code>, <code>From</code>, <code>Date</code></td>
+<td>recognised by its name</td>
+</tr>
+</tbody>
+</table>
+<p>Dates become <code>YYYY-MM-DDTHH:MM:SSZ</code> (UTC). Text is one line of at most 500 characters.</p>
+<h2 id="provenance-per-field-mec-04">Provenance per field (MEC-04)<a class="headerlink" href="#provenance-per-field-mec-04" title="Permanent link">&para;</a></h2>
+<p>Every metadata field stores a value <strong>and</strong> where it comes from:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">&quot;fields&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;date&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-03-14&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fulltext&quot;</span><span class="p">,</span><span class="w">            </span><span class="c1">// filename | path | embedded | excerpt | fulltext |</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">                                     </span><span class="c1">// local_classifier | local_llm | human | migrated_1x</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">&quot;producer&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;claude-sonnet-x / tct-analyse-document@3&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1">// model or rule + skill/prompt version</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">&quot;at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-01T10:00:00Z&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">&quot;confidence&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.92</span><span class="p">,</span><span class="w">               </span><span class="c1">// 0..1; human = 1.0</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nt">&quot;evidence&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;fragment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sha256:…#page=1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;quote&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Compte rendu du 14 mars 2026&quot;</span><span class="p">}],</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">&quot;basis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;content_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sha256:…&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;profile_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;taxonomy_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">              </span><span class="nt">&quot;prompt_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">}</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>basis</code> says what the value was derived from. <code>source</code> is one of the nine above. A <code>human</code> value always has the
+  confidence 1.0.</li>
+<li>When a better model arrives, <code>tct analyze --reproduce-by &lt;producer&gt;</code> analyses again only the fields of the old one.</li>
+</ul>
+<p><strong>Placing a new value</strong> (<code>place_field</code>). The first rule that matches applies:</p>
+<table>
+<thead>
+<tr>
+<th>Current value</th>
+<th>New value</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>any</td>
+<td>the new value is adopted</td>
+</tr>
+<tr>
+<td>the same</td>
+<td>the same</td>
+<td>nothing: a rescan never rewrites a record</td>
+</tr>
+<tr>
+<td>any</td>
+<td><code>human</code></td>
+<td>adopted. A former <code>human</code> value goes to <code>proposals</code></td>
+</tr>
+<tr>
+<td><code>human</code></td>
+<td>from a model</td>
+<td>goes to <code>proposals</code>: <strong>a model never overwrites a human value</strong></td>
+</tr>
+<tr>
+<td>stronger source, same content</td>
+<td>weaker</td>
+<td>goes to <code>proposals</code></td>
+</tr>
+<tr>
+<td>otherwise</td>
+<td></td>
+<td>adopted. The former value goes to <code>proposals</code> when it rests on the same content</td>
+</tr>
+</tbody>
+</table>
+<p><code>proposals</code> holds at most 5 per field, the newest. A reader sees the merged value of the document and content records:
+the strongest source, then the newest, then the content record.</p>
+<h3 id="writing-fields-and-states">Writing fields and states<a class="headerlink" href="#writing-fields-and-states" title="Permanent link">&para;</a></h3>
+<p><code>doc.set_metadata</code> and <code>doc.set_state</code> are the only commands that write a field or a trust marker. They need a live
+document. <em>Code: <code>telcontar.core.commands.doc_write</code>.</em></p>
+<p><strong><code>doc.set_metadata</code></strong> takes 1 to 50 fields, each <code>{value, source, confidence?, evidence [{fragment, quote}],
+producer?}</code> with at most 10 pieces of evidence.</p>
+<ul>
+<li>Every name must be a field of the profile. Otherwise the call is <code>invalid_argument</code> with <code>data.errors</code>, and <strong>nothing
+  is written</strong>.</li>
+<li>A caller may give the sources <code>excerpt</code>, <code>fulltext</code>, <code>local_classifier</code>, <code>local_llm</code> and <code>human</code>. The core deduces the
+  others itself.</li>
+<li>A value that is not human needs a <code>confidence</code> and a <code>producer</code>. From <code>excerpt</code> or <code>fulltext</code> it also needs evidence,
+  when the profile field has <code>evidence_required</code>.</li>
+<li>The core computes <code>basis</code>. The value goes to the content record, so every duplicate shares it.</li>
+<li>The history gets <code>doc.metadata</code>.</li>
+</ul>
+<p><strong><code>doc.set_state</code></strong> takes one of these; the history gets <code>doc.state</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>state</code></th>
+<th>Effect</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exclude</code>, <code>quarantine</code></td>
+<td>sets the marker</td>
+<td>any actor</td>
+</tr>
+<tr>
+<td><code>include</code>, <code>release</code></td>
+<td>clears it</td>
+<td>a person</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>rewrites each current field value as a <code>human</code> one, which takes it to <code>L4</code></td>
+<td>a person</td>
+</tr>
+</tbody>
+</table>
+<p>See the <a href="../safety-policy/#trust-rule">Trust rule</a>.</p>
+<h2 id="document-and-content-records-adr-24">Document and content records (ADR-24)<a class="headerlink" href="#document-and-content-records-adr-24" title="Permanent link">&para;</a></h2>
+<p>Two records describe a file. <em>Code: <code>telcontar.core.documents</code>; the line format is in
+<a href="../repository/#record-files">Repository</a>.</em></p>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Key</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>document</td>
+<td><code>doc_id</code></td>
+<td>one lineage: <code>path</code>, <code>content_id</code>, <code>first_seen</code>, <code>last_change</code> (<code>{kind, at, scan, from}</code>), <code>missing</code>, <code>versions</code>, <code>locations</code>, <code>fields</code>, <code>proposals</code>, <code>markers</code> (<code>excluded</code>, <code>quarantined</code>, <code>trashed</code>), <code>prequal</code></td>
+</tr>
+<tr>
+<td>content</td>
+<td><code>content_id</code></td>
+<td>the bytes: <code>size</code>, <code>fields</code>, <code>proposals</code>, <code>markers</code> (<code>failed</code>: <code>{reason, at}</code>), <code>embedded</code> (raw metadata), <code>prequal</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Where a field lives.</strong> A field deduced from the name or the path belongs to the document; any other to the content.
+  So the analysis is shared, and a human edit of a content field applies to every duplicate.</li>
+<li><code>versions</code> and <code>locations</code> keep the history of the lineage. An entry has <code>until</code> and <code>scan</code>, null while it is current.</li>
+<li>An operation that changes nothing writes nothing. <code>mark_missing</code> keeps the first stamp. A move or an edit clears
+  <code>missing</code>.</li>
+<li>A stored record that no longer fits its schema raises <code>kb_invalid</code>. Unknown keys are accepted.</li>
+</ul>
+<h3 id="text-extraction">Text extraction<a class="headerlink" href="#text-extraction" title="Permanent link">&para;</a></h3>
+<p><code>telcontar.core.extraction.text</code> gives the whole text of a file, from the <a href="../repository/#local-state">text cache</a> or
+from the live file.</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Reader</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.txt</code>, <code>.md</code>, <code>.csv</code></td>
+<td>UTF-8 (a BOM is accepted, bad bytes are replaced)</td>
+</tr>
+<tr>
+<td><code>.docx</code>, <code>.pptx</code></td>
+<td><code>lxml</code>: headings, lists, tables, text boxes, accepted changes; slide titles, charts and notes</td>
+</tr>
+<tr>
+<td><code>.xlsx</code>, <code>.xls</code></td>
+<td><code>openpyxl</code> and <code>xlrd</code>: one table per sheet</td>
+</tr>
+<tr>
+<td><code>.pdf</code></td>
+<td>PDFium (<code>pypdfium2</code>), one form feed after each page, so page numbers stay absolute</td>
+</tr>
+<tr>
+<td><code>.html</code>, <code>.epub</code>, <code>.ipynb</code>, <code>.zip</code></td>
+<td><code>lxml</code> and the standard library; a ZIP gives the text of the files it holds, not of the ZIPs in it</td>
+</tr>
+<tr>
+<td><code>.eml</code></td>
+<td>the standard library: main headers and plain body, no attachments</td>
+</tr>
+<tr>
+<td><code>.msg</code></td>
+<td><code>extract_msg</code></td>
+</tr>
+<tr>
+<td>others</td>
+<td>plain text when the bytes are text; an image or a sound has no text; else <code>unsupported</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The reader process.</strong> Only <code>.txt</code>, <code>.md</code> and <code>.csv</code> are decoded in the daemon. Every other file is parsed in a
+separate process (<code>telcontar.core.extraction.process</code>, readers in <code>formats.py</code>; <a href="../../decisions/#adr-42-files-are-parsed-in-a-reader-process">ADR-42</a>).
+The daemon sends the bytes that it opened and checked, not a path. A parse that hangs is stopped with its process. A
+reader that dies is started again once, then the file is <code>corrupt</code>. A reader without work for 60 s is stopped, and its
+memory goes back to the system.</p>
+<p>A failure has one stable reason: <code>encrypted</code>, <code>corrupt</code>, <code>too_large</code> (200 MB), <code>suspicious_archive</code> (a ZIP entry of 10 MB
+or more with a ratio above 100), <code>timeout</code> (30 s) or <code>unsupported</code>.</p>
+<ul>
+<li>Every reason but <code>timeout</code> sets the <code>failed</code> marker. A failed content is not tried again, unless the caller asks
+  (<code>retry_failed</code>). A success clears the marker.</li>
+<li>A file that changed since the scan, or a transient read error, gives no text and no marker.</li>
+<li>An empty text (a scan, an image) is not a failure.</li>
+<li>A reader that cannot start is an <code>internal</code> error, not a <code>corrupt</code> file.</li>
+</ul>
+<p>How the text is cut into fragments is in <a href="../knowledge-model/#fragments-mec-19-q-30">Knowledge model</a>.</p>
+<h2 id="reliability-mec-05">Reliability (MEC-05)<a class="headerlink" href="#reliability-mec-05" title="Permanent link">&para;</a></h2>
+<p>Per field <code>f</code> of document <code>d</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>r(d,f) = w<span class="nb">_{</span>source<span class="nb">}</span>(f) <span class="k">\cdot</span> c(d,f)
+</code></pre></div>
+<p><code>w_source</code> is the weight of the source, and <code>c</code> the stored confidence. An aggregate (folder, type, base) is a mean
+weighted by the importance <code>i(f)</code> that the profile gives each field:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>R(S) = <span class="k">\frac</span><span class="nb">{</span><span class="k">\sum_</span><span class="nb">{</span>d <span class="k">\in</span> S<span class="nb">}</span> <span class="k">\sum_</span><span class="nb">{</span>f<span class="nb">}</span> i(f) <span class="k">\,</span> r(d,f)<span class="nb">}{</span><span class="k">\sum_</span><span class="nb">{</span>d <span class="k">\in</span> S<span class="nb">}</span> <span class="k">\sum_</span><span class="nb">{</span>f<span class="nb">}</span> i(f)<span class="nb">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Default weight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>human</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>fulltext</td>
+<td>0.9</td>
+</tr>
+<tr>
+<td>embedded</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>excerpt</td>
+<td>0.7</td>
+</tr>
+<tr>
+<td>local_classifier, local_llm, migrated_1x</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>path, filename</td>
+<td>0.4</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A profile may change the weights of this score (<code>source_weights</code>). The choice of the value itself always uses the
+  defaults.</li>
+<li>A missing required field scores 0. A missing optional field counts for nothing. A stale value still counts.</li>
+<li>A folder counts every document below it. The result has <code>base</code>, <code>by_field</code>, <code>by_type</code> and <code>by_folder</code>, as fractions
+  from 0 to 1, or null when there is nothing to measure.</li>
+</ul>
+<h2 id="budget-mec-12">Budget (MEC-12)<a class="headerlink" href="#budget-mec-12" title="Permanent link">&para;</a></h2>
+<p><em>Code: <code>telcontar.core.budget</code>.</em></p>
+<ul>
+<li><strong>Estimate first.</strong> Before a bulk operation the user sees the tokens: the sum of the fragment tokens (<code>ceil(chars / 4)</code>),
+  plus 400 output tokens per item. Full reads are never cut: the estimate shows the cost first.</li>
+<li><strong>Price.</strong> The bundled price table is <strong>empty on purpose</strong>: no price that nobody verified is shipped. Without a price
+  the estimate gives tokens only (<code>price_usd</code> is null, never 0). A price entry is in USD per million tokens, matched by
+  the longest prefix of the model name.</li>
+<li><strong>Cap.</strong> <code>cap_tokens</code> in <code>kb.toml</code> limits the estimate of <strong>one run</strong> (0: no cap). Above it, <code>budget_exceeded</code> with
+  <code>data</code> <code>{estimate, cap_tokens}</code>. From <code>warn_ratio</code> of the cap, the result has a warning.</li>
+<li><strong>Ledger.</strong> The local table <code>ledger</code> records the tokens of the local stages, for reports. The cap never reads it. The
+  model pass of a runtime writes nothing there.</li>
+</ul>
+<h2 id="analysis-worklists-and-the-read-once-rule">Analysis worklists and the read-once rule<a class="headerlink" href="#analysis-worklists-and-the-read-once-rule" title="Permanent link">&para;</a></h2>
+<p><code>kb.analyze</code> prepares a worklist, and a runtime reads it. <em>Code: <code>telcontar.core.analysis.worklist</code>. Decisions:
+<a href="../../decisions/#adr-34-analysis-worklist-read-once-budget-and-local-stages">ADR-34</a>. The MCP side is the
+<a href="../mcp-surface/#analysis-contract">Analysis contract</a>.</em></p>
+<ul>
+<li><strong>Current at a depth.</strong> A document is left out when every required field has a value that is not stale and that a
+  reading at this depth could not improve: the level of its source reaches the depth, or its weight is at least that of
+  the reading (<code>excerpt</code> 0.7 at <code>L2</code>, <code>fulltext</code> 0.9 at <code>L3</code>). So an <code>embedded</code> value is current at <code>L2</code> and wanted at
+  <code>L3</code>. Graph writes are not part of the rule.</li>
+<li><strong>What is read.</strong> <code>L2</code> reads the first fragments, up to 2,000 tokens, at least one. <code>L3</code> reads every fragment.</li>
+<li><strong>Read once.</strong> The key of a reading is the document, the depth and the hash of the fragment. A fragment is offered at
+  most twice, and never again once its item is done. So an edited document is offered only its changed fragments, and
+  <code>L3</code> after <code>L2</code> reads again.</li>
+<li><strong>Reproduce.</strong> With <code>reproduce_by</code>, the fields of that producer are wanted again, and the read-once rule does not
+  apply. An identical value keeps its time, so such an item is served twice and then skipped.</li>
+<li><strong>Serving.</strong> <code>worklist.next</code> gives whole items up to <code>batch_tokens</code>. Before each batch it checks every item against the
+  live base: gone or changed is <code>gone</code>; nothing more to find is <code>done</code>; offered twice is <code>skipped</code>.</li>
+<li><strong>Counts:</strong> <code>current</code>, <code>blocked</code> (the <a href="../safety-policy/#egress-dep-03">egress policy</a> would refuse the text), <code>skipped</code>
+  and <code>failed</code>.</li>
+</ul>
+<h2 id="tct-status"><code>tct status</code><a class="headerlink" href="#tct-status" title="Permanent link">&para;</a></h2>
+<p><code>kb.status</code> gives the state of a base. <code>tct status --json</code> and the MCP tool <code>kb_status</code> return the same result, whose
+schema is the model <code>KbStatus</code> (<code>v</code> 1).</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb</code>, <code>filters</code></td>
+<td><code>{id, name, profile}</code>; the filters applied</td>
+</tr>
+<tr>
+<td><code>last_scan</code></td>
+<td><code>{scan_id, at, counts}</code> or null</td>
+</tr>
+<tr>
+<td><code>jobs</code></td>
+<td>the queued, running and interrupted jobs: <code>{job_id, kind, state, progress {done, total}}</code></td>
+</tr>
+<tr>
+<td><code>documents</code></td>
+<td><code>{tracked, live}</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>the number per file state, ignored documents included</td>
+</tr>
+<tr>
+<td><code>knowledge</code></td>
+<td><code>levels</code> (<code>L0</code> to <code>L4</code>) and <code>markers</code>, for live documents only; <code>trashed</code> counts all</td>
+</tr>
+<tr>
+<td><code>reliability</code></td>
+<td>see <a href="#reliability-mec-05">Reliability</a></td>
+</tr>
+<tr>
+<td><code>suggestions</code></td>
+<td>at most three <code>{text, command}</code></td>
+</tr>
+<tr>
+<td><code>readme</code>, <code>readme_hint</code></td>
+<td>the state of the <a href="../repository/#base-identity-sheet-readmemd">identity sheet</a>, and why tct leaves the file alone</td>
+</tr>
+</tbody>
+</table>
+<p>It holds no absolute path and no time of the run, so it is the same after <code>tct rebuild</code>.</p>
+<p><strong>Filters</strong> combine with AND:</p>
+<ul>
+<li><code>path</code>: a folder of the base, and everything below it. The CLI also takes a path relative to the current folder, or an
+  absolute one.</li>
+<li><code>state</code>: a file state, a level or a marker. Several values match if any of them matches.</li>
+<li><code>type</code>: the exact document type.</li>
+</ul>
+<p>An unknown value is <code>invalid_argument</code>; the hint lists the values.</p>
+<p><strong>Suggestions</strong> are fixed rules, in this order: an interrupted scan (<code>tct scan</code>), new documents to analyse, stale
+documents to produce again, duplicates (<code>tct duplicates</code>). A command is named only where the rule has one.</p>
+<p><strong>Human output:</strong> a title line, three tables (<code>Files</code>, <code>Knowledge</code>, <code>Reliability</code>), then one line per pending job, per
+suggestion, and for the README when tct leaves it alone.</p>
+<h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>
+<ol>
+<li>On every synthetic corpus, after scripted mutations (move, rename, modify, delete, copy), the file axis of every
+   document equals the ground truth (100 %).</li>
+<li>A rescan of an unchanged 10,000-file corpus hashes no file and finishes in under 10 s on the CI runner.</li>
+<li>Deleting <code>state.db</code> and running <code>tct rebuild</code> yields an identical <code>tct status --json</code>.</li>
+<li><code>kb_status</code> and <code>tct status --json</code> validate against the same JSON schema.</li>
+</ol>
+<p><code>tests/journeys/test_phase29_acceptance.py</code> checks 1, 2 and 3 on the S corpora; <code>tests/core/test_commands_status.py</code>
+checks 3 and 4 on the result of <code>kb.status</code>. The time in criterion 2 has no test: it was measured once, at about 1.0 s for
+10,000 small files, without the pre-qualification.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

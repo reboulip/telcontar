@@ -1,0 +1,3691 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous">
+      
+      
+      
+      
+        <link rel="prev" href="../../specs/poc-plan/">
+      
+      
+        <link rel="next" href="../mcp-sdk-v2/">
+      
+      
+        
+          <link rel="alternate" href="../../../../../developer/v2/poc/graph-engine/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../../de/developer/v2/poc/graph-engine/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>POC-1 Graph Engine - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#poc-1-graph-engine" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              POC-1 Graph Engine
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../../developer/v2/poc/graph-engine/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../../de/developer/v2/poc/graph-engine/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Premiers pas
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Guide d'utilisation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Développeurs (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Conception (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Premiers pas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Premiers pas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Démarrage rapide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'utilisation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide d'utilisation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comment ça marche
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parcours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accord et règles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Déploiement en entreprise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outils MCP (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schéma des profils (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Développeurs (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Développeurs (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conception (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conception (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-as-run-and-deviations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol as run and deviations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#environment-and-pinned-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment and pinned versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-vs-go-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results vs go criteria
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results vs go criteria">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#journey-queries-p50-p95-in-ms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Journey queries, p50 / p95 in ms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rebuild-size-writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rebuild, size, writes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concurrency-in-one-process-m-one-writer-thread-and-two-reader-threads-15-s-per-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Concurrency in one process (M, one writer thread and two reader threads, 15 s per phase)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#offline-use-and-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offline use and extensions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#windows-what-the-runner-showed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows: what the runner showed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ci-smoke-on-sirh-s-windows-and-ubuntu-python-312-and-313" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI smoke on sirh S (Windows and Ubuntu, Python 3.12 and 3.13)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maintainer-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer checks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Maintainer checks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frozen-build-on-windows-follow-up-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frozen build on Windows (follow-up, 2026-11-30)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#follow-up-relate-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow-up: Relate (2026-12-03)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Follow-up: Relate (2026-12-03)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#results-vs-go-criteria-relate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results vs go criteria (Relate)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#behaviours-relate_checkspy-linux-and-windows-312-and-313-with-the-same-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behaviours (relate_checks.py; Linux, and Windows 3.12 and 3.13 with the same results)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-relate-removes-compared-with-ladybugdb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What Relate removes, compared with LadybugDB
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gaps-and-costs-relate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaps and costs (Relate)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#windows-arm64-2026-12-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows ARM64 (2026-12-05)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verdict-and-proposal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict and proposal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gaps-and-workarounds-ladybugdb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaps and workarounds (LadybugDB)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unverified-assumptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unverified assumptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proposed-adr-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposed ADR update
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-to-amend-phases-29-38" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items to amend (Phases 29-38)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="poc-1-graph-engine">POC-1 — Graph engine<a class="headerlink" href="#poc-1-graph-engine" title="Permanent link">&para;</a></h1>
+<div class="admonition note">
+<p class="admonition-title">Code of this proof of concept</p>
+<p>The <code>spikes/</code> folders this page names were deleted from <code>develop</code> (Phase 38, AM10). The code and
+the result files stay at the tag <a href="https://github.com/reboulip/telcontar/tree/g0-spikes"><code>g0-spikes</code></a>.</p>
+</div>
+<p>Code: the scripts this report names (<code>adapter_*.py</code>, <code>bench.py</code>, <code>findings.py</code>, <code>concurrency.py</code>, <code>offline.py</code>,
+<code>wheels.py</code>, <code>report.py</code>, <code>smoke.py</code>) are at the tag <code>g0-spikes</code>
+(<a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine"><code>spikes/graph-engine/</code></a>); Phase 34
+removed them from <code>develop</code>. <code>projection.py</code>, <code>relate_checks.py</code>, <code>dll_check.py</code> and <code>fetch_extensions.py</code> stay
+until AM10. The product's own graph checks are <code>benchmarks/graph.py</code> and the Phase 34 acceptance tests.</p>
+<div class="admonition warning">
+<p class="admonition-title">Outcome: provisional — go with workarounds for LadybugDB</p>
+<p>On Linux, LadybugDB 0.23.0 meets the measurable go criteria: <code>sirh</code> M rebuilds in about 4 s,
+the worst journey query p95 is 57 ms, and one writer works with concurrent readers. It needs
+workarounds: full-text search is a separate native extension to vendor, the native algorithm
+extension does not load, bulk load can corrupt data silently with incomplete options, and a
+read-only database is <strong>not</strong> a safe sandbox for model-written Cypher. <strong>On Windows the wheel
+does not load as installed</strong> (CI run 46258025790): it needs two OpenSSL DLLs that it does not
+ship. With the two DLLs copied beside the module, it loads and the smoke passes. A clean
+machine is still to check (maintainer, G0). The SQLite control is faster on most queries and
+has none of these problems; it has no Cypher.</p>
+<p><strong>Follow-up (2026-12-03): Relate</strong>, the embedded graph engine Neo4j released on 2026-11-11,
+removes the Windows DLLs, the extensions to vendor and the read-only gap, and folds accents;
+it loads as installed and frozen on the Windows runner. Its 3-hop neighbourhood p95 on M is
+346 ms on the Linux host (criterion 300 ms) and 231 ms on the Windows runner; it needs about
+twice LadybugDB's memory on L, and is three weeks old. Proposed: plan B in place of SQLite, not the
+primary engine; check again before AI1. See <a href="#follow-up-relate-2026-12-03">Follow-up: Relate</a>.</p>
+<p><strong>Windows ARM64 (2026-12-05):</strong> LadybugDB publishes no extension for <code>win_arm64</code>, so it has no
+full-text search there. Relate has no <code>win_arm64</code> wheel on PyPI, but its sdist builds in CI and
+passes natively. See <a href="#windows-arm64-2026-12-05">Windows ARM64</a>.</p>
+</div>
+<h2 id="question">Question<a class="headerlink" href="#question" title="Permanent link">&para;</a></h2>
+<p>Which embedded engine holds the graph projection: LadybugDB, DuckDB with DuckPGQ, or SQLite node
+and edge tables (ADR-09, Q-07)? Criteria: <a href="../../specs/poc-plan/">Phase 0 proofs of concept</a>.</p>
+<h2 id="protocol-as-run-and-deviations">Protocol as run and deviations<a class="headerlink" href="#protocol-as-run-and-deviations" title="Permanent link">&para;</a></h2>
+<p><code>spikes/graph-engine/projection.py</code> turns the <code>sirh</code> ground truth into nodes and relations, as a
+stand-in for <code>.tct/records/</code>. Three adapters expose one interface. <code>bench.py</code> rebuilds a
+database, runs each journey query 100 times with rotating parameters (68 times for the slowest
+DuckPGQ query on L, which hit the 60 s budget), then measures upserts, algorithms and export. Each engine runs in its own process.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>sirh</code> M</th>
+<th><code>sirh</code> L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Documents</td>
+<td>2,000</td>
+<td>10,000</td>
+</tr>
+<tr>
+<td>Nodes</td>
+<td>21,981</td>
+<td>109,206</td>
+</tr>
+<tr>
+<td>Relations</td>
+<td>100,385</td>
+<td>501,584</td>
+</tr>
+</tbody>
+</table>
+<p>Every relation carries the properties of the <a href="../../specs/knowledge-model/">knowledge model</a>.
+After each bulk load, the stored values are compared with the projection, and the engines' query
+results are compared with each other: no node or relation differs, and the journey queries
+(full text excepted) return identical rows on M and L.</p>
+<p>Deviations from the spec:</p>
+<ul>
+<li>A seeded synthetic fill adds what the ground truth lacks: discovered concepts and their <code>ABOUT</code>
+  links, minor persons, location history, event links, and the <code>source</code>, <code>confidence</code> and
+  <code>status</code> values. Counts are in each result file.</li>
+<li>Relation types added to the core ontology: <code>DECIDED_BY</code> (needed for "who decided"), <code>LEADS</code>,
+  <code>SUPPLIES</code>.</li>
+<li>DuckDB is measured twice: <code>duckpgq</code> (neighbourhood and path in SQL/PGQ) and <code>duckdb_sql</code> (the
+  same two queries as an application-side search over SQL).</li>
+<li>SQLite uses an application-side search and <code>networkx</code> instead of <code>igraph</code>.</li>
+<li>The rebuild loads an in-memory projection. Reading the ground truth and building the projection
+  cost another 2 s (M) and 12 s (L), whatever the engine.</li>
+<li>Full text covers node labels and aliases, not fragment text.</li>
+<li>Neighbourhood and path queries follow every relation, with no validity filter, because DuckPGQ
+  cannot filter relations inside a path.</li>
+<li>Louvain and PageRank run in <code>networkx</code> on the exported edges, once per size.</li>
+<li>The vector index was not exercised.</li>
+</ul>
+<h2 id="environment-and-pinned-versions">Environment and pinned versions<a class="headerlink" href="#environment-and-pinned-versions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Date</td>
+<td>2026-11-29</td>
+</tr>
+<tr>
+<td>Local host (all M and L figures)</td>
+<td>Debian 12 container, kernel 6.1, 2 vCPU, 3.7 GB RAM, shared; measurements serialised by a lock; Python 3.12.14; SQLite 3.53.1</td>
+</tr>
+<tr>
+<td>CI, Windows</td>
+<td><code>windows-latest</code> (Windows Server 2025, 10.0.26100); Python 3.12.10 and 3.13.17; SQLite 3.49.1 and 3.50.4</td>
+</tr>
+<tr>
+<td>CI, Linux</td>
+<td><code>ubuntu-latest</code> (kernel 7.0 azure, glibc 2.43); Python 3.12.16 and 3.13.18; SQLite 3.54.1</td>
+</tr>
+<tr>
+<td><code>ladybug</code></td>
+<td>0.23.0 (storage version 53), MIT</td>
+</tr>
+<tr>
+<td><code>duckdb</code></td>
+<td>2.0.1; <code>duckpgq</code> community extension <code>7e300af593</code>; <code>fts</code> extension <code>623ee80e0b</code></td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td>standard library, FTS5</td>
+</tr>
+<tr>
+<td><code>networkx</code></td>
+<td>3.7</td>
+</tr>
+<tr>
+<td>Engine limits</td>
+<td>2 threads; 512 MB buffer (LadybugDB, DuckDB); 256 MB page cache (SQLite)</td>
+</tr>
+</tbody>
+</table>
+<p>The PyPI package is <strong><code>ladybug</code></strong> (the project README says <code>pip install ladybug</code>). The older name
+<code>real_ladybug</code> stopped at 0.15.3 in April 2026.</p>
+<p>CI evidence: GitHub Actions run <strong>46258025790</strong> (workflow <code>poc-graph-engine</code>, commit <code>ae8a465</code>),
+four jobs, all green. A green job means the smoke ran to the end; the results below come from the
+files it uploaded. The smoke uses <code>sirh</code> S (150 documents) only.</p>
+<p><strong>Not measured:</strong> M and L on Windows; a Windows machine without developer tools; laptop hardware;
+cold queries with an empty operating-system cache; vector search.</p>
+<h2 id="results-vs-go-criteria">Results vs go criteria<a class="headerlink" href="#results-vs-go-criteria" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Criterion (LadybugDB)</th>
+<th>Threshold</th>
+<th>Measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wheels resolve for Windows x64 and Linux x64, Python 3.12 and 3.13</td>
+<td>both OSes</td>
+<td><code>uv pip compile --only-binary :all:</code> succeeds for all four</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Install and load on Linux x64</td>
+<td>works</td>
+<td>3.12 locally (all runs below); 3.12 and 3.13 in CI</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Windows x64: engine loads as installed</td>
+<td>works</td>
+<td><strong>no</strong>, on 3.12 and 3.13: <code>DLL load failed while importing _lbug</code></td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Windows x64: engine loads with the two OpenSSL DLLs beside the module</td>
+<td>works</td>
+<td>yes, on 3.12 and 3.13 in CI; vendored <code>fts</code> loads and searches</td>
+<td>PASS (workaround)</td>
+</tr>
+<tr>
+<td>Windows x64: the same on a machine without developer tools</td>
+<td>works</td>
+<td>Windows Sandbox on the maintainer's ARM64 laptop, x64 kit under emulation: engine and <code>fts</code> PASS, the three DLLs load from the bundle</td>
+<td>PASS (maintainer, G0 book, 2026-12-05)</td>
+</tr>
+<tr>
+<td>Rebuild of M</td>
+<td>&lt; 2 min</td>
+<td>3.8 to 4.1 s (3 runs); L 12.6 s</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Every journey query p95 on M</td>
+<td>&lt; 300 ms</td>
+<td>worst 57 ms (3-hop neighbourhood)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Algorithms natively or by a documented path</td>
+<td>either</td>
+<td>native: extension does not load; <code>networkx</code> on exported edges works</td>
+<td>PASS (by the path only)</td>
+</tr>
+<tr>
+<td>No blocker in the single-writer model under the daemon</td>
+<td>none</td>
+<td>see Concurrency</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<h3 id="journey-queries-p50-p95-in-ms">Journey queries, p50 / p95 in ms<a class="headerlink" href="#journey-queries-p50-p95-in-ms" title="Permanent link">&para;</a></h3>
+<p><code>sirh</code> M:</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>LadybugDB</th>
+<th>DuckPGQ</th>
+<th>DuckDB SQL</th>
+<th>SQLite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Neighbourhood of a concept, 2 hops</td>
+<td>12 / 18</td>
+<td>110 / 190</td>
+<td>22 / 30</td>
+<td>3 / 9</td>
+</tr>
+<tr>
+<td>Neighbourhood of a concept, 3 hops</td>
+<td>41 / 57</td>
+<td>131 / 193</td>
+<td>60 / 79</td>
+<td>57 / 81</td>
+</tr>
+<tr>
+<td>Shortest path person to knowledge unit</td>
+<td>4 / 5</td>
+<td>116 / 199</td>
+<td>23 / 43</td>
+<td>2 / 4</td>
+</tr>
+<tr>
+<td>Superseded chain</td>
+<td>0.7 / 1</td>
+<td>6 / 10</td>
+<td>4 / 7</td>
+<td>0.02 / 0.03</td>
+</tr>
+<tr>
+<td>Full-text entry points</td>
+<td>4 / 8</td>
+<td>37 / 52</td>
+<td>34 / 52</td>
+<td>0.5 / 3</td>
+</tr>
+<tr>
+<td>Current leads of a work package (<code>valid_to</code> empty)</td>
+<td>0.3 / 0.4</td>
+<td>3 / 5</td>
+<td>4 / 4</td>
+<td>0.01 / 0.03</td>
+</tr>
+<tr>
+<td>Current documents of a folder</td>
+<td>0.5 / 1</td>
+<td>4 / 5</td>
+<td>4 / 6</td>
+<td>0.1 / 0.2</td>
+</tr>
+<tr>
+<td>Document context</td>
+<td>3 / 13</td>
+<td>16 / 21</td>
+<td>17 / 21</td>
+<td>0.2 / 0.2</td>
+</tr>
+<tr>
+<td>Who decided, about a concept</td>
+<td>3 / 5</td>
+<td>22 / 34</td>
+<td>22 / 30</td>
+<td>1 / 1</td>
+</tr>
+</tbody>
+</table>
+<p><code>sirh</code> L (information only; the criteria are on M):</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>LadybugDB</th>
+<th>DuckPGQ</th>
+<th>DuckDB SQL</th>
+<th>SQLite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Neighbourhood, 2 hops</td>
+<td>44 / 69</td>
+<td>690 / <strong>1,007</strong></td>
+<td>66 / 104</td>
+<td>16 / 37</td>
+</tr>
+<tr>
+<td>Neighbourhood, 3 hops</td>
+<td>166 / 229</td>
+<td>862 / <strong>1,128</strong></td>
+<td>296 / <strong>390</strong></td>
+<td>341 / <strong>471</strong></td>
+</tr>
+<tr>
+<td>Shortest path</td>
+<td>7 / 11</td>
+<td>719 / <strong>1,236</strong></td>
+<td>67 / 103</td>
+<td>11 / 22</td>
+</tr>
+<tr>
+<td>Full-text entry points</td>
+<td>8 / 31</td>
+<td>40 / 69</td>
+<td>43 / 70</td>
+<td>3 / 14</td>
+</tr>
+<tr>
+<td>Who decided</td>
+<td>9 / 12</td>
+<td>37 / 47</td>
+<td>37 / 50</td>
+<td>5 / 7</td>
+</tr>
+</tbody>
+</table>
+<p>First run of a query in a fresh process (M): open takes 164 ms for LadybugDB, 353 ms for DuckPGQ
+and 1 ms for SQLite; the slowest first query takes 60 ms, 243 ms and 50 ms.</p>
+<h3 id="rebuild-size-writes">Rebuild, size, writes<a class="headerlink" href="#rebuild-size-writes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LadybugDB</th>
+<th>DuckDB</th>
+<th>SQLite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bulk rebuild M / L</td>
+<td>4.0 s / 12.6 s</td>
+<td>1.9 s / 8.2 s</td>
+<td>0.7 s / 4.3 s</td>
+</tr>
+<tr>
+<td>Load of M through upserts, batches of 1,000</td>
+<td>15.4 s</td>
+<td>5.9 s</td>
+<td>1.2 s</td>
+</tr>
+<tr>
+<td>Database size M / L</td>
+<td>50 / 119 MB</td>
+<td>17 / 75 MB</td>
+<td>22 / 108 MB</td>
+</tr>
+<tr>
+<td>Upsert of 50 relations, p50 / p95 (M)</td>
+<td>14 / 23 ms</td>
+<td>16 / 24 ms</td>
+<td>1 / 10 ms</td>
+</tr>
+<tr>
+<td>New text searchable</td>
+<td>at once</td>
+<td>after an index rebuild (0.3 s M, 1.1 s L)</td>
+<td>at once (triggers)</td>
+</tr>
+<tr>
+<td>Peak memory of a query-only process M / L</td>
+<td>535 / 609 MB</td>
+<td>248 / 485 MB</td>
+<td>92 / 345 MB</td>
+</tr>
+<tr>
+<td>Adapter size (non-blank lines)</td>
+<td>209</td>
+<td>254</td>
+<td>204</td>
+</tr>
+</tbody>
+</table>
+<p>DuckDB upserts must be one set-based statement: a first version with <code>executemany</code> was about 30
+times slower.</p>
+<p>Algorithms in <code>networkx</code>: PageRank 0.8 s and Louvain 3.4 s on M; 2.6 s and 22 s on L, with a
+process peak of 803 MB on L. Run them as daemon jobs, not inside a request. DuckPGQ has a native
+PageRank (0.1 s on M) and no Louvain.</p>
+<h3 id="concurrency-in-one-process-m-one-writer-thread-and-two-reader-threads-15-s-per-phase">Concurrency in one process (M, one writer thread and two reader threads, 15 s per phase)<a class="headerlink" href="#concurrency-in-one-process-m-one-writer-thread-and-two-reader-threads-15-s-per-phase" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LadybugDB</th>
+<th>DuckPGQ</th>
+<th>SQLite (WAL)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read p95, readers alone / with the writer</td>
+<td>7 / 14 ms</td>
+<td>223 / <strong>319</strong> ms</td>
+<td>15 / 15 ms</td>
+</tr>
+<tr>
+<td>Write batch of 50, p95 / max</td>
+<td>165 / 442 ms</td>
+<td>45 / 73 ms</td>
+<td>7 / 21 ms</td>
+</tr>
+<tr>
+<td>Read errors; relation count after</td>
+<td>0; exact</td>
+<td>0; exact</td>
+<td>0; exact</td>
+</tr>
+<tr>
+<td><code>kill -9</code> of a writer, 8 rounds</td>
+<td>no acknowledged write lost, no partial batch</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Two writer threads</td>
+<td>all 20 batches succeed</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Second process, read-write</td>
+<td>refused</td>
+<td>refused</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Second process, read-only</td>
+<td><strong>allowed</strong></td>
+<td>refused</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Stop a runaway query (200 ms limit)</td>
+<td><code>set_query_timeout</code>, 216 ms</td>
+<td><code>interrupt()</code>, 203 ms</td>
+<td><code>interrupt()</code>, 202 ms</td>
+</tr>
+<tr>
+<td>Other Python threads run during queries</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>LadybugDB's documentation says that a read-write and a read-only <code>Database</code> on the same file are
+not safe together, yet a second process opens it read-only while the writer holds the lock. Only
+the daemon may open the graph.</p>
+<h3 id="offline-use-and-extensions">Offline use and extensions<a class="headerlink" href="#offline-use-and-extensions" title="Permanent link">&para;</a></h3>
+<p>Run locally on Linux, then in CI on Ubuntu and on Windows (with the two DLLs in place): the same
+results on all three.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LadybugDB full-text and vector search in the wheel</td>
+<td>no: extensions, downloaded by <code>INSTALL</code></td>
+</tr>
+<tr>
+<td>Vendored <code>fts</code> file, loaded by path, empty home folder</td>
+<td>works; nothing written to the home folder (2.3 MB on Linux, 16.6 MB on Windows)</td>
+</tr>
+<tr>
+<td>Database with a full-text index, <code>fts</code> not loaded</td>
+<td>reads work; <strong>inserts into the indexed table fail</strong></td>
+</tr>
+<tr>
+<td>LadybugDB <code>algo</code> extension</td>
+<td><strong>does not load</strong> on Linux (<code>libnetworkit.so</code>, <code>libarrow.so.2600</code> not shipped) or on Windows (a dependency is not found)</td>
+</tr>
+<tr>
+<td>DuckDB <code>duckpgq</code> file loaded by path</td>
+<td>refused (signature)</td>
+</tr>
+<tr>
+<td>DuckDB extension folder filled at build time by <code>INSTALL</code>, loaded by name</td>
+<td>works with auto-install off (<code>duckpgq</code> 51.5 MB, <code>fts</code> 15.7 MB on Linux)</td>
+</tr>
+<tr>
+<td>SQLite FTS5</td>
+<td>built in</td>
+</tr>
+</tbody>
+</table>
+<h3 id="windows-what-the-runner-showed">Windows: what the runner showed<a class="headerlink" href="#windows-what-the-runner-showed" title="Permanent link">&para;</a></h3>
+<p>The binaries import these libraries at load time, beyond what Windows and the wheel provide
+(read from their import tables):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Imports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_lbug.pyd</code> (wheel)</td>
+<td><code>libssl-3-x64.dll</code>, <code>libcrypto-3-x64.dll</code></td>
+</tr>
+<tr>
+<td><code>fts</code>, <code>vector</code> extensions</td>
+<td>the same two, and <code>MSVCP140.dll</code></td>
+</tr>
+<tr>
+<td><code>algo</code> extension</td>
+<td>the same, plus <code>arrow.dll</code>, <code>networkit_state.dll</code>, <code>VCOMP140.DLL</code></td>
+</tr>
+<tr>
+<td><code>_duckdb.pyd</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>As installed, the engine does not load</strong>, although the runner has OpenSSL installed
+  (<code>C:\Program Files\OpenSSL\bin</code>, plus Git and others). None of those folders is searched for a
+  Python extension, and the DLLs are not in <code>System32</code>. CPython ships OpenSSL under other names.</li>
+<li><code>dll_check.py</code> then copied <code>libssl-3-x64.dll</code> and <code>libcrypto-3-x64.dll</code> from the runner into
+  <code>site-packages/ladybug/</code>. After that the engine loaded, and <code>fts</code> and <code>vector</code> loaded too.
+  <strong>Every Windows result below was obtained with these two copied DLLs.</strong></li>
+<li>Upstream issue LadybugDB/ladybug#775 reports the same since 0.19.0; the maintainer closed it as
+  intended and suggests installing OpenSSL. On the runner, an installed OpenSSL was not enough.</li>
+</ul>
+<h3 id="ci-smoke-on-sirh-s-windows-and-ubuntu-python-312-and-313">CI smoke on <code>sirh</code> S (Windows and Ubuntu, Python 3.12 and 3.13)<a class="headerlink" href="#ci-smoke-on-sirh-s-windows-and-ubuntu-python-312-and-313" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result in all four jobs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stored values after a rebuild, all engines</td>
+<td>no node or relation differs</td>
+</tr>
+<tr>
+<td>Journey query rows, full text excepted</td>
+<td>identical across engines; no query fails</td>
+</tr>
+<tr>
+<td>Behaviours of <code>findings.py</code> (bulk load, read-only database, accents, export, DuckPGQ)</td>
+<td>the same on Windows as on Linux</td>
+</tr>
+<tr>
+<td>One writer and two readers in one process</td>
+<td>no read error; relation count exact</td>
+</tr>
+<tr>
+<td>Stop a runaway query</td>
+<td>works for all engines</td>
+</tr>
+<tr>
+<td>Second process while the writer holds the database</td>
+<td>LadybugDB: read-write refused, read-only allowed; DuckDB: both refused; SQLite: both allowed</td>
+</tr>
+<tr>
+<td><code>kill</code> of a writer</td>
+<td>no acknowledged write lost, but see below</td>
+</tr>
+</tbody>
+</table>
+<p>The crash rounds prove little here: on the small corpus the writer usually finished before it
+was killed. On Windows only one LadybugDB round of six, one DuckPGQ round of six and no SQLite
+round of six were killed during writes. The eight-round test on M (Linux, local) is the crash
+evidence. Runner timings on this tiny corpus are not quoted as figures.</p>
+<h2 id="maintainer-checks">Maintainer checks<a class="headerlink" href="#maintainer-checks" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows without developer tools or OpenSSL (a disposable VM): <code>ladybug</code> loads once the two DLLs sit beside <code>_lbug.pyd</code>; the vendored <code>fts</code> extension loads (it also needs <code>MSVCP140.dll</code>)</td>
+<td><code>uv sync --project spikes/graph-engine</code>; put the two OpenSSL 3 x64 DLLs in <code>site-packages/ladybug/</code>; run <code>dll_check.py</code>, then <code>offline.py</code></td>
+<td>DONE with the clean-PC kit instead (next rows): PASS (maintainer, G0 book, 2026-12-05)</td>
+</tr>
+<tr>
+<td>Windows laptop figures for <code>sirh</code> M</td>
+<td>generate the corpus, then <code>bench.py --engine ladybug --size M --repeats 3</code> and the same for <code>sqlite</code> and <code>relate</code></td>
+<td>DONE on ARM64 for SQLite and Relate (below); LadybugDB not measured on the laptop (no <code>fts</code> there)</td>
+</tr>
+<tr>
+<td>Windows without developer tools: the frozen Relate check passes and loads no DLL from outside Windows and its own folder</td>
+<td>run <code>relate_check.exe</code> from the <code>poc1-clean-kit</code> artifact (G0 dry run)</td>
+<td>PASS (maintainer, G0 book, 2026-12-05): three PASS; the only DLL from outside Windows and the bundle is Defender's <code>MpOav.dll</code></td>
+</tr>
+<tr>
+<td>Windows ARM64 laptop figures for <code>sirh</code> M (SQLite and Relate; LadybugDB has no <code>fts</code> there)</td>
+<td>install the <code>relate-db-win-arm64</code> wheel from the ARM64 run, then <code>bench.py</code> as above</td>
+<td>DONE (maintainer, G0 book, 2026-12-05), see below</td>
+</tr>
+<tr>
+<td>Windows ARM64 without developer tools: the native frozen Relate check passes</td>
+<td>run <code>relate_check.exe</code> from the <code>poc1-clean-kit-arm64</code> artifact (ARM64 run)</td>
+<td>REPORTED DONE (maintainer, G0 book, 2026-12-05); the output was not recorded, the CI run passes natively</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Maintainer's laptop (Snapdragon X, native ARM64, 2026-12-05), <code>sirh</code> M</strong>, 21,981 nodes and 100,385
+relations, 0 nodes and 0 relations differing:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>rebuild (3 runs)</th>
+<th>3-hop p95</th>
+<th>2-hop p95</th>
+<th>full text p95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite</td>
+<td>0.5 to 0.6 s</td>
+<td>128 ms</td>
+<td>12 ms</td>
+<td>3 ms</td>
+</tr>
+<tr>
+<td>Relate 1.5.0</td>
+<td>6.0 to 10.6 s</td>
+<td><strong>160 ms</strong></td>
+<td>64 ms</td>
+<td>36 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Relate passes the 300 ms criterion with a margin of nearly two on this machine; the 346 ms miss was
+specific to the 2 vCPU Linux host. LadybugDB has no figures here because it has no full text on
+<code>win_arm64</code>. Decision at G0: Relate is the default engine and LadybugDB the fallback (D-01).</p>
+<h3 id="frozen-build-on-windows-follow-up-2026-11-30">Frozen build on Windows (follow-up, 2026-11-30)<a class="headerlink" href="#frozen-build-on-windows-follow-up-2026-11-30" title="Permanent link">&para;</a></h3>
+<p>Run <a href="https://github.com/reboulip/telcontar/actions/runs/46390979571">46390979571</a>. A PyInstaller program with <code>ladybug</code> 0.23.0, the two OpenSSL DLLs and the vendored
+<code>fts</code> extension ran on the runner with a <code>PATH</code> reduced to Windows folders: the engine and full
+text pass, and <code>libssl-3-x64.dll</code>, <code>libcrypto-3-x64.dll</code> and <code>MSVCP140.dll</code> all load <strong>from the
+bundle</strong>. The artifact <code>poc1-clean-kit</code> (kept 90 days) is that program, to run on a PC without
+developer tools; the runner itself is not such a PC. A Python managed by <code>uv</code> ships both OpenSSL
+DLLs, so the engine also loaded in a <code>uv</code> environment without any copy (not checked on a clean PC).</p>
+<h2 id="follow-up-relate-2026-12-03">Follow-up: Relate (2026-12-03)<a class="headerlink" href="#follow-up-relate-2026-12-03" title="Permanent link">&para;</a></h2>
+<p><strong>Question.</strong> Neo4j released <a href="https://github.com/relatedb/relate">Relate</a> on 2026-11-11: an
+embedded property graph written in Rust, queried with Neo4j Cypher, Apache-2.0, published as a
+Neo4j Labs project. Can it hold the graph projection instead of LadybugDB, and what changes?</p>
+<h3 id="scope">Scope<a class="headerlink" href="#scope" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LadybugDB 0.23.0</th>
+<th>Relate 1.5.0 (<code>relate-db</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Storage</td>
+<td>on disk, columnar; buffer pool, so a graph can exceed memory</td>
+<td><strong>whole graph in memory</strong>; a write-ahead log and Parquet checkpoints on disk</td>
+</tr>
+<tr>
+<td>Query language</td>
+<td>Kuzu dialect of Cypher (<code>label(r)</code>, typed node and relation tables)</td>
+<td>Neo4j Cypher 25 and GQL; labels, no schema needed</td>
+</tr>
+<tr>
+<td>Full text, vectors</td>
+<td>extensions to download and vendor</td>
+<td>built in (Lucene-style analyzers, vector index)</td>
+</tr>
+<tr>
+<td>Graph algorithms</td>
+<td><code>algo</code> extension (does not load)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Threads (Python)</td>
+<td>several connections per database, reads in parallel</td>
+<td>a handle works only on the thread that opened it</td>
+</tr>
+<tr>
+<td>Processes</td>
+<td>one writer; a read-only process can open</td>
+<td>one writer; a read-only process can open</td>
+</tr>
+<tr>
+<td>Other surfaces</td>
+<td>none</td>
+<td>CLI, Bolt, HTTP and MCP server, WebAssembly, Markdown-folder stores, pull and push with Neo4j, an agent skill</td>
+</tr>
+<tr>
+<td>Licence; backing</td>
+<td>MIT; community fork of Kuzu</td>
+<td>Apache-2.0; Neo4j Labs ("no SLAs or guarantees around backwards compatibility and deprecation")</td>
+</tr>
+<tr>
+<td>Age</td>
+<td>0.16.0 to 0.23.0 in seven months</td>
+<td>public since 2026-11-04; eight PyPI releases from 1.0.0 (2026-11-11) to 1.5.0 (2026-12-01)</td>
+</tr>
+</tbody>
+</table>
+<p>The in-memory model fits ADR-09: the graph is a projection rebuilt from <code>.tct/records/</code>. Its cost
+is memory, per open base, in the daemon. The extra surfaces do not serve telcontar. <code>relate serve
+--mcp</code> is a generic Cypher endpoint without telcontar's guardrails: never expose it beside our
+MCP server. The Markdown-folder store overlaps <code>.tct/records/</code>, which stays the source of truth.
+A pull and push with Neo4j could be an after-2.0 export.</p>
+<h3 id="protocol">Protocol<a class="headerlink" href="#protocol" title="Permanent link">&para;</a></h3>
+<p>The same projection, queries, harness and host as above (Linux, 2 vCPU). <code>adapter_relate.py</code>
+(199 lines) implements the adapter interface. The rebuild sends rows as parameters, 5,000 per
+statement, with durability set to checkpoints only (the store is rebuildable), then checkpoints.
+Each label has a range index on <code>id</code>; one full-text index covers the six entry-point labels with
+the <code>standard-folding</code> analyzer. Every engine call runs on one engine thread owned by the adapter,
+because a Python handle is thread-affine: this is how the daemon would use it.
+<code>relate_checks.py</code> records the behaviours below. CI evidence: run <strong>47104919017</strong>
+(<code>poc-graph-engine</code>: smoke on <code>sirh</code> S, Windows and Ubuntu, Python 3.12 and 3.13, all green) and
+run <strong>47104918757</strong> (G0 dry run: <code>sirh</code> M on the Windows runner, and the frozen <code>relate_check.exe</code>
+tried with a <code>PATH</code> reduced to Windows folders).</p>
+<h3 id="results-vs-go-criteria-relate">Results vs go criteria (Relate)<a class="headerlink" href="#results-vs-go-criteria-relate" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Threshold</th>
+<th>Measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wheels resolve for Windows x64 and Linux x64, Python 3.12 and 3.13</td>
+<td>both</td>
+<td>one <code>abi3</code> wheel per platform (10.9 MB download, 31 MB unpacked)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Windows x64: engine loads as installed</td>
+<td>works</td>
+<td>yes, on 3.12 and 3.13, with nothing copied: the module imports only Windows DLLs (<code>kernel32</code>, <code>ntdll</code>, <code>bcrypt</code>, <code>bcryptprimitives</code>, <code>advapi32</code>) and <code>python3.dll</code>; the C runtime is static</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Windows x64: frozen, on a machine without developer tools</td>
+<td>works</td>
+<td>on the runner, <code>relate_check.exe</code> passes (engine, folded full text, store reopened); the only DLL loaded from outside Windows and the bundle is Windows Defender's <code>MpOav.dll</code>. The runner is not a clean PC</td>
+<td>PASS on the runner and in Windows Sandbox (maintainer, G0 book, 2026-12-05)</td>
+</tr>
+<tr>
+<td>Rebuild of M</td>
+<td>&lt; 2 min</td>
+<td>10.6 to 12.3 s (3 runs); L 61 s</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Every journey query p95 on M</td>
+<td>&lt; 300 ms</td>
+<td>Linux host: <strong>346 ms</strong> (3-hop neighbourhood), then full text 108 ms. Windows runner: 231 ms and 55 ms</td>
+<td><strong>FAIL</strong> on the Linux host; borderline</td>
+</tr>
+<tr>
+<td>Algorithms natively or by a documented path</td>
+<td>either</td>
+<td>none native; <code>networkx</code> on exported edges (export 0.55 s on M)</td>
+<td>PASS (by the path only)</td>
+</tr>
+<tr>
+<td>No blocker in the single-writer model under the daemon</td>
+<td>none</td>
+<td>works on one engine thread; reads queue behind writes (see below)</td>
+<td>PASS, with a cost</td>
+</tr>
+</tbody>
+</table>
+<p>Journey queries, p50 / p95 in ms (row agreement with SQLite: no mismatch on M or L):</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>LadybugDB M</th>
+<th>Relate M</th>
+<th>LadybugDB L</th>
+<th>Relate L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Neighbourhood, 2 hops</td>
+<td>12 / 18</td>
+<td>25 / 48</td>
+<td>44 / 69</td>
+<td>95 / 205</td>
+</tr>
+<tr>
+<td>Neighbourhood, 3 hops</td>
+<td>41 / 57</td>
+<td>286 / <strong>346</strong></td>
+<td>166 / 229</td>
+<td>1,402 / <strong>1,739</strong></td>
+</tr>
+<tr>
+<td>Shortest path</td>
+<td>4 / 5</td>
+<td>1 / 2</td>
+<td>7 / 11</td>
+<td>7 / 12</td>
+</tr>
+<tr>
+<td>Superseded chain</td>
+<td>0.7 / 1</td>
+<td>0.4 / 0.5</td>
+<td>0.7 / 1</td>
+<td>0.4 / 0.6</td>
+</tr>
+<tr>
+<td>Full-text entry points</td>
+<td>4 / 8</td>
+<td>77 / 108</td>
+<td>8 / 31</td>
+<td>385 / <strong>523</strong></td>
+</tr>
+<tr>
+<td>Current leads</td>
+<td>0.3 / 0.4</td>
+<td>0.2 / 0.4</td>
+<td>0.3 / 0.4</td>
+<td>0.2 / 0.4</td>
+</tr>
+<tr>
+<td>Current documents of a folder</td>
+<td>0.5 / 1</td>
+<td>0.6 / 1</td>
+<td>1 / 2</td>
+<td>2 / 3</td>
+</tr>
+<tr>
+<td>Document context</td>
+<td>3 / 13</td>
+<td>1 / 2</td>
+<td>3 / 4</td>
+<td>1 / 1</td>
+</tr>
+<tr>
+<td>Who decided</td>
+<td>3 / 5</td>
+<td>3 / 5</td>
+<td>9 / 12</td>
+<td>11 / 15</td>
+</tr>
+</tbody>
+</table>
+<p>On the Windows runner (G0 dry run, <code>sirh</code> M, 3 rebuilds), Relate rebuilds in 5.2 to 6.2 s and
+its p95 is 231 ms for 3 hops, 31 ms for 2 hops, 55 ms for full text; LadybugDB gives 3.0 to 3.2 s,
+45, 16 and 6 ms; SQLite 0.6 s, 72, 6 and 2 ms. No value differs after a rebuild, for the three.</p>
+<p>The 3-hop query uses <code>ANY SHORTEST</code> paths, the fastest form found: an application-side search
+over Relate took 458 / 627 ms on M. The full-text procedure and the <code>SEARCH</code> clause cost the same
+(about 72 ms p50 on M); the time grows with the number of hits.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LadybugDB</th>
+<th>Relate</th>
+<th>SQLite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bulk rebuild M / L</td>
+<td>4.0 s / 12.6 s</td>
+<td>10.9 s / 60.6 s</td>
+<td>0.7 s / 4.3 s</td>
+</tr>
+<tr>
+<td>Load of M through upserts, batches of 1,000</td>
+<td>15.4 s</td>
+<td>12.9 s</td>
+<td>1.2 s</td>
+</tr>
+<tr>
+<td>Database size M / L</td>
+<td>50 / 119 MB</td>
+<td>2.8 / 13.7 MB</td>
+<td>22 / 108 MB</td>
+</tr>
+<tr>
+<td>Open, fresh process, M / L</td>
+<td>164 / 216 ms</td>
+<td>568 / 2,598 ms (it reads the whole graph)</td>
+<td>1 / 1 ms</td>
+</tr>
+<tr>
+<td>Peak memory of a query-only process M / L</td>
+<td>535 / 609 MB</td>
+<td>413 / <strong>1,199 MB</strong></td>
+<td>92 / 345 MB</td>
+</tr>
+<tr>
+<td>Upsert of 50 relations, p50 / p95 (M)</td>
+<td>14 / 23 ms</td>
+<td>5 / 7 ms</td>
+<td>1 / 10 ms</td>
+</tr>
+<tr>
+<td>New text searchable</td>
+<td>at once</td>
+<td>at once</td>
+<td>at once</td>
+</tr>
+</tbody>
+</table>
+<p>Concurrency on M (one engine thread; one writer thread and two reader threads submit to it):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LadybugDB</th>
+<th>Relate</th>
+<th>SQLite (WAL)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read p95, readers alone / with the writer</td>
+<td>7 / 14 ms</td>
+<td>5 / 11 ms</td>
+<td>15 / 15 ms</td>
+</tr>
+<tr>
+<td>Write batch of 50, p95 / max</td>
+<td>165 / 442 ms</td>
+<td>14 / 27 ms</td>
+<td>7 / 21 ms</td>
+</tr>
+<tr>
+<td>Read errors; relation count after</td>
+<td>0; exact</td>
+<td>0; exact</td>
+<td>0; exact</td>
+</tr>
+<tr>
+<td><code>kill -9</code> of a writer, 8 rounds</td>
+<td>no acknowledged write lost, no partial batch</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Second process, read-write / read-only</td>
+<td>refused / allowed</td>
+<td>refused / allowed</td>
+<td>allowed / allowed</td>
+</tr>
+<tr>
+<td>Stop a runaway query (200 ms limit)</td>
+<td>216 ms</td>
+<td><code>set_statement_timeout</code>, 222 ms</td>
+<td>202 ms</td>
+</tr>
+<tr>
+<td>Other Python threads run during queries</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>The read mix is light. A heavy query holds the engine thread for its whole run: a model query
+that hits the 2 s limit blocks the base for 2 s. On Windows (smoke, <code>sirh</code> S) the same harness had
+no read error and an exact count; its crash rounds prove nothing, as the writer finished before
+each kill.</p>
+<h3 id="behaviours-relate_checkspy-linux-and-windows-312-and-313-with-the-same-results">Behaviours (<code>relate_checks.py</code>; Linux, and Windows 3.12 and 3.13 with the same results)<a class="headerlink" href="#behaviours-relate_checkspy-linux-and-windows-312-and-313-with-the-same-results" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read-only handle: <code>CREATE</code>, <code>MERGE</code>, <code>SET</code>, <code>DELETE</code>, <code>FOREACH</code>, <code>CALL … IN TRANSACTIONS</code>, index changes, write procedures</td>
+<td>all refused; the graph does not change</td>
+</tr>
+<tr>
+<td><code>LOAD CSV</code> from a file or a URL</td>
+<td>refused by default, on read-only <strong>and</strong> writable handles (opt-in by environment variable)</td>
+</tr>
+<tr>
+<td>Procedures (35 listed)</td>
+<td>none reads or writes files, uses the network or loads native code</td>
+</tr>
+<tr>
+<td>Two statements in one call</td>
+<td>refused at parse time</td>
+</tr>
+<tr>
+<td><code>EXPLAIN</code> before a query</td>
+<td>returns its plan-time type (<code>r</code>, <code>w</code>, <code>rw</code>, <code>s</code>) without running it; <code>LOAD CSV</code> and write procedures are <code>rw</code></td>
+</tr>
+<tr>
+<td>Still readable</td>
+<td>settings (<code>SHOW SETTINGS</code>, <code>dbms.listConfig</code>), <code>USE system SHOW DATABASES</code></td>
+</tr>
+<tr>
+<td>Path bounds</td>
+<td>unbounded patterns run (the statement timeout bounds them); explicit bounds above 2,000 hops are refused</td>
+</tr>
+<tr>
+<td>Accents, <code>standard-folding</code> index</td>
+<td><code>reunion</code> finds <code>Réunion</code>, <code>decision</code> finds <code>Décision</code>, <code>coeur</code> finds <code>Cœur</code>, <code>reun*</code> works</td>
+</tr>
+<tr>
+<td>Accents, <code>french</code> index</td>
+<td>no folding: <code>reunion</code> misses <code>Réunion</code></td>
+</tr>
+<tr>
+<td>Handle used from another thread</td>
+<td>refused (<code>thread-affine</code>)</td>
+</tr>
+<tr>
+<td>Second writable handle, same process or another</td>
+<td>refused (<code>storage locked</code>)</td>
+</tr>
+<tr>
+<td>Read-only handle in the writer's process</td>
+<td>opens (434 ms, +62 MB on M) but <strong>does not see writes made after it opened</strong></td>
+</tr>
+<tr>
+<td>Home folder</td>
+<td>nothing written (empty <code>HOME</code>, <code>USERPROFILE</code>, <code>APPDATA</code>); the embedded API sends no telemetry (only the CLI does)</td>
+</tr>
+<tr>
+<td>Stores written by 1.0.0, 1.2.0 and 1.4.0</td>
+<td>open in 1.5.0 (store format 5); full text still finds</td>
+</tr>
+<tr>
+<td>Documentation drift</td>
+<td><code>Connection.memory_usage()</code> is documented but missing; <code>db.checkpoint</code> is listed but not found</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-relate-removes-compared-with-ladybugdb">What Relate removes, compared with LadybugDB<a class="headerlink" href="#what-relate-removes-compared-with-ladybugdb" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Gaps 7 and 8: no OpenSSL DLLs, no <code>MSVCP140.dll</code> to ship on Windows; on Linux it needs glibc
+  only. AM3 loses its DLL part.</li>
+<li>Gap 4: no extension to vendor, hash and load before writes.</li>
+<li>Gap 3: accent folding is built in. AI6 needs no folded copy.</li>
+<li>Gap 2: the read-only boundary held for every probe, and <code>EXPLAIN</code> classifies a query before it
+  runs. The daemon has one writable handle, so <code>graph_query</code> would run on it: accept a query only
+  if <code>EXPLAIN</code> says <code>r</code>, and keep AI2's allow-list as a second layer.</li>
+<li>Gap 1: rows travel as parameters; there is no CSV dialect to get wrong.</li>
+<li>Gap 6, so far: stores from every 1.x release opened.</li>
+<li>The dialect is Neo4j's, the one most public Cypher examples use.</li>
+</ul>
+<h3 id="gaps-and-costs-relate">Gaps and costs (Relate)<a class="headerlink" href="#gaps-and-costs-relate" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Speed.</strong> The 3-hop neighbourhood fails the criterion on M and takes 1.7 s on L; full text
+   takes 108 ms on M and 523 ms on L. Workarounds: two hops in interactive use; entry points from
+   the FTS5 index of <code>state.db</code> (AH7).</li>
+<li><strong>Memory.</strong> The whole graph sits in the daemon's memory for each open base: about 0.4 GB on M,
+   1.2 GB on L. Opening reads it all (2.6 s on L). A size cap exists
+   (<code>RELATE_LOGICAL_GRAPH_SIZE_LIMIT</code>); a larger base needs a laptop with more memory.</li>
+<li><strong>One engine thread per base.</strong> Reads queue behind writes and behind each other. A second,
+   read-only handle costs another copy and goes stale.</li>
+<li><strong>Maturity.</strong> Three weeks of public releases; Neo4j Labs gives no SLA and may deprecate the
+   project. Pin exactly, and keep the adapter small.</li>
+<li><strong>Rebuild grows faster than size</strong>: 11 s on M, 61 s on L.</li>
+</ol>
+<h3 id="windows-arm64-2026-12-05">Windows ARM64 (2026-12-05)<a class="headerlink" href="#windows-arm64-2026-12-05" title="Permanent link">&para;</a></h3>
+<p>The maintainer's laptop for gate G0 runs Windows on ARM64, and <code>uv sync --project
+spikes/graph-engine</code> fails there. Run
+<a href="https://github.com/reboulip/telcontar/actions/runs/47552289772">47552289772</a>
+(<code>poc-win-arm64.yml</code>, GitHub's <code>windows-11-arm</code> runner) checks both engines natively.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LadybugDB 0.23.0</th>
+<th>Relate 1.5.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>win_arm64</code> wheel on PyPI</td>
+<td>yes; it holds its own OpenSSL and <code>msvcp140</code> DLLs (<code>ladybug.libs/</code>), so it loads as installed</td>
+<td><strong>no</strong> (only macOS, Linux and Windows x64). The sdist (Rust, maturin) builds in 5.8 min with Rust 1.99 or later and LLVM's <code>clang</code> (for <code>ring</code>)</td>
+</tr>
+<tr>
+<td>Extensions for <code>win_arm64</code></td>
+<td><strong>none</strong>: <code>fts</code>, <code>algo</code> and <code>vector</code> return HTTP 404 for 0.22.0 to 0.23.1; <code>INSTALL fts</code> fails the same way. Upstream issue <a href="https://github.com/LadybugDB/ladybug/issues/560">LadybugDB#560</a> is open</td>
+<td>none needed</td>
+</tr>
+<tr>
+<td>Full text</td>
+<td><strong>no</strong></td>
+<td>yes, with accents folded</td>
+</tr>
+<tr>
+<td>Behaviours (<code>relate_checks.py --offline</code>)</td>
+<td>—</td>
+<td>the same as on Linux: read-only boundary, <code>EXPLAIN</code> type, accents, one writable handle</td>
+</tr>
+<tr>
+<td>Frozen, <code>PATH</code> reduced to Windows folders</td>
+<td>not built (no <code>fts</code>)</td>
+<td><code>relate_check.exe</code> passes its three steps; the only DLL from outside Windows and the bundle is Windows Defender's <code>MpOav.dll</code></td>
+</tr>
+<tr>
+<td><code>sirh</code> M, 3 rebuilds</td>
+<td>not measured: the adapter stops at the missing <code>fts</code></td>
+<td>rebuild 4.3 s; 3-hop neighbourhood p95 <strong>219 ms</strong> (criterion 300 ms); full text 50 ms; no node or relation differs. SQLite on the same runner: 0.6 s, 57 ms, 2 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Result files: <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine/results/win-arm64"><code>spikes/graph-engine/results/win-arm64/</code></a> (with the wheel's <code>ORIGIN.txt</code>).</p>
+<p>DuckDB 2.0.1 has a <code>win_arm64</code> wheel, and its <code>fts</code> and <code>duckpgq</code> extensions install. SQLite's
+FTS5 is built in.</p>
+<p>The root project also blocks on ARM64. The 1.x dependencies <code>onnxruntime</code> 1.20.1 (capped by
+<code>magika</code> 0.6.3 on Windows) and <code>httptools</code> 0.8.0 have no <code>win_arm64</code> wheel, so <code>uv sync</code> of the
+root project fails. <code>cryptography</code> 47.0.0 to 50.0.0 have none either: the lock moved to 51.0.1, so
+the corpus writers install with <code>uv run --only-group corpus</code>.</p>
+<p>What it means:</p>
+<ul>
+<li><strong>Native ARM64 rules out LadybugDB</strong> until it publishes extensions: no full-text search.</li>
+<li><strong>Relate works natively</strong>, but someone must build its wheel. Until Neo4j publishes one, the
+  release build would compile it from the pinned sdist, as <code>poc-win-arm64.yml</code> does (Rust in the
+  release CI, one more job).</li>
+<li><strong>An x64 build runs on ARM64 through Windows emulation.</strong> The x64 MSI already passed R-02 on the
+  ARM64 laptop. A 2.0 that ships x64 only still runs there, more slowly.</li>
+</ul>
+<p>The R-10 figures on the laptop use the wheel from that run (cahier R-10, ARM64 steps).
+Decision D-14 of the G0 book asks whether 2.0 ships a native ARM64 build.</p>
+<h3 id="verdict-and-proposal">Verdict and proposal<a class="headerlink" href="#verdict-and-proposal" title="Permanent link">&para;</a></h3>
+<p>Relate solves the problems that make LadybugDB conditional (Windows DLLs, extensions, read-only
+gap, accents), and it loads as installed and frozen on the Windows runner. Its 3-hop neighbourhood
+fails the speed criterion on the Linux host and passes narrowly on the Windows runner; it needs
+about twice the memory on L, and has no track record yet. <strong>Proposed:</strong> keep LadybugDB as the provisional engine; make Relate the plan B in
+place of SQLite, because it keeps the Cypher contract of <code>graph_query</code>; keep SQLite tables as the
+last resort. The engine is pinned only at AI1 (Phase 34): check both engines again then, with the
+Windows figures (R-10), the clean-PC results (R-11) and Relate's next releases. If LadybugDB fails
+on a clean PC, switch to Relate with the two workarounds of gap 1. A switch costs one adapter.</p>
+<h2 id="gaps-and-workarounds-ladybugdb">Gaps and workarounds (LadybugDB)<a class="headerlink" href="#gaps-and-workarounds-ladybugdb" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Bulk load can corrupt values without an error.</strong> <code>COPY</code> with only <code>ESCAPE</code> set keeps dialect
+   detection on. When the first sampled lines have no quotes, later quoted values are split at
+   their commas; if the last column is empty, the load succeeds with shifted values. This
+   happened in the first runs of this spike and the row comparison found it. Workaround: set
+   <code>AUTO_DETECT=false</code>, <code>DELIM</code>, <code>QUOTE</code> and <code>ESCAPE</code>, and verify values after a rebuild, not only
+   counts.</li>
+<li><strong>A read-only database does not contain model-written Cypher.</strong> It still allows <code>LOAD FROM</code>
+   (read any file), <code>COPY ... TO</code> and <code>EXPORT DATABASE</code> (write files), <code>LOAD EXTENSION</code> by path
+   (run native code), <code>INSTALL</code> (download; seen in an early probe), <code>CALL</code> settings and several
+   statements in one string. No setting turns these off. <code>graph_query</code> therefore needs an
+   <strong>allow-list</strong> parser: one statement made of reading clauses, no <code>CALL</code>, a bounded depth. A
+   deny-list of write clauses is not enough.</li>
+<li><strong>Full text does not fold accents.</strong> With the French stemmer, <code>reunion</code> does not find
+   <code>réunion</code>, and <code>decision</code> does not find <code>décision</code>. An index takes one stemmer, for a corpus in
+   three languages. Workaround: index a folded copy of each text and fold the query; or use the
+   FTS5 index of <code>state.db</code> (AH7) for entry points.</li>
+<li><strong>Extensions.</strong> Ship <code>fts</code> (and <code>vector</code> later) with the application, pin each file by SHA-256,
+   load it before any write. Never call <code>INSTALL</code> at run time. Upstream issue
+   LadybugDB/ladybug#971 reports published Windows extensions that did not match their release
+   and crashed, so test every pair of engine and extension.</li>
+<li><strong>Algorithms</strong> run outside the engine, in <code>networkx</code>.</li>
+<li><strong>Export and import do not work for this schema.</strong> <code>EXPORT DATABASE</code> refuses a relation table
+   that joins more than one pair of node types. Upgrade by rebuilding from the records. A trivial
+   database written by 0.17.1, 0.21.2 or 0.22.3 still opened in 0.23.0, although the storage
+   version moved from 41 to 53; do not rely on it.</li>
+<li><strong>Windows DLLs.</strong> The application bundle must carry <code>libssl-3-x64.dll</code> and
+   <code>libcrypto-3-x64.dll</code> (OpenSSL 3, Apache-2.0) beside the engine, and then owns their security
+   updates. Installing OpenSSL on the machine does not help by itself.</li>
+<li><strong>Linux</strong> wheels link to the system <code>libssl.so.3</code> and <code>libcrypto.so.3</code>.</li>
+<li><strong>Churn.</strong> Releases from 0.16.0 to 0.23.0 span seven months. Pin exactly.</li>
+</ol>
+<p>Gaps of the other engines: DuckPGQ cannot filter relations inside a path, has no Louvain, is
+slower than plain SQL here, passes 300 ms on L and under a concurrent writer, and its full-text
+index does not follow writes. SQLite has no graph query language: traversals are application
+code, and <code>graph_query</code> would need another contract than Cypher.</p>
+<h2 id="unverified-assumptions">Unverified assumptions<a class="headerlink" href="#unverified-assumptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A Windows machine without developer tools: the runner has the Visual C++ runtime, and the
+  extensions import <code>MSVCP140.dll</code>, which the application may also have to carry.</li>
+<li>The DLL workaround inside the frozen (PyInstaller) application.</li>
+<li>Rebuild time and query latency on Windows at M or L scale.</li>
+<li>Crash safety on Windows (too few writers were killed during writes).</li>
+<li>A Linux distribution with OpenSSL 1.1 only cannot load the wheel.</li>
+<li>The cost of validity filters inside LadybugDB traversals (the syntax works; not benchmarked).</li>
+<li>A graph loaded by upserts holds the same values as a rebuilt one: only counts were compared.
+  The adapter sends empty strings for missing values in parameter lists.</li>
+<li>Full-text index behaviour on updates and deletes.</li>
+<li>Vector index quality, speed and offline use.</li>
+<li>Ranking quality of full-text search (not compared).</li>
+<li>Real graphs have the shape of the synthetic one (24 named persons make very dense hubs).</li>
+</ul>
+<h2 id="proposed-adr-update">Proposed ADR update<a class="headerlink" href="#proposed-adr-update" title="Permanent link">&para;</a></h2>
+<p>To add to ADR-09 in <code>decisions.md</code>:</p>
+<blockquote>
+<p><strong>Phase 0 outcome (POC-1, 2026-11-29):</strong> go with workarounds, provisional until the maintainer
+checks. LadybugDB, package <code>ladybug</code> pinned to 0.23.0, with its <code>fts</code> extension vendored and
+pinned by SHA-256. On <code>sirh</code> M (Linux, 2 vCPU) the rebuild takes 4 s and the worst journey query
+p95 is 57 ms. Algorithms run in <code>networkx</code>, because the native <code>algo</code> extension does not load.
+Only the daemon opens the database. A read-only database is not a security boundary:
+<code>graph_query</code> accepts allow-listed Cypher only. On Windows the wheel loads only when
+<code>libssl-3-x64.dll</code> and <code>libcrypto-3-x64.dll</code> sit beside it (CI run 46258025790), so the bundle
+carries OpenSSL 3.
+<strong>Plan B changes</strong> from DuckDB + DuckPGQ to SQLite node and edge tables (faster, built in,
+offline; no Cypher). Plan B applies if the engine or its <code>fts</code> extension cannot be made to load
+reliably on Windows.
+<strong>Upgrade procedure:</strong> change the pin; fetch the matching extensions and record their hashes;
+run the spike on Windows and Linux; store the engine and storage versions beside the database,
+and rebuild from <code>.tct/records/</code> when they differ. Never migrate in place.</p>
+</blockquote>
+<p>Status: Conditional until the check on a Windows machine without developer tools passes, then
+Accepted.</p>
+<p>Follow-up (2026-12-03), to add after it:</p>
+<blockquote>
+<p><strong>Relate evaluated (2026-12-03):</strong> Relate 1.5.0 (Neo4j Labs, Apache-2.0) loads without extra DLLs,
+has built-in full text with accent folding, and its read-only handle and <code>EXPLAIN</code> contain
+model-written Cypher. On <code>sirh</code> M its 3-hop neighbourhood p95 is 346 ms on the Linux host
+(criterion 300 ms) and 231 ms on the Windows runner, and it holds the whole graph in memory
+(1.2 GB for L). <strong>Plan B becomes Relate</strong>, pinned exactly;
+SQLite tables stay the last resort. Both engines are checked again before AI1 pins one.</p>
+</blockquote>
+<h2 id="items-to-amend-phases-29-38">Items to amend (Phases 29-38)<a class="headerlink" href="#items-to-amend-phases-29-38" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Amendment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AI1</td>
+<td>Pin <code>ladybug==0.23.0</code>; vendored, hashed <code>fts</code>; bulk load with the full CSV dialect and a value check; rebuild on version change; <code>networkx</code> for communities and centrality; only the daemon opens the database; add <code>DECIDED_BY</code> to the ontology. Added 2026-12-03: before pinning, run this spike again for LadybugDB and Relate (plan B), on Windows too; with Relate, all graph calls of a base run on one engine thread and <code>graph_query</code> passes an <code>EXPLAIN</code> check (type <code>r</code>)</td>
+</tr>
+<tr>
+<td>AI2</td>
+<td>Replace "write clauses rejected by parsing" with an allow-list parser (single statement, reading clauses only); the 50-string fuzz list adds <code>LOAD</code>, <code>COPY</code>, <code>EXPORT</code>, <code>IMPORT</code>, <code>INSTALL</code>, <code>LOAD EXTENSION</code>, <code>ATTACH</code>, <code>CALL</code> and stacked statements</td>
+</tr>
+<tr>
+<td>AI6</td>
+<td>Accent-insensitive entry points: folded text in the graph index, or FTS5 from <code>state.db</code></td>
+</tr>
+<tr>
+<td>AI7</td>
+<td>"Rebuilt == incremental" compares property values, including empty versus missing</td>
+</tr>
+<tr>
+<td>AK1</td>
+<td>Graph communities run as a job through <code>networkx</code></td>
+</tr>
+<tr>
+<td>AM3</td>
+<td>The Windows package carries the <code>fts</code> extension, the two OpenSSL DLLs beside the engine and, if the clean-machine check asks for it, <code>MSVCP140.dll</code>; the SBOM lists them; the package test imports the engine and loads <code>fts</code></td>
+</tr>
+</tbody>
+</table>
+<p>Specs: <code>knowledge-model.md</code> (graph engine and access layer, <code>DECIDED_BY</code>) takes the same changes.</p>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>The measurement scripts (adapters, <code>bench.py</code>, <code>findings.py</code>, <code>concurrency.py</code>, <code>offline.py</code>,
+<code>wheels.py</code>, <code>report.py</code>, <code>smoke.py</code>) were removed from <code>develop</code> in Phase 34. Run this at the tag
+<code>g0-spikes</code> (<code>git checkout g0-spikes</code>), from the repository root, with <code>sirh</code> M and L generated
+(<code>uv run --no-sync python -m benchmarks.corpusgen --corpus sirh --size M</code>). On <code>develop</code>, the
+product's own checks replace them: <code>uv run python -m benchmarks.run graph</code> (rebuild time, journey
+queries, memory, both engines) and <code>uv run python -m benchmarks.run dialogue</code>. Only
+<code>relate_checks.py</code>, <code>dll_check.py</code>, <code>fetch_extensions.py</code> and <code>projection.py</code> stay in <code>spikes/graph-engine/</code>
+until AM10.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--project<span class="w"> </span>spikes/graph-engine
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HOME</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/spikes/graph-engine/.cache/home&quot;</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nv">run</span><span class="o">=</span><span class="s2">&quot;uv run --project spikes/graph-engine --no-sync python spikes/graph-engine&quot;</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">$run</span>/offline.py
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nv">$run</span>/findings.py<span class="w"> </span>--upgrade
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nv">$run</span>/wheels.py
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">for</span><span class="w"> </span>e<span class="w"> </span><span class="k">in</span><span class="w"> </span>sqlite<span class="w"> </span>ladybug<span class="w"> </span>duckpgq<span class="w"> </span>duckdb_sql<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nv">$run</span>/bench.py<span class="w"> </span>--engine<span class="w"> </span><span class="nv">$e</span><span class="w"> </span>--size<span class="w"> </span>M<span class="w"> </span>--repeats<span class="w"> </span><span class="m">3</span><span class="w"> </span>--incremental<span class="w"> </span><span class="m">1000</span><span class="w"> </span>--algorithms
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nv">$run</span>/bench.py<span class="w"> </span>--engine<span class="w"> </span><span class="nv">$e</span><span class="w"> </span>--size<span class="w"> </span>L<span class="w"> </span>--algorithms
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">done</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nv">$run</span>/concurrency.py<span class="w"> </span>--size<span class="w"> </span>M<span class="w"> </span>--rounds<span class="w"> </span><span class="m">8</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nv">$run</span>/report.py
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Relate follow-up (2026-12-03)</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nv">$run</span>/relate_checks.py
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nv">$run</span>/bench.py<span class="w"> </span>--engine<span class="w"> </span>relate<span class="w"> </span>--size<span class="w"> </span>M<span class="w"> </span>--repeats<span class="w"> </span><span class="m">3</span><span class="w"> </span>--incremental<span class="w"> </span><span class="m">1000</span><span class="w"> </span>--algorithms
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="nv">$run</span>/bench.py<span class="w"> </span>--engine<span class="w"> </span>relate<span class="w"> </span>--size<span class="w"> </span>L
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nv">$run</span>/concurrency.py<span class="w"> </span>--size<span class="w"> </span>M<span class="w"> </span>--rounds<span class="w"> </span><span class="m">8</span><span class="w"> </span>--engines<span class="w"> </span>relate
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="c1"># Windows ARM64 (2026-12-05): .github/workflows/poc-win-arm64.yml on windows-11-arm</span>
+</code></pre></div>
+<p>The recorded runs used <code>--incremental</code> for every engine except <code>duckdb_sql</code> (same database as
+<code>duckpgq</code>) and <code>--algorithms</code> (<code>networkx</code>) for SQLite only. Result files are in
+<a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/graph-engine/results"><code>spikes/graph-engine/results/</code></a>. The CI jobs ran <code>smoke.py</code> (workflow <code>poc-graph-engine.yml</code>, removed
+in Phase 34, present at the tag); their result files are the artifacts of run 46258025790 (kept 14 days,
+the run page stays valid).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

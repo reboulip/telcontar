@@ -6,21 +6,27 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Local AI document organizer — profile-driven, MCP-powered, backend-agnostic">
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
       
       
       
       
-        <link rel="prev" href="../configuration/">
+        <link rel="prev" href="../installation/">
       
       
-        <link rel="next" href="../../user-guide/how-it-works/">
+        <link rel="next" href="../configuration/">
       
       
         
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../fr/getting-started/quickstart/" hreflang="fr">
+        
+          <link rel="alternate" href="../../de/getting-started/quickstart/" hreflang="de">
+        
       
       
-      <link rel="icon" href="../../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/favicon.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
@@ -43,15 +49,11 @@
     
     
       
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/telcontar.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -64,12 +66,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -94,8 +94,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -120,34 +119,40 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+      <div class="md-header__option">
+  <div class="md-select">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
-    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../fr/getting-started/quickstart/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/getting-started/quickstart/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
     
     
       
@@ -305,15 +310,8 @@
   
     
     
-      
-  
-  
-  
-  
-    
-    
       <li class="md-tabs__item">
-        <a href="../../developer/architecture/core/" class="md-tabs__link">
+        <a href="../../developer/contributing/" class="md-tabs__link">
           
   
   
@@ -324,6 +322,23 @@
     
   
 
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../developer/v2/" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
     
   
 
@@ -354,8 +369,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     Telcontar
@@ -491,34 +505,6 @@
                 
   
   
-  
-  
-    <li class="md-nav__item">
-      <a href="../configuration/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
     
   
   
@@ -582,10 +568,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-launch-telcontar" class="md-nav__link">
+  <a href="#1-set-up" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Launch telcontar
+        1. Set up
       
     </span>
   </a>
@@ -593,10 +579,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-first-run-setup-wizard" class="md-nav__link">
+  <a href="#2-discover-the-folder" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. First-run setup wizard
+        2. Discover the folder
       
     </span>
   </a>
@@ -604,10 +590,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-choose-a-directory-to-organize" class="md-nav__link">
+  <a href="#3-see-where-the-base-stands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Choose a directory to organize
+        3. See where the base stands
       
     </span>
   </a>
@@ -615,43 +601,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-review-the-overview-and-add-instructions-optional" class="md-nav__link">
+  <a href="#4-your-first-plan" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Review the overview and add instructions (optional)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-watch-the-agent-work" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Watch the agent work
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-review-and-approve-the-plan" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Review and approve the plan
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#7-see-the-results" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        7. See the results
+        4. Your first plan
       
     </span>
   </a>
@@ -673,6 +626,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -772,6 +753,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/profiles/" class="md-nav__link">
         
   
@@ -800,42 +893,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/approval-modes/" class="md-nav__link">
+      <a href="../../user-guide/enterprise/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Approval Modes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/outputs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Outputs
+    Enterprise Deployment
   
 
     
@@ -964,150 +1029,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    API
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/server/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    server
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/host/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    host
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/api/config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    config
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1173,266 +1094,6 @@
   
   
   
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Architecture
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Architecture
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Module Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Module Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/adding-profiles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adding a Profile
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../developer/contributing/" class="md-nav__link">
         
@@ -1483,6 +1144,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1490,14 +1210,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../developer/internals/plan-lifecycle/" class="md-nav__link">
+      <a href="../../developer/v2/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Internals — Plan Lifecycle
+    Overview
   
 
     
@@ -1506,6 +1226,798 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1539,82 +2051,156 @@
 
 
 <h1 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h1>
-<p>This walkthrough organizes a sample directory from scratch. It assumes you have completed <a href="../installation/">Installation</a>.</p>
-<hr />
-<h2 id="1-launch-telcontar">1. Launch telcontar<a class="headerlink" href="#1-launch-telcontar" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>telcontar
+<p>This page takes you from a fresh <a href="../installation/">install</a> to a first plan on your own folder.</p>
+<p>There are three ways to use telcontar. They share the same bases, so you can start with one and go on
+with another.</p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>For you if</th>
+<th>You need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Your AI assistant</strong> (Claude Code, Claude Desktop, VS Code, opencode, ...)</td>
+<td>you already work with one: you ask, it does the work with telcontar's tools</td>
+<td>the assistant's own model</td>
+</tr>
+<tr>
+<td><strong>The telcontar app</strong></td>
+<td>you want pages and buttons, and no other program</td>
+<td>nothing to look and decide; a model key for the dialogue</td>
+</tr>
+<tr>
+<td><strong>The command line</strong></td>
+<td>you like a terminal, or you write scripts</td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-set-up">1. Set up<a class="headerlink" href="#1-set-up" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Telcontar</strong> in the Windows Start menu, or run <code>tct app</code>: the first time, the app shows the setup
+wizard. <code>tct setup</code> asks the same questions in the terminal. You can skip any step, and run the wizard
+again later (<strong>Settings → Run the setup again</strong>).</p>
+<ol>
+<li><strong>Language</strong>: English, French or German.</li>
+<li><strong>AI runtimes</strong>: the runtimes found on this machine. Each one you pick gets the telcontar MCP server
+   and its skills (<a href="../../user-guide/runtimes/">Runtimes</a>).</li>
+<li><strong>Model access</strong> for the app's dialogue: an OpenAI-compatible endpoint, a model and a key. The key
+   goes to the OS keyring, never to a file. Skip this step if you only use an AI assistant.</li>
+<li><strong>Local models</strong> (optional): each model with its size, speed, quality and licence
+   (<a href="../../user-guide/local-inference/">Local inference</a>).</li>
+<li><strong>A first base</strong>: a folder and a kind of documents. A <strong>base</strong> is a folder that telcontar knows. The
+   wizard scans it, and estimates what a first discovery would cost.</li>
+<li><strong>Check</strong>: each connected runtime has its entry, the local models are intact, the model answers.</li>
+</ol>
+<p>The wizard lists every change before it makes one. Your files stay where they are: telcontar only adds a
+<code>.tct/</code> folder beside them.</p>
+<div class="admonition tip">
+<p class="admonition-title">Coming from telcontar 1.x</p>
+<p>When you open a folder that 1.x organised, telcontar offers to migrate it: say yes, and it takes over
+what 1.x knew. No document moves and nothing is deleted. <code>tct migrate &lt;folder&gt; --dry-run</code> shows the
+result first. The wizard also starts from the model and the key that 1.x used.</p>
+</div>
+<h2 id="2-discover-the-folder">2. Discover the folder<a class="headerlink" href="#2-discover-the-folder" title="Permanent link">&para;</a></h2>
+<p>Discovery tells you what the folder is about while reading as little as possible: a small sample (by
+default 10 % of the documents, at most 30 per round). The assistant says what it thinks the folder is
+about, and asks you to confirm or correct. Your answers become the base's <strong>identity sheet</strong>, in a marked
+block of the <code>README.md</code> at the root of the folder. A <code>README.md</code> that was there before, without
+telcontar's markers, is never touched.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Your AI assistant</label><label for="__tabbed_1_2">The app</label><label for="__tabbed_1_3">The command line</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Ask: "discover this folder with telcontar". In Claude Code you can also start the prompt
+<code>/mcp__telcontar__discover</code>.</p>
+</div>
+<div class="tabbed-block">
+<p>Open the base, then <strong>Dialogue</strong>. Start from <strong>Discover the base</strong>, then <strong>Send</strong>. This uses the model you gave
+in the wizard or in Settings.</p>
+<p><img alt="The Dialogue screen of the app" src="../../assets/screenshots/dialogue.png" /></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">&quot;C:\Users\me\Documents\Project&quot;</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tct<span class="w"> </span>init<span class="w">        </span><span class="c1"># if the wizard did not make this folder a base</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>tct<span class="w"> </span>scan<span class="w">        </span><span class="c1"># the inventory: files, dates, properties; no model</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>tct<span class="w"> </span>status
 </code></pre></div>
-<p>Telcontar opens in its own native window (via <code>pywebview</code>, Windows only) rather than a browser tab — pass <code>--browser</code> to always use the system browser instead, or telcontar falls back to it automatically (with a warning) if <code>pywebview</code> isn't installed or the platform isn't Windows.</p>
-<hr />
-<h2 id="2-first-run-setup-wizard">2. First-run setup wizard<a class="headerlink" href="#2-first-run-setup-wizard" title="Permanent link">&para;</a></h2>
-<p>If this is your first time running telcontar, the <strong>setup wizard</strong> appears automatically (<code>/setup</code>). It takes about two minutes.</p>
-<p><strong>Welcome</strong> — a short explanation of what telcontar needs: the web address of your AI service, and an API key.</p>
-<p><strong>Step 1 — Choose your AI service:</strong></p>
-<p>Pick <strong>Any OpenAI-compatible service</strong> (Mammouth, OpenAI, a local inference server, etc.) or <strong>Azure OpenAI</strong>, if that's what you use.</p>
-<p><strong>Step 2 — Enter your details:</strong></p>
-<p>Paste the service URL and your API key. The key is stored securely in your OS credential store (Windows Credential Manager or macOS Keychain) — it never touches a plain text file.</p>
-<p><strong>Step 3 — Choose your document type:</strong></p>
-<p>Pick the vocabulary that best matches what you'll organize:</p>
-<ul>
-<li><strong>IS/IT project</strong> — technical and business documents</li>
-<li><strong>Personal files</strong> — invoices, contracts, administrative records</li>
-<li><strong>Research papers</strong> — academic and scientific articles</li>
-</ul>
-<p>The wizard saves your settings and takes you straight to the startup page. You will not see it again on subsequent launches.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>You can update any of these settings at any time from <strong>⚙ Settings</strong> — reachable from the nav bar's <strong>Settings</strong> tab or the sidebar, on every page.</p>
+<p>A discovery needs a model: do it from your assistant or the app. On Windows you can also right-click
+the folder: <strong>Telcontar → Discover this folder</strong> (after <code>tct install explorer</code>).</p>
 </div>
-<hr />
-<h2 id="3-choose-a-directory-to-organize">3. Choose a directory to organize<a class="headerlink" href="#3-choose-a-directory-to-organize" title="Permanent link">&para;</a></h2>
-<p>The startup page shows a browsable directory tree in the left sidebar, rooted at the directory you launched <code>telcontar</code> from (falling back to your home directory if that directory can't be read). Use the sidebar's "up one level" button or drive-root dropdown to browse elsewhere, then click the folder you want to organize — the sidebar highlights your selection. Then press <strong>Use selected directory</strong> to start an Organize run, or <strong>Query</strong> to open a read-only chat over an already-analyzed corpus.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p><strong>Query</strong> requires the selected folder, or a parent of it, to contain a <code>.organizer/</code> from a previous Organize run. Use it after a previous Organize run to ask natural-language questions without touching the files.</p>
 </div>
-<hr />
-<h2 id="4-review-the-overview-and-add-instructions-optional">4. Review the overview and add instructions (optional)<a class="headerlink" href="#4-review-the-overview-and-add-instructions-optional" title="Permanent link">&para;</a></h2>
-<p>The Organize run page opens on a <strong>starter pane</strong> instead of jumping straight into the agent loop. It shows a code-generated, deterministic overview of the target directory — no file content is read and no LLM call is made yet: target directory, file/subfolder counts, and the most common file types present.</p>
-<p>Below that, an optional field invites steering instructions — e.g. "group by workstream", "keep the 2024 invoices together", "don't quarantine drafts". Type any instructions you want the agent to follow, or leave the field blank to let it use its own best judgement. Press <strong>Start organizing</strong> to leave the starter pane — the chat transcript appears and the agent loop begins. If you typed instructions, they appear as your first turn in the transcript and are passed along to the agent.</p>
-<hr />
-<h2 id="5-watch-the-agent-work">5. Watch the agent work<a class="headerlink" href="#5-watch-the-agent-work" title="Permanent link">&para;</a></h2>
-<p>The run page shows the directory tree in the left sidebar (which live-updates as files are renamed, moved, or quarantined) and a chat transcript on the right, with a progress bar and status line above the chat box.</p>
-<p>Before any chat turn appears, telcontar deterministically discovers and checksums the whole directory tree, silently — no LLM call, and no transcript turn for this step, just the <strong>progress bar</strong> (e.g. "12 / 47 documents analyzed", with the document currently being read). If it finds documents it hasn't seen before, it pauses once to show a cost estimate scoped to just those new documents (see <a href="../../user-guide/how-it-works/#the-cost-estimate-approval-gate">How It Works</a>) before reading and analyzing them. <code>telcontar</code> narrates the steps that follow in plain language, one entry per macro-task (e.g. "Reading documents…", "Recording documents in memory…", "Checking for duplicates…") — interleaved right into the chat transcript, in the order things actually happened. Below that, a separate compact strip lists every individual tool call telcontar makes, one line each — each entry can be expanded to see the raw call and result behind it.</p>
-<p>New documents are analyzed in isolated batches of 10 — read/extract, then one forced-tool LLM call returning a structured record per document, then recorded into the registry in one <code>record_document_batch</code> call per batch. Only once every new document is recorded does the chat loop begin; the agent (now working from a digest of the whole corpus, not raw file content) calls <code>find_duplicates</code> while planning to spot the copy.</p>
-<hr />
-<h2 id="6-review-and-approve-the-plan">6. Review and approve the plan<a class="headerlink" href="#6-review-and-approve-the-plan" title="Permanent link">&para;</a></h2>
-<p>Once analysis is complete, the agent proposes a plan. A dialog opens showing the target directory tree <strong>before</strong> and <strong>after</strong> the plan, side by side — each proposed operation appears as a checked-by-default checkbox on the "after" side. Below the tree:</p>
-<ul>
-<li><strong>Uncheck</strong> any operation you want to skip before approving.</li>
-<li>Type a description in the <strong>refine</strong> field and press <strong>Refine</strong> to send feedback and have the agent revise the plan (e.g. "merge the drafts into one folder", "don't quarantine the specs").</li>
-<li><strong>Reject</strong> discards the plan; the agent starts over.</li>
-<li><strong>Approve</strong> executes the checked operations immediately.</li>
-</ul>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>Each operation is journaled. If something goes wrong after approval, open the <strong>Journal</strong> button (top of the run page, showing a live count of recorded operations) and press <strong>Undo last operation</strong> — undo is a manual, confirmed action, not something the agent can trigger itself.</p>
 </div>
-<hr />
-<h2 id="7-see-the-results">7. See the results<a class="headerlink" href="#7-see-the-results" title="Permanent link">&para;</a></h2>
-<p>After execution the agent synthesizes:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>messy/
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── 2024-01-15_rapport_q1.docx
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>├── 2024-01-10_support_copil_jan.pptx
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>├── notes_reunion.txt
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>├── draft_contrat.docx
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>├── INDEX.md          ← human-readable tree + changelog
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>├── manifest.json     ← structured metadata
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>├── SUMMARY.md        ← narrative summary
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>└── _quarantine/
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    └── copy_of_rapport_final_v3.docx
+<h2 id="3-see-where-the-base-stands">3. See where the base stands<a class="headerlink" href="#3-see-where-the-base-stands" title="Permanent link">&para;</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Your AI assistant</label><label for="__tabbed_2_2">The app</label><label for="__tabbed_2_3">The command line</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Ask: "where does this base stand?", or "check this base" for duplicates, old versions, open
+contradictions, filing, long paths and names.</p>
+</div>
+<div class="tabbed-block">
+<p>The <strong>Dashboard</strong> says what waits for your decision, the next useful steps, and how far you can trust
+the documents.</p>
+<p><img alt="The Dashboard screen of the app" src="../../assets/screenshots/dashboard.png" /></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>tct<span class="w"> </span>status
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>tct<span class="w"> </span>check<span class="w">       </span><span class="c1"># duplicates, old versions, contradictions, filing, names</span>
 </code></pre></div>
-<p>A desktop notification fires when the agent is done. The chat box at the bottom of the run page has actually been live the whole time — you can type a message at any point during the run (e.g. "actually, group by year instead") and it gets woven in as soon as the agent is between turns, instead of waiting for the run to finish. Now that the run is done, it works the same way to continue the conversation — type a follow-up message (e.g. "quarantine the drafts too") to keep going with the same mutating toolset, without restarting the run. Two buttons appear once the run is done: <strong>Query this corpus</strong> opens a separate read-only query mode to ask questions about the corpus, and <strong>Browse corpus</strong> opens a table/detail view of every analyzed document.</p>
-<hr />
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Base « Project »  profile generic, 165 documents tracked
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>╭─────────────┬────────────────────────────────────────────────────────────────────────╮
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>│ Files       │ new 8       unchanged 130   modified 5   moved 10   missing 5          │
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>│             │ ignored 7   duplicate 18                                               │
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>├─────────────┼────────────────────────────────────────────────────────────────────────┤
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>│ Knowledge   │ L0 0       L1 153       L2 0            L3 0        L4 0   stale 0     │
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>│             │ failed 0   excluded 0   quarantined 0   trashed 0                      │
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>├─────────────┼────────────────────────────────────────────────────────────────────────┤
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>│ Reliability │ all 29 %      title 54 %   type 0 %   summary 0 %   date 59 %          │
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>│             │ author 56 %                                                            │
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>╰─────────────┴────────────────────────────────────────────────────────────────────────╯
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>Suggestion: analyse the 8 new documents
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>Suggestion: review the 18 duplicates → tct duplicates
+</code></pre></div>
+<p>From inside the folder, commands find the base by themselves. From elsewhere, add <code>--kb &lt;folder&gt;</code>.</p>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>Files</strong>: what the last scan saw, like <code>git status</code>.</li>
+<li><strong>Knowledge</strong>: how much telcontar knows about each document, from <code>L0</code> (inventoried) to <code>L4</code>
+  (validated by you). See <a href="../../user-guide/how-it-works/#knowledge-levels">How it works</a>.</li>
+<li><strong>Reliability</strong>: how sure the known fields are.</li>
+</ul>
+<h2 id="4-your-first-plan">4. Your first plan<a class="headerlink" href="#4-your-first-plan" title="Permanent link">&para;</a></h2>
+<p>Every change to your files is a <strong>plan</strong>. You see it before it runs. Start with the duplicate copies: ask
+your assistant to "check this base", or start from <strong>See how the base is doing</strong> in the app's dialogue. It lists the identical copies and proposes a
+plan that moves the extra ones to the trash. One copy of each file stays.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Your AI assistant</label><label for="__tabbed_3_2">The app</label><label for="__tabbed_3_3">The command line</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>It shows an approval form, or the plan as a page. Nothing runs before your yes.</p>
+</div>
+<div class="tabbed-block">
+<p>Open <strong>Plans</strong>, then the plan: what goes where, then <strong>Approve and apply</strong> or <strong>Reject</strong>.</p>
+<p><img alt="A plan in the app" src="../../assets/screenshots/plan.png" /></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>plan<span class="w"> </span>preview<span class="w"> </span>&lt;plan_id&gt;<span class="w">    </span><span class="c1"># the changes, the checks, whether approval is needed</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>tct<span class="w"> </span>plan<span class="w"> </span>approve<span class="w"> </span>&lt;plan_id&gt;<span class="w">    </span><span class="c1"># asks &quot;Approve this plan?&quot; (default no)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>tct<span class="w"> </span>plan<span class="w"> </span>apply<span class="w"> </span>&lt;plan_id&gt;
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The copies go to the trash, <code>.tct/bin/&lt;plan_id&gt;/</code> inside the base. Nothing is deleted. To take the plan
+back: <strong>Undo</strong> in the app's <strong>Journal</strong>, or <code>tct undo</code>.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Adjust the approval level in <strong>⚙ Settings</strong> once you trust the agent — see <a href="../../user-guide/approval-modes/">Approval Modes</a>.</li>
-<li>Understand the output files: <a href="../../user-guide/outputs/">Outputs</a>.</li>
-<li>Learn how to create a profile for your own document corpus: <a href="../../developer/adding-profiles/">Adding a Profile</a>.</li>
+<li>The journeys: <a href="../../user-guide/journeys/">discovery, dialogue, taxonomy, ventilation, bundles, capitalisation,
+  health check</a>.</li>
+<li>When a plan runs without asking you: <a href="../../user-guide/approval-policy/">Approval and policy</a>.</li>
+<li>Where the settings live: <a href="../configuration/">Configuration</a>.</li>
 </ul>
 
 

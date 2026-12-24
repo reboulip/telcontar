@@ -1,0 +1,3259 @@
+
+<!doctype html>
+<html lang="de" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Eine lokale Wissensverwaltung für Dokumente, die bei Ihnen bleiben">
+      
+      
+      
+      
+        <link rel="prev" href="../../performance-backlog/">
+      
+      
+        <link rel="next" href="../document-state/">
+      
+      
+        
+          <link rel="alternate" href="../../../../../developer/v2/specs/repository/" hreflang="en">
+        
+          <link rel="alternate" href="../../../../../fr/developer/v2/specs/repository/" hreflang="fr">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Repository - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#spec-repository-tct-and-local-state" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Repository
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../../developer/v2/specs/repository/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../../fr/developer/v2/specs/repository/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Start
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Erste Schritte
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Benutzerhandbuch
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Entwicklung (englisch)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Entwurf (englisch)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Erste Schritte
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schnellstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Konfiguration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benutzerhandbuch
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benutzerhandbuch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    So funktioniert es
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Abläufe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistenten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zustimmung und Regeln
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lokale Modelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Einsatz im Unternehmen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP-Werkzeuge (englisch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profilschema (englisch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entwicklung (englisch)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entwicklung (englisch)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entwurf (englisch)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entwurf (englisch)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kbtoml-schema-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        kb.toml (schema v1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tctignore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        .tctignore
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identifiers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#taxonomy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Taxonomy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approval-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approval policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#journal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Journal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trash-tctbin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trash (.tct/bin/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes-and-memory-tctnotes-tctmemorymd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes and memory (.tct/notes/, .tct/memory.md)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#derived-registers-tctnotesregisters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Derived registers (.tct/notes/registers/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local state
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Local state">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#text-cache-and-sidecars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text cache and sidecars
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configtoml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        config.toml
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#statedb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        state.db
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-and-opening-a-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating and opening a base
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#base-identity-sheet-readmemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Base identity sheet (README.md)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Base identity sheet (README.md)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-readme-is-written" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the README is written
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-an-edit-back" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading an edit back
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#source-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kept-for-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kept for later
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lokale Modelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="spec-repository-tct-and-local-state">Spec — Repository (<code>.tct/</code>) and local state<a class="headerlink" href="#spec-repository-tct-and-local-state" title="Permanent link">&para;</a></h1>
+<p>Where telcontar keeps what it knows about a base: the <code>.tct/</code> folder that travels with the documents, and the
+local state that each machine can rebuild.</p>
+<p><em>References: MEC-01, MEC-02, MEC-06, MEC-13, MEC-15, MEC-18, MEC-20, Q-02, Q-03, Q-04, Q-12, Q-21, ADR-07, ADR-08,
+ADR-19, ADR-24 to ADR-26. Code: <code>telcontar.core.repository</code>, <code>telcontar.core.state</code>.</em></p>
+<h2 id="principles">Principles<a class="headerlink" href="#principles" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The folder stays the reference for the documents. telcontar keeps their memory beside them, as <code>.git/</code> does for
+  code. Explorer, Office and SharePoint keep working.</li>
+<li>What is <strong>expensive or decided</strong> (analysis results, human validations, taxonomies, policies, journals) is <strong>text
+  that travels with the folder</strong>.</li>
+<li>What is <strong>recomputable</strong> (indexes, graph, caches) is <strong>local</strong>, and can be rebuilt.</li>
+<li>The core never writes into a user document. Metadata lives in <code>.tct/</code>.</li>
+</ul>
+<h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&lt;directory&gt;/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── README.md              base identity sheet, generated then editable (Q-12)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── .tctignore             exclusions, gitignore syntax (MEC-13)
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── _archive/              documents set aside by capitalisation, under their original folders
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>└── .tct/                  shared with the directory
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    ├── kb.toml            identity, profile, settings of the base
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    ├── memory.md          durable instructions and decisions (MEC-15)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ├── profile.md         optional per-base profile override (see Profiles spec)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    ├── policy/            approval policies, versioned (MEC-21)
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    │   └── policy-v&lt;N&gt;.yaml
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    ├── taxonomy/          classification plans, versioned (YAML)
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    │   └── taxonomy-v&lt;N&gt;.yaml
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    ├── records/           records and knowledge units (JSONL shards)
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    ├── notes/             notes and syntheses from dialogue (Q-21), Markdown
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    │   └── registers/     exported registers, index and manifest (tct export)
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    ├── plans/             one plan per file: &lt;plan_id&gt;.json (see Safety spec)
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    ├── journal/           base history and undo journal (JSONL)
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    ├── bin/               trash: &lt;batch-id&gt;/&lt;original relative path&gt; (MEC-18)
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    └── local/             only in portable mode; never shared
+</code></pre></div>
+<p><code>.tct/</code> and the trash are always excluded from scans and indexes, whatever <code>.tctignore</code> says.</p>
+<h2 id="kbtoml-schema-v1"><code>kb.toml</code> (schema v1)<a class="headerlink" href="#kbtoml-schema-v1" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">schema</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;01JD…&quot;</span><span class="w">                 </span><span class="c1"># ULID of the base, set by kb_init, never changes</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Projet SIRH&quot;</span><span class="w">         </span><span class="c1"># display name; defaults to the directory name</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;2026-12-01T10:00:00Z&quot;</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;is_it_project&quot;</span><span class="w">    </span><span class="c1"># built-in profile id, or &quot;local&quot; for .tct/profile.md</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">lang</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;fr&quot;</span><span class="w">                  </span><span class="c1"># optional; pins the language for this base (Q-25)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">portable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">             </span><span class="c1"># ADR-08; refused on synced/network paths</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">[budget]</span><span class="w">                     </span><span class="c1"># MEC-12</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">cap_tokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w">               </span><span class="c1"># 0 = no cap</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">warn_ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.8</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="k">[tct]</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">created_by</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;2.0.0&quot;</span><span class="w">         </span><span class="c1"># telcontar version that created the base</span>
+</code></pre></div>
+<ul>
+<li><strong>Checks.</strong> <code>id</code> is a valid ULID, <code>schema</code> a positive integer, <code>name</code> and <code>created</code> strings. A file that fails one
+  of these checks, or is not valid TOML, raises <code>kb_invalid</code>. The other keys have defaults: <code>profile</code> <code>generic</code>,
+  <code>portable</code> <code>false</code>, <code>cap_tokens</code> 0, <code>warn_ratio</code> 0.8.</li>
+<li><strong>A newer <code>schema</code></strong> is not an error: the base opens read-only and says why.</li>
+<li><strong>Rewrites</strong> keep comments, key order and unknown keys. <code>kb.set_lang</code> writes or removes <code>lang</code>; <code>profile.save</code> sets
+  <code>profile = "local"</code>.</li>
+</ul>
+<p>Optional keys that the user may add:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>approval_mode</code></td>
+<td>an approval mode</td>
+<td>stricter plan approval for this base, never looser; an unknown value counts as <code>always</code>. See <a href="../safety-policy/#approval">Safety and policy</a></td>
+</tr>
+<tr>
+<td><code>auto_scan</code></td>
+<td><code>false</code></td>
+<td>no automatic scan when files change. See <a href="../daemon-cli/#file-watching-mec-17">Daemon &amp; CLI</a></td>
+</tr>
+<tr>
+<td><code>[egress] mode</code></td>
+<td><code>local_only</code></td>
+<td>stricter than the user's setting, never looser. See <a href="../safety-policy/#egress-dep-03">Safety and policy</a></td>
+</tr>
+<tr>
+<td><code>[egress] allowlist_dirs</code></td>
+<td>base-relative folders with <code>/</code></td>
+<td>only these folders may be served to a runtime; empty means no restriction</td>
+</tr>
+<tr>
+<td><code>[discovery] sample_ratio</code></td>
+<td>0.01 to 1 (default 0.10)</td>
+<td>the share of the documents in one discovery round</td>
+</tr>
+<tr>
+<td><code>[discovery] sample_cap</code></td>
+<td>1 to 200 (default 30)</td>
+<td>the most documents in one round</td>
+</tr>
+</tbody>
+</table>
+<p>A value of another type is ignored.</p>
+<h2 id="tctignore"><code>.tctignore</code><a class="headerlink" href="#tctignore" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Gitignore syntax, with git's own rules (<code>pathspec</code>, <code>GitIgnoreSpec</code>). The file is <code>&lt;root&gt;/.tctignore</code>, UTF-8. A
+  missing file means no pattern, and <code>kb.init</code> does not create one. On Windows the case is ignored.</li>
+<li>As in git, a file below an ignored folder is ignored, whatever a later pattern says.</li>
+</ul>
+<p>Some paths are excluded before any pattern runs, so a line such as <code>!.tct/</code> cannot bring them back:</p>
+<ul>
+<li>any component named <code>.tct</code>, whatever its case: the repository, the trash and nested bases;</li>
+<li>the root <code>.tctignore</code> itself;</li>
+<li>telcontar's data folder, when it sits inside the base;</li>
+<li>the 1.x state: <code>.organizer</code>, or a name that starts with <code>.organizer.migrated-</code>
+  (<a href="../migration-1x/">Migration</a>);</li>
+<li>the root <code>README.md</code>, when it holds a line that starts with <code>&lt;!-- tct:begin</code>: it is then the
+  <a href="#base-identity-sheet-readmemd">identity sheet</a>, not a document. A README without that marker, a symlink or an
+  unreadable file is an ordinary document.</li>
+</ul>
+<h2 id="identifiers">Identifiers<a class="headerlink" href="#identifiers" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb_id</code></td>
+<td>ULID</td>
+<td>One base. It names the local state folder.</td>
+</tr>
+<tr>
+<td><code>content_id</code></td>
+<td><code>sha256:&lt;hex&gt;</code></td>
+<td>The bytes of a file. Analysis, fragments and extracted metadata attach to it, so a moved file keeps its analysis.</td>
+</tr>
+<tr>
+<td><code>doc_id</code></td>
+<td>ULID</td>
+<td>The lineage of one document, across moves and edits. An edit keeps the <code>doc_id</code> and records the old <code>content_id</code> as a previous version.</td>
+</tr>
+<tr>
+<td><code>fragment_id</code></td>
+<td><code>&lt;content_id&gt;#&lt;locator&gt;</code></td>
+<td>A part of one content (<code>#slide=12</code>, <code>#page=3</code>, <code>#section=2.1</code>). The locators are in <a href="../knowledge-model/#fragments-mec-19-q-30">Knowledge model</a>.</td>
+</tr>
+<tr>
+<td><code>ku_id</code>, <code>concept_id</code>, <code>bundle_id</code>, <code>event_id</code>, <code>plan_id</code>, <code>job_id</code>, <code>session_id</code></td>
+<td>ULID</td>
+<td>Other objects.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>No identifier holds a file path</strong> (ADR-19), which keeps the door open for sources that are not files. A record
+  stores the location apart: a path relative to the base root, with POSIX separators.</li>
+<li>A ULID is 26 upper-case Crockford base32 characters. <code>telcontar.core.ids.new_ulid()</code> is the one source. The ids of
+  one process are strictly increasing. Only the upper-case form is valid; <code>normalize_ulid</code> corrects typed input.</li>
+<li>A <code>content_id</code> has 64 lower-case hex digits.</li>
+<li>Duplicates are several <code>doc_id</code>s that share one <code>content_id</code>, and so one analysis.</li>
+<li><strong>At a rescan:</strong> same path, size and mtime means unchanged, without hashing. Otherwise the file is hashed. The same
+  hash at a new path, with the old path gone, is a move. A new hash at the same path is a modification.</li>
+</ul>
+<h2 id="record-files">Record files<a class="headerlink" href="#record-files" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>.tct/records/
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── docs/&lt;xx&gt;.jsonl          document records
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>├── contents/&lt;xx&gt;.jsonl      content records (metadata fields with provenance)
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>├── fragments/&lt;xx&gt;.jsonl     fragment records
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>├── ku/&lt;xx&gt;.jsonl            knowledge units
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>├── graph/concepts.jsonl     concepts (SKOS)
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>├── graph/entities.jsonl     persons, organisations
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>├── graph/relations.jsonl    typed relations with properties
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>├── graph/events.jsonl       events that the documents tell
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>├── graph/contradictions.jsonl  contradictions between two knowledge units
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>├── bundles.jsonl            bundles and member roles
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>├── sheet.jsonl              versions of the base identity sheet, and the README pointer
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>├── discovery.jsonl          discovery sessions (rounds, hypotheses)
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>├── placements.jsonl         document → category, with confidence
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>├── capitalisation.jsonl     what each document is still worth, and the user&#39;s choice
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>└── embeddings/              optional, closed Parquet files only (ADR-08)
+</code></pre></div>
+<p><code>&lt;xx&gt;</code> is the first two hex digits of <code>sha256(shard_key)</code>, so 256 files at most. The key is the record id; a fragment
+follows its content id. A few hundred files of medium size suit sync clients, antivirus and NTFS better than thousands
+of tiny ones, or one huge one.</p>
+<p><strong>Line format:</strong> one JSON object per line, UTF-8, <code>\n</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">&quot;v&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;upsert&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;content&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sha256:…&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-01T10:00:00.000Z&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w"> </span><span class="nt">&quot;by&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tct/2.0.0&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="kc">full</span><span class="w"> </span><span class="err">curre</span><span class="kc">nt</span><span class="w"> </span><span class="err">s</span><span class="kc">tate</span><span class="w"> </span><span class="err">o</span><span class="kc">f</span><span class="w"> </span><span class="kc">t</span><span class="err">he</span><span class="w"> </span><span class="err">objec</span><span class="kc">t</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">}}</span>
+</code></pre></div>
+<ul>
+<li>The keys are written in this order, compact. The id is in the envelope only, not in <code>data</code>.</li>
+<li><code>op</code> is <code>upsert</code> or <code>tombstone</code> (a logical removal, without <code>data</code>). No record operation deletes a file.</li>
+<li><strong>The last write wins</strong> per <code>(kind, id)</code>, in file order. An <code>upsert</code> equal to the current state writes nothing, so a
+  rescan of an unchanged base appends no line.</li>
+<li><strong>Timestamps</strong> are UTC, ISO 8601, in milliseconds, with <code>Z</code> (<code>telcontar.core.clock</code>). The parser also takes seconds
+  and offsets, and refuses a timestamp without a time zone.</li>
+</ul>
+<p><strong>Writes and repairs</strong></p>
+<ul>
+<li><strong>Append.</strong> One <code>write()</code> for a batch of complete lines, then a flush. <code>sync()</code> fsyncs at each checkpoint of a job
+  and at the end.</li>
+<li><strong>Compaction</strong> rewrites a file with one line per id: temporary file, <code>fsync</code>, atomic replace. It runs when a file has
+  at least 64 lines and more than twice as many lines as ids. Tombstones stay, so an old copy that a sync client brings
+  back cannot revive a record. Only the holder of <code>writer.lock</code> compacts.</li>
+<li><strong>Damaged lines</strong> are skipped when reading, and reported at open. A writable open first copies the file to
+  <code>.tct/bin/&lt;ULID&gt;/</code>, then rewrites it from its valid lines.</li>
+<li><strong>Newer format.</strong> A line with a higher <code>v</code> is skipped. Its file is never compacted, repaired or merged, and the base
+  opens read-only.</li>
+<li><strong>Sync conflict copies</strong> (<code>docs/3f (conflicted copy).jsonl</code>, <code>docs/3f-PC-NAME.jsonl</code>) are found at open. A writable
+  open merges them per <code>(kind, id)</code>: the highest <code>at</code> wins; on a tie the canonical file wins. The copies then go to
+  <code>.tct/bin/&lt;ULID&gt;/</code>, so nothing disappears silently. A read-only open only reports them.</li>
+</ul>
+<p><strong>Fields of the records.</strong> Provenance and levels are in <a href="../document-state/">Document state</a>; graph objects, knowledge
+units and contradictions in <a href="../knowledge-model/">Knowledge model</a>; sheets and discovery sessions
+<a href="#base-identity-sheet-readmemd">below</a>; placements under <a href="#taxonomy">Taxonomy</a>. The other two:</p>
+<ul>
+<li><strong><code>capitalisation</code></strong>, one per document (its id is the <code>doc_id</code>): <code>{value, disposition (reference, useful, contextual
+  or no_value), justification, guard (in_force_decision or null), model, content_id, status (proposed or validated), by,
+  at}</code>. A record counts only while the document has that <code>content_id</code>. A model's proposal never replaces a <code>validated</code>
+  record of the current content.</li>
+<li><strong><code>bundle</code></strong>, one per bundle (a ULID): <code>{subject, synthesis, members [{doc, role, why, rank, content_id?}], status,
+  status_by, source, producer, confidence, at}</code>. A validation stores on each member the <code>content_id</code> that the document
+  had then; bundles validated before Phase 38 have none. Relations and contradictions between members are ordinary
+  records: the bundle copies neither.</li>
+</ul>
+<h2 id="taxonomy">Taxonomy<a class="headerlink" href="#taxonomy" title="Permanent link">&para;</a></h2>
+<p>One version is one file, <code>.tct/taxonomy/taxonomy-v&lt;N&gt;.yaml</code>. <em>Code: <code>telcontar.core.taxonomy</code>,
+<code>telcontar.core.placements</code>.</em></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">draft</span><span class="w">            </span><span class="c1"># draft, validated or applied</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nt">based_on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">physical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">           </span><span class="c1"># false: categories without folders</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;&#39;</span><span class="w">                 </span><span class="c1"># base-relative folder that holds the tree</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nt">conventions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> naming</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{date:%Y-%m-%d}</span><span class="nv"> </span><span class="s">{type}</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">{title}&quot;</span><span class="p p-Indicator">,</span><span class="nt"> max_depth</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> notes</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;&#39;</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nt">categories</span><span class="p">:</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">steering</span><span class="w">         </span><span class="c1"># stable slug</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pilotage</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="nt">definition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Plans, committees, reporting and decisions.</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">steering_minutes</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proposed</span><span class="w">     </span><span class="c1"># proposed or validated</span>
+</code></pre></div>
+<p>The header also has <code>profile</code>, <code>template</code>, <code>created_at</code>, <code>created_by</code>, <code>updated_at</code>, <code>updated_by</code>, <code>validated_at</code>,
+<code>validated_by</code> and <code>applied_by</code> (plan ids). A category also takes:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>folder</code></td>
+<td>the folder name (the <code>name</code> if absent)</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>a category id</td>
+</tr>
+<tr>
+<td><code>why</code></td>
+<td>the reason, at most 500 characters; <code>definition</code> says what the category receives</td>
+</tr>
+<tr>
+<td><code>unless</code></td>
+<td>at most 20 exceptions <code>{when, to, match}</code>: the case in words, the category they go to (or none), the rule that finds them</td>
+</tr>
+<tr>
+<td><code>match</code></td>
+<td>one rule, or a list of alternatives</td>
+</tr>
+<tr>
+<td><code>include</code>, <code>exclude</code></td>
+<td>at most 20 each</td>
+</tr>
+<tr>
+<td><code>examples</code></td>
+<td>at most 10 document ids</td>
+</tr>
+<tr>
+<td><code>estimated_count</code></td>
+<td>a number of documents</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>A rule</strong> has <code>folders</code>, <code>names</code>, <code>extensions</code> and <code>types</code>: globs that ignore the case, AND across keys, OR within
+  one. A name pattern without a wildcard matches a name that contains it.</li>
+<li><strong>Validation.</strong> 1 to 500 categories with unique ids; parents exist and form no cycle; depth at most <code>max_depth</code> (1 to
+  6, default 3); folder names valid on every OS, not <code>.tct</code>, unique among siblings; <code>root</code> inside the base. The
+  placeholders of <code>conventions.naming</code> are checked: <code>{field}</code>, with a format only on <code>{date:…}</code> (<code>%Y</code>, <code>%m</code>, <code>%d</code>), and
+  no <code>/</code> or <code>\</code>.</li>
+<li><strong>Status.</strong> A draft is rewritten in place. A change of a validated or applied version makes the next one. Only a
+  person validates. A plan that carries this version and does at least one operation marks it <code>applied</code>. A status never
+  goes back.</li>
+<li><strong>Files.</strong> A new version is written with a move that cannot overwrite; if the number is taken, the next one is used.
+  The YAML limits are those of profiles (at most 1 MiB, no anchors or aliases). A file that does not validate, or whose
+  version does not match its name, is skipped and reported, never repaired. A file with another name, such as a sync
+  conflict copy, is ignored.</li>
+<li>A plan files into an existing folder whose name differs only in case, with that spelling.</li>
+</ul>
+<p><strong>Placements.</strong> One <code>placement</code> record per document (its id is the <code>doc_id</code>); the last write wins: <code>{category,
+confidence, stage (rules, neighbours, classifier, llm or human), producer, status (proposed, validated or applied),
+evidence, taxonomy_version, by, at}</code>.</p>
+<ul>
+<li>Without a person, a write never replaces a validated or applied placement, and never takes the stage <code>human</code>.</li>
+<li>A model's answer is <code>llm</code> and <code>proposed</code>. The user's is <code>human</code>, <code>validated</code>, confidence 1.0.</li>
+<li>The <code>set_category</code> of a plan writes <code>applied</code> and the <code>plan_id</code>. It keeps the earlier fields, or drops them when the
+  category changes. A plan made by <code>placement.plan</code> copies the confidence, stage and producer of its run, except over
+  the user's own choice of the same category.</li>
+<li>A record with no <code>status</code> counts as <code>applied</code>.</li>
+</ul>
+<h2 id="approval-policy">Approval policy<a class="headerlink" href="#approval-policy" title="Permanent link">&para;</a></h2>
+<p>One version is one file, <code>.tct/policy/policy-v&lt;N&gt;.yaml</code>. The behaviour is in
+<a href="../safety-policy/#policy-mec-21">Safety and policy</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">approved</span><span class="w">          </span><span class="c1"># proposed, approved, superseded or revoked</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nt">rationale</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Duplicates and sure placements only.</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nt">proposed_by</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mcp:claude-code</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nt">approved_by</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cli</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nt">structure</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> taxonomy_version</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nt">naming</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> pattern</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{date:%Y-%m-%d}</span><span class="nv"> </span><span class="s">{type}</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">{title}&quot;</span><span class="p p-Indicator">,</span><span class="nt"> max_length</span><span class="p">:</span><span class="w"> </span><span class="nv">120</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># optional</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="nt">trash_criteria</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">exact_duplicate_non_canonical</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">empty_file</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="nt">quarantine_criteria</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">failed_extraction</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nt">archive_criteria</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="nt">thresholds</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> placement_min_confidence</span><span class="p">:</span><span class="w"> </span><span class="nv">0.9</span><span class="p p-Indicator">,</span><span class="nt"> rename_min_confidence</span><span class="p">:</span><span class="w"> </span><span class="nv">0.8</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nt">control_sample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.05</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trash_criteria</code></td>
+<td><code>exact_duplicate_non_canonical</code>, <code>empty_file</code>, <code>temp_office_file</code>, <code>system_file</code></td>
+</tr>
+<tr>
+<td><code>quarantine_criteria</code></td>
+<td><code>failed_extraction</code>, <code>conflicting_type</code></td>
+</tr>
+<tr>
+<td><code>archive_criteria</code></td>
+<td><code>superseded_after_capitalisation</code></td>
+</tr>
+<tr>
+<td><code>thresholds</code></td>
+<td>0.5 to 1 (defaults 0.9 and 0.8)</td>
+</tr>
+<tr>
+<td><code>control_sample</code></td>
+<td>0 to 1 (default 0.05)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>An empty list makes no operation of that kind automatic. The header also has <code>proposed_at</code>, <code>approved_at</code> and
+  <code>revoked_at</code>.</li>
+<li>The digest is a SHA-256 of the rules only (<code>structure</code> to <code>control_sample</code>), not of the header.</li>
+<li>The limits and the handling of unreadable files are those of the <a href="#taxonomy">Taxonomy</a>.</li>
+</ul>
+<h2 id="journal">Journal<a class="headerlink" href="#journal" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>.tct/journal/
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>├── history-YYYY-MM.jsonl     what was done to the base (tct log, tct://kb/log)
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>└── undo/&lt;plan_id&gt;.jsonl      what is needed to revert each operation of a plan
+</code></pre></div>
+<p>What the documents tell is not here: those are Event nodes in the graph (<a href="../knowledge-model/">Knowledge model</a>).</p>
+<p><strong>Undo journal.</strong> One line per step: <code>{v, at, seq, step, op, ...}</code>, with <code>step</code> <code>begin</code>, <code>done</code>, <code>skipped</code>, <code>failed</code>,
+<code>reverted</code> or <code>revert_skipped</code>. Each <code>begin</code> and each step of an undo is <code>fsync</code>ed, the other lines with the next one; a torn last line is skipped. See
+<a href="../safety-policy/#plan-lifecycle">Safety and policy</a>.</p>
+<p><strong>History.</strong> One file per UTC month (<em>code: <code>telcontar.core.repository.history</code></em>). One JSON object per line:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span><span class="nt">&quot;v&quot;</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="s2">&quot;&lt;ULID&gt;&quot;</span><span class="p">,</span><span class="nt">&quot;at&quot;</span><span class="p">:</span><span class="s2">&quot;&lt;UTC ISO, ms&gt;&quot;</span><span class="p">,</span><span class="nt">&quot;by&quot;</span><span class="p">:</span><span class="s2">&quot;tct/&lt;version&gt;&quot;</span><span class="p">,</span><span class="nt">&quot;actor&quot;</span><span class="p">:</span><span class="s2">&quot;cli&quot;</span><span class="p">,</span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="s2">&quot;scan&quot;</span><span class="p">,</span><span class="nt">&quot;data&quot;</span><span class="p">:{</span><span class="err">…</span><span class="p">},</span><span class="nt">&quot;summary&quot;</span><span class="p">:</span><span class="s2">&quot;…&quot;</span><span class="p">}</span>
+</code></pre></div>
+<p><code>actor</code> says who asked (<code>cli</code>, <code>app</code>, <code>mcp:&lt;client&gt;</code>, <code>daemon</code>, <code>in-process</code>, <code>system</code>). <code>summary</code> is one line for a
+person. The kinds:</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Kinds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td><code>init</code>, <code>scan</code>, <code>repair</code>, <code>migration</code>, <code>archived_1x</code>, <code>profile.saved</code></td>
+</tr>
+<tr>
+<td>Documents and notes</td>
+<td><code>doc.metadata</code>, <code>doc.state</code>, <code>note.saved</code>, <code>memory.added</code>, <code>registers.exported</code></td>
+</tr>
+<tr>
+<td>Analysis and discovery</td>
+<td><code>analysis.started</code>, <code>analysis.done</code>, <code>discovery.round</code>, <code>discovery.closed</code>, <code>sheet.updated</code>, <code>readme.written</code></td>
+</tr>
+<tr>
+<td>Knowledge</td>
+<td><code>graph.upsert</code>, <code>graph.merge</code>, <code>ku.upsert</code>, <code>contradiction.resolved</code>, <code>bundle.upsert</code></td>
+</tr>
+<tr>
+<td>Taxonomy, placement, policy</td>
+<td><code>taxonomy.saved</code>, <code>taxonomy.validated</code>, <code>taxonomy.applied</code>, <code>placement.suggested</code>, <code>placement.calibrated</code>, <code>policy.proposed</code>, <code>policy.approved</code>, <code>policy.revoked</code></td>
+</tr>
+<tr>
+<td>Plans and trash</td>
+<td><code>plan.approved</code>, <code>plan.amended</code>, <code>plan.rejected</code>, <code>plan.applied</code>, <code>plan.undone</code>, <code>trash.restored</code>, <code>trash.purged</code></td>
+</tr>
+</tbody>
+</table>
+<p>A kind matches <code>^[a-z][a-z0-9_.]*$</code>. Unknown kinds are accepted and read back unchanged.</p>
+<ul>
+<li><strong><code>scan</code></strong> is appended once per <code>scan_id</code>, even after a crash. Its <code>data</code> is <code>scan_id</code>, <code>job_id</code>, <code>status</code>
+  (<code>completed</code>), <code>started</code>, <code>finished</code>, <code>counts</code>, <code>hashed</code> (<code>{files, bytes}</code>) and <code>records</code>. The newest one gives the
+  latest completed scan, which the <a href="../document-state/#file-axis">file axis</a> needs.</li>
+<li><strong><code>repair</code></strong> says what a writable open repaired or merged: <code>truncated</code>, <code>corrupt</code>, <code>merged</code>, <code>unmerged</code>, <code>newer</code>,
+  <code>history_merged</code> and <code>history_unmerged</code>.</li>
+<li><strong>Append.</strong> One <code>write()</code>, a flush and an <code>fsync</code> per event. History is never rewritten, compacted or repaired.</li>
+<li><strong>Reading</strong> never writes. It skips lines that do not parse, or have a newer format. Events are ordered by <code>(at, id)</code>;
+  between colleagues the order is only as good as their clocks.</li>
+<li><strong>Sync conflict copies</strong> of a month file are read together with the canonical file, by event id. A writable open
+  appends the missing events and moves the copy to <code>.tct/bin/&lt;ULID&gt;/</code> (<code>reason</code> <code>sync-conflict</code>).</li>
+</ul>
+<p><strong>Query</strong> (<code>kb.log</code>), the newest first by default:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>since</code></td>
+<td>a date (from midnight UTC) or a date-time with a time zone, both inclusive; or an event id, itself excluded</td>
+</tr>
+<tr>
+<td><code>until</code></td>
+<td>a date (that whole day) or a date-time with a time zone, inclusive</td>
+</tr>
+<tr>
+<td><code>kinds</code></td>
+<td>keep only these; empty keeps all</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>1 to 500, default 50</td>
+</tr>
+<tr>
+<td><code>cursor</code></td>
+<td>the <code>next_cursor</code> of the page before, with the same filters</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td><code>desc</code> (default) or <code>asc</code></td>
+</tr>
+</tbody>
+</table>
+<p>An unknown event id or a malformed kind is <code>invalid_argument</code>.</p>
+<h2 id="trash-tctbin">Trash (<code>.tct/bin/</code>)<a class="headerlink" href="#trash-tctbin" title="Permanent link">&para;</a></h2>
+<p>A batch is a folder <code>.tct/bin/&lt;batch&gt;/</code> that keeps the original relative paths, with a <code>manifest.json</code>. The rules of
+trash, restore and purge are in <a href="../safety-policy/#undo-and-trash">Safety and policy</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Batch</th>
+<th>Name</th>
+<th><code>reason</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a plan's <code>trash</code> operations</td>
+<td>the plan id</td>
+<td><code>plan</code></td>
+</tr>
+<tr>
+<td>the plan of the 1.x <code>_quarantine/</code></td>
+<td><code>migrated-1x</code></td>
+<td><code>plan</code></td>
+</tr>
+<tr>
+<td>what an undo sets aside</td>
+<td>a new ULID</td>
+<td><code>undo</code></td>
+</tr>
+<tr>
+<td>a copy of a damaged record file, or a merged conflict copy</td>
+<td>a new ULID</td>
+<td><code>repair</code> or <code>sync-conflict</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The manifest is <code>{plan_id, at, reason, entries}</code>. An entry is <code>{original, stored, content_id, why}</code>, and for a plan
+  also <code>doc_id</code> and <code>doc_paths</code>.</li>
+<li>A name already taken gets a numbered suffix: nothing in the trash is overwritten.</li>
+<li><code>tct purge</code> is the only deletion in the product. A move to another volume raises <code>not_supported</code>, because it would
+  need a deletion.</li>
+</ul>
+<h2 id="notes-and-memory-tctnotes-tctmemorymd">Notes and memory (<code>.tct/notes/</code>, <code>.tct/memory.md</code>)<a class="headerlink" href="#notes-and-memory-tctnotes-tctmemorymd" title="Permanent link">&para;</a></h2>
+<p><code>note.save {kind, text, name?}</code> (the MCP tool <code>note_save</code>) writes both. They are plain Markdown files that a colleague can
+edit by hand, not records.</p>
+<ul>
+<li><strong><code>note</code></strong> creates a <strong>new</strong> file <code>.tct/notes/&lt;name&gt;.md</code>, at most 256 KiB. The name has letters, digits, spaces, dots,
+  dashes and underscores, starts with a letter or a digit, and has at most 100 characters: no folder, no <code>..</code>, no dot or
+  space at the end. The default is <code>note-&lt;date&gt;</code>. A taken name gets a number.</li>
+<li><strong><code>memory</code></strong> appends to <code>.tct/memory.md</code>: <code>## &lt;date&gt; · &lt;actor&gt;</code>, then the text (at most 4,000 characters). The file has
+  at most 256 KiB; a full one raises <code>invalid_argument</code> and asks the user to tidy it. No command rewrites or removes an
+  entry.</li>
+<li><code>kb.memory</code> and the resource <code>tct://kb/memory</code> read it.</li>
+</ul>
+<h2 id="derived-registers-tctnotesregisters">Derived registers (<code>.tct/notes/registers/</code>)<a class="headerlink" href="#derived-registers-tctnotesregisters" title="Permanent link">&para;</a></h2>
+<p><code>kb.export</code> writes <code>decisions.md</code>, <code>glossary.md</code>, <code>actors.md</code>, <code>chronology.md</code>, <code>INDEX.md</code> and <code>manifest.json</code> (<code>{v: 1,
+kb, scan, documents}</code>), only when asked. <em>Code: <code>telcontar.core.registers</code>.</em></p>
+<ul>
+<li><strong>Same base, same bytes.</strong> The content comes only from the records and the latest scan. The headings are in the base's
+  language, else the user's, else <code>en</code>.</li>
+<li><strong>Untrusted text</strong> is kept on one line and cut. In a table it cannot break a cell, make a link or open a tag; in
+  <code>INDEX.md</code> it sits in a fenced block. <code>manifest.json</code> holds the raw field values.</li>
+<li><strong>Never over a hand edit.</strong> A file is replaced only if its hash is one that a <code>registers.exported</code> event recorded for
+  that path. Otherwise the outcome is <code>edited</code>, and the file stays.</li>
+<li>The search index does not read this folder.</li>
+<li><strong>Into a folder of the base,</strong> the files go by a plan, with the same rule. See
+  <a href="../mcp-surface/#bundle-candidates-and-registers">MCP surface</a>.</li>
+</ul>
+<h2 id="local-state">Local state<a class="headerlink" href="#local-state" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>&lt;user data dir&gt;/telcontar/            %LOCALAPPDATA%\telcontar\ · ~/.local/share/telcontar/
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>├── kbs/&lt;kb_id&gt;/
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>│   ├── state.db                      SQLite: jobs, inventory, projection of the records, FTS5
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>│   ├── graph/&lt;engine&gt;/               graph engine files (relate or ladybug)
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>│   ├── graph/&lt;engine&gt;.json           stamps that say whether that graph is fresh
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>│   ├── cache/text/&lt;xx&gt;/&lt;hex&gt;.txt     extracted text, with its sidecars
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>│   ├── bundles/bc-&lt;job_id&gt;.json      bundle candidate runs
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>│   ├── kb.json                       last known root path(s) of the base, last open time
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>│   ├── policy.json                   the policy approved on this machine
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>│   ├── calibration.json              measured stage thresholds, per taxonomy version
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>│   └── writer.lock                   single-writer lock of the base
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>├── models/&lt;repo&gt;/&lt;rev[:12]&gt;/         local inference weights (`/` of the repo is `--`)
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>├── daemon/                           pid, socket name, logs
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>└── config.toml                       user settings
+</code></pre></div>
+<ul>
+<li><strong>Root.</strong> <code>TCT_HOME</code>, else <code>platformdirs.user_data_path("telcontar", appauthor=False, roaming=False)</code>.
+  <code>telcontar.core.home</code> is the only code that reads either. Tests must set <code>TCT_HOME</code>.</li>
+<li><strong>An id from <code>kb.toml</code> is untrusted</strong>, because a colleague can edit it. <code>kb_dir(kb_id)</code> accepts only a ULID, else
+  <code>kb_invalid</code>.</li>
+<li>Reading creates nothing. <code>ensure_private_dir</code> creates a <code>0700</code> folder, and on POSIX refuses a symlink or a folder of
+  another user.</li>
+<li><strong><code>kb.json</code></strong> is <code>{kb_id, roots, last_open}</code>, the latest root first. A base id given to <code>kb.open</code> uses the first root
+  that still holds <code>.tct/kb.toml</code>, else <code>kb_not_found</code>.</li>
+<li><strong><code>writer.lock</code></strong> is an advisory lock that the OS releases when the holder dies. A second opener gets a read-only
+  handle. It is in the local state, not in the shared folder.</li>
+<li><strong>What a rebuild cannot give back.</strong> <code>tct rebuild</code> makes everything again from <code>.tct/</code>, without model cost, except: the
+  local-only tables of <code>state.db</code>; <code>policy.json</code> (approve the policy again); <code>calibration.json</code> (calibrate again); and
+  the candidate runs in <code>bundles/</code>, which are never pruned.</li>
+<li><strong>Portable mode</strong> (the local state in <code>.tct/local/</code>) is not available: <code>kb.init</code> with <code>portable</code> raises
+  <code>not_supported</code>. It must be refused on a synced or network path (OneDrive, SharePoint, Dropbox, UNC).</li>
+</ul>
+<h3 id="text-cache-and-sidecars">Text cache and sidecars<a class="headerlink" href="#text-cache-and-sidecars" title="Permanent link">&para;</a></h3>
+<p>The extracted text of a content is <code>cache/text/&lt;hex[:2]&gt;/&lt;hex&gt;.txt</code>, where <code>&lt;hex&gt;</code> is the digest without <code>sha256:</code> (a <code>:</code>
+is illegal in a Windows file name). It is written atomically, in valid UTF-8 with <code>\n</code>, and never pruned.</p>
+<ul>
+<li>The file is hashed again before its text is cached, so a file that changed since the scan does not poison the cache.</li>
+<li>An empty text (a scan, an image) is cached: it is not a failure. A permanent failure (<code>encrypted</code>, <code>corrupt</code>,
+  <code>too_large</code>, <code>suspicious_archive</code>, <code>unsupported</code>) sets the <code>failed</code> marker of the content; <code>timeout</code> sets none.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Sidecar</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;hex&gt;.fragments.json</code></td>
+<td><code>{v, fragmenter, chars, fragments}</code>; per fragment <code>locator</code>, <code>units</code>, <code>start</code>, <code>end</code>, <code>text_hash</code>, <code>chars</code>, <code>tokens</code></td>
+</tr>
+<tr>
+<td><code>&lt;hex&gt;.pii.json</code></td>
+<td><code>{producer, spans [[start, end, "person", score]]}</code>, offsets into the whole text</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The fragment sidecar is read only when <code>fragmenter</code> is the current one (<code>tct-fragment@1</code>) and <code>chars</code> matches the text;
+  otherwise the text is cut again. Raising the version of the fragmenter redoes every sidecar and <code>fragment</code> record.</li>
+<li>The entity stage of <code>kb.analyze</code> writes the PII sidecar from the whole text. A missing file means "no spans known", so
+  a <code>person</code> rule fails closed (<a href="../safety-policy/#sensitivity-policy-mec-16-q-26">Safety and policy</a>).</li>
+</ul>
+<h3 id="configtoml"><code>config.toml</code><a class="headerlink" href="#configtoml" title="Permanent link">&para;</a></h3>
+<p>A missing file gives the defaults, and a read never creates it. A running engine reads it again when it changes; the
+<code>[daemon]</code> keys are read once, at start. A file that is not valid raises <code>config_invalid</code>. Other keys and tables are kept.</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Keys</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>top level</td>
+<td><code>schema</code>, <code>language</code> (<code>en</code>, <code>fr</code>, <code>de</code>)</td>
+<td><a href="../../../../getting-started/configuration/">Configuration</a></td>
+</tr>
+<tr>
+<td><code>[daemon]</code></td>
+<td><code>idle_timeout</code>, <code>watch</code>, <code>watch_debounce</code></td>
+<td><a href="../daemon-cli/#daemon-lifecycle">Daemon &amp; CLI</a></td>
+</tr>
+<tr>
+<td><code>[approval]</code></td>
+<td><code>mode</code> (default <code>policy</code>)</td>
+<td><a href="../safety-policy/#approval">Safety and policy</a></td>
+</tr>
+<tr>
+<td><code>[egress]</code></td>
+<td><code>mode</code> (<code>allowed</code> default, <code>local_only</code>), <code>local_runtimes</code> (<code>mcp:&lt;client&gt;</code> names)</td>
+<td><a href="../safety-policy/#egress-dep-03">Safety and policy</a></td>
+</tr>
+<tr>
+<td><code>[sensitivity]</code></td>
+<td><code>enabled</code> (default <code>false</code>), <code>default</code>, <code>labels</code>, <code>pii</code></td>
+<td><a href="../safety-policy/#sensitivity-policy-mec-16-q-26">Safety and policy</a></td>
+</tr>
+<tr>
+<td><code>[routing]</code>, <code>[models]</code></td>
+<td>one key per task (<code>local</code> or <code>runtime</code>); <code>mirror</code></td>
+<td><a href="../local-inference/">Local inference</a></td>
+</tr>
+<tr>
+<td><code>[graph]</code></td>
+<td><code>engine</code> (<code>relate</code> default, <code>ladybug</code>)</td>
+<td><a href="../knowledge-model/#graph-engine-and-access-layer-mec-08-adr-09">Knowledge model</a></td>
+</tr>
+<tr>
+<td><code>[runtime]</code></td>
+<td><code>provider</code>, <code>reasoning_effort</code></td>
+<td><a href="../app-runtime/#embedded-runtime-adr-05-adr-15">App &amp; embedded runtime</a></td>
+</tr>
+<tr>
+<td><code>[providers.&lt;id&gt;]</code></td>
+<td><code>base_url</code>, <code>model</code>, <code>api</code>, <code>api_version</code>, <code>price_input_per_m</code>, <code>price_output_per_m</code></td>
+<td>same page</td>
+</tr>
+</tbody>
+</table>
+<p>A provider key is never in the file: it is in the OS keyring.</p>
+<h3 id="statedb"><code>state.db</code><a class="headerlink" href="#statedb" title="Permanent link">&para;</a></h3>
+<p>A SQLite file in WAL mode, in the local state, never in the shared folder (ADR-07).</p>
+<p><strong>Schema.</strong> Versioned migrations; the version is <code>PRAGMA user_version</code> (8 today). A later change appends a script and never
+edits an old one. A newer version than the code knows, or a Python whose <code>sqlite3</code> has no FTS5, makes <code>kb.open</code> fail with
+<code>not_supported</code>. Moving <code>state.db</code> aside lets the base open and rebuild its index.</p>
+<p><strong>Projection tables</strong> can be rebuilt from <code>.tct/records/</code>: <code>documents</code>, <code>doc_versions</code>, <code>contents</code>, <code>fields</code> and
+<code>fragments</code>, with <code>meta</code> and <code>record_shards</code>. They hold the raw inputs of the file axis, never a computed <code>state</code> or
+<code>duplicate</code>.</p>
+<p><strong>Local-only tables</strong> are lost when the file is set aside:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jobs</code></td>
+<td>the durable jobs</td>
+</tr>
+<tr>
+<td><code>scan_work</code></td>
+<td>the running scan, cleared when it ends</td>
+</tr>
+<tr>
+<td><code>fingerprints</code>, <code>fp_untrusted</code></td>
+<td>the hash cache; the racy paths to hash again</td>
+</tr>
+<tr>
+<td><code>egress</code></td>
+<td>one row per fragment that <code>doc.text</code> served or refused to an actor that is not local: <code>at</code>, <code>actor</code>, <code>destination</code>, <code>doc_id</code>, <code>content_id</code>, <code>fragment_id</code>, <code>chars</code>, <code>decision</code>, <code>reason</code></td>
+</tr>
+<tr>
+<td><code>ledger</code></td>
+<td>tokens and price per analysis operation, for reports only</td>
+</tr>
+<tr>
+<td><code>worklist</code>, <code>worklist_item</code></td>
+<td>the analysis and placement worklists, and the state of each item (<code>pending</code>, <code>offered</code>, <code>done</code>, <code>skipped</code>, <code>gone</code>)</td>
+</tr>
+<tr>
+<td><code>offer</code></td>
+<td>the <a href="../document-state/#analysis-worklists-and-the-read-once-rule">read-once record</a>: <code>doc_id</code>, <code>depth</code>, <code>text_hash</code>, <code>count</code>, <code>at</code></td>
+</tr>
+<tr>
+<td><code>placement_run</code>, <code>placement_item</code></td>
+<td>the placement runs, and the answer for each document</td>
+</tr>
+</tbody>
+</table>
+<p>After the file is set aside, the next scan hashes every file again, and the file-axis states stay the same
+(<a href="../../decisions/#adr-31-file-axis-state-semantics">ADR-31</a>).</p>
+<p><strong>Catch-up and rebuild</strong></p>
+<ul>
+<li><code>record_shards</code> stores the stamp (size, mtime) of each record file when it was last replayed. At every open, a file
+  whose stamp differs is replayed in full, in one transaction. <code>ignored</code> is computed again for every document, because
+  <code>.tctignore</code> can change without a record write.</li>
+<li>After telcontar writes the fragments or the <code>failed</code> marker of one content, it replays that one record file
+  (<code>StateDB.catch_up_file</code>), not the base. The result must equal a rebuild (<code>tests/core/test_index_follows_changes.py</code>).</li>
+<li>A missing <code>state.db</code> means that every file changed: the same code serves the open, the crash recovery and the rebuild.</li>
+<li><code>kb.rebuild</code> clears the projection and replays every file in place. It keeps the local-only tables. Deleting <code>state.db</code>
+  or rebuilding it gives an identical projection.</li>
+<li>A file that SQLite reports as corrupt is renamed <code>state.db.corrupt-&lt;UTC stamp&gt;</code>, with its <code>-wal</code> and <code>-shm</code>, and a fresh
+  one is built. Nothing is deleted.</li>
+<li>A busy database becomes <code>job_running</code> ("another telcontar process is using this base's index"); any other SQLite failure
+  becomes <code>internal</code>. There is one connection behind one lock, so a long rebuild blocks the other calls.</li>
+</ul>
+<p><strong>Jobs.</strong> <code>kb.open</code> attaches the job store of a writable base, and marks the jobs that a crash left <code>queued</code> or <code>running</code>
+as <code>interrupted</code>. <code>kb.close</code> detaches it. A read-only base is not attached: its jobs belong to the process that holds the
+writer lock. With the in-memory store of the tests, jobs are not durable.</p>
+<p><strong>Search index.</strong> <code>search_fts</code> (FTS5, <code>unicode61</code>, diacritics removed) has one row per indexed text:</p>
+<table>
+<thead>
+<tr>
+<th><code>kind</code></th>
+<th><code>ref</code></th>
+<th><code>locator</code></th>
+<th>Refreshed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>content</code></td>
+<td>content id</td>
+<td>the field name</td>
+<td>with the content records</td>
+</tr>
+<tr>
+<td><code>fragment</code></td>
+<td>content id</td>
+<td>the fragment locator</td>
+<td>when a text is first cut, and when its fragments change</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>path of <code>memory.md</code> or <code>notes/*.md</code></td>
+<td>size and mtime</td>
+<td>at each search, when the file changed; symlinks and files over 256 KiB are skipped</td>
+</tr>
+<tr>
+<td><code>ku</code></td>
+<td>content id of the source</td>
+<td>the unit id</td>
+<td>at each search of a writable base, when the record files changed</td>
+</tr>
+<tr>
+<td><code>concept</code>, <code>entity</code></td>
+<td>node id</td>
+<td>–</td>
+<td>the same</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Rejected units and nodes, and merged nodes, are left out.</li>
+<li><strong>A base is searchable by fragment only once its text was cut,</strong> by <code>doc.text</code> or by an analysis.</li>
+<li><code>kb.rebuild</code> refills the whole index. The first search refills it too when the state was rebuilt from the records (a new
+  machine). When the scans kept the index whole, the search skips that refill, which took minutes on a base of 2,000
+  documents.</li>
+<li><code>search_row</code> keeps the row number of each <code>content</code> and <code>fragment</code> row. To index a content again, telcontar deletes its
+  rows by number and does not scan the index.</li>
+</ul>
+<p>The rules of the search itself are in <a href="../safety-policy/#search">Safety and policy</a>.</p>
+<h2 id="creating-and-opening-a-base">Creating and opening a base<a class="headerlink" href="#creating-and-opening-a-base" title="Permanent link">&para;</a></h2>
+<p><strong><code>kb.init</code></strong> writes only inside <code>&lt;root&gt;/.tct/</code>: <code>kb.toml</code> and the first history event. On Windows it hides <code>.tct</code> (best
+effort). It creates no <code>.tctignore</code> and no <code>README.md</code>.</p>
+<ul>
+<li>It is idempotent: with an existing <code>.tct/kb.toml</code> it reports that base (<code>created: false</code>) and rewrites nothing.</li>
+<li>The folder must exist. The profile must be a built-in id.</li>
+<li>It refuses with <code>invalid_argument</code> a drive or filesystem root, the user's home folder, and telcontar's own data folder
+  or any folder inside it.</li>
+<li>A folder that holds <code>.organizer/</code> and no <code>.tct/kb.toml</code> raises <code>migration_required</code>.</li>
+</ul>
+<p><strong><code>kb.open</code></strong> takes a folder or a base id. A folder is resolved upwards to the nearest one that holds <code>.tct/kb.toml</code>, like
+git. Without one it raises <code>kb_not_found</code>, or <code>migration_required</code> inside a 1.x folder. Opening an open base returns the
+same handle.</p>
+<ul>
+<li><strong>Read-only</strong>, with a <code>read_only_reason</code>, when <code>kb.toml</code> has a newer <code>schema</code>, a record file has lines of a newer format,
+  or another process holds <code>writer.lock</code>.</li>
+<li><strong>A writable open</strong> repairs the record files, merges the conflict copies, catches up <code>state.db</code> and attaches the jobs, in
+  this order.</li>
+</ul>
+<p><strong><code>kb.close</code></strong> refuses with <code>job_running</code> while a job of the base is not final. Otherwise it fsyncs the records, closes the
+graph and <code>state.db</code>, and releases the lock.</p>
+<p>The parameters and results of these commands, of <code>kb.scan</code> and of <code>kb.rebuild</code> are in
+<a href="../daemon-cli/#bases-and-history">Daemon &amp; CLI</a>.</p>
+<h2 id="base-identity-sheet-readmemd">Base identity sheet (<code>README.md</code>)<a class="headerlink" href="#base-identity-sheet-readmemd" title="Permanent link">&para;</a></h2>
+<p>The sheet says what the base is about. It is generated at the root of the folder, then the user may edit it (Q-12).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>&lt;!-- tct:begin generated — edits inside this block are read back as confirmations --&gt;
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>…
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>&lt;!-- tct:end --&gt;
+</code></pre></div>
+<p>The text outside the markers is never touched. An edit inside is read back and marked <code>confirmed</code>, source <code>human</code>.</p>
+<p><em>Code: <code>telcontar.core.identity</code> (model and rendering), <code>telcontar.core.sheet</code> (records and README rules).</em></p>
+<ul>
+<li><strong>Sections</strong>, in order: <code>theme_domain</code>, <code>purpose</code>, <code>audience</code>, <code>scope</code>, <code>organisation</code>, <code>naming</code>, <code>profile</code>,
+  <code>key_concepts</code>, <code>main_actors</code>, <code>reference_documents</code>. Each is <code>{name, text, status, source, producer, at}</code>, with the
+  status <code>hypothesis</code> or <code>confirmed</code>. A text that contains <code>tct:begin</code>, <code>tct:end</code> or <code>tct:section</code> is refused.</li>
+<li><strong>Block.</strong> Each section has an anchor <code>&lt;!-- tct:section NAME --&gt;</code>. A hypothesis has the line <code>_(hypothesis)_</code> under it,
+  which is never read as an edit.</li>
+<li><strong>Records.</strong> A version of the sheet is the record <code>v&lt;N&gt;</code> of <code>sheet.jsonl</code>: <code>{version, sections, session_id, at}</code>. The
+  record <code>readme</code> is a pointer <code>{rendered_version, created, at}</code>: the version that the file shows, and whether the base
+  ever made the file. Saving the same sections makes no new version.</li>
+<li><strong>Discovery sessions</strong> are in <code>discovery.jsonl</code>, one record per session: <code>{status (open or closed), created, rounds
+  [{n, picks [{doc_id, path, zone, reason, detail, state (picked, read or skipped)}], digest_at_start, at}], hypotheses
+  [{id, about, statement, status (hypothesis, refuted or confirmed), confidence, evidence, source, producer, round, at}],
+  closed {by, reason, at}}</code>. A statement has at most 500 characters, and at most 10 pieces of evidence. The journey is in
+  <a href="../mcp-surface/#discovery-tools">MCP surface</a>.</li>
+</ul>
+<h3 id="when-the-readme-is-written">When the README is written<a class="headerlink" href="#when-the-readme-is-written" title="Permanent link">&para;</a></h3>
+<p>Writing the block needs no plan: the markers are the user's standing consent. The write is atomic, from a temporary file in
+<code>.tct/tmp</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>created</code></td>
+<td>no README existed; the base makes one once, never over an existing file</td>
+</tr>
+<tr>
+<td><code>updated</code>, <code>unchanged</code></td>
+<td>the block was written, or already right</td>
+</tr>
+<tr>
+<td><code>no_markers</code></td>
+<td>the README has no markers: never touched</td>
+</tr>
+<tr>
+<td><code>damaged</code></td>
+<td>a marker is doubled, missing or out of order: not touched</td>
+</tr>
+<tr>
+<td><code>missing</code></td>
+<td>the user deleted the README: not made again. An empty file that holds the two marker lines brings it back</td>
+</tr>
+<tr>
+<td><code>unreadable</code></td>
+<td>a symlink, or a file that is not UTF-8</td>
+</tr>
+<tr>
+<td><code>edited</code></td>
+<td>the user saved the file meanwhile: nothing is written</td>
+</tr>
+<tr>
+<td><code>busy</code></td>
+<td>the file is locked: the sheet is saved, and the README follows at the next save</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>there is no sheet yet</td>
+</tr>
+</tbody>
+</table>
+<p><code>kb.status</code> gives the state of the file as <code>readme</code> (<code>none</code>, <code>current</code>, <code>edited</code>, <code>no_markers</code>, <code>damaged</code>, <code>missing</code> or
+<code>unreadable</code>). <code>tct status</code> prints a <code>README:</code> line for the last four.</p>
+<h3 id="reading-an-edit-back">Reading an edit back<a class="headerlink" href="#reading-an-edit-back" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The file is compared with the version that the pointer names, never with the latest saved one. The pointer moves only
+  after the README was written, so a crash in between is never read as a person's edit.</li>
+<li>A section that the user edited becomes <code>confirmed</code>, source <code>human</code>, producer <code>user</code>, in a new version.</li>
+<li>A section whose anchor is missing is unchanged. A damaged block (a doubled or unknown anchor, a reserved string) is not
+  read at all: telcontar never guesses.</li>
+<li>A model never overwrites a section that is <code>confirmed</code> or <code>human</code>: the item is listed in <code>dropped</code>.</li>
+</ul>
+<h2 id="source-interface">Source interface<a class="headerlink" href="#source-interface" title="Permanent link">&para;</a></h2>
+<p>The core reaches the files of a base through a <code>Source</code>, not through the file system directly (<code>telcontar.core.source</code>,
+ADR-19). It has <code>root</code>, <code>walk(ignored)</code>, <code>open(rel)</code> and <code>stat(rel)</code>. <code>FileSystemSource</code> is the only implementation.</p>
+<ul>
+<li>Paths are relative to the root, POSIX, <strong>exactly as the OS returns them</strong>. <code>open</code> and <code>stat</code> try the given spelling, then
+  its NFC and NFD forms. They confine the path, because it comes from a record (<code>path_outside_base</code>).</li>
+<li><code>walk</code> returns <code>items</code> (<code>rel</code>, <code>size</code>, <code>mtime_ns</code>, <code>offline</code>), <code>skipped</code>, <code>sub_bases</code> and <code>dirs</code>, each sorted. It never
+  hashes a file and never follows a link. It does not enter <code>.tct</code> or an ignored folder.</li>
+<li><code>offline</code> is true for a file that is only in the cloud (Windows file attributes); always false on POSIX.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th><code>skipped</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>link</code></td>
+<td>a symlink or a junction</td>
+</tr>
+<tr>
+<td><code>sub_base</code></td>
+<td>a folder with its own <code>.tct/kb.toml</code>, also listed in <code>sub_bases</code></td>
+</tr>
+<tr>
+<td><code>unreadable</code></td>
+<td>the OS refused the read</td>
+</tr>
+<tr>
+<td><code>undecodable</code></td>
+<td>a name that is not valid UTF-8</td>
+</tr>
+<tr>
+<td><code>special</code></td>
+<td>a socket or a device</td>
+</tr>
+</tbody>
+</table>
+<h2 id="kept-for-later">Kept for later<a class="headerlink" href="#kept-for-later" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Nested bases (MEC-20).</strong> A scan stops at a folder that holds its own <code>.tct/</code>, and reports it. Nothing more in 2.0.</li>
+<li><strong>Remote sources.</strong> The <code>Source</code> interface leaves room for a fingerprint per version and for declared write capabilities.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

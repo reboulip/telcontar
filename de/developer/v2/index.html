@@ -1,0 +1,2496 @@
+
+<!doctype html>
+<html lang="de" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Eine lokale Wissensverwaltung für Dokumente, die bei Ihnen bleiben">
+      
+      
+      
+      
+        <link rel="prev" href="../security-model/">
+      
+      
+        <link rel="next" href="decisions/">
+      
+      
+        
+          <link rel="alternate" href="../../../developer/v2/" hreflang="en">
+        
+          <link rel="alternate" href="../../../fr/developer/v2/" hreflang="fr">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Overview - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#telcontar-2x-overview" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Overview
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../developer/v2/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../fr/developer/v2/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Start
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Erste Schritte
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Benutzerhandbuch
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../contributing/" class="md-tabs__link">
+          
+  
+  
+  Entwicklung (englisch)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Entwurf (englisch)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Erste Schritte
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schnellstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Konfiguration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benutzerhandbuch
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benutzerhandbuch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    So funktioniert es
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Abläufe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistenten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zustimmung und Regeln
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lokale Modelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Einsatz im Unternehmen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP-Werkzeuge (englisch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profilschema (englisch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entwicklung (englisch)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entwicklung (englisch)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entwurf (englisch)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entwurf (englisch)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#source-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#requirement-ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirement IDs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-specifications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detailed specifications
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delivery-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delivery plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repository-conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repository conventions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gate-g0-brief-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gate G0 brief (2026-11-29)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Gate G0 brief (2026-11-29)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#g0-outcome-2026-12-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G0 outcome (2026-12-05)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lokale Modelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="telcontar-2x-overview">Telcontar 2.x — Overview<a class="headerlink" href="#telcontar-2x-overview" title="Permanent link">&para;</a></h1>
+<p>Telcontar 2 is a <strong>local knowledge-management engine whose main product is an MCP server</strong>. One
+core library holds the logic. AI runtimes, a small local web app and the command line (<code>tct</code>) are
+its clients. These pages are for people and agents who change telcontar: they say what was decided,
+how it is built, and why.</p>
+<p>It keeps the safety base of 1.x (content identity, plan → approve → execute, never delete, undo
+journal, path guards, egress log), but not its host process.</p>
+<div class="admonition info">
+<p class="admonition-title">Status (2026-12-20)</p>
+<p>Roadmap Phases 28 to 38 are implemented, and gates G0 to G4 are passed. <strong>Gate G5 is open</strong>: the
+check on a clean Windows 11 machine. Until then these Windows-only parts are proven in CI dry
+runs only: the right-click menu, the MSI as a standard user and its uninstall actions, the owner
+check of the machine policy, the Claude Desktop extension.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">How to read the specs</p>
+<p>A spec describes the design. Its <em>Implemented</em> and <em>as built</em> notes describe the code. Where
+the two differ, the note is the rule.</p>
+</div>
+<h2 id="source-documents">Source documents<a class="headerlink" href="#source-documents" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q">Telcontar 2.x — Spécifications initiales</a> (French, v0.2)</td>
+<td>The reviewed functional specification. Holds the requirement IDs, the 1.x → 2.x inventory and the question register (Q-01…Q-32).</td>
+</tr>
+<tr>
+<td><a href="decisions/">Architecture decisions</a></td>
+<td>Every structural decision taken in the specification, with context and consequences.</td>
+</tr>
+<tr>
+<td><a href="architecture/">Architecture</a></td>
+<td>Components, process model, storage, data flow.</td>
+</tr>
+<tr>
+<td><a href="performance-backlog/">Performance backlog</a></td>
+<td>The performance work put off until after 2.0: measurements, target, steps, risks.</td>
+</tr>
+<tr>
+<td><code>specs/*.md</code> (below)</td>
+<td>Detailed, implementable specifications per subsystem. Sprint planners read these.</td>
+</tr>
+<tr>
+<td><code>ROADMAP.md</code>, Phases 28–38</td>
+<td>The delivery plan: one roadmap phase per sprint, with validation gates.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="requirement-ids">Requirement IDs<a class="headerlink" href="#requirement-ids" title="Permanent link">&para;</a></h2>
+<p>Roadmap items and specs cite the specification's stable IDs:</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Area</th>
+<th>Detailed in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCH-nn</code></td>
+<td>Architecture</td>
+<td><a href="architecture/">architecture.md</a>, <a href="specs/mcp-surface/">MCP surface</a>, <a href="specs/daemon-cli/">daemon &amp; CLI</a></td>
+</tr>
+<tr>
+<td><code>MEC-nn</code></td>
+<td>Deep mechanisms (repository, state, graph, policy)</td>
+<td><a href="specs/repository/">repository</a>, <a href="specs/document-state/">document state</a>, <a href="specs/knowledge-model/">knowledge model</a>, <a href="specs/safety-policy/">safety &amp; policy</a></td>
+</tr>
+<tr>
+<td><code>UC-xxx</code></td>
+<td>Macro use cases (DEC, CAP, BUN, PDC, VEN, DIA)</td>
+<td><a href="specs/workflows/">workflows</a></td>
+</tr>
+<tr>
+<td><code>APP-nn</code></td>
+<td>Local app</td>
+<td><a href="specs/app-runtime/">app &amp; embedded runtime</a></td>
+</tr>
+<tr>
+<td><code>INT-nn</code></td>
+<td>Runtime integration</td>
+<td><a href="specs/integration-deployment/">integration &amp; deployment</a></td>
+</tr>
+<tr>
+<td><code>DEP-nn</code></td>
+<td>Deployment &amp; cyber validation</td>
+<td><a href="specs/integration-deployment/">integration &amp; deployment</a>, <a href="specs/safety-policy/">safety &amp; policy</a></td>
+</tr>
+<tr>
+<td><code>Q-nn</code></td>
+<td>Question register entry (all 32 are decided)</td>
+<td><a href="decisions/">decisions</a></td>
+</tr>
+<tr>
+<td><code>ADR-nn</code></td>
+<td>Decision record on these pages</td>
+<td><a href="decisions/">decisions</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="detailed-specifications">Detailed specifications<a class="headerlink" href="#detailed-specifications" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Spec</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="specs/repository/">Repository</a></td>
+<td><code>.tct/</code> layout, record files, local state, identifiers, sync-safety, portable mode.</td>
+</tr>
+<tr>
+<td><a href="specs/document-state/">Document state</a></td>
+<td>File axis, knowledge levels L0–L4, markers, provenance per field, reliability, <code>tct status</code>.</td>
+</tr>
+<tr>
+<td><a href="specs/knowledge-model/">Knowledge model</a></td>
+<td>Ontology, fragments, concepts, knowledge units, contradictions, graph projection.</td>
+</tr>
+<tr>
+<td><a href="specs/mcp-surface/">MCP surface</a></td>
+<td>Tools, resources, prompts, instructions, elicitation, jobs/tasks, MCP Apps, skills, fallbacks.</td>
+</tr>
+<tr>
+<td><a href="specs/daemon-cli/">Daemon &amp; CLI</a></td>
+<td>Process model, single writer, IPC, <code>tct</code> commands, file watching.</td>
+</tr>
+<tr>
+<td><a href="specs/safety-policy/">Safety &amp; policy</a></td>
+<td>Plans and operations, trash vs quarantine, approval modes, policy approval, egress, sensitivity.</td>
+</tr>
+<tr>
+<td><a href="specs/profiles/">Profiles</a></td>
+<td>Markdown + YAML domain profiles, generic default profile, TOML conversion.</td>
+</tr>
+<tr>
+<td><a href="specs/workflows/">Workflows</a></td>
+<td>The six journeys (discovery, capitalisation, bundles, taxonomy, ventilation, dialogue) and the health check.</td>
+</tr>
+<tr>
+<td><a href="specs/local-inference/">Local inference</a></td>
+<td><code>telcontar[local]</code> tier 0 / tier 1, per-task routing, model distribution, ventilation cascade.</td>
+</tr>
+<tr>
+<td><a href="specs/app-runtime/">App &amp; embedded runtime</a></td>
+<td>Seven screens, shared views, view toolchain, i18n, Pydantic AI runtime.</td>
+</tr>
+<tr>
+<td><a href="specs/integration-deployment/">Integration &amp; deployment</a></td>
+<td><code>tct install</code>, setup wizard, packaging, signing, right-click, enterprise policy, supply chain.</td>
+</tr>
+<tr>
+<td><a href="specs/migration-1x/">Migration from 1.x</a></td>
+<td><code>.organizer/</code> → <code>.tct/</code> mapping.</td>
+</tr>
+<tr>
+<td><a href="specs/testing-validation/">Testing &amp; validation</a></td>
+<td>Test strategy, synthetic corpora, benchmarks, gates, 1.x suite pruning.</td>
+</tr>
+<tr>
+<td><a href="specs/poc-plan/">Phase 0 proofs of concept</a></td>
+<td>The proofs that close Phase 28, with go / no-go criteria.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="delivery-plan">Delivery plan<a class="headerlink" href="#delivery-plan" title="Permanent link">&para;</a></h2>
+<p>The specification's seven phases (0 to 6) became eleven roadmap phases, one sprint each. Five user
+validation gates sit between them.</p>
+<table>
+<thead>
+<tr>
+<th>Spec phase</th>
+<th>Roadmap phase</th>
+<th>What it delivered</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 Decide and prove</td>
+<td>28</td>
+<td>Decisions, seven proofs of concept, the synthetic corpora</td>
+<td><strong>G0</strong> decisions recorded</td>
+</tr>
+<tr>
+<td>1 Core and repository</td>
+<td>29</td>
+<td><code>.tct/</code> repository, scanner, local index, levels L0 and L1</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>30</td>
+<td><code>tct</code> CLI, status, profiles, whole-text extraction, migration from 1.x</td>
+<td><strong>G1</strong> <code>tct status</code> reliable on three corpora</td>
+</tr>
+<tr>
+<td>2 MCP server</td>
+<td>31</td>
+<td>Daemon, MCP facade with its read tools, file watching; the 1.x code removed</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>32</td>
+<td>Plans, approval, undo, trash, write tools, <code>tct install</code></td>
+<td><strong>G2</strong> one journey in two runtimes</td>
+</tr>
+<tr>
+<td>3 Knowledge</td>
+<td>33</td>
+<td>Fragments, analysis worklists, egress and sensitivity policy, local inference, search</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>34</td>
+<td>Knowledge graph, concepts, knowledge units, contradictions, discovery, dialogue</td>
+<td><strong>G3</strong> alpha <code>2.0.0a1</code></td>
+</tr>
+<tr>
+<td>4 Organisation</td>
+<td>35</td>
+<td>Taxonomy, placement, approval policy, ventilation, shared views</td>
+<td></td>
+</tr>
+<tr>
+<td>5 Structuring</td>
+<td>36</td>
+<td>Bundles, capitalisation, registers, health check</td>
+<td><strong>G4</strong> beta <code>2.0.0b1</code></td>
+</tr>
+<tr>
+<td>6 Delivery</td>
+<td>37</td>
+<td>Local app, embedded runtime, setup wizard, approval relaxations after G4</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>38</td>
+<td>Right-click menu, machine policy, Windows packages, 2.0 documentation</td>
+<td><strong>G5</strong> release <code>2.0.0</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="repository-conventions">Repository conventions<a class="headerlink" href="#repository-conventions" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The code is in the <code>telcontar/</code> package</strong> (<code>core</code>, <code>daemon</code>, <code>mcp</code>, <code>cli</code>, <code>web</code>, <code>agent</code>,
+  <code>install</code>). The 1.x folders (<code>host/</code>, <code>server/</code>, <code>config/</code>) were deleted on 2026-12-06: 1.x pinned
+  <code>mcp&lt;2</code>, so both could not share one environment. The <code>telcontar</code> command is an alias of <code>tct</code>.</li>
+<li><strong>1.x</strong> is in maintenance on the <code>maint/1.x</code> branch (from tag <code>v1.3.0</code>): security fixes only,
+  released as <code>v1.3.x</code> tags.</li>
+<li><strong>2.x pre-releases</strong> go through the normal <code>develop</code> → <code>main</code> PR and are tagged on <code>main</code>. CI marks
+  them as prereleases.</li>
+<li><strong>Validation uses synthetic corpora only</strong>, generated with their ground truth. See
+  <a href="specs/testing-validation/">Testing &amp; validation</a>.</li>
+<li><strong>The proof-of-concept code</strong> (<code>spikes/</code>) is no longer on <code>develop</code>. It stays at the tag
+  <code>g0-spikes</code>; its findings are in the <code>docs/developer/v2/poc/</code> pages.</li>
+</ul>
+<h2 id="gate-g0-brief-2026-11-29">Gate G0 brief (2026-11-29)<a class="headerlink" href="#gate-g0-brief-2026-11-29" title="Permanent link">&para;</a></h2>
+<p>This section is a dated record: what the proofs showed before the maintainer decided. Figures come
+from a 2 vCPU Linux container, GitHub runners and synthetic corpora (ADR-22).</p>
+<table>
+<thead>
+<tr>
+<th>Proof</th>
+<th>Result</th>
+<th>To confirm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="poc/graph-engine/">POC-1 graph</a></td>
+<td>LadybugDB works; on Windows it needs two OpenSSL DLLs shipped by us, and on Windows ARM64 it has no full-text search. Relate needs no DLL and contains model queries, but it is slower on 3-hop traversals and holds the graph in memory; on ARM64 it needs a wheel built by us</td>
+<td>LadybugDB with Relate as plan B (proposed), Relate, or SQLite (faster, no Cypher)</td>
+</tr>
+<tr>
+<td><a href="poc/mcp-sdk-v2/">POC-2 MCP SDK</a></td>
+<td>SDK 2.3.0 works, with our own code for a few gaps</td>
+<td>the workarounds</td>
+</tr>
+<tr>
+<td><a href="poc/local-inference/">POC-3 local models</a></td>
+<td>entities and PII accurate but slow (0.2 docs/s); document type good in German only</td>
+<td>tier 0 optional; entities and PII still local</td>
+</tr>
+<tr>
+<td><a href="poc/embedded-runtime/">POC-4 runtime</a></td>
+<td>Pydantic AI works (local stub only)</td>
+<td>Pydantic AI, without <code>pydantic-ai-skills</code></td>
+</tr>
+<tr>
+<td><a href="poc/view-toolchain/">POC-5 views</a></td>
+<td>Vite + Preact</td>
+<td>built pages committed to git</td>
+</tr>
+<tr>
+<td><a href="poc/daemon-ipc/">POC-6 daemon</a></td>
+<td>works, except that on Windows a daemon started by the MCP relay dies with its host</td>
+<td>WMI launch, another escape, or resume at next start</td>
+</tr>
+<tr>
+<td><a href="poc/windows-packaging/">POC-7 packaging</a></td>
+<td>unsigned per-user MSI built and tested in CI (132 MB); a standard user is refused where Windows Installer policy blocks unmanaged installs</td>
+<td>MSI with the zip as fallback; WiX version</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Safety findings, and how they were settled:</strong></p>
+<ul>
+<li>A client without elicitation could apply a plan with the <code>confirm_token</code> that the model sees. The
+  token alone never approves a plan now: without a form, <code>plan_apply</code> answers <code>approval_required</code>
+  and the user approves outside the model. See <a href="specs/safety-policy/#approval">Safety and policy</a>.</li>
+<li>The reference MCP Apps host does not declare MCP Apps, so approval in a view has its own token.</li>
+<li>A read-only LadybugDB can still read and write files from Cypher, so a parser lets only listed
+  statements through.</li>
+</ul>
+<p><strong>Found on the way:</strong> <code>lxml</code> 6.2.0 broke <code>.docx</code> extraction. Both <code>develop</code> and <code>maint/1.x</code> exclude
+that version.</p>
+<h3 id="g0-outcome-2026-12-05">G0 outcome (2026-12-05)<a class="headerlink" href="#g0-outcome-2026-12-05" title="Permanent link">&para;</a></h3>
+<p>The maintainer ran the acceptance book on a Windows ARM64 laptop and passed the gate (D-13: go). The
+full table is in <a href="decisions/#gate-g0-decisions-2026-12-05">decisions</a>. In short:</p>
+<ul>
+<li><strong>Graph engine:</strong> Relate by default, LadybugDB as fallback, behind the graph access layer.</li>
+<li><strong>Platforms:</strong> Windows x64 and ARM64, with an unsigned per-user MSI built with WiX 7.0.1, and the
+  zip as fallback.</li>
+<li><strong>Approval:</strong> without a form, the user approves outside the model. Unattended runs apply a plan
+  only under an approval policy.</li>
+<li><strong>Models:</strong> tier 0 optional; entities and PII local; classification opt-in. The embedded agent is
+  Pydantic AI without <code>pydantic-ai-skills</code>, with Chat Completions or Responses.</li>
+<li><strong>Specs and roadmap:</strong> the "Items to amend" of the seven reports are applied, tagged
+  <strong>G0 amendment (2026-12-05)</strong>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

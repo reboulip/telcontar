@@ -1,0 +1,2914 @@
+
+<!doctype html>
+<html lang="de" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Eine lokale Wissensverwaltung für Dokumente, die bei Ihnen bleiben">
+      
+      
+      
+      
+        <link rel="prev" href="../daemon-ipc/">
+      
+      
+      
+        
+          <link rel="alternate" href="../../../../../developer/v2/poc/windows-packaging/" hreflang="en">
+        
+          <link rel="alternate" href="../../../../../fr/developer/v2/poc/windows-packaging/" hreflang="fr">
+        
+          <link rel="alternate" href="./" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>POC-7 Windows Packaging - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#poc-7-windows-packaging-and-signing" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              POC-7 Windows Packaging
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sprache wechseln">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../../developer/v2/poc/windows-packaging/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../../fr/developer/v2/poc/windows-packaging/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Hauptnavigation" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Start
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Erste Schritte
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Benutzerhandbuch
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Referenz
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Entwicklung (englisch)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Entwurf (englisch)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Erste Schritte
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Erste Schritte
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schnellstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Konfiguration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benutzerhandbuch
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benutzerhandbuch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    So funktioniert es
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Abläufe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistenten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zustimmung und Regeln
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lokale Modelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Einsatz im Unternehmen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referenz
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referenz
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP-Werkzeuge (englisch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profilschema (englisch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entwicklung (englisch)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entwicklung (englisch)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entwurf (englisch)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entwurf (englisch)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lokale Modelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-as-run-and-deviations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol as run, and deviations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Protocol as run, and deviations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#signpath-foundation-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SignPath Foundation application
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#environment-and-pinned-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment and pinned versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-against-the-go-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results against the go criteria
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results against the go criteria">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-other-programs-saw-runner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What other programs saw (runner)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sizes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sizes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maintainer-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer checks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Maintainer checks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-the-test-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Get the test kit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unsigned-per-user-msi-follow-up-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unsigned per-user MSI (follow-up, 2026-11-30)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision-logic-package-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision logic (package format)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gaps-and-workarounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaps and workarounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unverified-assumptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unverified assumptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proposed-adr-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposed ADR update
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Proposed ADR update">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wix-701-revalidation-2026-12-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WiX 7.0.1 revalidation (2026-12-05)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-to-amend-phases-2938" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items to amend (Phases 29–38)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="poc-7-windows-packaging-and-signing">POC-7: Windows packaging and signing<a class="headerlink" href="#poc-7-windows-packaging-and-signing" title="Permanent link">&para;</a></h1>
+<div class="admonition note">
+<p class="admonition-title">Code of this proof of concept</p>
+<p>The <code>spikes/</code> folders this page names were deleted from <code>develop</code> (Phase 38, AM10). The code and
+the result files stay at the tag <a href="https://github.com/reboulip/telcontar/tree/g0-spikes"><code>g0-spikes</code></a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Outcome: provisional (no Go or No-go yet)</p>
+<p>CI run <a href="https://github.com/reboulip/telcontar/actions/runs/46245791211">46245791211</a>
+(2026-11-29, commit <code>708b150</code>) passed. On an <strong>elevated server</strong> runner, both MSIX variants
+installed and uninstalled, and the MCPB handshake worked. Only variant B made the registry verb
+and all written files visible to other programs, and it leaves them behind at uninstall. The go
+criterion (install <strong>without admin</strong>) is <strong>PENDING — maintainer (G0)</strong>.</p>
+</div>
+<div class="admonition danger">
+<p class="admonition-title">2026-11-29: builds stay unsigned</p>
+<p>SignPath Foundation refused the application for now. Unsigned MSIX packages are for
+testing only, and one with executables needs admin rights
+(<a href="https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package">Microsoft Learn</a>).
+So <strong>MSIX-first does not apply</strong> to 2.0. The maintainer chose an <strong>unsigned per-user MSI</strong>,
+with the zip kept beside it. Neither an MSI nor an unsigned winget package was tested here. The MSIX
+results below stay useful for the backlog signing item, and the MSIX maintainer checks
+(steps 1 to 11) are optional until then. Step 12 (<code>.mcpb</code>) is still wanted at G0.</p>
+</div>
+<h2 id="question">Question<a class="headerlink" href="#question" title="Permanent link">&para;</a></h2>
+<p>Can the existing PyInstaller build be delivered as an MSIX that a user installs without admin
+rights, with <code>tct</code> on PATH, a per-user Explorer verb and a clean uninstall? Does the MCPB <code>binary</code>
+server type accept the same build? Which package format does Phase 38 produce (ADR-20, Q-17)?</p>
+<h2 id="protocol-as-run-and-deviations">Protocol as run, and deviations<a class="headerlink" href="#protocol-as-run-and-deviations" title="Permanent link">&para;</a></h2>
+<p>Protocol, in <code>.github/workflows/poc-windows-packaging.yml</code> (spike code in
+<code>spikes/windows-packaging/</code>):</p>
+<ol>
+<li><code>bundle</code>: the build steps of <code>windows-build.yml</code>, copied without the provenance
+   attestation, so the proof publishes nothing and needs no write permission.</li>
+<li><code>msix</code>: lay out the bundle plus a frozen probe, pack two variants with <code>makeappx</code>, sign them
+   with a throwaway self-signed certificate (<code>signtool</code>), upload them with the public <code>.cer</code>.
+   Then try to install, check and uninstall each one on the runner (best effort).</li>
+<li><code>mcpb</code>: validate and pack a <code>binary</code> server manifest, unpack it, and run an MCP handshake with
+   the unpacked executable.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Package name</th>
+<th>Manifest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>TelcontarPoc.A</code></td>
+<td>default MSIX virtualization</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>TelcontarPoc.B</code></td>
+<td><code>desktop6</code> registry and file system write virtualization disabled, restricted capability <code>unvirtualizedResources</code></td>
+</tr>
+</tbody>
+</table>
+<p>Deviations from the <a href="../../specs/poc-plan/">spec</a>:</p>
+<ul>
+<li>The test certificate is self-signed, so an administrator must trust it once on the VM. The
+  install itself is then done by a standard user. A certificate that chains to a public root
+  should need no such step; this POC does not test that.</li>
+<li>The packaged build is the 1.x bundle. <code>tct</code> is an execution alias for <code>telcontar-cli.exe</code>, so
+  <code>tct --version</code> prints <code>telcontar &lt;version&gt;</code>, not the 2.x output.</li>
+<li>A probe executable stands in for <code>tct install explorer</code> and <code>tct install &lt;runtime&gt;</code>.</li>
+<li>The CI install step is the only step allowed to fail. Its outcome goes to
+  <code>install-step-outcome.txt</code> in the artifact <code>poc7-install-results</code>, to the job summary and to a
+  warning.</li>
+</ul>
+<h3 id="signpath-foundation-application">SignPath Foundation application<a class="headerlink" href="#signpath-foundation-application" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application</td>
+<td>filed by the maintainer</td>
+</tr>
+<tr>
+<td>Application date</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>Outcome</td>
+<td>refused for now: the project is not yet adopted widely enough (2026-11-29)</td>
+</tr>
+</tbody>
+</table>
+<p>Windows builds therefore stay unsigned and signing is in the roadmap backlog (ADR-20, amended). The
+Certum certificate that was the fallback is not bought for now. Details are in the
+<a href="../../specs/integration-deployment/">deployment spec</a>.</p>
+<h2 id="environment-and-pinned-versions">Environment and pinned versions<a class="headerlink" href="#environment-and-pinned-versions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI runner</td>
+<td>image <code>windows-2025-vs2026</code> 20261123.321.1; Windows Server 2025 Datacenter 24H2, build 26100; elevated <code>runneradmin</code></td>
+</tr>
+<tr>
+<td>Windows PowerShell</td>
+<td>5.1.26100.33822</td>
+</tr>
+<tr>
+<td><code>makeappx</code>, <code>signtool</code></td>
+<td>Windows SDK 10.0.26100.0</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.12</td>
+</tr>
+<tr>
+<td>PyInstaller</td>
+<td>6.22.3 (from <code>uv.lock</code>)</td>
+</tr>
+<tr>
+<td><code>mcp</code> (handshake client)</td>
+<td>1.28.0 (from <code>uv.lock</code>)</td>
+</tr>
+<tr>
+<td><code>@anthropic-ai/mcpb</code></td>
+<td>2.1.2 (its own npm dependencies are not locked)</td>
+</tr>
+<tr>
+<td>MCPB manifest version</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>MSIX version</td>
+<td><code>2.0.0.0</code> (from <code>2.0.0.dev0</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Not measured: a standard user, Windows 11 or 10 client editions, Explorer, Claude Desktop, ARM64,
+Intune or App Installer deployment, upgrade between versions, antivirus, AppLocker or WDAC,
+SmartScreen.</p>
+<h2 id="results-against-the-go-criteria">Results against the go criteria<a class="headerlink" href="#results-against-the-go-criteria" title="Permanent link">&para;</a></h2>
+<p>The go criterion for MSIX-first: step (2) of the spec works without admin. A PASS below covers only
+what the row names; "runner" means the elevated server session.</p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Threshold</th>
+<th>Measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bundle wrapped into a signed MSIX in CI</td>
+<td>both variants</td>
+<td>A and B packed and signed, <code>CN=Telcontar POC Test</code></td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Install and uninstall, runner (not the go criterion)</td>
+<td>both variants</td>
+<td>A and B: every phase <code>ok</code> (install 32 s and 19 s)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td><code>tct</code> on PATH, runner</td>
+<td><code>tct --version</code> answers</td>
+<td><code>where.exe tct</code> finds the alias; prints <code>telcontar 2.0.0.dev0</code> (A and B)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Registry verb visible to other programs, runner, variant A</td>
+<td>both keys visible</td>
+<td>written and seen inside the package; absent outside</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Registry verb visible to other programs, runner, variant B</td>
+<td>both keys visible</td>
+<td>both keys visible outside</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Written files visible to other programs, runner, variant A</td>
+<td>all five</td>
+<td>three of five (see below)</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Written files visible to other programs, runner, variant B</td>
+<td>all five</td>
+<td>five of five</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Uninstall removes package, aliases, program files, package data, runner</td>
+<td>all gone</td>
+<td>all gone (A and B)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Install by a standard user</td>
+<td>no elevation</td>
+<td>MSI installed from a downloaded file on the maintainer's laptop (an administrator account, x64 MSI under ARM64 emulation): SmartScreen warning only, no administrator prompt. A non-administrator account was not tested on a client machine; the maintainer reports an equivalent install working in their company</td>
+<td>PARTIAL (maintainer, G0 book R-02, 2026-12-02, WiX 5.0.2); risk accepted, the zip stays the fallback (D-10)</td>
+</tr>
+<tr>
+<td><code>tct</code> on PATH for a standard user</td>
+<td>answers in a new terminal</td>
+<td><code>where.exe tct</code> finds <code>%LOCALAPPDATA%\Programs\Telcontar\tct.exe</code>; <code>tct --version</code> prints <code>telcontar 2.0.0.dev0</code>, but "a little slow" to answer (first-run scan only); 0.42 s on the next two calls (WiX 7 revalidation, 2026-12-05)</td>
+<td>PASS for the administrator account (maintainer)</td>
+</tr>
+<tr>
+<td>Registry verb in Explorer</td>
+<td>shown and runs</td>
+<td>—</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>Clean uninstall on a client VM</td>
+<td>leftovers listed and accepted</td>
+<td>MSI install, update to 2.0.1 and uninstall done on the maintainer's laptop; the output was not recorded</td>
+<td>REPORTED DONE (maintainer, 2026-12-02, WiX 5.0.2); repeated with WiX 7.0.1 on 2026-12-05, identical</td>
+</tr>
+<tr>
+<td>MCPB <code>binary</code> accepts the executable: validate, pack, unpack, handshake</td>
+<td>all succeed</td>
+<td>all succeeded; 45 tools, none of the required ones missing</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>MCPB installs in Claude Desktop</td>
+<td>tools listed</td>
+<td>installed, 45 tools listed, uninstall clean. The install path is awkward (Settings, Desktop app, Extensions, Advanced settings, Install extension): document it</td>
+<td>PASS (maintainer, G0 book R-03, 2026-12-02)</td>
+</tr>
+<tr>
+<td>SignPath application</td>
+<td>date and outcome recorded</td>
+<td>refused for now (reported by the maintainer, 2026-11-29); filing date not recorded</td>
+<td>PASS (outcome recorded)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-other-programs-saw-runner">What other programs saw (runner)<a class="headerlink" href="#what-other-programs-saw-runner" title="Permanent link">&para;</a></h3>
+<p>"Visible" is what the unpackaged check script saw after the probe wrote from inside the package.</p>
+<table>
+<thead>
+<tr>
+<th>Written by the package</th>
+<th>A: visible</th>
+<th>A: after uninstall</th>
+<th>B: visible</th>
+<th>B: after uninstall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two <code>HKCU\Software\Classes</code> verbs</td>
+<td>no (private hive)</td>
+<td>gone</td>
+<td>yes</td>
+<td><strong>remain</strong></td>
+</tr>
+<tr>
+<td>Change to an existing <code>%APPDATA%</code> file</td>
+<td>yes</td>
+<td>remains</td>
+<td>yes</td>
+<td>remains</td>
+</tr>
+<tr>
+<td>New file in an existing <code>%APPDATA%</code> folder</td>
+<td>yes</td>
+<td>remains</td>
+<td>yes</td>
+<td>remains</td>
+</tr>
+<tr>
+<td>New folder and file under <code>%APPDATA%</code></td>
+<td>no (private copy)</td>
+<td>gone</td>
+<td>yes</td>
+<td>remains</td>
+</tr>
+<tr>
+<td>New folder and file under <code>%LOCALAPPDATA%</code></td>
+<td>no (private copy)</td>
+<td>gone</td>
+<td>yes</td>
+<td>remains</td>
+</tr>
+<tr>
+<td>New folder and file under <code>%USERPROFILE%</code></td>
+<td>yes</td>
+<td>remains</td>
+<td>yes</td>
+<td>remains</td>
+</tr>
+</tbody>
+</table>
+<p>The third row differs from a plain reading of Microsoft's description (new <code>AppData</code> files go to
+the private location): here, a new file in a folder that already existed went to the real one.</p>
+<h3 id="sizes">Sizes<a class="headerlink" href="#sizes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Package layout (bundle and probe)</td>
+<td>336.8 MB, 3319 files</td>
+</tr>
+<tr>
+<td><code>telcontar-poc-A.msix</code> / <code>-B.msix</code></td>
+<td>177.8 MB each</td>
+</tr>
+<tr>
+<td><code>telcontar-poc.mcpb</code></td>
+<td>145.5 MB packed, 259.6 MB unpacked, 3070 files</td>
+</tr>
+</tbody>
+</table>
+<h2 id="maintainer-checks">Maintainer checks<a class="headerlink" href="#maintainer-checks" title="Permanent link">&para;</a></h2>
+<p>You need a disposable Windows 11 VM with an administrator account and a standard account.</p>
+<h3 id="get-the-test-kit">Get the test kit<a class="headerlink" href="#get-the-test-kit" title="Permanent link">&para;</a></h3>
+<p>The artifacts <code>poc7-msix</code> (348 MB) and <code>poc7-mcpb</code> (152 MB) of run 46245791211 are kept 14 days,
+<strong>until 2026-12-13</strong>. Download them with a signed-in GitHub account, either from the run page
+(section "Artifacts", then extract each zip) or with <code>gh</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">gh</span> <span class="n">run</span> <span class="n">download</span> <span class="n">46245791211</span> <span class="n">-R</span> <span class="n">reboulip</span><span class="p">/</span><span class="n">telcontar</span> <span class="n">-n</span> <span class="n">poc7-msix</span> <span class="n">-D</span> <span class="n">C</span><span class="p">:\</span><span class="n">poc</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">gh</span> <span class="n">run</span> <span class="n">download</span> <span class="n">46245791211</span> <span class="n">-R</span> <span class="n">reboulip</span><span class="p">/</span><span class="n">telcontar</span> <span class="n">-n</span> <span class="n">poc7-mcpb</span> <span class="n">-D</span> <span class="n">C</span><span class="p">:\</span><span class="n">poc-mcpb</span>
+</code></pre></div>
+<p>Both accounts must be able to read these folders. <code>install_check.ps1</code>, the <code>.cer</code> and the two
+<code>.msix</code> files must be directly in <code>C:\poc</code>.</p>
+<p>If the artifacts have expired, build new ones: open the run and choose "Re-run all jobs" (GitHub
+allows this for 30 days after the run), or push a change under <code>spikes/windows-packaging/</code> to a
+<code>feat/**</code> branch. The "Run workflow" button appears only once the workflow file is on the default
+branch. Each run makes a new certificate, so use the <code>.cer</code> and <code>.msix</code> of the same download. A
+re-run has not been tried.</p>
+<h3 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h3>
+<p>Open Windows PowerShell. Each phase writes a JSON file to
+<code>%USERPROFILE%\telcontar-poc-results\</code>; keep these files. In the commands below, <code>ic</code> means:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">C</span><span class="p">:\</span><span class="n">poc</span><span class="p">\</span><span class="n">install_check</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Account</th>
+<th>How</th>
+<th>Check</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>admin, elevated</td>
+<td><code>ic -Phase TrustCert</code></td>
+<td>the certificate is imported into <code>LocalMachine\TrustedPeople</code></td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>standard</td>
+<td><code>ic -Phase Cleanup</code>, then <code>ic -Phase Prepare</code></td>
+<td><code>%APPDATA%\TelcontarPocCfg\existing.json</code> exists before install</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>standard</td>
+<td><code>ic -Phase Install -Variant A</code></td>
+<td>succeeds with no elevation prompt; <code>session.elevated</code> is <code>false</code></td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>standard, new terminal</td>
+<td><code>where.exe tct</code>, <code>tct --version</code></td>
+<td>the alias resolves and prints a version</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>standard</td>
+<td><code>ic -Phase Check -Variant A</code></td>
+<td>compare <code>outside_view</code> with the runner table above</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>standard</td>
+<td>Explorer: right-click a folder, then a folder background ("Show more options")</td>
+<td>is "Telcontar POC" there (not expected for A); a click appends to <code>%USERPROFILE%\telcontar-poc-clicked.txt</code></td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>standard</td>
+<td>in an MCP client, add a stdio server with command <code>tct</code> and argument <code>--mcp-server</code></td>
+<td>the server starts and its tools are listed (stdio through the alias)</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>standard</td>
+<td><code>ic -Phase Uninstall -Variant A</code> (or Settings &gt; Apps)</td>
+<td>alias and program files gone; note what is left in <code>outside_view</code> and <code>private_store</code></td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>standard</td>
+<td><code>ic -Phase Cleanup -Variant B</code>, <code>ic -Phase Prepare -Variant B</code>, then steps 3 to 8 with variant B</td>
+<td>same checks; install without elevation; after uninstall, does the leftover verb still show in Explorer</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>standard</td>
+<td><code>ic -Phase Cleanup</code></td>
+<td>test files and keys are removed</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>admin, elevated</td>
+<td><code>ic -Phase UntrustCert</code></td>
+<td>the test certificate is removed</td>
+<td>PENDING — maintainer (G0)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>standard</td>
+<td>open <code>C:\poc-mcpb\telcontar-poc.mcpb</code> with Claude Desktop, install, then remove it</td>
+<td>install succeeds, the server starts, its tools are listed</td>
+<td>PASS (maintainer, 2026-12-02): 45 tools</td>
+</tr>
+<tr>
+<td>13</td>
+<td>—</td>
+<td>SignPath Foundation mail</td>
+<td>record the application date and the outcome above</td>
+<td>outcome recorded: refused (2026-11-29); filing date not recorded</td>
+</tr>
+</tbody>
+</table>
+<p>Run one variant at a time: both declare the alias <code>tct.exe</code>.</p>
+<h2 id="unsigned-per-user-msi-follow-up-2026-11-30">Unsigned per-user MSI (follow-up, 2026-11-30)<a class="headerlink" href="#unsigned-per-user-msi-follow-up-2026-11-30" title="Permanent link">&para;</a></h2>
+<p>Run <a href="https://github.com/reboulip/telcontar/actions/runs/46390979371">46390979371</a>, job <code>msi</code> of the same workflow, Windows Server 2025 runner. The MSI is built with
+WiX 5.0.2 (MS-RL, no maintenance-fee EULA) from <code>spikes/windows-packaging/msi/telcontar.wxs</code>.
+It installs to <code>%LOCALAPPDATA%\Programs\Telcontar</code>, adds that folder to the user <code>PATH</code>, adds a
+Start menu shortcut, and makes <code>tct.exe</code> as a copy of the console executable at install time.</p>
+<table>
+<thead>
+<tr>
+<th>Measure or check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Size</td>
+<td>132.3 MB (the zip of the same build: 157.8 MB); 336 MB installed, 3,259 files</td>
+</tr>
+<tr>
+<td>Longest installed path</td>
+<td>164 characters (runner profile)</td>
+</tr>
+<tr>
+<td>Install, upgrade, uninstall</td>
+<td>about 14, 25 and 13 s, all exit 0</td>
+</tr>
+<tr>
+<td>Package declares that it needs no elevation</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>tct --version</code> from the new user <code>PATH</code>; MCP handshake from the installed program</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Upgrade 2.0.0 to 2.0.1</td>
+<td>one entry, one <code>PATH</code> entry</td>
+</tr>
+<tr>
+<td>Uninstall</td>
+<td>no file, folder, shortcut, <code>PATH</code> entry or entry left</td>
+</tr>
+<tr>
+<td>Standard account, machine as it is</td>
+<td><strong>refused</strong>, 1625 "forbidden by system policy"</td>
+</tr>
+<tr>
+<td>Same account, policy <code>DisableMSI</code> set to 0</td>
+<td>installed, exit 0, no elevation</td>
+</tr>
+</tbody>
+</table>
+<p>The runner has no <code>DisableMSI</code> value in the registry, yet Windows Installer reports
+<code>DisableMsi is 1</code>: unmanaged installs by non-administrators are blocked
+(<a href="https://learn.microsoft.com/en-us/windows/win32/msi/disablemsi">DisableMSI</a>). So the package is
+sound and the machine policy decides. A Windows 11 client and a managed PC are <strong>not tested</strong>:
+where the policy is 1 or 2, a standard user cannot install any unsigned per-user MSI and needs the
+zip, or a deployment by IT.</p>
+<h2 id="decision-logic-package-format">Decision logic (package format)<a class="headerlink" href="#decision-logic-package-format" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Observation at G0</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A standard user installs a variant, <code>tct</code> is on PATH, the verb and config files reach other programs, uninstall is clean</td>
+<td>MSIX-first for Phase 38, with that variant</td>
+</tr>
+<tr>
+<td>Only variant B makes the verb and files visible</td>
+<td>MSIX-first with variant B; record that Windows leaves those writes at uninstall, and require "Remove integrations" first</td>
+</tr>
+<tr>
+<td>Standard-user install works but neither variant makes the verb or files usable</td>
+<td>decide at G0: MSI (WiX), or MSIX plus integrations written by an unpackaged step</td>
+</tr>
+<tr>
+<td>A standard user cannot install either variant</td>
+<td>MSI (WiX) for Phase 38; keep the zip</td>
+</tr>
+<tr>
+<td><code>.mcpb</code> fails in CI or in Claude Desktop</td>
+<td>keep MSIX or MSI decision; amend the MCPB item of Phase 38</td>
+</tr>
+</tbody>
+</table>
+<p>The runner results match the second row (variant B). This holds only if a standard user can install
+variant B, which is not tested yet.</p>
+<h2 id="gaps-and-workarounds">Gaps and workarounds<a class="headerlink" href="#gaps-and-workarounds" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Variant B leaves the verbs after uninstall, while the alias they call is removed: Explorer would
+  keep a dead entry. Workaround: run "Remove integrations" before uninstall, as the deployment spec
+  already asks, because MSIX cannot run code at uninstall.</li>
+<li>Variant A cannot add the Explorer verb from the packaged process.</li>
+<li>Variant A: a data folder that the package creates under <code>%LOCALAPPDATA%</code> is private and removed at
+  uninstall (inferred from the probe's test folder). That conflicts with the spec's "default keep"
+  for indexes and models, and an unpackaged <code>tct</code> would not see the folder.</li>
+<li><code>mcpb pack</code> dropped 189 bundle files by its default patterns (178 <code>*.map</code>, 11
+  <code>package-lock.json</code>, all under <code>nicegui</code>). The MCP handshake still worked; the web UI was not
+  started from the unpacked bundle.</li>
+<li>The POC copies the build steps of <code>windows-build.yml</code>; keep both in step until Phase 38.</li>
+<li>GitHub warns that some actions used here target Node.js 20, which is deprecated.</li>
+</ul>
+<h2 id="unverified-assumptions">Unverified assumptions<a class="headerlink" href="#unverified-assumptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A package that declares <code>unvirtualizedResources</code> can be sideloaded by a standard user. On the
+  elevated runner it installed without Store approval.</li>
+<li>Explorer reads the verbs that variant B writes. They are visible in the registry; Explorer itself
+  was not tested.</li>
+<li>The execution alias passes standard <strong>input</strong> through, which a stdio MCP server needs. Output
+  through the aliases was captured; no MCP session was run through <code>tct</code>.</li>
+<li>A Windows 11 client behaves like the Server 2025 runner for virtualization.</li>
+<li>Sideloading is enabled by default on the target machines; enterprise policy can turn it off.</li>
+<li>The SignPath certificate subject can be used as the MSIX <code>Publisher</code>.</li>
+<li>Claude Desktop accepts a <code>binary</code> bundle of this size. The CI handshake only imitates a host.</li>
+<li>Windows 11 also offers per-key exclusions (<code>virtualization:ExcludedKeys</code>); not tested here.</li>
+</ul>
+<p>Sources: Microsoft Learn,
+<a href="https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization">Flexible virtualization</a>,
+<a href="https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-extensions">packaging extensions</a>,
+<a href="https://learn.microsoft.com/en-us/windows/msix/package/create-certificate-package-signing">signing certificate</a>;
+<a href="https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md">MCPB manifest</a>.</p>
+<h2 id="proposed-adr-update">Proposed ADR update<a class="headerlink" href="#proposed-adr-update" title="Permanent link">&para;</a></h2>
+<p>ADR-20 was amended on 2026-11-29 (signing deferred). Text to add after the maintainer checks:</p>
+<blockquote>
+<p><strong>Phase 0 outcome (POC-7, [date]):</strong> Windows package format: unsigned per-user MSI (WiX),
+zip kept; not tested in Phase 28. The MCPB <code>binary</code> server type accepts the PyInstaller build in CI;
+Claude Desktop [accepts / does not accept] it. MSIX waits for code signing.</p>
+</blockquote>
+<h3 id="wix-701-revalidation-2026-12-05">WiX 7.0.1 revalidation (2026-12-05)<a class="headerlink" href="#wix-701-revalidation-2026-12-05" title="Permanent link">&para;</a></h3>
+<p>Decision D-09 moves the build to WiX 7.0.1 (the tool is MS-RL; its maintenance-fee EULA <code>wix7</code> is
+accepted in the workflow with <code>-acceptEula wix7</code>, for a personal open-source project below the
+organisation threshold). <code>telcontar.wxs</code> uses no WiX extension, so the MSI holds no WiX code.
+Run <a href="https://github.com/reboulip/telcontar/actions/runs/47568287356">47568287356</a> (branch
+<code>feat/msi-wix7</code>): the 15 checks of <code>msi_check.ps1</code> pass as with 5.0.2 (install 18 s, upgrade to
+2.0.1 keeps one entry and <code>PATH</code> once, uninstall leaves nothing, <code>tct</code> handshake with 45 tools);
+the MSI is 132.5 MB, built in 74 to 80 s. A non-administrator account is still refused with code
+1625 on the runner and installs with <code>DisableMSI=0</code>. The maintainer repeated the install, update
+and uninstall on the laptop with these MSIs (G0 book R-02, steps 9 to 14, 2026-12-05): everything
+behaves as with 5.0.2, still with the SmartScreen warning and no administrator prompt. <code>tct --version</code>
+is slow on the first call only (Defender's first-run scan) and takes 0.42 s afterwards, under the 1.5 s startup budget.</p>
+<h2 id="items-to-amend-phases-2938">Items to amend (Phases 29–38)<a class="headerlink" href="#items-to-amend-phases-2938" title="Permanent link">&para;</a></h2>
+<p>Proposed, to confirm at G0:</p>
+<ul>
+<li>Backlog signing item (MSIX): declare <code>unvirtualizedResources</code> and disable write
+  virtualization (or test the Windows 11 per-key exclusions first).</li>
+<li>Phase 38, uninstall: the settings screen and the user docs must require "Remove integrations"
+  before removing the package.</li>
+<li>Phase 38, MCPB: decide whether to leave the windowed executable and the web UI files out of the
+  extension to reduce its size.</li>
+</ul>
+<p><strong>Added 2026-11-30.</strong> AM3: keep the zip beside the MSI and document the Windows Installer policy
+refusal (1625); choose the WiX version (5.0.2 needs no EULA). <strong>Decided at G0 (D-09): WiX 7.0.1</strong>, see the follow-up below.</p>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>Evidence: run 46245791211, artifacts <code>poc7-install-results</code> (one JSON file per phase and variant)
+and <code>poc7-mcpb</code> (<code>validate.log</code>, <code>pack.log</code>, <code>mcpb-check.json</code>); sizes and checksums of the MSIX
+files are in the build log and in <code>build-info.json</code> of <code>poc7-msix</code>. To run again, see "Get the test
+kit".</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

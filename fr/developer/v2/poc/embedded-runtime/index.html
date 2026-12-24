@@ -1,0 +1,2615 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous">
+      
+      
+      
+      
+        <link rel="prev" href="../local-inference/">
+      
+      
+        <link rel="next" href="../view-toolchain/">
+      
+      
+        
+          <link rel="alternate" href="../../../../../developer/v2/poc/embedded-runtime/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../../de/developer/v2/poc/embedded-runtime/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>POC-4 Embedded Runtime - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#poc-4-embedded-runtime-on-pydantic-ai" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              POC-4 Embedded Runtime
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../../developer/v2/poc/embedded-runtime/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../../de/developer/v2/poc/embedded-runtime/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Premiers pas
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Guide d'utilisation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Développeurs (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Conception (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Premiers pas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Premiers pas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Démarrage rapide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'utilisation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide d'utilisation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comment ça marche
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parcours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accord et règles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Déploiement en entreprise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outils MCP (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schéma des profils (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Développeurs (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Développeurs (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conception (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conception (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-as-run-and-deviations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol as run and deviations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#environment-and-pinned-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment and pinned versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-vs-go-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results vs go criteria
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results vs go criteria">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-was-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What was verified
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reasoning_effort-retry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reasoning_effort retry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependency-weight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependency weight
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maintainer-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gaps-and-workarounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaps and workarounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unverified-assumptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unverified assumptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proposed-adr-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposed ADR update
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-to-amend-phases-29-38" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items to amend (Phases 29-38)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="poc-4-embedded-runtime-on-pydantic-ai">POC-4 — Embedded runtime on Pydantic AI<a class="headerlink" href="#poc-4-embedded-runtime-on-pydantic-ai" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Outcome: Go with workarounds — provisional</p>
+<p>Pydantic AI drives the POC-2 server: tools, prompts, resources and elicitation work, the
+<code>reasoning_effort</code> retry is ported, the added weight is under 60 MB, and the model is offered
+no shell or file tool. All of this ran against a local stub, not a real model. A real provider
+and the Windows keyring are pending the maintainer check at gate G0.</p>
+</div>
+<h2 id="question">Question<a class="headerlink" href="#question" title="Permanent link">&para;</a></h2>
+<p>Can the embedded runtime be built on Pydantic AI (ADR-15): telcontar's MCP facade through the
+framework's MCP client, a key from the OS keyring, an OpenAI-compatible provider, streaming, a
+skill, and nothing else the model can reach?</p>
+<h2 id="protocol-as-run-and-deviations">Protocol as run and deviations<a class="headerlink" href="#protocol-as-run-and-deviations" title="Permanent link">&para;</a></h2>
+<p>The agent (<a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/embedded-runtime/runtime.py"><code>spikes/embedded-runtime/runtime.py</code></a>;
+tag <code>g0-spikes</code>, the folder was removed from <code>develop</code> in Phase 37) connects to the
+<a href="../mcp-sdk-v2/">POC-2</a> server, used unchanged, through <code>MCPToolset</code>. It loads a skill, then does
+status, plan, preview and apply. The server only simulates plans.</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripted_checks.py</code></td>
+<td>110 checks with Pydantic AI's <code>FunctionModel</code> / <code>TestModel</code> and the stub</td>
+</tr>
+<tr>
+<td><code>stub_llm.py</code></td>
+<td>local OpenAI-compatible endpoint: streaming, scripted tool calls, HTTP 400s</td>
+</tr>
+<tr>
+<td><code>stream_run.py</code></td>
+<td>the two-step skill with tokens on stdout</td>
+</tr>
+<tr>
+<td><code>measure_weight.py</code></td>
+<td>installed size added, and resolution for other platforms</td>
+</tr>
+</tbody>
+</table>
+<p>Deviations from the <a href="../../specs/poc-plan/#poc-4-embedded-runtime-pydantic-ai">protocol</a>:</p>
+<ul>
+<li><strong>No real model.</strong> No LLM key is available here. The stub walks a fixed script, so whether a
+  model follows the skill well was not measured.</li>
+<li><strong>No local endpoint.</strong> Ollama is not installed here.</li>
+<li><strong>Throwaway keyring.</strong> <code>keyrings.alt</code> in a temporary <code>XDG_DATA_HOME</code>, not an OS keyring.</li>
+<li>fast-agent was <strong>not</strong> evaluated: no go criterion failed.</li>
+</ul>
+<h2 id="environment-and-pinned-versions">Environment and pinned versions<a class="headerlink" href="#environment-and-pinned-versions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pydantic-ai-slim[openai,mcp]</code></td>
+<td>2.77.0 (released 2026-11-28)</td>
+</tr>
+<tr>
+<td><code>pydantic-ai-skills</code> / <code>pydantic-ai-harness</code></td>
+<td>2.1.3 / 0.77.0</td>
+</tr>
+<tr>
+<td><code>fastmcp-slim</code> (pulled by the <code>mcp</code> extra; it is the MCP client)</td>
+<td>4.2.6</td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td>2.3.0, same pin as POC-2</td>
+</tr>
+<tr>
+<td><code>openai</code> / <code>keyring</code> / <code>keyrings.alt</code></td>
+<td>3.60.0 / 25.7.0 / 5.0.2</td>
+</tr>
+<tr>
+<td>Python / OS</td>
+<td>3.13.15 and 3.12.14, Linux x86_64 container, 2 vCPU</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Co-installation with <code>mcp</code> 2.3.0 works.</strong> <code>fastmcp-slim</code> requires <code>mcp&gt;=2.3.0,&lt;3</code>.</p>
+<p>Resolution with wheels only (<code>uv pip compile</code>, nothing installed or run) succeeds for Windows x64
+and Linux x64, on Python 3.12 and 3.13.</p>
+<p>Not measured: Windows at run time, a real model, Ollama, an OS keyring, network traffic of the
+libraries, token usage or cost, the weight inside the PyInstaller build.</p>
+<h2 id="results-vs-go-criteria">Results vs go criteria<a class="headerlink" href="#results-vs-go-criteria" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Threshold</th>
+<th>Measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tools, prompts, resources and elicitation work</td>
+<td>all four</td>
+<td>over stdio on 2026-07-28 and 2025-11-25; tools and elicitation also in-process</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>The <code>reasoning_effort</code> retry can be ported</td>
+<td>ported</td>
+<td>wrapper model, streamed and not, OpenAI and Azure clients, stub only</td>
+<td>PASS (stub)</td>
+</tr>
+<tr>
+<td>Dependency weight added to the install</td>
+<td>&lt; 60 MB</td>
+<td>46.4 MB, or 56.6 MB with <code>pydantic-ai-skills</code> (Linux x64)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>No shell or file tool reachable</td>
+<td>none</td>
+<td>8 server tools and <code>load_capability</code> only; 6 invented calls rejected</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Key from the OS keyring</td>
+<td>OS keyring</td>
+<td>Windows laptop: <code>keystore.py check</code> reports <code>ChainerBackend</code> and <code>present</code>; <code>scripted_checks.py</code> 108/108</td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05)</td>
+</tr>
+<tr>
+<td>One OpenAI-compatible provider</td>
+<td>real provider</td>
+<td><code>stream_run.py</code> against a real endpoint: tool calls, <code>plan_apply</code> with <code>approved_by: elicitation</code>; the book did not record the provider and model</td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05)</td>
+</tr>
+<tr>
+<td>Local endpoint (optional)</td>
+<td>if available</td>
+<td>not run</td>
+<td>NOT RUN (optional)</td>
+</tr>
+<tr>
+<td>Tokens streamed to stdout</td>
+<td>streamed</td>
+<td>text arrives in several chunks from the stub</td>
+<td>PASS (stub)</td>
+</tr>
+<tr>
+<td>A real model follows the two-step skill</td>
+<td>—</td>
+<td>no model</td>
+<td>NOT MEASURED — no key</td>
+</tr>
+</tbody>
+</table>
+<p>All 110 scripted checks pass on Python 3.13.15 and 3.12.14.</p>
+<h3 id="what-was-verified">What was verified<a class="headerlink" href="#what-was-verified" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Tools.</strong> <code>tools/list</code> gives the eight model-visible tools. <code>plan_decide</code> stays hidden: the
+  client declares no MCP Apps. When the server is forced to list it, Pydantic AI still keeps it
+  from the model.</li>
+<li><strong>Prompts and resources.</strong> The French prompt title, <code>get_prompt</code> with an argument, the status
+  resource and the <code>ui://</code> view with its MIME type.</li>
+<li><strong>Subscription.</strong> <code>client.listen</code> on 2026-07-28; <code>resources/subscribe</code> on 2025-11-25.</li>
+<li><strong>Elicitation.</strong> Accept applies the plan. Decline, cancel and <code>approve=false</code> leave it pending,
+  even when the call carries <code>confirm_token</code>.</li>
+<li><strong>Errors.</strong> The server's <code>{code, message, hint}</code> reaches the model.</li>
+<li><strong>Skill.</strong> The model sees the name and description, calls <code>load_capability</code>, and the
+  <code>SKILL.md</code> body arrives on the wire.</li>
+<li><strong>Isolation.</strong> The server process receives <code>HOME</code>, <code>PATH</code>, <code>SHELL</code>, <code>TERM</code>, <code>TCT_HOME</code> and
+  <code>LC_CTYPE</code>. Key and token variables set in the parent do not reach it.</li>
+<li><strong>User folders.</strong> <code>~/.telcontar</code>, <code>~/.local/share/python_keyring</code> and the telcontar and FastMCP
+  folders are unchanged by the checks.</li>
+<li><strong>Connect time.</strong> 1.0 to 1.2 s to spawn the server and open the session (shared host; a few
+  runs, not a benchmark).</li>
+</ul>
+<p>"No shell or file tool" holds <strong>by configuration, not by absence of code</strong>. The installed
+packages contain shell, file and web capabilities. The agent must be built with an explicit list
+and a test on the exact tool set.</p>
+<h3 id="reasoning_effort-retry"><code>reasoning_effort</code> retry<a class="headerlink" href="#reasoning_effort-retry" title="Permanent link">&para;</a></h3>
+<p>The 1.x ladder (<code>host/llm.py</code>) is a <code>WrapperModel</code> of under 80 lines: a 400 about
+<code>reasoning_effort</code> that mentions tools retries with <code>"none"</code>, otherwise without the parameter; the
+downgrade is sticky. Not ported: the compatibility log line and the config reload.</p>
+<p>Pydantic AI 2.77.0 adds a trap. For <code>gpt-5.6</code> and <code>gpt-6.1-sol</code> it raises <strong>before sending
+anything</strong> when tools come with reasoning on, so the ladder never sees a 400. The spike switches
+that check off with <code>profile={"openai_chat_function_tools_require_reasoning_off": False}</code>. With it
+off, <code>gpt-5.4</code>, <code>gpt-5.6</code> and <code>gpt-6.1-sol</code> reach <code>"none"</code> against a stub that refuses like a
+reasoning-by-default model. What real endpoints answer is not measured.</p>
+<h3 id="dependency-weight">Dependency weight<a class="headerlink" href="#dependency-weight" title="Permanent link">&para;</a></h3>
+<p>Sum of installed file sizes in <code>site-packages</code>, without bytecode. MB = 1,000,000 bytes.</p>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>Size</th>
+<th>+ Pydantic AI</th>
+<th>+ Pydantic AI and <code>pydantic-ai-skills</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimal 2.x core (<code>mcp</code>, Pydantic, Typer, Rich, keyring)</td>
+<td>38.1 MB</td>
+<td>+46.4 MB, 24 packages</td>
+<td>+56.6 MB, 27 packages</td>
+</tr>
+<tr>
+<td>Today's runtime dependencies, with <code>mcp</code> 2.3.0</td>
+<td>352.6 MB</td>
+<td>+34.2 MB, 17 packages</td>
+<td>+41.4 MB, 19 packages</td>
+</tr>
+</tbody>
+</table>
+<p>Largest additions over the minimal core: <code>pydantic-ai-slim</code> 11.9 MB, <code>openai</code> 9.8 MB,
+<code>pydantic-ai-harness</code> 7.0 MB, <code>beartype</code> 5.5 MB, <code>tiktoken</code> 3.8 MB, <code>fastmcp-slim</code> 3.6 MB,
+<code>regex</code> 3.1 MB, <code>pyyaml</code> 3.0 MB.</p>
+<p><code>pydantic-ai-skills</code> costs 10.2 MB and leaves 3.4 MB of margin. It is not needed for local skills:
+<code>Capability(defer_loading=True)</code> from <code>pydantic-ai-slim</code> loads the same <code>SKILL.md</code> and adds no
+other tool. It does need a few lines to read the front matter.</p>
+<h2 id="maintainer-checks">Maintainer checks<a class="headerlink" href="#maintainer-checks" title="Permanent link">&para;</a></h2>
+<p>Commands are in <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/embedded-runtime/README.md"><code>spikes/embedded-runtime/README.md</code></a>
+(tag <code>g0-spikes</code>).</p>
+<p><em>Where the spike's checks live now (Phase 37, AL7).</em> The stub provider and the fake provider are
+<code>tests/support/fake_llm.py</code> (ported from the stub in AL3a). <code>scripted_checks.py</code> is covered by
+<code>tests/agent/</code>: the <code>reasoning_effort</code> ladder in <code>test_model.py</code>, the declined approval and URL
+forms in <code>test_chat.py</code>, and <code>test_runtime.py</code> (the runtime never approves a plan). Two checks had no
+product test and are ported to <code>test_runtime.py::test_an_invented_tool_and_refused_calls_reach_the_model_and_the_run_goes_on</code>:
+a tool name the model invents is not offered and never reaches the server (the model gets "Unknown
+tool name"), and refused calls (<code>job_status</code> on an unknown job: <code>job_not_found</code>) reach the model
+without ending the run (<code>tool_error_behavior="failed"</code>). <code>keystore.py</code> is covered by
+<code>tests/core/test_safety_keystore.py</code> and <code>tests/contract/test_migrate_key.py</code>. The HTTP transport
+runs were not carried over (the MCP facade is stdio); <code>measure_weight.py</code> and <code>stream_run.py</code> were
+manual measures, and their numbers stay in this report.</p>
+<p><strong>Warning:</strong> telcontar 1.x keeps its key in the same entry (service <code>telcontar</code>, key
+<code>llm_api_key</code>). Run <code>keystore.py check</code> first. <code>set</code> and <code>delete</code> refuse an existing key without
+<code>--force</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows keyring: backend name, key read back</td>
+<td><code>keystore.py check</code>, then a real run</td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05): the real run set and deleted its own key</td>
+</tr>
+<tr>
+<td>Scripted checks on Windows</td>
+<td><code>scripted_checks.py</code></td>
+<td>PASS on a runner: 108/108, the <code>pydantic-ai-skills</code> checks skipped (run <a href="https://github.com/reboulip/telcontar/actions/runs/46390979571">46390979571</a>); keyring checked on the maintainer's desktop (G0 book)</td>
+</tr>
+<tr>
+<td>Real provider (Mammouth or Azure): skill run, streaming, approval</td>
+<td><code>stream_run.py --base-url ... --model ...</code></td>
+<td>PASS (maintainer, G0 acceptance book, 2026-12-02/05); <code>reasoning_effort downgrades: []</code></td>
+</tr>
+<tr>
+<td>Real <code>reasoning_effort</code> refusal is recognised</td>
+<td>same, with <code>--reasoning-effort low</code> on a model that refuses it</td>
+<td>NOT OBSERVED: the real endpoint refused nothing (no downgrade); the stub still covers the ladder</td>
+</tr>
+<tr>
+<td>Local endpoint (optional)</td>
+<td><code>stream_run.py --base-url http://localhost:11434/v1 ...</code></td>
+<td>NOT RUN (optional)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gaps-and-workarounds">Gaps and workarounds<a class="headerlink" href="#gaps-and-workarounds" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Workaround used here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>reasoning_effort</code> retry in Pydantic AI.</td>
+<td><code>WrapperModel</code> around <code>request</code> and <code>request_stream</code>.</td>
+</tr>
+<tr>
+<td>Client-side refusal of tools with reasoning for some model names.</td>
+<td>Profile override above.</td>
+</tr>
+<tr>
+<td><code>MCPToolset</code> defaults to <code>tool_error_behavior='retry'</code>: repeated server errors abort the run (<code>UnexpectedModelBehavior</code>). A refused plan would count.</td>
+<td><code>tool_error_behavior='failed'</code>.</td>
+</tr>
+<tr>
+<td><strong>Without an elicitation handler, the server falls back to two steps, and the caller approves with a <code>confirm_token</code> the model can read.</strong> (POC result. Settled in Phase 32: the real server never approves on the token alone, it answers <code>approval_required</code>.)</td>
+<td>The runtime must always register a handler; a headless one declines. With a handler, the token alone is refused.</td>
+</tr>
+<tr>
+<td>The client declares URL elicitation as well as form, to the same handler.</td>
+<td>None here. The runtime must refuse URL requests (not executed).</td>
+</tr>
+<tr>
+<td><code>include_instructions</code> is off by default.</td>
+<td>Set it to <code>True</code>.</td>
+</tr>
+<tr>
+<td><code>pydantic-ai-skills</code> defaults (<code>resources=True</code>, <code>scripts=True</code>) add <code>read_skill_resource</code> and <code>run_skill_script</code> when a skill ships files. Verified.</td>
+<td>Pass both as <code>False</code>, or use the core <code>Capability</code>.</td>
+</tr>
+<tr>
+<td><code>pydantic-ai-skills</code> 2.1.3 does not start on Windows: it builds a <code>LocalWorkspaceBackend</code>, which raises <code>NotImplementedError</code> outside POSIX (found on a Windows runner, 2026-11-30).</td>
+<td>Use the core <code>Capability(defer_loading=True)</code>. The spike now does so on Windows.</td>
+</tr>
+<tr>
+<td><code>MCPToolset</code> has no subscription method and no protocol <code>mode</code> option.</td>
+<td>Use <code>toolset.client</code> (FastMCP); pass a prebuilt <code>Client</code> for <code>mode="legacy"</code>.</td>
+</tr>
+<tr>
+<td>The stdio transport defaults to <code>keep_alive=True</code> and the session start to 5 s (from the source).</td>
+<td><code>keep_alive=False</code>, <code>init_timeout=30</code>.</td>
+</tr>
+<tr>
+<td>Providers read the key and URL from the environment when not given (from the source).</td>
+<td>Always pass both; refuse an empty key (DEP-05).</td>
+</tr>
+<tr>
+<td>Pydantic AI prints a start banner that advertises Logfire (observed).</td>
+<td><code>PYDANTIC_AI_NO_BANNER=1</code>, or <code>pydantic_ai.BANNER_ENABLED = False</code>.</td>
+</tr>
+<tr>
+<td>Approval from a script without a terminal.</td>
+<td><code>stream_run.py</code> declines when a real endpoint is used.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unverified-assumptions">Unverified assumptions<a class="headerlink" href="#unverified-assumptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Real OpenAI, Azure and Mammouth 400 messages contain <code>reasoning_effort</code>, as the 1.x ladder
+  expects.</li>
+<li>Chat Completions stays enough. The library says some newer models take tools with reasoning only
+  on the Responses API, which was not tried.</li>
+<li>The library reports <code>gpt-5</code>, telcontar's default model, as retiring on 2026-12-11. Not checked
+  with the provider.</li>
+<li><code>tiktoken</code>, <code>genai-prices</code> and the other libraries make no network call in this use.</li>
+<li><code>keyring</code> works inside the daemon on Windows, and in a PyInstaller build with these packages.</li>
+<li>A running daemon can host the server in-process as the POC-2 server was hosted here.</li>
+<li>Ollama and other local servers accept the streamed tool calls as the client builds them.</li>
+</ul>
+<h2 id="proposed-adr-update">Proposed ADR update<a class="headerlink" href="#proposed-adr-update" title="Permanent link">&para;</a></h2>
+<p>Text to add to ADR-15:</p>
+<blockquote>
+<p><strong>Phase 0 outcome (POC-4, 2026-11-29):</strong> Go with workarounds, provisional until the real
+provider and Windows keyring checks at G0. <code>pydantic-ai-slim[openai,mcp]</code> 2.77.0 installs with
+<code>mcp</code> 2.3.0 (its MCP client is <code>fastmcp-slim</code>) and covers tools, prompts, resources,
+subscription, form elicitation, streaming and deferred skills, at about 46 MB added to a minimal
+core. telcontar ports the <code>reasoning_effort</code> retry as a wrapper model and turns off the
+library's client-side reasoning check. Skills use the core <code>Capability(defer_loading=True)</code>, not
+<code>pydantic-ai-skills</code>. The embedded runtime always registers an elicitation handler (a headless
+one declines, so the plan waits for the user), is built from an explicit list of capabilities
+with a test on the exact tool set, and receives its key and endpoint from telcontar, never from
+the environment. <code>pydantic-ai-slim</code>, <code>fastmcp-slim</code> and <code>mcp</code> are pinned together. fast-agent
+was not evaluated.</p>
+</blockquote>
+<h2 id="items-to-amend-phases-29-38">Items to amend (Phases 29-38)<a class="headerlink" href="#items-to-amend-phases-29-38" title="Permanent link">&para;</a></h2>
+<p>Proposals only; AC11 and gate G0 decide.</p>
+<ul>
+<li>AL3: add the points of the ADR text: handler always registered, URL elicitation refused,
+  <code>tool_error_behavior='failed'</code>, instructions on, exact-tool-set test, version pins with contract
+  tests on each bump. Decide on the Responses API.</li>
+<li>AL3 and AL5: decide whether 2.x reuses the 1.x keyring entry, and whether there is one entry per
+  provider.</li>
+<li>AG3: the two-step <code>confirm_token</code> path lets a client without elicitation approve by itself.
+  Settled in Phase 32 (AG3): no client may. Without a form, <code>plan_apply</code> answers
+  <code>approval_required</code>, and the user approves with <code>tct plan approve</code>.</li>
+<li>Spec <a href="../../specs/app-runtime/">app and embedded runtime</a>: replace "skills through
+  <code>pydantic-ai-skills</code>" with the core deferred capability.</li>
+<li>AL6: the fake provider of the acceptance test can start from this stub. Done: <code>tests/support/fake_llm.py</code>
+  is ported from it, and the Phase 37 acceptance uses it.</li>
+<li>AM3: check that the Windows build collects <code>pydantic_ai</code> and <code>fastmcp</code> (not tried).</li>
+</ul>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>From the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>g0-spikes
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">S</span><span class="o">=</span>spikes/embedded-runtime
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--project<span class="w"> </span>spikes/mcp-sdk-v2
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>sync<span class="w"> </span>--project<span class="w"> </span><span class="nv">$S</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nv">$S</span>/.venv/bin/python<span class="w"> </span><span class="nv">$S</span>/scripted_checks.py
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nv">$S</span>/.venv/bin/python<span class="w"> </span><span class="nv">$S</span>/stream_run.py
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nv">$S</span>/.venv/bin/python<span class="w"> </span><span class="nv">$S</span>/measure_weight.py
+</code></pre></div>
+<p>The spike lives only at the tag <code>g0-spikes</code> (the product suite replaced it, see above). Results are
+written to <code>spikes/embedded-runtime/.cache/</code> (not committed).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

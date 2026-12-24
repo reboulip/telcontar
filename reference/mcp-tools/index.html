@@ -6,21 +6,27 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Local AI document organizer — profile-driven, MCP-powered, backend-agnostic">
+        <meta name="description" content="Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk">
       
       
       
       
-        <link rel="prev" href="../../user-guide/outputs/">
+        <link rel="prev" href="../../user-guide/enterprise/">
       
       
         <link rel="next" href="../profile-schema/">
       
       
         
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../fr/reference/mcp-tools/" hreflang="fr">
+        
+          <link rel="alternate" href="../../de/reference/mcp-tools/" hreflang="de">
+        
       
       
-      <link rel="icon" href="../../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/favicon.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
@@ -43,15 +49,11 @@
     
     
       
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/telcontar.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -64,12 +66,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -94,8 +94,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -120,34 +119,40 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+      <div class="md-header__option">
+  <div class="md-select">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
-    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../fr/reference/mcp-tools/" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../de/reference/mcp-tools/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
     
     
       
@@ -305,15 +310,8 @@
   
     
     
-      
-  
-  
-  
-  
-    
-    
       <li class="md-tabs__item">
-        <a href="../../developer/architecture/core/" class="md-tabs__link">
+        <a href="../../developer/contributing/" class="md-tabs__link">
           
   
   
@@ -324,6 +322,23 @@
     
   
 
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../developer/v2/" class="md-tabs__link">
+          
+  
+  
+  Design (2.x)
+
+        </a>
+      </li>
     
   
 
@@ -354,8 +369,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+  <img src="../../assets/logo.svg" alt="logo">
 
     </a>
     Telcontar
@@ -489,14 +503,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../getting-started/configuration/" class="md-nav__link">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Configuration
+    Quick Start
   
 
     
@@ -517,14 +531,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../getting-started/quickstart/" class="md-nav__link">
+      <a href="../../getting-started/configuration/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Quick Start
+    Configuration
   
 
     
@@ -632,6 +646,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journeys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Approval and Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/profiles/" class="md-nav__link">
         
   
@@ -660,42 +786,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/approval-modes/" class="md-nav__link">
+      <a href="../../user-guide/enterprise/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Approval Modes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/outputs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Outputs
+    Enterprise Deployment
   
 
     
@@ -840,22 +938,44 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#read-only-tools" class="md-nav__link">
+  <a href="#rules-for-every-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Read-only tools
+        Rules for every tool
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Read-only tools">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-only-the-user-decides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What only the user decides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Base
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Base">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#list_dir" class="md-nav__link">
+  <a href="#kb_init" class="md-nav__link">
     <span class="md-ellipsis">
       
-        list_dir
+        kb_init
       
     </span>
   </a>
@@ -863,10 +983,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#walk_tree" class="md-nav__link">
+  <a href="#kb_scan" class="md-nav__link">
     <span class="md-ellipsis">
       
-        walk_tree
+        kb_scan
       
     </span>
   </a>
@@ -874,10 +994,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#read_file" class="md-nav__link">
+  <a href="#kb_status" class="md-nav__link">
     <span class="md-ellipsis">
       
-        read_file
+        kb_status
       
     </span>
   </a>
@@ -885,10 +1005,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#extract_text" class="md-nav__link">
+  <a href="#kb_dashboard" class="md-nav__link">
     <span class="md-ellipsis">
       
-        extract_text
+        kb_dashboard
       
     </span>
   </a>
@@ -896,10 +1016,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#compare_documents" class="md-nav__link">
+  <a href="#kb_log" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compare_documents
+        kb_log
       
     </span>
   </a>
@@ -907,43 +1027,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#compute_checksum" class="md-nav__link">
+  <a href="#kb_duplicates" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compute_checksum
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#read_file_batch" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        read_file_batch
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#extract_text_batch" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        extract_text_batch
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#compute_checksum_batch" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        compute_checksum_batch
+        kb_duplicates
       
     </span>
   </a>
@@ -956,22 +1043,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#plan-management-tools" class="md-nav__link">
+  <a href="#documents" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Plan management tools
+        Documents
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Plan management tools">
+    <nav class="md-nav" aria-label="Documents">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#create_plan" class="md-nav__link">
+  <a href="#doc_list" class="md-nav__link">
     <span class="md-ellipsis">
       
-        create_plan
+        doc_list
       
     </span>
   </a>
@@ -979,10 +1066,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#get_plan" class="md-nav__link">
+  <a href="#doc_get" class="md-nav__link">
     <span class="md-ellipsis">
       
-        get_plan
+        doc_get
       
     </span>
   </a>
@@ -990,10 +1077,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#list_plans" class="md-nav__link">
+  <a href="#doc_text" class="md-nav__link">
     <span class="md-ellipsis">
       
-        list_plans
+        doc_text
       
     </span>
   </a>
@@ -1001,10 +1088,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#review_plan" class="md-nav__link">
+  <a href="#doc_set_metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
-        review_plan
+        doc_set_metadata
       
     </span>
   </a>
@@ -1012,10 +1099,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#approve_plan" class="md-nav__link">
+  <a href="#doc_set_state" class="md-nav__link">
     <span class="md-ellipsis">
       
-        approve_plan
+        doc_set_state
       
     </span>
   </a>
@@ -1023,21 +1110,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#set_plan_rationale" class="md-nav__link">
+  <a href="#note_save" class="md-nav__link">
     <span class="md-ellipsis">
       
-        set_plan_rationale
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#set_plan_folder_notes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        set_plan_folder_notes
+        note_save
       
     </span>
   </a>
@@ -1050,22 +1126,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#plan-building-tools" class="md-nav__link">
+  <a href="#jobs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Plan-building tools
+        Jobs
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Plan-building tools">
+    <nav class="md-nav" aria-label="Jobs">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#propose_rename" class="md-nav__link">
+  <a href="#job_status" class="md-nav__link">
     <span class="md-ellipsis">
       
-        propose_rename
+        job_status
       
     </span>
   </a>
@@ -1073,98 +1149,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#propose_move" class="md-nav__link">
+  <a href="#job_cancel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        propose_move
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_quarantine" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_quarantine
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_quarantine_dir" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_quarantine_dir
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_create_file" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_create_file
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_update_file" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_update_file
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_create_dir" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_create_dir
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_archive_document" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_archive_document
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_compress_quarantine" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_compress_quarantine
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#propose_memory_note" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        propose_memory_note
+        job_cancel
       
     </span>
   </a>
@@ -1177,22 +1165,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#gated-execution-tools" class="md-nav__link">
+  <a href="#plans" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Gated execution tools
+        Plans
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Gated execution tools">
+    <nav class="md-nav" aria-label="Plans">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#execute_plan" class="md-nav__link">
+  <a href="#plan_create" class="md-nav__link">
     <span class="md-ellipsis">
       
-        execute_plan
+        plan_create
       
     </span>
   </a>
@@ -1200,10 +1188,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#write_index" class="md-nav__link">
+  <a href="#plan_add_ops" class="md-nav__link">
     <span class="md-ellipsis">
       
-        write_index
+        plan_add_ops
       
     </span>
   </a>
@@ -1211,10 +1199,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#write_summary" class="md-nav__link">
+  <a href="#plan_preview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        write_summary
+        plan_preview
       
     </span>
   </a>
@@ -1222,10 +1210,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#write_folder_readme" class="md-nav__link">
+  <a href="#plan_wait" class="md-nav__link">
     <span class="md-ellipsis">
       
-        write_folder_readme
+        plan_wait
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plan_apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        plan_apply
       
     </span>
   </a>
@@ -1238,33 +1237,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#recovery" class="md-nav__link">
+  <a href="#analysis-and-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Recovery
+        Analysis and search
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#document-registry-tools" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Document registry tools
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Document registry tools">
+    <nav class="md-nav" aria-label="Analysis and search">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#record_document" class="md-nav__link">
+  <a href="#analyze" class="md-nav__link">
     <span class="md-ellipsis">
       
-        record_document
+        analyze
       
     </span>
   </a>
@@ -1272,87 +1260,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#record_document_batch" class="md-nav__link">
+  <a href="#search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        record_document_batch
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#get_document" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        get_document
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#lookup_documents" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        lookup_documents
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rehome_documents" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        rehome_documents
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#list_documents" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        list_documents
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#get_registry" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        get_registry
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#find_duplicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        find_duplicates
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#find_modified_documents" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        find_modified_documents
+        search
       
     </span>
   </a>
@@ -1365,22 +1276,55 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#archived-documents-journal-tools" class="md-nav__link">
+  <a href="#knowledge-graph" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Archived-documents journal tools
+        Knowledge graph
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Archived-documents journal tools">
+    <nav class="md-nav" aria-label="Knowledge graph">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#list_archived" class="md-nav__link">
+  <a href="#graph_query" class="md-nav__link">
     <span class="md-ellipsis">
       
-        list_archived
+        graph_query
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graph_show" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        graph_show
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graph_upsert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        graph_upsert
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ku_upsert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ku_upsert
       
     </span>
   </a>
@@ -1393,22 +1337,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#event-journal-tools" class="md-nav__link">
+  <a href="#discovery" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Event journal tools
+        Discovery
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Event journal tools">
+    <nav class="md-nav" aria-label="Discovery">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#create_event" class="md-nav__link">
+  <a href="#discovery_sample" class="md-nav__link">
     <span class="md-ellipsis">
       
-        create_event
+        discovery_sample
       
     </span>
   </a>
@@ -1416,10 +1360,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#list_events" class="md-nav__link">
+  <a href="#discovery_save" class="md-nav__link">
     <span class="md-ellipsis">
       
-        list_events
+        discovery_save
       
     </span>
   </a>
@@ -1432,22 +1376,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#knowledge-graph-tools" class="md-nav__link">
+  <a href="#taxonomy-placement-and-policy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Knowledge graph tools
+        Taxonomy, placement and policy
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Knowledge graph tools">
+    <nav class="md-nav" aria-label="Taxonomy, placement and policy">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#build_graph" class="md-nav__link">
+  <a href="#taxonomy_save" class="md-nav__link">
     <span class="md-ellipsis">
       
-        build_graph
+        taxonomy_save
       
     </span>
   </a>
@@ -1455,10 +1399,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#get_graph" class="md-nav__link">
+  <a href="#placement_suggest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        get_graph
+        placement_suggest
       
     </span>
   </a>
@@ -1466,10 +1410,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#get_actors" class="md-nav__link">
+  <a href="#placement_set" class="md-nav__link">
     <span class="md-ellipsis">
       
-        get_actors
+        placement_set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#placement_plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        placement_plan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#policy_propose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        policy_propose
       
     </span>
   </a>
@@ -1482,10 +1448,165 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#tool-availability-by-phase" class="md-nav__link">
+  <a href="#bundles-and-registers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Tool availability by phase
+        Bundles and registers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bundles and registers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bundle_candidates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bundle_candidates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bundle_upsert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bundle_upsert
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bundle_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bundle_review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contradiction_resolve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contradiction_resolve
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kb_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        kb_export
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capitalisation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capitalisation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Capitalisation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#capitalise_list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        capitalise_list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#capitalise_set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        capitalise_set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#capitalise_plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        capitalise_plan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#app-only-tools-view_" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App-only tools (view_*)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prompts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills
       
     </span>
   </a>
@@ -1524,153 +1645,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-          
-          
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    API
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    API
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../api/server/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    server
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../api/host/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    host
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../api/config/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    config
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -1741,266 +1715,6 @@
   
   
   
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Architecture
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Architecture
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/architecture/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Module Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Module Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/core/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Core
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/modules/web-ui/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Web UI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../developer/adding-profiles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Adding a Profile
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../developer/contributing/" class="md-nav__link">
         
@@ -2051,6 +1765,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design (2.x)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design (2.x)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -2058,14 +1831,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../developer/internals/plan-lifecycle/" class="md-nav__link">
+      <a href="../../developer/v2/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Internals — Plan Lifecycle
+    Overview
   
 
     
@@ -2074,6 +1847,798 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/v2/poc/windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -2107,1004 +2672,640 @@
 
 
 <h1 id="mcp-tools-reference">MCP Tools Reference<a class="headerlink" href="#mcp-tools-reference" title="Permanent link">&para;</a></h1>
-<p>Complete reference for all tools exposed by the telcontar MCP server. Tools are grouped by safety category and call order in the agent workflow.</p>
-<p>The server registers tools via FastMCP (<code>server/main.py</code>); the implementations live in <code>server/tools.py</code>.</p>
-<div class="admonition note">
-<p class="admonition-title">Error messages</p>
-<p>Tools that touch disk (<code>read_file</code>, <code>compute_checksum</code>, <code>execute_plan</code>, <code>write_index</code>, <code>write_summary</code>, <code>write_folder_readme</code>) re-raise I/O failures as a clear <code>Could not &lt;action&gt; &lt;path&gt;: &lt;detail&gt;</code> message instead of a raw traceback, with a plain-language hint for the two operator-actionable cases: a locked file (<code>... the file is open in another program — close it and retry</code>) and a plain permission denial (<code>... permission denied</code>). The original exception <em>type</em> is preserved, so <code>execute_plan</code>'s retry/fail-fast classification (below) is unaffected. File writes (<code>create_file</code>, <code>update_file</code>, <code>create_dir</code>) are staged via <code>propose_*</code> calls and only touch disk inside <code>execute_plan</code> — there is no standalone tool for them.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Path confinement</p>
-<p>Every tool that takes a <code>path</code> (or <code>path_a</code>/<code>path_b</code>/<code>dest_dir</code>) argument is checked with <code>check_within_root</code> before it runs, and raises <code>PermissionError</code> if the resolved path falls outside both the run's <code>TARGET_DIR</code> and the server's own working directory. This applies whether the escape attempt is an absolute path or a <code>..</code> traversal. As of per-directory memory (P2), <code>.organizer/</code> and the quarantine dir themselves live <em>inside</em> <code>TARGET_DIR</code> for every real run, so that boundary is also where the run's own memory resides. For <code>read_file</code> / <code>extract_text</code> / <code>compare_documents</code> and their batch forms <code>read_file_batch</code> / <code>extract_text_batch</code>, <code>ALLOWLIST_DIRS</code> is also checked first via <code>Settings.effective_allowlist_dirs()</code> — an explicit, non-empty <code>ALLOWLIST_DIRS</code> is used as-is; otherwise it defaults to <code>[TARGET_DIR]</code> rather than no restriction — and <code>check_within_root</code> then applies as the always-on floor underneath it. In the batch forms, both checks run per path <em>before</em> that file is read/extracted, so one disallowed path in a batch surfaces as <code>{"error": ...}</code> for that entry rather than raising and failing the whole call. See <a href="../../developer/security-model/">Security Model</a>.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Pre-analysis cost-approval gate (O8/P6, host-side)</p>
-<p>Gated entirely by the <strong>host</strong>, not the server. As of P6, a fresh organize run first runs a deterministic pre-pass (<code>run_prepass</code>) that walks the whole corpus and checksums every file via <code>compute_checksum_batch</code> — this call is unconditional and never gated, since it's needed just to tell already-known documents from new ones. If that partition finds any new documents, <code>host/agent.py</code> computes a token estimate scoped to ONLY those new documents' sizes and — unless <code>APPROVAL_MODE=never</code> — awaits a one-time user approval (<code>CostEstimateModal</code>) before running the stateless analyzer, which is what actually calls <code>extract_text_batch</code>/<code>read_file_batch</code> (to fetch content) and <code>record_document_batch</code> (to persist results) for the new documents. A rejection skips the analyzer for this run — the new documents are neither fetched nor recorded. The gate fires at most once per run and is skipped entirely (no event, no callback) when there are no new documents. The MCP server itself has no awareness of this gate — see <a href="../../developer/architecture/core/#pre-analysis-cost-approval-gate-o8p6">Architecture § Pre-analysis cost-approval gate (O8/P6)</a>.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">ORGANIZE-mode tool denylist (P6)</p>
-<p>The corpus is fully analyzed by the pre-pass + analyzer described above BEFORE the ORGANIZE turn loop starts, so the ORGANIZE-phase model's own toolset structurally excludes <code>read_file</code>, <code>extract_text</code>, <code>read_file_batch</code>, <code>extract_text_batch</code>, <code>compute_checksum</code>, <code>compute_checksum_batch</code>, <code>record_document</code>, <code>record_document_batch</code>, <code>compare_documents</code>, <code>lookup_documents</code>, and <code>rehome_documents</code> (<code>ORGANIZE_DENIED_TOOLS</code> in <code>host/agent.py</code>) — content-fetching/recording tools it has no legitimate reason to call again. This is a denylist, not just a prompt instruction: none of these tools are advertised to the model in ORGANIZE mode, and a hallucinated call to one of them is rejected with an explicit error regardless. Query mode is unaffected by this denylist — <code>read_file</code>, <code>extract_text</code>, <code>compare_documents</code>, <code>compute_checksum</code>, and their batch forms remain available there via <code>QUERY_ALLOWED_TOOLS</code>.</p>
-</div>
-<hr />
-<h2 id="read-only-tools">Read-only tools<a class="headerlink" href="#read-only-tools" title="Permanent link">&para;</a></h2>
-<p>Safe — inspect the filesystem without modification. May run without approval in any <code>APPROVAL_MODE</code>.</p>
-<h3 id="list_dir"><code>list_dir</code><a class="headerlink" href="#list_dir" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">list_dir</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Enumerate directory entries with metadata.</p>
-<p><strong>Parameters:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Name</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>path</code></td>
-<td>str</td>
-<td>Absolute path to the directory</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Returns:</strong> <code>{path, entries}</code> where each entry is <code>{name, path, type, size, mtime}</code>.</p>
+<p>This page lists what the MCP server of telcontar (<code>tct mcp</code>) exposes: tools, resources, prompts and
+skills. Each tool call goes to one core command, through the local daemon; the server keeps no
+state. The design and the full rules are in the
+<a href="../../developer/v2/specs/mcp-surface/">MCP surface spec</a>.</p>
+<h2 id="rules-for-every-tool">Rules for every tool<a class="headerlink" href="#rules-for-every-tool" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>type</code>: <code>"dir"</code> | <code>"file"</code> | <code>"unknown"</code></li>
-<li><code>size</code>: bytes (int, or <code>null</code> on permission error)</li>
-<li><code>mtime</code>: Unix timestamp (float, or <code>null</code>)</li>
+<li><strong>Base.</strong> Most tools take an optional <code>kb</code>: a base id or an <strong>absolute</strong> root path. Without it,
+  the server uses the <code>--kb</code> option of <code>tct mcp</code>, else the base that holds the current folder, else
+  the only open base. <code>kb_init</code>, <code>job_status</code> and <code>job_cancel</code> take no <code>kb</code>.</li>
+<li><strong>Result.</strong> Each tool declares an output schema and returns structured content. The text part
+  holds a short summary line, then the same result as JSON.</li>
+<li><strong>Annotations.</strong> Below, "read-only" means <code>readOnlyHint</code> true, "write" means false, and
+  "idempotent" means <code>idempotentHint</code> true. <code>plan_apply</code> is the only tool with <code>destructiveHint</code>
+  true. <code>openWorldHint</code> is always false.</li>
+<li><strong>Lists</strong> are paginated: pass <code>next_cursor</code> (or <code>offset</code>) back to get the next page.</li>
+<li><strong>Jobs.</strong> A long operation returns a <code>job_id</code> at once. Follow it with <code>job_status</code>.</li>
+<li><strong>Errors</strong> are an <code>isError</code> result with structured content <code>{code, message, hint, data?}</code>. The
+  stable codes are in the spec's <a href="../../developer/v2/specs/mcp-surface/#error-codes">Error codes</a>
+  table.</li>
+<li><strong>No delete.</strong> No tool deletes, purges or undoes. A file change goes through a plan that the user
+  approves; a removed file goes to the trash.</li>
+</ul>
+<h2 id="what-only-the-user-decides">What only the user decides<a class="headerlink" href="#what-only-the-user-decides" title="Permanent link">&para;</a></h2>
+<p>The model proposes; the user decides. Some acts have <strong>no model tool</strong>. A person does them in a
+terminal (<code>tct</code>), in the app (<code>tct app</code>), or in a view:</p>
+<ul>
+<li>approve, amend or reject a plan (the form of <code>plan_apply</code>, the plan view, the app,
+  <code>tct plan approve</code>);</li>
+<li>undo a plan, restore from the trash, purge the trash (<code>tct undo</code>, <code>tct restore</code>, <code>tct purge</code>);</li>
+<li>approve a stored policy outside the form of <code>policy_propose</code> (<code>tct policy approve</code>), or revoke a
+  policy (<code>tct policy revoke</code>);</li>
+<li>edit the base's profile, the settings and the model providers (the app).</li>
+</ul>
+<p>The core refuses these commands to an MCP actor with <code>approval_required</code>, except the policy
+revocation. The server can still relay the user's own answer to a form or a view: it approves,
+amends or rejects a plan, or approves a policy.</p>
+<p>Other writes raise trust. The server then asks the user in a <strong>form</strong> (MCP elicitation), or takes
+the user's own words relayed from the chat. Each tool below says which. A client without form support
+gets <code>approval_required</code> for a write that needs a form. A declined or cancelled form changes
+nothing. Details: <a href="../../developer/v2/specs/mcp-surface/#elicitation">Elicitation</a> and the
+<a href="../../developer/v2/specs/safety-policy/#trust-rule">trust rule</a>.</p>
+<hr />
+<h2 id="base">Base<a class="headerlink" href="#base" title="Permanent link">&para;</a></h2>
+<h3 id="kb_init"><code>kb_init</code><a class="headerlink" href="#kb_init" title="Permanent link">&para;</a></h3>
+<p>Create a knowledge base (<code>.tct/</code>) in an existing folder, or report the base already there. The new
+base is open at once.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>path</code> (absolute), <code>name?</code>, <code>profile?</code> (a built-in profile id; default <code>generic</code>).</li>
+<li><strong>Annotations:</strong> write, idempotent. No <code>kb</code>.</li>
+<li><strong>Result:</strong> <code>{kb_id, root, name, profile, schema_version, created}</code>.</li>
+</ul>
+<h3 id="kb_scan"><code>kb_scan</code><a class="headerlink" href="#kb_scan" title="Permanent link">&para;</a></h3>
+<p>Refresh the inventory: new, modified, moved and missing files. A scan that already runs answers
+<code>job_running</code> with its <code>job_id</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. A job.</li>
+<li><strong>Result:</strong> <code>{job_id}</code>.</li>
+</ul>
+<h3 id="kb_status"><code>kb_status</code><a class="headerlink" href="#kb_status" title="Permanent link">&para;</a></h3>
+<p>Git-like state of the base: counts, last scan, running jobs, reliability and next steps. Call it
+first.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>, <code>path?</code> (a folder), <code>state?</code> (a list), <code>type?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{v, kb, filters, last_scan, jobs, documents, files, knowledge, reliability,
+  suggestions, readme, readme_hint}</code>.</li>
+</ul>
+<h3 id="kb_dashboard"><code>kb_dashboard</code><a class="headerlink" href="#kb_dashboard" title="Permanent link">&para;</a></h3>
+<p>Show the base's dashboard to the user, as a page (view <code>ui://tct/dashboard</code>). Only when the user asks
+to see the base; for the model's own answers, <code>kb_status</code> is the tool.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. Opens a view.</li>
+<li><strong>Result:</strong> the same as <code>kb_status</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#mcp-apps">MCP Apps</a>.</li>
+</ul>
+<h3 id="kb_log"><code>kb_log</code><a class="headerlink" href="#kb_log" title="Permanent link">&para;</a></h3>
+<p>The base history, newest first, paginated.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>, <code>since?</code>, <code>until?</code>, <code>kinds?</code>, <code>limit?</code>, <code>cursor?</code>, <code>order?</code> (<code>asc</code> or
+  <code>desc</code>).</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{events, next_cursor}</code>.</li>
+</ul>
+<h3 id="kb_duplicates"><code>kb_duplicates</code><a class="headerlink" href="#kb_duplicates" title="Permanent link">&para;</a></h3>
+<p>Groups of identical files (same bytes) from the latest scan. Each group names the copy to keep
+(<code>canonical</code>) and the other copies, which a cleanup plan can send to the trash.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{groups, files, extra}</code>; <code>extra</code> counts the copies beyond the canonical ones.</li>
+</ul>
+<h2 id="documents">Documents<a class="headerlink" href="#documents" title="Permanent link">&para;</a></h2>
+<h3 id="doc_list"><code>doc_list</code><a class="headerlink" href="#doc_list" title="Permanent link">&para;</a></h3>
+<p>Documents with their state and knowledge level, filtered and paginated.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>, <code>state?</code> (a list), <code>level?</code>, <code>path_prefix?</code>, <code>limit?</code>, <code>cursor?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{items, next_cursor}</code>.</li>
+</ul>
+<h3 id="doc_get"><code>doc_get</code><a class="headerlink" href="#doc_get" title="Permanent link">&para;</a></h3>
+<p>One document by id or base-relative path: state, history, versions, and fields with their
+provenance.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>doc</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> the document record (<code>doc_id</code>, <code>path</code>, <code>state</code>, <code>content_id</code>, <code>level</code>, <code>fields</code>, …).</li>
+</ul>
+<h3 id="doc_text"><code>doc_text</code><a class="headerlink" href="#doc_text" title="Permanent link">&para;</a></h3>
+<p>The text of one document as whole fragments, a page at a time. Read until <code>next_cursor</code> is null.
+For an MCP client, each call runs the egress and sensitivity checks and is written to the egress
+log; a refusal is <code>egress_blocked</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>doc</code>, <code>kb?</code>, <code>fragments?</code> (fragment ids or locators), <code>cursor?</code>, <code>max_chars?</code>
+  (1,000 to 200,000; default 40,000).</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}</code>. <code>uri</code>
+  is the <code>file://</code> address of the file, to link to it from an answer.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#rules-for-every-tool">Rules for every tool</a>.</li>
+</ul>
+<h3 id="doc_set_metadata"><code>doc_set_metadata</code><a class="headerlink" href="#doc_set_metadata" title="Permanent link">&para;</a></h3>
+<p>Write profile fields of a document. Each value carries a source, a confidence from 0 to 1, a
+producer, and evidence (a fragment and a quote) where the profile asks for it. A field outside the
+profile is refused. A value a model read never overwrites one the user wrote.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>doc</code>, <code>fields</code> (a map of field name to value), <code>reason?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> send <code>source: human</code> only for a value the user just gave in this conversation, in their
+  words. It is stored as their word (producer <code>chat</code>).</li>
+<li><strong>Result:</strong> <code>{doc_id, fields}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#elicitation">Elicitation</a>.</li>
+</ul>
+<h3 id="doc_set_state"><code>doc_set_state</code><a class="headerlink" href="#doc_set_state" title="Permanent link">&para;</a></h3>
+<p>Set a document state. <code>exclude</code> and <code>quarantine</code> lower trust: a model may send them. <code>include</code>,
+<code>release</code> and <code>validate</code> raise trust.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>doc</code>, <code>state</code> (<code>exclude</code>, <code>quarantine</code>, <code>include</code>, <code>release</code> or <code>validate</code>),
+  <code>reason?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> <code>include</code>, <code>release</code> and <code>validate</code> ask the user in a form; without form support they
+  are refused (<code>approval_required</code>).</li>
+<li><strong>Result:</strong> <code>{doc_id, state, changed}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#elicitation">Elicitation</a>.</li>
+</ul>
+<h3 id="note_save"><code>note_save</code><a class="headerlink" href="#note_save" title="Permanent link">&para;</a></h3>
+<p>Save a note (a new file in <code>.tct/notes/</code>, never overwritten), or add a durable instruction to the
+base memory (<code>.tct/memory.md</code>, readable at <code>tct://kb/memory</code>).</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kind</code> (<code>note</code> or <code>memory</code>), <code>text</code>, <code>name?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write.</li>
+<li><strong>Result:</strong> <code>{kind, path, chars}</code>.</li>
+</ul>
+<h2 id="jobs">Jobs<a class="headerlink" href="#jobs" title="Permanent link">&para;</a></h2>
+<h3 id="job_status"><code>job_status</code><a class="headerlink" href="#job_status" title="Permanent link">&para;</a></h3>
+<p>State, progress and result of a job. Poll it until the state is not <code>queued</code> or <code>running</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>job_id</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. No <code>kb</code>.</li>
+<li><strong>Result:</strong> <code>{job_id, kind, kb, state, progress, result, error, created_at, started_at,
+  ended_at}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#jobs-and-tasks">Jobs and tasks</a>.</li>
+</ul>
+<h3 id="job_cancel"><code>job_cancel</code><a class="headerlink" href="#job_cancel" title="Permanent link">&para;</a></h3>
+<p>Cancel a running job. A job that already ended is left as it is.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>job_id</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. No <code>kb</code>.</li>
+<li><strong>Result:</strong> the same as <code>job_status</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#jobs-and-tasks">Jobs and tasks</a>.</li>
+</ul>
+<h2 id="plans">Plans<a class="headerlink" href="#plans" title="Permanent link">&para;</a></h2>
+<p>Every file change goes through a plan: <code>plan_create</code>, <code>plan_add_ops</code>, <code>plan_preview</code>, then the user
+approves and <code>plan_apply</code> runs it. The operations and the plan states are in
+<a href="../../developer/v2/specs/safety-policy/#operations">Safety and policy</a>.</p>
+<h3 id="plan_create"><code>plan_create</code><a class="headerlink" href="#plan_create" title="Permanent link">&para;</a></h3>
+<p>Start an empty plan. Nothing changes yet. The user reads the title and the rationale.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>title</code>, <code>rationale</code> (at most 500 characters), <code>taxonomy_version?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write.</li>
+<li><strong>Result:</strong> <code>{plan_id, title, state, revision, op_count}</code>.</li>
+</ul>
+<h3 id="plan_add_ops"><code>plan_add_ops</code><a class="headerlink" href="#plan_add_ops" title="Permanent link">&para;</a></h3>
+<p>Add typed operations to a plan: <code>move</code>, <code>rename</code>, <code>mkdir</code>, <code>trash</code>, <code>quarantine</code>, <code>archive</code>,
+<code>write_file</code>, <code>set_category</code>. A document is named by its id. The plan goes back to draft.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>plan_id</code>, <code>ops</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write.</li>
+<li><strong>Result:</strong> <code>{plan_id, title, state, revision, op_count}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/safety-policy/#operations">Safety and policy, Operations</a>.</li>
+</ul>
+<h3 id="plan_preview"><code>plan_preview</code><a class="headerlink" href="#plan_preview" title="Permanent link">&para;</a></h3>
+<p>Show what a plan would do and what to check (collisions, long paths, bad names). Returns the
+<code>confirm_token</code> of this revision. When <code>approval.required</code> is false, the model calls <code>plan_apply</code>
+at once. Otherwise the plan view opens (<code>ui://tct/plan</code>), or the result carries a <code>view_link</code> for a
+client without views, and the model calls <code>plan_wait</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>plan_id</code>, <code>limit?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent (it stores the preview and the token). Opens a view.</li>
+<li><strong>Result:</strong> <code>{plan_id, revision, state, confirm_token, ok, counts, changes, checks, truncated,
+  approval, …}</code>.</li>
+</ul>
+<h3 id="plan_wait"><code>plan_wait</code><a class="headerlink" href="#plan_wait" title="Permanent link">&para;</a></h3>
+<p>Right after <code>plan_preview</code>, wait until the user approves or rejects the plan in the view or at the
+link. One call lasts 50 s for a client with views, 5 minutes otherwise. <code>answered</code> false: call again.
+An approval in the view also starts the apply (<code>job_id</code>).</p>
+<ul>
+<li><strong>Inputs:</strong> <code>plan_id</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{plan_id, revision, state, rejection, approved_via, job_id, answered}</code>.</li>
+</ul>
+<h3 id="plan_apply"><code>plan_apply</code><a class="headerlink" href="#plan_apply" title="Permanent link">&para;</a></h3>
+<p>Apply a plan the user approved. Files are moved, never erased, and every operation is journaled.
+Calling it again on an applied plan changes nothing.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>plan_id</code>, <code>confirm_token?</code> (from the last preview), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> <strong>destructive</strong>, idempotent. A job.</li>
+<li><strong>User:</strong> when the plan needs approval, the server asks the user in a form. Without a form it
+  answers <code>approval_required</code>; a declined form answers <code>plan_not_approved</code>. The <code>confirm_token</code>
+  alone never approves a plan.</li>
+<li><strong>Result:</strong> <code>{plan_id, job_id, state}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#elicitation">Elicitation</a>.</li>
+</ul>
+<h2 id="analysis-and-search">Analysis and search<a class="headerlink" href="#analysis-and-search" title="Permanent link">&para;</a></h2>
+<h3 id="analyze"><code>analyze</code><a class="headerlink" href="#analyze" title="Permanent link">&para;</a></h3>
+<p>Prepare an analysis; no model is called here. Without <code>worklist_id</code>, it starts a job whose result
+holds the cost estimate and the <code>worklist_id</code>. With <code>worklist_id</code>, it returns the next batch of
+fragments to read (<code>doc_text</code>) and fields to write (<code>doc_set_metadata</code>). Skill:
+<code>tct-analyse-document</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>depth?</code> (<code>L2</code> or <code>L3</code>; default <code>L2</code>), <code>selection?</code>, <code>worklist_id?</code>,
+  <code>batch_tokens?</code> (default 30,000), <code>model?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write (it records offers). A job without <code>worklist_id</code>.</li>
+<li><strong>Result:</strong> <code>{job_id}</code> or <code>{batch}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#analysis-contract">Analysis contract</a>.</li>
+</ul>
+<h3 id="search"><code>search</code><a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
+<p>Full-text search, best first: field values, fragments, notes, concepts, entities and knowledge units.
+A fragment hit gives its id and locator, not its text: read it with <code>doc_text</code>. A hit with
+<code>superseded_by</code> set, or a unit not <code>in_force</code>, is history.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>query</code> (1 to 500 characters), <code>limit?</code> (default 20), <code>mode?</code> (<code>all</code> or <code>any</code>),
+  <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{query, hits}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#dialogue-tools">Dialogue tools</a>.</li>
+</ul>
+<h2 id="knowledge-graph">Knowledge graph<a class="headerlink" href="#knowledge-graph" title="Permanent link">&para;</a></h2>
+<h3 id="graph_query"><code>graph_query</code><a class="headerlink" href="#graph_query" title="Permanent link">&para;</a></h3>
+<p>Read the knowledge graph with one read-only Cypher statement (<code>MATCH</code>, <code>OPTIONAL MATCH</code>, <code>WITH</code>,
+<code>UNWIND</code>, <code>RETURN</code>; at most 4 hops, at most 200 rows). Returns the rows, the traversed subgraph and
+the paths.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>cypher</code>, <code>params?</code>, <code>limit?</code> (default 200), <code>view?</code> (<code>paths</code> or <code>mermaid</code>), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{engine, columns, rows, truncated, subgraph, paths, view_text}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#graph-tools">Graph tools</a>.</li>
+</ul>
+<h3 id="graph_show"><code>graph_show</code><a class="headerlink" href="#graph_show" title="Permanent link">&para;</a></h3>
+<p>Once per answer from the graph: show the user the nodes the answer cited and their neighbours (view
+<code>ui://tct/subgraph</code>).</p>
+<ul>
+<li><strong>Inputs:</strong> <code>ids</code> (node ids), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. Opens a view.</li>
+<li><strong>Result:</strong> <code>{seed, engine, seeds, nodes, relations, truncated}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#graph-tools">Graph tools</a>.</li>
+</ul>
+<h3 id="graph_upsert"><code>graph_upsert</code><a class="headerlink" href="#graph_upsert" title="Permanent link">&para;</a></h3>
+<p>Add or update concepts, people, organisations, events and relations, each with source, confidence,
+producer and evidence. A node with the same label is updated, not duplicated. Nothing is erased: a
+relation ends with <code>valid_to</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>nodes?</code>, <code>relations?</code>, <code>reason?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> send <code>validated</code>, <code>rejected</code>, <code>source: human</code> or a merge only for what the user just
+  said in this conversation. It is stored as their word.</li>
+<li><strong>Result:</strong> <code>{nodes, relations}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#graph-tools">Graph tools</a>.</li>
+</ul>
+<h3 id="ku_upsert"><code>ku_upsert</code><a class="headerlink" href="#ku_upsert" title="Permanent link">&para;</a></h3>
+<p>Record knowledge units: atomic statements (a decision, a definition, a requirement, …) with the
+fragment, a quote, source, producer and confidence. <code>replaces</code> marks an older unit as replaced. Two
+units that clash are declared in <code>contradictions</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>units?</code>, <code>contradictions?</code>, <code>reason?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> a model never validates a unit. Only the user resolves a contradiction
+  (<code>contradiction_resolve</code> or <code>tct contradictions resolve</code>).</li>
+<li><strong>Result:</strong> <code>{units, contradictions}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#graph-tools">Graph tools</a>.</li>
+</ul>
+<h2 id="discovery">Discovery<a class="headerlink" href="#discovery" title="Permanent link">&para;</a></h2>
+<h3 id="discovery_sample"><code>discovery_sample</code><a class="headerlink" href="#discovery_sample" title="Permanent link">&para;</a></h3>
+<p>Open or resume the discovery session and get the next round of documents to read: a small, varied
+sample with the reason for each pick. A round not saved is given again. Skill: <code>tct-discover</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>session_id?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>Result:</strong> <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop,
+  sheet_version}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery tools</a>.</li>
+</ul>
+<h3 id="discovery_save"><code>discovery_save</code><a class="headerlink" href="#discovery_save" title="Permanent link">&para;</a></h3>
+<p>Save a discovery round: the documents read or skipped, the hypotheses and the sheet sections. The
+sheet shows in the base's <code>README.md</code>, between the tct markers. <code>close</code> ends the session and confirms
+nothing.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>session_id</code>, <code>read?</code>, <code>skipped?</code>, <code>hypotheses?</code>, <code>sections?</code>, <code>close?</code>, <code>reason?</code>,
+  <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> send <code>confirmed</code> only for an item the user just confirmed in this conversation. A
+  confirmed section is never overwritten by a hypothesis.</li>
+<li><strong>Result:</strong> <code>{session_id, round, read, skipped, hypotheses, sections, dropped, readme,
+  readme_hint, sheet_version, stop}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery tools</a>.</li>
+</ul>
+<h2 id="taxonomy-placement-and-policy">Taxonomy, placement and policy<a class="headerlink" href="#taxonomy-placement-and-policy" title="Permanent link">&para;</a></h2>
+<h3 id="taxonomy_save"><code>taxonomy_save</code><a class="headerlink" href="#taxonomy_save" title="Permanent link">&para;</a></h3>
+<p>Write the whole taxonomy (categories, rules, naming), or start a draft from a <code>template</code> of the
+profile. A validated version is never rewritten: a change makes the next draft. Opens the taxonomy
+view (<code>ui://tct/taxonomy</code>).</p>
+<ul>
+<li><strong>Inputs:</strong> <code>version?</code> (read it from <code>tct://kb/taxonomy</code>), <code>taxonomy?</code>, <code>template?</code>, <code>status?</code>
+  (<code>draft</code> or <code>validated</code>), <code>reason?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. Opens a view.</li>
+<li><strong>User:</strong> validating asks the user in a form. A validation also puts a policy in force for that
+  version (<code>policy</code> in the result).</li>
+<li><strong>Result:</strong> <code>{version, status, created, changed, file, summary, warnings, policy}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#taxonomy-tools">Taxonomy tools</a>.</li>
+</ul>
+<h3 id="placement_suggest"><code>placement_suggest</code><a class="headerlink" href="#placement_suggest" title="Permanent link">&para;</a></h3>
+<p>Propose a category of the taxonomy for each document; nothing moves. Without <code>run_id</code>, it starts a
+job whose result has the <code>run_id</code>. With <code>run_id</code>, it returns a page of the proposals and opens the
+review view (<code>ui://tct/review</code>).</p>
+<ul>
+<li><strong>Inputs:</strong> <code>run_id?</code>, <code>selection?</code>, <code>taxonomy_version?</code>, <code>undecided_only?</code>, <code>offset?</code>, <code>limit?</code>
+  (default 100), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. A job without <code>run_id</code>. Opens a view.</li>
+<li><strong>Result:</strong> <code>{job_id}</code> or <code>{page}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
+</ul>
+<h3 id="placement_set"><code>placement_set</code><a class="headerlink" href="#placement_set" title="Permanent link">&para;</a></h3>
+<p>Record the category of documents (categories of <code>tct://kb/taxonomy</code>), with an honest confidence. A
+confirmed placement is never replaced.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>placements</code>, <code>source?</code> (<code>model</code> or <code>human</code>), <code>run_id?</code>, <code>model?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. Opens the review view with a <code>run_id</code>.</li>
+<li><strong>User:</strong> send <code>source: human</code> only for a choice the user just made in this conversation. It is
+  stored as their word.</li>
+<li><strong>Result:</strong> <code>{written, unchanged, dropped}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
+</ul>
+<h3 id="placement_plan"><code>placement_plan</code><a class="headerlink" href="#placement_plan" title="Permanent link">&para;</a></h3>
+<p>Draft the plan of a placement run (the newest by default): folders, moves and categories for the
+decided documents. Nothing changes: show it with <code>plan_preview</code>. <code>remaining</code> above 0: call again
+after this plan is applied.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>rationale</code>, <code>run_id?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write.</li>
+<li><strong>Result:</strong> <code>{plan_id, title, state, revision, op_count, remaining, unsure}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
+</ul>
+<h3 id="policy_propose"><code>policy_propose</code><a class="headerlink" href="#policy_propose" title="Permanent link">&para;</a></h3>
+<p>Propose which operations may run without asking the user (approval mode <code>policy</code>). The taxonomy must
+be validated. A declined proposal is kept and changes nothing.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>policy</code>, <code>rationale</code> (1 to 500 characters), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. Opens the policy view (<code>ui://tct/plan</code>).</li>
+<li><strong>User:</strong> the server asks the user in a form. Without a form, <code>approval</code> is <code>not_asked</code>; the user
+  can run <code>tct policy approve</code>.</li>
+<li><strong>Result:</strong> <code>{version, digest, status, created, approval}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
+</ul>
+<h2 id="bundles-and-registers">Bundles and registers<a class="headerlink" href="#bundles-and-registers" title="Permanent link">&para;</a></h2>
+<h3 id="bundle_candidates"><code>bundle_candidates</code><a class="headerlink" href="#bundle_candidates" title="Permanent link">&para;</a></h3>
+<p>Group the documents that may be copies or versions of one another, or speak of one subject. Nothing
+is recorded as a fact. Without <code>run_id</code>, it starts a job; with <code>run_id</code>, it returns a page of groups,
+the surest first.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>run_id?</code>, <code>selection?</code>, <code>offset?</code>, <code>limit?</code> (default 50), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. A job without <code>run_id</code>.</li>
+<li><strong>Result:</strong> <code>{job_id}</code> or <code>{page}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-candidates-and-registers">Bundle candidates and registers</a>.</li>
+</ul>
+<h3 id="bundle_upsert"><code>bundle_upsert</code><a class="headerlink" href="#bundle_upsert" title="Permanent link">&para;</a></h3>
+<p>Record the documents about one subject: each member's role (<code>canonical</code>, <code>complementary</code>,
+<code>superseded</code>, <code>duplicate</code>) and the relations between them, with quotes as evidence. Opens the bundle
+view (<code>ui://tct/bundle</code>).</p>
+<ul>
+<li><strong>Inputs:</strong> <code>bundle_id?</code>, <code>subject?</code>, <code>synthesis?</code>, <code>members?</code>, <code>relations?</code>, <code>status?</code>
+  (<code>proposed</code>, <code>validated</code> or <code>rejected</code>), <code>source?</code>, <code>producer?</code>, <code>confidence?</code>, <code>reason?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. Opens a view.</li>
+<li><strong>User:</strong> <code>validated</code>, <code>rejected</code> or <code>source: human</code> ask the user in a form.</li>
+<li><strong>Result:</strong> <code>{bundle_id, created, changed, status, relations}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-tools">Bundle tools</a>.</li>
+</ul>
+<h3 id="bundle_review"><code>bundle_review</code><a class="headerlink" href="#bundle_review" title="Permanent link">&para;</a></h3>
+<p>Once the bundles are proposed: open the batch review (<code>ui://tct/review</code>), where the user validates
+them in one gesture. The list comes surest first.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>offset?</code>, <code>limit?</code> (1 to 200; default 50), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. Opens a view.</li>
+<li><strong>Result:</strong> <code>{batch_id, kind, total, rows, options}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-tools">Bundle tools</a>.</li>
+</ul>
+<h3 id="contradiction_resolve"><code>contradiction_resolve</code><a class="headerlink" href="#contradiction_resolve" title="Permanent link">&para;</a></h3>
+<p>Record the user's decision on a contradiction: which unit stays (<code>winner</code>) or that both do. Call it
+only after the user decided.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>id</code>, <code>outcome</code> (<code>winner</code> or <code>both_valid</code>), <code>justification</code>, <code>winner?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> always asks the user in a form.</li>
+<li><strong>Result:</strong> <code>{id, outcome, winner, changed}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-tools">Bundle tools</a>.</li>
+</ul>
+<h3 id="kb_export"><code>kb_export</code><a class="headerlink" href="#kb_export" title="Permanent link">&para;</a></h3>
+<p>Write registers built from the records: decisions log, glossary, actors directory, chronology (the
+default), index or manifest. They go to <code>.tct/notes/registers/</code>; a file edited by hand is left as it
+is. With <code>folder</code>, the result is a plan the user must approve.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>registers?</code>, <code>folder?</code>, <code>rationale?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>Result:</strong> <code>{files, plan_id}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-candidates-and-registers">Bundle candidates and registers</a>.</li>
+</ul>
+<h2 id="capitalisation">Capitalisation<a class="headerlink" href="#capitalisation" title="Permanent link">&para;</a></h2>
+<h3 id="capitalise_list"><code>capitalise_list</code><a class="headerlink" href="#capitalise_list" title="Permanent link">&para;</a></h3>
+<p>The documents to value, with what the records say of each: durable knowledge units, decisions in
+force, copies, successor, and what the model already proposed.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>selection?</code>, <code>pending_only?</code>, <code>offset?</code>, <code>limit?</code> (default 100), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{total, rows}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation tools</a>.</li>
+</ul>
+<h3 id="capitalise_set"><code>capitalise_set</code><a class="headerlink" href="#capitalise_set" title="Permanent link">&para;</a></h3>
+<p>State what each document is still worth (0 to 1) and one sentence why. The server derives the
+disposition: <code>reference</code>, <code>useful</code>, <code>contextual</code> or <code>no_value</code>. A document that holds a decision in
+force never becomes <code>no_value</code>. Nothing moves.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>items</code>, <code>model?</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent. Opens the review view.</li>
+<li><strong>User:</strong> the user decides in the view.</li>
+<li><strong>Result:</strong> <code>{written, unchanged, guarded, dropped}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation tools</a>.</li>
+</ul>
+<h3 id="capitalise_plan"><code>capitalise_plan</code><a class="headerlink" href="#capitalise_plan" title="Permanent link">&para;</a></h3>
+<p>Draft the plan of the choices the user validated: archive what is only context, trash what has no
+value. Nothing changes: show it with <code>plan_preview</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>rationale</code>, <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write.</li>
+<li><strong>Result:</strong> <code>{plan_id, title, state, revision, op_count, remaining, guarded}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation tools</a>.</li>
 </ul>
 <hr />
-<h3 id="walk_tree"><code>walk_tree</code><a class="headerlink" href="#walk_tree" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">walk_tree</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">max_depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Recursively enumerate a directory tree up to <code>max_depth</code> levels deep. Complements <code>list_dir</code> (a single level): during ANALYZE, the agent surveys nested subfolders in one call and may redesign the whole existing layout, not just the top level. Depth is counted from the root — the root's immediate entries are depth 1. Raises <code>ValueError</code> if <code>max_depth &lt; 1</code>.</p>
-<p><strong>Parameters:</strong></p>
+<h2 id="app-only-tools-view_">App-only tools (<code>view_*</code>)<a class="headerlink" href="#app-only-tools-view_" title="Permanent link">&para;</a></h2>
+<p><code>view_plan</code>, <code>view_taxonomy</code>, <code>view_review</code>, <code>view_bundle</code>, <code>view_subgraph</code> and <code>view_dashboard</code>
+serve the MCP App views, not the model. Each takes <code>(view, id, action?, args?, token?, kb?)</code> and goes
+to the core command <code>view.act</code>. Their <code>visibility</code> is <code>["app"]</code>, and the server leaves them out of
+<code>tools/list</code> for a client without MCP Apps support. <code>action</code> <code>load</code> (the default) returns the view's
+data and needs no token. Every other action needs the view's bridge token. See
+<a href="../../developer/v2/specs/mcp-surface/#mcp-apps">MCP Apps</a>.</p>
+<h2 id="resources">Resources<a class="headerlink" href="#resources" title="Permanent link">&para;</a></h2>
+<p>All resources return JSON for the default base. <code>{doc}</code> is a document id or a base-relative path.</p>
 <table>
 <thead>
 <tr>
-<th>Name</th>
-<th>Type</th>
-<th>Description</th>
+<th>URI</th>
+<th>Content</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>path</code></td>
-<td>str</td>
-<td>Absolute path to the root directory</td>
+<td><code>tct://kb/status</code></td>
+<td>Base status, the same as <code>kb_status</code>. Subscribable: notified when a job ends or the watcher sees a disk change.</td>
 </tr>
 <tr>
-<td><code>max_depth</code></td>
-<td>int</td>
-<td>Maximum depth to descend (default 3)</td>
+<td><code>tct://kb/log</code></td>
+<td>Recent history.</td>
+</tr>
+<tr>
+<td><code>tct://kb/memory</code></td>
+<td>The base memory (<code>.tct/memory.md</code>): <code>{text, chars}</code>.</td>
+</tr>
+<tr>
+<td><code>tct://kb/profile</code></td>
+<td>The profile view: document types, fields to produce, concept types, roles, knowledge unit types, guidance text.</td>
+</tr>
+<tr>
+<td><code>tct://kb/glossary</code></td>
+<td>Validated concepts and their aliases.</td>
+</tr>
+<tr>
+<td><code>tct://kb/readme</code></td>
+<td>The identity sheet of the base.</td>
+</tr>
+<tr>
+<td><code>tct://kb/taxonomy</code></td>
+<td>The latest taxonomy version, with document counts and gaps with the disk.</td>
+</tr>
+<tr>
+<td><code>tct://kb/policy</code></td>
+<td>The approval mode, the policy in force (else the newest) and the versions.</td>
+</tr>
+<tr>
+<td><code>tct://kb/check</code></td>
+<td>The health check: one finding per kind.</td>
+</tr>
+<tr>
+<td><code>tct://doc/{doc}</code></td>
+<td>A document record, the same as <code>doc_get</code>.</td>
+</tr>
+<tr>
+<td><code>tct://doc/{doc}/text</code></td>
+<td>The extracted text, the same as <code>doc_text</code> (policy-checked).</td>
+</tr>
+<tr>
+<td><code>tct://concept/{concept}</code></td>
+<td>A concept; a merged concept answers with the concept it was merged into.</td>
+</tr>
+<tr>
+<td><code>tct://bundle/{bundle_id}</code></td>
+<td>A bundle.</td>
+</tr>
+<tr>
+<td><code>tct://job/{job_id}</code></td>
+<td>A job, the same as <code>job_status</code>.</td>
+</tr>
+<tr>
+<td><code>ui://tct/plan</code>, <code>ui://tct/taxonomy</code>, <code>ui://tct/review</code>, <code>ui://tct/bundle</code>, <code>ui://tct/subgraph</code>, <code>ui://tct/dashboard</code></td>
+<td>The MCP App views.</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Returns:</strong> <code>{path, max_depth, entries}</code> where each entry is <code>{name, path, type, size, mtime}</code>, and directory entries additionally carry:</p>
-<ul>
-<li><code>children</code>: nested list of entries in this same shape, until <code>max_depth</code> is reached</li>
-<li><code>truncated</code>: <code>false</code> while <code>children</code> is populated; <code>true</code> once <code>max_depth</code> is reached, in which case <code>children</code> is <code>null</code> — call <code>walk_tree</code> again on that subpath to descend further</li>
-</ul>
-<p>Files carry <code>size</code>/<code>mtime</code> like <code>list_dir</code>; unreadable entries are marked <code>type: "unknown"</code> with <code>size</code>/<code>mtime</code> set to <code>null</code>.</p>
-<p>The MCP server wrapper always excludes <code>.organizer</code> and the configured quarantine folder from the results, at every depth (P2) — so the agent never sees, and can never propose moving or quarantining, its own memory. This is discovery-hiding only, not a security guard: <code>list_dir</code> (the single-level tool) is not filtered the same way, and the exclusion doesn't change what <code>check_within_root</code> allows.</p>
-<hr />
-<h3 id="read_file"><code>read_file</code><a class="headerlink" href="#read_file" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">read_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
-</code></pre></div>
-<p>Return the UTF-8 text content of a file, capped at <code>max_chars</code>. Binary replacement characters are used for non-decodable bytes. Truncation is marked with <code>[... content truncated ...]</code>.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The effective cap is <code>min(max_chars, MAX_SNIPPET_CHARS)</code> — the server enforces <code>MAX_SNIPPET_CHARS</code> as a hard ceiling regardless of what the agent requests.</p>
-</div>
-<hr />
-<h3 id="extract_text"><code>extract_text</code><a class="headerlink" href="#extract_text" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">extract_text</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
-</code></pre></div>
-<p>Extract plain text from a PDF or Office file (docx, xlsx, pptx…) via <strong>markitdown</strong>, or from an Outlook <code>.msg</code> file via <strong>extract-msg</strong>. Same truncation semantics as <code>read_file</code>.</p>
-<p>For a <code>.msg</code> file, the returned text is the message headers (<code>From</code>/<code>To</code>/<code>Cc</code>/<code>Bcc</code> when present/<code>Date</code>/<code>Subject</code>) followed by a blank line and the plain-text body, rather than markitdown's lossy conversion.</p>
-<div class="admonition note">
-<p class="admonition-title">Bounded extraction (S5)</p>
-<p>Before parsing, the file is rejected with <code>ValueError</code> if it exceeds <code>MAX_EXTRACT_FILE_BYTES</code> (default 200,000,000 bytes), and for zip-based formats (<code>.docx</code>/<code>.xlsx</code>/<code>.pptx</code>/<code>.zip</code>) any archive entry with a compressed:uncompressed ratio over 100x (and an uncompressed size ≥ 10MB) is rejected as a possible zip bomb (<code>.msg</code> is an OLE compound file, not a zip container, so this check does not apply to it). The actual parse (<code>markitdown</code>, or <code>extract-msg</code> for <code>.msg</code>) then runs under a <code>MAX_EXTRACT_TIMEOUT_SECS</code> wall-clock timeout (default 30s, thread-based so it also works on Windows), raising <code>TimeoutError</code> on expiry. This bounds the known DoS/zip-bomb vectors — it is not a sandbox; see <a href="../../developer/security-model/">Security Model</a>.</p>
-</div>
-<hr />
-<h3 id="compare_documents"><code>compare_documents</code><a class="headerlink" href="#compare_documents" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">compare_documents</span><span class="p">(</span><span class="n">path_a</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path_b</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Extract text from two files and return a unified diff between them. Uses the same extraction path as <code>extract_text</code>, so it works on PDF, Office, and Outlook <code>.msg</code> files as well as plain text. Each side is truncated to <code>max_chars</code> before diffing; the diff therefore reflects only the extracted (possibly truncated) text.</p>
-<p>Typical use case: comparing successive versions of a document (e.g. two COPIL slide decks).</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The effective cap per side is <code>min(max_chars, MAX_SNIPPET_CHARS)</code>. Both paths are checked against <code>ALLOWLIST_DIRS</code> (via <code>effective_allowlist_dirs()</code> — defaults to <code>[TARGET_DIR]</code> when unset) and then against the <code>TARGET_DIR</code>/server-cwd confinement before extraction. Each side's extraction is bounded the same way as <code>extract_text</code> — see the "Bounded extraction (S5)" note above.</p>
-</div>
-<p><strong>Parameters:</strong></p>
+<p>Details: <a href="../../developer/v2/specs/mcp-surface/#resources-tct">Resources</a>.</p>
+<h2 id="prompts">Prompts<a class="headerlink" href="#prompts" title="Permanent link">&para;</a></h2>
+<p>Prompt ids are English and the same in every language. Title, description and text come in English,
+French and German. The language is chosen when the server starts: <code>tct mcp --lang</code>, else <code>lang</code> in
+the base's <code>.tct/kb.toml</code>, else <code>language</code> in the user config, else English. Every prompt takes an
+optional <code>instructions</code> argument.</p>
 <table>
 <thead>
 <tr>
-<th>Name</th>
-<th>Type</th>
-<th>Description</th>
+<th>Id</th>
+<th>Title (en / fr / de)</th>
+<th>Skill</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>path_a</code></td>
-<td>str</td>
-<td>Absolute path to the first file</td>
+<td><code>discover</code></td>
+<td>Discover the knowledge base / Découvrir la base / Wissensbasis erkunden</td>
+<td><code>tct-discover</code></td>
 </tr>
 <tr>
-<td><code>path_b</code></td>
-<td>str</td>
-<td>Absolute path to the second file</td>
+<td><code>ask</code></td>
+<td>Ask the knowledge base / Interroger la base / Wissensbasis befragen</td>
+<td><code>tct-dialogue</code></td>
 </tr>
 <tr>
-<td><code>max_chars</code></td>
-<td>int</td>
-<td>Maximum characters to extract per side (default 4000)</td>
+<td><code>taxonomy</code></td>
+<td>Build a classification plan / Construire un plan de classement / Ablageplan erstellen</td>
+<td><code>tct-taxonomy</code></td>
+</tr>
+<tr>
+<td><code>ventilate</code></td>
+<td>File new documents / Ventiler les nouveaux fichiers / Neue Dateien einordnen</td>
+<td><code>tct-ventilate</code></td>
+</tr>
+<tr>
+<td><code>bundles</code></td>
+<td>Group related documents / Constituer des bundles / Dokumente bündeln</td>
+<td><code>tct-bundles</code></td>
+</tr>
+<tr>
+<td><code>capitalise</code></td>
+<td>Capitalise knowledge / Capitaliser / Wissen sichern</td>
+<td><code>tct-capitalise</code></td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>Health check / Bilan de santé / Gesundheitscheck</td>
+<td><code>tct-check</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Returns:</strong></p>
+<p><code>ask</code> also takes <code>question</code>. Details: <a href="../../developer/v2/specs/mcp-surface/#prompts">Prompts</a>.</p>
+<h2 id="skills">Skills<a class="headerlink" href="#skills" title="Permanent link">&para;</a></h2>
+<p>The skills ship in the package (<code>telcontar/plugin/skills/</code>, Agent Skills format). <code>tct install</code>
+copies them to the runtimes that have a skills folder. A test checks that each skill names only tools
+that exist.</p>
 <table>
 <thead>
 <tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<th>Skill</th>
+<th>Journey</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>path_a</code></td>
-<td>str</td>
-<td>Absolute path of the first file</td>
+<td><code>tct-analyse-document</code></td>
+<td>Analyse documents: the fields of the profile, at depth <code>L2</code> or <code>L3</code>.</td>
 </tr>
 <tr>
-<td><code>path_b</code></td>
-<td>str</td>
-<td>Absolute path of the second file</td>
+<td><code>tct-discover</code></td>
+<td>Discover what a base is about from a small sample; write its identity sheet.</td>
 </tr>
 <tr>
-<td><code>identical</code></td>
-<td>bool</td>
-<td><code>true</code> when the extracted texts match exactly</td>
+<td><code>tct-dialogue</code></td>
+<td>Answer a question from the graph and the passages, with sources.</td>
 </tr>
 <tr>
-<td><code>diff</code></td>
-<td>str</td>
-<td>Unified diff string (empty when <code>identical</code> is <code>true</code>)</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Safety category:</strong> Read-only — no filesystem writes.</p>
-<div class="admonition note">
-<p class="admonition-title">Not available in ORGANIZE mode (P6)</p>
-<p><code>compare_documents</code> is in <code>ORGANIZE_DENIED_TOOLS</code> — the ORGANIZE-phase model cannot call it, since the corpus (including duplicate/version comparison via <code>find_duplicates</code>/<code>find_modified_documents</code>) was already analyzed before the loop starts. It remains available in query mode via <code>QUERY_ALLOWED_TOOLS</code>.</p>
-</div>
-<hr />
-<h3 id="compute_checksum"><code>compute_checksum</code><a class="headerlink" href="#compute_checksum" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">compute_checksum</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Compute the sha256 checksum of a file (chunk-streamed, memory-safe). This checksum is used as the document's unique identity in the registry.</p>
-<p><strong>Returns:</strong> <code>{path, checksum}</code> — <code>checksum</code> is a 64-character hex string.</p>
-<hr />
-<h3 id="read_file_batch"><code>read_file_batch</code><a class="headerlink" href="#read_file_batch" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">read_file_batch</span><span class="p">(</span><span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Batch form of <code>read_file</code>: fetch text for many files in one MCP round trip instead of one call per file — the basis for analyzing several documents in a single LLM turn.</p>
-<p><strong>Returns:</strong> <code>{path: content | {"error": message}}</code>, keyed by the exact path strings passed in. A failure reading one file never fails the whole batch — the caller must discriminate a successful entry (a <code>str</code>) from a failed one (a <code>{"error": ...}</code> dict).</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Each path gets the same <code>ALLOWLIST_DIRS</code> (<code>effective_allowlist_dirs()</code>) and <code>check_within_root</code> checks as <code>read_file</code>, applied individually before that file is read; a path that fails either check never reaches <code>read_file</code> and appears in the result as <code>{"error": ...}</code> directly, without failing the other paths in the batch. The effective cap per file is <code>min(max_chars, MAX_SNIPPET_CHARS)</code>, same as <code>read_file</code>.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Second caller (P5/P6)</p>
-<p>As of the stateless per-batch analyzer (P5), this tool also has a second caller: <code>host/agent.py</code>'s <code>_fetch_batch_content</code>, invoked directly by host code (not by the model's own tool-calling decision) for the non-extractable files in a batch of newly-discovered documents. Same tool, same server-side guards and egress logging — just a new, host-orchestrated caller. As of P6, this analyzer is wired into <code>run_agent_loop</code>'s pre-loop analysis stage (after the deterministic pre-pass, before the ORGANIZE turn loop), and <code>ORGANIZE_DENIED_TOOLS</code> excludes <code>read_file_batch</code> from the ORGANIZE-phase model's own toolset — so in a live organize run, this host-orchestrated call is now the <em>only</em> way this tool is ever reached; the model itself can only reach it via query mode (<code>QUERY_ALLOWED_TOOLS</code>).</p>
-</div>
-<hr />
-<h3 id="extract_text_batch"><code>extract_text_batch</code><a class="headerlink" href="#extract_text_batch" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">extract_text_batch</span><span class="p">(</span><span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Batch form of <code>extract_text</code>: extract text from many PDF/Office/Outlook <code>.msg</code> files in one round trip. Same return shape, per-path guard checks, and error semantics as <code>read_file_batch</code>. Each file's extraction is bounded the same way as the singular <code>extract_text</code> — see "Bounded extraction (S5)" above.</p>
-<p><strong>Returns:</strong> <code>{path: content | {"error": message}}</code>, keyed by the exact path strings passed in.</p>
-<div class="admonition note">
-<p class="admonition-title">Second caller (P5/P6)</p>
-<p>Same as <code>read_file_batch</code> above: <code>_fetch_batch_content</code> (<code>host/agent.py</code>) also calls this directly, host-side, for the extractable files (<code>.pdf</code>/<code>.docx</code>/<code>.xlsx</code>/<code>.pptx</code>/<code>.msg</code>) in a stateless-analyzer batch — a file-type dispatch that used to be left entirely to the model's own judgement during the in-loop ANALYZE phase. As of P6, this analyzer is wired into <code>run_agent_loop</code> and <code>ORGANIZE_DENIED_TOOLS</code> excludes <code>extract_text_batch</code> from the ORGANIZE-phase model's own toolset, so in a live organize run this host-orchestrated call is now the <em>only</em> way this tool is ever reached; the model itself can only reach it via query mode (<code>QUERY_ALLOWED_TOOLS</code>).</p>
-</div>
-<hr />
-<h3 id="compute_checksum_batch"><code>compute_checksum_batch</code><a class="headerlink" href="#compute_checksum_batch" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">compute_checksum_batch</span><span class="p">(</span><span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Batch form of <code>compute_checksum</code>: sha256 for many files in one round trip.</p>
-<p><strong>Returns:</strong> <code>{path: checksum_hex | {"error": message}}</code>, keyed by the exact path strings passed in. Unlike <code>read_file_batch</code>/<code>extract_text_batch</code>, a successful entry is the checksum hex string directly, not a <code>{path, checksum}</code> dict (matching what the singular <code>compute_checksum</code> nests under its <code>checksum</code> field).</p>
-<div class="admonition note">
-<p class="admonition-title">Second caller (P4/P6)</p>
-<p><code>host/agent.py</code>'s <code>run_prepass</code> calls this tool directly, host-side, to checksum the WHOLE discovered corpus (not just new documents) as part of deterministic pre-analysis discovery — this call is unconditional and never subject to the cost-approval gate, since it's needed just to tell already-known documents from new ones. <code>ORGANIZE_DENIED_TOOLS</code> excludes <code>compute_checksum_batch</code> from the ORGANIZE-phase model's own toolset, so in a live organize run this host-orchestrated call is the <em>only</em> way this tool is ever reached; the model itself can only reach it via query mode (<code>QUERY_ALLOWED_TOOLS</code>).</p>
-</div>
-<hr />
-<h2 id="plan-management-tools">Plan management tools<a class="headerlink" href="#plan-management-tools" title="Permanent link">&para;</a></h2>
-<p>Tools that create, inspect, and transition plans without executing file operations.</p>
-<h3 id="create_plan"><code>create_plan</code><a class="headerlink" href="#create_plan" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">create_plan</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Create a new, empty plan in the <code>pending</code> state. Returns the full plan dict including a fresh <code>plan_id</code> (UUID).</p>
-<hr />
-<h3 id="get_plan"><code>get_plan</code><a class="headerlink" href="#get_plan" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">get_plan</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Load and return a plan by its UUID. Includes all staged ops with their current status.</p>
-<hr />
-<h3 id="list_plans"><code>list_plans</code><a class="headerlink" href="#list_plans" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">list_plans</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
-</code></pre></div>
-<p>Return all persisted plans sorted by <code>created_at</code> (oldest first).</p>
-<hr />
-<h3 id="review_plan"><code>review_plan</code><a class="headerlink" href="#review_plan" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">review_plan</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Read-only pre-flight check. Detects:</p>
-<ul>
-<li><strong>Duplicate ops</strong> — same <code>(src, op_type)</code> pair proposed more than once</li>
-<li><strong>Missing sources</strong> — <code>src</code> paths that no longer exist on disk</li>
-</ul>
-<p><code>memory_note</code> ops (Z5) are exempt from both checks: like <code>create_dir</code>, a note's <code>src</code> (the memory file) legitimately doesn't exist yet on the first-ever note; and unlike every other op type, several notes legitimately share one <code>src</code> (the same memory file) within a single plan, which is not a duplicate-op mistake to flag.</p>
-<p><strong>Returns:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>plan_id</code></td>
-<td>str</td>
-<td>UUID of the plan</td>
+<td><code>tct-taxonomy</code></td>
+<td>Build the taxonomy with the user, then propose where each document goes.</td>
 </tr>
 <tr>
-<td><code>total_ops</code></td>
-<td>int</td>
-<td>Total ops in the plan</td>
+<td><code>tct-ventilate</code></td>
+<td>File documents into the taxonomy.</td>
 </tr>
 <tr>
-<td><code>duplicates</code></td>
-<td>list</td>
-<td>Duplicate op groups <code>{src, op_type, op_ids}</code></td>
+<td><code>tct-bundles</code></td>
+<td>Gather the documents about one subject; surface versions, copies and contradictions.</td>
 </tr>
 <tr>
-<td><code>missing_sources</code></td>
-<td>list</td>
-<td>Missing file entries <code>{op_id, op_type, src}</code> — <code>create_dir</code> and <code>memory_note</code> ops are exempt (see above)</td>
+<td><code>tct-capitalise</code></td>
+<td>Say what each document is still worth, keep its knowledge, set the rest aside.</td>
 </tr>
 <tr>
-<td><code>is_valid</code></td>
-<td>bool</td>
-<td>True when no duplicates and no missing sources</td>
+<td><code>tct-check</code></td>
+<td>Health check: duplicates, old versions, contradictions, filing, names.</td>
 </tr>
 </tbody>
 </table>
-<p>Does not modify the plan.</p>
-<hr />
-<h3 id="approve_plan"><code>approve_plan</code><a class="headerlink" href="#approve_plan" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">approve_plan</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Transition a plan from <code>pending</code> → <code>approved</code>. Must be called before <code>execute_plan</code>. The host calls this automatically after the user approves in the modal.</p>
-<hr />
-<h3 id="set_plan_rationale"><code>set_plan_rationale</code><a class="headerlink" href="#set_plan_rationale" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">set_plan_rationale</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">rationale</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Attach the agent's plain-language rationale to a plan — a short paragraph explaining the plan's philosophy (how documents were grouped, renamed, and quarantined, and why). The host's <code>ApprovalModal</code> displays it above the op checklist when the user reviews the plan. The agent is expected to call this after <code>review_plan</code> and before <code>execute_plan</code>.</p>
-<p>Passing an empty or whitespace-only <code>rationale</code> clears it (stored as <code>""</code>). Not itself gated by <code>APPROVAL_MODE</code> — it only mutates plan metadata, no filesystem write.</p>
-<p><strong>Returns:</strong> the full updated plan dict (same shape as <code>get_plan</code>).</p>
-<p><strong>Safety category:</strong> Plan-building / plan-mutation — writes to the plan file on disk but performs no filesystem operation outside <code>.organizer/plans/</code>.</p>
-<hr />
-<h3 id="set_plan_folder_notes"><code>set_plan_folder_notes</code><a class="headerlink" href="#set_plan_folder_notes" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">set_plan_folder_notes</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">notes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Attach agent-supplied per-folder purpose notes to a plan. <code>notes</code> maps a target folder path to a short one-line purpose note (e.g. <code>{"01_decisions": "Formal decision records", "_quarantine": "Duplicates and superseded drafts"}</code>). The host's <code>ApprovalModal</code> renders these beside each folder in the plan's target-layout tree preview, between the rationale and the op checklist. The agent is expected to call this after <code>set_plan_rationale</code>, as part of the same organize-phase step.</p>
-<p>Non-string keys/values are coerced to <code>str</code>; folder keys or notes that are blank after stripping are dropped. A target folder with no matching note simply renders as a bare tree node — the tree itself is derived from the plan's <code>move</code>/<code>quarantine</code> op destinations, not from <code>folder_notes</code>.</p>
-<p><strong>Returns:</strong> the full updated plan dict (same shape as <code>get_plan</code>), including <code>folder_notes</code>.</p>
-<p><strong>Safety category:</strong> Plan-building / plan-mutation — writes to the plan file on disk but performs no filesystem operation outside <code>.organizer/plans/</code>.</p>
-<hr />
-<h2 id="plan-building-tools">Plan-building tools<a class="headerlink" href="#plan-building-tools" title="Permanent link">&para;</a></h2>
-<p>Append proposed file operations to an existing <code>pending</code> plan. Each call performs an eager collision check at proposal time — no operation will overwrite an existing file.</p>
-<h3 id="propose_rename"><code>propose_rename</code><a class="headerlink" href="#propose_rename" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">propose_rename</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage a rename of <code>path</code> to <code>new_name</code> (basename only, not a full path). Raises <code>FileExistsError</code> if <code>{parent}/{new_name}</code> already exists. Also raises <code>ValueError</code> (X8) if the resulting name collides with the configured quarantine folder — its own name or a known quarantine/discard-word alias, case/locale-insensitive — so a taxonomy rename can never shadow the server-managed quarantine folder.</p>
-<p><strong>Returns:</strong> <code>{plan_id, op_id, op_type, src, dst, status, ops_count}</code></p>
-<hr />
-<h3 id="propose_move"><code>propose_move</code><a class="headerlink" href="#propose_move" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">propose_move</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">dest_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage moving <code>path</code> into <code>dest_dir</code>. Raises <code>FileExistsError</code> if <code>dest_dir/filename</code> already exists. Raises <code>ValueError</code> if <code>dest_dir</code> is not an existing directory <strong>and</strong> no <code>propose_create_dir</code> op for that exact path is already queued earlier in the same pending plan — this lets the agent propose "create a folder, then move a file into it" within a single plan, regardless of the two ops' relative order: <code>execute_plan</code> runs every <code>create_dir</code> op before any other op type, so the dependent <code>move</code> always finds its destination already created (and self-heals via its own <code>mkdir</code> even if it doesn't). Also raises <code>ValueError</code> (X8) if <code>dest_dir</code>'s basename collides with the quarantine folder (same alias/case-fold check as <code>propose_rename</code>) or <code>dest_dir</code> resolves inside the quarantine directory itself — checked on the destination only, never the source, so moving a file <em>out of</em> quarantine stays legal.</p>
-<hr />
-<h3 id="propose_quarantine"><code>propose_quarantine</code><a class="headerlink" href="#propose_quarantine" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">propose_quarantine</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage moving <code>path</code> to <code>QUARANTINE_DIR</code>. Unlike <code>propose_rename</code> and <code>propose_move</code>, collision is handled by <strong>suffixing</strong> the destination name (e.g. <code>report_1.pdf</code>, <code>report_2.pdf</code>) rather than raising — quarantine should never block. <code>reason</code> (V10) is a short, concrete justification — duplicate of X, superseded by Y, unreadable <em>and</em> superfluous, etc.; the system prompt no longer accepts "unreadable" alone as sufficient. It is stored on the op and shown beside the file at approval time (a blank reason renders as "no reason given" rather than looking indistinguishable from a justified one); the server itself does not validate or require it.</p>
-<hr />
-<h3 id="propose_quarantine_dir"><code>propose_quarantine_dir</code><a class="headerlink" href="#propose_quarantine_dir" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">propose_quarantine_dir</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage moving a whole OLD folder to <code>QUARANTINE_DIR</code> (AA1). Only for the "replace" branch of the existing-structure decision: the folder must hold nothing but residue (<code>INDEX.md</code>, <code>manifest.json</code>, <code>SUMMARY.md</code>, <code>README.md</code>, <code>Thumbs.db</code>, <code>desktop.ini</code>, dotfiles, empty subfolders — see <code>RESIDUE_NAMES</code> in <code>server/guards.py</code>) once the plan's other ops have run. The destination name is suffixed on collision, also against other folder quarantines already staged in the plan. Raises <code>ValueError</code> at proposal time if <code>path</code>:</p>
-<ul>
-<li>is not a directory, is the target root, lies outside the target, is the quarantine folder or <code>.organizer</code> (or inside them);</li>
-<li>is already staged for quarantine in the plan;</li>
-<li>has a <code>create_dir</code> op inside it, or a <code>move</code> destination inside it, in the same plan (the new taxonomy must use new folder names, never reuse old ones);</li>
-<li>still holds documents that the plan does not move outside it, quarantine, or archive (<code>archive_document</code>). The error lists up to 10 of them. Symlinks and unreadable subfolders count as documents (fails closed).</li>
-</ul>
-<p><code>reason</code> is shown beside the folder at approval time (<code>QUARANTINE FOLDER  name/  — reason</code>); the server does not require it.</p>
-<p>At <code>execute_plan</code> time the op is re-checked against the disk (protected paths, only residue left) and runs <strong>after</strong> every other op, deepest folder first. If documents remain, the op fails non-retryably with an error naming them, and the folder stays in place. Journal entries carry <code>target_kind: "dir"</code> and <code>reason</code>; registry path reconciliation is skipped for them; <code>undo_last</code> reverses them through the ordinary quarantine branch.</p>
-<p><strong>Returns:</strong> <code>{plan_id, op_id, op_type, target_kind, src, dst, status, ops_count}</code> — <code>op_type</code> is <code>"quarantine"</code> and <code>target_kind</code> is <code>"dir"</code>. Not available in QUERY mode.</p>
-<hr />
-<h3 id="propose_create_file"><code>propose_create_file</code><a class="headerlink" href="#propose_create_file" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">propose_create_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage writing a brand-new file at <code>path</code> with <code>content</code>. Raises <code>FileExistsError</code> if <code>path</code> already exists — eagerly at proposal time, and again at execution time in case a file appears in between.</p>
-<p><strong>Returns:</strong> <code>{plan_id, op_id, op_type, src, dst, status, ops_count}</code> — <code>dst</code> is always <code>""</code> (the op has no destination distinct from <code>src</code>); the file content travels in the op's internal <code>params</code>, not in the returned dict.</p>
-<hr />
-<h3 id="propose_update_file"><code>propose_update_file</code><a class="headerlink" href="#propose_update_file" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">propose_update_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage writing <code>content</code> to <code>path</code>, whether or not it already exists. Refuses to replace an existing file unless <code>overwrite=True</code> is passed explicitly — pass it only for a deliberate overwrite; the flag is visible to the user at approval. The same check is re-applied at execution time, so a file that appears between proposal and execution is still caught.</p>
-<p><strong>Returns:</strong> same shape as <code>propose_create_file</code>.</p>
-<hr />
-<h3 id="propose_create_dir"><code>propose_create_dir</code><a class="headerlink" href="#propose_create_dir" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">propose_create_dir</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage creating a directory (and any missing parents) at <code>path</code>. Idempotent and collision-safe at execution time — creating a directory that already exists is a no-op, not an error. Raises <code>ValueError</code> at proposal time if <code>path</code> already exists as a file. Also raises <code>ValueError</code> (X8) if <code>path</code>'s basename collides with the configured quarantine folder or resolves inside it — an agent-proposed taxonomy folder can never collide with the server-managed quarantine folder; use <code>propose_quarantine</code> to set a document aside instead.</p>
-<p><strong>Returns:</strong> same shape as <code>propose_create_file</code>.</p>
-<hr />
-<h3 id="propose_archive_document"><code>propose_archive_document</code><a class="headerlink" href="#propose_archive_document" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">propose_archive_document</span><span class="p">(</span><span class="n">checksum</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage withdrawing a document from active memory ("retirer de la mémoire"). Eagerly validates that <code>checksum</code> is recorded in the registry — raises <code>ValueError</code> if not. At <code>execute_plan</code> time the op reuses the standalone <code>archive_document()</code> logic (see <a href="#archived-documents-journal-tools">Archived-documents journal tools</a>): the document's file, if it still exists, is moved to <code>QUARANTINE_DIR</code> (collision-safe) and the move is recorded in the <strong>undo journal</strong>; the registry record's <code>status</code> is flipped to <code>archived</code>; an entry is appended to the archive log (readable via <code>list_archived</code>). The document is never deleted.</p>
-<p><strong>Returns:</strong> <code>{plan_id, op_id, op_type, src, dst, status, ops_count}</code> — <code>src</code> is the document's currently recorded path; <code>dst</code> is its precomputed quarantine destination, or <code>""</code> if the file is already gone from disk.</p>
-<hr />
-<h3 id="propose_compress_quarantine"><code>propose_compress_quarantine</code><a class="headerlink" href="#propose_compress_quarantine" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">propose_compress_quarantine</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">delete_originals</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage losslessly bundling all loose top-level files in <code>QUARANTINE_DIR</code> into a single timestamped, verified ZIP archive, optionally deleting the originals afterward to reclaim space. A single global op — not tied to one file.</p>
-<p>At <code>execute_plan</code> time the op reuses the standalone <code>compress_quarantine()</code> function:</p>
-<ol>
-<li>Collects every regular file at the top level of <code>QUARANTINE_DIR</code> (skipping any archive this tool already produced — files matching <code>quarantine_*.zip</code>).</li>
-<li>Computes a sha256 checksum for each source file and writes them all into a new <code>quarantine_&lt;UTC timestamp&gt;.zip</code> (ZIP_DEFLATED) alongside a <code>_telcontar_manifest.json</code> recording each file's name and checksum.</li>
-<li>Verifies the archive byte-for-byte (<code>testzip</code> CRC check + per-file re-hash) before touching any original — verification failure raises <code>OSError</code> and no originals are deleted.</li>
-<li>Only if <code>delete_originals</code> is <code>True</code> (the default) are the source files then deleted.</li>
-<li>Appends a <code>compress</code> entry to the undo journal — self-journaling, distinct from the generic per-op journal entry <code>execute_plan</code> writes for other op types.</li>
-</ol>
-<p>Idempotent: a run with no loose files is a no-op. Never overwrites an existing archive (collision-safe naming appends <code>_1</code>, <code>_2</code>, …).</p>
-<p><strong>Returns:</strong> <code>{plan_id, op_id, op_type, src, dst, status, ops_count}</code> — <code>src</code> is <code>QUARANTINE_DIR</code>, <code>dst</code> is <code>""</code>. The created archive's path is not part of <code>execute_plan</code>'s return value; inspect <code>QUARANTINE_DIR</code> (e.g. via <code>list_dir</code>) or the undo journal to find it.</p>
-<hr />
-<h3 id="propose_memory_note"><code>propose_memory_note</code><a class="headerlink" href="#propose_memory_note" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">propose_memory_note</span><span class="p">(</span><span class="n">note</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Stage a short, durable note to remember about this directory across future sessions (e.g. a standing user preference or a non-obvious taxonomy decision) in the named plan (Z5). This is the <strong>only</strong> way to write to the persistent per-directory memory file (<code>MEMORY_PATH</code>, default <code>.organizer/memory.md</code>) — there is no direct write tool; the note is shown to the user for approval with the rest of the plan, same as any other change, and is individually removable. <code>memory_path</code> itself is server-resolved from config, never agent-supplied, so the agent cannot aim a note at an arbitrary file.</p>
-<p>Raises <code>ValueError</code> if <code>note</code> is blank or longer than 500 characters. Rather than erroring, silently <strong>skips</strong> staging (returns <code>{"skipped": True, "reason": ...}</code>, no op added) when: the plan already has 10 memory notes staged, an equivalent note (case/whitespace-insensitive) is already staged in this plan, an equivalent note is already recorded in <code>memory.md</code>, or <code>memory.md</code> is already at its read cap (<code>MAX_SNIPPET_CHARS</code>) — writing further would be invisible to future runs since <code>_load_memory</code> head-truncates at that same cap.</p>
-<p>At <code>execute_plan</code> time the op reuses the standalone, self-journaling <code>append_memory_note()</code> function: it appends one dated, provenance-tagged line (<code>- [YYYY-MM-DD] (telcontar) &lt;note&gt;</code>, with a file header prepended on the very first write) and journals <code>{op_type: "memory_note", src, dst: "", note, offset, bytes, timestamp}</code> — <code>offset</code>/<code>bytes</code> are the exact byte range written, letting <code>undo_last</code> truncate the file back precisely. <code>execute_plan</code>'s own <code>memory_path</code> parameter (server-supplied via config, not model-facing — the MCP-exposed signature stays just <code>execute_plan(plan_id: str)</code>) is required only if the plan contains a <code>memory_note</code> op.</p>
-<p><strong>Returns:</strong> <code>{plan_id, op_id, op_type, src, dst, status, ops_count}</code> on success — <code>src</code> is the memory file's path, <code>dst</code> is <code>""</code> — or <code>{plan_id, skipped: True, reason}</code> when silently skipped (see above).</p>
-<p><strong>Safety category:</strong> Plan-building — stages an op, does not touch disk. The actual write happens only inside <code>execute_plan</code>, subject to the same <code>APPROVAL_MODE</code> gating as every other op.</p>
-<hr />
-<h2 id="gated-execution-tools">Gated execution tools<a class="headerlink" href="#gated-execution-tools" title="Permanent link">&para;</a></h2>
-<p>Execute operations or write output. <code>execute_plan</code> is the sole tool subject to <code>APPROVAL_MODE</code> — it applies every kind of staged op (<code>rename</code>, <code>move</code>, <code>quarantine</code>, <code>create_file</code>, <code>update_file</code>, <code>create_dir</code>, <code>archive_document</code>, <code>compress_quarantine</code>, <code>memory_note</code>), and is gated in <code>always</code> and <code>destructive_only</code>, auto-approved in <code>never</code>. As of the plan-flow security hardening (M1), <strong>every filesystem-mutating tool is staged via a <code>propose_*</code> call and applied only through <code>execute_plan</code></strong> — there is no tool left that mutates the filesystem directly. <code>write_index</code>, <code>write_summary</code>, and <code>write_folder_readme</code> write output directly and are never gated, in any mode.</p>
-<h3 id="execute_plan"><code>execute_plan</code><a class="headerlink" href="#execute_plan" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">execute_plan</span><span class="p">(</span><span class="n">plan_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Apply all operations in an <code>approved</code> plan.</p>
-<ul>
-<li>Each op is retried up to <strong>3 times</strong> on transient OS errors</li>
-<li>Non-retryable errors (<code>ValueError</code>, <code>FileNotFoundError</code>, <code>FileExistsError</code>) fail immediately</li>
-<li>More than <strong>3 cumulative failures</strong> trigger a <strong>hard stop</strong> — execution halts, a <code>hard_stop</code> entry is appended to the journal, and the plan transitions to <code>stopped</code></li>
-<li>On success, each op is appended to the undo journal and the registry is path-reconciled</li>
-<li><code>archive_document</code> and <code>compress_quarantine</code> ops reuse the standalone functions of the same name, which self-journal under their own <code>op_type</code> (<code>quarantine</code> and <code>compress</code> respectively) instead of the generic per-op entry <code>execute_plan</code> writes for other op types; <code>memory_note</code> ops likewise reuse a standalone, self-journaling function (<code>append_memory_note</code>) but journal under their own <code>op_type</code>, <code>memory_note</code>, unchanged</li>
-<li>Ops chained within the same run resolve correctly: if an earlier op already relocated a file (e.g. a <code>rename</code> followed by a <code>move</code> on the same original path), the later op is applied to the file's current location, not its original path</li>
-<li>Execution order is not strictly plan order: all <code>create_dir</code> ops run first (each group keeping its authored relative order), then every other op type — so a <code>move</code> into a not-yet-existing folder always finds it created regardless of how the two ops were interleaved when proposed. The <code>move</code> executor also creates its destination directory itself (<code>mkdir(parents=True, exist_ok=True)</code>) before checking for collision, as a second line of defense. Neither the persisted plan file nor the approval-modal display order is affected — only this run's internal iteration order</li>
-<li><strong>Empty-folder sweep (Y6, GH #57):</strong> after the op loop, provided a <code>target_dir</code> was set for this run (every host call site sets it), any directory left empty by a completed <code>move</code>/<code>quarantine</code>/<code>archive_document</code> op — never <code>rename</code>, and never a directory this same plan created via <code>create_dir</code> — is disposed of per <code>EMPTY_FOLDER_POLICY</code>: <code>"quarantine"</code> (default — moves the folder into <code>QUARANTINE_DIR</code>, falling back to an in-place <code>_empty_</code>-prefixed rename on any <code>OSError</code>), <code>"rename"</code> (always in-place), or <code>"off"</code> (sweep disabled). Processing is deepest-first and re-queues a disposed folder's parent, so a multi-level hollow shell collapses fully. The target root, anything outside it, <code>QUARANTINE_DIR</code> (or an ancestor/descendant of it), and <code>.organizer</code> are never swept. Each disposed folder is journaled under the existing <code>quarantine</code>/<code>rename</code> <code>op_type</code>, with two extra fields: <code>target_kind: "dir"</code> and <code>reason: "emptied_by_plan"</code> — <code>undo_last</code> reverses it with no new code path. Treated as a fully journaled, automatic consequence of the already-approved moves, not a new op requiring its own approval. Skipped entirely on a hard stop.</li>
-</ul>
-<p><strong>Returns:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>plan_id</code></td>
-<td>str</td>
-<td>UUID</td>
-</tr>
-<tr>
-<td><code>state</code></td>
-<td>str</td>
-<td>Final plan state (<code>done</code>, <code>failed</code>, <code>stopped</code>)</td>
-</tr>
-<tr>
-<td><code>ops_completed</code></td>
-<td>int</td>
-<td>Successfully executed ops</td>
-</tr>
-<tr>
-<td><code>ops_failed</code></td>
-<td>int</td>
-<td>Failed ops</td>
-</tr>
-<tr>
-<td><code>hard_stop</code></td>
-<td>bool</td>
-<td>True if execution was cut short</td>
-</tr>
-<tr>
-<td><code>ops</code></td>
-<td>list</td>
-<td>Full op list with per-op status and error</td>
-</tr>
-<tr>
-<td><code>emptied_folders</code></td>
-<td>list</td>
-<td>(Y6) One <code>{path, action, dst, error}</code> dict per folder the sweep disposed of or attempted — <code>action</code> is <code>"quarantined"</code>, <code>"renamed"</code>, or <code>"skipped"</code> (on an <code>OSError</code>, with <code>error</code> set). <code>[]</code> when nothing was swept, including when <code>target_dir</code> is unset or <code>EMPTY_FOLDER_POLICY</code> is <code>"off"</code>. Always present, even on the hard-stop early return.</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Safety category:</strong> Gated execution — the host routes this call through the approval callback in <code>always</code> and <code>destructive_only</code>; in <code>never</code> it is auto-approved. This is the only tool ever subject to <code>APPROVAL_MODE</code>.</p>
-<hr />
-<h3 id="write_index"><code>write_index</code><a class="headerlink" href="#write_index" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">write_index</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Walk the directory at <code>path</code> and emit:</p>
-<ul>
-<li><code>INDEX.md</code> — ASCII tree + changelog from the undo journal</li>
-<li><code>manifest.json</code> — structured file metadata</li>
-</ul>
-<p>Skips <code>INDEX.md</code>, <code>manifest.json</code>, <code>SUMMARY.md</code>, and <code>.organizer</code> (the run's own memory, P2) from the tree. The quarantine folder is deliberately <strong>not</strong> skipped — it stays visible in the written <code>INDEX.md</code> so a human reviewing results can see it; only agent-facing discovery (<code>walk_tree</code>) hides it.</p>
-<p><strong>Returns:</strong> <code>{index, manifest}</code> — absolute paths of the two files written.</p>
-<hr />
-<h3 id="write_summary"><code>write_summary</code><a class="headerlink" href="#write_summary" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">write_summary</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Write <code>content</code> (LLM-composed prose) to the active output sink(s) declared in the profile's <code>[sinks] default</code> list. The agent calls this after composing the summary narrative itself.</p>
-<p>The built-in <code>local_markdown</code> sink persists the content as <code>SUMMARY.md</code> in the directory at <code>path</code>. External sinks are gated behind <code>EGRESS_ALLOW_EXTERNAL_SINKS</code> and are provided as separate MCP integrations — they are not built into this codebase.</p>
-<p><strong>Returns:</strong> When a single sink is active, returns that sink's result dict directly. When multiple sinks are active, returns <code>{"sinks": [&lt;result per sink&gt;, ...]}</code>.</p>
-<p><strong>Safety category:</strong> Writes to disk and/or external destinations. Not gated by <code>APPROVAL_MODE</code> — runs immediately in every mode.</p>
-<hr />
-<h3 id="write_folder_readme"><code>write_folder_readme</code><a class="headerlink" href="#write_folder_readme" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">write_folder_readme</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Write <code>content</code> (LLM-composed prose) to the active output sink(s) declared in the profile's <code>[sinks] default</code> list. Called once per meaningful folder during the SYNTHESIZE phase — the agent composes one or two paragraphs naming what the folder holds and its role in the organized tree, drawn from the documents recorded there.</p>
-<p>The built-in <code>local_markdown</code> sink writes to <code>README.md</code> inside the folder at <code>path</code>. Behaviour of the local sink:</p>
-<ul>
-<li>Overwrites any existing <code>README.md</code> in the folder (idempotent re-runs safe)</li>
-<li>Creates the folder and any missing parent directories if they do not exist</li>
-<li>Skips empty or trivial folders — it is the agent's responsibility not to call this for them</li>
-</ul>
-<p><strong>Parameters:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Name</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>path</code></td>
-<td>str</td>
-<td>Absolute path to the folder that should receive a <code>README.md</code> (for the local sink)</td>
-</tr>
-<tr>
-<td><code>content</code></td>
-<td>str</td>
-<td>Markdown prose composed by the LLM</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Returns:</strong> When a single sink is active, returns that sink's result dict directly (<code>{written}</code> for <code>local_markdown</code>). When multiple sinks are active, returns <code>{"sinks": [&lt;result per sink&gt;, ...]}</code>.</p>
-<p><strong>Safety category:</strong> Writes to disk and/or external destinations. Not gated by <code>APPROVAL_MODE</code> — runs immediately in every mode.</p>
-<hr />
-<h2 id="recovery">Recovery<a class="headerlink" href="#recovery" title="Permanent link">&para;</a></h2>
-<p><code>undo_last</code> is <strong>not</strong> an MCP tool — it is not registered with the server, so the agent has no way to call it. As of the plan-flow security hardening (M1), undo is a direct, user-triggered action in the web UI only: the journal dialog (<code>host/web/journal.py</code>, opened via the run page's "Journal" toolbar button) has an "Undo last operation" button that calls <code>server.tools.undo_last</code> directly, bypassing the MCP layer entirely.</p>
-<p><code>undo_last(journal_path, plans_dir) -&gt; dict</code> reverts the most recent journaled operation by inverting it and removing the journal entry:</p>
-<table>
-<thead>
-<tr>
-<th><code>op_type</code></th>
-<th>Reversal action</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>rename</code></td>
-<td>Rename back to original name</td>
-</tr>
-<tr>
-<td><code>move</code></td>
-<td>Move back to original directory</td>
-</tr>
-<tr>
-<td><code>quarantine</code></td>
-<td>Move back from quarantine to original path</td>
-</tr>
-<tr>
-<td><code>create_file</code> / <code>update_file</code></td>
-<td>Delete the file this op wrote (does not restore prior content an <code>overwrite=True</code> update replaced)</td>
-</tr>
-<tr>
-<td><code>create_dir</code></td>
-<td>No-op — idempotent by design, the directory is left in place</td>
-</tr>
-<tr>
-<td><code>hard_stop</code></td>
-<td>Entry removed (no file operation needed; failed ops were never executed)</td>
-</tr>
-<tr>
-<td><code>compress</code></td>
-<td>Each original file is restored from the archive into its recorded <code>src</code> path, then the zip is deleted. All targets are pre-checked for collisions before any file is written — a mid-way collision cannot leave files in a half-restored state.</td>
-</tr>
-</tbody>
-</table>
-<p>Raises if the target path already exists (no-overwrite guarantee applies to undo as well). For <code>compress</code> undo, if the archive file is missing and originals were deleted, an error is returned.</p>
-<p><strong>Returns:</strong> <code>{undone: &lt;original entry&gt;}</code> on success, or <code>{undone: null, error: "..."}</code> on failure.</p>
-<p>See <a href="../../developer/security-model/">Security Model</a> (finding S1) for why undo was moved out of the agent's reach, and <a href="../../developer/internals/plan-lifecycle/">Plan Lifecycle</a> for the full reversal mechanics.</p>
-<hr />
-<h2 id="document-registry-tools">Document registry tools<a class="headerlink" href="#document-registry-tools" title="Permanent link">&para;</a></h2>
-<h3 id="record_document"><code>record_document</code><a class="headerlink" href="#record_document" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">record_document</span><span class="p">(</span>
-<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>    <span class="n">checksum</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>    <span class="nb">type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>    <span class="n">summary</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>    <span class="n">provenance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>    <span class="n">date</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>    <span class="n">entities</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>    <span class="n">attributes</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-<a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Upsert an analyzed document into the registry. Validates <code>type</code> against the active profile's document type vocabulary and validates entity <code>role</code> values against the profile's role taxonomy.</p>
-<p><code>entities</code> is a list of <code>{name, role, kind}</code> dicts. <code>role</code> must be one of the profile's <code>role_taxonomy</code> values.</p>
-<hr />
-<h3 id="record_document_batch"><code>record_document_batch</code><a class="headerlink" href="#record_document_batch" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">record_document_batch</span><span class="p">(</span><span class="n">documents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Batch form of <code>record_document</code>: upsert many analyzed documents into the registry in one MCP round trip instead of one call per document. Each item in <code>documents</code> has the same shape as <code>record_document</code>'s parameters (<code>checksum</code>, <code>path</code>, <code>title</code>, <code>type</code>, <code>summary</code>, <code>provenance</code>, <code>date</code>, <code>entities</code>, <code>attributes</code>, <code>status</code>). Validated with the exact same rules and error strings as <code>record_document</code> (shared via an internal <code>_validate_and_build_record</code> helper). One invalid document — bad <code>type</code>, bad entity <code>role</code>, or an entity missing <code>name</code> — never fails the whole batch: its error is collected instead of raised, keyed by its positional <code>index</code> in the input list (a failure may carry a missing or blank checksum/path, so position is the only safe correlation key).</p>
-<p><strong>Returns:</strong> <code>{"recorded": [record_dict, ...], "errors": [{"index", "checksum", "path", "error"}, ...]}</code>.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The registry is loaded once and saved once for the whole batch, not once per document — a deliberate efficiency trade-off; a mid-batch crash persists nothing. This differs from <code>read_file_batch</code>/<code>extract_text_batch</code>/<code>compute_checksum_batch</code>: this is a <strong>mutating</strong> tool, so it is <em>not</em> in <code>QUERY_ALLOWED_TOOLS</code> (query mode is read-only). Its per-document path confinement check also behaves differently from the read-only batch tools: <code>record_document_batch</code> runs <code>check_within_root</code> for every document's <code>path</code> <em>before</em> calling into <code>server.tools</code>, and a <code>PermissionError</code> on any one path raises immediately and aborts the whole call — it does not degrade to a per-item <code>{"error": ...}</code> entry the way a disallowed path does in <code>read_file_batch</code>/<code>extract_text_batch</code>/<code>compute_checksum_batch</code>.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Second caller (P5/P6)</p>
-<p>As of the stateless per-batch analyzer (P5), <code>host/agent.py</code>'s <code>_analyze_new_documents</code> also calls this tool — once per analyzed batch, with the model-derived fields (title/type/summary/provenance/date/entities) rejoined to host-authoritative <code>checksum</code>/<code>path</code> by positional index, never by any identifier the model itself returns. No new registry-write code was added for this; it reuses this same tool. As of P6, this analyzer is wired into <code>run_agent_loop</code>, and <code>ORGANIZE_DENIED_TOOLS</code> excludes <code>record_document_batch</code> from the ORGANIZE-phase model's own toolset — so in a live organize run this host-orchestrated call is now the <em>only</em> way this tool is ever reached (it was never in <code>QUERY_ALLOWED_TOOLS</code> either, being a mutating tool).</p>
-</div>
-<hr />
-<h3 id="get_document"><code>get_document</code><a class="headerlink" href="#get_document" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">get_document</span><span class="p">(</span><span class="n">checksum</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span>
-</code></pre></div>
-<p>Return a single registry record by checksum, or <code>null</code> if not found.</p>
-<hr />
-<h3 id="lookup_documents"><code>lookup_documents</code><a class="headerlink" href="#lookup_documents" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">lookup_documents</span><span class="p">(</span><span class="n">checksums</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Batch form of <code>get_document</code>: look up many checksums against the registry in one round trip instead of one <code>get_document</code> call per checksum. Takes no <code>path</code> argument, so it needs no confinement/egress guard — it is a pure registry read, the same trust level as <code>get_document</code>/<code>list_documents</code> (P3).</p>
-<p><strong>Returns:</strong> <code>{checksum: record | null}</code>, keyed by the exact checksum strings passed in — mirrors <code>compute_checksum_batch</code>'s keyed-by-input contract.</p>
-<hr />
-<h3 id="rehome_documents"><code>rehome_documents</code><a class="headerlink" href="#rehome_documents" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="n">rehome_documents</span><span class="p">(</span><span class="n">paths</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Update registry records' recorded <code>path</code> directly by checksum (P4). <code>paths</code> maps <code>checksum -&gt; new_path</code>. Unlike <code>execute_plan</code>'s automatic reconciliation (which matches a record by its file's <em>old</em> path after a <code>rename</code>/<code>move</code>/<code>quarantine</code> op), <code>rehome_documents</code> looks the record up directly by checksum and rewrites it — used by the deterministic host pre-pass (<code>host/agent.py</code>'s <code>run_prepass</code>) to reconcile a document whose on-disk location no longer matches what the registry has recorded (e.g. moved manually between runs), independently of any plan.</p>
-<p><strong>Parameters:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Name</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>paths</code></td>
-<td>dict[str, str]</td>
-<td>Maps a document's checksum to its new on-disk path</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Returns:</strong> <code>{"updated": [checksum, ...], "missing": [checksum, ...]}</code> — <code>updated</code> lists every checksum that had a matching registry record (now rewritten); <code>missing</code> lists any checksum with no record.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Every value in <code>paths</code> (the new path) is checked with <code>check_within_root</code> before the call proceeds — same confinement floor as every other path-taking tool (see "Path confinement" above).</p>
-</div>
-<p><strong>Safety category:</strong> Registry mutation — a pure metadata update (like <code>record_document</code>/<code>record_document_batch</code>), not a filesystem operation. No plan, no journal entry, and not gated by <code>APPROVAL_MODE</code>: it reconciles bookkeeping data, it never touches a file on disk.</p>
-<hr />
-<h3 id="list_documents"><code>list_documents</code><a class="headerlink" href="#list_documents" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="n">list_documents</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
-</code></pre></div>
-<p>Return all document records, oldest first (by <code>first_seen</code>).</p>
-<hr />
-<h3 id="get_registry"><code>get_registry</code><a class="headerlink" href="#get_registry" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="n">get_registry</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Return the entire registry as <code>{documents: {checksum: record, ...}}</code>. Useful for the agent to reason holistically over all analyzed documents.</p>
-<hr />
-<h3 id="find_duplicates"><code>find_duplicates</code><a class="headerlink" href="#find_duplicates" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="n">find_duplicates</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]]</span>
-</code></pre></div>
-<p>Return clusters of candidate duplicate documents. Two documents are clustered if:</p>
-<ul>
-<li>Their normalized titles are identical (exact match), <strong>or</strong></li>
-<li>They share the same <code>type</code> and their title-token Jaccard similarity ≥ 0.6</li>
-</ul>
-<p>Clusters have size &gt; 1. The agent judges which to keep or quarantine — the server provides candidates, not verdicts.</p>
-<hr />
-<h3 id="find_modified_documents"><code>find_modified_documents</code><a class="headerlink" href="#find_modified_documents" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="n">find_modified_documents</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]]</span>
-</code></pre></div>
-<p>Return groups of documents sharing a normalized title but with <strong>different checksums</strong> (same content family, different versions). The agent uses this to identify the latest version and quarantine older ones.</p>
-<hr />
-<h2 id="archived-documents-journal-tools">Archived-documents journal tools<a class="headerlink" href="#archived-documents-journal-tools" title="Permanent link">&para;</a></h2>
-<p>Inspect the archive log — the durable record of <em>why a document left active memory</em>, distinct from the undo journal (reversible file ops) and the event journal (project narrative). Withdrawing a document is staged via <a href="#propose_archive_document"><code>propose_archive_document</code></a> (see Plan-building tools above) and only takes effect through <code>execute_plan</code> — <code>archive_document</code> itself is not directly callable by the agent.</p>
-<h3 id="list_archived"><code>list_archived</code><a class="headerlink" href="#list_archived" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="n">list_archived</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
-</code></pre></div>
-<p>Return all entries from the archive log at <code>ARCHIVE_PATH</code> in chronological (append) order. Returns an empty list if no documents have been archived yet.</p>
-<p><strong>Returns:</strong> list of <code>{checksum, title, reason, src, dst, archived_at}</code> records.</p>
-<ul>
-<li><code>src</code>: original file path at the time of archiving</li>
-<li><code>dst</code>: path in quarantine, or <code>null</code> if the file was not present</li>
-<li><code>archived_at</code>: ISO 8601 UTC timestamp</li>
-</ul>
-<hr />
-<h2 id="event-journal-tools">Event journal tools<a class="headerlink" href="#event-journal-tools" title="Permanent link">&para;</a></h2>
-<p>Record and retrieve the project narrative log. Each event is a short, verb-led sentence stamped with the date it occurred. The event journal is distinct from the undo journal: it captures <em>what happened in the project</em>, not reversible file operations.</p>
-<h3 id="create_event"><code>create_event</code><a class="headerlink" href="#create_event" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="n">create_event</span><span class="p">(</span><span class="n">sentence</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">date</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Append a verb-led project event to the event journal at <code>EVENTS_PATH</code>. The file is created (including parent dirs) on first write.</p>
-<p><strong>Parameters:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Name</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>sentence</code></td>
-<td>str</td>
-<td>Short, verb-led statement of the event (non-empty)</td>
-</tr>
-<tr>
-<td><code>date</code></td>
-<td>str | None</td>
-<td>ISO <code>YYYY-MM-DD</code> date the event occurred; <code>null</code> if unknown</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Returns:</strong> the full event record <code>{event_id, sentence, date, created_at}</code>.</p>
-<ul>
-<li><code>event_id</code>: UUID (str)</li>
-<li><code>created_at</code>: ISO 8601 UTC timestamp when the event was recorded</li>
-</ul>
-<hr />
-<h3 id="list_events"><code>list_events</code><a class="headerlink" href="#list_events" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="n">list_events</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
-</code></pre></div>
-<p>Return all recorded project events from <code>EVENTS_PATH</code> in chronological (append) order. Returns an empty list when no events have been recorded yet.</p>
-<p><strong>Returns:</strong> list of <code>{event_id, sentence, date, created_at}</code> records.</p>
-<hr />
-<h2 id="knowledge-graph-tools">Knowledge graph tools<a class="headerlink" href="#knowledge-graph-tools" title="Permanent link">&para;</a></h2>
-<p>A derived, reproducible projection of the document registry and event journal into a node/edge graph persisted at <code>GRAPH_PATH</code> (default <code>.organizer/graph.json</code>). The graph holds no independent state — it can be rebuilt at any time from the registry and events.</p>
-<p><strong>Node kinds:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Kind</th>
-<th>Id format</th>
-<th>What it represents</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>document</code></td>
-<td><code>doc:{checksum}</code></td>
-<td>One node per registry record</td>
-</tr>
-<tr>
-<td><code>entity</code></td>
-<td><code>entity:{normalized_name}</code></td>
-<td>Deduplicated person/org; carries the union of all roles it appears under across documents</td>
-</tr>
-<tr>
-<td><code>event</code></td>
-<td><code>event:{event_id}</code></td>
-<td>One node per recorded project event</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Edge types:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Type</th>
-<th>Direction</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><em>(role value, e.g. <code>author</code>, <code>mentioned</code>)</em></td>
-<td>doc → entity</td>
-<td>Links a document to each of its entities; <code>type</code> is the entity's role on that document</td>
-</tr>
-<tr>
-<td><code>co_occurrence</code></td>
-<td>entity ↔ entity</td>
-<td>Connects pairs of entities that appear on the same document; <code>weight</code> = number of shared documents</td>
-</tr>
-<tr>
-<td><code>mentions</code></td>
-<td>event → entity</td>
-<td>Links an event to any entity whose normalized name appears in the event sentence</td>
-</tr>
-</tbody>
-</table>
-<h3 id="build_graph"><code>build_graph</code><a class="headerlink" href="#build_graph" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="n">build_graph</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Rebuild the knowledge graph from the current registry and event journal, persist it to <code>GRAPH_PATH</code>, and return the result. Safe to call repeatedly — each call produces a deterministic result and overwrites the previous file.</p>
-<p><strong>Returns:</strong> <code>{nodes, edges}</code> where each node is a dict with at least <code>{id, kind}</code> and each edge is <code>{src, dst, type}</code> (plus <code>weight</code> for <code>co_occurrence</code> edges).</p>
-<hr />
-<h3 id="get_graph"><code>get_graph</code><a class="headerlink" href="#get_graph" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="n">get_graph</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
-</code></pre></div>
-<p>Return the most recently persisted graph without rebuilding it. Returns <code>{nodes: [], edges: []}</code> if <code>build_graph</code> has never been called.</p>
-<p><strong>Returns:</strong> <code>{nodes, edges}</code> — same shape as <code>build_graph</code>.</p>
-<hr />
-<h3 id="get_actors"><code>get_actors</code><a class="headerlink" href="#get_actors" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="n">get_actors</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
-</code></pre></div>
-<p>Return the project's main actors — entity nodes ranked by centrality, capped at the active profile's <code>salient_cap</code>. <code>build_graph</code> must be called first; if no graph has been persisted the list is empty.</p>
-<p><strong>Ranking criteria</strong> (applied in order, all ties break deterministically on lowercased name):</p>
-<ol>
-<li>Number of documents referencing the entity (<code>document_count</code>) — primary signal</li>
-<li>Total co-occurrence weight across all shared-document entity pairs (<code>cooccurrence_weight</code>)</li>
-<li>Number of event sentences containing the entity's normalized name (<code>mention_count</code>)</li>
-</ol>
-<p><strong>Returns:</strong> list of actor dicts, most central first:</p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>id</code></td>
-<td>str</td>
-<td>Node id (<code>entity:{normalized_name}</code>)</td>
-</tr>
-<tr>
-<td><code>name</code></td>
-<td>str</td>
-<td>Display name as recorded in the registry</td>
-</tr>
-<tr>
-<td><code>entity_kind</code></td>
-<td>str</td>
-<td><code>"person"</code> or <code>"org"</code> (profile-defined)</td>
-</tr>
-<tr>
-<td><code>roles</code></td>
-<td>list[str]</td>
-<td>Union of all roles this entity appears under across documents</td>
-</tr>
-<tr>
-<td><code>document_count</code></td>
-<td>int</td>
-<td>Number of documents that reference this entity</td>
-</tr>
-<tr>
-<td><code>cooccurrence_weight</code></td>
-<td>int</td>
-<td>Sum of co-occurrence edge weights involving this entity</td>
-</tr>
-<tr>
-<td><code>mention_count</code></td>
-<td>int</td>
-<td>Number of event sentences that contain the entity's normalized name</td>
-</tr>
-</tbody>
-</table>
-<p>The list is capped at <code>salient_cap</code> from the active profile (<code>[entities]</code> section). A <code>salient_cap</code> of <code>0</code> or negative returns all actors without a cap.</p>
-<hr />
-<h2 id="tool-availability-by-phase">Tool availability by phase<a class="headerlink" href="#tool-availability-by-phase" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Tool</th>
-<th>Phase 2</th>
-<th>Phase 3</th>
-<th>Phase 4</th>
-<th>Phase 5</th>
-<th>Phase 6</th>
-<th>Phase 7</th>
-<th>Phase 8</th>
-<th>Phase 9</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>list_dir</code>, <code>read_file</code>, <code>extract_text</code></td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>compare_documents</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>compute_checksum</code></td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>create_plan</code>, <code>get_plan</code>, <code>list_plans</code>, <code>approve_plan</code></td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>propose_rename</code>, <code>propose_move</code>, <code>propose_quarantine</code></td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>execute_plan</code>, <code>review_plan</code></td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>record_document</code>, <code>get_document</code>, <code>list_documents</code></td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>get_registry</code>, <code>find_duplicates</code>, <code>find_modified_documents</code></td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>write_index</code>, <code>write_summary</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>write_folder_readme</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>create_event</code>, <code>list_events</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>build_graph</code>, <code>get_graph</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>get_actors</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td><code>list_archived</code></td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>—</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-</tbody>
-</table>
-<div class="admonition note">
-<p class="admonition-title">Since removed / restructured (M1 security hardening)</p>
-<p>This table predates the plan-flow gating change and does not carry phase columns for it. <code>move_file</code>, <code>rename_file</code>, <code>create_file</code>, <code>update_file</code>, <code>create_dir</code>, <code>archive_document</code>, <code>compress_quarantine</code>, and <code>undo_last</code> were removed from the agent-callable surface entirely. Their functionality now goes through <code>propose_create_file</code>, <code>propose_update_file</code>, <code>propose_create_dir</code>, and <code>propose_archive_document</code>/<code>propose_compress_quarantine</code> (staged like every other op, applied only via <code>execute_plan</code>); <code>undo_last</code> is now a web-UI-only user action (see <a href="#recovery">Recovery</a> above).</p>
-</div>
 
 
 

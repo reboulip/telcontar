@@ -1,0 +1,2946 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous">
+      
+      
+      
+      
+        <link rel="prev" href="../mcp-sdk-v2/">
+      
+      
+        <link rel="next" href="../embedded-runtime/">
+      
+      
+        
+          <link rel="alternate" href="../../../../../developer/v2/poc/local-inference/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="fr">
+        
+          <link rel="alternate" href="../../../../../de/developer/v2/poc/local-inference/" hreflang="de">
+        
+      
+      
+      <link rel="icon" href="../../../../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>POC-3 Local Inference - Telcontar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../../assets/telcontar.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#poc-3-tier-0-local-inference" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../../../" title="Telcontar" class="md-header__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Telcontar
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              POC-3 Local Inference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../../developer/v2/poc/local-inference/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="fr" class="md-select__link">
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../../../../de/developer/v2/poc/local-inference/" hreflang="de" class="md-select__link">
+              Deutsch
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Premiers pas
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../user-guide/how-it-works/" class="md-tabs__link">
+          
+  
+  
+  Guide d'utilisation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../reference/mcp-tools/" class="md-tabs__link">
+          
+  
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../contributing/" class="md-tabs__link">
+          
+  
+  
+  Développeurs (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Conception (en anglais)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../" title="Telcontar" class="md-nav__button md-logo" aria-label="Telcontar" data-md-component="logo">
+      
+  <img src="../../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    Telcontar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/reboulip/telcontar" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    telcontar
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Premiers pas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Premiers pas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Démarrage rapide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'utilisation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide d'utilisation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comment ça marche
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/journeys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parcours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/approval-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accord et règles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/enterprise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Déploiement en entreprise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/mcp-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outils MCP (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../reference/profile-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schéma des profils (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Développeurs (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Développeurs (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conception (en anglais)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conception (en anglais)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specifications
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specifications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/document-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/knowledge-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/mcp-surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/daemon-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daemon & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/safety-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety & Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/local-inference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modèles locaux
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/app-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App & Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/integration-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration & Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/migration-1x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration from 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/testing-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing & Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/poc-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 0 Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proofs of Concept
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proofs of Concept
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-1 Graph Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-sdk-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-2 MCP SDK v2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-3 Local Inference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-as-run-and-deviations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol as run and deviations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#environment-and-pinned-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment and pinned versions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Environment and pinned versions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Models
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#not-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-vs-go-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results vs go criteria
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results vs go criteria">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#document-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Document type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#entities-and-pii" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities and PII
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#near-duplicate-and-version-pre-sort" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Near-duplicate and version pre-sort
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speed-and-memory-2-threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speed and memory (2 threads)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chosen-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chosen models
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maintainer-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gaps-and-workarounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaps and workarounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unverified-assumptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unverified assumptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proposed-adr-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposed ADR update
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-to-amend-phases-29-38" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items to amend (Phases 29-38)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../embedded-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-4 Embedded Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../view-toolchain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-5 View Toolchain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../daemon-ipc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-6 Daemon IPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../windows-packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    POC-7 Windows Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="poc-3-tier-0-local-inference">POC-3 — Tier-0 local inference<a class="headerlink" href="#poc-3-tier-0-local-inference" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Outcome: Go with workarounds — provisional</p>
+<p>Entity and PII extraction pass on quality. Type classification passes in German only. No
+model reaches 5 documents/s on 2 vCPU. Tier 0 stays optional; document type routes to
+<code>runtime</code> by default. All quality numbers are <strong>synthetic (ADR-22)</strong>. On the maintainer's
+laptop (Snapdragon X, native ARM64) throughput is in line with the GitHub Windows runner:
+0.54 docs/s for entities and 0.68 for classification at 1,000 tokens.</p>
+</div>
+<h2 id="question">Question<a class="headerlink" href="#question" title="Permanent link">&para;</a></h2>
+<p>Can CPU-only models run by ONNX Runtime do tier-0 work (entities, PII, document type, category,
+near-duplicate pre-sort) well and fast enough to be recommended (ADR-14, Q-31)?</p>
+<h2 id="protocol-as-run-and-deviations">Protocol as run and deviations<a class="headerlink" href="#protocol-as-run-and-deviations" title="Permanent link">&para;</a></h2>
+<p>Code: <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/local-inference"><code>spikes/local-inference/</code></a> (tag <code>g0-spikes</code>; the folder was removed from <code>develop</code> in Phase 33). It was a standalone uv project, no PyTorch, 2 threads, one model per
+process, runs serialised with <code>flock</code>. The GLiNER2.5 prompt and decoding are a port of
+<code>gliner2</code> 2.2.0. Every repository was checked on the Hugging Face API, is ungated, and is pinned
+by revision and SHA-256 in <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/local-inference/models.toml"><code>models.toml</code></a>.</p>
+<p>The product keeps the two chosen models, the prompt and the decoding in
+<a href="https://github.com/reboulip/telcontar/tree/develop/telcontar/core/inference"><code>telcontar/core/inference/</code></a>
+(pinned manifest <code>models.toml</code>, <code>gliner.py</code>, <code>store.py</code>) and a quality and speed harness in
+<a href="https://github.com/reboulip/telcontar/blob/develop/benchmarks/tier0.py"><code>benchmarks/tier0.py</code></a>. The harness
+samples documents in another order and uses the ground-truth document types as labels, with 512
+sub-tokens, so its figures are not comparable with the tables below. The rest (label wordings, the
+embedding and reranker runs, temperature scaling, the fidelity test of int4 against fp32, the
+regular-expression baseline, speed at 128, 256 and 512 tokens) exists only at the tag.</p>
+<p>Wording, temperature and entity thresholds were chosen on S (dev) and frozen for M (held-out).</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Sample</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type, wording choice</td>
+<td>S, about 60 documents per corpus</td>
+</tr>
+<tr>
+<td>Type, held-out</td>
+<td>M, 600 per corpus (599 to 601)</td>
+</tr>
+<tr>
+<td>Category</td>
+<td>S only, about 60 per corpus</td>
+</tr>
+<tr>
+<td>Entities and PII</td>
+<td>S 39–40 per corpus (thresholds); M 148–151 per corpus</td>
+</tr>
+<tr>
+<td>Quantisation fidelity</td>
+<td>90 documents (type), 32 documents (entities)</td>
+</tr>
+<tr>
+<td>Pair pre-sort</td>
+<td>S, all unique documents (135–136, 29 queries); <code>sirh</code> M 600 (baselines only)</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>3 to 10 inputs of a fixed token length</td>
+</tr>
+</tbody>
+</table>
+<p>Deviations from the <a href="../../specs/poc-plan/#poc-3-tier-0-local-inference">protocol</a>:</p>
+<ul>
+<li><strong>GLiNER2.5 multi is a 4-bit weight-only file</strong>, not int8: no int8 split-encoder export was
+  found. Decide is 8-bit weight-only. All exports are third-party re-exports.</li>
+<li><strong>Category on M, input-length curve (128 / 512) and reranker accuracy were not run.</strong></li>
+<li><strong>Embeddings:</strong> the lexical baselines saturate the pair task, so the long runs were stopped.
+  <code>e5-small</code> and Granite cover S; EmbeddingGemma covers <code>sirh</code> S only; Qwen has speed only.</li>
+<li>Document type and category are read from at most 256 sub-tokens of the document start.</li>
+<li>Entities are scored per document as a set of (kind, normalised surface), 256-sub-token windows.</li>
+<li><code>.eml</code> is parsed with the standard library; <code>.txt</code>, <code>.md</code>, <code>.csv</code> are read as UTF-8.</li>
+<li>Some unlocked result analysis ran at low priority beside a few timed jobs.</li>
+</ul>
+<h2 id="environment-and-pinned-versions">Environment and pinned versions<a class="headerlink" href="#environment-and-pinned-versions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Host</td>
+<td>Linux x86_64 container, Intel with AVX2 (no AVX-512), 2 vCPU, 3.7 GB RAM</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.12.14</td>
+</tr>
+<tr>
+<td><code>onnxruntime</code> / <code>tokenizers</code> / <code>numpy</code></td>
+<td>1.32.0 / 0.23.3 / 2.5.5</td>
+</tr>
+<tr>
+<td><code>markitdown</code> / <code>lxml</code> / <code>rapidfuzz</code></td>
+<td>0.1.6 / 6.1.1 / 3.14.6</td>
+</tr>
+</tbody>
+</table>
+<h3 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Repository (ONNX file used)</th>
+<th>Licence</th>
+<th>Publisher; base model</th>
+<th>MB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>entities, PII</td>
+<td><code>florian-h05/gliner2.5-multi-v1-onnx-int4</code></td>
+<td>Apache-2.0</td>
+<td>Fastino (US); mDeBERTa-v3, Microsoft</td>
+<td>258</td>
+</tr>
+<tr>
+<td>type, category</td>
+<td><code>idemio-ug/gliner2.5-multi-decide-onnx</code> (q8)</td>
+<td>Apache-2.0</td>
+<td>Fastino (US); mDeBERTa-v3, Microsoft</td>
+<td>365</td>
+</tr>
+<tr>
+<td>embedding</td>
+<td><code>ibm-granite/granite-embedding-97m-multilingual-r2</code> (uint8)</td>
+<td>Apache-2.0</td>
+<td>IBM (US)</td>
+<td>124</td>
+</tr>
+<tr>
+<td>embedding</td>
+<td><code>intfloat/multilingual-e5-small</code> (int8)</td>
+<td>MIT</td>
+<td>intfloat; MiniLM, Microsoft</td>
+<td>135</td>
+</tr>
+<tr>
+<td>embedding</td>
+<td><code>onnx-community/embeddinggemma-300m-ONNX</code> (q8)</td>
+<td><strong>Gemma terms</strong></td>
+<td>Google (US)</td>
+<td>330</td>
+</tr>
+<tr>
+<td>embedding</td>
+<td><code>onnx-community/Qwen3-Embedding-0.6B-ONNX</code> (int8)</td>
+<td>Apache-2.0</td>
+<td><strong>Alibaba (CN)</strong></td>
+<td>625</td>
+</tr>
+<tr>
+<td>reranker</td>
+<td><code>cross-encoder/mmarco-mMiniLMv2-L12-H384-v1</code> (uint8)</td>
+<td>Apache-2.0</td>
+<td>sentence-transformers; MiniLM, Microsoft</td>
+<td>136</td>
+</tr>
+<tr>
+<td>reranker</td>
+<td><code>onnx-community/bge-reranker-v2-m3-ONNX</code> (int8)</td>
+<td>Apache-2.0</td>
+<td><strong>BAAI (CN)</strong></td>
+<td>588</td>
+</tr>
+<tr>
+<td>comparison</td>
+<td><code>cnmoro/gliclass-x-base-onnx</code> (fp32, int8)</td>
+<td>Apache-2.0 (base)</td>
+<td>Knowledgator (UA); mDeBERTa-v3</td>
+<td>1,137 / 357</td>
+</tr>
+<tr>
+<td>reference</td>
+<td><code>DanKau/gliner2.5-multi-v1-onnx</code> (fp32)</td>
+<td>Apache-2.0</td>
+<td>as GLiNER2.5 multi</td>
+<td>1,137</td>
+</tr>
+</tbody>
+</table>
+<p>EmbeddingGemma cannot be a default: its licence is not Apache, MIT or BSD.</p>
+<h3 id="not-measured">Not measured<a class="headerlink" href="#not-measured" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>How to run it (at tag <code>g0-spikes</code>; job lines in <code>jobs/08-not-measured.txt</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Category on M</td>
+<td><code>bench.py classify --target category --size M --n 600</code></td>
+</tr>
+<tr>
+<td>Type at 128 and 512 sub-tokens</td>
+<td><code>bench.py classify --tokens 128</code> (and <code>512</code>)</td>
+</tr>
+<tr>
+<td>Reranker accuracy</td>
+<td><code>bench.py rerank --model … --first granite-97m-uint8</code></td>
+</tr>
+<tr>
+<td>EmbeddingGemma (<code>household</code>, <code>labo</code>) and Qwen on S</td>
+<td><code>bench.py embed --model … --size S</code></td>
+</tr>
+<tr>
+<td>Embeddings on M; baselines on <code>household</code> and <code>labo</code> M</td>
+<td><code>bench.py embed --size M --n 600</code></td>
+</tr>
+<tr>
+<td>Decide q8 against its fp32 export</td>
+<td>add the fp32 repository to <code>models.toml</code> first</td>
+</tr>
+<tr>
+<td>GLiNER2 PII fine-tune</td>
+<td>span architecture, no usable ONNX export found; not run</td>
+</tr>
+<tr>
+<td>Windows, any other CPU, the maintainer's laptop</td>
+<td>see maintainer checks</td>
+</tr>
+</tbody>
+</table>
+<h2 id="results-vs-go-criteria">Results vs go criteria<a class="headerlink" href="#results-vs-go-criteria" title="Permanent link">&para;</a></h2>
+<p>All values synthetic (ADR-22).</p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Threshold</th>
+<th>Measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type macro-F1, German (<code>labo</code>, M, n=395)</td>
+<td>≥ 0.8</td>
+<td>0.89</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Type macro-F1, French (<code>sirh</code>, M, n=497)</td>
+<td>≥ 0.8</td>
+<td>0.38</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Type macro-F1, English (<code>household</code>, M, n=599)</td>
+<td>≥ 0.8</td>
+<td>0.71</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Type macro-F1, English (<code>labo</code>, n=206; <code>sirh</code>, n=103)</td>
+<td>≥ 0.8</td>
+<td>0.77; 0.59</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Entity micro-F1, per language (M)</td>
+<td>≥ 0.7</td>
+<td>fr 0.88; en 0.92–0.94; de 0.96</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Classification throughput, 1,000-token input</td>
+<td>≥ 5 docs/s</td>
+<td>0.13 docs/s (0.70 at 256)</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Entity throughput, 1,000-token input</td>
+<td>≥ 5 docs/s</td>
+<td>0.20 docs/s</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Peak RAM, four chosen models loaded and used</td>
+<td>≤ 3 GB</td>
+<td>1.6 GB</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Calibration after temperature scaling (type, M)</td>
+<td>ECE ≤ 0.1</td>
+<td>0.040 / 0.075 / 0.047</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Throughput on the maintainer's laptop</td>
+<td>report</td>
+<td>native ARM64: classification 0.68 (1,000 tokens) and 3.9 docs/s (256 tokens), entities 0.54 docs/s; x64 emulated: 0.12, 0.42 and 0.38</td>
+<td>REPORTED (maintainer, G0 book, 2026-12-05)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="document-type">Document type<a class="headerlink" href="#document-type" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Corpus (M)</th>
+<th>n</th>
+<th>Macro-F1 [95 % CI]</th>
+<th>Accuracy</th>
+<th>ECE raw → scaled</th>
+<th>Wording</th>
+<th>Main confusion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sirh</code></td>
+<td>600</td>
+<td>0.43 [0.40, 0.47]</td>
+<td>0.38</td>
+<td>0.048 → 0.040</td>
+<td>English</td>
+<td>working document → other (92)</td>
+</tr>
+<tr>
+<td><code>household</code></td>
+<td>599</td>
+<td>0.71 [0.67, 0.73]</td>
+<td>0.72</td>
+<td>0.071 → 0.075</td>
+<td>English</td>
+<td>other → tax (32)</td>
+</tr>
+<tr>
+<td><code>labo</code></td>
+<td>601</td>
+<td>0.86 [0.83, 0.88]</td>
+<td>0.81</td>
+<td>0.110 → 0.047</td>
+<td>German</td>
+<td>dataset → other (41)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Wording matters a lot: on <code>labo</code> S, German labels give 0.86 against 0.57 with English labels.
+  On <code>sirh</code> S, French labels give 0.40 against 0.41, and label descriptions give 0.23.</li>
+<li>On the same 30 documents per corpus (<code>sirh</code> / <code>household</code> / <code>labo</code>, English labels):
+  Decide q8 0.46 / 0.75 / 0.57; GLiClass fp32 0.23 / 0.45 / 0.33. GLiNER2.5 multi (non-Decide)
+  scored 0.35 / 0.68 / 0.42 (59, 30, 29 documents).</li>
+<li><code>sirh</code> types differ by function (steering-committee against workshop slides, draft against
+  working document). The first 256 sub-tokens and a label name do not separate them.</li>
+</ul>
+<p><strong>Category</strong> (taxonomy level 1, S only, about 60 documents): macro-F1 0.16 (<code>household</code>),
+0.24 (<code>sirh</code>, best wording), 0.34 (<code>labo</code>, German). Not usable.</p>
+<h3 id="entities-and-pii">Entities and PII<a class="headerlink" href="#entities-and-pii" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Corpus (M)</th>
+<th>n</th>
+<th>Micro-F1 [95 % CI]</th>
+<th>Precision / recall</th>
+<th>PII recall: person, email, phone, IBAN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sirh</code></td>
+<td>151</td>
+<td>0.89 [0.88, 0.90]</td>
+<td>0.89 / 0.89</td>
+<td>0.92, 1.00, 1.00, 0.75 (12)</td>
+</tr>
+<tr>
+<td><code>household</code></td>
+<td>148</td>
+<td>0.94 [0.94, 0.95]</td>
+<td>0.93 / 0.96</td>
+<td>0.95, 1.00, 1.00, 1.00 (36)</td>
+</tr>
+<tr>
+<td><code>labo</code></td>
+<td>149</td>
+<td>0.94 [0.93, 0.96]</td>
+<td>0.91 / 0.98</td>
+<td>0.96, 1.00, 1.00, 1.00 (7)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Organisation is the weak kind (0.67 on <code>household</code> with S thresholds).</li>
+<li>Regex baseline recall: email 1.00; IBAN 1.00; phone 0.84 to 1.00. Regex IBAN precision was
+  1.00; the model's IBAN precision was 0.61 on <code>household</code>. A regex finds no person names.</li>
+<li>Per-kind thresholds from S: person 0.2, organisation 0.85, date 0.5, email 0.2, phone 0.35,
+  IBAN 0.75.</li>
+</ul>
+<h3 id="near-duplicate-and-version-pre-sort">Near-duplicate and version pre-sort<a class="headerlink" href="#near-duplicate-and-version-pre-sort" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Pool</th>
+<th>Model</th>
+<th>Recall@10</th>
+<th>MAP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S, three corpora</td>
+<td>MinHash (word 5-grams), RapidFuzz</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>S, three corpora</td>
+<td><code>e5-small</code>, Granite</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td><code>sirh</code> S</td>
+<td>EmbeddingGemma</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td><code>sirh</code> M, 600 documents, 200 queries</td>
+<td>MinHash, RapidFuzz</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+</tbody>
+</table>
+<p>No embedder can add the required +10 points: planted near-duplicates and versions are lexically
+easy. Exact duplicates are removed first (hashing).</p>
+<h3 id="speed-and-memory-2-threads">Speed and memory (2 threads)<a class="headerlink" href="#speed-and-memory-2-threads" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Task, input tokens</th>
+<th>Docs or pairs/s</th>
+<th>Peak RSS</th>
+<th>Load</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decide q8</td>
+<td>type, 256</td>
+<td>0.70</td>
+<td>1.0 GB</td>
+<td>4.4 s</td>
+</tr>
+<tr>
+<td>Decide q8</td>
+<td>type, 1,000</td>
+<td>0.13</td>
+<td>1.5 GB</td>
+<td>4.1 s</td>
+</tr>
+<tr>
+<td>GLiNER2.5 multi int4</td>
+<td>entities, 1,000</td>
+<td>0.20</td>
+<td>0.9 GB</td>
+<td>3.9 s</td>
+</tr>
+<tr>
+<td><code>e5-small</code></td>
+<td>embed, 512</td>
+<td>2.6</td>
+<td>0.6 GB</td>
+<td>1.6 s</td>
+</tr>
+<tr>
+<td>Granite</td>
+<td>embed, 512</td>
+<td>1.6</td>
+<td>0.4 GB</td>
+<td>2.3 s</td>
+</tr>
+<tr>
+<td>EmbeddingGemma</td>
+<td>embed, 512</td>
+<td>0.51</td>
+<td>1.5 GB</td>
+<td>2.8 s</td>
+</tr>
+<tr>
+<td>Qwen3 0.6B</td>
+<td>embed, 512</td>
+<td>0.18</td>
+<td>1.2 GB</td>
+<td>4.5 s</td>
+</tr>
+<tr>
+<td>mMiniLM</td>
+<td>rerank, 512</td>
+<td>2.3</td>
+<td>0.6 GB</td>
+<td>1.9 s</td>
+</tr>
+<tr>
+<td>bge v2-m3</td>
+<td>rerank, 512</td>
+<td>0.27</td>
+<td>1.3 GB</td>
+<td>4.3 s</td>
+</tr>
+</tbody>
+</table>
+<p>On whole documents, entity extraction took 3 to 7 s per document (M means): about 2,000
+documents need 2 to 4 hours.</p>
+<h3 id="chosen-models">Chosen models<a class="headerlink" href="#chosen-models" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Chosen</th>
+<th>Non-Chinese alternative</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>entities, PII</td>
+<td>GLiNER2.5 multi int4</td>
+<td>already non-Chinese; fp32 of the same model</td>
+<td>with regex for email, phone, IBAN</td>
+</tr>
+<tr>
+<td>type, category (opt-in)</td>
+<td>GLiNER2.5 multi-Decide q8</td>
+<td>already non-Chinese; GLiNER2.5 multi int4</td>
+<td>not the default route</td>
+</tr>
+<tr>
+<td>pair pre-sort</td>
+<td>no model: MinHash</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr>
+<td>embedding (alias matching)</td>
+<td>Granite 97m uint8</td>
+<td>already non-Chinese; <code>e5-small</code></td>
+<td>quality for aliases not measured</td>
+</tr>
+<tr>
+<td>reranker</td>
+<td>none in 2.0</td>
+<td>mMiniLM (Chinese option: bge v2-m3)</td>
+<td>accuracy not measured</td>
+</tr>
+</tbody>
+</table>
+<p>Download size: 0.62 GB for entities and classification; 0.88 GB with embedder and reranker.</p>
+<h2 id="maintainer-checks">Maintainer checks<a class="headerlink" href="#maintainer-checks" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docs/s on the maintainer's laptop</td>
+<td>at tag <code>g0-spikes</code>: <code>fetch.py gliner25-decide-q8 gliner25-multi-int4</code>, then <code>bench.py speed</code> for the three tier-0 jobs of <code>jobs/07-speed.txt</code> (<code>chunks.sh</code> needs Linux) and <code>report.py speed</code>; with the product, <code>tct models pull</code> then <code>python -m benchmarks.run tier0</code></td>
+<td>DONE (maintainer, G0 book, 2026-12-05), see below</td>
+</tr>
+</tbody>
+</table>
+<p>Windows runner figures (4 vCPU class, two runs on 2026-11-30, the last being <a href="https://github.com/reboulip/telcontar/actions/runs/46390979571">46390979571</a>), documents per
+second: classification 0.50 and 0.78 at 1,000 tokens, 2.6 and 4.2 at 256 tokens; entities 0.49 and
+0.92 at 1,000 tokens. The benchmark's memory probes were Unix-only until then.</p>
+<p><strong>Maintainer's laptop (2026-12-05).</strong> Snapdragon X X1P64100 (10 cores, 3.4 GHz), 15.6 GB of memory,
+Windows on ARM64. Documents per second, same three jobs as above:</p>
+<table>
+<thead>
+<tr>
+<th>Python</th>
+<th>classification, 1,000 tokens</th>
+<th>classification, 256 tokens</th>
+<th>entities, 1,000 tokens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x64, emulated (the x64 <code>uv</code> default)</td>
+<td>0.115</td>
+<td>0.42</td>
+<td>0.38</td>
+</tr>
+<tr>
+<td>native ARM64</td>
+<td><strong>0.68</strong></td>
+<td><strong>3.9</strong></td>
+<td><strong>0.54</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Emulation costs a factor of 6 on classification and 1.4 on entities. Native figures match the
+GitHub runner, so the 2 to 4 hours for 2,000 documents (entities) stay the right order of magnitude. The
+native environment needs <code>cryptography</code> 51.0.1: the locked 50.0.2 has no <code>win_arm64</code> wheel (the rest
+of the lock resolves to wheels, <code>onnxruntime</code> 1.32.0 included).</p>
+<h2 id="gaps-and-workarounds">Gaps and workarounds<a class="headerlink" href="#gaps-and-workarounds" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><code>lxml</code> 6.2.0 breaks <code>.docx</code> extraction.</strong> With <code>lxml</code> 6.2.0 (released 2026-11-27),
+  <code>markitdown</code> (0.1.6 and 0.1.9) fails on every <code>.docx</code> tried, including a default python-docx
+  file: <code>Could not find the body element</code>. <code>lxml</code> 6.1.1 works. The root <code>uv.lock</code> holds 6.1.1,
+  but a fresh install resolves 6.2.0, so <strong>1.x installs are exposed today</strong>. Workaround:
+  constrain <code>lxml&lt;6.2</code> (or <code>!=6.2.0</code>). Not tested on Word-authored files or on Windows.</li>
+<li><strong>Quantised files must be checked one by one.</strong> GLiNER2.5 int4 keeps fp32 behaviour (same top
+  type 88 %, macro-F1 0.50 against 0.50; entity F1 0.90 against 0.91). The published GLiClass
+  int8 file is broken (same top type 20 %, macro-F1 0.11 against 0.36). The <code>onnx-community</code>
+  Granite int8 file gives cosine ≈ 1.0 for unrelated sentences; IBM's own uint8 file works.</li>
+<li><strong>Third-party exports.</strong> The chosen GLiNER files come from small community repositories.
+  Phase 33 should export and quantise them itself, then host them or pin them by hash.</li>
+<li><strong>Slow on CPU.</strong> Run tier 0 as a background job with progress, never inline.</li>
+<li><strong>Weak type classification.</strong> Route to <code>runtime</code>; fine-tuning, file names as input and longer
+  inputs were not tried.</li>
+</ul>
+<h2 id="unverified-assumptions">Unverified assumptions<a class="headerlink" href="#unverified-assumptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>S and M share one world and the same templates. Wording, thresholds and temperatures tuned on
+  S transfer to M more easily than to real documents. All entity scores are likely optimistic.</li>
+<li><code>autre</code> ("other") is a catch-all over unlike templates and drives many confusions.</li>
+<li>The pair result says the corpus is too easy, not that embeddings are useless: translated,
+  rewritten or heavily revised versions are not planted.</li>
+<li>Times come from a shared virtual machine; no other CPU was measured.</li>
+</ul>
+<h2 id="proposed-adr-update">Proposed ADR update<a class="headerlink" href="#proposed-adr-update" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Phase 0 outcome (POC-3, 2026-11-29):</strong> tier 0 stays optional and is not preselected. Models:
+GLiNER2.5 multi (entities, PII) and GLiNER2.5 multi-Decide (classification), quantised ONNX,
+both Apache-2.0 and non-Chinese. Default routing: <code>entities</code> and <code>pii</code> local when the extra is
+installed, as a background job; <code>prequalify</code> and <code>classify</code> runtime; <code>pair_presort</code> lexical
+(MinHash) with no model. No reranker in 2.0. All quality figures are synthetic (ADR-22).</p>
+</blockquote>
+<p>Keeping <code>entities</code> and <code>pii</code> local despite the throughput failure is a judgement for G0: the
+<a href="../../specs/poc-plan/#poc-3-tier-0-local-inference">protocol</a> says a failing task is not
+recommended. The reason to keep them is that nothing leaves the machine.</p>
+<h2 id="items-to-amend-phases-29-38">Items to amend (Phases 29-38)<a class="headerlink" href="#items-to-amend-phases-29-38" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Now (1.x and 2.x):</strong> constrain <code>lxml</code> below 6.2 in the package dependencies.</li>
+<li><strong>AH1:</strong> add a <code>.docx</code> extraction test that runs on a fresh dependency resolution.</li>
+<li><strong>AH2:</strong> PII = regex for email, phone, IBAN plus the model for persons.</li>
+<li><strong>AH4:</strong> the models above; our own export and quantisation with a fidelity test against fp32;
+  <code>onnxruntime</code> and <code>tokenizers</code> only (no <code>gliner2</code>, no PyTorch).</li>
+<li><strong>AH5:</strong> routing defaults above; cost estimates must count minutes of local CPU time.</li>
+<li><strong>Phase 33 acceptance</strong> (<a href="../../specs/local-inference/">local-inference</a>): the 5 docs/s target
+  and the per-language classification threshold are not reachable with these models. Replace
+  them with measured floors or drop classification from tier 0.</li>
+<li><strong>Corpus:</strong> add harder version pairs before any embedding or reranker decision.</li>
+</ul>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>The spike was removed from <code>develop</code> in Phase 33. Check out the tag, then run from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>g0-spikes
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>benchmarks.corpusgen<span class="w"> </span>--corpus<span class="w"> </span>sirh<span class="w"> </span>--size<span class="w"> </span>M<span class="w">      </span><span class="c1"># also household, labo</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--project<span class="w"> </span>spikes/local-inference<span class="w"> </span>-p<span class="w"> </span><span class="m">3</span>.12
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>spikes/local-inference<span class="w"> </span>python<span class="w"> </span>spikes/local-inference/fetch.py
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">01</span>-fidelity<span class="w"> </span><span class="m">02</span>-dev-type<span class="w"> </span><span class="m">03</span>-heldout-type<span class="w"> </span><span class="m">04</span>-dev-embed<span class="w"> </span><span class="m">06</span>-entities<span class="w"> </span><span class="m">07</span>-speed<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span>spikes/local-inference/chunks.sh<span class="w"> </span>spikes/local-inference/jobs/<span class="nv">$f</span>.txt
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">done</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>uv<span class="w"> </span>run<span class="w"> </span>--project<span class="w"> </span>spikes/local-inference<span class="w"> </span>python<span class="w"> </span>spikes/local-inference/report.py
+</code></pre></div>
+<p>Raw metrics are in <a href="https://github.com/reboulip/telcontar/blob/g0-spikes/spikes/local-inference/results"><code>spikes/local-inference/results/</code></a> at the tag. <code>fetch.py</code> without arguments downloads
+every pinned model (about 5.2 GB). The <code>sirh</code> M baseline row in <code>pairs.json</code> was added from a
+one-off run of the same functions.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "toc.integrate", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
