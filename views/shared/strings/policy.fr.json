@@ -36,6 +36,6 @@
   "invalid_name": "{count} avec un nom non valide",
   "approve_rename": "Approuver et renommer {count} {count:fichier|fichiers}",
   "renaming": "Approuvé. telcontar renomme {count} {count:fichier|fichiers}. Pour annuler : le journal, ou tct undo.",
-  "rename_waits": "Approuvé. Les renommages vous attendent dans les plans : vos réglages demandent votre accord pour chaque plan.",
+  "rename_waits": "Approuvé. Les renommages vous attendent dans les plans.",
   "told": "J'ai approuvé la convention de nommage dans la vue. telcontar renomme {count} {count:fichier|fichiers} (tâche {job}). Suis-la, puis donne-moi le résultat."
 }

@@ -44,6 +44,9 @@ class Proposed(BaseModel):
     left_aside: dict[naming.Reason, int] = Field(
         default={}, description="Documents that keep a name outside the convention, and why."
     )
+    rename_min_confidence: float | None = Field(
+        default=None, description="How sure each field of a name must be."
+    )
     renamed: naming.ApplyResult | None = Field(
         default=None, description="A naming approved in the form: the renames it started."
     )
@@ -135,14 +138,16 @@ def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
         if body.structure is None:
             # The form shows the naming only: no other rule of the caller may come with it.
             base = in_force.body() if in_force else policy.PolicyBody(naming=rule)
-            rename = {"rename_min_confidence": body.thresholds.rename_min_confidence}
-            thresholds = base.thresholds.model_copy(update=rename)
+            sent = body.thresholds.model_dump(include={"rename_min_confidence"}, exclude_unset=True)
+            thresholds = base.thresholds.model_copy(update=sent)  # not sent: the approved one stays
             body = base.model_copy(update={"thresholds": thresholds})
         body = body.model_copy(update={"naming": rule})
     _check_taxonomy(kb, body, validated=False)
     versions, _ = policy.load_all(kb.layout)
     digest = policy.digest_of(body)
     effect = _effect(ctx, kb, body)
+    if effect:
+        effect["rename_min_confidence"] = body.thresholds.rename_min_confidence
     for found in versions.values():
         if found.digest == digest and found.status in ("proposed", "approved"):
             return Proposed(

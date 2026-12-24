@@ -1417,7 +1417,8 @@ def build_server(
         version, naming = policy.taxonomy_version, policy.naming
         if version is None:  # the server adds the naming to the rules in force
             assert naming is not None
-            wire = {"kb": kb, "policy": policy.model_dump(mode="json"), "rationale": rationale}
+            wire = {"kb": kb, "policy": policy.model_dump(mode="json", exclude_unset=True)}
+            wire["rationale"] = rationale
             try:  # the same proposal as the tool body, which finds it again
                 made = await relay.request(ctx, "policy.propose", wire)
             except TctError:
@@ -1432,7 +1433,7 @@ def build_server(
                 ),
                 naming=plain(naming.pattern, 100),
                 length=naming.max_length or 255,
-                rename=policy.thresholds.rename_min_confidence,
+                rename=made["rename_min_confidence"],
                 reason=reason_line(rationale),
             )
             return Elicit(question, form_model(ctx))
@@ -1480,7 +1481,7 @@ def build_server(
         many, follow its `job_id`. Declined: the proposal is kept and changes nothing; the user can
         run `tct policy approve`."""
         try:
-            body = policy.model_dump(mode="json")
+            body = policy.model_dump(mode="json", exclude_unset=True)
             wire = {"kb": kb, "policy": body, "rationale": rationale}
             made = await relay.request(ctx, "policy.propose", wire)
             answer = refused(confirmation)

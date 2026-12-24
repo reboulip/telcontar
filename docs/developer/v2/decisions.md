@@ -1059,7 +1059,7 @@ person as soon as a model had read one of its fields.
 1. **A convention alone.** `structure` is optional in a policy: a person can approve a naming convention with
    no folder plan. Only a person approves.
 2. **No other rule comes with it.** `policy.propose` with a `naming` and no `structure` keeps only the
-   `naming` and the `rename_min_confidence` sent; any other rule is left out, with or without a policy in
+   `naming` and the `rename_min_confidence` sent (not sent: the approved one stays); any other rule is left out, with or without a policy in
    force, because the approval form shows the naming only. While a policy is in force, the proposal is that
    policy with these two replaced: the filing, trash, quarantine and archive rules stay. With none, there are
    no criteria. If filing rules came in force after a naming-only proposal was made, approving it is refused

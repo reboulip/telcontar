@@ -1,6 +1,6 @@
 // The same component tests run against every adapter and in an MCP Apps host (app-runtime.md,
 // acceptance 1).
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { FOLLOW, PlanReview } from "../plan/PlanReview.jsx";
 import { targetsOf } from "../plan/targets.js";
@@ -248,10 +248,11 @@ it("shows names before and after, renames on approval, then says what is left", 
   const wrap = (body, more) => ({ view: "policy", id: "1", kb: "K", lang: "en", data: body, ...more });
   const sent = [];
   const told = [];
+  let reload;
   const transport = {
     load: async () => wrap(data),
     act: async (...args) => (sent.push(args), wrap(after, { then })),
-    onData: () => () => {},
+    onData: (cb) => ((reload = cb), () => {}),
     tell: async (text) => told.push(text),
   };
   render(<PlanReview transport={transport} />);
@@ -263,6 +264,8 @@ it("shows names before and after, renames on approval, then says what is left", 
   expect(sent).toEqual([["rename", { digest: "abc" }]]);
   expect(screen.getByTestId("result").textContent).toContain("12 files are being renamed");
   expect(told[0]).toContain("J1");
+  await act(async () => reload(wrap(after))); // the page reloads every 30 s: the names to check stay
+  expect(screen.getByTestId("least_sure").textContent).toBe("a.pdf → 2024 Note.pdf");
 });
 
 it("shows a naming convention approved alone, without the filing rules it does not have", async () => {
@@ -305,6 +308,11 @@ describe("targetsOf", () => {
     const [{ rows }] = targetsOf(changes, [], []);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ op: "move", from: "in/scan.txt", to: "Contracts/Lease.txt", seqs: [0, 1, 2], renamed: true });
+
+    const alone = (first, last) => targetsOf([{ ...changes[0], outcome: first }, { ...changes[2], outcome: last }], [], []);
+    const kinds = (targets) => targets.map((target) => [target.kind, target.rows.map((row) => row.op)]);
+    expect(kinds(alone("skipped", "ok"))).toEqual([["folder", ["rename"]], ["unchanged", ["move"]]]); // a rename that runs shows
+    expect(kinds(alone("ok", "skipped"))).toEqual([["folder", ["move"]], ["unchanged", ["rename"]]]); // one that does not, does not
   });
 });
 

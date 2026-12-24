@@ -9,7 +9,8 @@ import pytest
 
 from telcontar.core.client import InProcessClient
 from telcontar.core.commands import naming
-from telcontar.core.errors import TctError
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.naming import field_values
 from telcontar.core.userconfig import UserConfig
 from tests.core.test_policy import approved_before_adr44, approved_policy, client, kb
 from tests.support.plans import doc_id
@@ -133,3 +134,33 @@ async def test_the_new_names_stay_here_when_the_text_does(client: InProcessClien
     wire = {"kb": kb, "policy": RULE, "rationale": "names"}
     made = await client.engine.call("policy.propose", wire, actor="mcp:cloud")
     assert made["to_rename"] == 1 and "March" not in str(made)
+
+
+async def test_a_new_pattern_keeps_the_confidence_the_user_approved(
+    client: InProcessClient, kb: str
+) -> None:
+    await titled(client, kb, "in/invoice-1.txt", "March invoice")  # 0.9
+    strict = {"rename_min_confidence": 0.95}
+    await approved_policy(client, kb, {**RULE, "thresholds": strict})
+    wire = {"kb": kb, "policy": {"naming": {"pattern": "A {title}"}}, "rationale": "names"}
+    made = await client.call("policy.propose", wire)
+    assert (made["rename_min_confidence"], made["to_rename"]) == (0.95, 0)
+
+
+async def test_a_busy_base_keeps_the_plan_and_says_where_it_waits(
+    client: InProcessClient, kb: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await titled(client, kb, "in/invoice-1.txt", "March invoice")
+    await approved_policy(client, kb, RULE)
+
+    def busy(*_: Any) -> None:
+        raise TctError(ErrorCode.job_running, "a scan job is running")
+
+    monkeypatch.setattr(naming, "plan_apply", busy)
+    result = await client.call("naming.apply", {"kb": kb})
+    assert result["approval_required"] and result["plan_id"] and result["job_id"] is None
+
+
+def test_several_authors_make_a_readable_name() -> None:
+    rows = {"author": {"value_json": '["Ann", "Bob"]'}, "title": {"value_json": '"Report"'}}
+    assert field_values("{author} {title}", rows, {}) == {"author": "Ann, Bob", "title": "Report"}

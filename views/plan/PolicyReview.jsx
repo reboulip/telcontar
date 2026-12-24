@@ -1,9 +1,12 @@
+import { useRef } from "preact/hooks";
 import { nameOf, Star, Waiting } from "../shared/parts.jsx";
 
 // The rules of one policy version (`data` is the result of kb.policy), and its approval.
 export function PolicyReview({ view, t }) {
   const { envelope, message, busy, act, tell } = view;
-  const report = envelope.then; // what "Approve and rename" started
+  const kept = useRef(null); // what "Approve and rename" started: the next reload does not have it
+  if (envelope.then) kept.current = envelope.then;
+  const report = kept.current;
   const data = envelope.data;
   const policy = data.policy;
   if (!policy) return <Waiting message={message || t("policy.none")} />;

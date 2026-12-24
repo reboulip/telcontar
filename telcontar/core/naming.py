@@ -45,7 +45,8 @@ def field_values(
     values = {}
     for name in placeholders(pattern):
         value = json.loads(rows[name]["value_json"]) if name in rows else None
-        values[name] = "" if value is None else str(value)
+        parts = value if isinstance(value, list) else [] if value is None else [value]
+        values[name] = ", ".join(map(str, parts))
     if "type" in values:
         values["type"] = types.get(values["type"], values["type"])
     return values

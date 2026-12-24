@@ -67,8 +67,8 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
   const cursor = useRef(0); // the events already read
   const [past, setPast] = useState([]);
   const [turns, setTurns] = useState([]);
-  const mine = id === (talk.chat || ""); // what a decision in another screen left to say is for one conversation
-  const [text, setText] = useState(mine ? talk.draft : "");
+  const mine = id && talk.draft?.chat === id; // what a decision in another screen left to say is for one conversation
+  const [text, setText] = useState(mine ? talk.draft.text : "");
   const [journey, setJourney] = useState(JOURNEYS.includes(route?.obj) ? route.obj : "");
   const [ask, setAsk] = useState(null);
   const [answer, setAnswer] = useState(null);
@@ -79,7 +79,7 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
   const live = useRef(true);
   useEffect(() => () => (live.current = false), []);
   useEffect(() => {
-    if (mine) talk.draft = "";
+    if (mine) talk.draft = null;
     if (id) reopen();
     else list();
   }, []);

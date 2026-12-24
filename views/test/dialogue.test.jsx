@@ -191,7 +191,7 @@ describe("dialogue", () => {
     const steps = [{ events: [{ type: "runtime.chat.text", delta: "Go" }] }, { done: report("Going on.") }];
     const session = daemon(steps, calls, { kept });
     talkOf(session, "K1").chat = "C1";
-    talkOf(session, "K1").draft = "I approved the plan.";
+    talkOf(session, "K1").draft = { chat: "C1", text: "I approved the plan." };
     draw(session, undefined, at("C1"));
     await waitFor(() => expect(screen.getAllByTestId("turn-model")).toHaveLength(2));
     await waitFor(() => expect(screen.getAllByTestId("turn-model")[1].textContent).toContain("Going on."));
@@ -248,9 +248,15 @@ describe("dialogue", () => {
   });
 
   it("keeps what a decision left to say for its conversation", async () => {
-    const session = daemon([], [], { kept: { C1: { turns: [], running: null } } });
-    Object.assign(talkOf(session, "K1"), { chat: "C1", draft: "I approved the plan." });
+    const session = daemon([], [], { kept: { C1: { turns: [], running: null }, C9: { turns: [], running: null } } });
+    Object.assign(talkOf(session, "K1"), { chat: "C1", draft: { chat: "C1", text: "I approved the plan." } });
     const { navigate } = drawMoving(session);
+    expect(screen.getByTestId("text").value).toBe("");
+    navigate({ obj: "C9" });
+    await waitFor(() => expect(talkOf(session, "K1").chat).toBe("C9"));
+    navigate({ obj: "" });
+    navigate({ obj: "C9" }); // coming back to another conversation does not give it the message
+    await waitFor(() => screen.getByTestId("to-chats"));
     expect(screen.getByTestId("text").value).toBe("");
     navigate({ obj: "C1" });
     await waitFor(() => expect(screen.getByTestId("text").value).toBe("I approved the plan."));

@@ -155,8 +155,14 @@ def naming_apply(ctx: CallContext, params: ApplyParams) -> ApplyResult:
     if preview.approval.required or not preview.ok:
         result.approval_required = True
         return result
-    started = plan_apply(
-        ctx, PlanApplyParams(plan_id=plan.plan_id, confirm_token=preview.confirm_token)
-    )
+    try:
+        started = plan_apply(
+            ctx, PlanApplyParams(plan_id=plan.plan_id, confirm_token=preview.confirm_token)
+        )
+    except TctError as exc:
+        if exc.code != ErrorCode.job_running:
+            raise
+        result.approval_required = True  # a scan runs: say where the plan is, not "refused"
+        return result
     result.state, result.job_id = started.state, started.job_id
     return result

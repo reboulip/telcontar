@@ -43,7 +43,8 @@ async def _convention(client: KbClient, kb_id: str, pattern: str) -> None:
     err.print(f"naming convention: {pattern}", markup=False)
     for example in made["examples"]:
         err.print(f"  {example['path']} -> {example['name']}", markup=False)
-    err.print(f"{made['to_rename']} documents to rename")
+    sure = made["rename_min_confidence"]
+    err.print(f"{made['to_rename']} documents to rename (each field sure at {sure:.0%} or more)")
     _aside(made["left_aside"], stderr=True)
     err.print("Later documents that follow it are renamed without asking you, in most modes.")
     if not typer.confirm("Approve this naming convention?", default=False, err=True):

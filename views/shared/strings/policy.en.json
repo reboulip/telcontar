@@ -36,6 +36,6 @@
   "invalid_name": "{count} with a name that is not valid",
   "approve_rename": "Approve and rename {count} {count:file|files}",
   "renaming": "Approved. {count} {count:file is|files are} being renamed. Undo it in the journal, or with tct undo.",
-  "rename_waits": "Approved. The renames wait for you in the plans: your settings ask you about each plan.",
+  "rename_waits": "Approved. The renames wait for you in the plans.",
   "told": "I approved the naming convention in the view. {count} {count:file is|files are} being renamed (job {job}). Follow it, then tell me the result."
 }
