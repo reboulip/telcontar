@@ -179,7 +179,9 @@ def main() -> None:
         try:
             _checks(exe, root, base, env)
         finally:  # its files stay open until it ends, and the next step moves the bundle: wait
-            subprocess.run([str(exe), "daemon", "--stop-all"], env=env, capture_output=True, timeout=60)
+            subprocess.run(
+                [str(exe), "daemon", "--stop-all"], env=env, capture_output=True, timeout=60
+            )
 
 
 if __name__ == "__main__":
