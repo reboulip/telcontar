@@ -16,7 +16,7 @@ from telcontar.core.clock import to_iso
 from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
 from telcontar.core.conformance import BELOW, CONFORMS, assess
-from telcontar.core.decided import wholly_decided
+from telcontar.core.decided import decided as already_decided
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.placements import folders_on_disk
@@ -232,7 +232,7 @@ def plan_preview(ctx: CallContext, params: PlanPreviewParams) -> PreviewResult:
                     simulation.checks.append(
                         Check(code=code, level="warning", seq=seq, detail=label)
                     )
-    decided = mode in ("policy", "destructive_only") and wholly_decided(kb, plan, simulation)
+    decided = already_decided(mode, kb, plan, simulation)
     cap = params.limit
     return PreviewResult(
         plan_id=plan.plan_id,

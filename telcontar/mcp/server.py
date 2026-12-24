@@ -122,6 +122,7 @@ from telcontar.mcp.strings import (
     BUNDLE_STATUS,
     INSTRUCTIONS,
     POLICY_CRITERIA,
+    NAMING_QUESTION,
     POLICY_QUESTION,
     NO_REASON,
     PRINCIPLES,
@@ -1378,7 +1379,16 @@ def build_server(
         """A form for a client with forms, when the policy could be approved. It shows every rule."""
         if not supports_form(ctx.client_capabilities):
             return None
-        version = policy.structure.taxonomy_version
+        version, naming = policy.taxonomy_version, policy.naming
+        if version is None:  # the server adds the naming to the rules in force
+            assert naming is not None
+            question = NAMING_QUESTION[lang].format(
+                naming=plain(naming.pattern, 100),
+                length=naming.max_length or 255,
+                rename=policy.thresholds.rename_min_confidence,
+                reason=reason_line(rationale),
+            )
+            return Elicit(question, form_model(ctx))
         try:
             stored = await relay.request(ctx, "kb.taxonomy", {"kb": kb, "version": version})
         except TctError:
@@ -1390,7 +1400,6 @@ def build_server(
         def listed(criteria: list[Any]) -> str:
             return ", ".join(words[c] for c in criteria) or words["none"]
 
-        naming = policy.naming
         question = POLICY_QUESTION[lang].format(
             length=(naming.max_length if naming else None) or 255,
             rename=policy.thresholds.rename_min_confidence,

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import re
+import unicodedata
 from collections.abc import Mapping
 from datetime import date
+from posixpath import splitext
+from typing import Any
 
 from pathvalidate import sanitize_filename
 
@@ -31,6 +35,28 @@ def placeholders(pattern: str) -> list[str]:
     if not names:
         raise ValueError("a naming pattern needs at least one {field}")
     return names
+
+
+def field_values(
+    pattern: str, rows: Mapping[str, Mapping[str, Any]], types: Mapping[str, str]
+) -> dict[str, str]:
+    """The values of the fields a pattern needs, from the merged field rows of a document. ``types``
+    gives the label of each document type; a type it does not know keeps its id."""
+    values = {}
+    for name in placeholders(pattern):
+        value = json.loads(rows[name]["value_json"]) if name in rows else None
+        values[name] = "" if value is None else str(value)
+    if "type" in values:
+        values["type"] = types.get(values["type"], values["type"])
+    return values
+
+
+def follows(name: str, wanted: str) -> bool:
+    """``name`` is the wanted one, or the wanted one with the number a collision added: such a file
+    is not renamed again."""
+    name, wanted = (unicodedata.normalize("NFC", text) for text in (name, wanted))
+    stem, ext = splitext(wanted)
+    return name == wanted or bool(re.fullmatch(rf"{re.escape(stem)} \(\d+\){re.escape(ext)}", name))
 
 
 def render(pattern: str, values: Mapping[str, str], ext: str, max_length: int | None) -> str | None:

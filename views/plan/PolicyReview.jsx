@@ -11,8 +11,12 @@ export function PolicyReview({ view, t }) {
   const inForce = data.approved === data.version;
   const waits = !inForce && ["proposed", "approved"].includes(policy.status);
   const rows = [
-    ["taxonomy", t("policy.version", { version: policy.structure.taxonomy_version })],
-    ["placement_min", t.percent(policy.thresholds.placement_min_confidence)],
+    ...(policy.structure // absent: a naming convention approved alone
+      ? [
+          ["taxonomy", t("policy.version", { version: policy.structure.taxonomy_version })],
+          ["placement_min", t.percent(policy.thresholds.placement_min_confidence)],
+        ]
+      : []),
     ["naming", policy.naming ? <code>{policy.naming.pattern}</code> : t("policy.nothing")],
     ...(policy.naming ? [["rename_min", t.percent(policy.thresholds.rename_min_confidence)]] : []),
     ["trash", list(policy.trash_criteria)],

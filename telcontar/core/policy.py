@@ -14,7 +14,15 @@ import re
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_serializer,
+    model_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
 
 from telcontar.core import taxonomy, yamlfile
 from telcontar.core.errors import ErrorCode, TctError
@@ -45,6 +53,18 @@ class Structure(_Strict):
 class Naming(_Strict):
     pattern: str = Field(max_length=300, description="e.g. {date:%Y-%m-%d} {type} - {title}")
     max_length: int | None = Field(default=None, ge=20, le=255)
+    lang: SkipJsonSchema[str | None] = None
+    """The language of the labels ``{type}`` gives. ``policy.propose`` sets it, never the caller.
+    ``None``: a convention approved before ADR-44, which keeps its narrower meaning (``{type}`` is
+    the id, a field a model filled never counts)."""
+
+    @model_serializer(mode="wrap")
+    def _as_before(self, handler: Any) -> Any:
+        """Without ``lang``, the same bytes as before ADR-44: the approved digests stay valid."""
+        data = handler(self)
+        if data.get("lang") is None:
+            data.pop("lang", None)
+        return data
 
     @model_validator(mode="after")
     def _renders(self) -> Naming:
@@ -60,7 +80,10 @@ class Thresholds(_Strict):
 class PolicyBody(_Strict):
     """The rules. Without a criterion, no operation of that kind is automatic."""
 
-    structure: Structure
+    structure: Structure | None = Field(
+        default=None,
+        description="Left out: only the naming changes, the other rules in force stay.",
+    )
     naming: Naming | None = None
     trash_criteria: list[TrashCriterion] = Field(default_factory=list)
     quarantine_criteria: list[QuarantineCriterion] = Field(default_factory=list)
@@ -69,6 +92,17 @@ class PolicyBody(_Strict):
     control_sample: float = Field(
         default=0.05, ge=0, le=1, description="Share of automatic operations to check by hand."
     )
+
+    @model_validator(mode="after")
+    def _says_something(self) -> PolicyBody:
+        if self.structure is None and self.naming is None:
+            raise ValueError("a policy needs a structure, a naming, or both")
+        return self
+
+    @property
+    def taxonomy_version(self) -> int | None:
+        """The folder plan the policy covers; ``None`` for a naming convention approved alone."""
+        return self.structure.taxonomy_version if self.structure else None
 
 
 class Policy(PolicyBody):
@@ -163,9 +197,9 @@ def create(layout: Layout, policy: Policy) -> Policy:
             policy = policy.model_copy(update={"version": policy.version + 1})
 
 
-def taxonomy_digest(layout: Layout, version: int) -> str:
+def taxonomy_digest(layout: Layout, version: int | None) -> str:
     """What a taxonomy version says about where documents go: its categories and their rules."""
-    found = taxonomy.load_all(layout)[0].get(version)
+    found = taxonomy.load_all(layout)[0].get(version) if version is not None else None
     if found is None:
         return ""
     data = found.model_dump(mode="json", include={"physical", "root", "categories"})
@@ -197,7 +231,7 @@ def approved_policy(kb: KnowledgeBase) -> Policy | None:
     policy = versions.get(held.get("version", 0))
     if policy is None or policy.status != "approved" or policy.digest != held.get("digest"):
         return None
-    if taxonomy_digest(kb.layout, policy.structure.taxonomy_version) != held.get("taxonomy"):
+    if taxonomy_digest(kb.layout, policy.taxonomy_version) != held.get("taxonomy"):
         return None
     return policy
 
@@ -230,7 +264,7 @@ def put_in_force(kb: KnowledgeBase, found: Policy, *, actor: str, via: str, at: 
     held = {
         "version": found.version,
         "digest": found.digest,
-        "taxonomy": taxonomy_digest(kb.layout, found.structure.taxonomy_version),
+        "taxonomy": taxonomy_digest(kb.layout, found.taxonomy_version),
         "approved_at": at,
         "by": actor,
     }
@@ -254,9 +288,13 @@ def follow_taxonomy(
     if versions and versions[max(versions)].status == "revoked":
         return None
     current = approved_policy(kb)
-    if current is not None and current.structure.taxonomy_version == version:
+    if current is not None and current.taxonomy_version == version:
         return current
-    if current is not None:
+    if current is not None and current.structure is None:  # a naming convention approved alone
+        kept = {"naming": current.naming, "thresholds": current.thresholds}
+        body = default_body(version).model_copy(update=kept)
+        why = f"The default policy and the naming of v{current.version}, for taxonomy v{version}."
+    elif current is not None:
         body = current.body().model_copy(update={"structure": Structure(taxonomy_version=version)})
         why = f"Carried over from policy v{current.version} when taxonomy v{version} was validated."
     else:

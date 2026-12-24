@@ -289,6 +289,11 @@ async def test_a_policy_is_approved_in_the_form_or_stays_a_proposal(
         shown = await client.read_resource("tct://kb/policy")
         assert '"approved": 1' in shown.contents[0].text.replace('":1', '": 1')
 
+        naming = {"policy": {"naming": {"pattern": "{date} {title}"}}, "rationale": "names"}
+        named = await client.call_tool("policy_propose", naming)
+        assert named.structured_content["approval"] == "approved", named.structured_content
+        assert "{date} {title}" in form.questions[-1].message
+
 
 async def test_human_placements_are_relayed_from_the_chat_with_no_form(
     daemon_home: TctHome, tmp_path: Path

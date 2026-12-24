@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
-import json
 import math
 from posixpath import basename, splitext
 from typing import Any
@@ -18,11 +17,12 @@ from pydantic import BaseModel, Field
 from telcontar.core import calibration, placements, taxonomy
 from telcontar.core.duplicates import duplicate_groups
 from telcontar.core.errors import TctError
-from telcontar.core.naming import placeholders, render
+from telcontar.core.naming import field_values, placeholders, render
 from telcontar.core.plans.apply import content_id_of
 from telcontar.core.plans.model import NOTES_PREFIX, Plan
 from telcontar.core.plans.preview import Change, Simulation
 from telcontar.core.policy import Policy, approved_policy
+from telcontar.core.profiles.loader import type_labels
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.collisions import collision_key
 from telcontar.core.state.knowledge import merged_field_rows
@@ -33,7 +33,8 @@ SYSTEM_FILES = frozenset({"thumbs.db", "ehthumbs.db", "desktop.ini", ".ds_store"
 TEMP_OFFICE = ("~$*", "~wrl*.tmp")
 MIN_SAMPLE = 3
 VERIFIABLE_SOURCES = frozenset({"human", "embedded", "filename", "path"})
-"""Field sources that are not a model's reading of the document."""
+"""Field sources that are not a model's reading of the document: all that counts for a convention
+approved before ADR-44."""
 
 
 class Conformance(BaseModel):
@@ -49,8 +50,11 @@ class Conformance(BaseModel):
 class _Check:
     def __init__(self, kb: KnowledgeBase, plan: Plan, policy: Policy) -> None:
         self.kb, self.plan, self.policy = kb, plan, policy
-        self.taxonomy = taxonomy.get(kb.layout, policy.structure.taxonomy_version)
-        self.folders = placements.folder_keys(self.taxonomy)
+        version = policy.taxonomy_version  # None: a naming convention alone, nothing is filed
+        found = None if version is None else taxonomy.get(kb.layout, version)
+        self.physical = found is not None and found.physical
+        self.folders = {} if found is None else placements.folder_keys(found)
+        self.types = type_labels(kb, policy.naming.lang if policy.naming else None)
         self.parents = {
             "/".join(parts[:n])
             for parts in (key.split("/") for key in self.folders)
@@ -68,12 +72,13 @@ class _Check:
             return "deviation:invalid"
         if change.outcome == "skipped":
             return CONFORMS
-        same = self.plan.taxonomy_version in (None, self.policy.structure.taxonomy_version)
+        version = self.policy.taxonomy_version
+        same = version is not None and self.plan.taxonomy_version in (None, version)
         if op.op == "move":
             if change.doc_id is None:
                 return "deviation:folder_op"
             category = self.folders.get(collision_key(op.dest_dir.strip("/")))
-            if category is None or not self.taxonomy.physical or not same:
+            if category is None or not self.physical or not same:
                 return "deviation:structure"
             return self.placement(change.doc_id, category)
         if op.op == "set_category":
@@ -81,7 +86,7 @@ class _Check:
                 return "deviation:structure"
             return self.placement(op.doc.upper(), op.category)
         if op.op == "mkdir":
-            known = collision_key(str(change.to)) in self.parents and self.taxonomy.physical
+            known = collision_key(str(change.to)) in self.parents and self.physical
             return CONFORMS if known else "deviation:structure"
         if op.op == "rename":
             return self.rename(op, change)
@@ -114,18 +119,17 @@ class _Check:
         if naming is None:
             return "deviation:naming"
         fields = self._fields(change.doc_id)
-        wanted = placeholders(naming.pattern)
-        if any(name not in fields for name in wanted):
-            return "deviation:naming"
-        values = {name: str(json.loads(fields[name]["value_json"])) for name in wanted}
+        values = field_values(naming.pattern, fields, self.types)
         extension = splitext(str(change.from_))[1]
         if op.new_name != render(naming.pattern, values, extension, naming.max_length):
             return "deviation:naming"
-        # A model states its own field confidences: they never let a rename run unattended.
+        # ADR-44: the person who approves the convention also accepts what a model read, from the
+        # threshold. An approval given before says nothing of it.
+        read = naming.lang is not None
         floor = self.policy.thresholds.rename_min_confidence
         sure = all(
-            fields[n]["source"] in VERIFIABLE_SOURCES and fields[n]["confidence"] >= floor
-            for n in wanted
+            (read or fields[n]["source"] in VERIFIABLE_SOURCES) and fields[n]["confidence"] >= floor
+            for n in placeholders(naming.pattern)
         )
         return CONFORMS if sure else BELOW
 
@@ -193,7 +197,9 @@ def placement_label(
         return "deviation:no_placement"
     if stage == "human":
         return CONFORMS
-    version = policy.structure.taxonomy_version
+    version = policy.taxonomy_version
+    if version is None:
+        return "deviation:structure"
     measured = calibration.floor(kb, version, str(stage))
     if measured is None:  # not trusted here: no default, or measured and found imprecise
         return BELOW

@@ -14,7 +14,8 @@ colleague cannot switch the protection off. No environment variable and no tool 
   approved (``core/conformance.py``). Without an approved policy, every plan needs approval.
 
 In every mode except ``always``, a plan made only of the user's own decisions (validated bundle
-roles, capitalisation choices) needs no other approval (ADR-40).
+roles, capitalisation choices) needs no other approval (ADR-40). Nor does a plan made only of renames
+that follow the convention they approved, unless the machine policy sets a stricter mode (ADR-44).
 """
 
 from __future__ import annotations

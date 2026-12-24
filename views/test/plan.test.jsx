@@ -219,6 +219,15 @@ describe.each(Object.keys(adapters))("policy approval, %s adapter", (kind) => {
   });
 });
 
+it("shows a naming convention approved alone, without the filing rules it does not have", async () => {
+  const policy = { ...rules, structure: null, naming: { pattern: "{date} {title}" } };
+  const data = { version: 1, mode: "policy", approved: null, digest: "abc", policy };
+  render(<PlanReview transport={shared[Object.keys(adapters)[0]]("policy", "1", data, [], data)} />);
+  await waitFor(() => screen.getByTestId("naming"));
+  expect(screen.getByTestId("naming").textContent).toBe("{date} {title}");
+  expect(screen.queryByTestId("taxonomy")).toBe(null);
+});
+
 describe("targetsOf", () => {
   it("puts one row per document under the place it goes to, what leaves the folders first", () => {
     const move = { seq: 1, op: "move", doc_id: "D1", from: "a.txt", to: "Contracts/a.txt", outcome: "ok" };

@@ -584,7 +584,7 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
     tax = taxonomy.get(kb.layout, run["taxonomy_version"])
     sure = None
     in_force = approved_policy(kb) if effective_mode(ctx.config, kb) == "policy" else None
-    if in_force is not None and in_force.structure.taxonomy_version == tax.version:
+    if in_force is not None and in_force.taxonomy_version == tax.version:
         # ADR-40: the sure filings run at once; the unsure ones wait for a person, not the plan
         def sure(doc_id: str, category: str) -> bool:
             return placement_label(kb, in_force, run["run_id"], doc_id, category) == CONFORMS

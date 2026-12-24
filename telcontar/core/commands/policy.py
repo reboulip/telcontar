@@ -82,7 +82,9 @@ class ShowResult(BaseModel):
 
 
 def _check_taxonomy(kb: KnowledgeBase, body: policy.PolicyBody, *, validated: bool) -> None:
-    found = taxonomy.get(kb.layout, body.structure.taxonomy_version)
+    if body.taxonomy_version is None:
+        return
+    found = taxonomy.get(kb.layout, body.taxonomy_version)
     if validated and found.status == "draft":
         raise TctError(
             ErrorCode.invalid_argument,
@@ -96,9 +98,18 @@ def _check_taxonomy(kb: KnowledgeBase, body: policy.PolicyBody, *, validated: bo
 def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
     """Store a policy as a proposal. It changes nothing until a person approves it."""
     kb = _kb(ctx)
-    _check_taxonomy(kb, params.policy, validated=False)
+    body, in_force = params.policy, policy.approved_policy(kb)
+    if body.naming is not None:
+        lang = kb.settings.lang or ctx.config.language or "en"
+        naming = body.naming.model_copy(update={"lang": lang})
+        if body.structure is None and in_force is not None:
+            rename = {"rename_min_confidence": body.thresholds.rename_min_confidence}
+            thresholds = in_force.thresholds.model_copy(update=rename)
+            body = in_force.body().model_copy(update={"thresholds": thresholds})
+        body = body.model_copy(update={"naming": naming})
+    _check_taxonomy(kb, body, validated=False)
     versions, _ = policy.load_all(kb.layout)
-    digest = policy.digest_of(params.policy)
+    digest = policy.digest_of(body)
     for found in versions.values():
         if found.digest == digest and found.status in ("proposed", "approved"):
             return Proposed(
@@ -107,7 +118,7 @@ def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
     made = policy.create(
         kb.layout,
         policy.Policy(
-            **dict(params.policy),
+            **dict(body),
             version=max(versions, default=0) + 1,
             rationale=params.rationale,
             proposed_by=ctx.actor,
@@ -144,6 +155,14 @@ def policy_approve(ctx: CallContext, params: ApproveParams) -> Approved:
             "the policy changed since it was shown",
             "Read it again, then approve.",
             {"reason": "stale_digest"},
+        )
+    in_force = policy.approved_policy(kb)
+    if found.structure is None and in_force is not None and in_force.structure is not None:
+        raise TctError(
+            ErrorCode.invalid_argument,
+            "filing rules came in force since this naming convention was proposed",
+            "Propose it again: the filing rules stay with it.",
+            {"reason": "filing_rules_in_force"},
         )
     _check_taxonomy(kb, found.body(), validated=True)
     policy.put_in_force(kb, found, actor=ctx.actor, via=via, at=to_iso(ctx.now()))

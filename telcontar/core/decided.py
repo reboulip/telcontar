@@ -10,6 +10,8 @@ preview and at apply. An operation is decided when it is:
 - an archive, to exactly ``_archive/<its folder>``, of a ``superseded`` member of such a bundle, or
   of a document a person judged only ``contextual``.
 
+- a rename, in a plan of renames only, that conforms to a naming convention approved since ADR-44.
+
 A bundle counts only with a live canonical member the plan leaves alone, and for a member only while
 its text and the canonical's are those the person validated. A document that a bundle still keeps
 (canonical or complementary) is never decided away.
@@ -20,8 +22,11 @@ from __future__ import annotations
 from posixpath import dirname
 from typing import Any
 
+from telcontar.core import machinepolicy
+from telcontar.core.conformance import assess
 from telcontar.core.plans.model import ARCHIVE_DIR, Archive, Plan, Trash
 from telcontar.core.plans.preview import Simulation
+from telcontar.core.policy import approved_policy
 from telcontar.core.repository.base import KnowledgeBase
 
 PERSON = ("user", "elicitation", "view")
@@ -34,6 +39,25 @@ def archive_dest(path: str) -> str:
     """Where a document is archived: ``_archive/`` and the folder it was in."""
     parent = dirname(path)
     return f"{ARCHIVE_DIR}/{parent}" if parent else ARCHIVE_DIR
+
+
+def decided(mode: str, kb: KnowledgeBase, plan: Plan, simulation: Simulation) -> bool:
+    """The plan carries out decisions the user already took, and ``mode`` lets such a plan run."""
+    if mode == "destructive_only" and _renames_decided(kb, plan, simulation):
+        return True  # in ``policy`` mode, conforming is enough and gives a sample to check
+    return mode in ("policy", "destructive_only") and wholly_decided(kb, plan, simulation)
+
+
+def _renames_decided(kb: KnowledgeBase, plan: Plan, simulation: Simulation) -> bool:
+    if not plan.ops or any(op.op != "rename" for op in plan.ops):
+        return False
+    if machinepolicy.load().rules.get("approval.mode") in ("always", "destructive_only"):
+        return False  # the administrator asked for a person before each rename
+    policy = approved_policy(kb)
+    if policy is None or policy.naming is None or policy.naming.lang is None:
+        return False
+    found = assess(kb, plan, simulation)
+    return found is not None and found.conforming
 
 
 def wholly_decided(kb: KnowledgeBase, plan: Plan, simulation: Simulation) -> bool:

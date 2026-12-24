@@ -3,7 +3,6 @@ nothing and writes nothing; each finding says which journey deals with it."""
 
 from __future__ import annotations
 
-import json
 import os
 import unicodedata
 from collections.abc import Iterable
@@ -21,10 +20,10 @@ from telcontar.core.commands.status import StatusParams, kb_status
 from telcontar.core.context import CallContext
 from telcontar.core.duplicates import duplicate_groups
 from telcontar.core.graph.current import superseded_by
-from telcontar.core.naming import placeholders, render
+from telcontar.core.naming import field_values, follows, render
 from telcontar.core.plans.preview import MAX_ABSOLUTE, MAX_SHAREPOINT
 from telcontar.core.policy import approved_policy
-from telcontar.core.profiles.loader import load_profile
+from telcontar.core.profiles.loader import load_profile, type_labels
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import neutralise_markers, one_line
 from telcontar.core.safety.egress import text_withheld
@@ -93,20 +92,21 @@ def _finding(kind: str, items: Iterable[Item], limit: int, reason: str = "") -> 
     )
 
 
-def _convention(kb: KnowledgeBase) -> tuple[str, int | None] | None:
+def _convention(kb: KnowledgeBase, lang: str) -> tuple[str, int | None, str | None] | None:
     """The naming pattern the base follows: the approved policy's, else the plan's, else the
-    profile's."""
+    profile's; with the language of the type labels."""
     if (policy := approved_policy(kb)) is not None and policy.naming is not None:
-        return policy.naming.pattern, policy.naming.max_length
+        return policy.naming.pattern, policy.naming.max_length, policy.naming.lang
     plan = taxonomy.target(kb.layout)
     if plan is not None and plan.conventions.naming:
-        return plan.conventions.naming, None
+        return plan.conventions.naming, None, lang
     naming = load_profile(kb.settings.profile, root=kb.root).doc.naming
-    return (naming.pattern, naming.max_length) if naming and naming.pattern else None
+    return (naming.pattern, naming.max_length, lang) if naming and naming.pattern else None
 
 
-def _names(kb: KnowledgeBase, docs: list[Any]) -> tuple[list[Item], str]:
-    convention = _convention(kb)
+def _names(kb: KnowledgeBase, docs: list[Any], lang: str) -> tuple[list[Item], str]:
+    convention = _convention(kb, lang)
+    types = type_labels(kb, convention[2]) if convention else {}
     fields = kb.state.field_rows()
     out = []
     for doc in docs:
@@ -125,13 +125,9 @@ def _names(kb: KnowledgeBase, docs: list[Any]) -> tuple[list[Item], str]:
             merged = merged_field_rows(
                 fields.get(("doc", doc.doc_id), {}), fields.get(("content", doc.content_id), {})
             )
-            values = {
-                key: str(json.loads(merged[key]["value_json"]))
-                for key in placeholders(convention[0])
-                if key in merged
-            }
+            values = field_values(convention[0], merged, types)
             wanted = render(convention[0], values, splitext(name)[1], convention[1])
-            if wanted is not None and wanted != unicodedata.normalize("NFC", name):
+            if wanted is not None and not follows(name, wanted):
                 problem, expected = "does not follow the naming convention", wanted
         if problem:
             out.append(Item(ref=doc.doc_id, path=doc.path, detail=problem, expected=expected))
@@ -204,7 +200,7 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
     ]
     findings.append(_finding("long_paths", long, limit))
 
-    names, reason = _names(kb, current)
+    names, reason = _names(kb, current, kb.settings.lang or ctx.config.language or "en")
     if withheld:  # a conventional name is built from the title and other fields of the document
         names = [n.model_copy(update={"expected": ""}) for n in names]
     findings.append(_finding("nonconforming_names", names, limit, reason))
