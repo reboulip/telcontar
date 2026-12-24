@@ -8,10 +8,14 @@ from typing import Any
 
 import pytest
 
-from telcontar.agent.driver import JOB_ACTOR, TOOLS
+from telcontar.agent.driver import JOB_ACTOR, TOOLS, Served
+from telcontar.agent.driver import serve as serve_worklist
+from telcontar.agent.runtime import model_for
+from telcontar.cli.commands.analyze import served_lines
 from telcontar.core import budget
 from telcontar.core.client import InProcessClient
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.jobs import JobCancelled
 from telcontar.core.safety.keystore import KeyStore
 from telcontar.core.userconfig import UserConfig
 from tests.agent.conftest import KEY, config_for
@@ -73,6 +77,7 @@ async def test_a_worklist_is_served_with_the_journeys_tools_only(
         status = await serve(client, kb, work["worklist_id"], 1_000_000)
     assert status["state"] == "succeeded", status["error"]
     report = status["result"]
+    assert status["progress"] == {"done": 2, "total": 2}
     assert report["stopped"] == "done" and report["items"] == 2 and report["remaining"] == 0
     assert report["input_tokens"] > 0 and report["requests"] == len(fake.requests) == 2 * 3
     shown = budget.runtime_tokens(budget.Estimate.model_validate(work["estimate"]), "L2")
@@ -102,7 +107,7 @@ async def test_a_run_stops_at_twice_the_estimate_and_at_the_cap(
         status = await serve(client, kb, work["worklist_id"], 1)
     report = status["result"]
     assert report["stopped"] == "limit" and report["limit_tokens"] == 2
-    assert report["remaining"] >= 0 and len(fake.requests) == 1
+    assert report["remaining"] == 2 and len(fake.requests) == 1
 
 
 async def test_a_document_the_model_cannot_finish_does_not_stop_the_run(
@@ -120,9 +125,45 @@ async def test_a_document_the_model_cannot_finish_does_not_stop_the_run(
     report = status["result"]
     # the stuck one is offered twice (the worklist's rule), then left; the other is written
     assert (report["stopped"], report["items"], report["failed"]) == ("done", 3, 2)
+    assert status["progress"] == {"done": 2, "total": 2}  # the stuck one counts once
     got = {d["path"]: d for d in (await client.call("doc.list", {"kb": kb}))["items"]}
     written = await client.call("doc.get", {"kb": kb, "doc": got["notes/file-1.txt"]["doc_id"]})
     assert written["fields"]["summary"]["value"].startswith("summary ")
+
+
+async def test_a_cancelled_run_keeps_its_report(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    calls = iter([None])
+
+    def between() -> None:
+        if next(calls, "stop") == "stop":  # the user stops it before the second document
+            raise JobCancelled
+
+    seen: list[tuple[int, int]] = []
+    with FakeLLM(summarise_each, key=KEY) as fake:
+        provider(fake)
+        worklist = (await prepared(client, kb))["worklist_id"]
+        model = model_for(client.engine.config)
+        served = await serve_worklist(
+            client.engine,
+            kb,
+            worklist,
+            model,
+            limit_tokens=1_000_000,
+            between=between,
+            progress=lambda done, total: seen.append((done, total)),
+        )
+    assert (served.stopped, served.items, served.remaining) == ("cancelled", 1, 1)
+    assert served.usage.total_tokens > 0 and seen == [(1, 2)]
+    [line] = [text for text in served_lines(report_of(served)) if "stopped" in text]
+    assert "1 documents left" in line
+
+
+def report_of(served: Served) -> dict[str, Any]:
+    usage = served.usage
+    spent = {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}
+    return {**vars(served), **spent, "price_usd": None}
 
 
 async def test_a_provider_that_keeps_refusing_stops_the_run_with_its_report(

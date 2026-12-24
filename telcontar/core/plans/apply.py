@@ -36,7 +36,7 @@ from telcontar.core.jobs import JobContext, JobHandler
 from telcontar.core.plans import fsops
 from telcontar.core.plans.model import NOTES_PREFIX, Plan, PlanState, PlanStore
 from telcontar.core.repository import bin as trash
-from telcontar.core.repository.base import KnowledgeBase
+from telcontar.core.repository.base import KnowledgeBase, refusal
 from telcontar.core.repository.layout import Layout
 from telcontar.core.safety.collisions import collision_key, free_path, is_taken
 from telcontar.core.safety.confinement import confine
@@ -307,6 +307,14 @@ class _Run:
         except FileExistsError:
             return self.journal.append(seq=seq, step="failed", op=op.op, reason="name_collision")
         except OSError as exc:  # a locked Office file, a permission error, a full disk
+            if (refused := refusal(self.root, exc)) is not None:
+                return self.journal.append(
+                    seq=seq,
+                    step="failed",
+                    op=op.op,
+                    reason=refused.code,
+                    detail=refused.message,
+                )
             return self.journal.append(
                 seq=seq,
                 step="failed",

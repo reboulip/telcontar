@@ -127,34 +127,30 @@ def _note_stamps(tct: Path) -> dict[str, tuple[Path, str]]:
     return stamps
 
 
+_NOTES = (
+    "SELECT r.ref, f.locator FROM search_row r JOIN search_fts f ON f.rowid = r.row "
+    "WHERE r.kind = 'note'"
+)
+
+
 def notes_changed(state: Any, tct: Path) -> bool:
     """True when a note file is new, changed or gone since it was indexed (a read, no lock)."""
-    known = {
-        r["ref"]: r["locator"]
-        for r in state.query("SELECT ref, locator FROM search_fts WHERE kind = 'note'")
-    }
+    known = {r["ref"]: r["locator"] for r in state.query(_NOTES)}
     return {ref: stamp for ref, (_, stamp) in _note_stamps(tct).items()} != known
 
 
 def sync_notes(conn: sqlite3.Connection, tct: Path) -> None:
     """Make the ``note`` rows match the note files (new, changed and removed ones)."""
-    known = {
-        row["ref"]: row["locator"]
-        for row in conn.execute("SELECT ref, locator FROM search_fts WHERE kind = 'note'")
-    }
+    known = {row["ref"]: row["locator"] for row in conn.execute(_NOTES)}
     stamps = _note_stamps(tct)
     seen = set(stamps)
     for ref, (path, stamp) in stamps.items():
         if known.get(ref) == stamp:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        conn.execute("DELETE FROM search_fts WHERE kind = 'note' AND ref = ?", (ref,))
-        conn.execute(
-            "INSERT INTO search_fts(text, kind, ref, locator) VALUES(?, 'note', ?, ?)",
-            (text, ref, stamp),
-        )
+        _replace_rows(conn, "note", ref, [(stamp, text)])
     for ref in set(known) - seen:
-        conn.execute("DELETE FROM search_fts WHERE kind = 'note' AND ref = ?", (ref,))
+        _replace_rows(conn, "note", ref, [])
 
 
 def _node_signature(kb: Any) -> str:

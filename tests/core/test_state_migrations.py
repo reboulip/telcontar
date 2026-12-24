@@ -281,3 +281,16 @@ def test_version_10_gives_back_the_offers_nobody_read(
     monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS)
     migrate(conn)
     assert [row["doc_id"] for row in conn.execute("SELECT doc_id FROM offer")] == ["READ"]
+
+
+def test_version_11_numbers_the_notes(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS[:10])
+    migrate(conn)
+    conn.execute("INSERT INTO search_fts(text, kind, ref, locator) VALUES ('t', 'note', 'm', 's')")
+    monkeypatch.setattr(migrations, "MIGRATIONS", REAL_STEPS)
+    migrate(conn)
+    assert [tuple(row) for row in conn.execute("SELECT kind, ref FROM search_row")] == [
+        ("note", "m")
+    ]

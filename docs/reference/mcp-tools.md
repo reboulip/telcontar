@@ -97,6 +97,21 @@ model. The status and the history have their own tools, `kb_status` and `kb_log`
 - **Annotations:** read-only, idempotent.
 - **Result:** `{view, content}`; `content` is the JSON of the [resource](#resources).
 
+### `profile_draft`
+
+Prepare the base's profile without writing it. Without `header`, it gives the base's own profile file
+(or a new header that extends the built-in profile) and the schema of a header. With `header`, it runs
+the checks of a save. Only the user saves a profile, in the app: Settings, "Edit the profile of this
+base". `kb_read` with the view `profile` gives the merged profile instead, the inherited parts
+included.
+
+- **Inputs:** `header?` (the YAML header, as an object), `body?` (Markdown guidance), `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{file}` (`profile`, `header`, `body`, `digest`, `builtins`, `json_schema`) or
+  `{check: {valid, errors, document_types}}`. Each error has a `pointer` (the place in the header)
+  and a `message`. A profile the machine policy forbids is the error `policy_locked`.
+- **Spec:** [Profiles](../developer/v2/specs/profiles.md).
+
 ### `kb_log`
 
 The base history, newest first, paginated.
@@ -151,7 +166,8 @@ log; a refusal is `egress_blocked`.
 
 Write profile fields of a document. Each value carries a source, a confidence from 0 to 1, a
 producer, and evidence (a fragment and a quote) where the profile asks for it. A field outside the
-profile is refused. A value a model read never overwrites one the user wrote.
+profile is refused, and so is a `type` that is not one of its document types, whatever the source
+(the error lists the valid ids). A value a model read never overwrites one the user wrote.
 
 - **Inputs:** `doc`, `fields` (a map of field name to value), `reason?`, `kb?`.
 - **Annotations:** write, idempotent.
@@ -273,7 +289,8 @@ fragments to read (`doc_text`) and fields to write (`doc_set_metadata`). Skill:
 
 - **Inputs:** `depth?` (`L2` or `L3`; default `L2`), `selection?`, `worklist_id?`,
   `batch_tokens?` (default 30,000), `model?`, `kb?`.
-- **Annotations:** write (it records offers). A job without `worklist_id`.
+- **Annotations:** write (it updates the worklist). A job without `worklist_id`. An offer of a
+  text counts when `doc_text` reads it, not when the batch is served.
 - **Result:** `{job_id}` or `{batch}`.
 - **Spec:** [Analysis contract](../developer/v2/specs/mcp-surface.md#analysis-contract).
 

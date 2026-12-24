@@ -269,6 +269,12 @@ CREATE INDEX worklist_item_doc ON worklist_item(doc_id);
 DELETE FROM offer WHERE doc_id NOT IN (SELECT doc_id FROM egress WHERE decision <> 'blocked');
 """
 
+MIGRATION_11 = """
+-- the note rows too: looking for a changed note reads them, not the whole index
+INSERT INTO search_row(row, kind, ref)
+    SELECT rowid, kind, ref FROM search_fts WHERE kind = 'note';
+"""
+
 # One script per version, oldest first. A later phase appends a script and never edits an old one.
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
@@ -281,6 +287,7 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_8,
     MIGRATION_9,
     MIGRATION_10,
+    MIGRATION_11,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
 

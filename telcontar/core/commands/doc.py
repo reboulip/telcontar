@@ -16,6 +16,7 @@ of the stored path (case-sensitive, ``/`` separated).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -67,36 +68,46 @@ class DocItem(BaseModel):
     level: Level
 
 
+def _latest_scan(kb: KnowledgeBase) -> str | None:
+    last = kb.history.last("scan")
+    latest = last.data.get("scan_id") if last is not None else None
+    return latest if isinstance(latest, str) else None
+
+
+def _documents(
+    kb: KnowledgeBase, params: DocListParams, *, filtered: bool
+) -> Iterator[tuple[dict[str, Any], dict[tuple[str, str], dict[str, Any]]]]:
+    """The documents after the cursor, ordered by id, each with the field rows of its page. A page
+    is what the answer needs (one more says there is a next one), or more when a filter applies."""
+    latest = _latest_scan(kb)
+    size = max(params.limit + 1, 500) if filtered else params.limit + 1
+    after, prefix = params.cursor or "", params.path_prefix or ""
+    while page := kb.state.documents_page(latest, after=after, prefix=prefix, limit=size):
+        stored = kb.state.field_rows(page)
+        for row in page:
+            yield row, stored
+        if len(page) < size:
+            return
+        after = page[-1]["doc_id"]
+
+
 @command("doc.list", params=DocListParams, result=Page[DocItem], read_only=True)
 def doc_list(ctx: CallContext, params: DocListParams) -> Page[DocItem]:
     """List documents with their state, duplicate flag and level, filtered and paginated."""
     kb = ctx.kb
     if not isinstance(kb, KnowledgeBase):
         raise TctError(ErrorCode.internal, "an open base has an unexpected type")
-    last = kb.history.last("scan")
-    latest = last.data.get("scan_id") if last is not None else None
-    rows = kb.state.documents_with_state(latest if isinstance(latest, str) else None)
-    content_producers = {
-        row["content_id"]: row["prequal_producer"]
-        for row in kb.state.query("SELECT content_id, prequal_producer FROM contents")
-    }
-    profile = _profile(kb)
-    required = profile.required_fields()
-    stored = kb.state.field_rows()
+    required = _profile(kb).required_fields()
     wanted_states = set(params.state or ())
     items: list[DocItem] = []
     more = False
-    for row in rows:  # ordered by doc_id
-        if params.cursor is not None and row["doc_id"] <= params.cursor:
-            continue
+    for row, stored in _documents(kb, params, filtered=bool(wanted_states or params.level)):
         if wanted_states and row["state"] not in wanted_states:
-            continue
-        if params.path_prefix is not None and not row["path"].startswith(params.path_prefix):
             continue
         found = doc_level(
             level(
                 doc_producer=row["prequal_producer"],
-                content_producer=content_producers.get(row["content_id"]),
+                content_producer=row["content_producer"],
             ),
             required,
             merged_field_rows(
@@ -165,23 +176,16 @@ class DocDetail(BaseModel):
 
 
 def find_row(kb: KnowledgeBase, ref: str) -> tuple[Any, list[Any]]:
-    """The state row of the document an id or a base-relative path names (and all rows), or an error."""
-    last = kb.history.last("scan")
-    latest = last.data.get("scan_id") if last is not None else None
-    rows = kb.state.documents_with_state(latest if isinstance(latest, str) else None)
-    row = next((r for r in rows if r["doc_id"] == ref.upper()), None)
-    if row is None:
-        matches = [r for r in rows if r["path"] == ref]
-        row = next((r for r in matches if r["missing_since"] is None), None) or (
-            matches[-1] if matches else None
-        )
-    if row is None:
+    """The state row of the document an id or a base-relative path names, and the rows of every
+    document with its content (itself included), or an error."""
+    rows = kb.state.document_with_copies(ref, _latest_scan(kb))
+    if not rows:
         raise TctError(
             ErrorCode.invalid_argument,
             f"no document has the id or the path {ref!r}",
             "Give a document id or a path relative to the base, with / separators.",
         )
-    return row, rows
+    return rows[0], rows
 
 
 @command("doc.get", params=DocGetParams, result=DocDetail, read_only=True)
@@ -197,7 +201,7 @@ def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
     content = contents.get(row["content_id"])
     if doc is None or content is None:
         raise TctError(ErrorCode.kb_invalid, f"the records of {row['doc_id']} are missing")
-    stored = kb.state.field_rows()
+    stored = kb.state.field_rows([row])
     profile = _profile(kb)
     seen = merged_field_rows(
         stored.get(("doc", row["doc_id"]), {}), stored.get(("content", row["content_id"]), {})
@@ -232,10 +236,7 @@ def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
                     content_producer=content.prequal.producer if content.prequal else None,
                 ),
                 profile.required_fields(),
-                merged_field_rows(
-                    stored.get(("doc", row["doc_id"]), {}),
-                    stored.get(("content", row["content_id"]), {}),
-                ),
+                seen,
             ),
             "size": content.size,
             "first_seen": dump_record(doc.first_seen),
@@ -255,10 +256,7 @@ def doc_get(ctx: CallContext, params: DocGetParams) -> DocDetail:
             "same_content": sorted(
                 r["path"]
                 for r in rows
-                if r["content_id"] == doc.content_id
-                and r["doc_id"] != row["doc_id"]
-                and r["missing_since"] is None
-                and not r["ignored"]
+                if r["doc_id"] != row["doc_id"] and r["missing_since"] is None and not r["ignored"]
             ),
         }
     )

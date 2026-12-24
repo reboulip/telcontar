@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import statistics
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -26,7 +27,7 @@ def index_of(base: KnowledgeBase) -> dict[str, Any]:
     """The projection and the full-text rows, without the row numbers."""
     rows = base.state.query("SELECT rowid, kind, ref, locator, text FROM search_fts")
     numbered = {tuple(r) for r in base.state.query("SELECT row, kind, ref FROM search_row")}
-    assert numbered == {(r["rowid"], r["kind"], r["ref"]) for r in rows if r["kind"] != "note"}
+    assert numbered == {(r["rowid"], r["kind"], r["ref"]) for r in rows}
     return {**base.state.dump_projection(), "fts": sorted(tuple(r)[1:] for r in rows)}
 
 
@@ -55,7 +56,11 @@ async def test_an_index_kept_up_equals_a_rebuilt_one(
     write(root / "a.txt", b"the second text, after an edit")
     await scan_result(client, kb, prequalify=True)
     await client.call("doc.text", {"kb": kb, "doc": "a.txt"})
+    note = {"kb": kb, "kind": "memory", "text": "a standing instruction"}
+    await client.call("note.save", note)
+    await client.call("kb.search", {"kb": kb, "query": "instruction"})  # indexes the notes
     kept_up = index_of(base)
+    assert "note" in {row[0] for row in kept_up["fts"]}
     assert len(kept_up["fts"]) >= 5
     await client.call("kb.rebuild", {"kb": kb})
     assert index_of(base) == kept_up
@@ -89,9 +94,33 @@ async def test_ten_thousand_documents_stay_inside_the_time_budget(
     # Measured on 2 cores: scan 48 s, rebuild 5 s (166 s and 75 s when each step read the whole
     # base). The budgets leave room for a slower machine, not for a cost that grows with the base.
     root = tmp_path / "base"
-    for number in range(10_000):
-        write(root / f"{number % 100}/note {number}.txt", f"text number {number}".encode())
+
+    def fill(numbers: range) -> None:
+        for number in numbers:
+            write(root / f"{number % 100}/note {number}.txt", f"text number {number}".encode())
+
+    async def reads() -> dict[str, float]:
+        """Milliseconds of one reading and of one page of the list (the median of 15)."""
+        calls = {
+            "doc.text": lambda n: {"kb": kb, "doc": f"{n}/note {n}.txt"},
+            "doc.get": lambda n: {"kb": kb, "doc": f"{n}/note {n}.txt"},
+            "doc.list": lambda _: {"kb": kb, "limit": 50},
+        }
+        found = {}
+        for method, params in calls.items():
+            times = []
+            for number in range(16):  # the first one warms the caches
+                began = time.perf_counter()
+                await client.call(method, params(number))
+                times.append(time.perf_counter() - began)
+            found[method] = 1000 * statistics.median(times[1:])
+        return found
+
+    fill(range(2_000))
     kb = await start(client, root)
+    await scan_result(client, kb, prequalify=True)
+    small = await reads()
+    fill(range(2_000, 10_000))
     spent = []
     for step in (
         lambda: scan_result(client, kb, prequalify=True),
@@ -101,3 +130,7 @@ async def test_ten_thousand_documents_stay_inside_the_time_budget(
         await step()
         spent.append(time.perf_counter() - started)
     assert spent[0] < 120 and spent[1] < 30, spent
+    large = await reads()
+    print(small, large, spent)
+    # one document or one page costs the same in a base five times larger
+    assert all(large[method] < 2 * small[method] + 5 for method in small), (small, large)

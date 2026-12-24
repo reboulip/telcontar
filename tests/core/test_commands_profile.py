@@ -69,6 +69,11 @@ async def test_saving_over_a_builtin_profile_creates_a_local_one_that_extends_it
         else:
             assert caught.value.code == ErrorCode.profile_validation
         assert Layout(tmp_path / "base").profile_md.read_bytes() == before
+        if not reason:  # the check says what the save says, to a model too, and writes nothing
+            draft = {"kb": kb, "header": wire["header"]}
+            told = await client.engine.call("profile.check", draft, actor="mcp:test")
+            assert not told["valid"] and told["errors"] == caught.value.data["errors"]
+            assert Layout(tmp_path / "base").profile_md.read_bytes() == before
 
 
 async def test_a_base_pins_its_language_and_a_model_cannot(

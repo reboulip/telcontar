@@ -216,11 +216,13 @@ class JobRunner:
         emit: Emit | None = None,
         store: JobStore | None = None,
         write_lock: WriteLock | None = None,
+        explain: Callable[[str | None, BaseException], TctError | None] | None = None,
     ) -> None:
         self.clock = clock
         self._emit = emit
         self._store: JobStore = store if store is not None else MemoryJobStore()
         self._write_lock: WriteLock = write_lock or (lambda _kb: nullcontext())
+        self._explain = explain or (lambda _kb, _exc: None)
         self._lock = threading.RLock()
         self._handlers: dict[str, tuple[JobHandler, bool]] = {}
         self._jobs: dict[str, Job] = {}
@@ -405,12 +407,12 @@ class JobRunner:
             self._finish(job, JobState.failed, error=_error_record(exc))
         except Exception as exc:
             logger.exception("job %s (%s) failed", job.job_id, job.kind)
-            internal = TctError(
+            named = self._explain(job.kb, exc) or TctError(
                 ErrorCode.internal,
                 f"{type(exc).__name__} in {job.kind} job",
                 "See the log for the traceback.",
             )
-            self._finish(job, JobState.failed, error=_error_record(internal))
+            self._finish(job, JobState.failed, error=_error_record(named))
         else:
             self._finish(job, JobState.succeeded, result=result or {})
 

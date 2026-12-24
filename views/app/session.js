@@ -39,13 +39,16 @@ export async function openSession({ location, history, fetch, storage }) {
       body: JSON.stringify({ params }),
     });
     const body = await response.json();
+    // The system refused a write in this base: the call failed, or the job it asks about did.
+    const refused = response.ok ? body?.error?.data : body?.data;
+    if (refused?.can_allow) session.onRefused?.(refused.path);
     if (!response.ok) throw fail(body, response.status);
     return body;
   }
 
   // One transport per view object, so a screen that renders again keeps its own.
   const transports = new Map();
-  const session = { call, view };
+  const session = { call, view, onRefused: null };
   function view(name, id, kb) {
     const key = `${kb}/${name}/${id}`;
     // What a decision tells the conversation waits there, written but not sent: a turn is paid.

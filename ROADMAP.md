@@ -21,7 +21,7 @@ phase in progress, then the backlog.
 - [x] AN3 · A batch served and never read does not use up its documents: `worklist.next` counts an offer when it serves (`telcontar/core/commands/analyze.py`), and after `MAX_OFFERS` the document is `skipped`. Count the offer when a fragment of the item is read (`doc.text`), and keep a bound for a batch asked again and again without a read. (read in the code) [#89]
 - [ ] AN4 · Tests through the embedded runtime's own tools: L2 and L3 on a `generic` base, in the dialogue and with `runtime.serve`, with the fake provider and only what `build_toolset` gives. The scripted runtime reads the resource directly, which hid the bug. (requires: AN1, AN2, AN3) [#89]
 - [ ] AN5 · The assistant knows the app: the chat turn tells the model that it runs in the app, on a base that is open (never ask for its path), and a help skill loaded on demand maps each user action to its screen and its command: the profile editor, approve a plan, undo, empty the trash, set the provider, start an analysis. Screen names in en, fr and de come from `views/shared/strings/`. It says an analysis goes on only when documents progress, else what blocks and what to do. A test checks that every screen, button label and `tct` command it names exists. [#91]
-- [ ] AN6 · Profile draft, read-only tool: returns the header schema and the base's own profile (`profile.get`), and checks a draft with the checks of `profile.save` (`local_profile`, the machine policy), each error with its place. It writes nothing. [#90]
+- [x] AN6 · Profile draft, read-only tool: returns the header schema and the base's own profile (`profile.get`), and checks a draft with the checks of `profile.save` (`local_profile`, the machine policy), each error with its place. It writes nothing. [#90]
 - [ ] AN7 · "Prepare a profile" journey: a skill and a prompt that start from the identity sheet and a sample, extend a shipped profile and write only the differences. The checked draft opens in the profile editor of the app, filled in; the user saves (`profile.save` stays user-only). The next analysis uses the new types. (requires: AN1, AN6) [#90]
 
 **Conversation**
@@ -31,16 +31,16 @@ phase in progress, then the backlog.
 
 **Guided analysis**
 
-- [ ] AN10 · `runtime.serve` reports its progress (documents done out of the worklist's total, with the failed ones), through `JobContext.progress`. [#88]
+- [x] AN10 · `runtime.serve` reports its progress (documents done out of the worklist's total, with the failed ones), through `JobContext.progress`. [#88]
 - [ ] AN11 · Analysis in the app: start L2 or L3 from the dashboard and from the dialogue's list of journeys; preparation, estimate (tokens, price when known), the user's agreement, then `runtime.serve`. A progress bar, cancel, and the end report; leaving the screen and coming back finds the running job. The new methods go into `APP_METHODS`. (requires: AN1, AN10) [#88]
 - [ ] AN12 · Parallel model calls: `driver.serve` runs one document after the other. First a measured trial, end to end, on `sirh` S with a fake provider that waits, then (at Gate G6) with a real one: time, tokens, rate-limit answers, budget overrun, order of the writes. If it holds, a small fixed number of documents at once; the token limit counts the runs in flight, cancel stops them all, and a provider that refuses stops the run. If not, write why in `specs/app-runtime.md`. The outcome also says whether separate calls save tokens. (requires: AN4, AN10) [#88]
-- [ ] AN13 · Reads that do not load the whole base (P1 of `docs/developer/v2/performance-backlog.md`): each document of an analysis calls `doc.text`, which reads every row. Steps 1 to 3 of that page, with its "done when"; step 4 (`kb.status`) only if a measurement asks for it.
+- [x] AN13 · Reads that do not load the whole base (P1 of `docs/developer/v2/performance-backlog.md`): each document of an analysis calls `doc.text`, which reads every row. Steps 1 to 3 of that page, with its "done when"; step 4 (`kb.status`) only if a measurement asks for it.
 
 **Windows and setup**
 
 - [ ] AN14 · Explorer menu in the setup: `tct setup`, its answer file (`explorer`) and the app's wizard offer the right-click menu on Windows, ticked by default, listed among the changes before they are made, recorded for `tct uninstall`; nothing is shown on other systems. Reuse `telcontar/install/explorer.py`. The installation page says how to add and remove it with the CLI (`tct install explorer`), in three languages. [#83]
 - [ ] AN15 · Folder picker in the app (asked in issue #84): choose the folder of a new base in the system's dialog instead of typing its path; the text field stays.
-- [ ] AN16 · Protected folders, a base that exists already (issue #84): when `tct.exe` has lost its permission, a scan or a plan ends on `internal` or `os_error`. Say `write_refused` there too, with the same "allow" button.
+- [x] AN16 · Protected folders, a base that exists already (issue #84): when `tct.exe` has lost its permission, a scan or a plan ends on `internal` or `os_error`. Say `write_refused` there too, with the same "allow" button.
 
 **Documentation and clean-up**
 

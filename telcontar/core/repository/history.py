@@ -233,15 +233,16 @@ def _retry(action: Callable[[], _T]) -> _T:
     return action()
 
 
-def _read_file(path: Path) -> _FileRead:
-    """Every usable event of one file, in file order. Never writes."""
+def _read_file(path: Path, holding: bytes = b"") -> _FileRead:
+    """Every usable event of one file, in file order. Never writes. Lines without ``holding`` are
+    left out before they are parsed: the caller still checks what it asked for."""
     try:
         content = _retry(path.read_bytes)
     except FileNotFoundError:
         return _FileRead([])
     result = _FileRead([])
     for piece in content.split(b"\n"):
-        if not piece.strip():
+        if holding not in piece or not piece.strip():
             continue
         try:
             text = piece.decode("utf-8").strip()
@@ -488,7 +489,8 @@ class History:
         with self._lock:
             groups = self._groups()
             for month in sorted(groups, reverse=True):
-                found = self._load(groups[month])
+                # every reading of a document asks for the last scan: do not parse the whole month
+                found = self._load(groups[month], b"" if kind is None else f'"{kind}"'.encode())
                 if kind is not None:
                     found = [entry for entry in found if entry.event.kind == kind]
                 if found:
@@ -529,12 +531,12 @@ class History:
         return groups
 
     @staticmethod
-    def _load(group: tuple[Path, list[Path]]) -> list[_Entry]:
+    def _load(group: tuple[Path, list[Path]], holding: bytes = b"") -> list[_Entry]:
         """The union of a month file and its copies by event id (canonical first), sorted."""
         canonical, copies = group
         union: dict[str, _Entry] = {}
         for path in (canonical, *copies):
-            for entry in _read_file(path).entries:
+            for entry in _read_file(path, holding).entries:
                 union.setdefault(entry.event.id, entry)
         return sorted(union.values(), key=lambda entry: entry.key)
 

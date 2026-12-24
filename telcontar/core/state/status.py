@@ -79,14 +79,19 @@ def is_live(row: Mapping[str, Any]) -> bool:
 
 
 def annotate_states(
-    rows: Iterable[Mapping[str, Any]], latest_scan: str | None
+    rows: Iterable[Mapping[str, Any]],
+    latest_scan: str | None,
+    copies: Mapping[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     """Each ``documents`` row as a dict, plus ``state``, ``duplicate`` and ``from``.
 
-    ``rows`` must be every document of the base (``duplicate`` counts across them).
+    ``duplicate`` counts the live documents of each content across ``rows``, which must then hold
+    every document of these contents, or it takes ``copies``, that count by content id.
     """
     rows = list(rows)
-    shared = Counter(row["content_id"] for row in rows if is_live(row))
+    shared = copies
+    if shared is None:
+        shared = Counter(row["content_id"] for row in rows if is_live(row))
     annotated = []
     for row in rows:
         state = file_state(

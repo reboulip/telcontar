@@ -39,7 +39,7 @@ from telcontar.core.clock import Clock, now_iso
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.store import GraphStore
 from telcontar.core.home import TctHome
-from telcontar.core.ids import is_ulid
+from telcontar.core.ids import is_ulid, new_ulid
 from telcontar.core.locks import FileLock
 from telcontar.core.repository.history import KIND_INIT, KIND_REPAIR, History, HistoryMerge
 from telcontar.core.repository.ignore import IgnoreMatcher
@@ -284,6 +284,22 @@ def can_allow_folders() -> bool:
     return sys.platform == "win32" and bool(getattr(sys, "frozen", False))
 
 
+def _refused(root: Path) -> TctError:
+    hint = "Check that you may create files there, or pick another folder."
+    if sys.platform == "win32":
+        hint = (
+            "Windows may protect this folder against ransomware (Controlled folder access). "
+            + ("Run `tct allow-folders`, then try again. " if can_allow_folders() else "")
+            + "Or pick a folder outside Documents, Desktop and Pictures."
+        )
+    return TctError(
+        ErrorCode.write_refused,
+        f"the system refuses that telcontar writes in {root}",
+        hint,
+        {"path": os.fspath(root), "can_allow": can_allow_folders()},
+    )
+
+
 @contextmanager
 def creating_in(root: Path) -> Iterator[None]:
     """Name the cause when the system refuses the first write in an existing folder.
@@ -295,19 +311,31 @@ def creating_in(root: Path) -> Iterator[None]:
         yield
     except (FileNotFoundError, PermissionError) as exc:
         logger.warning("cannot write in %s", root, exc_info=True)
-        hint = "Check that you may create files there, or pick another folder."
-        if sys.platform == "win32":
-            hint = (
-                "Windows may protect this folder against ransomware (Controlled folder access). "
-                + ("Run `tct allow-folders`, then try again. " if can_allow_folders() else "")
-                + "Or pick a folder outside Documents, Desktop and Pictures."
-            )
-        raise TctError(
-            ErrorCode.write_refused,
-            f"the system refuses that telcontar writes in {root}",
-            hint,
-            {"path": os.fspath(root), "can_allow": can_allow_folders()},
-        ) from exc
+        raise _refused(root) from exc
+
+
+def _writable(folder: Path) -> bool:
+    if sys.platform != "win32":
+        return os.access(folder, os.W_OK)
+    # `os.access` ignores the protection: only a real file tells. Windows removes it when it closes.
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY
+    try:
+        os.close(os.open(folder / f".tct-probe-{new_ulid()}", flags))
+    except OSError:
+        return False
+    return True
+
+
+def refusal(root: Path, exc: BaseException) -> TctError | None:
+    """``write_refused`` when ``exc`` comes from a folder of the open base at ``root`` that refuses
+    writes, else ``None``: a file that vanished or that another program holds is not that. The folder
+    is the one of the file that failed, or ``.tct`` when the error names none of this base."""
+    if not isinstance(exc, FileNotFoundError | PermissionError):
+        return None
+    named = [Path(n).parent for n in (exc.filename, exc.filename2) if isinstance(n, str)]
+    inside = [folder for folder in named if folder.is_relative_to(root)]
+    refused = [f for f in inside or [root / TCT_DIR] if f.is_dir() and not _writable(f)]
+    return _refused(root) if refused else None
 
 
 def init_base(

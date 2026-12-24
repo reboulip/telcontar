@@ -10,6 +10,7 @@ request to one document's text, so the cost grows with the corpus, not with its 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from telcontar.agent.runtime import build_toolset
 from telcontar.core import budget
 from telcontar.core.context import EMBEDDED_JOB_CLIENT
 from telcontar.core.engine import Engine
+from telcontar.core.jobs import JobCancelled
 
 JOB_ACTOR = f"mcp:{EMBEDDED_JOB_CLIENT}"
 SKILLS = Path(__file__).parents[1] / "plugin" / "skills"
@@ -98,7 +100,7 @@ class Served:
     """Documents the model could not finish (a filtered text, bad tool calls twice): left for the
     next run, which offers them once more."""
     stopped: str = "done"
-    """done; limit: the tokens allowed were spent (the base's cap, or twice the estimate); error:
+    """done; cancelled: the user stopped it (the run keeps its report, for the tokens spent); limit: the tokens allowed were spent (the base's cap, or twice the estimate); error:
     the provider kept refusing (rate limit, outage), so the run stops with what it has spent."""
     usage: RunUsage = field(default_factory=RunUsage)
     """Every run's usage, the one a limit stopped included."""
@@ -113,18 +115,23 @@ async def serve(
     limit_tokens: int,
     run_id: str | None = None,
     lang: str = "en",
-    between: Any = None,
+    between: Callable[[], None] | None = None,
+    progress: Callable[[int, int], None] | None = None,
 ) -> Served:
     """Serve ``worklist_id`` until it is empty or ``limit_tokens`` are spent. ``between`` is
-    called before each document (the job checks its cancel flag there)."""
+    called before each document (the job checks its cancel flag there); ``progress`` after each one,
+    with the documents done, the failed ones included, and the size of the worklist."""
     client = EngineClient(engine, JOB_ACTOR)
     served = Served(worklist_id)
     agent: Agent[None, str] | None = None
+    total = 0
+    done: set[str] = set()  # a document that failed is offered again: it counts once
     while served.stopped == "done":
         batch = await client.call("worklist.next", {"kb": kb, "worklist_id": worklist_id})
         served.remaining = int(batch.get("remaining") or 0)
         if not batch["items"]:
             break
+        total = total or len(batch["items"]) + served.remaining
         depth = str(batch["depth"])
         if agent is None:  # a worklist has one depth
             tools = build_toolset(engine, JOB_ACTOR, kb, lang).filtered(_only(TOOLS[depth]))
@@ -135,7 +142,11 @@ async def serve(
         served.batches += 1
         for item in batch["items"]:
             if between is not None:
-                between()
+                try:
+                    between()
+                except JobCancelled:
+                    served.stopped = "cancelled"
+                    break
             if served.usage.total_tokens >= limit_tokens:
                 served.stopped = "limit"
                 break
@@ -151,9 +162,15 @@ async def serve(
                 )
             except UsageLimitExceeded:
                 served.stopped = "limit"
+                continue
             except UnexpectedModelBehavior:  # this document only: the others go on
                 served.failed += 1
             except ModelAPIError:  # the provider, for every document: stop, keep the report
                 served.stopped = "error"
                 break
+            done.add(item["doc_id"])
+            if progress is not None:
+                progress(len(done), total)
+    if served.stopped != "done":  # the rest of the batch in hand was not read either
+        served.remaining = total - len(done)
     return served

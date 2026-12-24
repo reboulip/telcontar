@@ -44,6 +44,7 @@ from telcontar.core.commands.doc import DocDetail, DocItem
 from telcontar.core.commands.doc_text import DocText
 from telcontar.core.analysis.worklist import Selection
 from telcontar.core.commands.analyze import AnalyzeReply
+from telcontar.core.commands.profile import ProfileDraft
 from telcontar.core.commands.search import SearchResult
 from telcontar.core.commands.duplicates import DuplicatesResult
 from telcontar.core.commands.doc_write import (
@@ -396,6 +397,9 @@ def summarise(result: dict[str, Any]) -> str:
         return f"{len(result['events'])} events" + (
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
         )
+    if "check" in result:
+        errors = len(result["check"]["errors"])
+        return f"{errors} errors in the draft" if errors else "the draft is valid"
     if "view" in result and "content" in result:
         return f"the {result['view']} of the base"
     if "chars" in result:
@@ -480,6 +484,25 @@ def build_server(
         except TctError as exc:
             return failure(exc)
         return ok({"view": view, "content": content})
+
+    @mcp.tool(title="Prepare a profile", annotations=READ_ONLY)
+    async def profile_draft(
+        ctx: Context,
+        header: dict[str, Any] | None = None,
+        body: str = "",
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, ProfileDraft]:
+        """Prepare the base's profile (document types, fields, guidance) without writing it. With no
+        header: the base's own profile file and the schema of a header. With a header (and the
+        Markdown body): the checks of a save, each error with its place. Only the user saves a
+        profile, in the app."""
+        try:
+            if header is None:
+                return ok({"file": await relay.request(ctx, "profile.get", {"kb": kb})})
+            draft = {"kb": kb, "header": header, "body": body}
+            return ok({"check": await relay.request(ctx, "profile.check", draft)})
+        except TctError as exc:
+            return failure(exc)
 
     @mcp.tool(title="Base history", annotations=READ_ONLY)
     async def kb_log(

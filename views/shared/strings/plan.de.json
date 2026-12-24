@@ -67,6 +67,7 @@
   "reason_already_quarantined": "schon zurückgestellt",
   "reason_source_missing": "nicht gefunden",
   "reason_invalid_target": "dieses Ziel ist nicht möglich",
+  "reason_write_refused": "das System verweigert das Schreiben in diesem Ordner",
   "check_policy_deviation": "{count} {count:Vorgang geht|Vorgänge gehen} über die genehmigten Regeln hinaus: deshalb werden Sie gefragt",
   "check_name_collision": "{count} {count:Name ist|Namen sind} schon vergeben",
   "check_path_too_long": "{count} {count:Pfad ist|Pfade sind} für manche Programme zu lang",

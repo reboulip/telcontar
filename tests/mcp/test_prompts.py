@@ -77,7 +77,7 @@ def test_every_skill_is_a_file_that_names_only_tools_that_exist(folder: str) -> 
     assert f"name: {folder}" in front and "description:" in front
     named = set(
         re.findall(
-            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle|contradiction)_[a-z_]+|analyze|search)`",
+            r"`((?:kb|doc|plan|job|note|graph|ku|discovery|taxonomy|placement|policy|capitalise|bundle|contradiction|profile)_[a-z_]+|analyze|search)`",
             text,
         )
     )

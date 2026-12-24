@@ -43,6 +43,24 @@ describe("session", () => {
     expect(again.view("plan", "P", "K")).toBe(again.view("plan", "P", "K"));
   });
 
+  it("tells the app when the system refused a write, in a call or in a job", async () => {
+    const data = { path: "/d", can_allow: true };
+    const answers = {
+      "/api/session": reply(200, { token: "x" }),
+      "/api/call/note.save": reply(403, { code: "write_refused", message: "no", data }),
+      "/api/call/job.status": reply(200, { state: "failed", error: { code: "write_refused", data } }),
+      "/api/call/kb.status": reply(200, { data }),
+    };
+    const location = { search: "?t=boot", pathname: "/app", hash: "" };
+    const session = await openSession({ location, history: null, fetch: async (url) => answers[url], storage: storage() });
+    session.onRefused = vi.fn();
+    await session.call("kb.status");
+    expect(session.onRefused).not.toHaveBeenCalled();
+    await expect(session.call("note.save")).rejects.toMatchObject({ code: "write_refused" });
+    await session.call("job.status");
+    expect(session.onRefused.mock.calls).toEqual([["/d"], ["/d"]]);
+  });
+
   it("refuses a spent code in a new tab", async () => {
     const fetch = async () => reply(403, { code: "bad_token", message: "used" });
     const location = { search: "?t=boot", pathname: "/app", hash: "" };
@@ -425,6 +443,17 @@ describe("bases and journal", () => {
     fireEvent.click(panel.querySelector("button"));
     await waitFor(() => expect(panel.textContent).toContain("new tab"));
     expect(calls.find((c) => c.method === "kb.allow_folders").params).toEqual({ path: "/d", profile: "generic" });
+  });
+
+  it("asks for the folder of an open base on any of its screens", async () => {
+    const session = fakeSession("en", []);
+    render(<App open={async () => session} env={env("#/K1/plans")} />);
+    await waitFor(() => expect(session.onRefused).toBeTruthy());
+    expect(screen.queryByTestId("allow-folders")).toBe(null);
+    session.onRefused("/d");
+    await waitFor(() => screen.getByTestId("allow-folders"));
+    fireEvent.click(screen.getByTestId("nav-bases"));
+    await waitFor(() => expect(screen.queryByTestId("allow-folders")).toBe(null));
   });
 
   it("undoes an applied plan and restores a trash batch, never purges", async () => {
