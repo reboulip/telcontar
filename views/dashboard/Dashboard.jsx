@@ -30,10 +30,11 @@ export function step(text, t) {
 
 // `data` is the result of kb.status. `scan` (the app only) starts a scan and resolves when it
 // ends, and `analyse` opens the analysis, which shows its own jobs; `pages` (the app only) opens the
-// page that does what a command does; `children(reload)` (the app only) is what waits for the user in this base.
+// page that does what a command does; `children(reload)` (the app only) is what waits for the user in
+// this base, and `journeys` (the app only) what a conversation can start from.
 const ANALYSIS_JOBS = ["analyze", "runtime_serve"];
 
-export function Dashboard({ transport, scan, analyse, pages, children }) {
+export function Dashboard({ transport, scan, analyse, pages, journeys, children }) {
   const { envelope, message, reload } = useView(transport);
   const [note, setNote] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -121,6 +122,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
           </ul>
         </>
       )}
+      {journeys}
       <h2>{t("reliability")}</h2>
       <p class="measure">
         <span data-testid="base-value">{t("base_value", { value: shown(status.reliability.base) })}</span>{" "}

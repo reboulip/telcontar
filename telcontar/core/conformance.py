@@ -9,6 +9,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import math
+from collections.abc import Mapping
 from posixpath import basename, splitext
 from typing import Any
 
@@ -21,7 +22,7 @@ from telcontar.core.naming import field_values, placeholders, render
 from telcontar.core.plans.apply import content_id_of
 from telcontar.core.plans.model import NOTES_PREFIX, Plan
 from telcontar.core.plans.preview import Change, Simulation
-from telcontar.core.policy import Policy, approved_policy
+from telcontar.core.policy import Naming, Policy, approved_policy
 from telcontar.core.profiles.loader import type_labels
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.collisions import collision_key
@@ -123,14 +124,7 @@ class _Check:
         extension = splitext(str(change.from_))[1]
         if op.new_name != render(naming.pattern, values, extension, naming.max_length):
             return "deviation:naming"
-        # ADR-44: the person who approves the convention also accepts what a model read, from the
-        # threshold. An approval given before says nothing of it.
-        read = naming.lang is not None
-        floor = self.policy.thresholds.rename_min_confidence
-        sure = all(
-            (read or fields[n]["source"] in VERIFIABLE_SOURCES) and fields[n]["confidence"] >= floor
-            for n in placeholders(naming.pattern)
-        )
+        sure = name_sure(naming, fields, self.policy.thresholds.rename_min_confidence)
         return CONFORMS if sure else BELOW
 
     def trash(self, op: Any, change: Change) -> str:
@@ -174,6 +168,17 @@ class _Check:
         record = self.kb.records.get("content", rows[0]["content_id"]) if rows else None
         failed = bool(record and (record.get("markers") or {}).get("failed"))
         return CONFORMS if failed else "deviation:criterion"
+
+
+def name_sure(naming: Naming, fields: Mapping[str, Mapping[str, Any]], floor: float) -> bool:
+    """Whether the fields of a conventional name, all present, are sure enough to rename."""
+    # ADR-44: the person who approves the convention also accepts what a model read, from the
+    # threshold. An approval given before says nothing of it.
+    read = naming.lang is not None
+    return all(
+        (read or fields[n]["source"] in VERIFIABLE_SOURCES) and fields[n]["confidence"] >= floor
+        for n in placeholders(naming.pattern)
+    )
 
 
 def placement_label(

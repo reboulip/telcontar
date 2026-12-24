@@ -377,6 +377,19 @@ describe("bases and journal", () => {
     known.add("K1"); // a base of the list was opened before
   });
 
+  it("offers the journeys on the dashboard, and opens the conversation on the one picked", async () => {
+    const where = env("#/K1/dashboard");
+    const { call } = fakeSession("en", []);
+    const answer = async (method, params) =>
+      method === "view.load" ? { view: params.view, id: params.id, kb: params.kb, lang: "en", data: status } : call(method, params);
+    const view = (name, id, kb) => appTransport({ view: name, id, kb, call: answer });
+    render(<App open={async () => ({ call: answer, view })} env={where} />);
+    await waitFor(() => screen.getByTestId("journeys"));
+    expect(screen.getByTestId("nav-dialogue").textContent).toBe("Conversations");
+    fireEvent.click(screen.getByText("File the documents"));
+    await waitFor(() => expect(where.location.hash).toBe("#/K1/dialogue/ventilate"));
+  });
+
   it("creates a base, scans it and opens its dashboard", async () => {
     const calls = [];
     let listed = [];

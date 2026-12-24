@@ -74,7 +74,8 @@
 .composer .journey { display: flex; gap: 8px; align-items: center; margin-right: auto; color: var(--quiet); font-size: 14px; }
 .journeys { margin: 20px 0 24px; }
 .journeys button[aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--gold); }
-.journeys button::after { content: none; }
+.journeys:not(.titles) button::after { content: none; }
+.journeys.titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); column-gap: 32px; margin-top: 0; }
 
 /* The forms generated from a schema: the profile editor, and what telcontar asks in the dialogue. */
 :is(.schema, .ask) :is(.choice, .schema-choice > label):has(> :is(select, input:not([type="checkbox"]))) { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 0 16px; align-items: center; margin: 0 0 10px; }

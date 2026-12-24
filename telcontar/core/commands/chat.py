@@ -273,7 +273,7 @@ def chat_send(ctx: CallContext, params: ChatSendParams) -> ChatStarted:
 def chat_answer(ctx: CallContext, params: ChatAnswerParams) -> ChatAnswered:
     """Answer a question a chat turn asked (``runtime.chat.ask``): accept with the form's fields,
     decline or cancel. For the user only: a model never answers for the user."""
-    ctx.require_user("answering a question of the dialogue")
+    ctx.require_user("answering a question of the assistant")
     QUESTIONS.answer(params.request_id, params.action, params.content)
     return ChatAnswered(request_id=params.request_id, action=params.action)
 
@@ -288,7 +288,7 @@ def chat_answer(ctx: CallContext, params: ChatAnswerParams) -> ChatAnswered:
 def chat_events(ctx: CallContext, params: EventsParams) -> ChatEventsPage:
     """The events of a chat since ``since``, for a page that polls while a turn runs. For the user
     only: they carry what the documents say."""
-    ctx.require_user("reading the dialogue")
+    ctx.require_user("reading the conversations")
     events, after = EVENTS.since(params.chat_id, params.since)
     # A page that comes back to a running turn reads it from the start: a question already answered
     # is not asked again.
@@ -334,7 +334,7 @@ class ChatList(BaseModel):
 @command("runtime.chats", params=ChatsParams, result=ChatList, read_only=True)
 def chat_list(ctx: CallContext, params: ChatsParams) -> ChatList:
     """The last conversations of this base, newest first. For the user only."""
-    ctx.require_user("reading the dialogue")
+    ctx.require_user("reading the conversations")
     assert ctx.kb is not None  # needs_kb
     kb_id = ctx.kb.kb_id
     found = {row["chat_id"]: ChatRow(**row) for row in chats.listing(ctx.home.kb_dir(kb_id))}
@@ -372,7 +372,7 @@ class ChatShown(BaseModel):
 @command("runtime.chat_get", params=ChatGetParams, result=ChatShown, read_only=True)
 def chat_get(ctx: CallContext, params: ChatGetParams) -> ChatShown:
     """One conversation as the user saw it, to go on with it. For the user only."""
-    ctx.require_user("reading the dialogue")
+    ctx.require_user("reading the conversations")
     assert ctx.kb is not None  # needs_kb
     kb_id = ctx.kb.kb_id
     running = _running(ctx, kb_id).get(params.chat_id)

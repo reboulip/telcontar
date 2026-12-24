@@ -5,9 +5,9 @@ import { Emblem } from "../shared/parts.jsx";
 import { SchemaForm, initial } from "../shared/SchemaForm.jsx";
 import { drawGraph } from "../subgraph/draw.js";
 import { Subgraph } from "../subgraph/Subgraph.jsx";
+import { JOURNEYS, JourneyRows } from "./journeys.jsx";
 import { talkOf } from "./talk.js";
 
-const JOURNEYS = ["ask", "check", "discover", "taxonomy", "ventilate", "bundles", "capitalise", "profile"];
 const ENDED = new Set(["succeeded", "failed", "cancelled", "interrupted"]);
 const MAC = /mac/i.test(globalThis.navigator?.platform || "");
 const RECENT = 3; // past conversations shown at once: the journeys stay in sight
@@ -246,17 +246,7 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
               <h2>{t("dialogue.fresh")}</h2>
             </div>
           )}
-          <ul class="rows journeys">
-            {JOURNEYS.map((id) => (
-              <li key={id}>
-                <button type="button" class="open" aria-pressed={journey === id} disabled={busy} onClick={() => start(id)}>
-                  <span class="what">
-                    <strong>{t(`dialogue.journey_${id}`)}</strong>
-                    <span class="muted">{t(`dialogue.about_${id}`)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+          <JourneyRows t={t} chosen={journey} disabled={busy} about onPick={start}>
             <li>
               <button type="button" class="open" data-testid="analyse" onClick={() => navigate({ screen: "dashboard", obj: "analyse" })}>
                 <span class="what">
@@ -265,7 +255,7 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
                 </span>
               </button>
             </li>
-          </ul>
+          </JourneyRows>
         </>
       )}
       <ol class="turns" data-testid="turns" aria-live="polite" aria-busy={busy}>

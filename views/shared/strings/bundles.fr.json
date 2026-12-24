@@ -1,22 +1,22 @@
 {
   "title": "Les documents qui vont ensemble",
   "summary": "{open} {open:lot attend|lots attendent} votre décision. Chaque ligne montre le document à lire, puis ceux qu'il remplace ou qui le complètent.",
-  "accept": "Valider {count} {count:lot|lots}",
+  "accept": "Confirmer {count} {count:décision|décisions}",
   "move_to": "Décider…",
-  "move_selected": "Décider pour les lots choisis",
   "all": "Tout sélectionner",
   "saved": "{count} {count:décision enregistrée|décisions enregistrées}.",
-  "file": "Appliquer",
   "confidence": "Confiance",
   "validated": "Valider",
   "rejected": "Rejeter",
   "sure": "Cas sûrs",
   "empty": "Aucun lot à valider. L'assistant en propose quand vous lui demandez les documents liés.",
   "all_decided": "Tous les lots ont votre décision.",
-  "accept_none": "Valider la sélection",
+  "accept_none": "Confirmer la sélection",
   "unsure": "À vérifier",
   "no_proposal": "Sans proposition",
   "decided": "Déjà tranchés ({count})",
-  "after": "Rien ne bouge maintenant. Les déplacements viendront dans un plan.",
-  "cut": "Les {shown} premiers sur {total} sont affichés."
+  "after": "Rien ne bouge maintenant. Le plan des déplacements vient ensuite.",
+  "cut": "Les {shown} premiers sur {total} sont affichés.",
+  "move_all": "Décider pour tous…",
+  "told": "J'ai tranché {count} {count:lot|lots} dans la vue. Poursuis la tâche."
 }

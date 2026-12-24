@@ -1,22 +1,22 @@
 {
   "title": "Documents that go together",
   "summary": "{open} {open:bundle waits|bundles wait} for your decision. Each line shows the document to read, then those it replaces or completes.",
-  "accept": "Validate {count} {count:bundle|bundles}",
+  "accept": "Confirm {count} {count:decision|decisions}",
   "move_to": "Decide…",
-  "move_selected": "Decide for the selected bundles",
   "all": "Select all",
   "saved": "{count} {count:decision|decisions} saved.",
-  "file": "Apply",
   "confidence": "Confidence",
   "validated": "Validate",
   "rejected": "Reject",
   "sure": "Sure cases",
   "empty": "No bundle to validate. The assistant proposes some when you ask it for the related documents.",
   "all_decided": "Every bundle has your decision.",
-  "accept_none": "Validate the selection",
+  "accept_none": "Confirm the selection",
   "unsure": "To check",
   "no_proposal": "No proposal",
   "decided": "Decided ({count})",
-  "after": "Nothing moves now. The moves come later in a plan.",
-  "cut": "The first {shown} of {total} are shown."
+  "after": "Nothing moves now. Next comes the plan of the moves.",
+  "cut": "The first {shown} of {total} are shown.",
+  "move_all": "Decide for all…",
+  "told": "I decided on {count} {count:bundle|bundles} in the view. Go on with the task."
 }

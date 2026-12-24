@@ -108,6 +108,10 @@ async def test_a_placement_plan_holds_the_sure_filings_only(
     run_id = await placed_by_the_model(client, kb, letter=0.7, receipt=0.95)
     made = await client.call("placement.plan", {"kb": kb, "run_id": run_id, "rationale": "file"})
     assert made["unsure"] == 1
+    review = await client.call("review.get", {"kb": kb, "batch_id": run_id})
+    sure = {row["path"]: row["sure"] for row in review["rows"]}
+    assert (sure["in/letter.txt"], sure["in/receipt.txt"]) == (False, True)  # as the plan does
+    assert review["rows"][0]["path"] == "in/letter.txt"  # what waits comes first
     shown = await preview(client, kb, made["plan_id"])
     moved = {c["from"] for c in shown["changes"] if c["op"] == "move"}
     assert moved == {"in/invoice-1.txt", "in/receipt.txt"}  # the model's 0.95, no calibration

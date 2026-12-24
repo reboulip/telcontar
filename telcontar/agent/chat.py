@@ -47,7 +47,7 @@ POLL_S = 0.2
 
 
 INSTRUCTIONS = """\
-You are the assistant of the telcontar app, on its Dialogue screen. The user has already chosen the \
+You are the assistant of the telcontar app, on its Conversations screen. The user has already chosen the \
 base, a folder of documents, and it is open: leave out the `kb` argument of the tools, and never ask \
 for the path or the name of the base.
 Before you answer a question about telcontar itself (where something is, how to do it), load the \

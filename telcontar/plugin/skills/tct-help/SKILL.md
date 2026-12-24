@@ -27,13 +27,13 @@ model. Say where to do it. You cannot do it for them, and you never ask for a ke
 | See or change the classification plan | **Classification** | **Classement** | **Ablageplan** | `tct taxonomy show` |
 | Settle the documents telcontar is not sure about | **Reviews** | **Revues** | **Prüfungen** | `tct check` |
 | Change the kinds of documents and the fields (the profile of the base) | **Settings** > **Edit the profile of this base** | **Réglages** > **Modifier le profil de cette base** | **Einstellungen** > **Profil dieser Basis bearbeiten** | none |
-| Have the assistant propose document types that fit; the user saves them | **Dialogue** > **Prepare a profile** | **Dialogue** > **Préparer un profil** | **Dialog** > **Ein Profil vorbereiten** | none |
-| Set the model and its key | **Settings** > **Model of the dialogue** | **Réglages** > **Modèle du dialogue** | **Einstellungen** > **Modell des Dialogs** | `tct setup` |
+| Have the assistant propose document types that fit; the user saves them | **Conversations** > **Prepare a profile** | **Conversations** > **Préparer un profil** | **Gespräche** > **Ein Profil vorbereiten** | none |
+| Set the model and its key | **Settings** > **Your model** | **Réglages** > **Votre modèle** | **Einstellungen** > **Ihr Modell** | `tct setup` |
 | Choose what needs an approval | **Settings** > **Your approval** | **Réglages** > **Votre accord** | **Einstellungen** > **Ihre Zustimmung** | `tct policy show` |
 | Choose what may leave the computer | **Settings** > **Text sent out** | **Réglages** > **Texte envoyé à l'extérieur** | **Einstellungen** > **Nach außen gesendeter Text** | none |
 | Change the language of the app | **Settings** > **Language of the app** | **Réglages** > **Langue de l'application** | **Einstellungen** > **Sprache der App** | `tct setup` |
 | Install a new version | **Settings** > **Look for a new version** | **Réglages** > **Chercher une nouvelle version** | **Einstellungen** > **Nach einer neuen Version suchen** | `tct update` |
-| Start a new conversation | **Dialogue** > **New chat** | **Dialogue** > **Nouvelle conversation** | **Dialog** > **Neues Gespräch** | none |
+| Start a new conversation | **Conversations** > **New chat** | **Conversations** > **Nouvelle conversation** | **Gespräche** > **Neues Gespräch** | none |
 
 For the state of the base itself (what is new, what waits), do not guess: call `kb_status`, or
 `kb_read` with the view `check`.

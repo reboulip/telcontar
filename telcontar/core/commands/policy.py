@@ -9,11 +9,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from telcontar.core import policy, taxonomy
 from telcontar.core.approval import effective_mode
 from telcontar.core.clock import to_iso
-from telcontar.core.commands import command
+from telcontar.core.commands import command, naming
 from telcontar.core.commands.plan import _kb
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.repository.base import KnowledgeBase
+
+
+EXAMPLES = 3
 
 
 class _Params(BaseModel):
@@ -33,6 +36,13 @@ class Proposed(BaseModel):
     approval: str | None = Field(
         default=None,
         description="What the form answered: approved, declined, cancelled or not_asked.",
+    )
+    examples: list[naming.NewName] = Field(
+        default=[], description="With a naming: some documents and the name each would get."
+    )
+    to_rename: int = 0
+    left_aside: dict[naming.Reason, int] = Field(
+        default={}, description="Documents that keep a name outside the convention, and why."
     )
 
 
@@ -101,21 +111,33 @@ def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
     body, in_force = params.policy, policy.approved_policy(kb)
     if body.naming is not None:
         lang = kb.settings.lang or ctx.config.language or "en"
-        naming = body.naming.model_copy(update={"lang": lang})
+        rule = body.naming.model_copy(update={"lang": lang})
         if body.structure is None:
             # The form shows the naming only: no other rule of the caller may come with it.
-            base = in_force.body() if in_force else policy.PolicyBody(naming=naming)
+            base = in_force.body() if in_force else policy.PolicyBody(naming=rule)
             rename = {"rename_min_confidence": body.thresholds.rename_min_confidence}
             thresholds = base.thresholds.model_copy(update=rename)
             body = base.model_copy(update={"thresholds": thresholds})
-        body = body.model_copy(update={"naming": naming})
+        body = body.model_copy(update={"naming": rule})
     _check_taxonomy(kb, body, validated=False)
     versions, _ = policy.load_all(kb.layout)
     digest = policy.digest_of(body)
+    effect: dict[str, Any] = {}
+    if body.naming is not None:
+        renames = naming.survey(kb, body)
+        effect = {
+            "examples": naming.shown(ctx, kb, renames.names[:EXAMPLES]),
+            "to_rename": len(renames.names),
+            "left_aside": renames.left_aside,
+        }
     for found in versions.values():
         if found.digest == digest and found.status in ("proposed", "approved"):
             return Proposed(
-                version=found.version, digest=digest, status=found.status, created=False
+                version=found.version,
+                digest=digest,
+                status=found.status,
+                created=False,
+                **effect,
             )
     made = policy.create(
         kb.layout,
@@ -133,7 +155,7 @@ def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
         summary=f"policy v{made.version} proposed",
         data={"version": made.version, "digest": digest},
     )
-    return Proposed(version=made.version, digest=digest, status=made.status, created=True)
+    return Proposed(version=made.version, digest=digest, status=made.status, created=True, **effect)
 
 
 @command("policy.approve", params=ApproveParams, result=Approved, read_only=False)

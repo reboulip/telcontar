@@ -1,20 +1,18 @@
 {
   "title": "Where should these documents go?",
   "summary": "{open} {open:document waits|documents wait} for your decision.",
-  "accept": "Accept {count} {count:proposal|proposals}",
+  "accept": "Confirm {count} {count:placement|placements}",
   "move_to": "File under…",
-  "move_selected": "File the selected documents",
   "all": "Select all",
   "saved": "{count} {count:decision|decisions} saved.",
-  "file": "File",
   "confidence": "Confidence",
   "empty": "Nothing to decide.",
   "all_decided": "Every document has your decision.",
-  "accept_none": "Accept the selection",
+  "accept_none": "Confirm the selection",
   "count": "{count}",
   "no_proposal": "No proposal",
   "decided": "Decided ({count})",
-  "after": "Nothing moves now. The moves come later in a plan.",
+  "after": "Nothing moves now. Next comes the plan of the moves.",
   "cut": "The first {shown} of {total} are shown.",
   "from_rules": "From the rules of the plan",
   "from_neighbours": "Like similar documents",
@@ -22,5 +20,8 @@
   "from_llm": "Proposed by the assistant",
   "from_human": "From your earlier choice",
   "filed": "Filed by telcontar ({count})",
-  "all_filed": "Nothing waits for your decision. telcontar is sure of these filings: check them if you wish."
+  "all_filed": "Nothing waits for your decision. telcontar is sure of these filings: check them if you wish.",
+  "move_all": "File all under…",
+  "told": "I decided where {count} {count:document goes|documents go} in the review view. Go on with the task.",
+  "not_saved": "{count} {count:decision was|decisions were} not saved, because the proposal changed. Please check again."
 }

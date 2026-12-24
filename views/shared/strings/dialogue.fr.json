@@ -1,5 +1,5 @@
 {
-  "title": "Dialogue",
+  "title": "Conversations",
   "text": "Votre question ou demande",
   "send": "Envoyer",
   "new": "Nouvelle conversation",
@@ -58,5 +58,6 @@
   "running": "Réponse en cours",
   "past": "Conversations passées",
   "older": "Plus anciennes ({count})",
-  "fresh": "En commencer une nouvelle"
+  "fresh": "En commencer une nouvelle",
+  "start": "Demander à l'assistant"
 }

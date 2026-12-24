@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core import placements, taxonomy
 from telcontar.core.commands import command
-from telcontar.core.commands.placement import _items, _run_row, documents
+from telcontar.core.commands.placement import _items, _run_row, documents, sure_filing
 from telcontar.core.commands.plan import _kb
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
@@ -86,14 +86,22 @@ def review_get(ctx: CallContext, params: GetParams) -> Review:
     docs = {d.doc_id: d for d in documents(kb)}
     records = dict(kb.records.live("placement"))
     fields = kb.state.field_rows()
-    items = sorted(
-        (i for i in _items(kb, run["run_id"]) if i["doc_id"] in docs),
+    items = [i for i in _items(kb, run["run_id"]) if i["doc_id"] in docs]
+    runs_alone = sure_filing(ctx, kb, run["taxonomy_version"], run["run_id"])
+    sure = {  # the same rule as the plan: what it leaves out waits for the user here
+        i["doc_id"]
+        for i in items
+        if i["decided"]
+        and i["category"] in labels
+        and (runs_alone is None or runs_alone(i["doc_id"], i["category"]))
+    }
+    items.sort(
         key=lambda i: (  # what the user already chose goes last, so the rest is reachable
             (records.get(i["doc_id"]) or {}).get("status") == "validated",
-            bool(i["decided"]),
+            i["doc_id"] in sure,
             i["confidence"],
             docs[i["doc_id"]].path,
-        ),
+        )
     )
     rows = []
     for item in items[params.offset : params.offset + params.limit]:
@@ -122,7 +130,7 @@ def review_get(ctx: CallContext, params: GetParams) -> Review:
                     if c in labels and c != item["category"]
                 ],
                 decided=record.get("category") if record.get("status") == "validated" else None,
-                sure=bool(item["decided"]),
+                sure=doc.doc_id in sure,
             )
         )
     return Review(
@@ -145,7 +153,10 @@ def review_decide(ctx: CallContext, params: DecideParams) -> placements.Saved:
     for decision in params.decisions:
         if decision.action == "skip":
             continue
-        category = decision.value if decision.action == "change" else proposed.get(decision.doc_id)
+        # what was on screen, when the view says it: the run may have changed since
+        category = decision.value
+        if category is None and decision.action == "accept":
+            category = proposed.get(decision.doc_id)
         if category is None:
             raise TctError(
                 ErrorCode.invalid_argument,

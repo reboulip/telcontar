@@ -520,6 +520,19 @@ def placement_page(ctx: CallContext, params: PageParams) -> PageResult:
     )
 
 
+def sure_filing(
+    ctx: CallContext, kb: KnowledgeBase, version: int, run_id: str
+) -> Callable[[str, str], bool] | None:
+    """Whether a filing runs without a person (ADR-40: the unsure ones wait for the user, not in
+    the plan). ``None``: no filing rules in force, the stages of the run decide."""
+    in_force = approved_policy(kb) if effective_mode(ctx.config, kb) == "policy" else None
+    if in_force is None or in_force.taxonomy_version != version:
+        return None
+    return lambda doc_id, category: (
+        placement_label(kb, in_force, run_id, doc_id, category) == CONFORMS
+    )
+
+
 def plan_ops(
     kb: KnowledgeBase,
     tax: taxonomy.Taxonomy,
@@ -582,13 +595,7 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
     kb = _kb(ctx)
     run = _run_row(kb, params.run_id)
     tax = taxonomy.get(kb.layout, run["taxonomy_version"])
-    sure = None
-    in_force = approved_policy(kb) if effective_mode(ctx.config, kb) == "policy" else None
-    if in_force is not None and in_force.taxonomy_version == tax.version:
-        # ADR-40: the sure filings run at once; the unsure ones wait for a person, not the plan
-        def sure(doc_id: str, category: str) -> bool:
-            return placement_label(kb, in_force, run["run_id"], doc_id, category) == CONFORMS
-
+    sure = sure_filing(ctx, kb, tax.version, run["run_id"])
     ops, remaining, unsure = plan_ops(kb, tax, _items(kb, run["run_id"]), sure)
     if not ops:
         if unsure:

@@ -177,11 +177,13 @@ details > summary::marker { color: var(--quiet); }
 /* The review: documents grouped by what is proposed for them. */
 .group { margin: 26px 0 0; }
 button.more { margin-top: 12px; }
-.group > header { display: flex; gap: 12px; align-items: baseline; padding-bottom: 9px; border-bottom: 1px solid var(--edge); }
+.group > header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 9px; border-bottom: 1px solid var(--edge); }
 .group > header label { display: flex; gap: 12px; align-items: baseline; font-weight: 500; }
+.group > header .all { margin-left: auto; }
 .group > header input { position: relative; top: 3px; }
 .case { display: grid; grid-template-columns: 17px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .case > input { margin-top: 3px; }
+.case .text > *, .case .muted > bdi { display: block; }
 .case .muted { font-size: 14px; }
 .case .choose { display: flex; gap: 14px; align-items: center; }
 .case .sure { min-width: 3rem; color: var(--silver); text-align: end; }
@@ -271,6 +273,7 @@ th, td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-ali
   .files li { grid-template-columns: minmax(0, 1fr); }
   .case { grid-template-columns: 17px minmax(0, 1fr); }
   .case .choose { grid-column: 2; margin-left: -11px; }
+  .group > header .all { margin-left: 18px; }
   .case .sure { margin-left: 11px; }
   .members .role { grid-template-columns: 1fr 1fr; width: 100%; }
   .decision .refuse { width: 100%; margin-left: 0; }
