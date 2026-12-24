@@ -154,6 +154,31 @@ def count_read(kb: Any, doc_id: str, content_id: str, fragment_ids: Iterable[str
         )
 
 
+def give_back(kb: Any, worklist_id: str, doc_ids: Iterable[str]) -> None:
+    """The run stopped before the model could answer for these documents: undo what ``count_read``
+    counted, or two stops would leave them out for good. The caller holds the write lock."""
+    with kb.state.transaction() as conn:
+        for doc_id in doc_ids:
+            for row in conn.execute(
+                "SELECT i.seq, i.fragments_json, w.depth FROM worklist_item i "
+                "JOIN worklist w ON w.worklist_id = i.worklist_id "
+                "WHERE i.worklist_id = ? AND i.doc_id = ? AND i.status = 'read'",
+                (worklist_id, doc_id),
+            ).fetchall():
+                conn.executemany(
+                    "UPDATE offer SET count = count - 1 "
+                    "WHERE doc_id = ? AND depth = ? AND text_hash = ? AND count > 0",
+                    [
+                        (doc_id, row["depth"], text_hash)
+                        for text_hash in {p["hash"] for p in json.loads(row["fragments_json"])}
+                    ],
+                )
+                conn.execute(
+                    "UPDATE worklist_item SET status = 'offered' WHERE worklist_id = ? AND seq = ?",
+                    (worklist_id, row["seq"]),
+                )
+
+
 def producer_hint(model: str | None) -> str:
     return f"{model or '<model id>'} / {PRODUCER_SKILL}"
 

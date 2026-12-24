@@ -288,7 +288,8 @@ parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.
 - **Errors.** A document that the model cannot finish, or that loops past its own request limit, is
   counted in `failed`; the worklist offers it again and the run goes on. An error of the provider (rate
   limit, outage, refused key) starts no other document and stops the run with `stopped` `error` and the
-  report of what was spent.
+  report of what was spent. A document that a stop cut off (cancel, limit, provider) gets its reading
+  back, so stops never leave it out; one whose request the provider rejected does not.
 - **Price.** It is the price that the user gave for the provider, never one shown as verified.
 
 ### Dialogue
@@ -310,7 +311,7 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
   model writes in a turn is its own paragraph, in the stream, the result and the kept conversation.
 - **Views.** A tool that opens a view gives the browser link, as for any client without views.
 - **Profile draft.** A `profile.check` that passes has no page of its own: it travels as the view
-  `{view: "profile", id: "draft", draft: {header, body}}`, in the event and the kept turn. A turn keeps
+  `{view: "profile", id: "draft", draft: {header, body, digest}}`, in the event and the kept turn. A turn keeps
   the last one. "Open the profile" fills the editor with it once; only the user's Save writes it.
 - **Questions.** A form of the server goes to the user and waits for `runtime.answer`, 15 minutes at
   most; then it is cancelled. For example, `plan_apply` sends its approval form: the user accepts, and

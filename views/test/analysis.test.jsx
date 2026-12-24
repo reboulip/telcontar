@@ -85,6 +85,21 @@ describe("analysis", () => {
     await waitFor(() => expect(session.sent("kb.analyze")).toHaveLength(2));
   });
 
+  it("runs once on a double click, and keeps the run in sight", async () => {
+    const session = daemon({ P1: [ended(PREPARED)], S1: [going(1, 8)] });
+    draw(session);
+    const twice = async (name) => {
+      const button = await waitFor(() => screen.getByTestId(`analysis-${name}`));
+      fireEvent.click(button);
+      fireEvent.click(button);
+    };
+    await twice("prepare");
+    await twice("start");
+    await waitFor(() => screen.getByTestId("analysis-stop"));
+    expect(session.sent("kb.analyze")).toHaveLength(1);
+    expect(session.sent("runtime.serve")).toHaveLength(1);
+  });
+
   it("finds its run again after another screen, and a run of another page after a reload", async () => {
     const session = daemon({ P1: [ended(PREPARED)], S1: [going(1, 8), going(2, 8)] });
     draw(session);

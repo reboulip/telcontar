@@ -67,11 +67,16 @@ async def test_a_checked_draft_waits_for_the_user_and_the_next_analysis_uses_it(
 
     now = await client.call("profile.get", {"kb": generic})
     assert now["profile"] == "generic"  # nothing is written by the assistant
-    wire = {"kb": generic, **shown["draft"], "digest": now["digest"]}
+    assert shown["draft"]["digest"] == now["digest"]
+    wire = {"kb": generic, **shown["draft"]}
     with pytest.raises(TctError) as caught:
         await client.engine.call("profile.save", wire, actor=CHAT_ACTOR)
     assert caught.value.code == ErrorCode.approval_required
     await client.call("profile.save", wire)
+
+    with pytest.raises(TctError) as caught:  # an old draft never replaces a file changed since
+        await client.call("profile.save", wire)
+    assert (caught.value.data or {})["reason"] == "stale_digest"
 
     again = await analysed(client, generic, reproduce_by="*tct-analyse-document@*")
     assert again["items"] == 2

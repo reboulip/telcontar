@@ -20,12 +20,19 @@ from pathlib import Path
 from typing import Any
 
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior, UsageLimitExceeded
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelContextWindowExceededError,
+    ModelRequestRejectedError,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
+)
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from telcontar.agent.client import EngineClient
 from telcontar.agent.runtime import build_toolset
 from telcontar.core import budget
+from telcontar.core.analysis import worklist
 from telcontar.core.context import EMBEDDED_JOB_CLIENT
 from telcontar.core.engine import Engine
 from telcontar.core.jobs import JobCancelled
@@ -106,8 +113,9 @@ class Served:
     """Documents the model could not finish (a filtered text, bad tool calls twice): left for the
     next run, which offers them once more."""
     stopped: str = "done"
-    """done; cancelled: the user stopped it (the run keeps its report, for the tokens spent); limit: the tokens allowed were spent (the base's cap, or twice the estimate); error:
-    the provider kept refusing (rate limit, outage), so the run stops with what it has spent."""
+    """done; cancelled: the user stopped it (the run keeps its report, for the tokens spent);
+    limit: the tokens allowed were spent (the base's cap, or twice the estimate); error: the provider
+    kept refusing (rate limit, outage), so the run stops with what it has spent."""
     usage: RunUsage = field(default_factory=RunUsage)
     """Every run's usage, the one a limit stopped included."""
 
@@ -130,6 +138,12 @@ class RunLimits(UsageLimits):
     def check_before_request(self, usage: RunUsage) -> None:
         super().check_before_request(usage)
         self.check_tokens(usage)
+
+
+def _give_back(engine: Engine, kb: str, worklist_id: str, docs: list[str]) -> None:
+    base = next(base for base in engine.open_kbs() if base.kb_id == kb)
+    with engine.kb_lock(kb):
+        worklist.give_back(base, worklist_id, docs)
 
 
 async def serve(
@@ -155,6 +169,7 @@ async def serve(
     total = 0
     done: set[str] = set()  # a document that failed is offered again: it counts once
     running: dict[asyncio.Task[Any], tuple[str, RunUsage]] = {}
+    cut: list[str] = []  # documents the run stopped, not the model: their reading does not count
 
     def spent() -> int:
         return served.usage.total_tokens + sum(u.total_tokens for _, u in running.values())
@@ -173,12 +188,18 @@ async def serve(
         exc = task.exception()
         if isinstance(exc, UsageLimitExceeded) and spent() > limit_tokens:
             served.stopped = "limit"
+            cut.append(doc)
             return
-        if isinstance(exc, ModelAPIError):  # the provider, for every document: start no other
-            served.stopped = "error"
-            return
-        if isinstance(exc, (UnexpectedModelBehavior, UsageLimitExceeded)):  # this document only
+        # This document only. First: an empty or invalid answer is a ModelAPIError too.
+        if isinstance(
+            exc, (UnexpectedModelBehavior, UsageLimitExceeded, ModelContextWindowExceededError)
+        ):
             served.failed += 1
+        elif isinstance(exc, ModelAPIError):  # the provider, for every document: start no other
+            served.stopped = "error"
+            if not isinstance(exc, ModelRequestRejectedError):  # else it may be this document
+                cut.append(doc)
+            return
         elif exc is not None:
             raise exc
         done.add(doc)
@@ -226,9 +247,12 @@ async def serve(
                 for task in running:
                     task.cancel()
                 await asyncio.gather(*running, return_exceptions=True)
-                for _, usage in running.values():
+                for doc, usage in running.values():
                     served.usage.incr(usage)
+                    cut.append(doc)
                 running.clear()
+                if cut:
+                    await asyncio.to_thread(_give_back, engine, kb, worklist_id, cut)
     if served.stopped != "done":  # the rest of the batch in hand was not read either
         served.remaining = total - len(done)
     return served

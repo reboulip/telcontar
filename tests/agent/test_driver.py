@@ -25,7 +25,7 @@ from telcontar.core.safety.keystore import KeyStore
 from telcontar.core.userconfig import UserConfig
 from tests.agent.conftest import KEY, config_for
 from tests.support.corpora import copy_corpus
-from tests.support.fake_llm import FINAL_TEXT, FakeLLM, Step, Turn
+from tests.support.fake_llm import FINAL_TEXT, NO_CHOICES, FakeLLM, Step, Turn
 from tests.support.keyring import InMemoryKeyring
 from tests.support.scan import base_of, build_tree, scan_result, start
 
@@ -353,3 +353,48 @@ async def test_an_analysis_for_the_embedded_runtime_asks_the_policy_for_it(
     client.engine.config = UserConfig.model_validate(local)
     work = await prepare(embedded=True)  # the user at the terminal may read; this runtime may not
     assert work["items"] == 0 and work["counts"]["blocked"] == 2
+
+
+async def test_an_empty_answer_costs_one_document_not_the_run(
+    client: InProcessClient, eight: str, provider: Any
+) -> None:
+    odd: list[str] = []
+
+    def policy(turn: Turn) -> Step | str:
+        if len(fake.requests) > 3 and not odd:
+            odd.append(turn.prompt)
+            return NO_CHOICES
+        return summarise_each(turn)
+
+    with FakeLLM(policy, key=KEY) as fake:
+        provider(fake)
+        served = await run_eight(client, eight, limit_tokens=1_000_000, parallel=4)
+    assert (served.stopped, served.failed, served.items) == ("done", 1, 9)  # offered once more
+
+
+async def test_documents_cut_off_twice_are_read_again(
+    client: InProcessClient, eight: str, provider: Any
+) -> None:
+    reading: set[str] = set()
+
+    def policy(turn: Turn) -> Step | str:
+        if [name for name, _ in turn.results] == ["doc_text"]:
+            reading.add(turn.prompt)  # read, not answered yet
+            time.sleep(0.3 if len(reading) > 1 else 0)
+        return summarise_each(turn)
+
+    def between() -> None:
+        if len(reading) > 3:
+            raise JobCancelled
+
+    with FakeLLM(policy, key=KEY) as fake:
+        provider(fake)
+        for _ in range(2):
+            reading.clear()
+            limits = {"limit_tokens": 1_000_000, "parallel": 4}
+            served = await run_eight(client, eight, between=between, **limits)
+            assert served.stopped == "cancelled"
+        await run_eight(client, eight, limit_tokens=1_000_000, parallel=4)
+    for doc in (await client.call("doc.list", {"kb": eight}))["items"]:
+        got = await client.call("doc.get", {"kb": eight, "doc": doc["doc_id"]})
+        assert "summary" in got["fields"], doc["path"]

@@ -104,7 +104,7 @@ export function Setup({ session, language, done }) {
     setBusy(false);
   };
   const change = (next) => {
-    setAnswers({ ...answers, ...next });
+    setAnswers((before) => ({ ...before, ...next }));
     setPlan(null); // a changed answer needs a new plan
   };
   const toggle = (list, item, on) => (on ? [...list, item] : list.filter((x) => x !== item));

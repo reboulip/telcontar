@@ -42,7 +42,14 @@ class EngineClient(ClientBase):
                 return await self.engine.on_loop(self.engine.view_link(sent))
         result = await self.engine.on_loop(self.engine.call(method, sent, actor=self.actor))
         if method == "profile.check" and result["valid"] and self.seen_view is not None:
-            draft = {"header": sent["header"], "body": sent.get("body", "")}
+            file = await self.engine.on_loop(
+                self.engine.call("profile.get", {"kb": sent.get("kb")}, actor=self.actor)
+            )  # its digest: a save refuses the draft if the user changed the file since
+            draft = {
+                "header": sent["header"],
+                "body": sent.get("body", ""),
+                "digest": file["digest"],
+            }
             self.seen_view({"view": "profile", "id": "draft", "draft": draft})
         return _json_round_trip(result, "result", ErrorCode.internal)
 

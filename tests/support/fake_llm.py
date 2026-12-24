@@ -99,6 +99,10 @@ def _responses_turn(request: dict[str, Any]) -> Turn:
     return Turn(tools, prompt, results)
 
 
+NO_CHOICES = "<no choices>"
+"""A policy returns it for a completion with no choices, as some gateways send now and then."""
+
+
 class FakeLLM:
     def __init__(
         self, policy: Policy | None = None, reject: str = "off", key: str | None = None
@@ -206,7 +210,9 @@ def _call_id() -> str:
 
 def _completion(model: str, step: Step | str, usage_in: int) -> dict[str, Any]:
     message: dict[str, Any] = {"role": "assistant", "content": None}
-    if isinstance(step, str):
+    if step == NO_CHOICES:
+        pass
+    elif isinstance(step, str):
         message["content"] = step
     else:
         message["content"] = step[2] if len(step) > 2 else None
@@ -218,7 +224,9 @@ def _completion(model: str, step: Step | str, usage_in: int) -> dict[str, Any]:
         "object": "chat.completion",
         "created": 0,
         "model": model,
-        "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+        "choices": []
+        if step == NO_CHOICES
+        else [{"index": 0, "message": message, "finish_reason": finish}],
         "usage": {
             "prompt_tokens": usage_in,
             "completion_tokens": OUTPUT_TOKENS,

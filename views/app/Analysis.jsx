@@ -20,6 +20,7 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
   const live = useRef(true);
   const box = useRef(null);
   const moved = useRef(false); // the user acted here: the focus follows the panel
+  const sent = useRef(false); // a request is on its way: a second click must not hide the run of the first
   const phase = shown?.phase ?? (shown === null && asked ? "choose" : null);
   const number = (value) => Number(value).toLocaleString(lang, { maximumFractionDigits: 4 });
 
@@ -77,22 +78,33 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
     );
   }, [phase]);
 
+  const ask = async (method, params) => {
+    sent.current = true;
+    try {
+      return (await session.call(method, params)).job_id;
+    } finally {
+      sent.current = false;
+    }
+  };
   const prepare = () => {
+    if (sent.current) return undefined;
     moved.current = true;
     return act(async () => {
-      const { job_id } = await session.call("kb.analyze", { kb, depth, embedded: true });
+      const job_id = await ask("kb.analyze", { kb, depth, embedded: true });
       talk.analysis = { prepare: job_id, depth };
       await preparing(job_id);
     });
   };
-  const start = () =>
-    act(async () => {
+  const start = () => {
+    if (sent.current) return undefined;
+    return act(async () => {
       const { worklist_id, estimate } = shown.result;
-      const sent = { kb, worklist_id, budget_tokens: Math.max(1, estimate.runtime_tokens) };
-      const { job_id } = await session.call("runtime.serve", sent);
+      const wire = { kb, worklist_id, budget_tokens: Math.max(1, estimate.runtime_tokens) };
+      const job_id = await ask("runtime.serve", wire);
       talk.analysis = { serve: job_id, depth };
       await running(job_id);
     }, shown);
+  };
   const stop = () => {
     setShown({ ...shown, stopping: true });
     session.call("job.cancel", { job_id: shown.job_id }).catch((error) => setNote(problem(error)));
