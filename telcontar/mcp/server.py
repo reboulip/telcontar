@@ -1427,8 +1427,9 @@ def build_server(
         kb: str | None = None,
     ) -> Annotated[CallToolResult, Proposed]:
         """Propose which operations may run without asking the user (approval mode `policy`), then
-        ask them in a form. The taxonomy must be validated. Declined: the proposal is kept and
-        changes nothing; the user can run `tct policy approve`."""
+        ask them in a form. The taxonomy of `structure` must be validated. With `naming` and no
+        `structure`, only the naming convention changes: any other rule sent is left out. Declined:
+        the proposal is kept and changes nothing; the user can run `tct policy approve`."""
         try:
             body = policy.model_dump(mode="json")
             wire = {"kb": kb, "policy": body, "rationale": rationale}

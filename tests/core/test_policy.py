@@ -338,6 +338,18 @@ async def test_a_naming_alone_keeps_the_filing_rules_and_needs_no_taxonomy(
     assert caught.value.data["reason"] == "filing_rules_in_force"
 
 
+async def test_a_naming_alone_brings_no_rule_the_form_does_not_show(
+    client: InProcessClient, kb: str
+) -> None:
+    hidden = {"trash_criteria": ["empty_file"], "control_sample": 0}
+    await client.call("policy.revoke", {"kb": kb})
+    for pattern in ("{title}", "{date} {title}"):  # with no policy in force, then with one
+        await approved_policy(client, kb, {"naming": {"pattern": pattern}, **hidden})
+        found = policy.approved_policy(base_of(client, kb))
+        assert found is not None and found.trash_criteria == []
+        assert found.control_sample > 0
+
+
 async def test_the_type_is_written_with_its_label(client: InProcessClient, tmp_path: Path) -> None:
     put(tmp_path / "typed", "a.txt", "one")
     kb = await start(client, tmp_path / "typed", "is_it_project")

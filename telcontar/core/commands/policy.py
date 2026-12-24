@@ -102,10 +102,12 @@ def policy_propose(ctx: CallContext, params: ProposeParams) -> Proposed:
     if body.naming is not None:
         lang = kb.settings.lang or ctx.config.language or "en"
         naming = body.naming.model_copy(update={"lang": lang})
-        if body.structure is None and in_force is not None:
+        if body.structure is None:
+            # The form shows the naming only: no other rule of the caller may come with it.
+            base = in_force.body() if in_force else policy.PolicyBody(naming=naming)
             rename = {"rename_min_confidence": body.thresholds.rename_min_confidence}
-            thresholds = in_force.thresholds.model_copy(update=rename)
-            body = in_force.body().model_copy(update={"thresholds": thresholds})
+            thresholds = base.thresholds.model_copy(update=rename)
+            body = base.model_copy(update={"thresholds": thresholds})
         body = body.model_copy(update={"naming": naming})
     _check_taxonomy(kb, body, validated=False)
     versions, _ = policy.load_all(kb.layout)
