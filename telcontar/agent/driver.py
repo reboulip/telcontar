@@ -60,6 +60,33 @@ def prompt(batch: dict[str, Any], item: dict[str, Any], run_id: str | None) -> s
     return "\n".join([*lines, "", json.dumps(one, ensure_ascii=False)])
 
 
+def compact(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+async def reference(client: EngineClient, kb: str, depth: str, run_id: str | None) -> str:
+    """What the skill tells the model to read first, read once here for the whole worklist: the
+    profile, or the categories a placement run chooses from. In the instructions, it costs no request
+    per document, and a provider can cache it."""
+    if depth[0] == "L":
+        profile = await client.call("kb.profile", {"kb": kb})
+        keys = ["document_types", "fields", "body"]
+        if depth == "L3":  # the vocabulary of the graph, which L2 does not write
+            keys += ["concept_types", "roles", "ku_types"]
+        for entry in profile["fields"]:
+            del entry["importance"], entry["version"]
+        return f"The profile of the base, already read:\n{compact({k: profile[k] for k in keys})}"
+    run = await client.call("placement.page", {"kb": kb, "run_id": run_id, "limit": 1})
+    wanted = {"kb": kb, "version": run["taxonomy_version"], "limit": 1}
+    shown = await client.call("kb.taxonomy", wanted)
+    used = ("id", "name", "parent", "definition", "unless")
+    categories = [
+        {key: category[key] for key in used if category.get(key)}
+        for category in shown["taxonomy"]["categories"]
+    ]
+    return f"The categories, already read:\n{compact(categories)}"
+
+
 @dataclass
 class Served:
     worklist_id: str
@@ -92,20 +119,19 @@ async def serve(
     called before each document (the job checks its cancel flag there)."""
     client = EngineClient(engine, JOB_ACTOR)
     served = Served(worklist_id)
-    toolsets: dict[str, Any] = {}
+    agent: Agent[None, str] | None = None
     while served.stopped == "done":
         batch = await client.call("worklist.next", {"kb": kb, "worklist_id": worklist_id})
         served.remaining = int(batch.get("remaining") or 0)
         if not batch["items"]:
             break
         depth = str(batch["depth"])
-        if depth not in toolsets:
-            toolsets[depth] = build_toolset(engine, JOB_ACTOR, kb, lang).filtered(
-                _only(TOOLS[depth])
+        if agent is None:  # a worklist has one depth
+            tools = build_toolset(engine, JOB_ACTOR, kb, lang).filtered(_only(TOOLS[depth]))
+            known = await reference(client, kb, depth, run_id)
+            agent = Agent(
+                model, toolsets=[tools], instructions=[skill_text(SKILL[depth[0]]), known]
             )
-        agent: Agent[None, str] = Agent(
-            model, toolsets=[toolsets[depth]], instructions=skill_text(SKILL[depth[0]])
-        )
         served.batches += 1
         for item in batch["items"]:
             if between is not None:

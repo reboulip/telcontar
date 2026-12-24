@@ -38,7 +38,8 @@ class Turn:
         return found[-1] if found else None
 
 
-Step = tuple[str, dict[str, Any]]
+# a tool call, with the text the model says before it if any
+Step = tuple[str, dict[str, Any]] | tuple[str, dict[str, Any], str]
 Policy = Callable[[Turn], "Step | str"]
 
 
@@ -208,6 +209,7 @@ def _completion(model: str, step: Step | str, usage_in: int) -> dict[str, Any]:
     if isinstance(step, str):
         message["content"] = step
     else:
+        message["content"] = step[2] if len(step) > 2 else None
         function = {"name": step[0], "arguments": json.dumps(step[1])}
         message["tool_calls"] = [{"id": _call_id(), "type": "function", "function": function}]
     finish = "stop" if isinstance(step, str) else "tool_calls"
@@ -249,6 +251,8 @@ def _stream(http: Any, model: str, step: Step | str, usage_in: int | None) -> No
             send({"content": word + " "})
         send({}, "stop")
     else:
+        if len(step) > 2:
+            send({"role": "assistant", "content": step[2]})
         arguments = json.dumps(step[1])
         half = len(arguments) // 2
         head = {"name": step[0], "arguments": arguments[:half]}

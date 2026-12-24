@@ -87,6 +87,16 @@ to see the base; for the model's own answers, `kb_status` is the tool.
 - **Result:** the same as `kb_status`.
 - **Spec:** [MCP Apps](../developer/v2/specs/mcp-surface.md#mcp-apps).
 
+### `kb_read`
+
+What the resource `tct://kb/<view>` gives, as a tool: most clients do not show resources to the
+model. The status and the history have their own tools, `kb_status` and `kb_log`.
+
+- **Inputs:** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` or `policy`),
+  `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{view, content}`; `content` is the JSON of the [resource](#resources).
+
 ### `kb_log`
 
 The base history, newest first, paginated.
@@ -524,7 +534,8 @@ data and needs no token. Every other action needs the view's bridge token. See
 
 ## Resources
 
-All resources return JSON for the default base. `{doc}` is a document id or a base-relative path.
+All resources return JSON for the default base. A client that cannot read them calls `kb_read` (or
+`kb_status`, `kb_log`, `doc_get`, `doc_text` and `job_status`). `{doc}` is a document id or a base-relative path.
 
 | URI | Content |
 |---|---|

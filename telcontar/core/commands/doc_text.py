@@ -17,13 +17,15 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from telcontar.core.analysis import worklist
+from telcontar.core.clock import now_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.doc import find_row
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.fragments import Fragment, Fragmented, content_fragments
 from telcontar.core.repository.base import KnowledgeBase
-from telcontar.core.safety.egress import serve
+from telcontar.core.safety.egress import LOCAL_ACTORS, serve
 
 DEFAULT_MAX_CHARS = 40_000
 """About 10,000 tokens: under the default limit of a tool result in Claude Code (25,000 tokens)."""
@@ -131,6 +133,11 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
         served += fragment.chars
     last = first + len(page)
     texts = serve(ctx, kb, row, fragmented, page)
+    if ctx.actor not in LOCAL_ACTORS:  # a model read it: that uses up an offer of its worklist
+        with ctx.write_lock():
+            ids = [f.fragment_id for f in page]
+            at = now_iso(ctx.engine.clock)
+            worklist.count_read(kb, row["doc_id"], row["content_id"], ids, at)
     return DocText(
         doc_id=row["doc_id"],
         uri=(kb.root / row["path"]).as_uri(),

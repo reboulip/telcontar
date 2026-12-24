@@ -50,8 +50,8 @@ whole base.
    `fulltext`).
 5. Look at `stop`. If a zone is not covered (`uncovered`), or the last round changed a hypothesis,
    go back to step 2. A round you have not saved is given again.
-6. When `stop.zones_covered` and `stop.stable` are true, show the user the sheet (the resource
-   `tct://kb/readme`, or the section texts you wrote) and ask what to correct and which sections
+6. When `stop.zones_covered` and `stop.stable` are true, show the user the sheet (`kb_read`
+   with the view `readme`, the resource `tct://kb/readme`, or the section texts you wrote) and ask what to correct and which sections
    they confirm. Save the corrections. For the sections the user confirms, call `discovery_save`
    with those sections and the status `confirmed` (see the rules): their answer in this
    conversation is the confirmation. When the user agrees the sheet is done, call

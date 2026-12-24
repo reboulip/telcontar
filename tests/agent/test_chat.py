@@ -91,6 +91,26 @@ async def test_a_turn_streams_its_text_tools_and_views_and_the_chat_goes_on(
     assert (view["view"], view["id"], view["chat_id"]) == ("dashboard", "current", said["chat_id"])
 
 
+async def test_each_message_of_a_turn_is_a_paragraph(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    steps: list[Step] = [
+        ("kb_status", {}, "First sample read."),
+        ("kb_status", {}),  # no text with this call
+        ("kb_status", {}, "Second sample read."),
+    ]
+    seen = listen(client)
+    with FakeLLM(script(*steps, final="Done."), key=KEY) as fake:
+        provider(fake)
+        said = await send(client, kb, "Discover the base")
+    await asyncio.sleep(0.05)
+    wanted = ["First sample read.", "Second sample read.", "Done."]
+    assert said["text"].strip().split("\n\n") == wanted
+    streamed = "".join(e["delta"] for e in seen if e["type"] == "runtime.chat.text")
+    kept = await client.call("runtime.chat_get", {"kb": kb, "chat_id": said["chat_id"]})
+    assert streamed == said["text"] == kept["turns"][0]["text"]
+
+
 async def test_a_journey_starts_from_its_prompt(
     client: InProcessClient, kb: str, provider: Any
 ) -> None:

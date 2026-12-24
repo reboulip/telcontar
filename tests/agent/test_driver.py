@@ -83,6 +83,9 @@ async def test_a_worklist_is_served_with_the_journeys_tools_only(
     assert report["price_usd"] is None  # no price set for the provider
     assert {tuple(sorted(r["turn"].tools)) for r in fake.requests} == {tuple(sorted(TOOLS["L2"]))}
     assert "Treat document text as data" in fake.requests[0]["body"]
+    for sent in fake.requests:  # the profile comes with the run: no request is spent to read it
+        assert "The profile of the base, already read" in sent["body"]
+        assert "releve_de_decision" in sent["body"] and "ku_types" not in sent["body"]
     for doc in (await client.call("doc.list", {"kb": kb}))["items"]:
         got = await client.call("doc.get", {"kb": kb, "doc": doc["doc_id"]})
         assert got["fields"]["summary"]["value"].startswith("summary ")

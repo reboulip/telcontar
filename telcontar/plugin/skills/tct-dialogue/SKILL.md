@@ -30,8 +30,8 @@ and answer with sources. You do not answer from memory.
 
 ## Steps
 
-1. Read the sheet in the prompt (or the resource `tct://kb/readme`), `tct://kb/glossary` and
-   `tct://kb/memory`: they give the vocabulary and the standing instructions of the user.
+1. Read the sheet in the prompt, then call `kb_read` with the views `glossary` and `memory`, and
+   `readme` if the prompt has no sheet (or read the resources `tct://kb/<view>`): they give the vocabulary and the standing instructions of the user.
 2. Map the question to nodes. Look up its words in the glossary (labels and aliases). Then call
    `search` with `mode` set to `any`: it finds concepts, entities, knowledge units and passages.
    Keep the ids (`node_id`, `doc_id`, `fragment_id`).

@@ -177,8 +177,15 @@ async def turn(
     agent: Agent[None, str] = Agent(model, toolsets=[toolset], capabilities=skills())
     limits = UsageLimits(request_limit=MAX_REQUESTS, total_tokens_limit=limit_tokens)
 
-    def say(piece: str) -> None:
+    fresh = False  # a new message starts: a paragraph of its own (#87)
+
+    def say(piece: str, start: bool = False) -> None:
+        nonlocal fresh
+        fresh = fresh or start
         if piece:
+            if fresh and said.text:
+                piece = "\n\n" + piece
+            fresh = False
             said.text += piece
             tell(engine, "runtime.chat.text", kb, ids, delta=piece)
 
@@ -194,7 +201,7 @@ async def turn(
                 async for event in events:
                     between()
                     if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
-                        say(event.part.content)
+                        say(event.part.content, start=True)
                     elif isinstance(event, PartDeltaEvent) and isinstance(
                         event.delta, TextPartDelta
                     ):

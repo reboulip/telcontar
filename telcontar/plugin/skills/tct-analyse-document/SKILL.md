@@ -56,9 +56,10 @@ every limit; you never choose which documents to read.
    `counts` of documents left out (`current`, `blocked`, `skipped`, `failed`, `duplicate`), the `warnings` and the
    `worklist_id`. Show a short summary to the user. If `items` is 0, say there is nothing to do and
    stop. Otherwise ask whether to go on.
-5. Read the profile once: the resource `tct://kb/profile`. It lists the document types, and for each
+5. Read the profile once: call `kb_read` with the view `profile` (or read the resource
+   `tct://kb/profile`), unless it is already in your instructions. It lists the document types, and for each
    field whether it is required and whether it needs evidence, and it has the guidance text of the
-   user. If your client cannot read resources, ask the user to paste the profile.
+   user.
 6. Loop. Call `analyze` with the `worklist_id`. It returns a batch of `items`. If `items` is empty,
    the work is done. For each item:
    1. Read its fragments with `doc_text`: pass `doc` (the `doc_id`) and `fragments` (the fragment

@@ -64,6 +64,9 @@ async def test_a_model_writes_a_field_with_its_provenance(client: InProcessClien
     ("field", "message"),
     [
         ({"nope": title("x")}, "no field 'nope'"),
+        ({"type": title("facture")}, "report"),  # the valid types are listed
+        ({"type": {"value": "facture", "source": "human"}}, "no document type 'facture'"),
+        ({"type": title(["report"])}, "no document type"),  # type: ignore[arg-type]
         ({"summary": {"value": "x", "source": "fulltext", "producer": "m"}}, "confidence"),
         ({"summary": {"value": "x", "source": "fulltext", "confidence": 0.5}}, "producer"),
     ],

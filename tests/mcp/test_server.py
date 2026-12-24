@@ -173,7 +173,7 @@ async def test_twenty_starts_stay_near_the_budget(daemon_home: TctHome) -> None:
 # -- AF4 / AF5: the read surface, jobs, resources, subscriptions ------------------------------
 
 TOOLS = {
-    "kb_init", "kb_scan", "kb_status", "kb_dashboard", "kb_log", "doc_list", "doc_get", "doc_text",
+    "kb_init", "kb_scan", "kb_status", "kb_dashboard", "kb_read", "kb_log", "doc_list", "doc_get", "doc_text",
     "job_status", "job_cancel", "plan_create", "plan_add_ops", "plan_preview", "plan_apply", "plan_wait",
     "doc_set_metadata", "doc_set_state", "note_save", "kb_duplicates", "search", "analyze",
     "graph_query", "graph_show", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
@@ -216,7 +216,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
         assert read_only == {
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
-            "bundle_review", "graph_show", "kb_dashboard",
+            "bundle_review", "graph_show", "kb_dashboard", "kb_read",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         assert destructive == {
@@ -233,6 +233,21 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "tct://concept/{concept}",
             "tct://bundle/{bundle_id}",
         }
+
+
+async def test_kb_read_gives_what_the_resource_gives(daemon_home: TctHome, tmp_path: Path) -> None:
+    build_tree(tmp_path / "views", 1)
+    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+        await client.call_tool("kb_init", {"path": str(tmp_path / "views")})
+        for view in ("profile", "taxonomy", "readme", "glossary", "memory", "check", "policy"):
+            told = await client.call_tool("kb_read", {"view": view})
+            assert not told.is_error, told.content
+            resource = await client.read_resource(f"tct://kb/{view}")
+            assert told.structured_content == {
+                "view": view,
+                "content": json.loads(resource.contents[0].text),
+            }
+        assert (await client.call_tool("kb_read", {"view": "log"})).is_error  # kb_log pages it
 
 
 async def test_a_base_is_created_scanned_read_and_its_text_is_logged(

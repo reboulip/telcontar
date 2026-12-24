@@ -158,6 +158,11 @@ WRITE_IDEMPOTENT = hints(read_only=False, idempotent=True)
 DESTRUCTIVE_IDEMPOTENT = hints(read_only=False, idempotent=True, destructive=True)
 
 
+class KbView(BaseModel):
+    view: str
+    content: dict[str, Any]
+
+
 class Approval(BaseModel):
     # The form of every approval in a client seen to show it: no field and no docstring (a
     # docstring becomes the description of the schema). The client shows the question and two
@@ -391,6 +396,8 @@ def summarise(result: dict[str, Any]) -> str:
         return f"{len(result['events'])} events" + (
             " (more: pass next_cursor)" if result.get("next_cursor") else ""
         )
+    if "view" in result and "content" in result:
+        return f"the {result['view']} of the base"
     if "chars" in result:
         more = " (more: pass next_cursor)" if result.get("next_cursor") else ""
         if "fragments" in result:
@@ -458,6 +465,21 @@ def build_server(
         the next steps, as a page they read. For your own answers, use kb_status."""
         result = await relay.call(ctx, "kb.status", {"kb": kb})
         return await with_view(relay, ctx, result, "dashboard", "current", lang, kb)
+
+    @mcp.tool(title="Read a view of the base", annotations=READ_ONLY)
+    async def kb_read(
+        ctx: Context,
+        view: Literal["profile", "taxonomy", "readme", "glossary", "memory", "check", "policy"],
+        kb: str | None = None,
+    ) -> Annotated[CallToolResult, KbView]:
+        """The same content as the resource tct://kb/<view>, for a client that cannot read
+        resources: the profile, the filing plan, the identity sheet, the glossary, the memory, the
+        health check or the approval policy."""
+        try:
+            content = await relay.request(ctx, f"kb.{view}", {"kb": kb})
+        except TctError as exc:
+            return failure(exc)
+        return ok({"view": view, "content": content})
 
     @mcp.tool(title="Base history", annotations=READ_ONLY)
     async def kb_log(

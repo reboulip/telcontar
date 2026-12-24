@@ -417,6 +417,11 @@ SHORT = {  # every journey answers the same way (Gate G4: short answers)
     "de": "Kurz antworten: zuerst eine kurze Zusammenfassung, Listen und Details nur auf Wunsch. "
     "Wartet etwas auf den Benutzer, in einer Zeile sagen, was und wo.",
 }
+VIEWS = {  # most clients show no resource to the model
+    "en": "If you cannot read a tct://kb/<view> resource, call kb_read with that view.",
+    "fr": "Si une ressource tct://kb/<view> n'est pas lisible, appeler kb_read avec cette vue.",
+    "de": "Ist eine Ressource tct://kb/<view> nicht lesbar, kb_read mit dieser Ansicht aufrufen.",
+}
 
 
 SHEET_LIMIT = 4000
@@ -438,7 +443,7 @@ def prompt_text(
     unwrapped."""
     definition = PROMPTS[prompt_id]
     body = BODY[prompt_id][lang].format(skill=definition.skill)
-    parts = [f"{body}\n{SHORT[lang]}"]
+    parts = [f"{body}\n{VIEWS[lang]}\n{SHORT[lang]}"]
     if status:
         parts.append(status)
     if sheet:

@@ -77,7 +77,7 @@ class AnalyzeResult(BaseModel):
     items: int
     counts: dict[str, int]
     """``current`` (nothing to do), ``blocked`` (the egress policy refuses the runtime), ``skipped``
-    (every fragment was offered twice already), ``failed`` (no text could be read), ``duplicate``
+    (every fragment was read twice already), ``failed`` (no text could be read), ``duplicate``
     (same content as an item of this worklist, whose fields it shares; absent when there is none,
     and never when placing: each copy gets its own category)."""
     local_cpu_minutes: float
@@ -499,8 +499,8 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
         wl = found[0]
         sel = Selection.model_validate_json(wl["selection_json"])
         queue = kb.state.query(
-            "SELECT * FROM worklist_item WHERE worklist_id = ? AND status IN ('pending', 'offered') "
-            "ORDER BY seq",
+            "SELECT * FROM worklist_item WHERE worklist_id = ? AND status IN "
+            "('pending', 'offered', 'read') ORDER BY seq",
             (params.worklist_id,),
         )
         batch: list[tuple[Any, WorkItem]] = []
@@ -572,10 +572,13 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
                 [(status, params.worklist_id, seq) for seq, status in marks.items()],
             )
             for item in consumed:
+                if not item["offers"]:
+                    continue  # written elsewhere, never served here
                 conn.executemany(
-                    "UPDATE offer SET count = ? WHERE doc_id = ? AND depth = ? AND text_hash = ?",
+                    "INSERT INTO offer(doc_id, depth, text_hash, count, at) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(doc_id, depth, text_hash) DO UPDATE SET count = excluded.count",
                     [
-                        (worklist.MAX_OFFERS, item["doc_id"], wl["depth"], p["hash"])
+                        (item["doc_id"], wl["depth"], p["hash"], worklist.MAX_OFFERS, at)
                         for p in json.loads(item["fragments_json"])
                     ],
                 )
@@ -585,13 +588,6 @@ def worklist_next(ctx: CallContext, params: WorklistParams) -> WorklistBatch:
                     "WHERE worklist_id = ? AND seq = ?",
                     (params.worklist_id, item["seq"]),
                 )
-                for piece in json.loads(item["fragments_json"]):
-                    conn.execute(
-                        "INSERT INTO offer(doc_id, depth, text_hash, count, at) VALUES (?, ?, ?, 1, ?) "
-                        "ON CONFLICT(doc_id, depth, text_hash) DO UPDATE SET count = count + 1, "
-                        "at = excluded.at",
-                        (item["doc_id"], wl["depth"], piece["hash"], at),
-                    )
     if sel.placement_run is not None:  # what the model is given to place, for the ledger
         budget.record(
             kb,

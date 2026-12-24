@@ -21,7 +21,7 @@ Use this skill when the user asks to tidy a folder of documents, to find duplica
 
 1. Call `kb_status`. If it says files are new or changed, call `kb_scan` and poll `job_status`
    until the scan ends.
-2. Read the resource `tct://kb/check`, or run `tct check --json` in a terminal. It changes nothing.
+2. Call `kb_read` with the view `check` (or read the resource `tct://kb/check`), or run `tct check --json` in a terminal. It changes nothing.
 3. Tell the user, in a few lines, what was found, most useful first, and what was not checked.
    Give the full list of findings only when the user asks.
    Each finding names the skill that deals with it: `tct-bundles` for old versions and
