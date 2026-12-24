@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -29,6 +29,7 @@ from telcontar.core.plans.model import (
     Op,
     Plan,
     PlanStore,
+    Rename,
     SetCategory,
 )
 from telcontar.core.policy import approved_policy
@@ -538,9 +539,11 @@ def plan_ops(
     tax: taxonomy.Taxonomy,
     items: list[dict[str, Any]],
     sure: Callable[[str, str], bool] | None = None,
+    names: Mapping[str, str] | None = None,
 ) -> tuple[list[Op], int, int]:
     """Folders to create, then a move and a category per decided document. A document already in
-    its folder is not moved, and one already applied to its category is left alone.
+    its folder is not moved, and one already applied to its category is left alone. A document
+    filed here also takes its new name, when ``names`` has one.
 
     A plan holds at most ``MAX_OPS_PER_PLAN`` operations: the documents that do not fit are
     counted, and the next plan, after this one is applied, takes them. With ``sure``, a document
@@ -567,6 +570,8 @@ def plan_ops(
             mine.append(SetCategory(doc=doc_id, category=category))
         if not mine:  # already filed there: nothing to run, nothing to ask
             continue
+        if names and doc_id in names:
+            mine.append(Rename(doc=doc_id, new_name=names[doc_id]))
         if sure is not None and not sure(doc_id, category):
             unsure += 1
             continue
@@ -596,7 +601,14 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
     run = _run_row(kb, params.run_id)
     tax = taxonomy.get(kb.layout, run["taxonomy_version"])
     sure = sure_filing(ctx, kb, tax.version, run["run_id"])
-    ops, remaining, unsure = plan_ops(kb, tax, _items(kb, run["run_id"]), sure)
+    names: dict[str, str] = {}
+    in_force = approved_policy(kb)
+    if in_force is not None and in_force.naming is not None:
+        from telcontar.core.commands.naming import survey  # it imports this module
+
+        found = survey(kb, in_force)
+        names = {doc: new.name for doc, new in zip(found.doc_ids, found.names, strict=True)}
+    ops, remaining, unsure = plan_ops(kb, tax, _items(kb, run["run_id"]), sure, names)
     if not ops:
         if unsure:
             raise TctError(

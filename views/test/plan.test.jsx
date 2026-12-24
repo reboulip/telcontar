@@ -295,6 +295,17 @@ describe("targetsOf", () => {
     expect(found[1].intent.why).toBe("w");
     expect(found[1].made).toBe(0);
   });
+
+  it("shows a document moved and renamed once, with its first and last names", () => {
+    const changes = [
+      { seq: 0, op: "move", doc_id: "D1", from: "in/scan.txt", to: "Contracts/scan.txt", outcome: "ok" },
+      { seq: 1, op: "set_category", doc_id: "D1", from: "Contracts/scan.txt", to: null, outcome: "ok" },
+      { seq: 2, op: "rename", doc_id: "D1", from: "Contracts/scan.txt", to: "Contracts/Lease.txt", outcome: "ok" },
+    ];
+    const [{ rows }] = targetsOf(changes, [], []);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ op: "move", from: "in/scan.txt", to: "Contracts/Lease.txt", seqs: [0, 1, 2], renamed: true });
+  });
 });
 
 describe("where the decision of a long plan is", () => {

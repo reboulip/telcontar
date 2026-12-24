@@ -856,7 +856,8 @@ def build_server(
         kb: str | None = None,
     ) -> Annotated[CallToolResult, PlacementPlan]:
         """Draft the plan of a placement run (the newest by default): folders, moves and categories
-        for the decided documents. Nothing changes: show it with plan_preview. `remaining` > 0:
+        for the decided documents, and their new names when a naming convention is approved and
+        sure. Nothing changes: show it with plan_preview. `remaining` > 0:
         once this plan is applied, call again with the same run_id for the next documents.
         `unsure` > 0: those documents are below the policy threshold and wait for the user:
         placement_review with the run_id. The sure ones are in the plan."""

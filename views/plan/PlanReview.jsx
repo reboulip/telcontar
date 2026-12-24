@@ -184,7 +184,11 @@ export function PlanReview({ transport, undo }) {
 function counted(targets, changes) {
   const count = {};
   const add = (op) => (count[op] = (count[op] || 0) + 1);
-  for (const { kind, rows } of targets) if (kind !== "unchanged") rows.forEach((row) => add(row.op));
+  for (const { kind, rows } of targets) if (kind !== "unchanged") 
+    rows.forEach((row) => {
+      add(row.op);
+      if (row.renamed) add("rename");
+    });
   changes.filter((c) => c.op === "mkdir" && c.outcome !== "skipped").forEach((c) => add(c.op));
   return count;
 }

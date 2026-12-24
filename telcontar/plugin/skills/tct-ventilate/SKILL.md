@@ -28,8 +28,9 @@ description: File the documents of a telcontar knowledge base into its taxonomy.
    batches. Skip it when no document is left to confirm.
 5. Call `placement_plan` with the `run_id` and a `rationale`, then `plan_preview`. If `unsure` is
    above 0, those documents wait for the user in `placement_review`. Say in a few
-   lines how many documents move, how many stay undecided, and any failed check. List them only
-   when the user asks.
+   lines how many documents move, how many get a new name, how many stay undecided, and any failed
+   check. List them only when the user asks. With an approved naming convention, a filed document
+   takes its name in the same plan; one that lacks a sure field keeps the name it has.
 6. If the user agrees, call `plan_apply` with the `confirm_token`: the user approves it. If the
    answer is `approval_required`, say in one line where it waits: in the app (`tct app`), or with
    `tct plan approve <plan_id>` in a terminal. If `remaining`

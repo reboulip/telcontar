@@ -12,7 +12,7 @@ export function targetsOf(changes, intents, folders) {
     if (!groups.has(key)) groups.set(key, { key, kind, folder, rows: [], made: false, intent: null });
     return groups.get(key);
   };
-  const rowOf = new Map(); // a document filed and labelled is one row, for its two operations
+  const rowOf = new Map(); // a document filed, labelled and renamed is one row, for its operations
   for (const change of changes) {
     if (change.op === "mkdir") {
       if (change.to && change.outcome !== "skipped") Object.assign(group("folder", change.to), { made: change.seq });
@@ -21,6 +21,12 @@ export function targetsOf(changes, intents, folders) {
     const known = change.doc_id && rowOf.get(change.doc_id);
     if (change.op === "set_category" && known) {
       known.seqs.push(change.seq);
+      continue;
+    }
+    if (change.op === "rename" && known && change.to && known.outcome !== "failed" && change.outcome !== "failed") {
+      known.seqs.push(change.seq);
+      known.to = change.to;
+      known.renamed = true;
       continue;
     }
     const row = { ...change, seqs: [change.seq] };

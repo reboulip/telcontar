@@ -335,7 +335,8 @@ VENTILATE = {
         "confidence.\n"
         "4. After the last batch, placement_review once with the run_id: the user confirms there and "
         "says when it is done.\n"
-        "5. placement_plan, then plan_preview. Tell what moves, what stays and why. The user "
+        "5. placement_plan, then plan_preview. Tell what moves, what is renamed (when a naming "
+        "convention is approved), what stays and why. The user "
         "approves the plan."
     ),
     "fr": (
@@ -348,7 +349,8 @@ VENTILATE = {
         "confiance honnête.\n"
         "4. Après le dernier lot, placement_review une fois avec le run_id : l'utilisateur y confirme "
         "et dit quand c'est fini.\n"
-        "5. placement_plan, puis plan_preview. Dire ce qui bouge, ce qui reste et pourquoi. "
+        "5. placement_plan, puis plan_preview. Dire ce qui bouge, ce qui change de nom (si une "
+        "convention de nommage est approuvée), ce qui reste et pourquoi. "
         "L'utilisateur approuve le plan."
     ),
     "de": (
@@ -361,7 +363,8 @@ VENTILATE = {
         "Sicherheit festhalten.\n"
         "4. Nach dem letzten Stapel placement_review einmal mit der run_id: Der Benutzer bestätigt "
         "dort und sagt, wenn er fertig ist.\n"
-        "5. placement_plan, dann plan_preview. Sagen, was verschoben wird, was bleibt und warum. "
+        "5. placement_plan, dann plan_preview. Sagen, was verschoben wird, was umbenannt wird "
+        "(wenn eine Namensregel genehmigt ist), was bleibt und warum. "
         "Der Benutzer genehmigt den Plan."
     ),
 }

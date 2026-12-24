@@ -22,6 +22,11 @@ async def _job(client: KbClient, job_id: str) -> dict[str, Any]:
     return await finished(client, job_id, "Run `tct ventilate` again.")
 
 
+def _changes(result: dict[str, Any]) -> str:
+    renames = f", {result['renames']} renames" if result["renames"] else ""
+    return f"{result['moves']} moves{renames}"
+
+
 def _report(result: dict[str, Any]) -> None:
     out = console()
     if found := result.get("calibration"):
@@ -39,7 +44,7 @@ def _report(result: dict[str, Any]) -> None:
     if counts.get("classify_tokens"):
         out.print(f"local classifier: {counts['classify_tokens']} tokens")
     if plan := result.get("plan_id"):
-        out.print(f"plan {plan}: {result['state']}, {result['moves']} moves")
+        out.print(f"plan {plan}: {result['state']}, {_changes(result)}")
     else:
         out.print("nothing to move")
     if result.get("remaining"):
@@ -106,11 +111,12 @@ def ventilate(
             "plan_id": plan_id,
             "state": shown["state"],
             "moves": shown["counts"]["ops"].get("move", 0),
+            "renames": shown["counts"]["ops"].get("rename", 0),
         }
         if shown["approval"]["required"] or not shown["ok"]:
             raise TctError(
                 ErrorCode.approval_required,
-                f"{result['moves']} moves wait for you in plan {plan_id}",
+                f"{_changes(result)} wait for you in plan {plan_id}",
                 f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}` and "
                 f"`tct plan apply {plan_id}`.",
                 {"plan_id": plan_id, "reason": "person_needed", "counts": done["counts"]},
