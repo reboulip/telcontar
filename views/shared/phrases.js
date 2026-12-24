@@ -14,6 +14,7 @@ const PHRASES = {
   skill_update: /^(?<runtime>[^:]+): update the skill (?<file>.+)$/,
   alone_differs: /^(?<runtime>[^:]+): (?<file>.+) exists and differs: left alone$/,
   alone_unread: /^(?<runtime>[^:]+): (?<file>.+) could not be read as UTF-8 text: left alone$/,
+  explorer: /^add the Telcontar menu to the right-click of folders \((?<key>.+)\)$/,
   provider_write: /^write \[providers\.(?<id>.+)\] in (?<file>.+)$/,
   provider_use: /^use provider (?<id>.+) for the embedded runtime$/,
   provider_key: /^store the key of provider (?<id>.+) in the OS keyring$/,

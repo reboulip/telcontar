@@ -172,6 +172,9 @@ class RuntimeSettings(BaseModel):
     """The ``[providers.<id>]`` entry the embedded runtime uses."""
     reasoning_effort: str | None = None
     """Sent as ``reasoning_effort`` when set; dropped for good if the endpoint refuses it."""
+    parallel: int = Field(default=4, ge=1, le=8)
+    """How many documents a headless run works on at once. 1 = one after the other, for a local model
+    or a strict rate limit. No screen: set it in the file."""
 
 
 class UserConfig(BaseModel):

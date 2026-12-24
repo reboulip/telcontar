@@ -306,6 +306,7 @@ describe("setup wizard", () => {
     expect(screen.getByTestId("runtime-claude-code").checked).toBe(true); // found: on by default
     expect(screen.getByTestId("runtime-opencode").disabled).toBe(true); // already connected
     expect(screen.queryByTestId("runtime-cursor")).toBe(null); // not on this machine
+    expect(screen.queryByTestId("setup-menu")).toBe(null); // not Windows
     expect(screen.getByTestId("model-small").checked).toBe(true);
     expect(screen.getByTestId("model-big").checked).toBe(false); // short for this machine
     fireEvent.click(screen.getByTestId("own-model"));
@@ -350,6 +351,31 @@ describe("setup wizard", () => {
     expect(screen.getByTestId("setup-done").textContent).toContain("a first discovery reads about 8");
     fireEvent.click(screen.getByTestId("setup-finish"));
     await waitFor(() => expect(where.location.hash).toBe("#/-/settings"));
+  });
+
+  it("offers the right-click menu on Windows, ticked, until it is there", async () => {
+    const calls = [];
+    const facts = {
+      language: "en", runtimes: [], explorer: false, provider: null, model_lines: [], fits: {}, profiles: ["generic"], default_profile: "generic",
+    };
+    const open = async (found) => {
+      const session = world(calls, { "setup.facts": found, "setup.plan": () => ({ steps: [], digest: "d1" }) });
+      render(<App open={async () => session} env={env("#/-/settings")} />);
+      await waitFor(() => screen.getByTestId("rerun-setup"));
+      fireEvent.click(screen.getByTestId("rerun-setup"));
+      return waitFor(() => screen.getByTestId("setup-menu"));
+    };
+    const box = await open(facts);
+    expect([box.checked, box.disabled]).toEqual([true, false]);
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    expect(calls.findLast((c) => c.method === "setup.plan").params.answers.explorer).toBe(true);
+    cleanup();
+    const there = await open({ ...facts, explorer: true });
+    expect([there.checked, there.disabled]).toEqual([true, true]);
+    fireEvent.click(screen.getByTestId("setup-plan"));
+    await waitFor(() => screen.getByTestId("setup-changes"));
+    expect(calls.findLast((c) => c.method === "setup.plan").params.answers.explorer).toBe(undefined);
   });
 
   it("runs again from the provider in use, so showing the changes keeps it as it is", async () => {

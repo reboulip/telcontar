@@ -19,6 +19,8 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.safety.keystore import KeyStore
 from telcontar.core.userconfig import load_user_config
+from telcontar.core import winregistry
+from telcontar.install import explorer
 from telcontar.install.manage import manifest_path
 from telcontar.install.setup import read_answers
 from tests.support.fake_llm import FakeLLM
@@ -142,8 +144,8 @@ def test_setup_asks_at_a_terminal_and_needs_an_answer_file_elsewhere(
     refused = tct("setup", code=2)
     assert "--answers" in refused.output
     monkeypatch.setattr(plan, "interactive", lambda: True)
-    # language, Claude Code, own model, two local models, base folder, then the agreement
-    declining = "de\ny\nn\nn\nn\n\nn\n"
+    # language, Claude Code, the right-click menu, own model, two local models, base folder, then the agreement
+    declining = "de\ny\ny\nn\nn\nn\n\nn\n"
     declined = tct("setup", input=declining, code=3)
     flat = " ".join(declined.output.split())
     assert "this machine:" in flat and "quality:" in flat and "licence" in flat
@@ -151,6 +153,22 @@ def test_setup_asks_at_a_terminal_and_needs_an_answer_file_elsewhere(
     assert not TctHome(tct_home).config_file.exists()
     tct("setup", input=declining[:-2] + "y\n")
     assert load_user_config(TctHome(tct_home)).language == "de"
+    menu = winregistry.make_registry()
+    assert menu is not None
+    first = explorer.ROOTS[0] + r"\shell\01-open"
+    assert menu.get("HKCU", first, "MUIVerb") == "Übersicht öffnen"  # the language just chosen
+    assert "right-click of folders" not in tct("setup", input="de\nn\nn\nn\n\n").output
+
+
+def test_the_menu_of_an_answer_file_is_for_windows_only(
+    tmp_path: Path, tct_home: Path, fake_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "menu.toml"
+    path.write_text('check = false\nlanguage = "fr"\nexplorer = true\n', encoding="utf-8")
+    monkeypatch.setattr(winregistry, "make_registry", lambda: None)
+    refused = json.loads(tct("setup", "--answers", str(path), "--json", code=1).output)["error"]
+    assert refused["code"] == "not_supported"
+    assert not TctHome(tct_home).config_file.exists()  # refused in the plan: nothing was changed
 
 
 def provider_answers(tmp_path: Path, extra: str = "") -> Path:

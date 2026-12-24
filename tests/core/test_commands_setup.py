@@ -70,17 +70,19 @@ async def test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_o
     )
     base = tmp_path / "docs"
     build_tree(base)
-    wire = {"answers": answers(base), "key": KEY}
+    assert facts["explorer"] is False  # a registry, and no menu yet
+    wire = {"answers": {**answers(base), "explorer": True}, "key": KEY}
 
     plan = await client.call("setup.plan", wire)
     changes = [c for step in plan["steps"] for c in step["changes"]]
     assert any("language = fr" in c for c in changes)
     assert any("store the key of provider mine" in c for c in changes)
     assert any(c.startswith("create a base in") for c in changes)
+    assert sum("right-click" in c for c in changes) == 1  # one line, not one for each key
     assert load_user_config(TctHome(tct_home)).language is None  # a plan changes nothing
     assert keys.get("mine") is None and not (base / ".tct").exists()
 
-    stale = {**wire, "answers": {**answers(base), "language": "de"}, "digest": plan["digest"]}
+    stale = {**wire, "answers": {**wire["answers"], "language": "de"}, "digest": plan["digest"]}
     with pytest.raises(TctError) as caught:
         await client.call("setup.apply", stale)
     assert caught.value.data["reason"] == "stale_digest"
@@ -106,6 +108,7 @@ async def test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_o
         if path.is_file() and path.name != "writer.lock":
             assert KEY.encode() not in path.read_bytes(), path  # not in a job, not in a log
 
+    assert (await client.call("setup.facts"))["explorer"] is True
     again = await client.call("setup.plan", wire)
     assert [c for step in again["steps"] for c in step["changes"]] == []  # nothing left to do
 

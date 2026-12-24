@@ -107,8 +107,11 @@ def folder_arg(raw: str) -> str:
     return raw + "\\" if len(raw) == 2 and raw[1] == ":" else raw
 
 
-def install(home: TctHome, *, command: str, dry_run: bool = False) -> Result:
-    """Write the menu's keys (or only list them with ``dry_run``)."""
+def install(
+    home: TctHome, *, command: str, language: str | None = None, dry_run: bool = False
+) -> Result:
+    """Write the menu's keys (or only list them with ``dry_run``). ``language``: the one the setup is
+    about to save; else the configured one."""
     if not (Path(command).is_absolute() or PureWindowsPath(command).is_absolute()):
         # Explorer resolves a bare name against the clicked folder, where anyone can plant a tct.exe.
         raise TctError(
@@ -117,7 +120,7 @@ def install(home: TctHome, *, command: str, dry_run: bool = False) -> Result:
             hint="pass --command with the full path, or put tct on PATH",
         )
     found = registry()
-    wanted = keys(command, load_user_config(home).language or os_language())
+    wanted = keys(command, language or load_user_config(home).language or os_language())
     result = Result(TARGET)
     manifest = read_manifest(home)
     record = manifest.get(TARGET)

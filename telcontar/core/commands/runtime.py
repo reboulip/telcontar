@@ -217,6 +217,7 @@ def serve_handler(engine: Engine) -> JobHandler:
                 limit_tokens=limit,
                 run_id=params.run_id,
                 lang=str(job.params.get("lang") or engine.config.language or "en"),
+                parallel=engine.config.runtime.parallel,
                 between=job.raise_if_cancelled,
                 progress=job.progress,
             )

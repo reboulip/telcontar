@@ -4,7 +4,7 @@ import { Emblem, Waiting } from "../shared/parts.jsx";
 import { AllowFolders } from "./AllowFolders.jsx";
 import { runJob } from "./jobs.js";
 
-const STEPS = ["language", "runtimes", "provider", "models", "base", "check"]; // telcontar/install/setup.py
+const STEPS = ["language", "runtimes", "explorer", "provider", "models", "base", "check"]; // telcontar/install/setup.py
 
 export const LANGUAGES = { en: "English", fr: "Français", de: "Deutsch" };
 
@@ -50,6 +50,7 @@ export function Setup({ session, language, done }) {
       setOwn(Boolean(now.base_url));
       setAnswers({
         runtimes: found.runtimes.filter((r) => r.detected && !r.connected).map((r) => r.id),
+        explorer: found.explorer === false, // offered on Windows, until it is there
         provider: {
           id: found.provider || now.id || "default",
           base_url: now.base_url || "",
@@ -82,6 +83,7 @@ export function Setup({ session, language, done }) {
   };
   const wire = () => {
     const sent = { language: lang, runtimes: answers.runtimes, models: answers.models };
+    if (answers.explorer) sent.explorer = true;
     if (own) sent.provider = typed();
     if (answers.base.trim()) Object.assign(sent, { base: answers.base.trim(), profile: answers.profile });
     return { answers: sent, ...(own && key ? { key } : {}) };
@@ -161,6 +163,26 @@ export function Setup({ session, language, done }) {
           ))}
         </div>
       </fieldset>
+      {facts.explorer != null && (
+        <fieldset class="section" disabled={busy}>
+          <header>
+            <h2 id="setup-explorer">{t("setup.explorer")}</h2>
+            <p>{t("setup.explorer_about")}</p>
+          </header>
+          <div class="fields" role="group" aria-labelledby="setup-explorer">
+            <label class="choice">
+              <input
+                type="checkbox"
+                data-testid="setup-menu"
+                disabled={facts.explorer}
+                checked={facts.explorer || answers.explorer}
+                onChange={(event) => change({ explorer: event.currentTarget.checked })}
+              />{" "}
+              {t(facts.explorer ? "setup.explorer_there" : "setup.explorer_add")}
+            </label>
+          </div>
+        </fieldset>
+      )}
       <fieldset class="section" disabled={busy}>
         <header>
           <h2 id="setup-provider">{t("setup.provider")}</h2>

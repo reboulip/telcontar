@@ -4,13 +4,17 @@ agent run per document, with the journey's skill and only the tools that journey
 The code serves the batches, not the model: the model never sees ``analyze``, plans, the trash or
 trust. A document that says otherwise cannot reach those tools. One run per document keeps each
 request to one document's text, so the cost grows with the corpus, not with its square
-(``budget.runtime_tokens``). Usage is counted across runs; the run stops at the limit it is given.
+(``budget.runtime_tokens``). A few documents run at once (``[runtime] parallel``). Usage is counted
+across runs; the run stops at the limit it is given.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+from collections import deque
 from collections.abc import Callable
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -34,6 +38,8 @@ TOOLS = {
     "P2": frozenset({"doc_text", "placement_set"}),
 }
 TOOLS["P3"] = TOOLS["P2"]
+POLL_S = 0.2
+"""How long a cancel can wait while documents are in flight."""
 SKILL = {"L": "tct-analyse-document", "P": "tct-ventilate"}
 
 
@@ -106,6 +112,26 @@ class Served:
     """Every run's usage, the one a limit stopped included."""
 
 
+@dataclass(kw_only=True, repr=False)
+class RunLimits(UsageLimits):
+    """The limits of one document: its own requests, and the tokens of the whole run, the documents
+    in flight included."""
+
+    spent: Callable[[], int]
+    most: int
+
+    def has_token_limits(self) -> bool:
+        return True
+
+    def check_tokens(self, usage: RunUsage) -> None:
+        if self.spent() > self.most:
+            raise UsageLimitExceeded(f"the run spent more than its {self.most} tokens")
+
+    def check_before_request(self, usage: RunUsage) -> None:
+        super().check_before_request(usage)
+        self.check_tokens(usage)
+
+
 async def serve(
     engine: Engine,
     kb: str,
@@ -115,62 +141,94 @@ async def serve(
     limit_tokens: int,
     run_id: str | None = None,
     lang: str = "en",
-    between: Callable[[], None] | None = None,
-    progress: Callable[[int, int], None] | None = None,
+    parallel: int = 1,
+    between: Callable[[], None] = lambda: None,
+    progress: Callable[[int, int], None] = lambda _done, _total: None,
 ) -> Served:
-    """Serve ``worklist_id`` until it is empty or ``limit_tokens`` are spent. ``between`` is
-    called before each document (the job checks its cancel flag there); ``progress`` after each one,
-    with the documents done, the failed ones included, and the size of the worklist."""
+    """Serve ``worklist_id`` until it is empty or ``limit_tokens`` are spent, at most ``parallel``
+    documents at once. ``between`` is called all along the run (the job checks its cancel flag
+    there); ``progress`` after each document, with the documents done, the failed ones included, and
+    the size of the worklist."""
     client = EngineClient(engine, JOB_ACTOR)
     served = Served(worklist_id)
     agent: Agent[None, str] | None = None
     total = 0
     done: set[str] = set()  # a document that failed is offered again: it counts once
-    while served.stopped == "done":
-        batch = await client.call("worklist.next", {"kb": kb, "worklist_id": worklist_id})
-        served.remaining = int(batch.get("remaining") or 0)
-        if not batch["items"]:
-            break
-        total = total or len(batch["items"]) + served.remaining
-        depth = str(batch["depth"])
-        if agent is None:  # a worklist has one depth
-            tools = build_toolset(engine, JOB_ACTOR, kb, lang).filtered(_only(TOOLS[depth]))
-            known = await reference(client, kb, depth, run_id)
-            agent = Agent(
-                model, toolsets=[tools], instructions=[skill_text(SKILL[depth[0]]), known]
-            )
-        served.batches += 1
-        for item in batch["items"]:
-            if between is not None:
-                try:
-                    between()
-                except JobCancelled:
-                    served.stopped = "cancelled"
-                    break
-            if served.usage.total_tokens >= limit_tokens:
-                served.stopped = "limit"
+    running: dict[asyncio.Task[Any], tuple[str, RunUsage]] = {}
+
+    def spent() -> int:
+        return served.usage.total_tokens + sum(u.total_tokens for _, u in running.values())
+
+    def places() -> int:
+        """How many documents may run now. One until the first is over: a refused key costs one
+        request. Near the limit, no more than what is left can pay for."""
+        if not done:
+            return 1
+        each = max(1, served.usage.total_tokens // len(done))
+        return max(1, min(parallel, (limit_tokens - spent()) // each))
+
+    def settle(task: asyncio.Task[Any]) -> None:
+        doc, usage = running.pop(task)
+        served.usage.incr(usage)
+        exc = task.exception()
+        if isinstance(exc, UsageLimitExceeded) and spent() > limit_tokens:
+            served.stopped = "limit"
+            return
+        if isinstance(exc, ModelAPIError):  # the provider, for every document: start no other
+            served.stopped = "error"
+            return
+        if isinstance(exc, (UnexpectedModelBehavior, UsageLimitExceeded)):  # this document only
+            served.failed += 1
+        elif exc is not None:
+            raise exc
+        done.add(doc)
+        progress(len(done), total)
+
+    async with AsyncExitStack() as stack:
+        while served.stopped == "done":
+            batch = await client.call("worklist.next", {"kb": kb, "worklist_id": worklist_id})
+            served.remaining = int(batch.get("remaining") or 0)
+            if not batch["items"]:
                 break
-            # the limits count every run so far, whose usage `usage` carries over
-            limits = UsageLimits(
-                request_limit=served.usage.requests + 4 * budget.RUNTIME_REQUESTS[depth],
-                total_tokens_limit=limit_tokens,
-            )
-            served.items += 1
-            try:
-                await agent.run(
-                    prompt(batch, item, run_id), usage_limits=limits, usage=served.usage
+            total = total or len(batch["items"]) + served.remaining
+            depth = str(batch["depth"])
+            if agent is None:  # a worklist has one depth
+                tools = build_toolset(engine, JOB_ACTOR, kb, lang).filtered(_only(TOOLS[depth]))
+                known = await reference(client, kb, depth, run_id)
+                agent = Agent(
+                    model, toolsets=[tools], instructions=[skill_text(SKILL[depth[0]]), known]
                 )
-            except UsageLimitExceeded:
-                served.stopped = "limit"
-                continue
-            except UnexpectedModelBehavior:  # this document only: the others go on
-                served.failed += 1
-            except ModelAPIError:  # the provider, for every document: stop, keep the report
-                served.stopped = "error"
-                break
-            done.add(item["doc_id"])
-            if progress is not None:
-                progress(len(done), total)
+                await stack.enter_async_context(agent)  # one session for every document
+            served.batches += 1
+            waiting = deque(batch["items"])
+            try:  # the whole batch ends before the next one: an item in flight is served again
+                while running or (waiting and served.stopped == "done"):
+                    between()
+                    if waiting and spent() >= limit_tokens and served.stopped == "done":
+                        served.stopped = "limit"
+                    while waiting and served.stopped == "done" and len(running) < places():
+                        item, usage = waiting.popleft(), RunUsage()
+                        requests = 4 * budget.RUNTIME_REQUESTS[depth]
+                        limits = RunLimits(request_limit=requests, spent=spent, most=limit_tokens)
+                        text = prompt(batch, item, run_id)
+                        work = agent.run(text, usage_limits=limits, usage=usage)
+                        running[asyncio.create_task(work)] = (item["doc_id"], usage)
+                        served.items += 1
+                    if running:
+                        ended, _ = await asyncio.wait(
+                            running, timeout=POLL_S, return_when=asyncio.FIRST_COMPLETED
+                        )
+                        for task in ended:
+                            settle(task)
+            except JobCancelled:
+                served.stopped = "cancelled"
+            finally:  # a cancel or an error: stop what is in flight, count what it spent
+                for task in running:
+                    task.cancel()
+                await asyncio.gather(*running, return_exceptions=True)
+                for _, usage in running.values():
+                    served.usage.incr(usage)
+                running.clear()
     if served.stopped != "done":  # the rest of the batch in hand was not read either
         served.remaining = total - len(done)
     return served
