@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { problem, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
+import { AllowFolders } from "./AllowFolders.jsx";
 import { runJob } from "./jobs.js";
 
 const STEPS = ["language", "runtimes", "provider", "models", "base", "check"]; // telcontar/install/setup.py
@@ -36,6 +37,7 @@ export function Setup({ session, language, done }) {
   const [at, setAt] = useState(null); // the step that runs, once the changes are being made
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [refused, setRefused] = useState(false); // Windows protects the folder, and telcontar can ask
 
   useEffect(() => {
     (async () => {
@@ -87,12 +89,14 @@ export function Setup({ session, language, done }) {
   const act = async (work, doing = "working") => {
     setBusy(doing);
     setNote("");
+    setRefused(false);
     try {
       await work();
     } catch (error) {
       const stale = error.data?.reason === "stale_digest";
       if (stale) setPlan(null); // the user looks at the new plan first
-      setNote(stale ? t("setup.stale") : problem(error));
+      setRefused(!!error.data?.can_allow);
+      setNote(error.data?.can_allow ? "" : stale ? t("setup.stale") : problem(error));
     }
     setBusy(false);
   };
@@ -345,6 +349,9 @@ export function Setup({ session, language, done }) {
             </>
           )}
         </section>
+      )}
+      {refused && (
+        <AllowFolders session={session} base={{ path: answers.base.trim(), profile: answers.profile }} t={t} />
       )}
       <p role="status" class="toast" data-testid="result">
         {at !== null ? "" : busy ? t(`setup.${busy}`) : note}

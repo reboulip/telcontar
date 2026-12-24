@@ -130,20 +130,23 @@ try {
         ((Get-MenuCount) -eq 2)
 
     # --- a base in Documents, which Defender's controlled folder access guards (issue #84) ---
-    # The runner's Defender is idle: wake it up for this check, and put it back after.
+    # A runner excludes C:\ from Defender, which also turns this protection off, and that is how 2.0.0
+    # shipped without anyone seeing it: take the exclusions out for this check, and put them back after.
     $before = Get-MpPreference
     $base = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'tct-protected'
     New-Item -ItemType Directory -Force $base | Out-Null
     try {
-        Set-MpPreference -DisableRealtimeMonitoring $false
-        Set-MpPreference -EnableControlledFolderAccess Enabled
-        Start-Sleep -Seconds 10
+        foreach ($path in $before.ExclusionPath) { Remove-MpPreference -ExclusionPath $path }
+        Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced `
+            -EnableControlledFolderAccess Enabled
+        Start-Sleep -Seconds 20
         $facts.defender = Get-MpComputerStatus |
             Select-Object AMRunningMode, RealTimeProtectionEnabled, IsTamperProtected
         $facts.protected_init = (& $tct init $base --json 2>&1) -join ' '
         $checks.protected_folder_is_named = $facts.protected_init -match 'write_refused'
-        & $tct daemon --stop | Out-Null
-        Add-MpPreference -ControlledFolderAccessAllowedApplications $tct
+        # The runner is elevated: Windows does not ask. The question itself is for a person to try.
+        $facts.allow_folders = (& $tct allow-folders 2>&1) -join ' '
+        $checks.program_is_allowed = (Get-MpPreference).ControlledFolderAccessAllowedApplications -contains $tct
         Start-Sleep -Seconds 10
         $facts.allowed_init = (& $tct init $base --json 2>&1) -join ' '
         $checks.allowed_program_makes_the_base = Test-Path (Join-Path $base '.tct\kb.toml')
@@ -151,7 +154,9 @@ try {
     finally {
         Set-MpPreference -EnableControlledFolderAccess Disabled
         Remove-MpPreference -ControlledFolderAccessAllowedApplications $tct
-        Set-MpPreference -DisableRealtimeMonitoring $before.DisableRealtimeMonitoring
+        Set-MpPreference -DisableRealtimeMonitoring $before.DisableRealtimeMonitoring `
+            -MAPSReporting $before.MAPSReporting
+        foreach ($path in $before.ExclusionPath) { Add-MpPreference -ExclusionPath $path }
         & $tct daemon --stop | Out-Null
     }
 

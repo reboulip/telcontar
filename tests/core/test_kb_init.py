@@ -196,4 +196,4 @@ def test_a_folder_the_system_protects_is_named_as_such(
     with pytest.raises(TctError) as caught:
         _init(home, folder)
     assert caught.value.code == ErrorCode.write_refused
-    assert caught.value.data == {"path": str(folder)}
+    assert caught.value.data == {"path": str(folder), "can_allow": False}

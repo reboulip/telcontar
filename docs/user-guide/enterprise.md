@@ -174,6 +174,10 @@ key_env = "TCT_PROVIDER_KEY"     # the environment variable that holds the key
 - The Windows MSI is **per user** and needs no administrator rights. There is no per-machine
   package in 2.0. Where Windows Installer policy lets only administrators install MSI packages
   (error 1625), deploy the MSI with your tools, or approve the zip.
+- Defender's **controlled folder access**, when your organisation turns it on, stops telcontar from writing in
+  Documents, Desktop and Pictures, because it does not know the program. A user without administrator rights
+  cannot allow it: add `%LOCALAPPDATA%\Programs\Telcontar\tct.exe` to the allowed applications for them (Intune,
+  Group Policy, or `Add-MpPreference -ControlledFolderAccessAllowedApplications`).
 - The files are not code-signed. An application-control policy that blocks unsigned programs
   blocks them.
 - Each file has a `.sha256`, a build provenance attestation and an SBOM

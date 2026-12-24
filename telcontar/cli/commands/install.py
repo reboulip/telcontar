@@ -142,6 +142,9 @@ def uninstall(
             "without asking. A base's .tct folder always stays.",
         ),
     ] = False,
+    ui_level: Annotated[
+        int, typer.Option(hidden=True, help="The MSI's UILevel: above 2, somebody is there.")
+    ] = 0,
     as_json: JsonOpt = False,
 ) -> None:
     """Remove exactly what `tct install` wrote (a file you edited since is left as it is), or,
@@ -165,7 +168,9 @@ def uninstall(
                 "models)? Your documents and their .tct folders stay.",
                 default=False,
             )
-        results = uninstall_all(home, env, remove_data=remove_data)
+        results = uninstall_all(
+            home, env, remove_data=remove_data, ask=ui_level > 2 or plan.interactive()
+        )
     else:
         special = {"setup": uninstall_setup, explorer.TARGET: uninstall_explorer}
         try:

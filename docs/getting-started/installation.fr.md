@@ -58,8 +58,9 @@ Le premier démarrage est lent : Microsoft Defender analyse le programme. Les su
 
 Windows peut protéger Documents, Bureau et Images contre les ransomwares, même quand OneDrive les contient
 (« Dispositif d'accès contrôlé aux dossiers »). Un programme que Windows ne connaît pas ne peut pas y écrire :
-telcontar ne peut donc pas y créer une base. L'erreur est `write_refused` (en 2.0.0, `internal`). Pour
-autoriser telcontar :
+telcontar ne peut donc pas y créer une base. L'erreur est `write_refused` (en 2.0.0, `internal`). L'app
+affiche alors **Autoriser telcontar** : cliquez, puis dites oui à Windows. Dans un terminal, lancez
+`tct allow-folders`. À la main :
 
 1. Ouvrez **Sécurité Windows → Protection contre les virus et menaces → Protection contre les ransomwares**.
 2. Choisissez d'autoriser une application via l'accès contrôlé aux dossiers, et ajoutez

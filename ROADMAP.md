@@ -283,6 +283,7 @@ on open work.
 - AI help to write a base's profile (Gate G5, R-11): today an assistant that can write files edits `.tct/profile.md`, and only the app's editor checks it. To add: a read tool that returns the profile schema and checks a draft, and a prompt; saving stays with the user.
 - `plan.apply` speed on Windows: 1707 moves took 15 minutes on the x86 work PC, 8 ms a move on Linux (Gate G4 first run). Done for 2.0.0 (2026-12-24, Gate G5 D-02): the undo journal stays open, and only the steps that crash recovery needs are flushed to the disk. On Linux, 400 moves went from 1.83 s to 1.35 s, with 40 % fewer flushes. **Not measured on Windows**: time a large plan there before any more work.
 - First `search` of a session takes minutes on `sirh` M (Gates G3 and G4). To measure again: the index work of 2026-12-22 (`search_row`) removed the slow part of an index refill.
+- Protected folders, a base that exists already (issue #84): when `tct.exe` loses its permission (the zip of a new version has another path), a scan or a plan still ends on `internal` or `os_error`. Say `write_refused` there too, and offer the same button.
 - Performance, the change of architecture (user decision, 2026-12-22; measurements, target, steps, risks and acceptance in `docs/developer/v2/performance-backlog.md`), in this order:
   - P1: reads that do not load the whole base (`doc.text`, `doc.list`, `kb.status`, the note check of `search`). Small.
   - P2: load the CLI commands on demand (0.73 s before a command starts, 0.39 s possible). Small.

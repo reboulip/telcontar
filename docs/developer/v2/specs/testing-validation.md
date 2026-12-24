@@ -879,5 +879,28 @@ decisions: **D-01** release 2.0.0; **D-02** do the four small defects before it 
 links to the cited documents, plan view, speed of `plan.apply`), with no new dry run by hand; **D-03**
 `policy.revoke` stays open to the model.
 
+### After 2.0.0: no base in Documents (issue #84, 2026-12-24)
+
+On the day of the release, `tct init` in a folder of Documents (in OneDrive) ended on `internal`. Defender's
+controlled folder access was refusing the write. It is off by default. Where it is on, a program without a
+reputation cannot write in Documents, Desktop or Pictures, and gets "file not found" (WinError 2). Reproduced on
+x64 and ARM64 with the published 2.0.0; once `tct.exe` is allowed, the same command works.
+
+Why nobody saw it:
+
+| Safety net | Why it let this through |
+|---|---|
+| `msi_check.ps1`, `smoke_test.py` | Their bases were in a temporary folder. In Documents too they would have passed: a GitHub runner excludes `C:\` from Defender, which turns this protection off with the rest. |
+| `ci-windows.yml` | Same runner, same temporary folders, and an unpackaged Python. |
+| Test books G0 to G5 | Every base was under `%USERPROFILE%\g0` to `g5`, never in a folder Windows protects. |
+| Docs read-through (R-11) | Read, not played: the quick start does `cd "C:\Users\me\Documents\Project"`, then `tct init`. |
+| The error itself | Any unexpected `OSError` becomes `internal`, "reload the page": it hid the cause. |
+
+What changed: the error `write_refused`, `tct allow-folders` and its button in the app, and a check of the MSI
+with the exclusions taken out, the protection on, and a base in Documents.
+
+**Rule for the next test books:** the first base is made in Documents, with the published package, on a PC whose
+controlled folder access is on, by following the quick start word for word.
+
 `scripts/windows/clean_test_machine.py` takes the traces of every acceptance run (G0 to G5) off a PC. It
 only lists them unless `--apply` is given.

@@ -10,6 +10,7 @@ export async function runJob(call, method, params, { pause = 500, onProgress = (
       if (job.state === "succeeded") return job.result;
       const error = new Error(job.error?.message || job.state);
       error.code = job.error?.code || job.state;
+      error.data = job.error?.data;
       throw error;
     }
     await new Promise((done) => setTimeout(done, pause));

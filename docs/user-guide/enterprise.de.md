@@ -150,6 +150,11 @@ key_env = "TCT_PROVIDER_KEY"     # die Umgebungsvariable mit dem Schlüssel
 
 - Das Windows-MSI gilt **je Benutzer** und braucht keine Administratorrechte. Ein Paket je Computer gibt es in 2.0 nicht. Wo die Richtlinie des Windows Installers MSI-Pakete nur Administratoren
   erlaubt (Fehler 1625), verteilen Sie das MSI mit Ihren Werkzeugen, oder geben Sie das Zip frei.
+- Der **überwachte Ordnerzugriff** von Defender hindert telcontar daran, in Dokumente, Desktop und Bilder zu
+  schreiben, wenn Ihre Organisation ihn einschaltet: Er kennt das Programm nicht. Ein Benutzer ohne
+  Administratorrechte kann es nicht zulassen. Fügen Sie für ihn `%LOCALAPPDATA%\Programs\Telcontar\tct.exe` zu
+  den zugelassenen Apps hinzu (Intune, Gruppenrichtlinie oder
+  `Add-MpPreference -ControlledFolderAccessAllowedApplications`).
 - Die Dateien sind nicht signiert. Eine Richtlinie gegen nicht signierte Programme sperrt sie.
 - Jede Datei hat eine `.sha256`, eine Herkunftsbescheinigung und eine SBOM ([Einen Download prüfen](../getting-started/installation.md#verify-a-download)).
 - Die CI prüft die festgelegten Abhängigkeiten bei jeder Änderung mit `pip-audit`. Angenommene Meldungen stehen mit Grund und Prüfdatum in `.github/pip-audit-exceptions.txt`.

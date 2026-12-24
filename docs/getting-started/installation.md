@@ -57,7 +57,8 @@ starts are fast.
 
 Windows can protect Documents, Desktop and Pictures against ransomware, also when OneDrive holds them
 ("Controlled folder access"). A program that Windows does not know cannot write there, so telcontar cannot
-make a base: the error is `write_refused` (in 2.0.0, `internal`). To allow telcontar:
+make a base: the error is `write_refused` (in 2.0.0, `internal`). The app then shows
+**Allow telcontar**: click it, and say yes to Windows. In a terminal, run `tct allow-folders`. By hand:
 
 1. Open **Windows Security → Virus & threat protection → Ransomware protection**.
 2. Choose **Allow an app through Controlled folder access**, and add

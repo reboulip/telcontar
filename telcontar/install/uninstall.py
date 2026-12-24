@@ -27,7 +27,7 @@ from telcontar.core.inference.manifest import load_manifest
 from telcontar.core.locks import FileLock
 from telcontar.core.userconfig import load_user_config, update_user_config
 from telcontar.daemon.endpoint import resolve
-from telcontar.install import explorer
+from telcontar.install import explorer, folders
 from telcontar.install.manage import (
     BEGIN,
     END,
@@ -406,9 +406,12 @@ def _base_hints(home: TctHome) -> Result:
     return result
 
 
-def uninstall_all(home: TctHome, env: InstallEnv, *, remove_data: bool) -> list[Result]:
+def uninstall_all(
+    home: TctHome, env: InstallEnv, *, remove_data: bool, ask: bool = False
+) -> list[Result]:
     """``tct uninstall --all`` (AM7): one result per target, in this order: the daemon, each
-    installed runtime, the setup record, the Explorer menu, the keyring, the fallback socket, the
+    installed runtime, the setup record, the Explorer menu, the permission in the protected folders
+    (``ask``: somebody can answer Windows), the keyring, the fallback socket, the
     data dir (only with ``remove_data``) and the hints for the bases' ``.tct`` folders.
 
     Never touched: HKLM, ``%ProgramData%`` and the machine policy (an administrator's), the 1.x
@@ -437,6 +440,8 @@ def uninstall_all(home: TctHome, env: InstallEnv, *, remove_data: bool) -> list[
     results += [guarded(rid, uninstall, rid, home, env) for rid in installed(home)]
     results.append(guarded("setup", uninstall_setup, home))
     results.append(guarded(explorer.TARGET, uninstall_explorer, home))
+    if folders.TARGET in read_manifest(home):
+        results.append(guarded(folders.TARGET, folders.disallow, home, ask))
     results.append(guarded("keyring", _delete_keys, dict.fromkeys(provider_ids), keyring))
     if provider_ids and not remove_data:
         keyring.notes.append(

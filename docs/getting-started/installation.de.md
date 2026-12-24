@@ -55,8 +55,9 @@ Der erste Start ist langsam: Microsoft Defender prüft das Programm. Danach star
 
 Windows kann Dokumente, Desktop und Bilder vor Ransomware schützen, auch wenn sie in OneDrive liegen
 („Überwachter Ordnerzugriff“). Ein Programm, das Windows nicht kennt, kann dort nicht schreiben, also kann
-telcontar dort keine Basis anlegen. Der Fehler ist `write_refused` (in 2.0.0 `internal`). So lassen Sie
-telcontar zu:
+telcontar dort keine Basis anlegen. Der Fehler ist `write_refused` (in 2.0.0 `internal`). Die App
+zeigt dann **telcontar zulassen**: klicken Sie darauf und bestätigen Sie die Frage von Windows. In einem
+Terminal: `tct allow-folders`. Von Hand:
 
 1. Öffnen Sie **Windows-Sicherheit → Viren- & Bedrohungsschutz → Ransomware-Schutz**.
 2. Wählen Sie, eine App durch den überwachten Ordnerzugriff zuzulassen, und fügen Sie

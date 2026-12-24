@@ -954,7 +954,7 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
   `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
   `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`,
-  `update.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `update.apply`, `kb.allow_folders`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
   provider commands, AL5b added the three `setup.*`). `runtime.serve` is not on it. `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
@@ -1158,6 +1158,11 @@ the AL5a block above):
   publishes for it. *Limit:* the packages are not signed, and the build attestation is not checked here
   (`gh attestation verify` does it by hand). So who controls the project's GitHub releases controls the
   update, as with a download by hand.
+- **A permission in Defender's controlled folder access.** `kb.allow_folders` (user-only, no MCP tool) and
+  `tct allow-folders` add the path of the running `tct.exe`, and no other, to the allowed programs. Windows
+  asks for an administrator each time; nothing is done in silence. *Limit:* the MSI installs in a folder the
+  user may write, and Defender trusts a path: a program that replaces `tct.exe` gets the permission. Uninstall
+  takes it back when somebody is there to answer Windows; a silent uninstall leaves it, and says so.
 - **`setup.check` sends the key to the address typed.** It is user-only, takes the same URL and machine
   policy checks as a saved provider, sends one request that holds no document text, and stores nothing.
   With no key typed it uses the one stored under that id, as saving the new address would.

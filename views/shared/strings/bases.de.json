@@ -18,5 +18,11 @@
   "profile_is_it_project": "IT-Projekt",
   "profile_personal_files": "Persönliche Unterlagen",
   "profile_research_papers": "Forschungsarbeiten",
-  "migrate_do": "Migrieren und einlesen"
+  "migrate_do": "Migrieren und einlesen",
+  "allow_title": "Windows schützt diesen Ordner",
+  "allow_about": "Windows schützt Dokumente, Desktop und Bilder vor Ransomware und kennt telcontar noch nicht. Lassen Sie es einmal zu: Windows bittet Sie um eine Bestätigung als Administrator.",
+  "allow": "telcontar zulassen",
+  "allow_asking": "Windows bittet Sie um eine Bestätigung. Wenn Sie kein Fenster sehen, schauen Sie in die Taskleiste.",
+  "allow_closing": "Zugelassen. telcontar öffnet sich in einem neuen Tab wieder, mit diesem Ordner. Sie können diesen schließen.",
+  "allow_other": "Sie sind kein Administrator dieses Computers? Wählen Sie einen Ordner außerhalb davon: Dort braucht telcontar keine Erlaubnis."
 }
