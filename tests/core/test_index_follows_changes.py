@@ -1,0 +1,103 @@
+"""The index follows what changed: the same rows as a full rebuild, for the cost of the change."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from telcontar.core.client import InProcessClient
+from telcontar.core.repository.base import KnowledgeBase
+from telcontar.core.state.db import StateDB
+from tests.support.prequal import ooxml_bytes, write
+from tests.support.scan import base_of, open_client, scan_result, start
+
+
+@pytest.fixture
+async def client(tct_home: Path) -> AsyncIterator[InProcessClient]:
+    async with open_client(tct_home) as instance:
+        yield instance
+
+
+def index_of(base: KnowledgeBase) -> dict[str, Any]:
+    """The projection and the full-text rows, without the row numbers."""
+    rows = base.state.query("SELECT rowid, kind, ref, locator, text FROM search_fts")
+    numbered = {tuple(r) for r in base.state.query("SELECT row, kind, ref FROM search_row")}
+    assert numbered == {(r["rowid"], r["kind"], r["ref"]) for r in rows if r["kind"] != "note"}
+    return {**base.state.dump_projection(), "fts": sorted(tuple(r)[1:] for r in rows)}
+
+
+async def test_an_index_kept_up_equals_a_rebuilt_one(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    root = tmp_path / "base"
+    write(root / "a.txt", b"the first text")
+    write(root / "copy/a.txt", b"the first text")
+    write(root / "b.docx", ooxml_bytes("docx", title="A title", author="Ada"))
+    write(root / "broken.docx", ooxml_bytes("docx")[:60])
+    kb = await start(client, root)
+    await scan_result(client, kb, prequalify=True)
+    base = base_of(client, kb)
+    for doc in ("a.txt", "b.docx", "broken.docx"):
+        try:
+            await client.call("doc.text", {"kb": kb, "doc": doc})
+        except Exception:
+            assert doc == "broken.docx"
+    failed = base.state.query("SELECT failed_reason FROM contents WHERE failed_reason IS NOT NULL")
+    assert [r["failed_reason"] for r in failed] == ["corrupt"]  # known without another scan
+    await client.call(
+        "doc.set_metadata",
+        {"kb": kb, "doc": "a.txt", "fields": {"title": {"value": "New", "source": "human"}}},
+    )
+    write(root / "a.txt", b"the second text, after an edit")
+    await scan_result(client, kb, prequalify=True)
+    await client.call("doc.text", {"kb": kb, "doc": "a.txt"})
+    kept_up = index_of(base)
+    assert len(kept_up["fts"]) >= 5
+    await client.call("kb.rebuild", {"kb": kb})
+    assert index_of(base) == kept_up
+
+
+async def test_reading_a_document_replays_the_one_file_it_wrote(
+    client: InProcessClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "base"
+    for number in range(20):
+        write(root / f"{number}.txt", f"text number {number}".encode())
+    kb = await start(client, root)
+    await scan_result(client, kb, prequalify=True)
+    replayed: list[str] = []
+    real = StateDB._replay_shard
+
+    def spy(self: StateDB, conn: Any, rel: str) -> None:
+        replayed.append(rel)
+        real(self, conn, rel)
+
+    monkeypatch.setattr(StateDB, "_replay_shard", spy)
+    monkeypatch.setattr(StateDB, "_refresh_ignored", lambda *_: pytest.fail("every document read"))
+    await client.call("doc.text", {"kb": kb, "doc": "3.txt"})
+    assert len(replayed) == 1 and replayed[0].startswith("fragments/")
+
+
+@pytest.mark.slow
+async def test_ten_thousand_documents_stay_inside_the_time_budget(
+    client: InProcessClient, tmp_path: Path
+) -> None:
+    # Measured on 2 cores: scan 48 s, rebuild 5 s (166 s and 75 s when each step read the whole
+    # base). The budgets leave room for a slower machine, not for a cost that grows with the base.
+    root = tmp_path / "base"
+    for number in range(10_000):
+        write(root / f"{number % 100}/note {number}.txt", f"text number {number}".encode())
+    kb = await start(client, root)
+    spent = []
+    for step in (
+        lambda: scan_result(client, kb, prequalify=True),
+        lambda: client.call("kb.rebuild", {"kb": kb}),
+    ):
+        started = time.perf_counter()
+        await step()
+        spent.append(time.perf_counter() - started)
+    assert spent[0] < 120 and spent[1] < 30, spent

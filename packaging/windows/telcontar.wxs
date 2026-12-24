@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Telcontar: unsigned per-user MSI around the PyInstaller bundle (ADR-20, D-09, D-10, D-14).
+
+  Built by .github/workflows/windows-build.yml with WiX 7.0.1 (its EULA "wix7" accepted there):
+    wix build -acceptEula wix7 -arch <x64|arm64> -d Version=<msi version> -d BundleDir=<bundle>
+              -o telcontar.msi packaging/windows/telcontar.wxs
+  <msi version> comes from packaging/windows/version.py (major.minor.build). No WiX extension is
+  used, so the MSI holds no WiX code.
+
+  Per user, no admin: it installs to %LOCALAPPDATA%\Programs\Telcontar, adds that folder to the
+  user PATH and adds a Start menu shortcut that runs "tct app". Windows "Apps" lists it.
+
+  Refusal 1625 ("This installation is forbidden by system policy"): where the Windows Installer
+  policy DisableMSI is 1 or 2 (the case on many managed PCs and on Windows Server), a standard user
+  cannot install any unsigned per-user MSI. Nothing in this file can change that: such a user takes
+  the zip of the same release (unzip, then run tct.exe), or asks IT to deploy the MSI.
+
+  One UpgradeCode for x64 and ARM64, and same-version upgrades allowed, so installing the other
+  architecture's MSI of the same version replaces the installed one.
+
+  Uninstall (AM7): two immediate custom actions run the installed tct.exe before InstallValidate,
+  so before any file is replaced or removed (command lines in the "Uninstall" Fragment).
+  StopDaemon stops the daemon on removal and on upgrade, then ends the other tct.exe of this install
+  (a "tct mcp" that an AI app keeps open), so nothing holds tct.exe or _internal\ files. RemoveIntegrations runs "tct uninstall" with its all and keep-data
+  options (runtime entries and skills, setup changes, the right-click menu, keyring entries; the
+  user's data folder stays) on removal only: the old package's removal during an upgrade sets
+  UPGRADINGPRODUCTCODE, so an upgrade keeps the integrations. Both ignore the exit code: a failure
+  there never blocks the uninstall, and the user can run the command again by hand. tct.exe is a
+  console program: a console window may flash.
+
+  To extend: more uninstall custom actions go in the "Uninstall" Fragment.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Telcontar" Manufacturer="telcontar" Version="$(var.Version)"
+           UpgradeCode="9C55432B-CCEF-43D5-970B-04C8310D5BD8" Scope="perUser" Language="1033">
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Telcontar is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Telcontar" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="Telcontar">
+      <ComponentGroupRef Id="Bundle" />
+      <ComponentRef Id="UserPath" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <CustomActionRef Id="StopDaemon" />
+    <CustomActionRef Id="RemoveIntegrations" />
+    <CustomActionRef Id="OpenApp" />
+    <Property Id="RELAUNCH" Secure="yes" />
+    <!-- The icon in Settings, Apps. The shortcut and the right-click menu use the one in tct.exe. -->
+    <Icon Id="Telcontar.ico" SourceFile="$(sys.SOURCEFILEDIR)telcontar.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Telcontar.ico" />
+  </Package>
+
+  <Fragment>
+    <!-- Uninstall (AM7): see the header. Directory + ExeCommand: an EXE run from that folder. -->
+    <CustomAction Id="StopDaemon" Directory="INSTALLFOLDER" Execute="immediate" Return="ignore"
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; daemon --stop-all" />
+    <!-- "tct update" and the app pass RELAUNCH=1: open the new version once it is in place. -->
+    <CustomAction Id="OpenApp" Directory="INSTALLFOLDER" Execute="immediate" Return="asyncNoWait"
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; app" />
+    <CustomAction Id="RemoveIntegrations" Directory="INSTALLFOLDER" Execute="immediate"
+                  Return="ignore"
+                  ExeCommand="&quot;[INSTALLFOLDER]tct.exe&quot; uninstall --all --keep-data" />
+    <InstallExecuteSequence>
+      <Custom Action="StopDaemon" Before="RemoveIntegrations"
+              Condition='REMOVE="ALL" OR WIX_UPGRADE_DETECTED' />
+      <Custom Action="RemoveIntegrations" Before="InstallValidate"
+              Condition='REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <Custom Action="OpenApp" After="InstallFinalize"
+              Condition='RELAUNCH="1" AND NOT REMOVE="ALL"' />
+    </InstallExecuteSequence>
+  </Fragment>
+
+  <Fragment>
+    <!-- The whole bundle: tct.exe and _internal\ (the Python archive, packages, the web views). -->
+    <ComponentGroup Id="Bundle" Directory="INSTALLFOLDER">
+      <Files Include="$(var.BundleDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="UserPath" Directory="INSTALLFOLDER" Guid="226A8F1C-59A4-4A32-B41A-590553C45E56">
+      <RegistryValue Root="HKCU" Key="Software\Telcontar\Setup" Name="path" Type="integer"
+                     Value="1" KeyPath="yes" />
+      <Environment Id="UserPathEntry" Name="PATH" Value="[INSTALLFOLDER]" Action="set"
+                   Part="last" System="no" Permanent="no" />
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="E28ED63E-AA69-4A94-86FE-F39F93DBDDD0">
+      <RegistryValue Root="HKCU" Key="Software\Telcontar\Setup" Name="shortcut" Type="integer"
+                     Value="1" KeyPath="yes" />
+      <!-- tct is a console program: minimized, its window stays out of the way of the app. -->
+      <Shortcut Id="StartMenu" Name="Telcontar" Target="[INSTALLFOLDER]tct.exe" Arguments="app"
+                Show="minimized" WorkingDirectory="INSTALLFOLDER" />
+    </Component>
+  </Fragment>
+</Wix>

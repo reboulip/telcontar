@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "kb": { "id": "kb-1", "name": "Projects", "profile": "generic" },
+  "filters": { "path": null, "state": [], "type": null },
+  "last_scan": { "scan_id": "S1", "at": "2026-12-19T10:00:00Z", "counts": { "added": 9 } },
+  "jobs": [],
+  "documents": { "tracked": 10, "live": 9 },
+  "files": {},
+  "knowledge": { "levels": {}, "markers": {} },
+  "reliability": {
+    "base": 0.5,
+    "by_field": {},
+    "by_type": [],
+    "by_folder": [
+      { "key": "a", "value": 0.8, "documents": 5 },
+      { "key": "a/b", "value": null, "documents": 2 },
+      { "key": "c", "value": 0.1, "documents": 3 }
+    ]
+  },
+  "suggestions": [{ "text": "Run an analysis.", "command": "tct analyze" }]
+}

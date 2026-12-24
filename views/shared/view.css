@@ -1,0 +1,276 @@
+/* telcontar's look, carried over from 1.x (host/web/theme.py): a dark hall, two metals.
+   Gold is for what counts now: the wordmark, the main action, a decision that waits for the user.
+   Silver is for what telcontar knows: text, lines, structure, reliability.
+   Green and red only ever mean "yes" and "no": approving must be unmistakable. */
+@font-face { font-family: "Cinzel"; font-weight: 600; font-display: swap; src: url("./fonts/cinzel-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url("./fonts/roboto-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto"; font-weight: 500 700; font-display: swap; src: url("./fonts/roboto-latin-500-normal.woff2") format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --page: #0e1116;
+  --raised: #171b22;
+  --lifted: #202630;
+  --line: rgb(174 182 196 / 0.16);
+  --edge: rgb(174 182 196 / 0.52); /* 3:1 on every ground: the least a field's border needs */
+  --text: #dde2ea;
+  --silver: #aeb6c4;
+  --quiet: #929bab;
+  --gold: #c8a951;
+  --gold-bright: #dcc075;
+  --yes: #5cab7b;
+  --yes-bright: #70bd8e;
+  --no: #e08e84;
+  --caution: #d9a441;
+  --display: "Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --body: "Roboto", "Segoe UI", system-ui, sans-serif;
+  accent-color: var(--gold);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--page); scrollbar-color: var(--edge) transparent; }
+:is(button, input, select, textarea, summary):not(.decision *) { scroll-margin-bottom: 110px; } /* the focused control stays above the decision bar */
+body { margin: 0; color: var(--text); font: 15px/1.5 var(--body); }
+#root:not(:has(.app)) { max-width: 68rem; margin: 0 auto; padding: 28px 24px 0; }
+
+h1 { margin: 0 0 6px; color: var(--text); font: 600 25px/1.25 var(--display); letter-spacing: 0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+h1.name { font: 500 23px/1.3 var(--body); letter-spacing: 0; }
+h2 { margin: 36px 0 10px; color: var(--text); font: 500 17px/1.35 var(--body); }
+h3 { margin: 0; font: 500 15px/1.4 var(--body); }
+p { margin: 0 0 10px; text-wrap: pretty; }
+p, li, dd { overflow-wrap: anywhere; }
+ul, ol, dl, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; list-style: none; }
+legend { padding: 0; }
+code { padding: 1px 5px; border-radius: 3px; background: var(--lifted); color: var(--silver); font: 0.92em ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+[dir], bdi { unicode-bidi: isolate; }
+.muted { color: var(--quiet); }
+.warn { color: var(--caution); }
+.error { color: var(--no); }
+.lead { max-width: 46rem; margin-bottom: 14px; font-size: 17px; line-height: 1.55; }
+.measure { max-width: 46rem; }
+.number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Focus is the same gold ring everywhere. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Buttons: silver by default, one gold or green per screen. */
+button { padding: 7px 15px; border: 1px solid var(--edge); border-radius: 4px; background: transparent; color: var(--text); font: 500 14px/20px var(--body); cursor: pointer; transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
+button:hover:not(:disabled) { border-color: var(--silver); background: var(--lifted); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.main { border-color: var(--gold); background: var(--gold); color: var(--page); }
+button.main:hover:not(:disabled) { border-color: var(--gold-bright); background: var(--gold-bright); }
+button.yes { border-color: var(--yes); background: var(--yes); color: var(--page); }
+button.yes:hover:not(:disabled) { border-color: var(--yes-bright); background: var(--yes-bright); }
+button.no { border-color: rgb(224 142 132 / 0.55); color: var(--no); }
+button.no:hover:not(:disabled) { border-color: var(--no); background: rgb(180 84 74 / 0.16); }
+button.plain { padding: 3px 6px; border-color: transparent; color: var(--silver); font-weight: 400; }
+button.plain:hover:not(:disabled) { border-color: transparent; color: var(--text); }
+button.link { padding: 0; border: 0; border-radius: 2px; background: none; color: var(--text); font: inherit; text-align: start; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+button.link:hover:not(:disabled) { background: none; text-decoration-color: var(--gold); }
+
+/* Fields. */
+input:not([type="checkbox"], [type="radio"]), select, textarea { max-width: 100%; padding: 7px 10px; border: 1px solid var(--edge); border-radius: 4px; background: var(--page); color: var(--text); font: 400 15px/20px var(--body); }
+input:hover, select:hover, textarea:hover { border-color: var(--silver); }
+input:disabled, select:disabled, textarea:disabled { opacity: 0.55; }
+input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
+select { appearance: none; padding-right: 30px; background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23aeb6c4' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 11px center; text-overflow: ellipsis; cursor: pointer; }
+option { background: var(--raised); color: var(--text); }
+textarea { display: block; width: 100%; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { width: 17px; height: 17px; margin: 0; flex: none; vertical-align: -3px; cursor: pointer; }
+input[type="checkbox"]:not(:checked, :indeterminate) { border: 1px solid var(--edge); border-radius: 3px; background: transparent; appearance: none; } /* an empty box stays quieter than the name beside it */
+input[type="checkbox"]:not(:checked, :indeterminate, :disabled):hover { border-color: var(--silver); }
+.choice { display: block; margin: 0 0 12px; overflow-wrap: anywhere; }
+.choice:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; gap: 10px; align-items: baseline; }
+.choice > input[type="checkbox"], .choice > input[type="radio"] { position: relative; top: 3px; }
+.choice > :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { display: block; width: 100%; margin-top: 5px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 0; }
+
+/* A list of things to open or act on: hairlines, no boxes. */
+.rows { border-top: 1px solid var(--line); }
+.rows > li { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.rows .what { flex: 1 1 18rem; min-width: 0; }
+.rows .what > .muted { display: block; font-size: 14px; }
+.rows > li:has(> button.open) { padding: 0; }
+button.open { display: flex; flex: 1; gap: 14px; align-items: center; min-width: 0; padding: 12px 10px; border: 0; border-radius: 0; font: inherit; text-align: start; }
+.rows:has(.star) button.open:not(:has(.star)) { padding-left: 36px; } /* titles stay in line */
+button.open strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
+button.open .muted { font-size: 14px; }
+button.open > .what { flex: 1; }
+button.open::after { flex: none; width: 7px; height: 7px; border: solid var(--quiet); border-width: 1.5px 1.5px 0 0; rotate: 45deg; content: ""; }
+button.open:hover::after { border-color: var(--gold); }
+
+/* The star of the White Tree's banner: here, it says "your decision is awaited". */
+.star { flex: none; width: 12px; height: 12px; fill: var(--gold); }
+.awaits { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; color: var(--gold); }
+
+/* A document: its name first, the folder it is in after it, quieter. */
+.doc { overflow-wrap: anywhere; }
+.doc .dir { color: var(--quiet); font-weight: 400; }
+
+details > summary { width: fit-content; border-radius: 3px; color: var(--silver); cursor: pointer; }
+details > summary:hover { color: var(--text); }
+details > summary::marker { color: var(--quiet); }
+.fold { margin-top: 28px; }
+.fold > summary { margin-bottom: 10px; }
+
+/* What the decision is about stays in view with its buttons. */
+.decision { position: sticky; z-index: 2; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin: 32px 0 0; padding: 14px 0 18px; border-top: 1px solid var(--gold); background: var(--page); }
+.decision.first { top: 0; bottom: auto; margin: 20px 0 0; border-bottom: 1px solid var(--line); }
+.decision.settled { border-top-color: var(--line); }
+.decision .aside { flex: 1 1 16rem; margin: 0; color: var(--quiet); font-size: 14px; }
+.decision .refuse { display: flex; flex: 0 1 auto; gap: 8px; margin-left: auto; }
+.decision [role="status"] { flex-basis: 100%; margin: 0; }
+[role="status"]:empty { display: none; }
+[role="status"] { color: var(--text); }
+.notice { max-width: 46rem; margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 4px; background: var(--raised); }
+
+/* Waiting: the seven stars light up over the tree. */
+.waiting { display: grid; place-items: center; align-content: center; gap: 14px; min-height: 260px; color: var(--quiet); opacity: 0; animation: appear 0.3s 0.25s forwards; }
+.waiting p { margin: 0; }
+.emblem { display: block; flex: none; }
+.emblem .wood { fill: none; stroke: var(--silver); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.emblem .stars { fill: var(--gold); }
+.waiting .stars > * { opacity: 0.2; animation: star 2.1s infinite; animation-delay: calc(var(--n) * 0.18s); }
+@keyframes appear { to { opacity: 1; } }
+@keyframes star { 0%, 60%, 100% { opacity: 0.2; } 25% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .waiting, .waiting .stars > * { opacity: 1; animation: none; }
+  * { transition: none !important; }
+}
+
+/* A picker only shows its button once something is chosen. */
+.picker { display: inline-flex; gap: 6px; max-width: 100%; }
+.picker select { min-width: 0; }
+.picker > button:disabled { display: none; }
+.quietly select, .quietly button { padding-block: 3px; font-size: 14px; }
+.quietly select { width: 10.5rem; border-color: transparent; background-color: transparent; color: var(--silver); }
+.quietly select:hover, .quietly select:focus { border-color: var(--edge); }
+
+/* The plan: on the left what a folder receives and why, on the right the documents. */
+.checks { max-width: 46rem; margin: 18px 0 0; }
+.checks > li { margin: 0 0 5px; color: var(--silver); }
+.checks > li.error { color: var(--no); }
+.checks summary { width: auto; color: inherit; }
+.checks ul { margin: 4px 0 8px; font-size: 14px; }
+.targets { border-top: 1px solid var(--line); }
+.target { display: grid; grid-template-columns: minmax(13rem, 5fr) 9fr; gap: 6px 32px; padding: 16px 10px; border-bottom: 1px solid var(--line); }
+.target.over { background: var(--lifted); box-shadow: inset 0 0 0 1px var(--gold); }
+.target .folder { font-weight: 500; overflow-wrap: anywhere; }
+.target .folder .dir { color: var(--quiet); font-weight: 400; }
+.target p { margin: 3px 0 0; color: var(--silver); font-size: 14px; }
+.target details[open] > summary { margin-bottom: 6px; }
+.target .glimpse { margin: 2px 0 0 16px; color: var(--quiet); }
+.files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 32px; padding: 4px 6px; border-radius: 3px; }
+.files li[draggable="true"] { cursor: grab; }
+.files li:hover, .files li:focus-within { background: var(--raised); }
+.files .muted { display: block; font-size: 13.5px; line-height: 1.4; }
+.files .change { display: flex; gap: 2px; align-items: center; }
+@media (hover: hover) {
+  .files li { position: relative; }
+  .files .change { position: absolute; top: 2px; right: 4px; padding-left: 8px; background: var(--raised); opacity: 0; }
+  .files li:hover .change, .files li:focus-within .change { opacity: 1; }
+}
+
+/* The review: documents grouped by what is proposed for them. */
+.group { margin: 26px 0 0; }
+button.more { margin-top: 12px; }
+.group > header { display: flex; gap: 12px; align-items: baseline; padding-bottom: 9px; border-bottom: 1px solid var(--edge); }
+.group > header label { display: flex; gap: 12px; align-items: baseline; font-weight: 500; }
+.group > header input { position: relative; top: 3px; }
+.case { display: grid; grid-template-columns: 17px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.case > input { margin-top: 3px; }
+.case .muted { font-size: 14px; }
+.case .choose { display: flex; gap: 14px; align-items: center; }
+.case .sure { min-width: 3rem; color: var(--silver); text-align: end; }
+
+/* The bundle: the document to read, then the others and what becomes of them. */
+.members > li { align-items: flex-start; }
+.members .role { display: grid; grid-template-columns: 11rem 9rem; gap: 14px; align-items: center; }
+.members .to-read .doc { font-weight: 500; }
+.clash { max-width: 46rem; margin: 0 0 14px; padding: 16px 18px 18px; border-radius: 4px; background: var(--raised); }
+.clash legend { float: left; width: 100%; margin-bottom: 12px; font-weight: 500; }
+.clash legend + * { clear: both; }
+.clash .settle { display: flex; gap: 8px; }
+.clash .settle input { flex: 1; min-width: 0; }
+
+/* The classification plan: it reads as a text, and every word of it can be edited in place. */
+.tree { --step: 26px; border-top: 1px solid var(--line); }
+.category { display: grid; grid-template-columns: minmax(12rem, 4fr) 8fr; gap: 2px 24px; margin-left: calc(var(--depth) * var(--step)); padding: 12px 0; border-bottom: 1px solid var(--line); position: relative; }
+.category:not([data-depth="0"])::before { position: absolute; top: 0; bottom: -1px; left: -14px; border-left: 1px solid rgb(174 182 196 / 0.35); content: ""; }
+.category.over { background: var(--lifted); box-shadow: 0 0 0 1px var(--gold); }
+.category .head { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 0 6px; align-content: start; }
+.category .head:not(:has(.grip)) { grid-template-columns: 0 minmax(0, 1fr); gap: 0; margin-left: -7px; }
+.category .head > input { grid-column: 2; }
+.category .grip { width: 8px; height: 14px; margin-top: 9px; background: radial-gradient(circle, var(--quiet) 1.2px, transparent 1.5px) 0 0 / 4px 5px; cursor: grab; }
+.category .count { grid-column: 2; padding-left: 7px; color: var(--quiet); font-size: 14px; }
+.category .place { grid-column: 2; display: flex; gap: 4px; align-items: center; }
+.category .place select { flex: 0 1 auto; min-width: 0; text-overflow: ellipsis; }
+.category .place button { flex: none; white-space: nowrap; }
+@media (hover: hover) {
+  .category .head { position: relative; }
+  .category .place { position: absolute; z-index: 1; top: 27px; left: 0; min-width: 100%; background: var(--page); opacity: 0; pointer-events: none; }
+  .category:hover .place, .category:focus-within .place { opacity: 1; pointer-events: auto; }
+  .dragging .category .place { opacity: 0; }
+}
+.category :is(input, textarea) { width: 100%; padding: 3px 6px; border-color: transparent; background: transparent; }
+.category input { font-weight: 500; }
+.category textarea { min-height: 28px; resize: none; field-sizing: content; }
+.category :is(input, textarea):hover { border-color: var(--edge); }
+.category :is(input, textarea):focus { border-color: var(--gold); background: var(--page); outline: none; }
+.intent label { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: baseline; }
+.intent label > span { color: var(--quiet); font-size: 14px; }
+.intent > :is(div, details) { margin: 3px 0 0 5.6rem; padding-left: 7px; color: var(--silver); font-size: 14px; }
+.intent li { padding-left: 14px; }
+/* Out of the way, over the line above the tree, until something is dragged. */
+.top-drop { position: relative; z-index: 1; margin: -42px 0 6px; padding: 7px; border: 1px dashed var(--silver); border-radius: 4px; background: var(--page); color: var(--silver); font-size: 14px; text-align: center; opacity: 0; pointer-events: none; }
+.dragging .top-drop { opacity: 1; pointer-events: auto; }
+.top-drop.over { border-color: var(--gold); color: var(--gold); }
+
+/* Dashboard. */
+.heading { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; justify-content: space-between; }
+.map { display: block; width: 100%; border-radius: 3px; }
+.map text { font: 500 12.5px var(--body); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 8px 0 0; color: var(--quiet); font-size: 14px; }
+.legend span { display: flex; gap: 8px; align-items: center; }
+.legend i { width: 72px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, #2b323d, #aeb6c4); }
+.legend i.none { width: 14px; border: 1px dashed var(--edge); background: none; }
+table { width: 100%; border-collapse: collapse; }
+th { color: var(--quiet); font-weight: 400; font-size: 14px; }
+th, td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-align: start; overflow-wrap: anywhere; vertical-align: top; }
+:is(th, td).number { width: 9rem; padding-right: 0; text-align: end; }
+.steps li { padding: 3px 0; }
+.steps code { margin-left: 6px; }
+[data-testid="suggestions"].rows > li > .what { padding: 0 10px; }
+.rules { max-width: 46rem; margin: 18px 0 0; border-top: 1px solid var(--line); }
+.rules > div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.rules dt { color: var(--quiet); }
+.rules dd { margin: 0; }
+
+/* The graph. */
+.graph { height: 440px; margin-top: 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0 40px; }
+.columns li { padding: 4px 0; }
+.columns aside { align-self: start; margin-top: 28px; padding: 16px 20px; border-radius: 4px; background: var(--raised); }
+.columns aside h2 { margin-top: 0; }
+.columns dt { margin-top: 8px; color: var(--quiet); font-size: 14px; }
+.columns dd { margin: 0; }
+
+@media (max-width: 900px) {
+  .target { grid-template-columns: 1fr 1fr; } /* the reasons take fewer lines */
+}
+
+@media (max-width: 720px) {
+  #root:not(:has(.app)) { padding: 20px 16px 0; }
+  .target, .category, .rules > div { grid-template-columns: minmax(0, 1fr); }
+  .category { --step: 16px; }
+  .files li { grid-template-columns: minmax(0, 1fr); }
+  .case { grid-template-columns: 17px minmax(0, 1fr); }
+  .case .choose { grid-column: 2; margin-left: -11px; }
+  .case .sure { margin-left: 11px; }
+  .members .role { grid-template-columns: 1fr 1fr; width: 100%; }
+  .decision .refuse { width: 100%; margin-left: 0; }
+  .decision .refuse input { flex: 1; min-width: 0; }
+}

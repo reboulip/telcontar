@@ -1,112 +1,147 @@
 # Quick Start
 
-This walkthrough organizes a sample directory from scratch. It assumes you have completed [Installation](installation.md).
+This page takes you from a fresh [install](installation.md) to a first plan on your own folder.
 
----
+There are three ways to use telcontar. They share the same bases, so you can start with one and go on
+with another.
 
-## 1. Launch telcontar
+| Way | For you if | You need |
+|---|---|---|
+| **Your AI assistant** (Claude Code, Claude Desktop, VS Code, opencode, ...) | you already work with one: you ask, it does the work with telcontar's tools | the assistant's own model |
+| **The telcontar app** | you want pages and buttons, and no other program | nothing to look and decide; a model key for the dialogue |
+| **The command line** | you like a terminal, or you write scripts | nothing |
 
-```bash
-telcontar
-```
+## 1. Set up
 
-Telcontar opens in its own native window (via `pywebview`, Windows only) rather than a browser tab — pass `--browser` to always use the system browser instead, or telcontar falls back to it automatically (with a warning) if `pywebview` isn't installed or the platform isn't Windows.
+Open **Telcontar** in the Windows Start menu, or run `tct app`: the first time, the app shows the setup
+wizard. `tct setup` asks the same questions in the terminal. You can skip any step, and run the wizard
+again later (**Settings → Run the setup again**).
 
----
+1. **Language**: English, French or German.
+2. **AI runtimes**: the runtimes found on this machine. Each one you pick gets the telcontar MCP server
+   and its skills ([Runtimes](../user-guide/runtimes.md)).
+3. **Model access** for the app's dialogue: an OpenAI-compatible endpoint, a model and a key. The key
+   goes to the OS keyring, never to a file. Skip this step if you only use an AI assistant.
+4. **Local models** (optional): each model with its size, speed, quality and licence
+   ([Local inference](../user-guide/local-inference.md)).
+5. **A first base**: a folder and a kind of documents. A **base** is a folder that telcontar knows. The
+   wizard scans it, and estimates what a first discovery would cost.
+6. **Check**: each connected runtime has its entry, the local models are intact, the model answers.
 
-## 2. First-run setup wizard
+The wizard lists every change before it makes one. Your files stay where they are: telcontar only adds a
+`.tct/` folder beside them.
 
-If this is your first time running telcontar, the **setup wizard** appears automatically (`/setup`). It takes about two minutes.
+!!! tip "Coming from telcontar 1.x"
+    When you open a folder that 1.x organised, telcontar offers to migrate it: say yes, and it takes over
+    what 1.x knew. No document moves and nothing is deleted. `tct migrate <folder> --dry-run` shows the
+    result first. The wizard also starts from the model and the key that 1.x used.
 
-**Welcome** — a short explanation of what telcontar needs: the web address of your AI service, and an API key.
+## 2. Discover the folder
 
-**Step 1 — Choose your AI service:**
+Discovery tells you what the folder is about while reading as little as possible: a small sample (by
+default 10 % of the documents, at most 30 per round). The assistant says what it thinks the folder is
+about, and asks you to confirm or correct. Your answers become the base's **identity sheet**, in a marked
+block of the `README.md` at the root of the folder. A `README.md` that was there before, without
+telcontar's markers, is never touched.
 
-Pick **Any OpenAI-compatible service** (Mammouth, OpenAI, a local inference server, etc.) or **Azure OpenAI**, if that's what you use.
+=== "Your AI assistant"
 
-**Step 2 — Enter your details:**
+    Ask: "discover this folder with telcontar". In Claude Code you can also start the prompt
+    `/mcp__telcontar__discover`.
 
-Paste the service URL and your API key. The key is stored securely in your OS credential store (Windows Credential Manager or macOS Keychain) — it never touches a plain text file.
+=== "The app"
 
-**Step 3 — Choose your document type:**
+    Open the base, then **Dialogue**. Start from **Discover the base**, then **Send**. This uses the model you gave
+    in the wizard or in Settings.
 
-Pick the vocabulary that best matches what you'll organize:
+    ![The Dialogue screen of the app](../assets/screenshots/dialogue.png)
 
-- **IS/IT project** — technical and business documents
-- **Personal files** — invoices, contracts, administrative records
-- **Research papers** — academic and scientific articles
+=== "The command line"
 
-The wizard saves your settings and takes you straight to the startup page. You will not see it again on subsequent launches.
+    ```bash
+    cd "C:\Users\me\Documents\Project"
+    tct init        # if the wizard did not make this folder a base
+    tct scan        # the inventory: files, dates, properties; no model
+    tct status
+    ```
 
-!!! tip
-    You can update any of these settings at any time from **⚙ Settings** — reachable from the nav bar's **Settings** tab or the sidebar, on every page.
+    A discovery needs a model: do it from your assistant or the app. On Windows you can also right-click
+    the folder: **Telcontar → Discover this folder** (after `tct install explorer`).
 
----
+## 3. See where the base stands
 
-## 3. Choose a directory to organize
+=== "Your AI assistant"
 
-The startup page shows a browsable directory tree in the left sidebar, rooted at the directory you launched `telcontar` from (falling back to your home directory if that directory can't be read). Use the sidebar's "up one level" button or drive-root dropdown to browse elsewhere, then click the folder you want to organize — the sidebar highlights your selection. Then press **Use selected directory** to start an Organize run, or **Query** to open a read-only chat over an already-analyzed corpus.
+    Ask: "where does this base stand?", or "check this base" for duplicates, old versions, open
+    contradictions, filing, long paths and names.
 
-!!! tip
-    **Query** requires the selected folder, or a parent of it, to contain a `.organizer/` from a previous Organize run. Use it after a previous Organize run to ask natural-language questions without touching the files.
+=== "The app"
 
----
+    The **Dashboard** says what waits for your decision, the next useful steps, and how far you can trust
+    the documents.
 
-## 4. Review the overview and add instructions (optional)
+    ![The Dashboard screen of the app](../assets/screenshots/dashboard.png)
 
-The Organize run page opens on a **starter pane** instead of jumping straight into the agent loop. It shows a code-generated, deterministic overview of the target directory — no file content is read and no LLM call is made yet: target directory, file/subfolder counts, and the most common file types present.
+=== "The command line"
 
-Below that, an optional field invites steering instructions — e.g. "group by workstream", "keep the 2024 invoices together", "don't quarantine drafts". Type any instructions you want the agent to follow, or leave the field blank to let it use its own best judgement. Press **Start organizing** to leave the starter pane — the chat transcript appears and the agent loop begins. If you typed instructions, they appear as your first turn in the transcript and are passed along to the agent.
+    ```bash
+    tct status
+    tct check       # duplicates, old versions, contradictions, filing, names
+    ```
 
----
+    ```text
+    Base « Project »  profile generic, 165 documents tracked
+    ╭─────────────┬────────────────────────────────────────────────────────────────────────╮
+    │ Files       │ new 8       unchanged 130   modified 5   moved 10   missing 5          │
+    │             │ ignored 7   duplicate 18                                               │
+    ├─────────────┼────────────────────────────────────────────────────────────────────────┤
+    │ Knowledge   │ L0 0       L1 153       L2 0            L3 0        L4 0   stale 0     │
+    │             │ failed 0   excluded 0   quarantined 0   trashed 0                      │
+    ├─────────────┼────────────────────────────────────────────────────────────────────────┤
+    │ Reliability │ all 29 %      title 54 %   type 0 %   summary 0 %   date 59 %          │
+    │             │ author 56 %                                                            │
+    ╰─────────────┴────────────────────────────────────────────────────────────────────────╯
+    Suggestion: analyse the 8 new documents
+    Suggestion: review the 18 duplicates → tct duplicates
+    ```
 
-## 5. Watch the agent work
+    From inside the folder, commands find the base by themselves. From elsewhere, add `--kb <folder>`.
 
-The run page shows the directory tree in the left sidebar (which live-updates as files are renamed, moved, or quarantined) and a chat transcript on the right, with a progress bar and status line above the chat box.
+- **Files**: what the last scan saw, like `git status`.
+- **Knowledge**: how much telcontar knows about each document, from `L0` (inventoried) to `L4`
+  (validated by you). See [How it works](../user-guide/how-it-works.md#knowledge-levels).
+- **Reliability**: how sure the known fields are.
 
-Before any chat turn appears, telcontar deterministically discovers and checksums the whole directory tree, silently — no LLM call, and no transcript turn for this step, just the **progress bar** (e.g. "12 / 47 documents analyzed", with the document currently being read). If it finds documents it hasn't seen before, it pauses once to show a cost estimate scoped to just those new documents (see [How It Works](../user-guide/how-it-works.md#the-cost-estimate-approval-gate)) before reading and analyzing them. `telcontar` narrates the steps that follow in plain language, one entry per macro-task (e.g. "Reading documents…", "Recording documents in memory…", "Checking for duplicates…") — interleaved right into the chat transcript, in the order things actually happened. Below that, a separate compact strip lists every individual tool call telcontar makes, one line each — each entry can be expanded to see the raw call and result behind it.
+## 4. Your first plan
 
-New documents are analyzed in isolated batches of 10 — read/extract, then one forced-tool LLM call returning a structured record per document, then recorded into the registry in one `record_document_batch` call per batch. Only once every new document is recorded does the chat loop begin; the agent (now working from a digest of the whole corpus, not raw file content) calls `find_duplicates` while planning to spot the copy.
+Every change to your files is a **plan**. You see it before it runs. Start with the duplicate copies: ask
+your assistant to "check this base", or start from **See how the base is doing** in the app's dialogue. It lists the identical copies and proposes a
+plan that moves the extra ones to the trash. One copy of each file stays.
 
----
+=== "Your AI assistant"
 
-## 6. Review and approve the plan
+    It shows an approval form, or the plan as a page. Nothing runs before your yes.
 
-Once analysis is complete, the agent proposes a plan. A dialog opens showing the target directory tree **before** and **after** the plan, side by side — each proposed operation appears as a checked-by-default checkbox on the "after" side. Below the tree:
+=== "The app"
 
-- **Uncheck** any operation you want to skip before approving.
-- Type a description in the **refine** field and press **Refine** to send feedback and have the agent revise the plan (e.g. "merge the drafts into one folder", "don't quarantine the specs").
-- **Reject** discards the plan; the agent starts over.
-- **Approve** executes the checked operations immediately.
+    Open **Plans**, then the plan: what goes where, then **Approve and apply** or **Reject**.
 
-!!! tip
-    Each operation is journaled. If something goes wrong after approval, open the **Journal** button (top of the run page, showing a live count of recorded operations) and press **Undo last operation** — undo is a manual, confirmed action, not something the agent can trigger itself.
+    ![A plan in the app](../assets/screenshots/plan.png)
 
----
+=== "The command line"
 
-## 7. See the results
+    ```bash
+    tct plan preview <plan_id>    # the changes, the checks, whether approval is needed
+    tct plan approve <plan_id>    # asks "Approve this plan?" (default no)
+    tct plan apply <plan_id>
+    ```
 
-After execution the agent synthesizes:
-
-```
-messy/
-├── 2024-01-15_rapport_q1.docx
-├── 2024-01-10_support_copil_jan.pptx
-├── notes_reunion.txt
-├── draft_contrat.docx
-├── INDEX.md          ← human-readable tree + changelog
-├── manifest.json     ← structured metadata
-├── SUMMARY.md        ← narrative summary
-└── _quarantine/
-    └── copy_of_rapport_final_v3.docx
-```
-
-A desktop notification fires when the agent is done. The chat box at the bottom of the run page has actually been live the whole time — you can type a message at any point during the run (e.g. "actually, group by year instead") and it gets woven in as soon as the agent is between turns, instead of waiting for the run to finish. Now that the run is done, it works the same way to continue the conversation — type a follow-up message (e.g. "quarantine the drafts too") to keep going with the same mutating toolset, without restarting the run. Two buttons appear once the run is done: **Query this corpus** opens a separate read-only query mode to ask questions about the corpus, and **Browse corpus** opens a table/detail view of every analyzed document.
-
----
+The copies go to the trash, `.tct/bin/<plan_id>/` inside the base. Nothing is deleted. To take the plan
+back: **Undo** in the app's **Journal**, or `tct undo`.
 
 ## Next steps
 
-- Adjust the approval level in **⚙ Settings** once you trust the agent — see [Approval Modes](../user-guide/approval-modes.md).
-- Understand the output files: [Outputs](../user-guide/outputs.md).
-- Learn how to create a profile for your own document corpus: [Adding a Profile](../developer/adding-profiles.md).
+- The journeys: [discovery, dialogue, taxonomy, ventilation, bundles, capitalisation,
+  health check](../user-guide/journeys.md).
+- When a plan runs without asking you: [Approval and policy](../user-guide/approval-policy.md).
+- Where the settings live: [Configuration](configuration.md).

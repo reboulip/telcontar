@@ -2,15 +2,27 @@
 
 ## Project Overview
 
-A locally-run, **profile-driven document-intelligence engine**. Given a directory of documents dumped in bulk, it analyzes each one (title, date, type, summary, author, mentioned people, why it's here), records them in a persistent content-addressed memory registry, detects duplicates and modified versions, organizes the tree (rename / move / quarantine), and synthesizes an overall summary — all locally. Everything domain-specific (the document-type vocabulary, entity/role model, extraction guardrails, naming, synthesis template, output sinks) is externalized into a declarative **domain profile**, so the same engine serves different kinds of corpora. Three profiles ship today: **IS/IT-project** (`profiles/is_it_project.toml`, the default), **personal files**, and **research papers** (see `docs/user-guide/profiles.md`). Intelligence comes from an LLM via any OpenAI-compatible endpoint; the server stays deterministic (it persists what the model reasons out).
+A locally-run **knowledge-management engine whose main product is an MCP server** (Telcontar 2.x). Given a *base* (a folder of documents, often dumped in bulk), it scans the files, records each document in a persistent content-addressed repository (`.tct/` in the base), and builds knowledge on top: identity and pre-qualification (L0–L1), model analysis (L2), a knowledge graph with concepts, knowledge units and contradictions (L3–L4), duplicates and versions, a taxonomy with placement, and an overall identity sheet. It organises the tree through **plans** (rename / move / archive, applied only with approval, journalled, reversible) and **never deletes** (a trash that `tct purge` alone empties). Everything stays local; only the content and metadata a model needs leave the machine, under an egress and sensitivity policy. Everything domain-specific (document types, entity and role model, extraction guardrails, naming, taxonomy templates) lives in a declarative **profile** (Markdown with a YAML header; `telcontar/profiles/`).
 
-**Architecture:** MCP-based (Stack B1).
-- A custom Python MCP server exposes guarded file-system tools.
-- A thin custom Python MCP host runs the agent loop and routes to any OpenAI-compatible endpoint (Azure OpenAI, Mammouth, or another compatible provider).
+Intelligence comes from an **agentic runtime** that calls the MCP server (Claude Code, Claude Desktop, and four others; `tct install <runtime>` connects them), or from the **embedded runtime** (`tct app`, `tct analyze --run`) on any OpenAI-compatible endpoint, with optional tier-0 local models. The server itself stays deterministic: it persists what the model reasons out.
+
+1.x (the host + server directory organizer, last release v1.3.x) lives on the `maint/1.x` branch, with its docs. `develop` and `main` carry 2.x only.
+
+**Architecture:** one core library, three facades (MCP server, `tct` CLI, local web app) and a per-user local daemon that owns the bases. See below and `docs/developer/v2/`.
+
+## Telcontar 2.x status
+
+2.x was planned as ROADMAP Phases 28–38 (the refonte, started 2026-11-28). Phase 38 (Windows integration, enterprise policy, packages, 2.0 docs) is implemented except **gate G5**, the clean Windows 11 VM validation, which the user runs. Rules:
+
+- **Read `docs/developer/v2/` before any 2.x work** — `index.md` (overview, phase map), `decisions.md` (ADRs), `architecture.md`, and the detailed `specs/*.md` that each ROADMAP item cites. The French functional spec is the Claude Doc <https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q>; requirement IDs (`ARCH-`, `MEC-`, `UC-`, `APP-`, `INT-`, `DEP-`, `Q-`) come from it.
+- **Code goes in the `telcontar/` package.** 1.x fixes go to the `maint/1.x` branch (from tag `v1.3.0`), released as `v1.3.x` tags; 2.x pre-releases (`2.0.0a1`, `2.0.0b1`) go `develop` → `main` as usual.
+- **Validation uses synthetic corpora with ground truth only** (`benchmarks/corpusgen/`, `docs/developer/v2/specs/testing-validation.md`) — no real user corpus is available.
+- **Tests isolate user state through `TCT_HOME`** (autouse fixture, plus a fake Windows registry and a fake machine policy); the `~/.telcontar` leak rule under "Conventions for Claude" applies to the user data/config dirs.
+- Windows-only code (registry, MSI, right-click verbs, uninstall custom actions) is proven only by the CI dry runs (`ci-windows.yml`, `release.yml` with `dry_run`) until gate G5.
 
 ## Communication Style
 
-Write all chat replies to the user in **ASD-STE100 Simplified Technical English**: short sentences, one idea per sentence, active voice, no idioms, no jargon.
+Write all chat replies to the user **in French**, following the principles of **ASD-STE100 Simplified Technical English** applied to French: short sentences, one idea per sentence, active voice, no idioms, no jargon.
 
 Also follow Zinsser's four principles of quality writing:
 1. **Simplicity** — strip each sentence to its main parts.
@@ -32,133 +44,96 @@ This applies to chat replies. It does not require rewriting existing docs/code c
 
 - **Language:** Python (latest stable, 3.12+)
 - **Package/env manager:** uv (`uv tool install`, `uv run`)
-- **MCP:** MCP Python SDK (server + host)
+- **MCP:** MCP Python SDK (server); the embedded runtime is the client
 - **LLM SDK:** openai Python SDK, pointed at an OpenAI-compatible base URL
   - **Prod:** Azure OpenAI GPT-5 (private cloud endpoint)
   - **Dev/test:** GPT-5 via Mammouth API
-- **Text extraction:** markitdown, pypdf (and Office formats as needed)
+- **Text extraction:** see `telcontar/core/extraction/` (lxml, openpyxl, xlrd, pypdfium2, in a separate reader process: ADR-42)
 - **OS:** Windows first; keep paths cross-platform (pathlib)
 
 ## Architecture
 
-> **For any architecture-level, effort-estimate, or "how does X work" question, read
-> `docs/developer/architecture/` and `docs/developer/modules/` first** — they are the
-> maintained, current source of truth (kept up to date by the `doc-keeper` subagent) for
-> component boundaries, data flow, and per-file responsibilities. Each is split into a
-> `core.md` (config/server/non-web host) and a `web-ui.md` (`host/web/`) page; read
-> whichever matches the area in question, or both for a full picture. Prefer those reads
-> over Glob/Grep-exploring `host/`/`server/` from scratch.
+> **For any architecture-level, effort-estimate, or "how does X work" question, read `docs/developer/v2/architecture.md`, `docs/developer/v2/decisions.md` (ADRs) and the matching `docs/developer/v2/specs/*.md` first** — they are the maintained source of truth. There is no per-module reference page: read the module docstrings (each module opens with its role and the ADR/requirement it implements) and `docs/developer/v2/specs/`.
 
 ### Components
 
-1. **MCP Server** (`server/`) — exposes file tools, owns all guardrails, the quarantine logic, and the undo journal. Never deletes.
-2. **MCP Host** (`host/`) — runs the agent loop, connects to the MCP server over stdio, manages the plan/approval flow and config.
-3. **Config** (`config/`) — env-based, swaps dev/prod endpoints.
+1. **Core library** (`telcontar/core/`) — everything that matters: the command registry and `Engine` (one function per command, shared by every facade), the repository (`.tct/`, records, state index), documents and knowledge levels, plans and approval (`plans/`, `approval.py`, `policy.py`, `decided.py`), safety primitives (`safety/`: path confinement, no-overwrite, injection delimiter, keyring), the egress/sensitivity policy, the knowledge graph (`graph/`), taxonomy and placement, profiles (`profiles/`), jobs, local inference (`inference/`), the machine policy (`machinepolicy.py`) and user config (`userconfig.py`).
+2. **Daemon** (`telcontar/daemon/`) — a per-user local process that owns the open bases (locks, jobs, watching). Facades talk to it through `KbClient` (or run in-process in tests).
+3. **MCP server** (`telcontar/mcp/`) — `tct mcp` over stdio: tools, resources, prompts, MCP Apps views (`ui://tct/...`).
+4. **CLI** (`telcontar/cli/`) — `tct` (typer app in `app.py`, one module per command in `commands/`). `telcontar` is kept as a legacy alias.
+5. **Local web app** (`telcontar/web/`, sources in `views/`) — Preact pages served by the daemon on loopback; the same views also run as MCP Apps.
+6. **Embedded agent runtime** (`telcontar/agent/`) — chat turns and headless runs against an OpenAI-compatible endpoint (or tier-0 local models).
+7. **Installer** (`telcontar/install/`) — `tct setup` wizard, `tct install` / `tct uninstall [--all]` for six runtimes, Explorer right-click verbs, install manifest; Windows packages built from `packaging/windows/`.
 
 ### Data flow
 
 ```
-User → Host (agent loop) → MCP Server (tools) → Local filesystem
-              ↑                      ↓
-       OpenAI-compatible       Undo journal +
-       endpoint (LLM)          quarantine folder
+Runtime (Claude Code, ...) --stdio--> MCP server --+
+tct CLI -----------------------------------------+--> daemon (owns the bases) --> core library --> base folder
+local web app (loopback) ------------------------+                                 |                 .tct/ records, state.db,
+                                                                                    |                 trash, undo journal
+                                              LLM endpoint <-- egress/sensitivity policy
 ```
 
 ## Configuration
 
-Single env-based config. Swap dev ↔ prod by changing base URL + key only.
+There is no `.env` file. Settings live in `config.toml` under the local-state root (`TCT_HOME`, else the platform user-data directory; `telcontar/core/home.py` is the only module that reads either). Edit them in the app (`tct app`, Settings), with `tct setup`, or by hand. Secrets (provider API keys) live only in the OS keyring, never in `config.toml`, jobs or logs.
 
-```env
-# --- LLM endpoint ---
-LLM_BASE_URL=        # Azure (prod) or Mammouth (dev) base URL
-LLM_API_KEY=
-LLM_MODEL=gpt-5
-LLM_API_VERSION=     # Azure only; ignored for Mammouth
-
-# --- Safety ---
-APPROVAL_MODE=always # always | destructive_only | never
-QUARANTINE_DIR=_quarantine
-JOURNAL_PATH=.organizer/journal.jsonl
-
-# --- Domain profile ---
-PROFILE=is_it_project        # which profiles/<name>.toml to load
-PROFILES_DIR=profiles
-REGISTRY_PATH=.organizer/registry.json
-
-# --- Egress / extraction ---
-MAX_SNIPPET_CHARS=4000   # defense-in-depth even though full content is allowed
-ALLOWLIST_DIRS=          # optional: restrict content upload to these dirs
+```toml
+language = "en"            # en | fr | de
+[approval]
+mode = "policy"            # always | destructive_only | never | policy
+[egress]
+mode = "allowed"           # allowed | local_only
+local_runtimes = []
+[sensitivity]              # per PII class / label: allow | mask | block
+[routing]                  # per task: local | runtime
+[runtime]
+provider = "..."           # embedded runtime provider id
+[providers.<id>]           # any OpenAI-compatible endpoint (Azure OpenAI, Mammouth, ...)
 ```
 
-> **Note:** Azure OpenAI and Mammouth are both OpenAI-compatible. Use the openai SDK with `base_url`/`api_key` overrides. For Azure, set `api_version` and the deployment-style endpoint; for Mammouth, the standard base URL. **No code change to switch — config only.**
+Swap dev ↔ prod by changing the provider's base URL and key only. A **machine policy** (`/etc/telcontar/policy.toml`, `/Library/Application Support/telcontar/policy.toml`, `<ProgramData>\telcontar\policy.toml`, or `HKLM\Software\Policies\telcontar`; only when owned by an administrator) sets floors, pins and allowlists on top of the user config; a locked value is refused with the error code `policy_locked` (exit 3). A base can ask for stricter approval in its `.tct/kb.toml`, never for less.
 
 ## Domain Profiles
 
-Everything domain-specific lives in a declarative TOML profile under `profiles/`. A profile defines the document-type vocabulary, the entity/role taxonomy and salient-actor cap, the extraction fields (required vs optional "IF POSSIBLE" guardrails), the naming convention, the synthesis template, and the output sinks. The active profile is chosen by the `profile` setting (default `is_it_project`); the host composes its system prompt from it and `record_document` validates against it. Three profiles ship today — `is_it_project.toml` (default), `personal_files.toml`, `research_papers.toml` — see `docs/user-guide/profiles.md`. Add a sibling `.toml` to adapt telcontar to a different corpus — no code change.
+Everything domain-specific lives in a profile under `telcontar/profiles/` (Markdown with a YAML header, with inheritance): the document-type vocabulary, the entity/role taxonomy, extraction fields and guardrails, naming conventions, taxonomy templates (`profiles/templates/`). `generic.md` is the default; `is_it_project.md`, `personal_files.md` and `research_papers.md` ship too. A base picks its profile at `tct init`; a user's own profile is a sibling `.md`. Spec: `docs/developer/v2/specs/profiles.md`; schema: `docs/reference/profile-schema.md`; 1.x TOML profiles convert with `tct profile convert`.
 
 ## Safety Model
 
-### Approval modes (`APPROVAL_MODE`)
+### Approval modes (`[approval] mode`)
 
 | Mode | Description |
 |---|---|
-| `always` (default, start here) | Every plan, destructive or not, requires explicit user approval before execution. |
-| `destructive_only` | Only moves/renames/quarantine need approval; read-only ops (index, summary) run freely. |
-| `never` | Full autonomy (only after trust is established). |
+| `policy` (default) | A plan runs without approval only when every operation conforms to the policy the user approved; without an approved policy every plan needs approval. |
+| `always` | Every plan needs explicit approval. |
+| `destructive_only` | Only plans that move, rename, archive, trash or quarantine need approval. |
+| `never` | No approval (an explicit choice of the user). |
 
-Start at `always`; relax over time via config — no code changes.
+A base may be stricter than the user, the machine policy stricter than both; never looser. A plan made only of decisions the user already took (validated bundle roles, accepted capitalisation choices) needs no other approval except in `always` mode. Approval and elicitation answers are user-only commands: the model can never answer them.
 
 ### Plan → Approve → Execute flow
 
-1. Agent inspects the tree (read-only tools).
-2. Agent emits a structured plan (list of proposed ops).
-3. Plan is shown to the user (human-readable diff).
-4. On approval, Host calls `execute_plan`.
-5. Every executed op is appended to the undo journal.
+1. The runtime reads the base (read tools, resources).
+2. It proposes a plan (`plan_create`, `placement_plan`, bundles, capitalisation, …).
+3. The plan is previewed and checked (`plan.preview`), shown to the user as a view or a diff.
+4. On approval (or when policy allows), `plan_apply` executes it; every operation is journalled.
+5. `tct undo` / `plan.undo` reverses an applied plan.
 
 ### Non-negotiable rules
 
-- **Never delete.** Clutter goes to `QUARANTINE_DIR`.
-- **Never overwrite.** On name collision, suffix or skip — never clobber.
-- **Every destructive op is journaled and reversible** via `undo_last`.
+- **Never delete.** Removal means the trash (`.tct/trash/`); only `tct purge` empties it, on the user's command. `tests/core/test_no_delete.py` guards the code base.
+- **Never overwrite.** On a name collision, suffix or skip.
+- **Every applied operation is journalled and reversible.**
+- Path confinement to the base; content leaves the machine only through the egress and sensitivity policy; the injection delimiter wraps document text given to a model.
 
 ## MCP Tools (Server)
 
-**Read-only** (safe, may run without approval depending on mode):
-- `list_dir(path)` — enumerate entries with metadata (size, type, mtime).
-- `read_file(path, max_chars)` — content up to `MAX_SNIPPET_CHARS`.
-- `extract_text(path, max_chars)` — text from PDF/Office via markitdown/pypdf.
-
-**Plan-building** (write to plan, do not execute):
-- `propose_rename(path, new_name)`
-- `propose_move(path, dest_dir)`
-- `propose_quarantine(path)`
-
-**Document memory (registry):**
-- `compute_checksum(path)` — sha256 of a file, its unique content id.
-- `record_document(checksum, path, title, type, summary, provenance, date, entities)` — upsert an analyzed document into the registry; `type` is validated against the active profile, `entities` is a list of `{name, role, kind}` (author = an entity with role "author", only when explicit).
-- `get_registry()` / `list_documents()` / `get_document(checksum)` — read-only views of the registry.
-- `find_duplicates()` — fuzzy candidate-duplicate clusters (title-token similarity within a type) for the host to judge.
-- `find_modified_documents()` — documents sharing a title but differing in content (modified versions).
-
-**Gated execution** (respect `APPROVAL_MODE`):
-- `execute_plan(plan_id)` — apply approved ops; journal each one.
-- `write_index(path)` — emit Markdown index + JSON manifest.
-- `write_summary(path)` — emit overall summary.
-
-**Recovery:**
-- `undo_last()` — revert the most recent journaled op.
-
-**No delete tool exists. Quarantine only.**
-
-> **Two journals:** the **undo journal** (`.organizer/journal.jsonl`, file operations, drives `undo_last`) is distinct from the future project **event journal**. `execute_plan` reconciles registry paths automatically as files move (the checksum stays the identity).
+The catalogue is large (about forty tools, resources, prompts, skills and MCP Apps views) and changes with the roadmap: **`docs/reference/mcp-tools.md` is the reference** (one heading per tool, with a drift test in `tests/mcp/test_server.py`) and `docs/developer/v2/specs/mcp-surface.md` is the design. Families: read tools (`doc_list`, `doc_text`, `find`, `kb_status`, …), knowledge (`graph_query`, `ku_upsert`, `discovery_*`, …), placement and taxonomy, plans (`plan_create`, `plan_apply`, `plan_amend`, …), policy (`policy_propose`), capitalisation and bundles. **No delete tool exists. Trash only.** Tools that change state carry the matching MCP annotations, and the user-only commands (approval, elicitation answers, policy revoke) are not exposed as tools.
 
 ## Outputs
 
-- `INDEX.md` — human-readable index of the organized tree.
-- `manifest.json` — structured file metadata + final locations.
-- `SUMMARY.md` — overall summary of the directory's contents.
-- `.organizer/journal.jsonl` — append-only undo journal.
+Per base, under `.tct/` (the records are the source of truth; everything else is derived and rebuildable with `tct rebuild`): sharded JSONL records, `state.db` (local index), the graph store, the trash, the undo journal, `notes/` (memory and registers). The identity sheet is the base's root `README.md`. `tct export` writes registers to `.tct/notes/registers/` or into the base by a plan. User-level state (config, daemon, models, install manifest) sits under the local-state root (`TCT_HOME`).
 
 ## Project Structure
 
@@ -166,27 +141,26 @@ Start at `always`; relax over time via config — no code changes.
 project/
 ├── CLAUDE.md
 ├── ROADMAP.md
-├── pyproject.toml          # uv-managed
-├── .env                    # config (gitignored)
-├── host/                   # MCP host: agent.py (agent loop), web/ (web UI),
-│                           # main.py (thin CLI entry point)
-├── server/                 # MCP server: tools.py (tool implementations) + guards.py,
-│                           # journal.py, extract.py, profile.py, registry.py, archive.py,
-│                           # events.py, graph.py, sinks.py, egress.py, plan.py, main.py
-├── config/
-│   └── settings.py         # env loading + validation
-├── profiles/
-│   ├── is_it_project.toml  # default domain profile
-│   ├── personal_files.toml
-│   └── research_papers.toml
-├── docs/developer/         # architecture/, modules/ — maintained source of truth
-└── tests/
+├── pyproject.toml          # uv-managed; scripts: tct (and the legacy alias telcontar)
+├── telcontar/              # the package
+│   ├── core/               # core library (commands, repository, plans, graph, safety, policy, ...)
+│   ├── daemon/             # local daemon
+│   ├── mcp/                # MCP server (stdio)
+│   ├── cli/                # tct CLI
+│   ├── web/                # local web app server + built views (web/views/*.html)
+│   ├── agent/              # embedded runtime
+│   ├── install/            # setup wizard, install/uninstall, Explorer verbs
+│   ├── plugin/             # Claude plugin and skills files
+│   └── profiles/           # shipped profiles
+├── views/                  # Preact sources of the views (built to telcontar/web/views/)
+├── packaging/windows/      # PyInstaller spec, WiX, MCPB manifest, smoke and MSI checks
+├── benchmarks/             # corpusgen (synthetic corpora with ground truth) and benchmark runs
+├── tests/                  # core, daemon, mcp, cli, web, install, journeys, packaging, ...
+├── docs/                   # user docs, reference, developer/v2 (specs, ADRs)
+└── .github/workflows/      # ci, ci-windows, views, release, windows-build, ...
 ```
 
-> **Note:** this tree is a rough map, not authoritative — it has drifted before (e.g. it once
-> omitted `host/web/` entirely). `docs/developer/architecture/` and
-> `docs/developer/modules/` are the maintained, current source of truth; see the pointer
-> under "## Architecture" above.
+> **Note:** a rough map, not authoritative; `docs/developer/v2/architecture.md` is.
 
 ## Documentation Ownership
 
@@ -194,18 +168,18 @@ Which doc owns which topic — the `doc-keeper` agent (and anyone editing docs b
 
 | File | Scope |
 |------|-------|
-| `README.md` | User-facing: setup, prerequisites, usage, config env vars, high-level feature list. |
-| `docs/developer/architecture/core.md` | Components, responsibilities, data flow — everything except the web UI. |
-| `docs/developer/architecture/web-ui.md` | The NiceGUI web UI's own architecture and design decisions (`host/web/`). |
-| `docs/reference/mcp-tools.md` | Per-tool reference: signature, description, inputs, outputs, safety category. One entry per MCP tool. |
-| `docs/developer/internals/plan-lifecycle.md` | Design doc for the plan + journal system (states, transitions, reconciliation). |
-| `docs/developer/modules/core.md` | Per-module reference for `config/`, `server/`, and `host/`'s non-web modules (key types/functions, design notes). No `(~NNN lines)` annotations — these go stale and are never maintained; strip them on sight rather than correcting the number. |
-| `docs/developer/modules/web-ui.md` | Per-module reference for `host/web/*.py`. Same no-line-count-annotation rule. |
-| `docs/developer/security-model.md` | Living security audit: trust boundaries, egress/capability surface, threat model, findings register (§5), remediation plan (§6). When a change closes or partially closes a finding, mark the affected remediation item `**[Status — YYYY-MM-DD, see Px #N]**` (Status: Done / Mitigated / Remediated / Partially remediated), strike through the closed portion with `~~...~~` and replace it with what actually changed, then apply the same marker to the corresponding §5 row. Touch only the specific finding/remediation item a change affects — never rewrite unrelated rows, never rewrite history. |
-| `docs/user-guide/*.md`, `docs/getting-started/*.md`, `docs/index.md` | User-facing guides (approval modes, how-it-works, outputs, quickstart, configuration) and the docs home page. |
-| New `docs/**/*.md` pages | Create one only when a change introduces a substantial subsystem with no home above. **Every new page needs a `nav:` entry in `mkdocs.yml` in the same edit that creates it** — `mkdocs build --strict` (the CI docs gate) fails on any page present on disk but missing from `nav:`. |
+| `README.md` | User-facing: what telcontar is, install options, first run, links. |
+| `docs/getting-started/*.md` | Installation (packages, verification, uninstall), quickstart, configuration. |
+| `docs/user-guide/*.md` | How it works, journeys, runtimes, approval and policy, local inference, enterprise policy, profiles. |
+| `docs/index.md` | Docs home page (links to the 1.x docs on `maint/1.x`). |
+| `docs/reference/mcp-tools.md` | Per-tool reference, one heading per tool (drift test). `profile-schema.md`: the 2.x profile schema. |
+| `docs/developer/v2/specs/*.md` | Detailed specs per area, with "as built" blocks for what shipped. Keep them true of the code. |
+| `docs/developer/v2/decisions.md`, `architecture.md`, `index.md` | ADRs, target/actual architecture, status and phase map. |
+| `docs/developer/security-model.md` | Living security audit and 2.x validation dossier (DEP-06): trust boundaries, threat model, findings register and remediation plan. When a change closes or partially closes a finding, mark the affected remediation item `**[Status — YYYY-MM-DD, see Px #N]**` (Done / Mitigated / Remediated / Partially remediated), strike through the closed portion with `~~...~~` and replace it with what actually changed, then apply the same marker to the corresponding §5 row. Touch only the specific finding a change affects; never rewrite unrelated rows or history. |
+| `docs/developer/contributing.md`, `adding-profiles.md` | Contributor workflow and toolchain; writing a profile. |
+| New `docs/**/*.md` pages | Create one only when a change introduces a substantial subsystem with no home above. **Every new page needs a `nav:` entry in `mkdocs.yml` in the same edit** — `mkdocs build --strict` (the CI docs gate) fails on any page present on disk but missing from `nav:`. |
 
-Match the existing format of whatever page you're editing (the tools reference uses a fixed per-tool template; architecture uses bold component headers and an ASCII data-flow block) — mirror heading levels, tone, and code-fence style rather than reformatting. Document only what is true in the code as it stands, not intended or planned behaviour.
+Match the existing format of whatever page you're editing. Document only what is true in the code as it stands, not intended or planned behaviour. The 1.x docs (architecture, module reference, NiceGUI web UI, 1.x user guide) live on `maint/1.x`.
 
 ## Development Setup
 
@@ -217,34 +191,33 @@ uv sync --group dev --group test
 # Activate the pre-commit hook (one-time per clone)
 uv run pre-commit install
 
-# Run the MCP server (stdio) — usually launched by the host
-uv run python -m server.main
+# Run the tct CLI (2.x); 1.x server/host live on the maint/1.x branch
+uv run tct --help
 
-# Run the host (agent loop) against a target directory
-uv run python -m host.main --target "C:\path\to\messy\dir"
+# Initialise and scan a folder
+uv run tct init "C:\path\to\folder" && uv run tct scan --kb "C:\path\to\folder"
 
 # Run the test suite
 uv run --group test pytest -q --tb=short
 ```
 
-For dev, point `LLM_BASE_URL`/`LLM_API_KEY` at Mammouth. For prod, point them at the Azure OpenAI private endpoint. Nothing else changes.
+For dev, add a provider in Settings (or `tct setup`) pointing at Mammouth; for prod, at the Azure OpenAI private endpoint. Nothing else changes.
 
-**Git remote access — use HTTPS, not SSH:** `origin` is configured as an SSH remote (`git@github.com:...`), but in this container `~/.ssh` is root-owned and unwritable by the `dev` user, so `known_hosts` can never be populated and any SSH `git pull`/`push`/`fetch` fails with "Host key verification failed" — this is not transient, don't waste a round-trip rediscovering it. Use the HTTPS form instead (`gh`'s credential helper is already authenticated): `git -c url."https://github.com/".insteadOf="git@github.com:" pull/push/fetch`, or just run the one-off command against `https://github.com/<org>/<repo>.git` directly.
+**Git remote access — use HTTPS, not SSH:** `origin` is configured as an SSH remote (`git@github.com:...`), but in this container `~/.ssh` is root-owned and unwritable by the `dev` user, so `known_hosts` can never be populated and any SSH `git pull`/`push`/`fetch` fails with "Host key verification failed" — this is not transient, don't waste a round-trip rediscovering it. Use the HTTPS form instead: `git -c url."https://github.com/".insteadOf="git@github.com:" pull/push/fetch`, or just run the one-off command against `https://github.com/<org>/<repo>.git` directly. HTTPS auth goes through `gh`: `gh auth setup-git` registered `gh auth git-credential` as git's credential helper for github.com (global git config, 2026-11-28). If a push fails with "could not read Username", check `gh auth status` — an invalid token needs `gh auth login` (the user runs it: `! gh auth login`), then re-run `gh auth setup-git` if the helper is missing.
 
-**Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy host server config`), ty (fast local type check: `uv run ty check host server config`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
+**Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy telcontar`), ty (fast local type check: `uv run ty check telcontar`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
 
-**Full test suite runtime:** ~104s for 960 tests (measured 2026-08-11 — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
+**Full test suite runtime:** ~1195s (20 min) for 2783 tests, slow ones deselected (measured 2026-12-20, after the Phase 38 machine policy and uninstall work — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
 
 ## Conventions for Claude / the Agent
 
-- Always run in `APPROVAL_MODE=always` during development.
 - Propose before you execute. Build the full plan, then await approval.
-- Never invent a delete capability. Quarantine is the only removal path.
-- Respect `MAX_SNIPPET_CHARS` and `ALLOWLIST_DIRS` for content egress.
+- Never invent a delete capability. The trash is the only removal path (`tests/core/test_no_delete.py`).
+- Respect the egress and sensitivity policy for any content that leaves the machine.
 - Use pathlib everywhere; keep Windows path handling correct.
 - Journal every destructive op so `undo_last` always works.
 - Prefer idempotent operations; re-running a plan must not double-apply.
-- Any change that reads or writes a path derived from `config.settings._USER_CONFIG_DIR`, or introduces a new `Path.home()`/`os.path.expanduser`-derived path that touches `~/.telcontar/`, must be manually verified not to leak into the real `~/.telcontar/` during a test run (e.g. `ls -la ~/.telcontar/` before/after `pytest`) as part of that change's own test pass. The global `_isolated_user_config_dir` autouse fixture in `tests/conftest.py` only patches `_USER_CONFIG_DIR` — a hardcoded `Path.home()` call that bypasses it (writing/reading `~/.telcontar` directly instead of going through `_USER_CONFIG_DIR`) would leak silently; this class of bug has already happened once, via AgentBridge/QueryBridge session checkpointing before the fixture existed.
+- Any change that introduces a `Path.home()`/`os.path.expanduser`/`platformdirs`-derived path, or a path that touches `~/.telcontar/` or the 2.x user data/config dirs, must be manually verified not to leak into the real user state during a test run (e.g. `ls -la ~/.telcontar/ ~/.local/share/telcontar` before/after `pytest`) as part of that change's own test pass. The global `_isolated_tct_home` autouse fixture in `tests/conftest.py` only sets `TCT_HOME` — a hardcoded `Path.home()` call that bypasses `telcontar.core.home` would leak silently; this class of bug has already happened once in 1.x, via session checkpointing before the isolation fixture existed.
 
 ## Branch Model
 
@@ -281,7 +254,7 @@ Releases are always tagged on `main`: first merge the `develop` → `main` PR (p
 
 CI then runs `uv build` and creates a GitHub Release with the wheel + sdist attached and auto-generated notes — marked **prerelease** when the tag contains `a`, `b`, or `rc`. It also publishes to PyPI when the `PYPI_ENABLED` repo variable is `true` (otherwise that job is skipped).
 
-- The same tag also triggers `.github/workflows/windows-build.yml`, which builds a PyInstaller Windows zip (`telcontar-X.Y.Z-windows-x64.zip` + `.sha256`, with a provenance attestation) and attaches it to the release. A failed Windows build does not block the wheel/sdist/PyPI release — check that the zip is attached when verifying the release.
+- The release workflow calls `.github/workflows/windows-build.yml` (reusable), which builds, for x64 and arm64, a PyInstaller zip and an unsigned per-user MSI (WiX), plus the Claude Desktop `.mcpb` extension, each with a `.sha256`, a CycloneDX SBOM and a provenance attestation; `release.yml` also writes a source SBOM. Check that all of them are attached when verifying the release. Run **Actions → Release → Run workflow** (`dry_run`, default true) to rehearse the whole chain on a branch without publishing.
 - **Do NOT** manually `uv build` + `gh release create` — CI does it, and a manual `gh release create` conflicts with the auto-created release ("release with the same tag name already exists").
 - To improve the auto-generated notes, run `gh release edit <tag> --notes-file <file>` after the workflow has published.
 
@@ -316,6 +289,8 @@ All seven — `feature-forecast`, `sprint-planner`, `doc-keeper`, `/test-select`
 - All items must use `- [ ] X1 · description` format (checkbox + label). Plain `- ` bullets are invisible to dev-pipeline.
 - If an item depends on a later-listed item, note it inline: `(requires: C5)`. dev-pipeline uses this to detect and handle prerequisite inversion — implementing the dependency first and noting the reordering in the commit body.
 - Example: `- [ ] C3 · execute_plan — ... (requires: C5)`
+- **Gates:** an unchecked item tagged `[gate]` (e.g. `- [ ] AC12 · ◆ Gate G0 — … [gate]`, followed by a `> #### ◆ Gate` checklist block) is a user validation point. dev-pipeline never implements or ticks it; since it stays unchecked, its phase stays the active milestone, so no sprint starts the next phase until the user ticks the gate and fills its `**Outcome:**` line.
+- 2.x items (Phases 28–38) cite requirement IDs and the `docs/developer/v2/specs/` page that details them; each phase ends with an acceptance item, then (for some phases) a gate.
 
 ## Concurrent sessions
 
@@ -339,24 +314,3 @@ global, not project files — the same re-read-before-multi-edit discipline stil
 if you're editing one of them directly (e.g. during a genericization pass), but the
 concurrency risk is lower: they're shared across projects and edited far less often than
 `ROADMAP.md`.
-
-## Roadmap / Future
-
-- Relax `APPROVAL_MODE` to `destructive_only` once trusted.
-- Persistent embedding index for semantic search (optional Stack C add-on).
-- Reusable MCP server consumable by other MCP hosts (e.g., Claude Desktop).
-- Batch/parallel extraction for large trees.
-- Fix `destructive_only`'s behavior to match its documentation: `CLAUDE.md`/the
-  user guide say it lets read-only ops (`index`, `summary`) run without approval,
-  but `execute_plan` currently gates on every mode except `never`, and
-  `write_index`/`write_summary` are ungated in every mode. Found during Phase 25
-  planning; deliberately left unfixed there to keep that sprint's scope to Z5.
-- Web-UI editor for `.organizer/memory.md` (Phase 25 Z5 shipped agent-write +
-  file-read only; hand-editing the file currently requires an external text
-  editor).
-- Consecutive-analysis-failure circuit breaker: today a bad LLM config (wrong
-  model, etc.) burns through an entire corpus's analysis batches — each failing
-  once, retrying once, then getting skipped — before Z2's mid-session reload
-  (Phase 25) gets a chance to help. Abort analysis after some number of
-  consecutive failed batches with an actionable error, and/or re-queue batches
-  skipped before a successful reload.

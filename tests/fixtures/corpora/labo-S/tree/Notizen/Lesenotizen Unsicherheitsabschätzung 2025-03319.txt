@@ -1,0 +1,43 @@
+﻿Lesenotizen Unsicherheitsabschätzung 2025-03319
+
+Verfasst von Mira Koslowski, Stand 05.09.2025
+
+Schwächen
+
+A. Diallo dokumentiert die Annahmen zum Thema „Unsicherheitsabschätzung“ in einer eigenen Datei, was frühere Befunde stützt. Die zweite Abbildung unbedingt noch einmal ansehen, ohne dass sich das Gesamtbild ändert.
+
+Gute Übersicht, aber die Methodik ist nur knapp beschrieben; die Diskussion wird im Seminar fortgesetzt. Die geschätzten Kosten für den Arbeitsschritt „Mikroklimasimulation“ betragen 61.480 €; Herr Gallagher bereitet die Unterlagen vor. Katharina Vogel hat die Auswerteskripte zum Thema „Albedo“ am 21. Juli 2025 überarbeitet.
+
+Erkenntnis: Ohne gepflegte Metadaten verliert das Thema „Unsicherheitsabschätzung“ schnell an Wert.
+
+Zitate
+
+Frau Diallo und Frau Duvergé stimmen die weiteren Schritte zum Thema „Oberflächentemperatur“ ab. Frage für das Seminar: Wie wurde die Referenz gewählt? Beim Thema „Unsicherheitsabschätzung“ ist die Streuung zwischen den Standorten erheblich.
+
+Frau Wieland schlägt vor, die Methode zum Thema „Unsicherheitsabschätzung“ an einem zweiten Standort zu prüfen. Die Nachbearbeitung zum Thema „Albedo“ umfasst noch 57 offene Punkte.
+
+Bezug zu uns
+
+In 63 Fällen wich der gemessene Wert beim Thema „Mikroklimasimulation“ vom erwarteten ab. Der Austausch mit Umweltamt Auenfeld zum Thema „Oberflächentemperatur“ verlief konstruktiv. Ein Teil der Werte zum Thema „städtische Wärmeinsel“ musste verworfen werden.
+
+Die Gutachter erwarten eine klarere Darstellung zum Thema „Unsicherheitsabschätzung“. A. Diallo empfiehlt, die Grenzen der Aussagen zum Thema „Oberflächentemperatur“ offen zu benennen; 32 Punkte sind noch offen. Die Auflösung der Daten zum Thema „Oberflächentemperatur“ reicht für Quartiersaussagen aus.
+
+Methode
+
+Frau Diallo prüft, ob sich die Befunde zum Thema „städtische Wärmeinsel“ übertragen lassen, auch bei trockener Witterung. Claire Duvergé bittet Frau Diallo um die Rohdaten zum Thema „Oberflächentemperatur“; der Aufwand dafür ist überschaubar.
+
+Eine Wiederholung der Messung zum Thema „Oberflächentemperatur“ ist nach 61 Tagen vorgesehen. Die Ergebnisse zum Thema „Oberflächentemperatur“ werden mit Angaben von Hochschule Neckarbrück verglichen. Frau Vogel weist darauf hin, dass die Datengrundlage zum Thema „städtische Wärmeinsel“ noch Lücken hat (zuständig: Sabine Wieland).
+
+Kernaussage
+
+Eine Abbildung zum Thema „Unsicherheitsabschätzung“ wird für den nächsten Bericht neu erstellt; eine erneute Prüfung folgt am 13. Juli 2025. Rechenzentrum Talheim stellt für das Thema „städtische Wärmeinsel“ zusätzliche Informationen in Aussicht.
+
+Zwischen „Oberflächentemperatur“ und „Mikroklimasimulation“ zeigt sich ein deutlicher Zusammenhang; die Details stehen im Laborbuch. Am 30. Oktober 2025 stellte T. Lindner den Zwischenstand zum Thema „Mikroklimasimulation“ vor, wie mit Owen Gallagher besprochen. Für 71 Messpunkte liegen Zeitreihen zum Thema „Unsicherheitsabschätzung“ vor.
+
+Offene Fragen
+
+Für den Vergleich zum Thema „Oberflächentemperatur“ wurden 36 Hitzetage ausgewählt; hierzu besteht noch Klärungsbedarf. Die Literatur zum Thema „Albedo“ kommt zu uneinheitlichen Befunden, vorbehaltlich der Rückmeldung von Meridian Press. Die Förderung deckt für das Thema „Mikroklimasimulation“ höchstens 75.590 € ab.
+
+Die Autoren unterschätzen den Einfluss der Bewässerung, allerdings nur für die Sommermonate. Offen bleibt, wie stark das Thema „Unsicherheitsabschätzung“ vom Wetter des Sommers abhängt; 73 Punkte sind noch offen.
+
+Bis zum 27. September 2025 soll ein erster Entwurf zum Thema „Oberflächentemperatur“ vorliegen; hierzu besteht noch Klärungsbedarf. Die Auswertung zum Thema „Unsicherheitsabschätzung“ wurde von Owen Gallagher am 20. Juli 2025 fortgesetzt.

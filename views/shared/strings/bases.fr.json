@@ -1,0 +1,22 @@
+{
+  "title": "Bases",
+  "none": "Confiez un dossier à telcontar. Il lit les documents, et ne déplace rien sans votre accord.",
+  "missing": "Dossier introuvable",
+  "new": "Ajouter un dossier",
+  "path": "Chemin complet du dossier",
+  "name": "Nom (facultatif)",
+  "profile": "Type de documents",
+  "create": "Ajouter et scanner",
+  "creating": "Lecture du dossier…",
+  "forget": "Retirer de la liste",
+  "forget_hint": "Retire seulement la base de cette liste. Le dossier et ses fichiers restent.",
+  "migrate": "telcontar 1.x a organisé {folder}. La version 2 peut reprendre ce que la version 1 savait. Aucun document ne bouge et rien n'est supprimé.",
+  "about": "Une base est un dossier que telcontar connaît. Ouvrez-en une pour voir où elle en est.",
+  "new_about": "Les fichiers restent à leur place. telcontar ajoute un dossier .tct à côté d'eux.",
+  "path_example": "C:\\Users\\moi\\Documents",
+  "profile_generic": "Tous types de documents",
+  "profile_is_it_project": "Projet informatique",
+  "profile_personal_files": "Papiers personnels",
+  "profile_research_papers": "Articles de recherche",
+  "migrate_do": "Migrer et scanner"
+}

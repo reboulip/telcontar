@@ -1,0 +1,22 @@
+name: Fresh dependencies
+
+# The lock file does not pin the readers (lxml, openpyxl, pypdfium2) in a user's install: a release
+# that changes what they give would break the extraction without any commit here.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+jobs:
+  extraction:
+    name: Text extraction with the newest dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Upgrade every dependency, then run the extraction tests
+        run: |
+          uv sync --upgrade --group test
+          uv run --group test pytest tests/core/test_extraction_docx.py tests/core/test_extraction_text.py -q --tb=short

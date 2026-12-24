@@ -1,0 +1,43 @@
+# Advisories that `pip-audit` (the `audit` job of ci.yml) must not fail on.
+# One per line: the advisory id, then `# why it does not apply or cannot be fixed yet, review by YYYY-MM-DD`.
+# Anything else in this file is ignored. Remove a line as soon as the locked dependency is fixed.
+CVE-2026-112940  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112913  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112907  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112938  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112936  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112910  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112909  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112911  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112939  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112915  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112935  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112912  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-112908  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144352  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144336  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144404  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144391  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144393  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144386  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144385  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144333  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144382  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144335  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144342  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144395  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144403  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144353  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144394  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144340  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144387  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144405  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144383  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144384  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144389  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144392  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144339  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144334  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144338  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144381  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-144388  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01

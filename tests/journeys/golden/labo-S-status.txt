@@ -1,0 +1,13 @@
+Base « base »  profile generic, 165 documents tracked
+╭─────────────┬────────────────────────────────────────────────────────────────────────╮
+│ Files       │ new 8       unchanged 135   modified 5   moved 10   missing 5          │
+│             │ ignored 2   duplicate 20                                               │
+├─────────────┼────────────────────────────────────────────────────────────────────────┤
+│ Knowledge   │ L0 0       L1 158       L2 0            L3 0        L4 0   stale 0     │
+│             │ failed 0   excluded 0   quarantined 0   trashed 0                      │
+├─────────────┼────────────────────────────────────────────────────────────────────────┤
+│ Reliability │ all 27 %      title 50 %   type 0 %   summary 0 %   date 54 %          │
+│             │ author 56 %                                                            │
+╰─────────────┴────────────────────────────────────────────────────────────────────────╯
+Suggestion: analyse the 8 new documents
+Suggestion: review the 20 duplicates → tct duplicates

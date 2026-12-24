@@ -1,8 +1,12 @@
 name: Windows build
 
-# Builds the standalone Windows bundle (PyInstaller one-dir, zipped) and smoke-tests
-# it. Called by release.yml on every v* tag; run it by hand (Actions → Windows build →
-# Run workflow) to check the bundle without cutting a release.
+# The Windows packages, unsigned (ADR-20), for x64 and ARM64 (D-14): the PyInstaller bundle
+# (one-dir) as a zip, a per-user MSI around it (WiX 7.0.1, D-09; the zip stays beside it, D-10),
+# and, from each zip, the Claude Desktop extension (.mcpb). Every file gets a .sha256 and a build
+# provenance attestation. Called by release.yml (on every v* tag, and by its dry run); run it by
+# hand (Actions → Windows build → Run workflow) to check the packages without cutting a release.
+# Artifacts: windows-x64, windows-arm64 and windows-mcpb (release.yml takes windows-*), plus the
+# MSI check evidence as msi-check-<arch>.
 
 on:
   workflow_call:
@@ -10,13 +14,31 @@ on:
 
 permissions:
   contents: read
-  id-token: write       # sign the build provenance attestation
+  id-token: write       # sign the build provenance attestations
   attestations: write
 
 jobs:
   build:
-    name: Build & smoke-test Windows bundle
-    runs-on: windows-latest
+    name: Build & check Windows packages (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64, machine: AMD64 }
+          - { os: windows-11-arm, arch: arm64, machine: ARM64 }
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      mcpb: ${{ steps.version.outputs.mcpb }}
+    env:
+      WIX_VERSION: "7.0.1"
+      # ARM64: a uv-managed Python, as in ci-windows.yml, so that it is native and not an x64 one
+      # under emulation (checked below). x64 takes any Python of the version below.
+      UV_PYTHON_PREFERENCE: ${{ matrix.arch == 'arm64' && 'only-managed' || 'managed' }}
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
 
@@ -24,44 +46,220 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.14"  # the newest one with onnxruntime wheels
 
+      # WiX 7 is a .NET 8 tool (it rolls forward to a later .NET).
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # Copied from ci-windows.yml. relate-db has no win_arm64 wheel on PyPI: uv builds its sdist
+      # (hash pinned in uv.lock) with Rust, and clang for ring (about 6 minutes, then cached).
+      - name: Rust and LLVM for the relate-db sdist (ARM64)
+        if: matrix.arch == 'arm64'
+        shell: powershell
+        run: |
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          rustup default stable
+          Add-Content $env:GITHUB_PATH "$env:ProgramFiles\LLVM\bin"
+          rustc --version
+
+      # The [local] extra (tier 0) ships; the default dev group (LadybugDB, pytest...) does not.
+      # Every `uv run` below uses --no-sync so that it keeps exactly this environment.
       - name: Install build dependencies
-        run: uv sync --group build
+        run: uv sync --locked --no-default-groups --group build --extra local
+
+      - name: Check the Python architecture
+        run: uv run --no-sync python -c "import platform, sys; m = platform.machine(); print(m, sys.version); assert m == '${{ matrix.machine }}', 'not a native ${{ matrix.arch }} Python'"
+
+      - name: Versions
+        id: version
+        run: uv run --no-sync python packaging/windows/version.py >> $env:GITHUB_OUTPUT
 
       - name: Build bundle
-        run: uv run pyinstaller --noconfirm packaging/windows/telcontar.spec
+        run: uv run --no-sync pyinstaller --noconfirm packaging/windows/telcontar.spec
 
-      # Gate: the frozen exe must start, report its version, and complete an MCP
-      # handshake with its own server subprocess. A bundle that fails this is
-      # never uploaded.
+      # Gate: the frozen exe must start, run a real init and scan, answer an MCP handshake, run
+      # tct setup against a fake model and ship the skills. A bundle that fails is never packaged.
       - name: Smoke-test bundle
-        run: uv run python packaging/windows/smoke_test.py dist/telcontar
+        run: uv run --no-sync python packaging/windows/smoke_test.py dist/telcontar
 
-      - name: Package
+      - name: Package (zip and MSI)
         id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          MSI_VERSION: ${{ steps.version.outputs.msi }}
         run: |
-          $version = uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
-          $name = "telcontar-$version-windows-x64"
+          $name = "telcontar-$env:VERSION-windows-${{ matrix.arch }}"
           Move-Item dist/telcontar "dist/$name"
-          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
-          $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLower()
-          "$hash  $name.zip" | Out-File "dist/$name.zip.sha256" -Encoding ascii
-          "zip=dist/$name.zip" >> $env:GITHUB_OUTPUT
-          "sha=dist/$name.zip.sha256" >> $env:GITHUB_OUTPUT
+          $bundle = (Resolve-Path "dist/$name").Path
+          Compress-Archive -Path $bundle -DestinationPath "dist/$name.zip"
 
-      # Lets a user (or their IT team) verify the zip came from this repo's
-      # workflow:  gh attestation verify <zip> --repo reboulip/telcontar
+          $tools = "$env:RUNNER_TEMP\wix-tool"
+          dotnet tool install wix --version $env:WIX_VERSION --tool-path $tools
+          if ($LASTEXITCODE -ne 0) { throw "wix install failed" }
+          # The "next" MSI (same bundle, a higher version) only serves the upgrade check below.
+          $v = [version]$env:MSI_VERSION
+          $next = "$($v.Major).$($v.Minor).$($v.Build + 1)"
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\next" | Out-Null
+          $builds = [ordered]@{ "dist/$name.msi" = $env:MSI_VERSION; "$env:RUNNER_TEMP\next\telcontar-next.msi" = $next }
+          foreach ($out in $builds.Keys) {
+            $version = $builds[$out]
+            & "$tools\wix.exe" build -acceptEula wix7 -arch ${{ matrix.arch }} `
+              -d Version=$version -d BundleDir=$bundle `
+              -intermediatefolder "$env:RUNNER_TEMP\wix-$version" -pdbtype none `
+              -o $out packaging/windows/telcontar.wxs
+            if ($LASTEXITCODE -ne 0) { throw "wix build $version failed" }
+          }
+
+          foreach ($file in "dist/$name.zip", "dist/$name.msi") {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $file -Leaf)" | Out-File "$file.sha256" -Encoding ascii
+          }
+          "name=$name" >> $env:GITHUB_OUTPUT
+          "next=$env:RUNNER_TEMP\next\telcontar-next.msi" >> $env:GITHUB_OUTPUT
+          $mb = { param($f) [math]::Round((Get-Item $f).Length / 1MB, 1) }
+          @(
+            "### Windows ${{ matrix.arch }} ($env:VERSION, MSI version $env:MSI_VERSION)", "",
+            "| File | MB |", "|---|---|",
+            "| $name.msi | $(& $mb "dist/$name.msi") |",
+            "| $name.zip | $(& $mb "dist/$name.zip") |"
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      # What was frozen, as CycloneDX: the packages of the build environment (a superset: it also
+      # lists the build tools). On ARM64 it includes relate-db built from its pinned sdist.
+      - name: SBOM (CycloneDX)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $sbom = "dist/telcontar-$env:VERSION-windows-${{ matrix.arch }}.cdx.json"
+          .venv/Scripts/cyclonedx-py.exe environment (Resolve-Path .venv/Scripts/python.exe).Path --of JSON -o $sbom
+          if ($LASTEXITCODE -ne 0) { throw "cyclonedx-py failed" }
+          $hash = (Get-FileHash $sbom -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path $sbom -Leaf)" | Out-File "$sbom.sha256" -Encoding ascii
+
+      # Install for this user without admin, tct on PATH, the smoke test of the installed program
+      # (MCP handshake included), upgrade to the "next" MSI, uninstall, no residue.
+      - name: Install, check, upgrade and uninstall the MSI
+        run: |
+          ./packaging/windows/msi_check.ps1 -Msi "dist/${{ steps.package.outputs.name }}.msi" `
+            -MsiNext "${{ steps.package.outputs.next }}" -OutDir "$env:RUNNER_TEMP\msi-check"
+
+      # Lets a user (or their IT team) check a file came from this repository's workflow:
+      #   gh attestation verify <file> --repo reboulip/telcontar
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: ${{ steps.package.outputs.zip }}
+          subject-path: |
+            dist/${{ steps.package.outputs.name }}.zip
+            dist/${{ steps.package.outputs.name }}.msi
+            dist/*.cdx.json
 
-      - name: Upload bundle
+      - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: windows
+          name: windows-${{ matrix.arch }}
           path: |
-            ${{ steps.package.outputs.zip }}
-            ${{ steps.package.outputs.sha }}
+            dist/${{ steps.package.outputs.name }}.zip
+            dist/${{ steps.package.outputs.name }}.zip.sha256
+            dist/${{ steps.package.outputs.name }}.msi
+            dist/${{ steps.package.outputs.name }}.msi.sha256
+            dist/*.cdx.json
+            dist/*.cdx.json.sha256
+          if-no-files-found: error
+
+      - name: Upload the MSI check evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: msi-check-${{ matrix.arch }}
+          path: ${{ runner.temp }}/msi-check/
+          if-no-files-found: warn
+
+  # `mcpb pack` only zips the files with the manifest, so one job packs both architectures. It runs
+  # only when both builds passed.
+  mcpb:
+    name: Claude Desktop extension (.mcpb)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      MCPB_VERSION: ${{ needs.build.outputs.mcpb }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download the zips
+        uses: actions/download-artifact@v4
+        with:
+          pattern: windows-*
+          path: bundles
+          merge-multiple: true
+
+      # The packer and its dependencies come from the lockfile (integrity hashes), no scripts run.
+      - name: Install the extension packer
+        run: npm ci --ignore-scripts --prefix packaging/windows/mcpb-tools
+
+      - name: Lay out, validate and pack
+        run: |
+          $mcpb = (Resolve-Path packaging/windows/mcpb-tools/node_modules/.bin/mcpb.cmd).Path
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($arch in "x64", "arm64") {
+            $name = "telcontar-$env:VERSION-windows-$arch"
+            $ext = "$env:RUNNER_TEMP\ext-$arch"
+            Expand-Archive "bundles/$name.zip" "$env:RUNNER_TEMP\extract-$arch"
+            New-Item -ItemType Directory -Force $ext | Out-Null
+            Move-Item "$env:RUNNER_TEMP\extract-$arch\$name" "$ext\server"
+            $manifest = Get-Content packaging/windows/mcpb/manifest.json -Raw | ConvertFrom-Json
+            $manifest.version = $env:MCPB_VERSION
+            $manifest | ConvertTo-Json -Depth 10 | Set-Content "$ext\manifest.json" -Encoding utf8NoBOM
+            & $mcpb validate "$ext\manifest.json"
+            if ($LASTEXITCODE -ne 0) { throw "mcpb validate failed ($arch)" }
+            & $mcpb pack $ext "dist/$name.mcpb"
+            if ($LASTEXITCODE -ne 0) { throw "mcpb pack failed ($arch)" }
+
+            # pack leaves out files by name (*.map, *.log, .env*...): list them, and fail when the
+            # program or a web view (MCP Apps resources) is among them.
+            $root = (Resolve-Path "$ext\server").Path
+            $source = Get-ChildItem $root -Recurse -File | ForEach-Object {
+              'server/' + $_.FullName.Substring($root.Length + 1).Replace('\', '/') }
+            $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "dist/$name.mcpb").Path)
+            $packed = [Collections.Generic.HashSet[string]]::new([string[]]$zip.Entries.FullName)
+            $zip.Dispose()
+            $dropped = @($source | Where-Object { -not $packed.Contains($_) })
+            "${arch}: $($dropped.Count) bundle files left out by mcpb pack" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+            $dropped | ForEach-Object { "  $_" }
+            $views = @($source | Where-Object { $_ -like 'server/_internal/telcontar/web/views/*.html' })
+            if ($views.Count -eq 0) { throw "no web view in the bundle ($arch)" }
+            $needed = @('server/tct.exe') + $views
+            if ($missing = @($needed | Where-Object { -not $packed.Contains($_) })) { throw "pack left out $missing" }
+
+            $hash = (Get-FileHash "dist/$name.mcpb" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $name.mcpb" | Out-File "dist/$name.mcpb.sha256" -Encoding ascii
+            "$name.mcpb: $([math]::Round((Get-Item "dist/$name.mcpb").Length / 1MB, 1)) MB" |
+              Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.mcpb
+
+      - name: Upload the extensions
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-mcpb
+          path: |
+            dist/*.mcpb
+            dist/*.mcpb.sha256
           if-no-files-found: error

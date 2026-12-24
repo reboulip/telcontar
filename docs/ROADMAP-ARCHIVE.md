@@ -465,3 +465,145 @@ hard-stopping plan execution.
 - [x] V5 · Corpus browser — a sortable, filterable table over `.organizer/registry.json` (title, type, date, summary, entities) with a document detail pane (click a row to see its full summary, provenance, and entities) — merges the former V4 (document preview) into one screen; today only reachable by asking the agent.
 
 ---
+
+> #### ◆ Break 4 — resolved (full user test, 2026-08-09)
+>
+> - Has the web UI earned enough trust to delete the TUI? There is no rush; carrying it
+>   costs almost nothing now that the shared helpers are extracted (Phase 18 S1).
+> - Is there a real headless/SSH use case worth keeping the TUI permanently for? (If
+>   yes, this phase is cancelled, and the answer is "both, forever" -- a legitimate
+>   outcome, not a failure.)
+> - Any parity gap that only showed up in daily use?
+>
+> **Outcome:** retire it. The full user test found the web UI trustworthy enough, raised
+> no headless/SSH use case, and the gaps it did find were UX polish (French-language
+> feedback, becoming Phase 23 below), not missing parity.
+
+---
+
+## Phase 22 — Retire the TUI
+
+*(Break 4 above resolved: the web UI has earned the TUI's retirement.)*
+
+- [x] W1 · Delete `host/app.py` and `tests/test_app_ui.py`; remove the `--tui` flag.
+- [x] W2 · Drop `textual` and `textual-dev` from `pyproject.toml` (note: `textual-dev` transitively provides `textual-serve`, the terminal-in-a-browser fallback — removing it drops that too).
+- [x] W3 · Docs sweep — 11 files currently mention Textual/TUI (42 occurrences), heaviest in `docs/user-guide/how-it-works.md`, `docs/getting-started/quickstart.md`, `docs/index.md`; prune the `test-select` scope-table rows for the deleted files.
+
+---
+
+## Phase 23 — Web UI polish from live user testing
+
+*(French-language UX feedback from the full user test that resolved Break 4 above: organize-screen clarity, plan-review polish, corpus browser navigation, and related polish. Session switching (mentioned in that feedback) is deferred to Phase 24 as V7 — it needs its own design pass.)*
+
+- [x] X1 · Keep the target directory visible in the main content area for the whole run (not just before it starts, `host/web/main.py`'s `directory_overview()`), and highlight the selected folder in the sidebar treeview. [#41]
+- [x] X2 · Investigate and fix chat text not being selectable/copyable — likely lead: the sidebar-resize drag handler's `document.body.style.userSelect = 'none'` not resetting when a drag ends outside the browser window. [#42]
+- [x] X3 · Interleave V16 activity/stage messages chronologically into the conversation thread itself (merge `session.transcript` and `session.activity_log` in `host/web/main.py`), instead of a separate column; `steplog.py`'s per-tool-call step log stays in its own drawer. [#43]
+- [x] X4 · Teach `plan_tree_diff` (`host/format.py`) to chain same-file rename+move ops the way `execute_plan` (`server/tools.py`) already does, so each file appears once in the before/after view. [#44]
+- [x] X5 · Add a "Reveal in file explorer" action to the plan approval dialog that opens the OS file manager with `plan_ops.json` selected. [#45]
+- [x] X6 · Add a label/tooltip to the plan "after" view checkboxes explaining that unchecking excludes that op from execution. [#46]
+- [x] X7 · Add vertical connector lines and denser row spacing to all tree views — the sidebar file tree and the plan before/after tree. [#47]
+- [x] X8 · Guard the quarantine dir name against agent-proposed taxonomy folder names (case/locale-insensitive) in `server/guards.py`, and steer the taxonomy prompt away from quarantine-adjacent naming. [#48]
+- [x] X9 · Add a document preview pane to the organize/run screen, reusing the corpus browser's (V5) detail-pane approach. [#49]
+- [x] X10 · Add periodic polling (or a manual refresh) to the corpus browser so it reflects `execute_plan` renames/moves, matching the run page and sidebar tree's existing poll pattern. [#50]
+- [x] X11 · Add persistent shell navigation (tabs: Conversation | Corpus | Query | Settings) so users can move freely between views. [#51]
+- [x] X12 · In the corpus browser, trigger the document detail pane from a title/row click instead of the selection checkbox; remove the checkbox. [#52]
+- [x] X13 · Design and wire in an SVG telcontar logo (White Tree of Gondor + branching roots) matching the gold/silver theme and elvish display face (Phase 19 T8), in the browser tab/header. [#54]
+- [x] X14 · Split `docs/developer/modules.md` and `docs/developer/architecture.md` (~880 lines each) into smaller per-area pages and rebuild the `mkdocs.yml` nav — doc-keeper cost scales with page size and both files are touched by nearly every wave. [deferred]
+
+*Once Phase 22 and Phase 23 are both done, telcontar is ready to cut its first official release.*
+
+---
+
+## Phase 24 — Corpus intelligence surfaces and miscellaneous
+
+*(Split out from Phase 21's former Break 3: unlike V4/V5 — which surface data the agent already narrates in the transcript — this is new product surface with no settled design yet. Items use a fresh `Y`-series label — Phase 21 already used `V6`/`V7`/`V10`–`V17` for different, shipped features; see `docs/developer/architecture/web-ui.md`.)*
+
+- [x] Y1 · Knowledge-graph view — `server/graph.py` already builds the graph; currently invisible. Rendering: a ranked-actors table as the primary, sortable surface, with an optional force-directed graph panel behind a toggle (default off); fixed node/edge caps plus a "Top N actors" selector; document/entity/event kind filters, event nodes off by default (naive substring entity↔event matching floods the graph otherwise); node click opens a detail pane (reusing the corpus browser's doc-pane component for document nodes). Own route/nav tab.
+- [x] Y2 · Session list/switch/resume view, full scope including cross-restart live resume — persist the session list (target directory, timestamps, status) and enough of each session's LLM history to replay it; add a view to list sessions (grouped by target) and switch between live ones; "Resume" on a dead session re-opens the MCP server subprocess for its target and replays the persisted history into a fresh agent loop, falling back to a read-only transcript view if replay isn't possible. Persist metadata (home index) separately from transcript/history snapshots (per-target `.organizer/`), never LLM-derived corpus text in the home directory. [#53]
+- [x] Y3 · Start telcontar in the current working directory by default (not the home folder), keeping the landing-page picker and its "go up a level" controls usable so a different folder can still be chosen; scope the sidebar tree view to the resolved start directory's sub-tree; fall back to the home folder if the cwd is unreadable. [#62]
+- [x] Y4 · Fix Azure OpenAI integration `404 Resource Not Found` — align client config with Azure's `AzureOpenAI` pattern (`api_version`, `azure_endpoint`, deployment name as `model`), detecting Azure by an explicit `api_version` or an `*.azure.com` host so existing non-Azure configs are unaffected. [#61]
+- [x] Y5 · Add detailed debug logging around LLM endpoint calls (request/response summaries, errors, redacted of keys/content) to aid corporate/Azure troubleshooting; always on, file-only, no flag. [#60]
+- [x] Y6 · Quarantine (or fallback: rename with `_empty_` prefix) folders emptied by `execute_plan` moves, per the non-destructive safety rule (`server/guards.py`); disposal policy configurable via an `EMPTY_FOLDER_POLICY` setting (default: quarantine), fully journaled and undoable via `undo_last`. [#57]
+- [x] Y7 · Add markdown rendering for chat messages (prompts and LLM output) in the web UI conversation view, sanitized client-side (DOMPurify) and with remote image loads blocked via CSP `img-src`, since assistant turns can echo attacker-planted document text. [#56]
+- [x] Y8 · Fix header contrast in dark theme — darken the gold background so the Telcontar logo/title/nav links stay readable. [#55]
+- [x] Y9 · Move the document preview pane into the same area as command/step inspection in conversation mode (lower-left), so opening one replaces the other. [#58]
+
+---
+
+## Phase 25 — Reliability, run configuration & session memory
+
+*(Post-release follow-ups from the GH issue backlog. Items use a fresh `Z`-series label.)*
+
+- [x] Z1 · Collapse repeated "Reading documents…" / "Recording documents in memory…" activity-log entries during multi-document batches — `Narrator`/`add_activity` (`host/narration.py`, `host/web/session.py`) only collapse *consecutive* identical phrases, so interleaved batch tool calls (`host/agent.py`) defeat it; collapse by phrase across a batch instead. [#65]
+- [x] Z2 · Let an in-flight analysis run recover from a bad LLM config (wrong model name, HTTP 429) without a full telcontar restart — `AgentBridge`/`QuerySession` (`host/web/bridge.py`) build the OpenAI/Azure client once via `make_client` (`host/llm.py`) and hold it for the session's lifetime; add a reload path that re-reads `Settings` (`config/settings.py`) and rebuilds the client mid-session after the user edits config. [#67]
+- [x] Z3 · Make the analysis batch size user-settable at run start instead of the hardcoded `_ANALYZER_BATCH_SIZE = 10` (`host/agent.py`) — thread a new `Settings` field through `for_target()` (`config/settings.py`) and expose an input near the steering-instructions starter UI (`host/web/main.py`). [#66]
+- [x] Z4 · Change the initial steering-instructions field from `ui.input` to `ui.textarea` in `host/web/main.py`'s starter column, so the first prompt after target-directory selection accepts multi-line detailed instructions. [#68]
+- [x] Z5 · Add a persistent per-directory `memory.md` under `.organizer/` (`memory_path` in `config/settings.py`'s `Settings`/`for_target`, resolved via a new `resolve_memory_path()` in `host/paths.py`) holding user instructions and decisions that carry across sessions over the same target directory; fold it into the system/steering prompt build (`host/agent.py`) alongside existing steering-instruction handling. [#64]
+
+---
+
+## Phase 26 — Existing-structure awareness
+
+*(Follow-ups from the GH issue backlog. Single-letter labels A–Z are all used, so items use a fresh `AA`-series label.)*
+
+- [x] AA1 · Make the organize flow aware of an existing directory tree, whether left by an earlier telcontar session or built by hand — detect and assess it before taxonomy design, feed it into the taxonomy prompt (`host/agent.py`), ask the user whether to keep or replace it, and when it is replaced move the old folders to quarantine (`server/guards.py`, `execute_plan`), journaled and undoable. [#70]
+- [x] AA2 · Add a headless `telcontar --auto-class` CLI mode (`host/main.py`, no UI, CLI output only) for a target that already has telcontar setup (`.organizer/` plus `INDEX.md`) — analyze new documents, record them in the registry, and move them into the existing directory structure without an approval prompt and without proposing any structure change. [#71]
+
+---
+
+## Phase 27 — LLM compatibility, install docs & folder status
+
+*(Follow-ups from the GH issue backlog.)*
+
+- [x] AB1 · Fix the Azure/OpenAI `400 … Function tools with reasoning_effort are not supported` error on recent models (e.g. `gpt-6-luna`) — add a user-configurable `llm_reasoning_effort` setting (`config/settings.py`, default unset = never sent; select in the web Settings view), and in `host/llm.py`'s `_CompletionsProxy.create` retry once with `reasoning_effort="none"` on the tools rejection (or without the parameter when it is unsupported), sticky per client and logged as a `compat` entry. [#74]
+- [x] AB2 · Make a settings change take effect in the live conversation — after "Settings changed — reconnected", the next turn must use the reloaded `Settings` and a rebuilt client: rewrite a superseded `model` kwarg in `host/llm.py`, switch `run_auto_class_cli` to `make_reloading_client`, and stop `save_user_config` leaving a stale plaintext `LLM_API_KEY` behind when the keyring save works. (requires: AB1) [#73]
+- [x] AB3 · Docs: recommend `uv tool install telcontar` (PyPI) over `uv tool install git+https://…` as the primary install path (`README.md`, `docs/getting-started/installation.md`). [#75]
+- [x] AB4a · Add a red/yellow/green folder-status indicator in the web UI tree view (red: no `.organizer`/registry; yellow: managed but files not yet in the registry; green: up to date) via a new read-only `host/web/folderstatus.py` with lazy, cached, per-root status scans and a legend on the landing page. [#76]
+- [x] AB4b · Add a quick "Auto-class" button (landing page, confirm dialog) that brings a yellow folder to green by running the AA2 headless mode as a background web job (`host/autoclass.py` `run_auto_class_for_target` with opt-in `record_in_place`, new `host/web/autoclass_jobs.py`). (requires: AB4a, AB1) [#76]
+
+---
+
+*(Phases 28 and 29 are the first two phases of the 2.x refonte. The plan header and its conventions stay in [ROADMAP.md](../ROADMAP.md).)*
+
+## Phase 28 — 2.x foundations and proofs of concept (spec phase 0)
+
+*(Spec: `specs/poc-plan.md`, `specs/testing-validation.md`. Before this sprint, outside it: create `maint/1.x` from tag `v1.3.0`, and the maintainer files the SignPath Foundation application — POC-7 needs its outcome (refused for now, 2026-11-29: Windows builds stay unsigned, signing is in the backlog). Spike code goes in `spikes/<poc>/` (never packaged); each POC writes a report page `docs/developer/v2/poc/<poc>.md` and adds it to `mkdocs.yml` nav in the same change.)*
+
+- [x] AC1 · Scaffold the 2.x package beside 1.x: `telcontar/` with `core/`, `cli/`, `daemon/`, `mcp/`, `web/`, `agent/` sub-packages; a `tct` console script printing the version (Typer); `telcontar` added to the wheel packages and to the ruff/mypy/ty paths; `tests/core/`, `tests/contract/`, `tests/journeys/`, `tests/support/` with a `TCT_HOME` autouse isolation fixture; `spikes/` and `benchmarks/` excluded from the wheel. 1.x keeps working unchanged (ADR-21).
+- [x] AC2 · Synthetic corpus factory, part 1 — `benchmarks/corpusgen/`: seeded world model, deterministic writers (docx, pptx, xlsx, pdf, md, txt, eml, csv, png), ground-truth manifest + JSON schema, and the `sirh` corpus (French IS/IT project) in sizes S/M/L; S committed under `tests/fixtures/corpora/`, M/L generated into a gitignored cache; byte-identical regeneration test (`specs/testing-validation.md`, ADR-22). (requires: AC1)
+- [x] AC3 · Synthetic corpus factory, part 2 — the `household` (English) and `labo` (German/English) corpora; all planted phenomena of the spec table (duplicates, near-duplicates, version families, contradictions, poor fragments, reused slides, Office metadata incl. wrong ones, sensitivity labels, PII, protected/corrupt files, long paths, messy trees); questions with answers and source fragments for `sirh`; `mutate.py` seeded mutation sets with expected file-axis states. (requires: AC2)
+- [x] AC4 · POC-1 graph engine — LadybugDB vs DuckDB + DuckPGQ vs SQLite tables on `sirh` M/L projections, journey query set, install on Windows + Linux wheels, rebuild time, p50/p95, disk size, single-writer behaviour; go/no-go per `specs/poc-plan.md`; report `poc/graph-engine.md` (ADR-09, Q-07). (requires: AC3)
+- [x] AC5 · POC-2 MCP Python SDK v2 — minimal `MCPServer` with output-schema tool, subscribable resource, translated prompt titles, form elicitation, an MCP App resource, a job-returning long tool, server instructions; driven by SDK v2 and SDK 1.x clients (in a separate venv; 1.x pins `mcp<2`); manual check in Claude Code and opencode by the maintainer; report `poc/mcp-sdk-v2.md` with the SDK's gaps and workarounds (ADR-02). (requires: AC1)
+- [x] AC6 · POC-3 tier-0 local inference — GLiNER2.5-multi, GLiNER2.5-multi-Decide / GLiClass, EmbeddingGemma 300M / Qwen3-Embedding 0.6B + a reranker via ONNX Runtime on CPU, on the three S/M corpora (fr/en/de): accuracy, calibration, docs/s, peak RAM, size, licence/origin; go thresholds per spec; report `poc/local-inference.md` with chosen model per task and a non-Chinese alternative (ADR-14, Q-31). (requires: AC3)
+- [x] AC7 · POC-4 embedded runtime — Pydantic AI agent on the POC-2 server via its MCP client: tools, prompts, resources, elicitation callback, key from keyring, one OpenAI-compatible provider + optional local endpoint, streaming; dependency weight; report `poc/embedded-runtime.md`; fall back to evaluating fast-agent if a go criterion fails (ADR-15). (requires: AC5)
+- [x] AC8 · POC-5 view toolchain — plan-review view built (a) Vite + Preact (Svelte variant optional) single-file and (b) htmx + Alpine.js no-build; each rendered in the ext-apps example host and as a local page through one adapter; report `poc/view-toolchain.md` choosing the stack and the `views/` layout, Node in CI only (Q-16). (requires: AC5)
+- [x] AC9 · POC-6 daemon IPC — toy daemon: JSON-RPC over Windows named pipe and Unix socket, start lock, idle stop, `KbClient` used by a CLI and a stdio MCP relay, two concurrent writers to SQLite through the daemon; relay latency, access control (Windows check by the maintainer), client-kill behaviour; report `poc/daemon-ipc.md` (ADR-06, ADR-27).
+- [x] AC10 · POC-7 Windows packaging — CI job wrapping the existing PyInstaller output into an MSIX signed with a self-signed test certificate; maintainer installs it on a Windows VM without admin (PATH, a per-user registry verb, clean uninstall); MCPB `binary` server type check; SignPath application date and outcome recorded (step 1 of the SignPath checklist in `specs/integration-deployment.md`); report `poc/windows-packaging.md` with the package-format decision (ADR-20, Q-17).
+- [x] AC11 · Phase 28 acceptance — corpus factory tests green (determinism, schema validity, phenomenon counts per manifest); all seven POC pages present in `mkdocs.yml` nav and `mkdocs build --strict` green; `docs/developer/v2/decisions.md` updated with each POC outcome (ADR status → Accepted or amended); a short "Gate G0 brief" section appended to `docs/developer/v2/index.md` summarising decisions for the user. (requires: AC4, AC5, AC6, AC7, AC8, AC9, AC10)
+- [x] AC12 · ◆ Gate G0 — decisions recorded: user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G0 — decisions recorded
+>
+> - Read the seven POC reports and the G0 brief. Confirm: graph engine (LadybugDB or plan B), SDK v2 workarounds, tier-0 models and whether tier 0 is recommended per task, embedded runtime framework, view stack, IPC design, how a daemon started by `tct mcp` survives the MCP host on Windows (POC-6, S9). The package format is already decided (2026-11-29): unsigned per-user MSI; MSIX waits for signing.
+> - Confirm or amend ADR-24–30 if a POC informed them.
+> - Amend items of Phases 29–38 if a decision changed them.
+> - Run the maintainer checks listed as pending in the POC reports (Claude Code and opencode with POC-2; real LLM and Windows keyring with POC-4 (run `keystore.py check` first: 1.x uses the same keyring entry); Windows pipe cross-user refusal, or defer to G2, with POC-6; `.mcpb` in Claude Desktop with POC-7 (its MSIX checks are optional until signing is scheduled); Windows installs and laptop figures with POC-1 and POC-3; on a clean Windows PC without developer tools, check that LadybugDB and its `fts` extension load with the bundled OpenSSL DLLs (POC-1); with POC-5, a real MCP Apps client renders the plan view and records a decision, and check that it declares MCP Apps) and record each result in its report.
+>
+> **Outcome:** Validated on 2026-12-05 by the maintainer (G0 acceptance book, decision D-13: go); ticked and written by Claude Code at the maintainer's explicit request. Graph engine: Relate 1.5.0 by default, LadybugDB 0.23.0 as fallback, behind the graph access layer. Windows: 2.0 ships natively on x64 and ARM64, as an unsigned per-user MSI built with WiX 7.0.1 (zip as fallback). Approval without the form happens outside the model; unattended runs cannot apply a plan until the Phase 35 policy mode. Tier 0 is optional: entities and PII local, classification opt-in. Embedded agent: Pydantic AI without `pydantic-ai-skills`, Chat Completions and Responses selectable per provider, one keyring entry per provider. ADR-24 to ADR-30 confirmed. Deferred: opencode (Phase 32), cross-user pipe refusal on a client machine (gate G2). Details: `docs/developer/v2/decisions.md`, "Gate G0 decisions".
+
+---
+
+## Phase 29 — Repository, scan and document state L0–L1 (spec phase 1, part 1)
+
+*(Spec: `specs/repository.md`, `specs/document-state.md`, `specs/safety-policy.md` (invariants). The CLI does not exist yet: tests drive the core through `InProcessClient`.)*
+
+- [x] AD1 · Core foundations: `KbClient` interface + `InProcessClient` (ADR-27); local-state paths via `platformdirs` under one root overridable by `TCT_HOME` (ADR-26); user `config.toml` loading; structured error type with stable codes (`specs/mcp-surface.md` error list).
+- [x] AD2 · Port the 1.x safety primitives into `telcontar.core.safety`, with their tests rewritten against the new API: path confinement (symlink/junction escape refused), no-overwrite collision policy, injection-resistance delimiter (M10), keyring secret store; no import from `server/` or `host/` (ADR-21, `specs/safety-policy.md` invariants 2, 4, 5). **G0 amendment (2026-12-05):** the model key lives in one keyring entry per provider, own to 2.x; the 1.x entry (service `telcontar`, key `llm_api_key`) is only read, never modified or deleted (G0 point 2).
+- [x] AD3 · `.tct/` repository layer: `kb_init` (kb.toml schema v1, ULID `kb_id`), `.tctignore` via pathspec (`.tct/` and trash always excluded), JSONL shard writer/reader with last-write-wins, tombstones, atomic compaction, truncated-line recovery and sync-conflict-copy merge (ADR-25, `specs/repository.md` record files). Keep identifiers path-free and file access behind a `Source` interface (ADR-19). (requires: AD1)
+- [x] AD4 · Identifiers and document/content records: `doc_id` (ULID lineage) vs `content_id` (sha256), document and content record schemas with per-field provenance (`specs/document-state.md` provenance), version history on modification (ADR-24). (requires: AD3)
+- [x] AD5 · SQLite operational state (`state.db`): schema with migrations versioning, inventory tables, FTS5 table created empty, `rebuild` from `.tct/records/` (MEC-02, ADR-07). (requires: AD4)
+- [x] AD6 · Scanner: walk honouring `.tctignore`, size+mtime short-circuit then sha256, file-axis states new/unchanged/modified/moved/missing/duplicate/ignored, L0 records, scan as a resumable job object (job runner in-process for now) (MEC-03). (requires: AD5)
+- [x] AD7 · L1 pre-qualification: deterministic deductions from filename, path, Office core properties and PDF info (title, author, dates), recorded with sources `filename`/`path`/`embedded` and confidences; profile-agnostic until Phase 30's profiles (MEC-03, MEC-04). (requires: AD6)
+- [x] AD8 · Base history (MEC-07 part 1): `.tct/journal/history-YYYY-MM.jsonl` writer/reader, events for init, scan, record changes, migration; query API with paging and `since` (the future `tct log` / `kb_log`). (requires: AD3)
+- [x] AD9 · Phase 29 acceptance — on the three S corpora and `sirh` M: init → scan → seeded mutations (`mutate.py`) → rescan gives 100 % file-axis accuracy vs expected states; unchanged rescan hashes nothing; deleting `state.db` then rebuild gives identical state; compaction and crash-recovery property tests; `TCT_HOME` isolation check (`specs/document-state.md` acceptance 1–3). (requires: AD6, AD7, AD8)
+

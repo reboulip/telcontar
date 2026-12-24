@@ -1,0 +1,39 @@
+﻿Lesenotizen städtische Wärmeinsel 2024-95563
+
+Verfasst von Amara Diallo, Stand 29.12.2024
+
+Zitate
+
+Die Förderung deckt für das Thema „Unsicherheitsabschätzung“ höchstens 42.510 € ab; hierzu besteht noch Klärungsbedarf. Für den Vergleich zum Thema „Kalibrierung“ wurden 84 Hitzetage ausgewählt.
+
+Claire Duvergé schlägt vor, die Methode zum Thema „Unsicherheitsabschätzung“ an einem zweiten Standort zu prüfen; die Diskussion wird im Seminar fortgesetzt. Niklas Sommerfeld dokumentiert die Annahmen zum Thema „städtische Wärmeinsel“ in einer eigenen Datei; der Aufwand dafür ist überschaubar. Der Zeitplan für das Thema „Kalibrierung“ bleibt trotz der Verzögerung haltbar.
+
+Offene Fragen
+
+Am 26. Februar 2025 stellte Sabine Wieland den Zwischenstand zum Thema „städtische Wärmeinsel“ vor, ohne dass sich das Gesamtbild ändert. Die Auflösung der Daten zum Thema „Mikroklimasimulation“ reicht für Quartiersaussagen aus, wie mit B. Anders besprochen. Für 76 Messpunkte liegen Zeitreihen zum Thema „Unsicherheitsabschätzung“ vor.
+
+Institut für Stadtklima Auenfeld stellt für das Thema „Kalibrierung“ zusätzliche Informationen in Aussicht; die Details stehen im Laborbuch. Theresa Lindner hat die Auswerteskripte zum Thema „Unsicherheitsabschätzung“ am 29. November 2024 überarbeitet.
+
+Bezug zu uns
+
+Zitat für die Einleitung vormerken. Ein Teil der Werte zum Thema „Bodenfeuchte“ musste verworfen werden.
+
+Frau Duvergé empfiehlt, die Grenzen der Aussagen zum Thema „Mikroklimasimulation“ offen zu benennen; eine erneute Prüfung folgt am 8. November 2024. Die zweite Abbildung unbedingt noch einmal ansehen.
+
+B. Anders und O. Gallagher stimmen die weiteren Schritte zum Thema „Kalibrierung“ ab. Eine Abbildung zum Thema „Bodenfeuchte“ wird für den nächsten Bericht neu erstellt. Die Ergebnisse zum Thema „Mikroklimasimulation“ werden mit Angaben von Umweltamt Auenfeld verglichen, allerdings nur für die Sommermonate.
+
+Idee
+
+Offen bleibt, wie stark das Thema „Mikroklimasimulation“ vom Wetter des Sommers abhängt. Eine Wiederholung der Messung zum Thema „Unsicherheitsabschätzung“ ist nach 36 Tagen vorgesehen, vorbehaltlich der Rückmeldung von Stadtklima-Institut.
+
+Gute Übersicht, aber die Methodik ist nur knapp beschrieben; 5 Punkte sind noch offen. Theresa Lindner prüft, ob sich die Befunde zum Thema „Bodenfeuchte“ übertragen lassen, auch bei trockener Witterung. Die Autoren unterschätzen den Einfluss der Bewässerung.
+
+Die Gutachter erwarten eine klarere Darstellung zum Thema „Mikroklimasimulation“. Die geschätzten Kosten für den Arbeitsschritt „Bodenfeuchte“ betragen 49.520 €. Der Austausch mit Rechenzentrum Talheim zum Thema „Kalibrierung“ verlief konstruktiv (zuständig: Theresa Lindner).
+
+Nachlesen
+
+Birgit Anders bittet Herr Sommerfeld um die Rohdaten zum Thema „städtische Wärmeinsel“; Frau Duvergé bereitet die Unterlagen vor. Beim Thema „Bodenfeuchte“ ist die Streuung zwischen den Standorten erheblich, was frühere Befunde stützt.
+
+Bis zum 14. November 2024 soll ein erster Entwurf zum Thema „städtische Wärmeinsel“ vorliegen, auch bei trockener Witterung. In 21 Fällen wich der gemessene Wert beim Thema „Mikroklimasimulation“ vom erwarteten ab. Die Literatur zum Thema „Kalibrierung“ kommt zu uneinheitlichen Befunden.
+
+Erkenntnis: Beim Thema „städtische Wärmeinsel“ lohnt sich ein Probelauf vor der Messkampagne.

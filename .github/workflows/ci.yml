@@ -5,9 +5,26 @@ on:
     branches: [main]
 
 jobs:
+  # The locked runtime closure (every extra) against the advisory databases. A finding fails the
+  # job unless .github/pip-audit-exceptions.txt names it with a reason and a review date.
+  audit:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Audit the locked dependencies
+        run: bash scripts/pip-audit.sh
+
   ci:
     name: Lint, type-check & test
     runs-on: ubuntu-latest
+    env:
+      TCT_REQUIRE_GRAPH_ENGINES: "1"  # a missing graph engine fails the suite instead of skipping
+      TCT_REQUIRE_BROWSER: "1"  # the view page test runs in the runner's Chrome, never skipped
 
     steps:
       - uses: actions/checkout@v4
@@ -27,19 +44,59 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Type check (mypy)
-        run: uv run mypy host server config
+        run: uv run mypy telcontar
 
-      - name: Test (pytest)
-        run: uv run --group test pytest --tb=short -q
+      - name: Test (pytest, with coverage of the daemon and facade processes too)
+        run: uv run --group test pytest --cov --cov-report= --tb=short -q
+
+      - name: Coverage gate (overall >= 85 %, core >= 90 %)
+        run: |
+          uv run --group test coverage report --fail-under=85
+          uv run --group test coverage report --include="telcontar/core/*" --fail-under=90
+
+      - name: MCP back-compat and startup tests (slow, SDK 1.x client in its own environment)
+        run: uv run --group test pytest tests/mcp -m slow --tb=short -q
 
       - name: Build wheel & sdist
         run: uv build
+
+      - name: Check the wheel ships no benchmark or test files
+        run: |
+          if unzip -Z1 dist/*.whl | grep -E '^(benchmarks|tests)/'; then
+            echo 'unexpected files in the wheel'; exit 1
+          fi
+          unzip -Z1 dist/*.whl | grep -q '^telcontar/web/views/plan.html$'
 
       - name: Upload dist artifacts
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
+
+  # The job above runs the Python of .python-version; these are the two ends we support.
+  python-versions:
+    name: Tests on Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      TCT_REQUIRE_GRAPH_ENGINES: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --group dev --group test
+
+      - name: Test (pytest)
+        run: uv run --group test pytest --tb=short -q
 
   docs-build:
     name: Docs build (strict)

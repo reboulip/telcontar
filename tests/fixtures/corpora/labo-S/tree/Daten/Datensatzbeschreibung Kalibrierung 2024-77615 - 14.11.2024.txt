@@ -1,0 +1,61 @@
+﻿Datensatzbeschreibung Kalibrierung 2024-77615
+
+Verfasst von Theresa Lindner, Stand 14.11.2024
+
+Korrespondenz an Theresa Lindner, theresa.lindner@stadtklima-auenfeld.example, Telefon 030 23125 381.
+
+Lizenz
+
+Für den Vergleich zum Thema „Stadtbäume“ wurden 53 Hitzetage ausgewählt, was frühere Befunde stützt. In 96 Fällen wich der gemessene Wert beim Thema „Kalibrierung“ vom erwarteten ab, allerdings nur für die Sommermonate.
+
+Birgit Anders bittet Rafael Montoya um die Rohdaten zum Thema „Albedo“. Rechenzentrum Talheim stellt für das Thema „Stadtbäume“ zusätzliche Informationen in Aussicht. Die Literatur zum Thema „Datenassimilation“ kommt zu uneinheitlichen Befunden, wie mit Herr Montoya besprochen.
+
+Der Datensatz enthält Zeitreihen im Abstand von zehn Minuten (zuständig: Birgit Anders). Zwischen „Albedo“ und „Kalibrierung“ zeigt sich ein deutlicher Zusammenhang.
+
+Arbeitsdefinition: Unter „Kalibrierung“ verstehen wir der Abgleich der Fühler gegen eine Referenz.
+
+Überblick
+
+Der Austausch mit Hochschule Neckarbrück zum Thema „Albedo“ verlief konstruktiv; die Details stehen im Laborbuch. Die Förderung deckt für das Thema „Bodenfeuchte“ höchstens 57.130 € ab; eine erneute Prüfung folgt am 30. Dezember 2024.
+
+Amara Diallo und Claire Duvergé stimmen die weiteren Schritte zum Thema „Kalibrierung“ ab, vorbehaltlich der Rückmeldung von Stiftung Weidental. Die Nachbearbeitung zum Thema „Stadtbäume“ umfasst noch 45 offene Punkte. Am 16. November 2024 stellte Rafael Montoya den Zwischenstand zum Thema „Bodenfeuchte“ vor.
+
+Die Lizenz erlaubt die Nachnutzung mit Namensnennung. Amara Diallo hat die Auswerteskripte zum Thema „Bodenfeuchte“ am 5. Dezember 2024 überarbeitet.
+
+Zitierweise
+
+Frau Duvergé prüft, ob sich die Befunde zum Thema „Stadtbäume“ übertragen lassen. Die Ergebnisse zum Thema „Bodenfeuchte“ werden mit Angaben von Meridian Press verglichen. K. Vogel weist darauf hin, dass die Datengrundlage zum Thema „Bodenfeuchte“ noch Lücken hat.
+
+Ein Teil der Werte zum Thema „Datenassimilation“ musste verworfen werden. Offen bleibt, wie stark das Thema „Bodenfeuchte“ vom Wetter des Sommers abhängt; 82 Punkte sind noch offen. Die Zeitstempel sind in koordinierter Weltzeit angegeben.
+
+Dateiformat
+
+Eine Abbildung zum Thema „Bodenfeuchte“ wird für den nächsten Bericht neu erstellt; hierzu besteht noch Klärungsbedarf. Die Auflösung der Daten zum Thema „Datenassimilation“ reicht für Quartiersaussagen aus. Eine Plausibilitätsprüfung entfernt Sprünge von mehr als 53 Grad; Claire Duvergé bereitet die Unterlagen vor.
+
+Frau Anders schlägt vor, die Methode zum Thema „Kalibrierung“ an einem zweiten Standort zu prüfen. Die Gutachter erwarten eine klarere Darstellung zum Thema „Datenassimilation“.
+
+Bekannte Probleme
+
+Jede Station besitzt eine Kennung und eine Beschreibung des Aufstellorts; die Diskussion wird im Seminar fortgesetzt. Die geschätzten Kosten für den Arbeitsschritt „Bodenfeuchte“ betragen 68.110 €, ohne dass sich das Gesamtbild ändert.
+
+Der Zeitplan für das Thema „Stadtbäume“ bleibt trotz der Verzögerung haltbar; der Aufwand dafür ist überschaubar. Eine Wiederholung der Messung zum Thema „Kalibrierung“ ist nach 97 Tagen vorgesehen.
+
+Frau Diallo empfiehlt, die Grenzen der Aussagen zum Thema „Bodenfeuchte“ offen zu benennen. Bis zum 11. November 2024 soll ein erster Entwurf zum Thema „Kalibrierung“ vorliegen. Beim Thema „Bodenfeuchte“ ist die Streuung zwischen den Standorten erheblich, auch bei trockener Witterung.
+
+Kennzahl: Für „Albedo“ wurden 81 Stationstage ausgewertet.
+
+Qualitätskontrolle
+
+Für 71 Messpunkte liegen Zeitreihen zum Thema „Bodenfeuchte“ vor. Frau Vogel dokumentiert die Annahmen zum Thema „Kalibrierung“ in einer eigenen Datei.
+
+Fehlende Werte sind einheitlich gekennzeichnet und nicht interpoliert. Die Auswertung zum Thema „Datenassimilation“ wurde von Birgit Anders am 30. Oktober 2024 fortgesetzt.
+
+Bis zum 3. November 2024 soll ein erster Entwurf zum Thema „Stadtbäume“ vorliegen (zuständig: Katharina Vogel). Frau Duvergé dokumentiert die Annahmen zum Thema „Stadtbäume“ in einer eigenen Datei; hierzu besteht noch Klärungsbedarf. Matthias Kühne schlägt vor, die Methode zum Thema „Datenassimilation“ an einem zweiten Standort zu prüfen; eine erneute Prüfung folgt am 25. September 2024.
+
+Zeitraum
+
+Katharina Vogel hat die Auswerteskripte zum Thema „Datenassimilation“ am 28. Oktober 2024 überarbeitet. Die Auswertung zum Thema „Bodenfeuchte“ wurde von Frau Diallo am 31. Dezember 2024 fortgesetzt.
+
+Amara Diallo und Katharina Vogel stimmen die weiteren Schritte zum Thema „Bodenfeuchte“ ab, ohne dass sich das Gesamtbild ändert. Eine Plausibilitätsprüfung entfernt Sprünge von mehr als 48 Grad.
+
+Rechenzentrum Talheim stellt für das Thema „Stadtbäume“ zusätzliche Informationen in Aussicht; die Details stehen im Laborbuch. Die Ergebnisse zum Thema „Datenassimilation“ werden mit Angaben von Meridian Press verglichen; der Aufwand dafür ist überschaubar.

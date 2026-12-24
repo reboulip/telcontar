@@ -1,0 +1,19 @@
+﻿Notes de réunion entretiens annuels 3 septembre 2025
+
+Un correctif livré par Caisse sociale régionale doit être validé sur l'environnement de test avant le 27 août 2025, ce qui reste conforme au planning de référence. L'archivage des anciens bulletins fera l'objet d'une consultation distincte lancée par O. Brunet. M. Ferrand souligne que les paramètres conventionnels diffèrent d'un établissement à l'autre ; le compte rendu détaillé sera diffusé par G. Tanguy.
+
+Les managers de proximité demandent des alertes automatiques sur le thème « formation ». Le suivi hebdomadaire avec Caisse sociale régionale est maintenu au même rythme jusqu'à nouvel ordre.
+
+Le nombre de référents à former pour le périmètre déclaration sociale nominative est arrêté à 8.
+
+Modalités de recette
+
+Les interfaces rattachées au thème « paie » sont testées de bout en bout par Groupe Valmère. Les coûts d'hébergement présentés par Paxéo Services sont estimés à 374 400 € par an. Mme Vasseur transmettra à Gaëlle Tanguy la liste des écrans à corriger ; le sujet sera repris au prochain comité.
+
+Sophie Delmas constate que les temps de réponse du module formation restent supérieurs à la cible. Hexacloud confirme la disponibilité de l'environnement de préproduction à partir du 27 août 2025 dans le cadre du lot 5.
+
+Environnements et accès
+
+Une démonstration du module entretiens annuels a réuni 55 participants le 19 août 2025. Le comité utilisateurs souhaite simplifier l'écran de saisie du module formation, sous réserve d'une confirmation écrite fournie par Asterion Conseil.
+
+Julien Ferrand propose de reporter la reprise de l'historique antérieur à la fin de la recette (point suivi par Marc Aubertin). Le prestataire Cabinet Orsel doit transmettre la documentation technique avant le 5 août 2025. La formation des référents au module gestion des absences est programmée à partir du 7 août 2025 ; une nouvelle revue est prévue le 26 août 2025.

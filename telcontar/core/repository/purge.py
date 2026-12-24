@@ -1,0 +1,45 @@
+"""``tct purge``: the one place in the package that deletes anything.
+
+It removes whole trash batches (``.tct/bin/<batch>/``) that the user chose. Nothing else may delete:
+``tests/core/test_no_delete.py`` allows this module and no other. A batch name is one folder name
+(no separator, no ``..``); a link is never followed or removed through.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import stat
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.repository.layout import Layout
+
+
+def batch_path(layout: Layout, name: str) -> Path:
+    """The folder of batch ``name``, or ``invalid_argument`` if it is not a plain batch name."""
+    if not name or name in (".", "..") or any(sep in name for sep in ("/", "\\", "\x00")):
+        raise TctError(ErrorCode.invalid_argument, f"{name!r} is not a trash batch name")
+    return layout.bin / name
+
+
+def purge_batch(layout: Layout, name: str) -> int:
+    """Remove one batch for good and return how many files it held."""
+    path = batch_path(layout, name)
+    if path.is_symlink() or not path.is_dir():
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"there is no trash batch {name!r}",
+            "List the batches with `tct purge --list`.",
+        )
+    count = sum(len(files) for _, _, files in os.walk(path))
+    shutil.rmtree(path, onexc=_clear_read_only)
+    return count
+
+
+def _clear_read_only(function: Callable[..., Any], path: str, error: BaseException) -> None:
+    """Windows keeps read-only files from being removed: clear the flag and try once more."""
+    os.chmod(path, stat.S_IWRITE)
+    function(path)

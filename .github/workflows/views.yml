@@ -1,0 +1,35 @@
+name: Views
+
+# The view pages are built from views/ and committed in telcontar/web/views/, so Python users need no
+# Node. This job runs the component tests and fails when a committed page differs from a rebuild.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [develop, "feat/**"]
+    paths:
+      - "views/**"
+      - "telcontar/web/views/**"
+      - ".github/workflows/views.yml"
+  workflow_dispatch:
+
+jobs:
+  views:
+    name: Component tests and staleness of the built pages
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: views
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: The committed pages match the sources
+        run: |
+          git status --porcelain ../telcontar/web/views
+          test -z "$(git status --porcelain ../telcontar/web/views)"

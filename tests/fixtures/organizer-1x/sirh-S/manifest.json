@@ -1,0 +1,1002 @@
+{
+  "generated": "2026-12-06T13:50:17+00:00",
+  "target": "/home/demo/Projet SIRH",
+  "files": [
+    {
+      "path": "A trier/2026-01-20_Facture 2026-02558 Asterion Conseil.pdf",
+      "abs_path": "/home/demo/Projet SIRH/A trier/2026-01-20_Facture 2026-02558 Asterion Conseil.pdf",
+      "size": 4045,
+      "mtime": 1795968717.9011562
+    },
+    {
+      "path": "A trier/Compte rendu du COPIL n\u00b011 \u2014 portail collaborateur.docx",
+      "abs_path": "/home/demo/Projet SIRH/A trier/Compte rendu du COPIL n\u00b011 \u2014 portail collaborateur.docx",
+      "size": 39172,
+      "mtime": 1795968717.9011562
+    },
+    {
+      "path": "A trier/Invoice 2025-87974 Asterion Conseil - 18-12-2025.pdf",
+      "abs_path": "/home/demo/Projet SIRH/A trier/Invoice 2025-87974 Asterion Conseil - 18-12-2025.pdf",
+      "size": 5391,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Achats/Contrats/2026-08-16_Contrat de prestation Novaline Software \u2014 portail.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Achats/Contrats/2026-08-16_Contrat de prestation Novaline Software \u2014 portail.pdf",
+      "size": 8971,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Achats/Contrats/Export s\u00e9curis\u00e9 2.docx",
+      "abs_path": "/home/demo/Projet SIRH/Achats/Contrats/Export s\u00e9curis\u00e9 2.docx",
+      "size": 41472,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Achats/Contrats/Export s\u00e9curis\u00e9 3.docx",
+      "abs_path": "/home/demo/Projet SIRH/Achats/Contrats/Export s\u00e9curis\u00e9 3.docx",
+      "size": 41472,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Achats/Contrats/sans titre 6881.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Achats/Contrats/sans titre 6881.xlsx",
+      "size": 2405,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Achats/Factures/20250921_facture_2025_81774_paxeo_services.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Achats/Factures/20250921_facture_2025_81774_paxeo_services.pdf",
+      "size": 3053,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Achats/Factures/20260115_facture_2026_05783_asterion_conseil.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Achats/Factures/20260115_facture_2026_05783_asterion_conseil.pdf",
+      "size": 3658,
+      "mtime": 1795968717.9051564
+    },
+    {
+      "path": "Administration/Habilitations/2026-10-18_Demande d'habilitation \u2014 interface comptable.docx",
+      "abs_path": "/home/demo/Projet SIRH/Administration/Habilitations/2026-10-18_Demande d'habilitation \u2014 interface comptable.docx",
+      "size": 37756,
+      "mtime": 1795968717.9091563
+    },
+    {
+      "path": "Administration/Habilitations/Access request \u2014 social declaration filing - 14-10-2026 bis.docx",
+      "abs_path": "/home/demo/Projet SIRH/Administration/Habilitations/Access request \u2014 social declaration filing - 14-10-2026 bis.docx",
+      "size": 37271,
+      "mtime": 1795968717.9091563
+    },
+    {
+      "path": "Administration/Habilitations/Access request \u2014 social declaration filing - 14-10-2026.docx",
+      "abs_path": "/home/demo/Projet SIRH/Administration/Habilitations/Access request \u2014 social declaration filing - 14-10-2026.docx",
+      "size": 37232,
+      "mtime": 1795968717.9091563
+    },
+    {
+      "path": "Administration/Habilitations/Demande d'habilitation \u2014 reporting social.docx",
+      "abs_path": "/home/demo/Projet SIRH/Administration/Habilitations/Demande d'habilitation \u2014 reporting social.docx",
+      "size": 37877,
+      "mtime": 1795968717.9091563
+    },
+    {
+      "path": "Ateliers/2025-12-17_Atelier gestion des temps \u2014 Lot 3.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2025-12-17_Atelier gestion des temps \u2014 Lot 3.pptx",
+      "size": 42380,
+      "mtime": 1795968717.9091563
+    },
+    {
+      "path": "Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v1.pptx",
+      "size": 47558,
+      "mtime": 1795968717.9131563
+    },
+    {
+      "path": "Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v2.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v2.pptx",
+      "size": 47856,
+      "mtime": 1795968717.9131563
+    },
+    {
+      "path": "Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v3.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v3.pptx",
+      "size": 48091,
+      "mtime": 1795968717.9131563
+    },
+    {
+      "path": "Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v4.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2026-02-11_Atelier formation \u2014 Lot 4 v4.pptx",
+      "size": 48163,
+      "mtime": 1795968717.9131563
+    },
+    {
+      "path": "Ateliers/2026-06-17_Atelier habilitations \u2014 Lot 1_v2.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2026-06-17_Atelier habilitations \u2014 Lot 1_v2.pptx",
+      "size": 43620,
+      "mtime": 1795968717.9171562
+    },
+    {
+      "path": "Ateliers/2026-08-28_Revue_transverse_1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/2026-08-28_Revue_transverse_1.pptx",
+      "size": 39652,
+      "mtime": 1795968717.9171562
+    },
+    {
+      "path": "Ateliers/20260805_atelier_declaration_sociale_nominative_lot_2.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/20260805_atelier_declaration_sociale_nominative_lot_2.pptx",
+      "size": 41861,
+      "mtime": 1795968717.9171562
+    },
+    {
+      "path": "Ateliers/20260925_workshop_access_rights_lot_1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/20260925_workshop_access_rights_lot_1.pptx",
+      "size": 46907,
+      "mtime": 1795968717.9211562
+    },
+    {
+      "path": "Ateliers/Atelier reprise des donn\u00e9es \u2014 Lot 5 - 23-09-2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/Atelier reprise des donn\u00e9es \u2014 Lot 5 - 23-09-2026.pptx",
+      "size": 43312,
+      "mtime": 1795968717.9211562
+    },
+    {
+      "path": "Ateliers/scan4692.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Ateliers/scan4692.pptx",
+      "size": 46967,
+      "mtime": 1795968717.9211562
+    },
+    {
+      "path": "COPIL/Archives/2026-01-08_Compte rendu du COPIL n\u00b05 \u2014 authentific_2026-01-08.pdf",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Archives/2026-01-08_Compte rendu du COPIL n\u00b05 \u2014 authentific_2026-01-08.pdf",
+      "size": 13599,
+      "mtime": 1795968717.9291563
+    },
+    {
+      "path": "COPIL/Archives/2026-01-08_Compte rendu du COPIL n\u00b05 \u2014 authentific_2026-01-25.pdf",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Archives/2026-01-08_Compte rendu du COPIL n\u00b05 \u2014 authentific_2026-01-25.pdf",
+      "size": 13824,
+      "mtime": 1795968717.9291563
+    },
+    {
+      "path": "COPIL/2026-01-08_Compte rendu du COPIL n\u00b05 \u2014 authentific_2026-02-05.pdf",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/2026-01-08_Compte rendu du COPIL n\u00b05 \u2014 authentific_2026-02-05.pdf",
+      "size": 13857,
+      "mtime": 1795968717.9251564
+    },
+    {
+      "path": "COPIL/2026-05-24_Revue_transverse_3.pptx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/2026-05-24_Revue_transverse_3.pptx",
+      "size": 38877,
+      "mtime": 1795968717.9251564
+    },
+    {
+      "path": "COPIL/2026-06-18_Revue_transverse_2.pptx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/2026-06-18_Revue_transverse_2.pptx",
+      "size": 38876,
+      "mtime": 1795968717.9251564
+    },
+    {
+      "path": "COPIL/20260212_steering_committee_minutes_no_6_personal_data_protection.docx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/20260212_steering_committee_minutes_no_6_personal_data_protection.docx",
+      "size": 38766,
+      "mtime": 1795968717.9251564
+    },
+    {
+      "path": "COPIL/20260312_support_copil_n7_du_12_mars_2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/20260312_support_copil_n7_du_12_mars_2026.pptx",
+      "size": 51661,
+      "mtime": 1795968717.9251564
+    },
+    {
+      "path": "COPIL/20260409_compte_rendu_du_copil_n8_socle_administratif.docx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/20260409_compte_rendu_du_copil_n8_socle_administratif.docx",
+      "size": 39358,
+      "mtime": 1795968717.9251564
+    },
+    {
+      "path": "COPIL/20260611_compte_rendu_du_copil_n10_gestion_des_temps.docx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/20260611_compte_rendu_du_copil_n10_gestion_des_temps.docx",
+      "size": 39406,
+      "mtime": 1795968717.9291563
+    },
+    {
+      "path": "COPIL/Compte rendu du COPIL n\u00b01 \u2014 reporting social.docx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Compte rendu du COPIL n\u00b01 \u2014 reporting social.docx",
+      "size": 39831,
+      "mtime": 1795968717.9291563
+    },
+    {
+      "path": "COPIL/Compte rendu du COPIL n\u00b012 \u2014 habilitations - 13-08-2026.docx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Compte rendu du COPIL n\u00b012 \u2014 habilitations - 13-08-2026.docx",
+      "size": 39361,
+      "mtime": 1795968717.9291563
+    },
+    {
+      "path": "COPIL/Compte rendu du COPIL n\u00b02 \u2014 habilitations - 09-10-2025.pdf",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Compte rendu du COPIL n\u00b02 \u2014 habilitations - 09-10-2025.pdf",
+      "size": 10999,
+      "mtime": 1795968717.9291563
+    },
+    {
+      "path": "COPIL/Compte rendu du COPIL n\u00b08 \u2014 reporting social.pdf",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Compte rendu du COPIL n\u00b08 \u2014 reporting social.pdf",
+      "size": 13961,
+      "mtime": 1795968717.9331563
+    },
+    {
+      "path": "COPIL/Steering committee minutes no. 2 \u2014 personal data protection - 09-10-2025.docx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Steering committee minutes no. 2 \u2014 personal data protection - 09-10-2025.docx",
+      "size": 39133,
+      "mtime": 1795968717.9331563
+    },
+    {
+      "path": "COPIL/Support COPIL n\u00b013 du 10 septembre 2026 - 10-09-2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Support COPIL n\u00b013 du 10 septembre 2026 - 10-09-2026.pptx",
+      "size": 53121,
+      "mtime": 1795968717.9331563
+    },
+    {
+      "path": "COPIL/Support COPIL n\u00b05 du 8 janvier 2026 - 08-01-2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/Support COPIL n\u00b05 du 8 janvier 2026 - 08-01-2026.pptx",
+      "size": 54400,
+      "mtime": 1795968717.9411561
+    },
+    {
+      "path": "COPIL/sans titre 9679.pptx",
+      "abs_path": "/home/demo/Projet SIRH/COPIL/sans titre 9679.pptx",
+      "size": 53352,
+      "mtime": 1795968717.9411561
+    },
+    {
+      "path": "Communication/Brouillons/2026-10-02_Projet de charte interface comptable.docx",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Brouillons/2026-10-02_Projet de charte interface comptable.docx",
+      "size": 38734,
+      "mtime": 1795968717.9411561
+    },
+    {
+      "path": "Communication/Brouillons/20260209_projet_de_charte_authentification_unique.docx",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Brouillons/20260209_projet_de_charte_authentification_unique.docx",
+      "size": 39173,
+      "mtime": 1795968717.9451563
+    },
+    {
+      "path": "Communication/Brouillons/Draft charter onboarding journey.docx",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Brouillons/Draft charter onboarding journey.docx",
+      "size": 38774,
+      "mtime": 1795968717.9451563
+    },
+    {
+      "path": "Communication/Brouillons/Projet de charte entretiens annuels - 02-12-2025.docx",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Brouillons/Projet de charte entretiens annuels - 02-12-2025.docx",
+      "size": 39100,
+      "mtime": 1795968717.9451563
+    },
+    {
+      "path": "Communication/Brouillons/Projet de charte reporting social.docx",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Brouillons/Projet de charte reporting social.docx",
+      "size": 39380,
+      "mtime": 1795968717.9451563
+    },
+    {
+      "path": "Communication/Diffusion/2025-10-26_Note aux \u00e9quipes \u2014 portail collaborateur.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Diffusion/2025-10-26_Note aux \u00e9quipes \u2014 portail collaborateur.pdf",
+      "size": 8028,
+      "mtime": 1795968717.9451563
+    },
+    {
+      "path": "Communication/Diffusion/20250923_note_aux_equipes_entretiens_annuels.docx",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Diffusion/20250923_note_aux_equipes_entretiens_annuels.docx",
+      "size": 39210,
+      "mtime": 1795968717.9451563
+    },
+    {
+      "path": "Communication/Diffusion/2026-04-26_Note aux \u00e9quipes \u2014 reprise des donn\u00e9es.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Diffusion/2026-04-26_Note aux \u00e9quipes \u2014 reprise des donn\u00e9es.pdf",
+      "size": 9066,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Communication/Diffusion/20260206_note_aux_equipes_habilitations.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Diffusion/20260206_note_aux_equipes_habilitations.pdf",
+      "size": 7394,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Communication/Diffusion/Note aux \u00e9quipes \u2014 authentification unique.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Communication/Diffusion/Note aux \u00e9quipes \u2014 authentification unique.pdf",
+      "size": 10356,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Communication/2026-02-21_Note aux \u00e9quipes \u2014 reprise des donn\u00e9es.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Communication/2026-02-21_Note aux \u00e9quipes \u2014 reprise des donn\u00e9es.pdf",
+      "size": 8533,
+      "mtime": 1795968717.9411561
+    },
+    {
+      "path": "Conception/Architecture/2026-09-03_Dossier d'architecture gestion des absences.docx",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Architecture/2026-09-03_Dossier d'architecture gestion des absences.docx",
+      "size": 39055,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Conception/Architecture/20260509_dossier_d_architecture_habilitations.docx",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Architecture/20260509_dossier_d_architecture_habilitations.docx",
+      "size": 39197,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Conception/Architecture/20260823_dossier_d_architecture_gestion_des_temps.md",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Architecture/20260823_dossier_d_architecture_gestion_des_temps.md",
+      "size": 7496,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Conception/Sp\u00e9cifications/2025-11-28_Sp\u00e9cifications fonctionnelles gestion des absences.docx",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications/2025-11-28_Sp\u00e9cifications fonctionnelles gestion des absences.docx",
+      "size": 39082,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "Conception/Sp\u00e9cifications/2026-11-03_Functional specification workforce reporting.docx",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications/2026-11-03_Functional specification workforce reporting.docx",
+      "size": 38200,
+      "mtime": 1795968717.9531562
+    },
+    {
+      "path": "Conception/Sp\u00e9cifications/20260215_specifications_fonctionnelles_interface_comptable.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications/20260215_specifications_fonctionnelles_interface_comptable.pdf",
+      "size": 13275,
+      "mtime": 1795968717.9531562
+    },
+    {
+      "path": "Conception/Sp\u00e9cifications/20260423_functional_specification_annual_reviews.docx",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications/20260423_functional_specification_annual_reviews.docx",
+      "size": 38284,
+      "mtime": 1795968717.9531562
+    },
+    {
+      "path": "Conception/Sp\u00e9cifications/Sp\u00e9cifications fonctionnelles portail collaborateur - 03-10-2026.docx",
+      "abs_path": "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications/Sp\u00e9cifications fonctionnelles portail collaborateur - 03-10-2026.docx",
+      "size": 39250,
+      "mtime": 1795968717.9531562
+    },
+    {
+      "path": "Divers/Notes/2025-10-10_Notes de r\u00e9union gestion des absences 10 octobre 2025.txt",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Notes/2025-10-10_Notes de r\u00e9union gestion des absences 10 octobre 2025.txt",
+      "size": 2745,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Divers/Notes/2026-05-26_Notes de r\u00e9union reporting social 26 mai 2026.txt",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Notes/2026-05-26_Notes de r\u00e9union reporting social 26 mai 2026.txt",
+      "size": 2527,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Divers/Notes/Meeting notes core HR administration 24 October 2026 (reviewed).txt",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Notes/Meeting notes core HR administration 24 October 2026 (reviewed).txt",
+      "size": 1570,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Divers/Notes/Meeting notes core HR administration 24 October 2026.txt",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Notes/Meeting notes core HR administration 24 October 2026.txt",
+      "size": 1510,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Divers/Annexe prot\u00e9g\u00e9e 1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Annexe prot\u00e9g\u00e9e 1.pptx",
+      "size": 33280,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Divers/Dossier confidentiel 4.docx",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Dossier confidentiel 4.docx",
+      "size": 2286,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Divers/Export s\u00e9curis\u00e9 5.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Divers/Export s\u00e9curis\u00e9 5.pdf",
+      "size": 2595,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Factures/Facture 2025-48951 Asterion Conseil.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Factures/Facture 2025-48951 Asterion Conseil.pdf",
+      "size": 5366,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Gouvernance/Arbitrages/2026-06-28_Relev\u00e9 d'arbitrage reporting social du 28 juin 2026.docx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/Arbitrages/2026-06-28_Relev\u00e9 d'arbitrage reporting social du 28 juin 2026.docx",
+      "size": 38739,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Gouvernance/Arbitrages/Relev\u00e9 d'arbitrage reprise des donn\u00e9es du 24 octobre 2026 - 24-10-2026.docx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/Arbitrages/Relev\u00e9 d'arbitrage reprise des donn\u00e9es du 24 octobre 2026 - 24-10-2026.docx",
+      "size": 38132,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "Gouvernance/COPIL/2026-02-12_Support COPIL n\u00b06 du 12 f\u00e9vrier 2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/2026-02-12_Support COPIL n\u00b06 du 12 f\u00e9vrier 2026.pptx",
+      "size": 53184,
+      "mtime": 1795968717.9611561
+    },
+    {
+      "path": "Gouvernance/COPIL/20260514_support_copil_n9_du_14_mai_2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/20260514_support_copil_n9_du_14_mai_2026.pptx",
+      "size": 55205,
+      "mtime": 1795968717.9611561
+    },
+    {
+      "path": "Gouvernance/COPIL/20260813_support_copil_n12_du_13_aout_2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/20260813_support_copil_n12_du_13_aout_2026.pptx",
+      "size": 53320,
+      "mtime": 1795968717.9611561
+    },
+    {
+      "path": "Gouvernance/COPIL/20261008_support_copil_n14_du_8_octobre_2026.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/20261008_support_copil_n14_du_8_octobre_2026.pdf",
+      "size": 14803,
+      "mtime": 1795968717.9611561
+    },
+    {
+      "path": "Gouvernance/COPIL/Steering committee deck no. 6, 12 February 2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/Steering committee deck no. 6, 12 February 2026.pptx",
+      "size": 48536,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "Gouvernance/COPIL/Steering committee deck no. 7, 12 March 2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/Steering committee deck no. 7, 12 March 2026.pptx",
+      "size": 55019,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "Gouvernance/COPIL/Support COPIL n\u00b013 du 10 septembre 2026 - 10-09-2026.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/Support COPIL n\u00b013 du 10 septembre 2026 - 10-09-2026.pptx",
+      "size": 56552,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "Gouvernance/COPIL/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 - 11-12-2025.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 - 11-12-2025.pdf",
+      "size": 13418,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "Gouvernance/COPIL/Support COPIL n\u00b08 du 9 avril 2026 - 09-04-2026.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/COPIL/Support COPIL n\u00b08 du 9 avril 2026 - 09-04-2026.pdf",
+      "size": 13615,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "Gouvernance/Comptes rendus/2026-02-12_Compte rendu du COPIL n\u00b06 \u2014 gestion des temps.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/Comptes rendus/2026-02-12_Compte rendu du COPIL n\u00b06 \u2014 gestion des temps.pdf",
+      "size": 11534,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "Gouvernance/Comptes rendus/Compte rendu du COPIL n\u00b02 \u2014 gestion des temps.docx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/Comptes rendus/Compte rendu du COPIL n\u00b02 \u2014 gestion des temps.docx",
+      "size": 39176,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Gouvernance/Comptes rendus/Compte rendu du COPIL n\u00b03 \u2014 portail collaborateur.docx",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/Comptes rendus/Compte rendu du COPIL n\u00b03 \u2014 portail collaborateur.docx",
+      "size": 39371,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Gouvernance/Comptes rendus/Steering committee minutes no. 11 \u2014 core HR administration - 09-07-2026.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Gouvernance/Comptes rendus/Steering committee minutes no. 11 \u2014 core HR administration - 09-07-2026.pdf",
+      "size": 12686,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Mails/20260404_socle_administratif_point_au_4_avril_2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/Mails/20260404_socle_administratif_point_au_4_avril_2026.eml",
+      "size": 984,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Mails/Authentification unique - point au 10 octobre 2025.eml",
+      "abs_path": "/home/demo/Projet SIRH/Mails/Authentification unique - point au 10 octobre 2025.eml",
+      "size": 1145,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Mails/Gestion des absences - point au 4 septembre 2026 bis.eml",
+      "abs_path": "/home/demo/Projet SIRH/Mails/Gestion des absences - point au 4 septembre 2026 bis.eml",
+      "size": 1290,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Mails/Gestion des absences - point au 4 septembre 2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/Mails/Gestion des absences - point au 4 septembre 2026.eml",
+      "size": 1204,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Mails/Nouveau document 3905.eml",
+      "abs_path": "/home/demo/Projet SIRH/Mails/Nouveau document 3905.eml",
+      "size": 1038,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "Mails/Paie - point au 19 ao\u00fbt 2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/Mails/Paie - point au 19 ao\u00fbt 2026.eml",
+      "size": 1288,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Notes/2025-09-03_Notes de r\u00e9union entretiens annuels 3 septembre 2025.txt",
+      "abs_path": "/home/demo/Projet SIRH/Notes/2025-09-03_Notes de r\u00e9union entretiens annuels 3 septembre 2025.txt",
+      "size": 2007,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Notes/Meeting notes accounting interface 9 October 2025_final.md",
+      "abs_path": "/home/demo/Projet SIRH/Notes/Meeting notes accounting interface 9 October 2025_final.md",
+      "size": 7285,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Notes/Meeting notes accounting interface 9 October 2025_v1.md",
+      "abs_path": "/home/demo/Projet SIRH/Notes/Meeting notes accounting interface 9 October 2025_v1.md",
+      "size": 6587,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Notes/Meeting notes annual reviews 22 September 2025.md",
+      "abs_path": "/home/demo/Projet SIRH/Notes/Meeting notes annual reviews 22 September 2025.md",
+      "size": 6234,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Notes/Meeting notes workforce reporting 6 September 2026 - 06-09-2026.txt",
+      "abs_path": "/home/demo/Projet SIRH/Notes/Meeting notes workforce reporting 6 September 2026 - 06-09-2026.txt",
+      "size": 3664,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Notes/Notes de r\u00e9union formation 6 septembre 2025.md",
+      "abs_path": "/home/demo/Projet SIRH/Notes/Notes de r\u00e9union formation 6 septembre 2025.md",
+      "size": 6459,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "Nouveau dossier/20251113_support_copil_n3_du_13_novembre_2025.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Nouveau dossier/20251113_support_copil_n3_du_13_novembre_2025.pptx",
+      "size": 49405,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Nouveau dossier/2026-05-31_Demande d'habilitation \u2014 socle administratif.docx",
+      "abs_path": "/home/demo/Projet SIRH/Nouveau dossier/2026-05-31_Demande d'habilitation \u2014 socle administratif.docx",
+      "size": 37265,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Nouveau dossier/20260425_service_contract_paxeo_services_payroll.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Nouveau dossier/20260425_service_contract_paxeo_services_payroll.pdf",
+      "size": 8895,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Pilotage/Budget/2025-10-18_Suivi budg\u00e9taire interface comptable 18 octobre 2025.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/Budget/2025-10-18_Suivi budg\u00e9taire interface comptable 18 octobre 2025.xlsx",
+      "size": 6396,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Pilotage/Planning/Planning d\u00e9taill\u00e9 Lot 4 au 14 mai 2026.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/Planning/Planning d\u00e9taill\u00e9 Lot 4 au 14 mai 2026.xlsx",
+      "size": 6795,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Pilotage/Risques/20260718_registre_des_risques_interface_comptable.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/Risques/20260718_registre_des_risques_interface_comptable.xlsx",
+      "size": 7038,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Pilotage/Risques/20261106_registre_des_risques_declaration_sociale_nominative.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/Risques/20261106_registre_des_risques_declaration_sociale_nominative.xlsx",
+      "size": 6571,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Pilotage/20251007_suivi_budgetaire_recrutement_7_octobre_2025.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/20251007_suivi_budgetaire_recrutement_7_octobre_2025.xlsx",
+      "size": 7154,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Pilotage/Planning d\u00e9taill\u00e9 Lot 3 au 17 avril 2026 - 17-04-2026.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/Planning d\u00e9taill\u00e9 Lot 3 au 17 avril 2026 - 17-04-2026.xlsx",
+      "size": 6617,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "Pilotage/Suivi budg\u00e9taire protection des donn\u00e9es personnelles 17 f\u00e9vrier 2026.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Pilotage/Suivi budg\u00e9taire protection des donn\u00e9es personnelles 17 f\u00e9vrier 2026.xlsx",
+      "size": 6774,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Recette/Captures/20260224_capture_ecran_109.png",
+      "abs_path": "/home/demo/Projet SIRH/Recette/Captures/20260224_capture_ecran_109.png",
+      "size": 1309,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Recette/Captures/Capture \u00e9cran 73.png",
+      "abs_path": "/home/demo/Projet SIRH/Recette/Captures/Capture \u00e9cran 73.png",
+      "size": 1389,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Recette/Exports/Defect export onboarding journey 31 January 2026.csv",
+      "abs_path": "/home/demo/Projet SIRH/Recette/Exports/Defect export onboarding journey 31 January 2026.csv",
+      "size": 1624,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Recette/Exports/Export des anomalies protection des donn\u00e9es personnelles 1er - 01-11-2025.csv",
+      "abs_path": "/home/demo/Projet SIRH/Recette/Exports/Export des anomalies protection des donn\u00e9es personnelles 1er - 01-11-2025.csv",
+      "size": 4079,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Recette/Exports/Export des anomalies socle administratif 22 juillet 2026 - 22-07-2026.csv",
+      "abs_path": "/home/demo/Projet SIRH/Recette/Exports/Export des anomalies socle administratif 22 juillet 2026 - 22-07-2026.csv",
+      "size": 4058,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Recette/Export des anomalies portail collaborateur 16 mai 2026.csv",
+      "abs_path": "/home/demo/Projet SIRH/Recette/Export des anomalies portail collaborateur 16 mai 2026.csv",
+      "size": 3821,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "R\u00e9alisation/Ateliers/2026-05-21_Atelier habilitations \u2014 Lot 1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/R\u00e9alisation/Ateliers/2026-05-21_Atelier habilitations \u2014 Lot 1.pptx",
+      "size": 47572,
+      "mtime": 1795968717.9851563
+    },
+    {
+      "path": "R\u00e9alisation/Ateliers/Atelier entretiens annuels \u2014 Lot 4 (2).pptx",
+      "abs_path": "/home/demo/Projet SIRH/R\u00e9alisation/Ateliers/Atelier entretiens annuels \u2014 Lot 4 (2).pptx",
+      "size": 43582,
+      "mtime": 1795968717.9851563
+    },
+    {
+      "path": "R\u00e9alisation/Ateliers/Atelier entretiens annuels \u2014 Lot 4.pptx",
+      "abs_path": "/home/demo/Projet SIRH/R\u00e9alisation/Ateliers/Atelier entretiens annuels \u2014 Lot 4.pptx",
+      "size": 46310,
+      "mtime": 1795968717.9851563
+    },
+    {
+      "path": "Specs/2026-06-06_Sp\u00e9cifications fonctionnelles habilitations (relu).docx",
+      "abs_path": "/home/demo/Projet SIRH/Specs/2026-06-06_Sp\u00e9cifications fonctionnelles habilitations (relu).docx",
+      "size": 39056,
+      "mtime": 1795968717.9851563
+    },
+    {
+      "path": "Specs/2026-06-06_Sp\u00e9cifications fonctionnelles habilitations.docx",
+      "abs_path": "/home/demo/Projet SIRH/Specs/2026-06-06_Sp\u00e9cifications fonctionnelles habilitations.docx",
+      "size": 39051,
+      "mtime": 1795968717.9891562
+    },
+    {
+      "path": "Specs/Sp\u00e9cifications fonctionnelles socle administratif - 19-03-2026.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Specs/Sp\u00e9cifications fonctionnelles socle administratif - 19-03-2026.pdf",
+      "size": 14123,
+      "mtime": 1795968717.9891562
+    },
+    {
+      "path": "Technique/Dossier d'architecture d\u00e9claration sociale nominative - 11-10-2026.docx",
+      "abs_path": "/home/demo/Projet SIRH/Technique/Dossier d'architecture d\u00e9claration sociale nominative - 11-10-2026.docx",
+      "size": 38920,
+      "mtime": 1795968717.9891562
+    },
+    {
+      "path": "Technique/Dossier d'architecture reporting social - 02-10-2026.md",
+      "abs_path": "/home/demo/Projet SIRH/Technique/Dossier d'architecture reporting social - 02-10-2026.md",
+      "size": 6738,
+      "mtime": 1795968717.9891562
+    },
+    {
+      "path": "Technique/Dossier d'architecture reporting social - 14-09-2025.docx",
+      "abs_path": "/home/demo/Projet SIRH/Technique/Dossier d'architecture reporting social - 14-09-2025.docx",
+      "size": 39517,
+      "mtime": 1795968717.9891562
+    },
+    {
+      "path": "Technique/Nouveau document 6290.md",
+      "abs_path": "/home/demo/Projet SIRH/Technique/Nouveau document 6290.md",
+      "size": 7254,
+      "mtime": 1795968717.9891562
+    },
+    {
+      "path": "Temp/2025-12-12_Arbitration record social declaration filing, 12 December.docx",
+      "abs_path": "/home/demo/Projet SIRH/Temp/2025-12-12_Arbitration record social declaration filing, 12 December.docx",
+      "size": 37915,
+      "mtime": 1795968717.9931562
+    },
+    {
+      "path": "Temp/20261008_specifications_fonctionnelles_entretiens_annuels.docx",
+      "abs_path": "/home/demo/Projet SIRH/Temp/20261008_specifications_fonctionnelles_entretiens_annuels.docx",
+      "size": 39166,
+      "mtime": 1795968717.9931562
+    },
+    {
+      "path": "Temp/Atelier socle administratif \u2014 Lot 1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Temp/Atelier socle administratif \u2014 Lot 1.pptx",
+      "size": 42372,
+      "mtime": 1795968717.9931562
+    },
+    {
+      "path": "Temp/Meeting notes accounting interface 9 October 2025_v2.md",
+      "abs_path": "/home/demo/Projet SIRH/Temp/Meeting notes accounting interface 9 October 2025_v2.md",
+      "size": 6848,
+      "mtime": 1795968717.9931562
+    },
+    {
+      "path": "Temp/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v4.pptx",
+      "abs_path": "/home/demo/Projet SIRH/Temp/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v4.pptx",
+      "size": 53328,
+      "mtime": 1795968717.9931562
+    },
+    {
+      "path": "_quarantine/.DS_Store",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/.DS_Store",
+      "size": 258,
+      "mtime": 1795968717.8971562
+    },
+    {
+      "path": "_quarantine/Copie - 20260423_functional_specification_annual_reviews.docx",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Copie - 20260423_functional_specification_annual_reviews.docx",
+      "size": 38284,
+      "mtime": 1795968717.9531562
+    },
+    {
+      "path": "_quarantine/Copie - Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 - 11-12-2025.pdf",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Copie - Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 - 11-12-2025.pdf",
+      "size": 13418,
+      "mtime": 1795968717.9651563
+    },
+    {
+      "path": "_quarantine/Copie de 2025-12-01_Formation - point au 1er d\u00e9cembre 2025.eml",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Copie de 2025-12-01_Formation - point au 1er d\u00e9cembre 2025.eml",
+      "size": 885,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "_quarantine/Copie de 20260404_socle_administratif_point_au_4_avril_2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Copie de 20260404_socle_administratif_point_au_4_avril_2026.eml",
+      "size": 984,
+      "mtime": 1795968717.9691563
+    },
+    {
+      "path": "_quarantine/Copie de Note aux \u00e9quipes \u2014 authentification unique.pdf",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Copie de Note aux \u00e9quipes \u2014 authentification unique.pdf",
+      "size": 10356,
+      "mtime": 1795968717.9571562
+    },
+    {
+      "path": "_quarantine/Copie de Socle administratif - point au 1er ao\u00fbt 2026 - 01-08-2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Copie de Socle administratif - point au 1er ao\u00fbt 2026 - 01-08-2026.eml",
+      "size": 1083,
+      "mtime": 1795968717.9731562
+    },
+    {
+      "path": "_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v1.pptx",
+      "size": 52911,
+      "mtime": 1795968717.9371562
+    },
+    {
+      "path": "_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v2.pptx",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v2.pptx",
+      "size": 53102,
+      "mtime": 1795968717.9371562
+    },
+    {
+      "path": "_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v3.pptx",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v3.pptx",
+      "size": 53272,
+      "mtime": 1795968717.9371562
+    },
+    {
+      "path": "_quarantine/Thumbs.db",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Thumbs.db",
+      "size": 1024,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "_quarantine/Thumbs_1.db",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Thumbs_1.db",
+      "size": 1024,
+      "mtime": 1795968717.9491563
+    },
+    {
+      "path": "_quarantine/Thumbs_2.db",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/Thumbs_2.db",
+      "size": 1024,
+      "mtime": 1795968717.9771562
+    },
+    {
+      "path": "_quarantine/desktop.ini",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/desktop.ini",
+      "size": 33,
+      "mtime": 1795968717.9931562
+    },
+    {
+      "path": "_quarantine/~$26-06-18_Revue_transverse_2.pptx",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/~$26-06-18_Revue_transverse_2.pptx",
+      "size": 162,
+      "mtime": 1795968717.9411561
+    },
+    {
+      "path": "_quarantine/~$ns titre 9679.pptx",
+      "abs_path": "/home/demo/Projet SIRH/_quarantine/~$ns titre 9679.pptx",
+      "size": 162,
+      "mtime": 1795968717.9411561
+    },
+    {
+      "path": "\u00c9changes/2025-12-01_Formation - point au 1er d\u00e9cembre 2025.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/2025-12-01_Formation - point au 1er d\u00e9cembre 2025.eml",
+      "size": 885,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/2026-02-05_Recrutement - point au 5 f\u00e9vrier 2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/2026-02-05_Recrutement - point au 5 f\u00e9vrier 2026.eml",
+      "size": 1248,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/2026-07-04_Recrutement - point au 4 juillet 2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/2026-07-04_Recrutement - point au 4 juillet 2026.eml",
+      "size": 1187,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/2026-10-09_Recrutement - point au 9 octobre 2026 (relu).eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/2026-10-09_Recrutement - point au 9 octobre 2026 (relu).eml",
+      "size": 1174,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/2026-10-09_Recrutement - point au 9 octobre 2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/2026-10-09_Recrutement - point au 9 octobre 2026.eml",
+      "size": 1058,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/Formation - point au 13 septembre 2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/Formation - point au 13 septembre 2026.eml",
+      "size": 1022,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/Paie - point au 15 avril 2026 - 15-04-2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/Paie - point au 15 avril 2026 - 15-04-2026.eml",
+      "size": 1218,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "\u00c9changes/Socle administratif - point au 1er ao\u00fbt 2026 - 01-08-2026.eml",
+      "abs_path": "/home/demo/Projet SIRH/\u00c9changes/Socle administratif - point au 1er ao\u00fbt 2026 - 01-08-2026.eml",
+      "size": 1083,
+      "mtime": 1795968717.9971561
+    },
+    {
+      "path": "2026-02-10_Note aux \u00e9quipes \u2014 gestion des temps.docx",
+      "abs_path": "/home/demo/Projet SIRH/2026-02-10_Note aux \u00e9quipes \u2014 gestion des temps.docx",
+      "size": 38642,
+      "mtime": 1795968717.8971562
+    },
+    {
+      "path": "2026-06-17_Atelier habilitations \u2014 Lot 1_final.pptx",
+      "abs_path": "/home/demo/Projet SIRH/2026-06-17_Atelier habilitations \u2014 Lot 1_final.pptx",
+      "size": 43732,
+      "mtime": 1795968717.8971562
+    },
+    {
+      "path": "2026-06-17_Atelier habilitations \u2014 Lot 1_v1.pptx",
+      "abs_path": "/home/demo/Projet SIRH/2026-06-17_Atelier habilitations \u2014 Lot 1_v1.pptx",
+      "size": 43375,
+      "mtime": 1795968717.9011562
+    },
+    {
+      "path": "2026-08-26_Dossier d'architecture socle administratif.docx",
+      "abs_path": "/home/demo/Projet SIRH/2026-08-26_Dossier d'architecture socle administratif.docx",
+      "size": 39102,
+      "mtime": 1795968717.9011562
+    },
+    {
+      "path": "Contrat de prestation Novaline Software \u2014 portail - 26-10-2026.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Contrat de prestation Novaline Software \u2014 portail - 26-10-2026.pdf",
+      "size": 9077,
+      "mtime": 1795968717.9531562
+    },
+    {
+      "path": "Planning d\u00e9taill\u00e9 Lot 5 au 1er septembre 2026 - 01-09-2026.xlsx",
+      "abs_path": "/home/demo/Projet SIRH/Planning d\u00e9taill\u00e9 Lot 5 au 1er septembre 2026 - 01-09-2026.xlsx",
+      "size": 6706,
+      "mtime": 1795968717.981156
+    },
+    {
+      "path": "Sp\u00e9cifications fonctionnelles authentification unique.pdf",
+      "abs_path": "/home/demo/Projet SIRH/Sp\u00e9cifications fonctionnelles authentification unique.pdf",
+      "size": 15185,
+      "mtime": 1795968717.9891562
+    }
+  ],
+  "dirs": [
+    "/home/demo/Projet SIRH/A trier",
+    "/home/demo/Projet SIRH/Achats",
+    "/home/demo/Projet SIRH/Achats/Contrats",
+    "/home/demo/Projet SIRH/Achats/Factures",
+    "/home/demo/Projet SIRH/Administration",
+    "/home/demo/Projet SIRH/Administration/Habilitations",
+    "/home/demo/Projet SIRH/Archives anciennes",
+    "/home/demo/Projet SIRH/Ateliers",
+    "/home/demo/Projet SIRH/COPIL",
+    "/home/demo/Projet SIRH/COPIL/Archives",
+    "/home/demo/Projet SIRH/Communication",
+    "/home/demo/Projet SIRH/Communication/Brouillons",
+    "/home/demo/Projet SIRH/Communication/Diffusion",
+    "/home/demo/Projet SIRH/Conception",
+    "/home/demo/Projet SIRH/Conception/Architecture",
+    "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications",
+    "/home/demo/Projet SIRH/Divers",
+    "/home/demo/Projet SIRH/Divers/Notes",
+    "/home/demo/Projet SIRH/Envois",
+    "/home/demo/Projet SIRH/Envois/Pour diffusion",
+    "/home/demo/Projet SIRH/Factures",
+    "/home/demo/Projet SIRH/Gouvernance",
+    "/home/demo/Projet SIRH/Gouvernance/Arbitrages",
+    "/home/demo/Projet SIRH/Gouvernance/COPIL",
+    "/home/demo/Projet SIRH/Gouvernance/Comptes rendus",
+    "/home/demo/Projet SIRH/Gouvernance/Nouveau dossier",
+    "/home/demo/Projet SIRH/Mails",
+    "/home/demo/Projet SIRH/Notes",
+    "/home/demo/Projet SIRH/Nouveau dossier",
+    "/home/demo/Projet SIRH/Nouveau dossier (2)",
+    "/home/demo/Projet SIRH/Nouveau dossier (3)",
+    "/home/demo/Projet SIRH/Pilotage",
+    "/home/demo/Projet SIRH/Pilotage/Budget",
+    "/home/demo/Projet SIRH/Pilotage/Planning",
+    "/home/demo/Projet SIRH/Pilotage/Risques",
+    "/home/demo/Projet SIRH/Recette",
+    "/home/demo/Projet SIRH/Recette/Captures",
+    "/home/demo/Projet SIRH/Recette/Exports",
+    "/home/demo/Projet SIRH/R\u00e9alisation",
+    "/home/demo/Projet SIRH/R\u00e9alisation/Ateliers",
+    "/home/demo/Projet SIRH/Specs",
+    "/home/demo/Projet SIRH/Technique",
+    "/home/demo/Projet SIRH/Temp",
+    "/home/demo/Projet SIRH/_quarantine",
+    "/home/demo/Projet SIRH/\u00c9changes"
+  ],
+  "journal_summary": {
+    "total_ops": 18,
+    "by_type": {
+      "quarantine": 16,
+      "memory_note": 2
+    }
+  }
+}

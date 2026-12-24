@@ -1,0 +1,10 @@
+{
+  "batch_id": "run-1",
+  "kind": "ventilation",
+  "total": 2,
+  "rows": [
+    {"doc_id": "D1", "path": "inbox/note.txt", "title": "", "proposal": null, "alternatives": [], "decided": null},
+    {"doc_id": "D2", "path": "inbox/bill.pdf", "title": "March bill", "proposal": {"value": "bills", "label": "Bills", "confidence": 0.55, "stage": "llm"}, "alternatives": [{"value": "travel", "label": "Travel", "confidence": 0.2}], "decided": null}
+  ],
+  "options": [{"value": "bills", "label": "Bills"}, {"value": "travel", "label": "Travel"}]
+}

@@ -1,0 +1,753 @@
+# Frozen text bank of the `labo` corpus: bibliography and drafts of an urban-climate research
+# group (German and English). Everything is fictitious (domains .example, the Berlin phone range
+# reserved for fiction, a bank code that does not exist). Generation never calls a model.
+
+theme = "Arbeitsgruppe Stadtklima: Hitze, Begrünung und Sensornetze"
+period = ["2024-10-01", "2026-11-20"]
+phone_format = "030 23125 {:03d}"
+iban = { country = "DE", bank = "99999999", digits = 10 }
+language_shares = { de = 65, en = 35 }
+honorifics = { f = "Frau", m = "Herr" }
+main_actors = ["p:katharina_vogel", "p:jonas_brandt", "p:amara_diallo"]
+taxonomy = [
+  "publications/journal", "publications/preprints", "publications/conferences",
+  "publications/reviews", "publications/chapters", "theses/doctoral", "projects/reports",
+  "projects/funding", "projects/purchases", "projects/forms", "data/descriptions",
+  "data/measurements", "data/figures", "notes/reading", "notes/talks", "correspondence/mail",
+]
+ended_relations = [
+  ["LEADS", "p:lukas_hartmann", "wp:2", "2024-10-01", "2025-09-30"],
+  ["SUPPLIES", "o:neckarbrueck", "wp:3", "2024-10-01", "2025-12-31"],
+]
+
+organisations = [
+  { id = "o:institut", name = "Institut für Stadtklima Auenfeld", variants = ["Stadtklima-Institut"], kind = "client", domain = "stadtklima-auenfeld.example" },
+  { id = "o:nordlicht", name = "Nordlicht Messtechnik GmbH", variants = ["Nordlicht Messtechnik"], kind = "supplier", domain = "nordlicht-mess.example" },
+  { id = "o:meridian", name = "Meridian Scientific Press", variants = ["Meridian Press"], kind = "supplier", domain = "meridian-press.example" },
+  { id = "o:neckarbrueck", name = "Hochschule Neckarbrück", variants = [], kind = "supplier", domain = "hs-neckarbrueck.example" },
+  { id = "o:rechenwerk", name = "Rechenzentrum Talheim", variants = [], kind = "supplier", domain = "rz-talheim.example" },
+  { id = "o:weidental", name = "Stiftung Klimaforschung Weidental", variants = ["Stiftung Weidental"], kind = "authority", domain = "weidental.example" },
+  { id = "o:umweltamt", name = "Umweltamt Auenfeld", variants = [], kind = "authority", domain = "umweltamt-auenfeld.example" },
+]
+
+# [first, last, gender, role, organisation]
+people = [
+  ["Katharina", "Vogel", "f", "group_leader", "o:institut"],
+  ["Jonas", "Brandt", "m", "postdoc", "o:institut"],
+  ["Amara", "Diallo", "f", "postdoc", "o:institut"],
+  ["Lukas", "Hartmann", "m", "doctoral", "o:institut"],
+  ["Mira", "Koslowski", "f", "doctoral", "o:institut"],
+  ["Emre", "Yildiz", "m", "doctoral", "o:institut"],
+  ["Theresa", "Lindner", "f", "technician", "o:institut"],
+  ["Niklas", "Sommerfeld", "m", "student", "o:institut"],
+  ["Claire", "Duvergé", "f", "partner", "o:neckarbrueck"],
+  ["Stefan", "Reuter", "m", "partner", "o:neckarbrueck"],
+  ["Owen", "Gallagher", "m", "editor", "o:meridian"],
+  ["Ingrid", "Solheim", "f", "editor", "o:meridian"],
+  ["Matthias", "Kühne", "m", "sales", "o:nordlicht"],
+  ["Birgit", "Anders", "f", "operator", "o:rechenwerk"],
+  ["Rafael", "Montoya", "m", "programme_officer", "o:weidental"],
+  ["Sabine", "Wieland", "f", "official", "o:umweltamt"],
+]
+
+concepts = [
+  { id = "c:uhi", label = "städtische Wärmeinsel", label_en = "urban heat island", alt_labels = ["UHI"], definition = "der Temperaturüberschuss der Stadt gegenüber dem Umland", definition_en = "the temperature excess of a city over its surroundings" },
+  { id = "c:green_roof", label = "Dachbegrünung", label_en = "green roofs", alt_labels = ["Gründach"], definition = "die Bepflanzung von Dachflächen auf einer Substratschicht", definition_en = "vegetation grown on a substrate layer on a roof" },
+  { id = "c:evapo", label = "Verdunstungskühlung", label_en = "evaporative cooling", alt_labels = ["Evapotranspiration"], broader = "c:green_roof", definition = "der Entzug von Wärme durch verdunstendes Wasser", definition_en = "heat removed by evaporating water" },
+  { id = "c:albedo", label = "Albedo", label_en = "surface albedo", alt_labels = ["Rückstrahlvermögen"], definition = "der Anteil der reflektierten Sonnenstrahlung", definition_en = "the share of sunlight that is reflected" },
+  { id = "c:sensor", label = "Sensornetz", label_en = "sensor network", alt_labels = ["Messnetz"], definition = "die verteilten Stationen, die Temperatur und Feuchte erfassen", definition_en = "distributed stations that record temperature and humidity" },
+  { id = "c:calibration", label = "Kalibrierung", label_en = "sensor calibration", alt_labels = ["Abgleich"], broader = "c:sensor", definition = "der Abgleich der Fühler gegen eine Referenz", definition_en = "the matching of probes against a reference" },
+  { id = "c:lst", label = "Oberflächentemperatur", label_en = "land surface temperature", alt_labels = ["LST"], definition = "die aus Satellitendaten abgeleitete Temperatur der Oberfläche", definition_en = "the surface temperature derived from satellite data" },
+  { id = "c:model", label = "Mikroklimasimulation", label_en = "microclimate simulation", alt_labels = ["Stadtklimamodell"], definition = "die numerische Berechnung von Luftströmung und Wärme im Quartier", definition_en = "the numerical computation of airflow and heat in a district" },
+  { id = "c:comfort", label = "thermischer Komfort", label_en = "thermal comfort", alt_labels = ["PET-Index"], definition = "das menschliche Wärmeempfinden im Außenraum", definition_en = "how warm people feel outdoors" },
+  { id = "c:ventilation", label = "Frischluftschneise", label_en = "ventilation corridor", alt_labels = ["Kaltluftbahn"], definition = "eine freigehaltene Bahn für nächtliche Kaltluft", definition_en = "an open path that lets cool night air in" },
+  { id = "c:soil", label = "Bodenfeuchte", label_en = "soil moisture", alt_labels = ["Wassergehalt"], broader = "c:evapo", definition = "der Wassergehalt im Boden oder Substrat", definition_en = "the water content of soil or substrate" },
+  { id = "c:assimilation", label = "Datenassimilation", label_en = "data assimilation", alt_labels = ["Messdatenkopplung"], broader = "c:model", definition = "das Einrechnen von Messwerten in ein laufendes Modell", definition_en = "the merging of measurements into a running model" },
+  { id = "c:uncertainty", label = "Unsicherheitsabschätzung", label_en = "uncertainty estimation", alt_labels = ["Fehlerbudget"], definition = "die Angabe, wie verlässlich ein Ergebnis ist", definition_en = "a statement of how reliable a result is" },
+  { id = "c:trees", label = "Stadtbäume", label_en = "street trees", alt_labels = ["Baumbestand"], definition = "die Bäume an Straßen und auf Plätzen", definition_en = "the trees along streets and on squares" },
+]
+
+work_packages = [
+  { id = "wp:1", label = "Teilprojekt Messnetz", lead = "p:jonas_brandt", supplier = "o:nordlicht", concepts = ["c:sensor", "c:calibration", "c:uncertainty", "c:soil"] },
+  { id = "wp:2", label = "Teilprojekt Begrünung", lead = "p:mira_koslowski", supplier = "o:neckarbrueck", concepts = ["c:green_roof", "c:evapo", "c:trees", "c:albedo"] },
+  { id = "wp:3", label = "Teilprojekt Modellierung", lead = "p:amara_diallo", supplier = "o:rechenwerk", concepts = ["c:model", "c:assimilation", "c:lst", "c:uhi"] },
+  { id = "wp:4", label = "Teilprojekt Planung", lead = "p:emre_yildiz", supplier = "o:neckarbrueck", concepts = ["c:comfort", "c:ventilation", "c:uhi"] },
+]
+
+# [date, type, label, concepts]
+milestones = [
+  ["2024-10-01", "milestone", "Projektstart", ["c:uhi"]],
+  ["2025-03-14", "delivery", "Aufbau des Messnetzes", ["c:sensor"]],
+  ["2025-07-22", "milestone", "Erste Hitzemesskampagne", ["c:sensor", "c:comfort"]],
+  ["2025-11-05", "decision", "Wahl des Simulationsmodells", ["c:model"]],
+  ["2026-04-09", "delivery", "Datensatz der ersten Saison", ["c:sensor", "c:uncertainty"]],
+  ["2026-07-15", "milestone", "Zweite Hitzemesskampagne", ["c:green_roof", "c:evapo"]],
+  ["2026-10-20", "decision", "Zuschnitt der Dissertationen", ["c:model", "c:green_roof"]],
+]
+
+# --- Templates ------------------------------------------------------------------
+
+[templates.journal_article]
+type = "journal_article"
+generic = "report"
+category = "publications/journal"
+value = "reference"
+folders = ["Literatur/Zeitschriften", "Papers"]
+formats = { pdf = 12 }
+style = "document"
+pool = "paper"
+sections = [7, 10]
+author = "holder"
+cover = ["affiliation"]
+end = ["correspondence_author"]
+kus = ["definition", "reference_figure", "lesson"]
+issuers = ["o:meridian"]
+
+[templates.preprint]
+type = "preprint"
+generic = "report"
+category = "publications/preprints"
+value = "useful"
+folders = ["Literatur/Preprints", "Entwürfe"]
+formats = { pdf = 5, md = 3 }
+style = "document"
+pool = "paper"
+sections = [6, 9]
+author = "holder"
+cover = ["affiliation"]
+kus = ["reference_figure", "risk"]
+
+[templates.conference_paper]
+type = "conference_paper"
+generic = "report"
+category = "publications/conferences"
+value = "reference"
+folders = ["Konferenzen", "Papers"]
+formats = { pdf = 6, docx = 3 }
+style = "document"
+pool = "paper"
+sections = [6, 9]
+author = "holder"
+cover = ["affiliation"]
+end = ["correspondence_author"]
+kus = ["lesson", "definition"]
+
+[templates.review]
+type = "review"
+generic = "report"
+category = "publications/reviews"
+value = "reference"
+folders = ["Literatur/Reviews"]
+formats = { pdf = 3, docx = 2 }
+style = "document"
+pool = "review"
+sections = [8, 11]
+author = "holder"
+cover = ["affiliation"]
+kus = ["definition", "definition", "principle"]
+
+[templates.thesis]
+type = "thesis"
+generic = "report"
+category = "theses/doctoral"
+value = "reference"
+folders = ["Dissertationen", "Entwürfe/Diss"]
+formats = { docx = 3, pdf = 2 }
+style = "document"
+pool = "thesis"
+sections = [10, 13]
+author = "holder"
+cover = ["affiliation", "supervision"]
+kus = ["definition", "decision", "lesson"]
+
+[templates.book_chapter]
+type = "book_chapter"
+generic = "report"
+category = "publications/chapters"
+value = "reference"
+folders = ["Buchkapitel", "Entwürfe"]
+formats = { docx = 4 }
+style = "document"
+pool = "review"
+sections = [6, 9]
+author = "holder"
+cover = ["affiliation"]
+kus = ["definition", "principle"]
+
+[templates.technical_report]
+type = "technical_report"
+generic = "report"
+category = "projects/reports"
+value = "useful"
+folders = ["Projekt/Berichte", "Berichte"]
+formats = { pdf = 4, docx = 4 }
+style = "document"
+pool = "report"
+sections = [6, 9]
+author = "holder"
+cover = ["affiliation", "reference"]
+end = ["contact"]
+kus = ["decision", "requirement", "commitment"]
+issuers = ["o:weidental", "o:umweltamt"]
+
+[templates.instrument_invoice]
+type = "autre"
+generic = "invoice"
+category = "projects/purchases"
+value = "useful"
+folders = ["Projekt/Beschaffung", "Rechnungen"]
+formats = { pdf = 4 }
+style = "document"
+pool = "purchase"
+sections = [2, 4]
+words = [48, 65]
+cover = ["parties", "reference"]
+table = "invoice"
+cells = ["label", "number", "amount"]
+rows = [3, 7]
+end = ["payment", "contact"]
+issuers = ["o:nordlicht"]
+
+[templates.request_form]
+type = "autre"
+generic = "form"
+category = "projects/forms"
+value = "contextual"
+folders = ["Projekt/Anträge", "Formulare"]
+formats = { docx = 3 }
+style = "document"
+pool = "purchase"
+sections = [2, 4]
+words = [48, 65]
+author = "holder"
+cover = ["requester"]
+table = "invoice"
+cells = ["label", "number", "amount"]
+rows = [3, 6]
+end = ["approval"]
+issuers = ["o:nordlicht"]
+
+[templates.dataset_description]
+type = "dataset_doc"
+generic = "report"
+category = "data/descriptions"
+value = "useful"
+folders = ["Daten", "Daten/Beschreibung"]
+formats = { md = 5, txt = 2 }
+style = "document"
+pool = "data"
+sections = [5, 8]
+author = "holder"
+cover = ["correspondence_author"]
+kus = ["definition", "reference_figure"]
+
+[templates.measurement_export]
+type = "dataset_doc"
+generic = "spreadsheet"
+category = "data/measurements"
+value = "useful"
+folders = ["Daten/Messwerte", "Daten"]
+formats = { csv = 5, xlsx = 3 }
+style = "tabular"
+pool = "data"
+table = "measurements"
+cells = ["date", "label", "value", "value"]
+rows = [20, 60]
+
+[templates.reading_notes]
+type = "notes"
+generic = "other"
+category = "notes/reading"
+value = "no_value"
+folders = ["Notizen", "Lektüre"]
+formats = { md = 5, txt = 4 }
+style = "document"
+pool = "notes"
+sections = [4, 9]
+author = "holder"
+kus = ["lesson"]
+ku_share = 0.5
+
+[templates.group_talk]
+type = "autre"
+generic = "presentation"
+category = "notes/talks"
+value = "contextual"
+folders = ["Vorträge", "Gruppenseminar"]
+formats = { pptx = 11 }
+style = "document"
+pool = "talk"
+sections = [8, 13]
+author = "holder"
+cover = ["presenter"]
+kus = ["decision", "lesson"]
+
+[templates.email_message]
+type = "autre"
+generic = "correspondence"
+category = "correspondence/mail"
+value = "contextual"
+folders = ["Mails", "Korrespondenz"]
+formats = { eml = 9 }
+style = "email"
+pool = "email"
+kus = ["commitment"]
+issuers = ["o:meridian", "o:neckarbrueck", "o:weidental", "o:umweltamt", "o:nordlicht"]
+
+[templates.figure]
+type = "autre"
+generic = "other"
+category = "data/figures"
+value = "no_value"
+folders = ["Abbildungen", "Daten/Abbildungen"]
+formats = { png = 3 }
+style = "image"
+
+# --- Deutsch --------------------------------------------------------------------
+
+[de]
+amount_range = [150, 90000, 10]
+sheets = ["Messwerte", "Anmerkungen"]
+sentences = [
+  "Die Auswertung zum Thema „{concept}“ wurde von {person} am {date} fortgesetzt.",
+  "{person} weist darauf hin, dass die Datengrundlage zum Thema „{concept}“ noch Lücken hat.",
+  "Für {count} Messpunkte liegen Zeitreihen zum Thema „{concept}“ vor.",
+  "Die Ergebnisse zum Thema „{concept}“ werden mit Angaben von {org} verglichen.",
+  "Zwischen „{concept}“ und „{concept2}“ zeigt sich ein deutlicher Zusammenhang.",
+  "{person} und {person2} stimmen die weiteren Schritte zum Thema „{concept}“ ab.",
+  "Die geschätzten Kosten für den Arbeitsschritt „{concept}“ betragen {amount}.",
+  "Bis zum {date} soll ein erster Entwurf zum Thema „{concept}“ vorliegen.",
+  "Eine Wiederholung der Messung zum Thema „{concept}“ ist nach {count} Tagen vorgesehen.",
+  "{person} schlägt vor, die Methode zum Thema „{concept}“ an einem zweiten Standort zu prüfen.",
+  "Die Literatur zum Thema „{concept}“ kommt zu uneinheitlichen Befunden.",
+  "In {count} Fällen wich der gemessene Wert beim Thema „{concept}“ vom erwarteten ab.",
+  "Der Austausch mit {org} zum Thema „{concept}“ verlief konstruktiv.",
+  "{person} dokumentiert die Annahmen zum Thema „{concept}“ in einer eigenen Datei.",
+  "Offen bleibt, wie stark das Thema „{concept}“ vom Wetter des Sommers abhängt.",
+  "Die Auflösung der Daten zum Thema „{concept}“ reicht für Quartiersaussagen aus.",
+  "{person} hat die Auswerteskripte zum Thema „{concept}“ am {date} überarbeitet.",
+  "Für den Vergleich zum Thema „{concept}“ wurden {count} Hitzetage ausgewählt.",
+  "Die Gutachter erwarten eine klarere Darstellung zum Thema „{concept}“.",
+  "{person} bittet {person2} um die Rohdaten zum Thema „{concept}“.",
+  "Der Zeitplan für das Thema „{concept}“ bleibt trotz der Verzögerung haltbar.",
+  "Eine Abbildung zum Thema „{concept}“ wird für den nächsten Bericht neu erstellt.",
+  "{org} stellt für das Thema „{concept}“ zusätzliche Informationen in Aussicht.",
+  "Beim Thema „{concept}“ ist die Streuung zwischen den Standorten erheblich.",
+  "{person} prüft, ob sich die Befunde zum Thema „{concept}“ übertragen lassen.",
+  "Die Förderung deckt für das Thema „{concept}“ höchstens {amount} ab.",
+  "Am {date} stellte {person} den Zwischenstand zum Thema „{concept}“ vor.",
+  "Die Nachbearbeitung zum Thema „{concept}“ umfasst noch {count} offene Punkte.",
+  "Ein Teil der Werte zum Thema „{concept}“ musste verworfen werden.",
+  "{person} empfiehlt, die Grenzen der Aussagen zum Thema „{concept}“ offen zu benennen.",
+]
+tails = [
+  "(zuständig: {person}).",
+  "; eine erneute Prüfung folgt am {date}.",
+  ", wie mit {person} besprochen.",
+  "; die Details stehen im Laborbuch.",
+  ", was frühere Befunde stützt.",
+  "; hierzu besteht noch Klärungsbedarf.",
+  ", vorbehaltlich der Rückmeldung von {org}.",
+  "; {count} Punkte sind noch offen.",
+  ", auch bei trockener Witterung.",
+  "; {person} bereitet die Unterlagen vor.",
+  ", allerdings nur für die Sommermonate.",
+  "; der Aufwand dafür ist überschaubar.",
+  ", ohne dass sich das Gesamtbild ändert.",
+  "; die Diskussion wird im Seminar fortgesetzt.",
+]
+choices = [
+  "das Verfahren mit stündlicher Mittelung",
+  "die Variante mit zwei Referenzstationen",
+  "das offene Simulationsmodell",
+  "eine getrennte Auswertung für Tag und Nacht",
+  "die Beschränkung auf die Sommermonate",
+  "den Austausch der Strahlungsschutzgehäuse",
+  "die Veröffentlichung des Datensatzes mit offener Lizenz",
+]
+ku_definition = ["Arbeitsdefinition: Unter „{subject}“ verstehen wir {definition}."]
+ku_reference_figure = [
+  "Kennzahl: Für „{subject}“ wurden {count} Stationstage ausgewertet.",
+  "Kennzahl: Der Aufwand für „{subject}“ wird mit {amount} veranschlagt.",
+]
+ku_lesson = [
+  "Erkenntnis: Beim Thema „{subject}“ lohnt sich ein Probelauf vor der Messkampagne.",
+  "Erkenntnis: Ohne gepflegte Metadaten verliert das Thema „{subject}“ schnell an Wert.",
+]
+ku_decision = [
+  "Beschluss, eingebracht von {decider}: Für „{subject}“ wählt die Gruppe {choice}.",
+  "Nach Abwägung legt {decider} für „{subject}“ Folgendes fest: {choice}.",
+]
+ku_requirement = ["Anforderung: Alle Werte zum Thema „{subject}“ müssen {count} Monate nachvollziehbar bleiben."]
+ku_principle = ["Grundsatz: Rohdaten zum Thema „{subject}“ werden niemals überschrieben."]
+ku_commitment = ["Zusage: {decider} liefert den Beitrag zum Thema „{subject}“ bis zum {date}."]
+ku_risk = ["Risiko: Ausfälle einzelner Stationen können die Aussagen zum Thema „{subject}“ verzerren."]
+ku_architecture_principle = ["Grundsatz: Auswertungen zum Thema „{subject}“ laufen ausschließlich über versionierte Skripte."]
+
+[de.labels]
+author = "Verfasst von {name}, Stand {date}"
+greeting = "Hallo {name},"
+closing = "Viele Grüße,"
+phone = "Telefon: {phone}"
+statuses = ["offen", "in Arbeit", "erledigt", "zurückgestellt"]
+levels = ["niedrig", "mittel", "hoch"]
+filler_words = ["geprüft", "vorläufig", "geliefert", "verschoben", "bestätigt", "geschätzt"]
+
+[de.family]
+paper = [
+  "Wir untersuchen den Effekt an {count} Standorten mit unterschiedlicher Bebauungsdichte.",
+  "Die Ergebnisse zeigen eine mittlere Abkühlung in den Nachtstunden.",
+  "Gegenüber früheren Studien ist unsere Stichprobe deutlich größer.",
+  "Die statistische Auswertung berücksichtigt Windgeschwindigkeit und Bewölkung.",
+  "Unsere Befunde sind für die Stadtplanung unmittelbar von Bedeutung.",
+  "Die Messunsicherheit wurde nach dem üblichen Verfahren fortgepflanzt.",
+]
+review = [
+  "Dieser Überblick ordnet die Arbeiten der letzten {count} Jahre nach Methoden.",
+  "Die meisten Studien stammen aus gemäßigten Klimazonen.",
+  "Vergleichbare Kennzahlen werden nur selten vollständig berichtet.",
+  "Feldmessungen und Simulationen liefern oft abweichende Größenordnungen.",
+  "Es fehlt an Langzeitbeobachtungen über mehrere Vegetationsperioden.",
+  "Wir schlagen eine gemeinsame Mindestangabe für Standortmerkmale vor.",
+]
+thesis = [
+  "Im Rahmen dieser Dissertation wird ein durchgängiger Auswerteweg entwickelt.",
+  "Das Kapitel baut auf den vorangegangenen Messkampagnen auf.",
+  "Die Forschungsfrage wird in drei Teilfragen zerlegt.",
+  "Abschließend werden die Grenzen des gewählten Ansatzes diskutiert.",
+  "Der Eigenanteil an den gemeinsamen Veröffentlichungen ist im Anhang erläutert.",
+]
+report = [
+  "Im Berichtszeitraum wurden die vereinbarten Arbeitspakete weitgehend erreicht.",
+  "Die Mittel für Verbrauchsmaterial wurden bisher zu einem Teil abgerufen.",
+  "Eine kostenneutrale Verlängerung wird bis zum {date} geprüft.",
+  "Die Zusammenarbeit mit der Stadtverwaltung wird fortgeführt.",
+  "Für die kommende Saison sind {count} zusätzliche Messtage geplant.",
+]
+purchase = [
+  "Die Lieferung erfolgt frei Haus innerhalb von {count} Werktagen.",
+  "Für die Fühler gilt eine Gewährleistung von zwölf Monaten.",
+  "Bitte geben Sie bei Rückfragen die Vorgangsnummer an.",
+  "Das Kalibrierzertifikat liegt der Sendung bei.",
+  "Die Beschaffung wird aus Projektmitteln bezahlt.",
+]
+data = [
+  "Der Datensatz enthält Zeitreihen im Abstand von zehn Minuten.",
+  "Fehlende Werte sind einheitlich gekennzeichnet und nicht interpoliert.",
+  "Die Zeitstempel sind in koordinierter Weltzeit angegeben.",
+  "Jede Station besitzt eine Kennung und eine Beschreibung des Aufstellorts.",
+  "Die Lizenz erlaubt die Nachnutzung mit Namensnennung.",
+  "Eine Plausibilitätsprüfung entfernt Sprünge von mehr als {count} Grad.",
+]
+notes = [
+  "Gute Übersicht, aber die Methodik ist nur knapp beschrieben.",
+  "Die zweite Abbildung unbedingt noch einmal ansehen.",
+  "Frage für das Seminar: Wie wurde die Referenz gewählt?",
+  "Zitat für die Einleitung vormerken.",
+  "Die Autoren unterschätzen den Einfluss der Bewässerung.",
+]
+talk = [
+  "Zuerst ein kurzer Rückblick auf den letzten Seminartermin.",
+  "Die vorläufigen Ergebnisse bitte noch nicht weitergeben.",
+  "Wir zeigen drei Beispieltage aus der zweiten Messkampagne.",
+  "Rückmeldungen zur Darstellung sind ausdrücklich erwünscht.",
+  "Als Nächstes folgt der Vergleich mit dem Modelllauf.",
+]
+email = [
+  "Kurz vorab, damit es nicht untergeht.",
+  "Passt dir der {date} für eine kurze Abstimmung?",
+  "Ich habe die Zahlen noch einmal durchgesehen.",
+  "Danke für die schnelle Rückmeldung in der letzten Woche.",
+  "Den Anhang schicke ich getrennt, sobald er fertig ist.",
+]
+
+[de.sections]
+paper = ["Einleitung", "Stand der Forschung", "Untersuchungsgebiet", "Messaufbau", "Methoden", "Datenaufbereitung", "Ergebnisse", "Diskussion", "Unsicherheiten", "Schlussfolgerungen", "Ausblick", "Danksagung"]
+review = ["Einleitung", "Suchstrategie", "Begriffe", "Messansätze", "Modellansätze", "Fernerkundung", "Vergleich der Befunde", "Forschungslücken", "Empfehlungen", "Fazit", "Ausblick", "Einordnung"]
+thesis = ["Zusammenfassung", "Motivation", "Forschungsfragen", "Grundlagen", "Stand der Forschung", "Untersuchungsgebiet", "Messkonzept", "Modellaufbau", "Auswertung", "Ergebnisse", "Diskussion", "Grenzen", "Fazit", "Ausblick"]
+report = ["Berichtszeitraum", "Ziele", "Durchgeführte Arbeiten", "Ergebnisse", "Abweichungen", "Mittelverwendung", "Zusammenarbeit", "Veröffentlichungen", "Nächste Schritte", "Risiken"]
+purchase = ["Leistungsumfang", "Begründung", "Lieferbedingungen", "Zahlungsbedingungen", "Gewährleistung"]
+data = ["Überblick", "Standorte", "Variablen", "Zeitraum", "Qualitätskontrolle", "Dateiformat", "Lizenz", "Bekannte Probleme", "Zitierweise"]
+notes = ["Kernaussage", "Methode", "Stärken", "Schwächen", "Offene Fragen", "Bezug zu uns", "Zitate", "Nachlesen", "Idee"]
+talk = ["Motivation", "Ausgangslage", "Messnetz", "Auswertung", "Erste Ergebnisse", "Beispieltage", "Modellvergleich", "Probleme", "Diskussion", "Zeitplan", "Bitte um Rückmeldung", "Literatur", "Zusammenfassung", "Nächste Schritte"]
+email = ["Betreff"]
+
+[de.items]
+purchase = ["Temperaturfühler", "Strahlungsschutz", "Datenlogger", "Feuchtesonde", "Montagematerial", "Wartungspauschale"]
+data = ["Station Marktplatz", "Station Parkrand", "Station Gründach", "Station Hofgarten", "Station Gewerbegebiet", "Station Flussufer"]
+
+[de.columns]
+invoice = ["Position", "Menge", "Betrag"]
+measurements = ["Datum", "Station", "Temperatur", "Feuchte"]
+
+[de.blocks]
+affiliation = "Zugehörigkeit: {org}, Betreuung der Reihe durch {contact}."
+correspondence_author = "Korrespondenz an {holder}, {holder_email}, Telefon {holder_phone}."
+supervision = "Betreuung: {member}. Eingereicht am {date}."
+reference = "Vorgang {number} vom {day}."
+contact = "Ansprechperson bei {org}: {contact}, {contact_email}, Telefon {contact_phone}."
+parties = "Rechnung von {org} an {holder}."
+payment = "Bitte überweisen Sie {amount} bis zum {later} auf das Konto {org_iban}."
+requester = "Antrag von {holder}, {holder_email}, Telefon {holder_phone}."
+approval = "Freigabe durch {member} am {date}."
+presenter = "Vortrag von {holder} im Gruppenseminar am {date}."
+
+[de.titles]
+journal_article = "Untersuchungen zum Thema {topic} {number}"
+preprint = "Vorabfassung: {topic} im Quartier {number}"
+conference_paper = "Tagungsbeitrag {topic} {number}"
+review = "Übersichtsarbeit {topic} {number}"
+thesis = "Dissertationsentwurf {topic} {number}"
+book_chapter = "Buchkapitel {topic} {number}"
+technical_report = "Projektbericht {topic} {number}"
+instrument_invoice = "Rechnung {number} {org}"
+request_form = "Beschaffungsantrag {number}"
+dataset_description = "Datensatzbeschreibung {topic} {number}"
+measurement_export = "Messwerte {number}"
+reading_notes = "Lesenotizen {topic} {number}"
+group_talk = "Seminarvortrag {topic} {number}"
+email_message = "Rückfrage zum Thema {topic} bis {later}"
+figure = "Abbildung {number}"
+
+[de.phenomena]
+replaces = "Diese Fassung ersetzt die Version vom {date}."
+near_suffixes = [" (korrigiert)", " - Kopie bearbeitet", " neu"]
+annex_heading = "Anhang"
+annex_text = "Diese Seite bleibt absichtlich leer."
+composite_title = "Querschnittsseminar {number}: {a}, {b} und {c}"
+composite_byline = "Vorgestellt von {name}"
+composite_sections = ["Stand", "Offene Punkte", "Nächste Schritte", "Risiken", "Zeitplan"]
+contradictions = [
+  { template = "Die Messintervalle für „{subject}“ betragen {value} Minuten.", values = [1, 5, 10, 15, 30] },
+  { template = "Rohdaten zum Thema „{subject}“ werden {value} Jahre aufbewahrt.", values = [3, 5, 8, 10, 15] },
+  { template = "Für „{subject}“ gilt eine zulässige Messabweichung von {value} Prozent.", values = [1, 2, 3, 5, 8] },
+  { template = "Der Bericht zum Thema „{subject}“ ist alle {value} Monate fällig.", values = [3, 4, 6, 9, 12] },
+  { template = "Die Kampagne zum Thema „{subject}“ umfasst {value} Standorte.", values = [8, 12, 16, 20, 24] },
+]
+
+# --- English --------------------------------------------------------------------
+
+[en]
+amount_range = [150, 90000, 10]
+sheets = ["Measurements", "Notes"]
+sentences = [
+  "The analysis of {concept} was continued by {person} on {date}.",
+  "{person} points out that the data on {concept} still have gaps.",
+  "Time series related to {concept} exist for {count} measurement points.",
+  "Results on {concept} are compared with figures supplied by {org}.",
+  "A clear link appears between {concept} and {concept2}.",
+  "{person} and {person2} agree on the next steps for {concept}.",
+  "The estimated cost of the {concept} work step is {amount}.",
+  "A first draft on {concept} is expected by {date}.",
+  "The {concept} measurement will be repeated after {count} days.",
+  "{person} suggests testing the {concept} method at a second site.",
+  "Published findings on {concept} remain inconsistent.",
+  "In {count} cases the observed value for {concept} differed from the expected one.",
+  "The exchange with {org} about {concept} was constructive.",
+  "{person} records the assumptions behind {concept} in a separate file.",
+  "It remains open how strongly {concept} depends on the summer weather.",
+  "The resolution of the {concept} data is sufficient for district-level statements.",
+  "{person} revised the evaluation scripts for {concept} on {date}.",
+  "A total of {count} hot days were selected to compare {concept}.",
+  "Reviewers expect a clearer presentation of {concept}.",
+  "{person} asks {person2} for the raw data on {concept}.",
+  "The schedule for {concept} still holds despite the delay.",
+  "{org} offers to provide additional information on {concept}.",
+  "Differences between sites are considerable for {concept}.",
+  "{person} checks whether the findings on {concept} can be transferred.",
+]
+tails = [
+  "(in charge: {person}).",
+  "; another check follows on {date}.",
+  ", as discussed with {person}.",
+  "; the details are in the lab notebook.",
+  ", which supports earlier findings.",
+  "; this still needs clarification.",
+  ", pending feedback from {org}.",
+  "; {count} items remain open.",
+  ", even under dry conditions.",
+  "; {person} will prepare the material.",
+  ", although only for the summer months.",
+  "; the overall picture does not change.",
+]
+choices = [
+  "hourly averaging",
+  "the set-up with two reference stations",
+  "the open simulation model",
+  "separate evaluation for day and night",
+  "restricting the study to the summer months",
+  "replacing the radiation shields",
+  "releasing the data set under an open licence",
+]
+ku_definition = ["Working definition: {subject} means {definition}."]
+ku_reference_figure = [
+  "Key figure: {count} station days were evaluated for {subject}.",
+  "Key figure: the effort for {subject} is budgeted at {amount}.",
+]
+ku_lesson = [
+  "Lesson learned: for {subject}, a trial run before the campaign pays off.",
+  "Lesson learned: without curated metadata, work on {subject} quickly loses value.",
+]
+ku_decision = [
+  "Resolution proposed by {decider}: for {subject}, the group chooses {choice}.",
+  "After weighing the options, {decider} settled {subject} as follows: {choice}.",
+]
+ku_requirement = ["Requirement: every value on {subject} must stay traceable for {count} months."]
+ku_principle = ["Principle: raw data on {subject} are never overwritten."]
+ku_commitment = ["Commitment: {decider} will deliver the contribution on {subject} by {date}."]
+ku_risk = ["Risk: failures of single stations may bias the statements on {subject}."]
+ku_architecture_principle = ["Principle: evaluations of {subject} run only through versioned scripts."]
+
+[en.labels]
+author = "Written by {name}, version of {date}"
+greeting = "Hello {name},"
+closing = "Best wishes,"
+phone = "Phone: {phone}"
+statuses = ["open", "in progress", "done", "deferred"]
+levels = ["low", "medium", "high"]
+filler_words = ["checked", "preliminary", "delivered", "postponed", "confirmed", "estimated"]
+
+[en.family]
+paper = [
+  "We study the effect at {count} sites with different building densities.",
+  "The results show a mean cooling during the night hours.",
+  "Our sample is considerably larger than in earlier studies.",
+  "The statistical model accounts for wind speed and cloud cover.",
+  "These findings are directly relevant to urban planning.",
+  "Measurement uncertainty was propagated in the usual way.",
+]
+review = [
+  "This overview groups the work of the last {count} years by method.",
+  "Most studies come from temperate climate zones.",
+  "Comparable indicators are rarely reported in full.",
+  "Field measurements and simulations often differ in magnitude.",
+  "Long observations over several growing seasons are missing.",
+  "We propose a shared minimum description of site characteristics.",
+]
+thesis = [
+  "This dissertation develops a consistent evaluation chain.",
+  "The chapter builds on the earlier measurement campaigns.",
+  "The research question is split into three parts.",
+  "Finally, the limits of the chosen approach are discussed.",
+  "The author's share in joint papers is explained in the appendix.",
+]
+report = [
+  "The agreed work packages were largely achieved in this period.",
+  "Part of the budget for consumables has been drawn so far.",
+  "A cost-neutral extension is under review until {date}.",
+  "Cooperation with the city administration continues.",
+  "A further {count} measurement days are planned next season.",
+]
+purchase = [
+  "Delivery is free of charge within {count} working days.",
+  "The probes carry a twelve month warranty.",
+  "Please quote the reference number in any query.",
+  "The calibration certificate is enclosed with the shipment.",
+  "The purchase is paid from project funds.",
+]
+data = [
+  "The data set holds time series at ten minute intervals.",
+  "Missing values are flagged consistently and not interpolated.",
+  "Time stamps are given in coordinated universal time.",
+  "Every station has an identifier and a site description.",
+  "The licence allows reuse with attribution.",
+  "A plausibility check removes jumps above {count} degrees.",
+]
+notes = [
+  "Good overview, but the method is only briefly described.",
+  "Look at the second figure again.",
+  "Question for the seminar: how was the reference chosen?",
+  "Keep this quotation for the introduction.",
+  "The authors underrate the influence of irrigation.",
+]
+talk = [
+  "First a short recap of the previous seminar.",
+  "Please do not pass on the preliminary results yet.",
+  "We show three example days from the second campaign.",
+  "Feedback on the figures is very welcome.",
+  "Next comes the comparison with the model run.",
+]
+email = [
+  "A quick note before this gets lost.",
+  "Would {date} suit you for a short call?",
+  "I went through the numbers once more.",
+  "Thank you for the quick reply last week.",
+  "I will send the attachment separately when it is ready.",
+]
+
+[en.sections]
+paper = ["Introduction", "Related work", "Study area", "Instrumentation", "Methods", "Data processing", "Results", "Discussion", "Uncertainties", "Conclusions", "Outlook", "Acknowledgements"]
+review = ["Introduction", "Search strategy", "Terms", "Measurement approaches", "Modelling approaches", "Remote sensing", "Comparison of findings", "Research gaps", "Recommendations", "Summary", "Outlook", "Context"]
+thesis = ["Abstract", "Motivation", "Research questions", "Foundations", "State of research", "Study area", "Measurement concept", "Model set-up", "Evaluation", "Results", "Discussion", "Limitations", "Conclusions", "Outlook"]
+report = ["Reporting period", "Goals", "Work done", "Results", "Deviations", "Use of funds", "Cooperation", "Publications", "Next steps", "Risks"]
+purchase = ["Scope of supply", "Justification", "Delivery terms", "Payment terms", "Warranty"]
+data = ["Overview", "Sites", "Variables", "Period", "Quality control", "File format", "Licence", "Known issues", "How to cite"]
+notes = ["Main claim", "Method", "Strengths", "Weaknesses", "Open questions", "Relevance to us", "Quotations", "To read", "Idea"]
+talk = ["Motivation", "Starting point", "Network", "Evaluation", "First results", "Example days", "Model comparison", "Problems", "Discussion", "Schedule", "Feedback wanted", "References", "Summary", "Next steps"]
+email = ["Subject"]
+
+[en.items]
+purchase = ["Temperature probe", "Radiation shield", "Data logger", "Humidity sensor", "Mounting kit", "Service fee"]
+data = ["Market square", "Park edge", "Green roof", "Courtyard", "Business estate", "Riverside"]
+
+[en.columns]
+invoice = ["Item", "Quantity", "Amount"]
+measurements = ["Date", "Station", "Temperature", "Humidity"]
+
+[en.blocks]
+affiliation = "Affiliation: {org}, series handled by {contact}."
+correspondence_author = "Correspondence to {holder}, {holder_email}, phone {holder_phone}."
+supervision = "Supervisor: {member}. Submitted on {date}."
+reference = "File {number} of {day}."
+contact = "Contact at {org}: {contact}, {contact_email}, phone {contact_phone}."
+parties = "Invoice from {org} to {holder}."
+payment = "Please transfer {amount} by {later} to account {org_iban}."
+requester = "Requested by {holder}, {holder_email}, phone {holder_phone}."
+approval = "Approved by {member} on {date}."
+presenter = "Talk by {holder} at the group seminar on {date}."
+
+[en.titles]
+journal_article = "A study of {topic} {number}"
+preprint = "Preprint: {topic} at district scale {number}"
+conference_paper = "Conference paper on {topic} {number}"
+review = "A review of {topic} {number}"
+thesis = "Thesis draft on {topic} {number}"
+book_chapter = "Book chapter on {topic} {number}"
+technical_report = "Project report on {topic} {number}"
+instrument_invoice = "Invoice {number} {org}"
+request_form = "Purchase request {number}"
+dataset_description = "Data set description {topic} {number}"
+measurement_export = "Measurements {number}"
+reading_notes = "Reading notes on {topic} {number}"
+group_talk = "Seminar talk on {topic} {number}"
+email_message = "Question about {topic} before {later}"
+figure = "Figure {number}"
+
+[en.phenomena]
+replaces = "This version replaces the one dated {date}."
+near_suffixes = [" (corrected)", " - edited copy", " new"]
+annex_heading = "Appendix"
+annex_text = "This page is intentionally left blank."
+composite_title = "Cross-topic seminar {number}: {a}, {b} and {c}"
+composite_byline = "Presented by {name}"
+composite_sections = ["Status", "Open points", "Next steps", "Risks", "Schedule"]
+contradictions = [
+  { template = "Measurements of {subject} are logged every {value} minutes.", values = [1, 5, 10, 15, 30] },
+]
+
+# --- Planted phenomena ----------------------------------------------------------
+
+[phenomena]
+main_language = "de"
+version_folder = "Alte Fassungen"
+default_authors = ["User", "Benutzer", "admin"]
+default_titles = ["Dokument1", "PowerPoint-Präsentation", "Unbenannt"]
+copy_prefixes = ["Kopie von ", "Kopie - "]
+duplicate_folders = ["Sicherung", "Verschickt"]
+stray_folders = ["Neuer Ordner", "Neuer Ordner (2)", "Zu sortieren", "Temp"]
+empty_dirs = ["Neuer Ordner (3)", "Altbestand", "Projekt/Neuer Ordner"]
+generic_names = ["Dokument{n}", "scan{n}", "Neues Dokument {n}", "ohne Titel {n}"]
+lock_user = "kvogel"
+composite = { type = "autre", category = "notes/talks", folders = ["Vorträge", "Gruppenseminar"], stem = "Querschnitt" }
+protected = { type = "autre", category = "projects/funding", folders = ["Projekt/Anträge", "Berichte"], stems = ["Vertraulicher Antrag", "Gesperrter Export", "Geschützte Anlage"] }
+plan_checks = { folder = "Daten/Messwerte", word = "sehr ausführlicher Unterordner", file = "bericht" }

@@ -1,0 +1,67 @@
+{
+  "bundle_id": "B1",
+  "subject": "The plan",
+  "synthesis": "One plan, two versions.",
+  "status": "proposed",
+  "text_withheld": false,
+  "members": [
+    {
+      "doc_id": "D1",
+      "path": "plan v2.txt",
+      "title": "Plan",
+      "date": "2026-03-01",
+      "type": "plan",
+      "version": "v2",
+      "role": "canonical",
+      "why": null,
+      "action": "keep"
+    },
+    {
+      "doc_id": "D2",
+      "path": "plan v1.txt",
+      "title": "Plan",
+      "date": null,
+      "type": "plan",
+      "version": "v1",
+      "role": "complementary",
+      "why": "first draft",
+      "action": "keep"
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "VERSION_OF",
+      "from": "D1",
+      "to": "D2",
+      "status": "proposed",
+      "evidence": [
+        {
+          "fragment": "sha256:a#page=1",
+          "quote": "revised"
+        }
+      ]
+    }
+  ],
+  "contradictions": [
+    {
+      "id": "K1|K2",
+      "status": "open",
+      "why": "two dates",
+      "kus": [
+        {
+          "id": "K1",
+          "type": "decision",
+          "statement": "we go in May"
+        },
+        {
+          "id": "K2",
+          "type": "decision",
+          "statement": "we go in June"
+        }
+      ],
+      "proposed_winner": "K1",
+      "winner": null
+    }
+  ]
+}

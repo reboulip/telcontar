@@ -1,0 +1,627 @@
+# Spec — Daemon, IPC and CLI
+
+One local daemon per user owns the open bases. The `tct` command line, the MCP server and the app are
+its clients. This page specifies the interface they share (`KbClient`), the core commands, the daemon,
+its protocol, its web server, and the command line.
+
+*References: ARCH-01, ARCH-05, Q-06, MEC-17 (file watching), DEP-02, ADR-06, ADR-27, and
+[POC-6](../poc/daemon-ipc.md).*
+
+## `KbClient` interface
+
+Every facade calls the core through one interface, `telcontar.core.client.KbClient`, a
+`typing.Protocol`. A facade never knows which implementation runs:
+
+| Implementation | Used by |
+|---|---|
+| `DaemonClient` (`telcontar.daemon.client`) | the CLI by default, `tct mcp`, the app |
+| `InProcessClient` | the tests, and `tct --in-process` |
+
+`connect(*, user_home=None, in_process=False, client="cli")` gives a facade its client.
+
+- By default it returns a `DaemonClient` for `TctHome.from_env()`. With `in_process`, it returns an
+  `InProcessClient` with durable jobs (`RoutingJobStore`).
+- `client` names the facade (`cli`, `mcp:<name>`, `app`) and becomes the actor in the history.
+- `user_home` lets `kb.init` refuse to make a base of the user's home folder.
+- The CLI calls it through `telcontar.cli.app.make_client()`, which tests replace. The hidden option
+  `--in-process`, or `TCT_IN_PROCESS=1`, keeps the core in the CLI process.
+- The module imports neither `Engine` nor the state layer at start, because `tct mcp` must start fast.
+
+**Results are plain JSON.** `InProcessClient` passes parameters and results through JSON, so a value
+that would not cross the socket fails in a test. A parameter that is not JSON raises
+`invalid_argument`; a result that is not raises `internal`. Tuples come back as lists. A failure
+raises a `TctError` (see [Error codes](mcp-surface.md#error-codes)).
+
+| Member | Purpose |
+|---|---|
+| `call(method, params=None)` | Run one core command, named `<object>.<verb>`; return its result dict. |
+| `open_kb(path)`, `close_kb(kb)` | Shorthands for `kb.open` and `kb.close`. |
+| `job_status(job_id)`, `job_cancel(job_id)` | The job record; ask the job to stop at its next safe point. |
+| `job_wait(job_id, timeout=None)` | Poll until the state is final (`succeeded`, `failed`, `cancelled` or `interrupted`). `TimeoutError` after `timeout` seconds. |
+| `subscribe()` | Async iterator of change events: dicts with `type`, `kb` and `at`. The job runner emits `job.state` and `job.progress`, both with the job `kind`. |
+| `aclose()` | Release the client. `InProcessClient` cancels running jobs, stops the workers and closes every open base (the engine's `aclose(interrupt=True)` interrupts them instead, so they resume; the daemon uses it). `DaemonClient` only disconnects. |
+| `async with` | `__aenter__` returns the client; `__aexit__` calls `aclose()`. |
+
+Eighty-seven core commands exist (Gate G5 first run: `kb.forget`; Phase 37: AL4 added `graph.subgraph` and AL3b `runtime.serve`; AL9 added `bundle.review` and `bundle.decide`; AL1 added `kb.list`, `plan.list`, `settings.get` and `settings.save`; AL3a added `runtime.providers`, `runtime.provider_set`, `runtime.key_set` and `runtime.check`; Phase 36: AK1 added `bundle.candidates` and `bundle.page`, AK2 `bundle.upsert` and `bundle.get`, AK5 `kb.check`, AK4 `kb.export`, AK3 `capitalise.page`, `capitalise.set`, `capitalise.review`, `capitalise.decide` and `capitalise.plan`; Phase 35: AJ1 added `taxonomy.save` and `kb.taxonomy`, AJ5 `view.token`, `view.load` and `view.act`, AJ3 `placement.suggest`, `placement.page` and `placement.plan`, AJ2 `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy`, AJ4 `placement.calibrate`, `placement.set`, `review.get` and `review.decide`, AJ6 `plan.amend` and `plan.reject`), all in the table below. The daemon also answers
+`rpc.hello`, `daemon.status`, `daemon.stop`, `view.link` and (Phase 37) `app.link` itself. The commands are modules of
+`telcontar/core/commands/`: `kb.init`, `kb.open`, `kb.close`, `kb.list` and `kb.forget` are in `kb.py`, `plan.list` in `plan_list.py`, `settings.get` and `settings.save` in `settings.py`, `kb.log` in `history.py`, `kb.rebuild` in
+`rebuild.py`, `kb.scan` in `scan.py`, `kb.analyze` and `worklist.next` in `analyze.py`, `kb.diff` in `diff.py`, `kb.search` in `search.py`, `kb.profile` in `profile.py`, `kb.stats` in `stats.py`, `kb.status` in
+`status.py`, `kb.migrate` in `migrate.py`, `kb.duplicates` in `duplicates.py`, `kb.memory` and
+`note.save` in `notes.py`, `doc.list` and `doc.get` in `doc.py`, `doc.text` in `doc_text.py`,
+`doc.set_metadata` and `doc.set_state` in `doc_write.py`, `job.status` and `job.cancel` in `job.py`,
+`plan.create`, `plan.add_ops` and `plan.preview` in `plan.py`, `plan.apply`, `plan.undo` and
+`plan.approve` in `plan_apply.py`, `plan.amend` and `plan.reject` in `plan_amend.py`, `plan.migrate_quarantine` in `migrate_plan.py`, `taxonomy.save` and `kb.taxonomy` in `taxonomy.py`, `view.token`, `view.load` and `view.act` in `view.py`, `placement.suggest`, `placement.page`, `placement.plan`, `placement.calibrate` and `placement.set` in `placement.py`, `review.get` and `review.decide` in `review.py`, `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy` in `policy.py`, `bundle.candidates` and `bundle.page` in `bundle_candidates.py`, `kb.export` in `export.py`, the five `capitalise.*` commands in `capitalise.py`, `bundle.upsert`, `bundle.get`, `bundle.review` and `bundle.decide` in `bundles.py`, `kb.check` in `check.py`, the five `runtime.*` commands in `runtime.py`, `graph.subgraph` in `subgraph.py`, and `trash.list`,
+`trash.restore` and `trash.purge` in `trash.py`. `open_kb` and `close_kb` wrap `kb.open` and
+`kb.close`:
+
+"Write" means that the engine refuses the command on a base opened read-only (`kb_read_only`). "User
+only" means that every `mcp:*` actor gets `approval_required`, as do the `daemon` and `system` actors.
+A **job** command returns `{job_id}` at once; the results below are then those of the job.
+
+### Bases and history
+
+Modules: `kb.py`, `history.py`, `rebuild.py`, `scan.py`, `diff.py`, `stats.py`, `check.py`,
+`duplicates.py`.
+
+| Command | Params | Result |
+|---|---|---|
+| `kb.init` | `path`, `name` (default: the folder name), `profile` (default `generic`), `portable` | `kb_id`, `root`, `name`, `profile`, `schema_version`, `created` |
+| `kb.open` | `path`: a folder inside a base, or a base id | the same, with `read_only`, `read_only_reason`, `lang` |
+| `kb.close` | none | `kb_id`, `closed` |
+| `kb.set_lang` | `lang` (`en`, `fr`, `de`; `null` removes the pin) | `kb_id`, `lang` (write, user only) |
+| `kb.log` | `since`, `until`, `kinds`, `limit` (1 to 500, default 50), `cursor`, `order` (`desc` default, or `asc`) | `events` (each `{v, id, at, by, actor, kind, data, summary}`), `next_cursor` |
+| `kb.scan` | none | job; its result is the scan summary |
+| `kb.rebuild` | `scope`: `index` (default), `graph` or `all` | `scope`, `shards_replayed`, `documents`, `contents`, `nodes`, `relations`, `skipped`; a field is null when its scope was not rebuilt (write) |
+| `kb.diff` | `since`; `limit` (1 to 5,000, default 200) | `since` (a UTC instant), `new`, `modified`, `moved` (each `{from, to}`), `missing`, `truncated` |
+| `kb.stats` | `depth` (1 to 8, default 1) | `documents`, `by_state`, `duplicates`, `contents`, `size_bytes`, `formats`, `folders`, `years`, `coverage` |
+| `kb.check` | `limit` (1 to 500, default 50) | `v` (1), `last_scan`, `findings`. See [Workflows](workflows.md#health-check-tct-check-prompt-check) |
+| `kb.duplicates` | none | `groups`, `files`, `extra`. See [MCP surface](mcp-surface.md#documents-and-duplicates) |
+
+- **`kb.init`** refuses a profile that is not built in (`invalid_argument`). A local profile is chosen
+  later, in `.tct/kb.toml`.
+- **`kb.init` and `kb.open`** raise `migration_required` (`data.path`) for a folder that holds
+  `.organizer/` and no `.tct/`.
+- **`kb.close` and `kb.rebuild`** refuse with `job_running` while a job of the base is not final.
+  `kb.rebuild` is synchronous, not a job.
+- **`kb.scan`** raises `job_running` (`data.job_id`) when a scan runs. It resumes an `interrupted` scan
+  under the same id.
+- **`kb.diff`** takes a date, a date-time with a time zone, a history event id or a scan id. It reads
+  the index only, so a document changed twice shows its last change. A date includes the instant; an id
+  excludes it. A rename counts as moved. The lists are sorted by path and cut to `limit`.
+- **`kb.stats`** is deterministic. It counts live documents only, except `by_state`. `folders` groups by
+  the first `depth` path segments (`.` for the root). `years` comes from the `date` field.
+
+What these commands do on disk is in [Repository](repository.md#creating-and-opening-a-base).
+
+### Documents, profile and notes
+
+Modules: `doc.py`, `doc_text.py`, `doc_write.py`, `notes.py`, `profile.py`.
+
+| Command | Params | Result |
+|---|---|---|
+| `doc.list` | `state` (a list), `level` (`L0` to `L4`), `path_prefix`, `cursor`, `limit` (1 to 500, default 50) | `items` (each `{doc_id, path, state, duplicate, content_id, from, level}`), `next_cursor` |
+| `doc.get` | `doc`: an id or a base-relative path | the record: `doc_id`, `path`, `state`, `duplicate`, `content_id`, `from`, `level`, `size`, `first_seen`, `last_change`, `missing`, `versions`, `locations`, `fields`, `proposals`, `markers`, `embedded`, `same_content` |
+| `doc.text` | `doc`, `fragments`, `cursor`, `max_chars` | see [MCP surface](mcp-surface.md#documents-and-duplicates) |
+| `doc.set_metadata` | `doc`; `fields`: name to `{value, source, confidence?, evidence, producer?}`; `reason`; `via` | `doc_id`, `fields` (each `{field, changed}`) (write). See [Document state](document-state.md#provenance-per-field-mec-04) |
+| `doc.set_state` | `doc`; `state` (`exclude`, `quarantine`, `include`, `release`, `validate`); `reason`; `via` | `doc_id`, `state`, `changed` (write). See [trust rule](safety-policy.md#trust-rule) |
+| `note.save` | `kind` (`note` or `memory`), `text`, `name` (a note only) | `kind`, `path`, `chars` (write). See [Repository](repository.md#notes-and-memory-tctnotes-tctmemorymd) |
+| `kb.memory` | none | `text`, `chars` of `.tct/memory.md` |
+| `kb.profile` | none | the merged profile: see [Resources](mcp-surface.md#resources-tct) |
+| `profile.get` | none | `profile` (the `kb.toml` value), `header` and `body` (of `.tct/profile.md` as written, or a new child of the built-in profile), `digest`, `builtins`, `json_schema` |
+| `profile.save` | `header`, `body` (at most 500,000 characters), `digest` (from `profile.get`) | the `profile.get` result (write, user only) |
+
+- **`doc.get`** finds a document by id, else by path; a path that several documents had goes to the one
+  that is not missing. `fields` gives the value a reader sees, with its provenance, its `owner` (`doc` or
+  `content`), its `stale` reasons and its `reliability` (source weight × confidence). `markers` is
+  `{excluded, quarantined, failed}`. `same_content` lists the other live paths with the same bytes.
+- **`doc.set_metadata`** refuses the whole call when a field is outside the profile (`data.errors`).
+- **`profile.save`** checks as loading does. A refusal (`profile_validation`, or `invalid_argument` with
+  `stale_digest` when the file changed) writes nothing. It sets `profile = "local"` in `kb.toml` and
+  records `profile.saved`. See [Profiles](profiles.md#rules).
+
+### Analysis, search and knowledge
+
+Modules: `analyze.py`, `search.py`, `discovery.py`, `concepts.py`, `ku.py`, `graph.py`, `subgraph.py`.
+The rules of each command are in [MCP surface](mcp-surface.md).
+
+| Command | Params | Result |
+|---|---|---|
+| `kb.analyze` | `depth`, `selection`, `batch_tokens`, `model` | job (write). See [Analysis contract](mcp-surface.md#analysis-contract) |
+| `worklist.next` | `worklist_id` | the next batch (it marks the items, so it writes) |
+| `kb.search` | `query`, `mode`, `limit` | `query`, `hits`. See [Dialogue tools](mcp-surface.md#dialogue-tools) |
+| `discovery.sample` | `session_id` | the next round (write). See [Discovery tools](mcp-surface.md#discovery-tools) |
+| `discovery.save` | `session_id`, `read`, `skipped`, `hypotheses`, `sections`, `close`, `reason` | the outcome (write) |
+| `kb.readme` | none | the identity sheet, with the user's pending edits |
+| `kb.glossary` | none | `concepts` (each `{id, pref_label, alt_labels, definition, concept_type}`, at most 500), `count`, `truncated` |
+| `concept.get` | `concept` | `id` (the root), `requested`, `pref_label`, `alt_labels`, `definition`, `concept_type`, `status`, `merged`, `source`, `confidence` |
+| `ku.upsert` | `units` (at most 50), `contradictions` (at most 20), `reason` | see [Graph tools](mcp-surface.md#ku_upsert) (write) |
+| `contradiction.list` | `status` (`open` default, `resolved`, `all`), `limit` (1 to 200, default 50), `id` | `items` (each `{id, status, why, kus, proposed, resolution, matters}`), `count`, `truncated` |
+| `contradiction.resolve` | `id`, `outcome` (`winner` or `both_valid`), `winner`, `justification` (1 to 2,000 characters), `bundle_id`, `via` | `id`, `outcome`, `winner`, `changed` (write, a person or a form) |
+| `graph.query` | `cypher`, `params`, `limit`, `view` | see [Graph tools](mcp-surface.md#graph_query) |
+| `graph.upsert` | `nodes`, `relations`, `reason`, `via` | see [Graph tools](mcp-surface.md#graph_upsert) (write) |
+| `graph.subgraph` | `seed` | `seed`, `engine`, `seeds`, `nodes`, `relations`, `truncated` |
+
+- **`kb.search`** ranks by BM25 (a lower `score` is better) over live documents and notes. A `content` or
+  `note` hit has a snippet of at most 200 characters. A query with no word character is
+  `invalid_argument`.
+- **`contradiction.list`**: `matters` is true when the contradiction changes which document to read.
+  With `bundle_id`, `contradiction.resolve` takes only a contradiction of that bundle. The losing unit
+  becomes `replaced`. See [Knowledge model](knowledge-model.md#contradictions-q-29).
+
+### Jobs, plans and trash
+
+Modules: `job.py`, `plan.py`, `plan_apply.py`, `plan_amend.py`, `plan_list.py`, `migrate_plan.py`,
+`trash.py`. The rules are in [Safety and policy](safety-policy.md#plan-lifecycle).
+
+| Command | Params | Result |
+|---|---|---|
+| `job.status`, `job.cancel` | `job_id` (no base needed) | the job record: state, progress, result, error |
+| `plan.create` | `title` (1 to 200 characters), `rationale` (at most 500), `taxonomy_version` | `plan_id`, `title`, `state`, `revision`, `op_count` (write) |
+| `plan.add_ops` | `plan_id`, `ops` (1 to 1,000) | the same (write; one bad op rejects the whole call) |
+| `plan.preview` | `plan_id`, `limit` (1 to 5,000, default 200) | below (write: it stores the state and the token) |
+| `plan.state` | `plan_id` | `plan_id`, `revision`, `state`, `rejection`, `approved_via`, `job_id` |
+| `plan.approve` | `plan_id`, `confirm_token`, `via` | `plan_id`, `state`, `approved_by`, `via` (write; a person, a form or a view) |
+| `plan.amend` | `plan_id`, `revision`, `remove` (operation numbers), `retarget` (`{seq, dest_dir}`, moves only), `via` | `plan_id`, `revision`, `state` (write; a person or a view) |
+| `plan.reject` | `plan_id`, `revision`, `note` (at most 500 characters), `via` | the same (write; a person or a view) |
+| `plan.apply` | `plan_id`, `confirm_token` | job `plan_apply`: `plan_id`, `job_id`, `state` (write) |
+| `plan.undo` | `plan_id` (default: the last applied plan) | `plan_id`, `state`, `counts` (`reverted`, `kept`) (write, user only) |
+| `plan.migrate_quarantine` | none | the same as `plan.create` (write, user only) |
+| `trash.list` | `older_than_days` | `batches` (each `{batch, at, reason, plan_id, entries}`) |
+| `trash.restore` | `batch`, `path` | `batch`, `restored` (each `{original, to}`), `skipped` (write, user only) |
+| `trash.purge` | `batches` (1 to 1,000 names) | `purged`, `files` (write, user only) |
+
+**`plan.preview`** returns `plan_id`, `revision`, `state`, `confirm_token`, `ok`, `counts` (with
+`by_code`, the number of checks per code), `changes`, `checks`, `truncated`, `title`, `rationale`,
+`rejected`, `folders`, `approval` and `intents`.
+
+- `approval` is `{mode, required, decided}`. `decided` is true when every operation carries out a
+  decision the user took.
+- `intents` describes a plan under a taxonomy: per category `{category, name, folder, definition, why,
+  unless, documents}`, the largest first.
+
+### Taxonomy and policy
+
+Modules: `taxonomy.py`, `policy.py`.
+
+| Command | Params | Result |
+|---|---|---|
+| `taxonomy.save` | `version`, `updated_at`, `taxonomy`, `template`, `status`, `reason`, `via` | see [Taxonomy tools](mcp-surface.md#taxonomy_save) (write; validating needs a person or a form) |
+| `kb.taxonomy` | `version` (default: the latest), `limit` (1 to 5,000, default 200) | see [Taxonomy tools](mcp-surface.md#kbtaxonomy) |
+| `policy.propose` | `policy`, `rationale` (1 to 500 characters) | `version`, `digest`, `status`, `created` (write, any caller) |
+| `policy.approve` | `version` (default: the newest proposal), `digest`, `via` | `version`, `digest`, `status` (write, a person or a form) |
+| `policy.revoke` | none | `revoked`, the version numbers (write, any caller) |
+| `kb.policy` | `version` (default: in force, else newest) | `version` (0: none), `mode`, `approved` (the version in force here, or null), `digest`, `policy`, `versions`, `problems`, `note` |
+
+See [Safety and policy](safety-policy.md#policy-mec-21).
+
+### Placement and review
+
+Modules: `placement.py`, `review.py`.
+
+| Command | Params | Result |
+|---|---|---|
+| `placement.suggest` | `selection` (`docs`, `path_prefix`), `taxonomy_version`, `calibrate` (all optional) | `job_id` (write, task-capable: a job of kind `placement`, resumable by running again). See [MCP surface](mcp-surface.md#placement-tools) |
+| `placement.calibrate` | the same as `placement.suggest` | `job_id` (the same job with `calibrate` true; its result is `{taxonomy_version, calibration {thresholds, decisions, validated}}`). See [Safety and policy](safety-policy.md#policy-mec-21) |
+| `placement.set` | `placements` (1 to 200), `source` (`model` default, or `human`), `run_id`, `model`, `via` | `written`, `unchanged`, `dropped` (write; `human` needs a person, a form or a view, or the user's word relayed in the chat by an `mcp:*` actor (producer `chat`, gate G4); `via` `elicitation` takes at most 20). See [MCP surface](mcp-surface.md#placement-tools) |
+| `review.get` | `batch_id` (a run id), `offset`, `limit` (1 to 2,000, default 200) | `batch_id`, `kind` (`ventilation`), `total`, `rows` (each `{doc_id, path, title, proposal, alternatives, decided, sure, note}`, `sure` when the run filed it without the user, the undecided and least sure first, what the user already chose last), `options`. Read-only; the review view calls it |
+| `review.decide` | `batch_id`, `decisions` (1 to 2,000 of `{doc_id, action, value}`; `action` `accept`, `change` or `skip`), `via` | the same as `placement.set` (write, a person or a form; records `validated` placements) |
+| `placement.page` | `run_id` (default: the newest), `undecided_only`, `offset`, `limit` (1 to 5,000, default 100) | `run_id`, `taxonomy_version`, `counts`, `total`, `rows` (read-only) |
+| `placement.plan` | `run_id` (default: the newest), `rationale` (1 to 500 characters) | the same as `plan.create`, `remaining` and `unsure` (write; a plan of the decided documents, at most 10,000 operations; `remaining` counts the documents left for the next plan, made after this one is applied; `unsure` counts the decided documents left out because they are below the policy threshold, in `policy` mode with a policy in force for the run's taxonomy version, Phase 37; with nothing sure, `invalid_argument` with `data.reason` `nothing_to_do` and `data.unsure`) |
+
+### Bundles, capitalisation and registers
+
+Modules: `bundle_candidates.py`, `bundles.py`, `capitalise.py`, `export.py`. The rules are in
+[Bundle tools](mcp-surface.md#bundle-tools) and [Capitalisation tools](mcp-surface.md#capitalisation-tools).
+
+| Command | Params | Result |
+|---|---|---|
+| `bundle.candidates` | `selection` | job, not resumable (write) |
+| `bundle.page` | `run_id` (default: the newest), `offset`, `limit` (1 to 500, default 50) | `run_id`, `counts`, `warnings`, `total`, `groups` |
+| `bundle.upsert` | `bundle_id`, `subject`, `synthesis`, `members`, `relations`, `status`, `source`, `producer`, `confidence`, `reason`, `via` | `bundle_id`, `created`, `changed`, `status`, `relations` (write) |
+| `bundle.get` | `bundle_id` | the bundle, with the `action` of each member |
+| `bundle.review` | `offset`, `limit` (1 to 2,000, default 200) | the shape of `review.get`, `kind` `bundles` |
+| `bundle.decide` | `decisions` (each `{doc_id: a bundle id, action, value}`), `via` | `written`, `unchanged`, `dropped` (write; a person, a form or a view) |
+| `capitalise.page` | `selection`, `pending_only`, `offset`, `limit` (1 to 500, default 100) | `total`, `rows` |
+| `capitalise.set` | `items` (1 to 200 of `{doc, value, justification}`), `model` | `written`, `unchanged`, `guarded`, `dropped` (write) |
+| `capitalise.review` | `offset`, `limit` (1 to 2,000, default 200) | the shape of `review.get`, `kind` `capitalisation` |
+| `capitalise.decide` | `decisions` (1 to 2,000 of `{doc_id, action, value}`), `via` | the same as `capitalise.set` (write; a person, a form or a view; a form takes at most 20) |
+| `capitalise.plan` | `rationale` (1 to 500 characters) | the same as `plan.create`, with `remaining` and `guarded` (write) |
+| `kb.export` | `registers`, `folder`, `rationale` (at most 500 characters) | `files` (each `{name, path, outcome}`), `plan_id` (write) |
+
+### Views
+
+Module: `view.py`. No tool exposes `view.token`. See [MCP Apps](mcp-surface.md#mcp-apps).
+
+| Command | Params | Result |
+|---|---|---|
+| `view.token` | `view`, `id`, `scope` (`link` or `bridge`) | `token`, `kb`, `lang` |
+| `view.load` | `view`, `id` | `view`, `id`, `kb`, `lang`, `data` (not read-only: a preview stores the `confirm_token`) |
+| `view.act` | `view`, `id`, `action`, `args`, `token` | the same, after the act (write). An `mcp:*` actor needs the bridge token to act |
+
+### Status, app, settings and providers
+
+Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `runtime.py`.
+
+| Command | Params | Result |
+|---|---|---|
+| `kb.status` | `path` (a base-relative folder), `state` (a list), `type`; all optional | `v` (1), `kb`, `filters`, `last_scan`, `jobs`, `documents`, `files`, `knowledge`, `reliability`, `suggestions`, `readme` (the state of the root README: `none`, `current`, `edited`, `no_markers`, `damaged`, `missing` or `unreadable`; Phase 34) (see [Document state](document-state.md#tct-status)) |
+| `kb.migrate` | `path`; `dry_run` (default `false`); `profile` (a built-in id, default: the best fit) | `status` (`preview`, `migrated`, `resumed` or `nothing_to_do`), `kb_id`, `root`, `profile`, `counts` (`documents`, `quarantined`, `archived`, `entities`, `relations`, `events`, `archive_entries`, `skipped`), `problems`, `quarantine_plan` (`pending` or `none`), `quarantine_moves` (each `{source, to}`), `renamed_to` |
+| `kb.list` | none | `bases`: the bases this machine has opened, newest first, each `{kb_id, root, name, last_open, exists, open}` (read-only, no base needed). It reads `kbs/<kb_id>/kb.json` of the local state (`roots[0]`, `last_open`) and the `name` of the base's `kb.toml`; `exists` is false when the folder no longer holds `.tct/kb.toml`; `open` is true when the engine has it open. A broken `kb.json` is still listed, with no name |
+| `kb.forget` | `kb_id` | `kb_id`, `forgotten` (true). Takes a base off the list `kb.list` gives: it sets `forgotten` in `kbs/<kb_id>/kb.json` of the local state. Nothing is deleted (the folder, its `.tct` and the local state stay); opening the base again lists it again. Refused (`invalid_argument`) while the base is open; `kb_not_found` for an id the list does not hold (the app's "Remove from the list" button, for the bases whose folder is gone) |
+| `plan.list` | `states` (a list of plan states, default all); `limit` (1 to 200, default 50) | `plans` (newest first, each `{plan_id, title, state, created_at, updated_at, ops, rejected}`), `skipped` (plan files that could not be read: damaged, or from a newer telcontar) (read-only) |
+| `settings.get` | none | `language` (`null`: never chosen), `routing`, `egress`, `approval_mode` (read-only, no base needed) |
+| `settings.save` | `language` (`en`, `fr`, `de`; `null` clears it); `routing` (task name to `local` or `runtime`; an unknown task is `invalid_argument`); `egress` (`mode`, `local_runtimes`); `approval_mode` | the `settings.get` result after the change (write, user only, no base needed). It writes `config.toml` with `update_user_config` and reloads the engine's config. A mode below the floor of the machine policy is `policy_locked`. It never changes the model providers (those are `runtime.*`) |
+| `runtime.providers` | none | `providers` (each `{id, base_url, model, api, api_version, price_input_per_m, price_output_per_m, has_key, active}`; `has_key` is `null` when the OS keyring cannot tell), `active` (the `[runtime]` provider); never a key (read-only, user only, no base needed). See [App & runtime](app-runtime.md#embedded-runtime-adr-05-adr-15) |
+| `runtime.provider_set` | `id` (lower-case letters, digits, `-`, `_`), `base_url`, `model`, `api` (`chat_completions` default, or `responses`), `api_version` (Azure OpenAI only), `price_input_per_m`, `price_output_per_m`, `use` (also make it the active one) | the `runtime.providers` result (write, user only) |
+| `runtime.key_set` | `provider`, `key` | `provider`, `stored` (write, user only). The key goes to the OS keyring and never comes back |
+| `runtime.check` | `provider` (default: the active one) | `provider`, `model`, `reasoning_effort` (the effort the endpoint accepted) (user only) |
+
+- **`kb.status`** is the one schema of `tct status --json` and of the MCP tool `kb_status`. It holds no
+  absolute path.
+- **`runtime.provider_set`** replaces the whole entry: a field left unset leaves `config.toml`.
+  `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1`.
+- **`runtime.check`** sends one short request (16 tokens, 30 s). `model_unavailable` gives a
+  `data.reason`: `no_provider`, `unknown_provider`, `bad_base_url`, `bad_config`, `no_model`, `no_key`,
+  `bad_key`, `unknown_model`, `unreachable` or `refused`.
+
+### The embedded runtime
+
+Modules: `runtime.py`, `chat.py`. All these commands are user only, and no MCP tool exposes them: a
+model never chooses where its own calls go or with which key, and never starts a paid run. They import
+`telcontar.agent` inside each command, because the runtime packages are heavy. See
+[App & embedded runtime](app-runtime.md#embedded-runtime-adr-05-adr-15).
+
+| Command | Params | Result |
+|---|---|---|
+| `runtime.serve` | `worklist_id`, `budget_tokens` (the estimate the user agreed to), `run_id` (the placement run that a placement worklist fills) | job `runtime_serve`; its result is the `ServeReport` (write) |
+| `runtime.chat` | `text` (1 to 20,000 characters), `chat_id` (go on with this chat), `prompt` (start from a journey) | `job_id`, `chat_id`; job `runtime_chat`, one turn at a time per base; its result is the `ChatReport` (write) |
+| `runtime.answer` | `request_id`, `action` (`accept`, `decline`, `cancel`), `content` | `request_id`, `action` (write). An unknown or answered request is `invalid_argument` |
+| `runtime.chat_events` | `chat_id`, `since` (the `next` of the last answer, default 0) | `events` (each `{type, seq, job_id, …}`), `next`. A question already answered is left out |
+| `runtime.chats` | — | `chats`: `chat_id`, `title` (the user's first line), `updated_at`, the last 30, newest first |
+| `runtime.chat_get` | `chat_id` | `turns` (`user`, `text`, `tools`, `views`, `stopped`, `total_tokens`), `running` (`job_id`, `text`) or null |
+
+**Refusals before a start.** `egress_blocked` (`data.reason` `local_only`) when the base or the user is
+local-only and the embedded client is not declared local. `model_unavailable` with no provider or key.
+For `runtime.serve` also `kb_read_only`, and `job_running` while an `analyze`, `scan`, `plan_apply` or
+`runtime_serve` job runs; `kb.analyze` and `plan.apply` also wait for a `runtime_serve` job.
+
+**`runtime.serve`** stops at `min(2 × budget_tokens, cap_tokens)`; a `cap_tokens` of 0 is no cap. The
+`ServeReport` is `worklist_id`, `batches`, `items`, `remaining`, `failed` (documents the model could not
+finish, offered again by the next run), `requests`, `input_tokens`, `output_tokens`, `total_tokens`,
+`limit_tokens`, `stopped` (`done`, `limit`, or `error` when the provider keeps refusing) and `price_usd`
+(at the user's price, else null). The language of a run is the base's pin, else the user's, else `en`.
+
+**`runtime.chat`** runs as `mcp:tct-embedded-chat` and stops at 30 model requests, or at `cap_tokens`.
+The `ChatReport` is `chat_id`, `text`, `tools`, `requests`, `input_tokens`, `output_tokens`,
+`total_tokens`, `stopped` (`done` or `limit`) and `price_usd`.
+
+**Chat events** go to the subscribers of `events.subscribe`, and to a buffer that `runtime.chat_events`
+reads, because the app polls:
+
+| Event | Holds |
+|---|---|
+| `runtime.chat.text` | `delta` |
+| `runtime.chat.tool` | `tool` |
+| `runtime.chat.view` | `view`, `id` |
+| `runtime.chat.ask` | `request_id`, `message`, `schema`: a form of the server, for the user |
+
+The end of a turn is the job's own state event.
+
+### Setup
+
+Module: `setup.py`. No base is needed. See
+[Integration & deployment](integration-deployment.md#setup-wizard-int-06).
+
+| Command | Params | Result |
+|---|---|---|
+| `setup.facts` | none | `language`, `runtimes` (each `{id, label, detected, connected}`), `provider`, `model_lines`, `fits`, `profiles`, `default_profile` |
+| `setup.plan` | `answers` (the model of the `tct setup --answers` file), `key` (never in `answers`) | `steps` (each `{name, changes, notes}`), `digest`. Nothing changes. The digest covers the changes, not the notes |
+| `setup.apply` | `answers`, `key`, `digest` | exclusive job `setup`; its result is `{steps}` (write, user only) |
+
+`setup.apply` computes the plan again: a different digest is `invalid_argument` with `stale_digest`. The
+key reaches the job through the daemon's memory only.
+
+## Daemon lifecycle
+
+1. **Endpoint.** Each `TctHome` has its own daemon (`telcontar.daemon.endpoint.resolve`).
+
+    | OS | Endpoint |
+    |---|---|
+    | Windows | the pipe `\\.\pipe\telcontar-<sha(SID)[:16]>-<sha(home.lower())[:8]>` |
+    | others | the socket `<home>/daemon/daemon.sock`; when that path is over 100 bytes, `/tmp/telcontar-<uid>/<sha256(home)[:16]>.sock` |
+
+    It is never `$XDG_RUNTIME_DIR`, which not every session sets.
+
+2. **Start.** If nothing answers, the client takes `start.lock`, so that two clients never start two
+   daemons, and runs `telcontar daemon --home <root> --user-home <path>`. The folders are arguments
+   because a WMI launch inherits no environment. The client waits up to 20 s
+   (`TCT_DAEMON_START_TIMEOUT`): on a managed Windows PC, Python alone needs 5 to 6 s.
+3. **Leaving the parent (Windows).** An AI runtime can start its children in a Job Object that kills
+   them when it closes. So the launch tries, in order: a detached process when there is no job; a break
+   away from the job; WMI; a start inside the job (D-08). In the last case, the interrupted jobs resume at the next start.
+   `daemon.status` reports `in_job_object`.
+4. **Handshake.** The client sends `rpc.hello {protocol, version, client}`; `PROTOCOL` is 1.
+    - An older client is refused with `not_supported` (`daemon_protocol`, `client_protocol`).
+    - A newer client makes the daemon drain: it refuses new jobs, then stops once none runs, so that the
+      client can start the matching version.
+    - Another package version with the same protocol is only logged.
+    - The reply lists `read_only_methods`, so that a client never imports the command registry.
+5. **Bases.** The daemon opens bases on demand and holds one **writer lock per base**. The lock is in
+   the user's local state, so a base shared by several users is outside the model (ADR-19).
+6. **Idle stop.** With no client and no running job for `[daemon] idle_timeout` seconds (default 900;
+   `--idle-timeout` overrides it), the daemon saves its jobs, closes the bases and stops. An open app
+   calls `settings.get` every minute, which keeps the daemon running.
+7. **Interrupted jobs.** `SIGTERM` and `daemon.stop` record each running job as `interrupted` with its
+   checkpoint. When its base opens next, a job of a resumable kind restarts from there; a `placement`
+   job runs again from the start. The others are marked `failed` ("cannot resume").
+
+**Files in `<home>/daemon/`:** `daemon.lock` (one daemon per home: a second one exits 0 at once),
+`start.lock`, `daemon.pid`, `daemon.log` (3 files of 1 MB: method, duration and error code only, never
+params or results) and `daemon.err`. telcontar deletes none of them (MEC-18): the pid file is emptied,
+and a stale socket is replaced by a rename.
+
+## IPC protocol
+
+- **Format:** JSON-RPC 2.0, one message per line, at most 16 MiB (`telcontar.daemon.protocol`). Methods
+  have the names of the core commands. The daemon answers six itself: `rpc.hello`, `daemon.status`,
+  `daemon.stop`, `events.subscribe`, `view.link` and `app.link`.
+- **Errors:** `{"code": -32000, "message", "data": TctError.to_dict()}`. Events are notifications with
+  `method: "event"`.
+- **Paths** must be absolute, because the daemon does not share the client's folder: the `path` of
+  `kb.init`, `kb.open` and `kb.migrate`, and any `kb` that is not a base id. Otherwise
+  `invalid_argument`.
+- **Lost connection.** `DaemonClient` sends a read again once. A write raises `daemon_unavailable`: it
+  may or may not have run. After a restart, `subscribe()` first yields `daemon.reconnected`.
+- **Facades never call `kb.close`:** it would close the base for every client.
+
+**Access control** is the operating system's; there is no network port.
+
+- Linux: the socket has the mode `0600` in a `0700` folder, and both ends check `SO_PEERCRED`.
+- Windows: the pipe has an owner-only DACL, `PIPE_REJECT_REMOTE_CLIENTS` and the first-instance flag.
+  The client checks that the server process runs as the same user. It reads the process token, not the
+  pipe owner, because an elevated daemon owns its pipe as Administrators. The check fails closed.
+
+## Local view server
+
+*Code: `telcontar/web/server.py`, `telcontar/web/pages.py`. Reference: DEP-02.*
+
+`view.link {view, id, kb?}` (a daemon method, read-only) returns `{url}`,
+`http://127.0.0.1:<port>/ui/<view>/<id>?t=<token>`, with a `link` token. The first call starts the
+server, in a thread of the daemon, on `127.0.0.1` and a random port.
+
+| Route | Purpose |
+|---|---|
+| `GET /ui/<view>/<id>?t=<token>` | the built page; a token that is wrong or too old gives a small HTML page in the browser's language, with status 403 |
+| `GET /api/<view>/<id>` | `view.load` |
+| `POST /api/<view>/<id>/<action>` | `view.act`, body `{"args": {…}}`, `application/json`, at most 1 MiB |
+
+- **Checks.** Every request needs the server's own `Host` (against DNS rebinding), no `Origin` or
+  its own, and a `link` token of that view and object (`?t=` for the page, the `X-Tct-Token` header
+  for `/api/`). A `POST` also needs its own `Origin`.
+- **Token.** It lives 12 hours, can be used again, and needs no cookie. The
+  page removes it from the address bar, so a reload needs the link again.
+- **Links across restarts.** The daemon keeps the port of the server and the key of the `link` tokens in
+  `daemon/links.json` (readable by the user only). At its next start it takes both back and starts the server
+  at once, so a link in a conversation opens again, within its 12 hours and while a daemon runs. If the port is
+  taken, both change and the older links are void. `boot`, `app` and `bridge` tokens stay bound to one process.
+- **Actor.** The calls run as `app`, a person: an approval from a page needs nothing else.
+- **Headers.** A CSP that runs only the page's own inline scripts (by SHA-256 hash, no `eval`) and
+  connects only to itself; `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+  `Cache-Control: no-store`. Requests are not logged, because the URL holds the token.
+- **Errors** are `TctError` JSON: 400 `invalid_argument`, 404 `*_not_found`, 409 others, 500
+  `internal`. Refusals of the server itself are `{code, message}` (403, 404, 413, 415).
+- An open page reads its data again every 30 s, which keeps the daemon running.
+
+### The app (Phase 37, AL1)
+
+The same server serves the app of `tct app`. Its design is in
+[App & embedded runtime](app-runtime.md#the-app-shell).
+
+`app.link {}` (a daemon method) starts the server if needed and returns `{url}`,
+`http://127.0.0.1:<port>/app?t=<boot code>`. Any `mcp:*` client gets `approval_required`: the app is for
+the user's own programs, never an AI client.
+
+| Route | Purpose |
+|---|---|
+| `GET /app` | the app page, with the same CSP as the views; it holds no secret |
+| `POST /api/session` | body `{"code": <boot code>}`; answers `{"token": <app token>}`; a used, expired or invalid code is `403 bad_token` |
+| `POST /api/call/<method>` | body `{"params": {…}}`, header `X-Tct-Token` (an `app` token); runs `<method>` as the actor `app` |
+
+- **Tokens.** Scopes are now `link`, `bridge`, `boot` and `app`. A `boot` token lives 60 s
+  (`BOOT_TTL_SECONDS`) and is spent once: the server keeps a locked set of used codes, so a URL seen
+  later (history, a screen share) opens nothing. An `app` token lives 12 hours, is bound to no base,
+  and survives only until a daemon restart.
+- **Allow-list.** `/api/call` accepts only `APP_METHODS`: `kb.list`, `kb.forget`, `kb.open`, `kb.init`,
+  `kb.migrate`, `kb.scan`, `kb.status`, `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`,
+  `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
+  `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
+  `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check` and `update.apply` (36 methods; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
+  and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
+  the four provider commands for the settings screen; `runtime.serve` is not in it). Another method is `404 not_found`; a `link` or `bridge` token
+  is `403 bad_token`. Never `trash.purge` (the one deletion stays in the terminal), nor
+  `plan.approve` or `policy.approve` directly: an approval goes through `view.act`, from the view
+  that showed what is approved.
+- **Checks.** Every request needs the server's own `Host`. A write (`POST`) needs the page's own
+  `Origin`; a read (`GET /app`) takes no `Origin` or its own. The body is JSON only (415 otherwise),
+  at most 1 MiB (413), and an object (400). A relative `path` or `kb` is `invalid_argument`.
+
+## `tct mcp`
+
+`tct mcp [--lang en|fr|de] [--kb PATH]` is a stdio MCP server that runs inside the runtime's process
+tree and relays to the daemon. It holds no state: if the daemon restarts, it reconnects at the next
+call. Nothing but the protocol goes to stdout. The default base, the actor and the language are in
+[MCP surface](mcp-surface.md#the-facade-tct-mcp).
+
+**Startup budget:** a median under 2 s and a worst run under 3 s to the `initialize` answer (raised from
+1.5 s at gate G2: the SDK import alone takes 0.95 s). To hold it, `cli.main.main()` takes an argparse
+fast path for `mcp` (`telcontar.mcp.run`) and does not load the Typer app. The Typer `mcp` command is
+there only for `tct --help`.
+
+## File watching (MEC-17)
+
+The daemon watches each open base with `watchfiles` (`telcontar.daemon.watcher`; chosen over `watchdog`
+because it has win_arm64 wheels and raises no noise on reads). A base opened later gets its watcher at
+the next 0.2 s tick.
+
+- `.tct/` is filtered out: a scan writes there, and watching it would be a loop.
+- A batch of changes closes after `[daemon] watch_debounce` seconds of quiet (default 2.0). It marks the
+  base dirty (`dirty_kbs` in `daemon.status`) and emits `kb.dirty {kb, at, changes, reason}`. The MCP
+  facade turns it into an update of `tct://kb/status`.
+- It then starts `kb.scan` with the actor `daemon`, unless the base's `kb.toml` says
+  `auto_scan = false`. The base then stays dirty.
+- A batch that arrives during a scan starts one more scan after it. The dirty mark goes when a scan that
+  started after the last batch succeeds.
+- A watcher failure (inotify out of watches, a Windows buffer overflow, a missing folder) is logged,
+  marks the base dirty with the reason `watcher_failed: <ExceptionName>`, and starts a scan. The watcher
+  starts again after 60 s.
+
+`[daemon] watch = false` turns watching off. Only `ci-windows.yml` exercises the real Windows
+behaviour; the overflow is tested with an injected failure. A drop-box folder that is filed
+automatically comes after 2.0.
+
+## CLI (`tct`)
+
+Typer and Rich. Each command is a module of `telcontar/cli/commands/`, imported automatically: adding a
+command means adding a file. All share the Typer `app` of `telcontar/cli/app.py`. `telcontar` stays an
+alias of `tct` until 3.0 and prints a notice on stderr.
+
+- **`--json`** prints the exact core result on stdout (UTF-8, indented by 2). An error is `{"error":
+  {"code", "message", "hint", "data"?}}` on stdout. Without `--json`, the result is rendered with Rich,
+  and an error goes to stderr as `error <code>: <message>` with a `hint:` line. `tct version --json` is
+  the one exception: a compact `{"name", "version"}`.
+- **`--kb <folder|id>`** is on every command that works on a base, except `init` and `migrate`. The
+  default is the base that holds the current folder.
+- **A document** is an id or a path relative to the current folder.
+
+| Exit code | When |
+|---|---|
+| 0 | ok |
+| 1 | any other error |
+| 2 | `invalid_argument`, usage errors |
+| 3 | `approval_required`, `plan_not_approved`, `migration_required`, `policy_locked` |
+| 4 | `budget_exceeded` |
+
+**Commands that need a person** (`plan approve`, `policy approve`, `taxonomy validate`, `contradictions
+resolve`) work only at a terminal (stdin and stderr are TTYs). They show what is approved on stderr, ask
+with "no" as the default, and have no `--yes`. Without a terminal, or on a no, they exit 3.
+
+### Read a base
+
+| Command | Purpose |
+|---|---|
+| `tct status [--path P] [--state S]... [--type T]` | the state of the base (`kb.status`). See [Document state](document-state.md#tct-status) |
+| `tct check [--limit 1..500]` | the health check (`kb.check`, default 10 items per finding). It changes nothing |
+| `tct duplicates` | identical files, with "(keep)" after the copy to keep (`kb.duplicates`) |
+| `tct log [--since --until --kind --limit --cursor --oldest-first]` | the history (`kb.log`); `--kind` repeats |
+| `tct show <doc>` | a record with its provenance (`doc.get`) |
+| `tct diff <since> [--limit]` | what changed since a date, an event or a scan (`kb.diff`) |
+| `tct stats [--depth]` | deterministic counts, for skills (`kb.stats`) |
+| `tct contradictions [--all]` | the open contradictions; those that change which document to read are marked |
+| `tct taxonomy show [--version N]` | the categories with their documents; with no taxonomy, the templates of the profile |
+| `tct policy show [--version N]` | the mode, and the policy in force, else the newest |
+
+### Build and maintain a base
+
+| Command | Purpose |
+|---|---|
+| `tct init [dir] [--name --profile]` | create a base (`kb.init`) |
+| `tct scan` | scan, wait, print the summary. It joins a scan that already runs and resumes an interrupted one |
+| `tct sample [--session ID]` | show the next discovery round and the stop state (`discovery.sample`, which records the round) |
+| `tct analyze` | prepare an analysis, and run it with `--run` (below) |
+| `tct ventilate` | file documents with the local stages (below) |
+| `tct export [register]... [--to FOLDER]` | write the registers (`kb.export`); `--to` drafts a plan. See [Repository](repository.md#derived-registers-tctnotesregisters) |
+| `tct rebuild --index\|--graph\|--all` | rebuild the local index, the graph or both from `.tct/`. With no option it exits 2, because a rebuild takes time |
+| `tct migrate [dir] [--dry-run] [--profile ID] [--yes]` | migrate a 1.x `.organizer/`, scan, then offer to copy the 1.x model settings and key once. See [Migration](migration-1x.md) |
+| `tct profile convert <toml> [-o PATH]` | convert a 1.x profile, to stdout or to a new file. No base, no daemon |
+
+### Decide and undo
+
+| Command | Purpose |
+|---|---|
+| `tct plan preview <id>` | the changes, the checks, whether approval is needed, and the operations to check by hand under a policy |
+| `tct plan approve <id>` | approve, after the preview (a person) |
+| `tct plan apply <id>` | apply an approved plan and wait |
+| `tct plan quarantine-1x` | draft the plan that moves the 1.x `_quarantine/` files to the trash |
+| `tct undo [plan_id]` | take back a plan, by default the last applied one |
+| `tct restore [batch] [--path P] [--list]` | put a trash batch back; a taken name gets a suffix |
+| `tct purge [batches...] [--older-than-days N] [--list] [--yes]` | delete trash batches for good, after asking. It is the only deletion in the product |
+| `tct contradictions resolve <id> (--winner KU \| --keep-both) [--justification TEXT]` | settle a contradiction (a person) |
+| `tct taxonomy validate` | validate the latest version (a person). It says first that this also puts a policy in force. A taxonomy written meanwhile is refused |
+| `tct policy approve [--version N]`, `tct policy revoke` | approve the newest proposal (a person); end the policy in force (no terminal needed) |
+
+### Install and run
+
+| Command | Purpose |
+|---|---|
+| `tct setup [--answers FILE.toml] [--dry-run] [--command PROG]` | the [setup wizard](integration-deployment.md#setup-wizard-int-06) |
+| `tct install <runtime>... [--dry-run]`, `--list` | connect telcontar to a runtime; `tct install explorer` adds the right-click menu |
+| `tct uninstall <runtime>...`, `--all [--keep-data\|--remove-data]` | take it back. See [Integration & deployment](integration-deployment.md#tct-install-runtime-int-01-int-04) |
+| `tct update [--check] [--yes]` | a newer release: see [Updates](integration-deployment.md#updates) |
+| `tct models list\|pull\|verify [KEY...]` | the local models. See [Local inference](local-inference.md#models-and-downloads) |
+| `tct app [--browser]` | open the local app (below) |
+| `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | run the daemon in the foreground, or control it. `--status --json` prints `{"running": false}` and exits 0 when none runs |
+| `tct mcp` | the MCP server, started by the runtimes |
+| `tct explorer <action> <folder>` | hidden: what the right-click verbs run. See [Right-click menu](integration-deployment.md#right-click-menu) |
+
+### `tct analyze`
+
+`tct analyze [--depth L2|L3] [--reproduce-by PRODUCER] [--model ID] [--run] [--yes]` starts `kb.analyze`,
+waits, and prints the worklist id, the documents and batches, the estimate (tokens, price when known,
+local CPU minutes), what was left out and the warnings. A runtime then serves the worklist with the
+skill `tct-analyse-document`.
+
+With **`--run`** the embedded runtime does the model pass. The command prints on stderr how many
+documents the model will read, the tokens, the price, and where it stops (twice that, or the cap of the
+base), then asks "Run the model now?" (default no). It calls `runtime.serve`, waits and prints what the
+model read. When the limit stopped it, run the command again to go on. `--json` gains `served`, the
+`ServeReport`.
+
+- `--yes` answers the question, for scheduled tasks. Without a terminal and without `--yes`, it exits 3
+  (`confirmation_needed`). On a no, nothing is sent and the worklist stays ready.
+- `job_running` is reported, not joined.
+
+### `tct ventilate`
+
+`tct ventilate [--path PREFIX] [--calibrate] [--llm] [--yes]` runs `placement.suggest`, drafts
+`placement.plan`, previews it, and applies it **only when the preview needs no approval**. It never
+approves: otherwise it exits 3 (`person_needed`, `data.plan_id`) and the plan waits. It prints the
+counts, the operations to check by hand and the `tct undo` hint. When the plan could not take every
+document, it says how many are left.
+
+- `--calibrate` only measures the thresholds of the stages (`placement.calibrate`).
+- `--llm` also serves the undecided documents with the embedded runtime, as `tct analyze --run` does.
+
+### `tct app`
+
+It calls `app.link`, so it needs the daemon (`not_supported` with `--in-process`). With a base (the
+current folder or `--kb`), the app opens on its dashboard; else on the list of bases.
+
+It opens a pywebview window on Windows where `webview` is importable and `--browser` is absent, else the
+browser. On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
+it is printed on stderr only at a terminal, and never in `--json` (`{"opened": bool, "how": "window",
+"browser" or null}`). When nothing opened and there is no terminal, it exits 1.
+
+## Acceptance criteria
+
+1. Two CLI processes and one `tct mcp` on the same base at once: all succeed; writes are
+   serialised; no lock error reaches the user.
+2. Killing the client of a running scan does not stop the scan; `tct status` shows its progress.
+3. Killing the daemon during a resumable job and restarting it resumes the job from its checkpoint. This
+   holds for a scan and for an `analyze` job.
+4. Idle stop happens after the timeout with no client; never while a job runs.
+5. Windows named pipe and Linux socket refuse a connection from another OS user (manual check on
+   Windows).
+
+| Criterion | POC-6 scenario | Test |
+|---|---|---|
+| 1 | S5 (`job_running` is the answer for the second scan) | `tests/daemon/test_acceptance.py` |
+| 2 | S6 | `tests/daemon/test_acceptance.py` |
+| 3 | S10 (`SIGKILL` in the middle of a scan) | `tests/daemon/test_acceptance.py` |
+| 4 | S7 | `tests/daemon/test_lifecycle.py` |
+| 5 | S8 | `test_endpoint.py`, `test_windows.py`; another user: by hand |
+
+The same file holds S2 (five clients at once get one daemon) and S9 (the daemon outlives the process that
+started it; the Windows variant is in `tests/daemon/test_windows.py`). S1, S3 and S4 are measurements, not
+contracts.

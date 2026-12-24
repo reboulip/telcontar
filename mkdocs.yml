@@ -1,5 +1,5 @@
 site_name: Telcontar
-site_description: Local AI document organizer — profile-driven, MCP-powered, backend-agnostic
+site_description: Local knowledge-management engine — an MCP server, the tct CLI and a local app over documents you keep on disk
 repo_url: https://github.com/reboulip/telcontar
 repo_name: telcontar
 docs_dir: docs
@@ -22,22 +22,75 @@ theme:
     - search.highlight
     - content.code.copy
     - content.code.annotate
+  # The look of the app (views/shared/view.css): dark only, colours and fonts in assets/telcontar.css.
   palette:
-    - scheme: default
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
-    - scheme: slate
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-4
-        name: Switch to light mode
+    scheme: slate
+    primary: custom
+    accent: custom
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+
+extra_css:
+  - assets/telcontar.css
 
 plugins:
   - search
+  # page.md is English, page.fr.md and page.de.md its translations; a page without one stays in English.
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          site_description: Un moteur local de gestion des connaissances, sur des documents que vous gardez chez vous
+          nav_translations:
+            Home: Accueil
+            Getting Started: Premiers pas
+            Installation: Installation
+            Quick Start: Démarrage rapide
+            Configuration: Configuration
+            User Guide: Guide d'utilisation
+            How It Works: Comment ça marche
+            Journeys: Parcours
+            Runtimes: Assistants
+            Approval and Policy: Accord et règles
+            Local Inference: Modèles locaux
+            Domain Profiles: Profils
+            Enterprise Deployment: Déploiement en entreprise
+            Reference: Référence
+            MCP Tools: Outils MCP (en anglais)
+            Profile Schema: Schéma des profils (en anglais)
+            Developer Guide: Développeurs (en anglais)
+            Design (2.x): Conception (en anglais)
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: Eine lokale Wissensverwaltung für Dokumente, die bei Ihnen bleiben
+          nav_translations:
+            Home: Start
+            Getting Started: Erste Schritte
+            Installation: Installation
+            Quick Start: Schnellstart
+            Configuration: Konfiguration
+            User Guide: Benutzerhandbuch
+            How It Works: So funktioniert es
+            Journeys: Abläufe
+            Runtimes: Assistenten
+            Approval and Policy: Zustimmung und Regeln
+            Local Inference: Lokale Modelle
+            Domain Profiles: Profile
+            Enterprise Deployment: Einsatz im Unternehmen
+            Reference: Referenz
+            MCP Tools: MCP-Werkzeuge (englisch)
+            Profile Schema: Profilschema (englisch)
+            Developer Guide: Entwicklung (englisch)
+            Design (2.x): Entwurf (englisch)
   - mkdocstrings:
       handlers:
         python:
@@ -67,28 +120,47 @@ nav:
   - Home: index.md
   - Getting Started:
     - Installation: getting-started/installation.md
-    - Configuration: getting-started/configuration.md
     - Quick Start: getting-started/quickstart.md
+    - Configuration: getting-started/configuration.md
   - User Guide:
     - How It Works: user-guide/how-it-works.md
+    - Journeys: user-guide/journeys.md
+    - Runtimes: user-guide/runtimes.md
+    - Approval and Policy: user-guide/approval-policy.md
+    - Local Inference: user-guide/local-inference.md
     - Domain Profiles: user-guide/profiles.md
-    - Approval Modes: user-guide/approval-modes.md
-    - Outputs: user-guide/outputs.md
+    - Enterprise Deployment: user-guide/enterprise.md
   - Reference:
     - MCP Tools: reference/mcp-tools.md
     - Profile Schema: reference/profile-schema.md
-    - API:
-      - server: reference/api/server.md
-      - host: reference/api/host.md
-      - config: reference/api/config.md
   - Developer Guide:
-    - Architecture:
-      - Core: developer/architecture/core.md
-      - Web UI: developer/architecture/web-ui.md
-    - Module Reference:
-      - Core: developer/modules/core.md
-      - Web UI: developer/modules/web-ui.md
-    - Adding a Profile: developer/adding-profiles.md
     - Contributing: developer/contributing.md
     - Security Model: developer/security-model.md
-    - Internals — Plan Lifecycle: developer/internals/plan-lifecycle.md
+  - Design (2.x):
+    - Overview: developer/v2/index.md
+    - Architecture Decisions: developer/v2/decisions.md
+    - Architecture: developer/v2/architecture.md
+    - Performance Backlog: developer/v2/performance-backlog.md
+    - Specifications:
+      - Repository: developer/v2/specs/repository.md
+      - Document State: developer/v2/specs/document-state.md
+      - Knowledge Model: developer/v2/specs/knowledge-model.md
+      - MCP Surface: developer/v2/specs/mcp-surface.md
+      - Daemon & CLI: developer/v2/specs/daemon-cli.md
+      - Safety & Policy: developer/v2/specs/safety-policy.md
+      - Profiles: developer/v2/specs/profiles.md
+      - Workflows: developer/v2/specs/workflows.md
+      - Local Inference: developer/v2/specs/local-inference.md
+      - App & Embedded Runtime: developer/v2/specs/app-runtime.md
+      - Integration & Deployment: developer/v2/specs/integration-deployment.md
+      - Migration from 1.x: developer/v2/specs/migration-1x.md
+      - Testing & Validation: developer/v2/specs/testing-validation.md
+      - Phase 0 Proofs of Concept: developer/v2/specs/poc-plan.md
+    - Proofs of Concept:
+      - POC-1 Graph Engine: developer/v2/poc/graph-engine.md
+      - POC-2 MCP SDK v2: developer/v2/poc/mcp-sdk-v2.md
+      - POC-3 Local Inference: developer/v2/poc/local-inference.md
+      - POC-4 Embedded Runtime: developer/v2/poc/embedded-runtime.md
+      - POC-5 View Toolchain: developer/v2/poc/view-toolchain.md
+      - POC-6 Daemon IPC: developer/v2/poc/daemon-ipc.md
+      - POC-7 Windows Packaging: developer/v2/poc/windows-packaging.md

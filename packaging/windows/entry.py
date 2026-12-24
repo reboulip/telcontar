@@ -1,17 +1,11 @@
-"""PyInstaller entry point for the frozen telcontar builds.
-
-Both executables in the bundle (``telcontar`` — windowed, ``telcontar-cli`` —
-console) run this script; they differ only in the subsystem flag set in
-``telcontar.spec``.
-"""
+"""PyInstaller entry point for the frozen ``tct`` build."""
 
 import multiprocessing
 
-from host.main import main
+from telcontar.cli.main import main
 
 if __name__ == "__main__":
-    # NiceGUI's native window runs pywebview in a spawned child process. A frozen
-    # exe re-launches itself for that child, and this call routes it to the
-    # child's work instead of starting a second telcontar. It must run first.
+    # A frozen exe re-launches itself for any spawned child process: this call routes the child
+    # to its own work instead of starting a second tct. It must run first.
     multiprocessing.freeze_support()
     main()

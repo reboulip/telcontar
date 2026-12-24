@@ -1,0 +1,401 @@
+{
+  "$defs": {
+    "Capitalisation": {
+      "additionalProperties": false,
+      "properties": {
+        "dispositions": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Dispositions",
+          "type": "object"
+        },
+        "durable": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Durable",
+          "type": "array"
+        }
+      },
+      "title": "Capitalisation",
+      "type": "object"
+    },
+    "DocumentType": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Translations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Translations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DocumentType",
+      "type": "object"
+    },
+    "FieldDef": {
+      "additionalProperties": false,
+      "description": "One extraction field. ``version`` is bumped by hand when the *meaning* of the field changes\n(ADR-33): it is what a stored value's ``basis.profile_version`` is compared with.",
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Translations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "evidence_required": {
+          "default": false,
+          "title": "Evidence Required",
+          "type": "boolean"
+        },
+        "importance": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Importance",
+          "type": "integer"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Translations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "title": "FieldDef",
+      "type": "object"
+    },
+    "FieldSource": {
+      "description": "Where a field value comes from (``specs/document-state.md``, \"Provenance per field\").",
+      "enum": [
+        "filename",
+        "path",
+        "embedded",
+        "excerpt",
+        "fulltext",
+        "local_classifier",
+        "local_llm",
+        "human",
+        "migrated_1x"
+      ],
+      "title": "FieldSource",
+      "type": "string"
+    },
+    "Naming": {
+      "additionalProperties": false,
+      "properties": {
+        "max_length": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Length"
+        },
+        "pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pattern"
+        }
+      },
+      "title": "Naming",
+      "type": "object"
+    },
+    "Translations": {
+      "additionalProperties": false,
+      "properties": {
+        "de": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "De"
+        },
+        "en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "En"
+        },
+        "fr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fr"
+        }
+      },
+      "title": "Translations",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The validated front matter of one profile file (before ``extends`` is applied).",
+  "properties": {
+    "capitalisation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Capitalisation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Translations"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "document_types": {
+      "items": {
+        "$ref": "#/$defs/DocumentType"
+      },
+      "title": "Document Types",
+      "type": "array"
+    },
+    "domain_concept_types": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Domain Concept Types",
+      "type": "array"
+    },
+    "expected_documents": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Expected Documents",
+      "type": "array"
+    },
+    "extends": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extends"
+    },
+    "fields": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldDef"
+      },
+      "title": "Fields",
+      "type": "object"
+    },
+    "id": {
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "ku_types": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Ku Types",
+      "type": "array"
+    },
+    "label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Translations"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Label"
+    },
+    "naming": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Naming"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "roles": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+    },
+    "salient_actor_cap": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Salient Actor Cap"
+    },
+    "schema": {
+      "const": 1,
+      "title": "Schema",
+      "type": "integer"
+    },
+    "source_weights": {
+      "additionalProperties": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/FieldSource"
+      },
+      "title": "Source Weights",
+      "type": "object"
+    },
+    "synthesis_template": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Synthesis Template"
+    },
+    "taxonomy_templates": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Taxonomy Templates",
+      "type": "array"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "version"
+  ],
+  "title": "ProfileDoc",
+  "type": "object"
+}

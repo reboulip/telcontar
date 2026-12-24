@@ -1,0 +1,22 @@
+{
+  "title": "Basen",
+  "none": "Geben Sie telcontar einen Ordner. Er liest die Dokumente und verschiebt nichts ohne Ihre Zustimmung.",
+  "missing": "Ordner nicht gefunden",
+  "new": "Einen Ordner hinzufügen",
+  "path": "Vollständiger Pfad des Ordners",
+  "name": "Name (optional)",
+  "profile": "Art der Dokumente",
+  "create": "Hinzufügen und scannen",
+  "creating": "Der Ordner wird gelesen…",
+  "forget": "Aus der Liste entfernen",
+  "forget_hint": "Nimmt die Basis nur aus dieser Liste. Der Ordner und seine Dateien bleiben.",
+  "migrate": "telcontar 1.x hat {folder} geordnet. Version 2 kann übernehmen, was 1.x wusste. Kein Dokument wird verschoben und nichts gelöscht.",
+  "about": "Eine Basis ist ein Ordner, den telcontar kennt. Öffnen Sie eine, um ihren Stand zu sehen.",
+  "new_about": "Die Dateien bleiben, wo sie sind. telcontar legt daneben einen Ordner .tct an.",
+  "path_example": "C:\\Users\\ich\\Dokumente",
+  "profile_generic": "Beliebige Dokumente",
+  "profile_is_it_project": "IT-Projekt",
+  "profile_personal_files": "Persönliche Unterlagen",
+  "profile_research_papers": "Forschungsarbeiten",
+  "migrate_do": "Migrieren und einlesen"
+}

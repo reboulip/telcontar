@@ -4,34 +4,61 @@ build-backend = "hatchling.build"
 
 [project]
 name = "telcontar"
-version = "1.3.0"
-description = "MCP-based local directory organizer, backend-agnostic (any OpenAI-compatible LLM)"
+version = "2.0.0"
+description = "Local knowledge-management engine: an MCP server, the tct CLI and a local app over documents you keep on disk"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Utilities",
 ]
 
 dependencies = [
-    "mcp>=1.28,<2",          # MCP Python SDK; cap at v2 stable boundary
-    "openai>=2.43",          # OpenAI-compatible SDK (Azure / Mammouth)
-    "markitdown[pdf,docx,pptx,xlsx,xls]>=0.1.6",     # text extraction from Office/binary formats (extras for PDF/Office deps)
-    "python-dotenv>=1.2",    # .env loading
+    "mcp>=2.3,<2.4",         # MCP Python SDK v2, pinned to one minor (ADR-02)
+    "pypdfium2>=5.11",       # PDF text and properties, read in the reader process
+    "openpyxl>=3.1",         # .xlsx text
+    "xlrd>=2.0",             # .xls text
     "pydantic>=2.13",        # config + data validation
-    "pydantic-settings>=2.14",  # Pydantic Settings integration
     "rich>=15.0",            # pretty CLI output / plan diffs
-    "plyer>=2.1",            # cross-platform desktop notifications
     "keyring>=24.0",         # OS credential store for the API key
     "extract-msg>=0.55.0",
-    "nicegui>=3.15.0",
-    "pywebview>=5.4 ; sys_platform == 'win32'",
+    "typer>=0.16",
+    "watchfiles>=1.0",                    # 2.x daemon: file watching (win_arm64 wheels, no read-event noise)
+    "pywin32>=311 ; sys_platform == 'win32'",  # 2.x daemon: named pipe DACL, WMI launch, job objects
+    "lxml!=6.2.0",           # .docx, .pptx and HTML text; 6.2.0 breaks .docx extraction (fixed in 6.2.1)
+    "platformdirs>=4.3",     # 2.x local-state root (TCT_HOME override)
+    "pathspec>=0.12",        # 2.x .tctignore (gitignore semantics)
+    "tomlkit>=0.13",         # 2.x kb.toml / config.toml round-trip
+    "pyyaml>=6.0",           # 2.x profiles (Markdown + YAML front matter)
+    "pathvalidate>=3.3.1",
+    "relate-db==1.5.0",      # 2.x knowledge graph engine, default (D-01); native wheel built by us for win_arm64 (AM3)
+    "rapidfuzz>=3.9",
+    "numpy>=2",              # MinHash of the bundle candidates
+    "networkx>=3.4",         # communities of the knowledge graph, run as a job
+    # 2.x embedded runtime (AL3a, D-05): exact pin, re-run tests/agent/test_contract.py on a bump.
+    # Not the [openai] extra: it adds tiktoken (embeddings/realtime only), with no win_arm64 wheel.
+    "pydantic-ai-slim[mcp]==2.82.0",
+    "openai>=3.67,<4",
+]
+
+[project.optional-dependencies]
+# Tier-0 local inference (ADR-14): ONNX exports of GLiNER, no PyTorch at run time.
+local = [
+    "onnxruntime>=1.22",  # no wheel for Python 3.15 yet (1.32)
+    "tokenizers>=0.21",
+    "numpy>=2",
+]
+# Fallback graph engine (D-01), used with `[graph] engine = "ladybug"`. No extension is loaded.
+ladybug = [
+    "ladybug==0.23.0",
 ]
 
 [project.urls]
@@ -40,35 +67,62 @@ Repository = "https://github.com/reboulip/telcontar"
 Issues = "https://github.com/reboulip/telcontar/issues"
 
 [project.scripts]
-telcontar        = "host.main:main"
-telcontar-server = "server.main:main"
+telcontar        = "telcontar.cli.main:legacy_main"
+tct              = "telcontar.cli.main:main"
 
 [dependency-groups]
+# Writers of the synthetic corpus factory (benchmarks/corpusgen). Never shipped.
+corpus = [
+    "python-docx~=1.2",
+    "python-pptx~=1.0",
+    "openpyxl~=3.1",
+    "reportlab~=4.4",
+    "jsonschema~=4.26",
+    "msoffcrypto-tool~=6.0",
+]
 dev = [
+    { include-group = "corpus" },
     "pytest>=8.0",
     "ruff>=0.15",
     "mypy>=2.1",
     "ty>=0.0.70",
     "pre-commit>=4.0",
+    "hypothesis>=6.100",
+    "types-PyYAML>=6.0",
+    "tokenizers>=0.21",
+    "numpy>=2",
+    "playwright>=1.65",
+    "ladybug==0.23.0",
 ]
 test = [
+    { include-group = "corpus" },
     "pytest>=8.0",
     "pytest-asyncio>=0.25",
+    "hypothesis>=6.100",
+    "pytest-cov>=7.1.0",
+    "tokenizers>=0.21",
+    "numpy>=2",
+    "playwright>=1.65",
+    "ladybug==0.23.0",
 ]
 build = [
     "pyinstaller>=6.10",
+    # The SBOM writer of windows-build.yml: locked here, not fetched by `uvx` in a job that attests.
+    "cyclonedx-bom==9.0.2",
 ]
 docs = [
-    "mkdocs>=1.6",
+    "mkdocs>=1.6,<2",
     "mkdocs-material>=9.5",
+    "mkdocs-static-i18n>=1.3",
     "mkdocstrings[python]>=0.26",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["host", "server", "config"]
+packages = ["telcontar"]
 
-[tool.hatch.build.targets.wheel.force-include]
-"profiles" = "profiles"
+[tool.hatch.build.targets.sdist]
+# Spikes, the corpus factory and its fixtures stay in git, never in a distribution.
+exclude = ["/benchmarks", "/tests/fixtures/corpora", "/tests/fixtures/organizer-1x"]
 
 [tool.ruff]
 line-length = 100
@@ -76,13 +130,43 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-addopts = "-p nicegui.testing.user_plugin"
-main_file = "host/web/main.py"
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: medium/large corpus or long scenarios; run with -m slow"]
 
 [tool.mypy]
 python_version = "3.12"
 warn_unused_ignores = true
 disallow_untyped_defs = true
 
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*", "tokenizers", "tokenizers.*", "relate", "relate.*", "ladybug", "ladybug.*", "networkx", "networkx.*", "lxml", "lxml.*", "openpyxl", "openpyxl.*", "pypdfium2", "pypdfium2.*", "xlrd"]
+ignore_missing_imports = true
+
 [tool.ty.environment]
 python-version = "3.12"
+
+[tool.ty.analysis]
+allowed-unresolved-imports = ["lxml.etree", "onnxruntime.**"]  # compiled, no stubs; the ``local`` extra
+
+[tool.uv]
+# aiofile 3.14 needs caio 1.0, a Rust build with no win_arm64 wheel; caio 0.13 (aiofile 3.13) has a
+# pure py3-none-any wheel. Pulled in by fastmcp-slim[client] (pydantic-ai-slim[mcp]), unused here.
+constraint-dependencies = ["aiofile<3.14"]
+# Lock a version that has a wheel for Windows ARM64 too (the lock holds one onnxruntime for all).
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'ARM64' and python_full_version < '3.15'",
+]
+
+[tool.coverage.run]
+source = ["telcontar"]
+omit = [  # Windows-only: measured by nobody on the Linux job
+    "telcontar/daemon/_win32.py",
+    "telcontar/core/winregistry.py",
+]
+patch = ["subprocess"]  # the daemon and the MCP facade run in child processes
+parallel = true
+sigterm = true  # a daemon stopped by SIGTERM still writes its data
+
+[tool.coverage.report]
+skip_covered = true

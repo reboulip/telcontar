@@ -1,0 +1,34 @@
+**2.0 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
+documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes wrong.
+
+## Windows downloads
+
+Each Windows file exists for **x64** and **ARM64**: take the one that matches your PC
+(Settings → System → About → System type). Without these files, install from PyPI:
+`uv tool install telcontar` (on ARM64 this builds one dependency and needs a Rust toolchain). If no
+Windows file is attached below, the Windows build failed for this release.
+
+| File | What it is |
+|---|---|
+| `telcontar-<version>-windows-<arch>.msi` | Installer for your user only, no administrator rights. Adds `tct` to your PATH and a Start menu entry. Remove it in Settings → Apps. |
+| `telcontar-<version>-windows-<arch>.zip` | The same program, no installer: unzip it anywhere and run `tct.exe`. |
+| `telcontar-<version>-windows-<arch>.mcpb` | Extension for Claude Desktop: Settings → Extensions → Advanced settings → Install extension, then pick the file. |
+
+**The files are not code-signed.** Windows SmartScreen can show "Windows protected your PC" when
+you open one: choose **More info**, then **Run anyway**. On a managed PC, an application-control
+policy can block unsigned programs: ask your IT team.
+
+**"This installation is forbidden by system policy" (error 1625).** Some PCs (most managed ones)
+let only administrators install MSI packages. On a work PC, ask your IT team to deploy the MSI or to
+approve the zip. On a PC of your own, use the zip.
+
+**The first start is slow.** Microsoft Defender scans the program the first time it runs; later
+starts are fast.
+
+**Check a download** before you open it. The hash must match the `.sha256` file next to it, and
+the attestation proves that this repository's release workflow built the file:
+
+```powershell
+(Get-FileHash telcontar-<version>-windows-x64.msi -Algorithm SHA256).Hash   # compare with the .sha256 file
+gh attestation verify telcontar-<version>-windows-x64.msi --repo reboulip/telcontar
+```

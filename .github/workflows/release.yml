@@ -4,11 +4,19 @@ on:
   push:
     tags:
       - "v*"
+  # Dry run (the default when run by hand): build, check and attest everything, publish nothing.
+  # Unticked on a v* tag, it publishes that tag again, as a tag push would.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: build and attest only, no GitHub Release, no PyPI upload"
+        type: boolean
+        default: true
 
 permissions:
-  contents: write   # create GitHub Release
+  contents: read    # the GitHub Release job asks for write on its own
   id-token: write   # OIDC token for PyPI Trusted Publishing and build attestations
-  attestations: write   # provenance attestation for the Windows zip
+  attestations: write   # provenance attestations for the Windows packages
 
 jobs:
   build:
@@ -22,8 +30,34 @@ jobs:
         with:
           enable-cache: true
 
+      # The same audit as ci.yml (a release may follow a merge nobody audited), with the review dates.
+      - name: Audit the locked dependencies
+        run: bash scripts/pip-audit.sh
+
+      - name: Check the tag matches the version in pyproject.toml
+        if: github.event_name == 'push'
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+
       - name: Build
         run: uv build
+
+      # Everything the locked runtime closure holds, both graph engines and every extra included
+      # (the Windows packages carry their own SBOM, written by windows-build.yml).
+      - name: Source SBOM (CycloneDX)
+        run: |
+          version=$(uv version --short)
+          uv export --frozen --all-extras --no-dev --no-emit-project --format cyclonedx1.5 \
+            -o "dist/telcontar-${version}-source.cdx.json"
+          (cd dist && for f in *.whl *.tar.gz *.cdx.json; do sha256sum "$f" > "$f.sha256"; done)
+
+      # Check a download: gh attestation verify <file> --repo reboulip/telcontar
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.cdx.json
 
       - name: Upload dist
         uses: actions/upload-artifact@v4
@@ -38,28 +72,37 @@ jobs:
   github-release:
     name: Create GitHub Release
     needs: [build, build-windows]
-    # A broken Windows bundle (the job shows red) must not hold back the wheel,
-    # sdist and PyPI release; the Windows zip is attached only when it built.
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    permissions:
+      contents: write   # create the release and upload its files
+    # A broken Windows build (the job shows red) must not hold back the wheel,
+    # sdist and PyPI release; the Windows packages are attached only when both
+    # architectures built (and their extension with them).
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' && (github.event_name == 'push'
+      || (inputs.dry_run == false && startsWith(github.ref, 'refs/tags/v'))) }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4   # for the release notes; first, as it cleans the folder
+
       - name: Download dist
         uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist/
 
-      - name: Download Windows bundle
+      - name: Download Windows packages
         if: ${{ needs.build-windows.result == 'success' }}
         uses: actions/download-artifact@v4
         with:
-          name: windows
+          pattern: windows-*   # windows-x64, windows-arm64, windows-mcpb
           path: dist/
+          merge-multiple: true
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          body_path: packaging/release-notes.md   # put before the generated notes
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, 'a') || contains(github.ref_name, 'b') || contains(github.ref_name, 'rc') }}
 
@@ -69,7 +112,9 @@ jobs:
     runs-on: ubuntu-latest
     # Only runs when the repository has PyPI Trusted Publishing configured.
     # Set PYPI_ENABLED=true in GitHub repository variables to activate.
-    if: vars.PYPI_ENABLED == 'true'
+    if: >-
+      ${{ vars.PYPI_ENABLED == 'true' && (github.event_name == 'push'
+      || (inputs.dry_run == false && startsWith(github.ref, 'refs/tags/v'))) }}
     environment: pypi
     steps:
       - name: Download dist
@@ -77,6 +122,10 @@ jobs:
         with:
           name: dist
           path: dist/
+
+      # PyPI takes only the wheel and the sdist; the checksums and SBOMs go to the GitHub Release.
+      - name: Keep only the wheel and sdist
+        run: rm -f dist/*.sha256 dist/*.cdx.json
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

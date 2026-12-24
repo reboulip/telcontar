@@ -1,175 +1,178 @@
 # Configuration
 
-For most users, first-run configuration is handled entirely by the **setup wizard** that appears the first time you launch `telcontar`. The wizard stores the API key in the OS credential store (Windows Credential Manager / macOS Keychain) and saves non-sensitive settings to `~/.telcontar/config.env`. You can revisit any setting at any time via the **⚙ Settings** button on the startup screen.
+Most people never edit a file: `tct setup` and the **Settings** screen of the app (`tct app`) set
+what matters. This page says where the settings live and what each one does.
 
-The reference below is for **advanced or developer use**: env vars always take priority over both files, and when a project-local `.env` and `~/.telcontar/config.env` both set a key, `~/.telcontar/config.env` wins (it is listed last in the loader's `env_file` tuple, and the later file overrides the earlier). No code changes are required to switch environments — config only.
+There are three levels. A stricter level always wins on safety settings:
 
----
+1. the **machine policy** that an administrator sets ([Enterprise deployment](../user-guide/enterprise.md));
+2. your **user settings**, `config.toml` in the data folder;
+3. the **base settings**, `.tct/kb.toml` in each base. They travel with the folder, so they can
+   only make a setting stricter, never looser.
 
-## Full reference
+## The data folder
 
-### LLM endpoint
+Telcontar keeps its own files in one data folder, outside your documents:
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `LLM_BASE_URL` | **yes** | `""` | Base URL of the OpenAI-compatible endpoint.<br>Azure: any of a bare resource root (`https://<resource>.openai.azure.com`), `.../openai`, `.../openai/deployments/<deployment>`, or `.../openai/v1` — all four shapes are recognized (Y4, GH #61).<br>Mammouth: the standard Mammouth base URL.<br>Set by the wizard and stored in `~/.telcontar/config.env`. |
-| `LLM_API_KEY` | **yes** | `""` | API key for the endpoint. Set by the wizard and stored in the OS credential store. If the keyring is unavailable, the wizard/settings screen warns loudly and requires pressing the save/finish button a second time to explicitly confirm storing it in plaintext at `~/.telcontar/config.env` instead — it is never written there silently. |
-| `LLM_MODEL` | no | `gpt-5` | Model name passed in chat completion requests |
-| `LLM_API_VERSION` | no | `""` | Azure only — `api-version` query parameter (e.g. `2025-01-01-preview`). Leave blank for every other provider. When left blank on an Azure host detected by hostname (`*.azure.com`) rather than an explicit version, telcontar now falls back to a built-in default API version automatically (Y4). Ignored entirely when `LLM_BASE_URL` ends in `/openai/v1` (Azure's own OpenAI-compatible surface, which must not receive an injected `api-version`). |
-| `LLM_REASONING_EFFORT` | no | `""` | Reasoning effort sent as `reasoning_effort` on every chat completion: `none`, `minimal`, `low`, `medium` or `high`. Blank (or `default`) means the parameter is never sent. If the endpoint rejects the parameter, telcontar retries once automatically (with `none` when the error mentions tools, otherwise without the parameter), remembers the downgrade until the next settings reload, and records a `compat` entry in `LLM_DEBUG_LOG_PATH`. Settable via the **Reasoning effort** select on the **⚙ Settings** screen. |
+| OS | Default data folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\telcontar` |
+| Linux | `~/.local/share/telcontar` |
+| macOS | `~/Library/Application Support/telcontar` |
 
-!!! tip
-    Got a bad LLM config mid-run (wrong model name, a `429`)? You don't need
-    to restart telcontar. Fix the URL, API key, model or reasoning effort on
-    the **⚙ Settings** screen and save (`LLM_API_VERSION` is not shown there —
-    edit `~/.telcontar/config.env` for it) — any session
-    currently running (organize or query) reconnects to the new
-    model/endpoint/key automatically on its next LLM call, and posts a chat
-    message telling you what it reconnected to. Everything else on that
-    screen (approval mode, profile) only applies to sessions started after
-    the save.
+| Inside | What |
+|---|---|
+| `config.toml` | your settings |
+| `kbs/<base id>/` | for each base: the local index, the knowledge graph, the text cache, the egress log, the proof that you approved a policy, and the calibration. `tct rebuild --all` rebuilds the index and the graph from the base |
+| `models/` | local model weights (`tct models pull`) |
+| `daemon/` | the daemon's lock, pid and logs (the logs hold no document content) |
+| `updates/` | the last update the app or `tct update` downloaded, and its log |
+| `install/` | the install manifest and the backups of the config files `tct install` changed |
 
-### Safety
+**`TCT_HOME`.** Set this environment variable to use another data folder. Each data folder has its
+own daemon, so two values give two independent setups. It does not move the machine policy.
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `APPROVAL_MODE` | no | `always` | When to require user approval. See [Approval Modes](../user-guide/approval-modes.md). |
-| `TARGET_DIR` | no | *(unset)* | The directory being organized this run. Not meant to be set by hand — the host sets it automatically (as a subprocess env var) whenever it launches an organize or query session, so the MCP server can confine every path-taking tool to it. Every path-taking tool call is checked against `TARGET_DIR` plus the server's own working directory via `check_within_root`; a path outside both is rejected regardless of `ALLOWLIST_DIRS`. As of per-directory memory, `TARGET_DIR` is also where `.organizer/` and the quarantine dir physically live for the run (see [Persistent state locations](#persistent-state-locations) below) — `Settings.for_target(target)` rebases all the memory paths below onto it whenever `TARGET_DIR` is set, which is every real organize/query session. |
-| `QUARANTINE_DIR` | no | `_quarantine` | Relative path (from the target directory) where clutter files are moved. Never deleted. |
-| `EMPTY_FOLDER_POLICY` | no | `quarantine` | How `execute_plan` disposes of a folder its own `move`/`quarantine`/`archive_document` ops left empty, once all ops have run (Y6, GH #57). `quarantine` (default) moves the folder into `QUARANTINE_DIR`, falling back to an in-place `_empty_`-prefixed rename on any error; `rename` always renames in place; `off` disables the sweep. Only activates when `TARGET_DIR` is set (every real organize/query session). Treated as an automatic, fully journaled/undoable consequence of the already-approved moves, not a separate approval-requiring op. |
-| `JOURNAL_PATH` | no | `.organizer/journal.jsonl` | Append-only undo journal (file operations, drives `undo_last`). Relative to the target directory being organized (rebased there per run — an explicit absolute override passes through unchanged). |
-| `EVENTS_PATH` | no | `.organizer/events.jsonl` | Append-only project event journal (narrative log, drives `create_event` / `list_events`). Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). |
+## `config.toml`
 
-### Run configuration
+- With no file, the defaults apply. Reading never creates the file.
+- A running daemon reads the file again when it changes, except the `[daemon]` keys, read at its
+  start.
+- A file that is not valid TOML stops every command with `config_invalid`.
+- The model key is never in this file: it is in the OS keyring.
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `ANALYZER_BATCH_SIZE` | no | `10` | Documents per ANALYZE batch (1–50). Also settable per run via the "Documents per analysis batch" field on the organize starter pane, which overrides the configured default for that run only. |
+```toml
+language = "en"                  # en, fr or de: the app, the prompts and the outputs
 
-### Domain profile
+[approval]
+mode = "policy"                  # always | destructive_only | policy | never
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `PROFILE` | no | `is_it_project` | Name of the active profile (without `.toml`). Must match a file in `PROFILES_DIR`. |
-| `PROFILES_DIR` | no | `profiles` | Directory containing `.toml` profile files. Relative to the project root. |
+[egress]
+mode = "allowed"                 # allowed | local_only
+local_runtimes = []              # MCP clients you declare local, e.g. ["mcp:my-local-agent"]
 
-### Document memory
+[sensitivity]
+enabled = false                  # off by default
+default = "allow"                # allow | mask | block
+labels = {}                      # Microsoft Purview label name → action
+pii = {}                         # email, phone, iban, person → action
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `REGISTRY_PATH` | no | `.organizer/registry.json` | Path to the persistent document registry (content-addressed, sha256-keyed). Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). |
-| `GRAPH_PATH` | no | `.organizer/graph.json` | Path where the knowledge graph is persisted. Rebuilt on demand by `build_graph`; read without rebuilding by `get_graph`. Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). |
-| `ARCHIVE_PATH` | no | `.organizer/archive.jsonl` | Append-only archive log: records every document withdrawn from active memory via `archive_document` (what was archived, why, and where the file moved). Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). |
-| `SESSIONS_DIR` | no | `.organizer/sessions` | Directory holding one JSON snapshot per session (transcript, activity log, full LLM message history), for cross-restart resume (Y2, GH #53). Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`), since a snapshot carries corpus-derived text and must stay inside the same allowlist/egress boundary the rest of this table does. Not exposed as an MCP tool. See also `~/.telcontar/sessions.json` under [Persistent state locations](#persistent-state-locations) — a separate, metadata-only home-directory index of every session, not rebased by this variable. |
+[routing]                        # where each task runs: local (on this CPU) or runtime (a model)
+entities = "local"
+pii = "local"
+pair_presort = "local"
+prequalify = "runtime"
+classify = "runtime"
+summarise = "runtime"
+extract_ku = "runtime"
 
-### Egress / extraction
+[models]
+# mirror = "https://mirror.example.com/hf"   # an internal mirror for model downloads (unset: Hugging Face)
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `MAX_SNIPPET_CHARS` | no | `4000` | Maximum characters returned by `read_file` and `extract_text` (and, per file, by their batch forms `read_file_batch`/`extract_text_batch`). Defense-in-depth cap even when full content is allowed. |
-| `ALLOWLIST_DIRS` | no | `""` | JSON array of absolute directory paths, e.g. `["C:/Users/me/docs"]`. When set, telcontar can only read content from these paths for `read_file`/`extract_text`/`compare_documents` and the batch forms `read_file_batch`/`extract_text_batch` — a stricter, explicit bound that replaces (not merges with) the default. Leave blank and it now defaults to `[TARGET_DIR]` rather than "no restriction" — narrower than the always-on `TARGET_DIR` + server-cwd confinement described above, which still applies independently to every other path-taking tool. |
-| `MAX_EXTRACT_FILE_BYTES` | no | `200000000` | Input-size cap (bytes) for `extract_text`/`compare_documents` (and `extract_text_batch`, per file). Files larger than this are rejected before `markitdown` ever runs, with a `ValueError`. S5 hardening — see [Security Model](../developer/security-model.md). |
-| `MAX_EXTRACT_TIMEOUT_SECS` | no | `30` | Wall-clock timeout (seconds) for the `markitdown` parse itself, run in a worker thread so it works cross-platform (including Windows). A parse that exceeds this raises `TimeoutError`. |
-| `EGRESS_PATH` | no | `.organizer/egress.jsonl` | Append-only audit log: one entry (path, size in bytes, tool, timestamp) per `read_file`/`extract_text`/`compare_documents` call — and, per successful file, per `read_file_batch`/`extract_text_batch` call — recording what content was sent to the LLM endpoint. Not exposed as an MCP tool — open the file directly to audit a run. Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). S8 hardening — see [Security Model](../developer/security-model.md). |
-| `EGRESS_ALLOW_EXTERNAL_SINKS` | no | `false` | Allow non-local output sinks (e.g. a MediaWiki MCP integration). The built-in `local_markdown` sink is always allowed regardless of this flag. Set to `true` only when you have connected a separate MCP sink integration and want its name listed in the profile's `[sinks] default`. |
+[updates]
+check = true                     # look for a new version each time the app opens
 
-### Token usage
+[graph]
+engine = "relate"                # relate (default) | ladybug (needs the ladybug extra)
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `TOKEN_LOG_PATH` | no | `.organizer/tokens.jsonl` | Append-only profiling log: one entry per LLM call (analyze/organize/query/estimate phases) recording input/output/cached token counts and running totals, for optimization analysis (R2). Always on — no flag to disable it. Not exposed as an MCP tool — open the file directly. Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). |
-| `LLM_DEBUG_LOG_PATH` | no | `.organizer/llm-debug.jsonl` | Append-only debug log: one entry per outbound LLM HTTP call (client construction, request, response, transport error), recording redacted URLs, status codes, durations, and request ids — no message content, no API key (Y5, GH #60). Always on — no flag to disable it. Not exposed as an MCP tool — open the file directly. Relative to the target directory being organized (same rebasing as `JOURNAL_PATH`). |
+[runtime]
+provider = "default"             # the provider the built-in runtime uses
 
----
+[providers.default]
+base_url = "https://api.mistral.ai/v1"
+model = "mistral-5-nano"
+api = "chat_completions"         # chat_completions | responses
+# api_version = "2024-10-21"     # Azure OpenAI only
+price_input_per_m = 0.105        # your price per million tokens, for cost estimates: check it
+price_output_per_m = 0.30        # on your provider's page
 
-## Backend compatibility
-
-Telcontar works with **any OpenAI-compatible chat-completions endpoint that
-supports tool calling** — the code path never branches on which provider
-you point it at; swapping `LLM_BASE_URL`/`LLM_API_KEY` (and, for Azure only,
-`LLM_API_VERSION`) is the only thing that changes. Concretely, the endpoint
-must support:
-
-- `POST /chat/completions` with `model`, `messages`, `tools`, and
-  `tool_choice`.
-- **Forced tool choice** (`tool_choice={"type": "function", "function":
-  {"name": ...}}`), used by the document analyzer to guarantee a structured
-  response for every batch.
-- Multiple `tool_calls` per assistant message.
-- *(optional)* `usage.prompt_tokens` / `usage.completion_tokens` (and,
-  ideally, `usage.prompt_tokens_details.cached_tokens`) — telcontar's token
-  counters and profiling log (see [Token usage](#token-usage) above) degrade
-  to a silent no-op when a response omits `usage`.
-- *(optional)* an `api-version` query parameter — Azure OpenAI only; every
-  other provider ignores it (leave `LLM_API_VERSION` blank).
-
-!!! warning
-    An endpoint that silently ignores forced `tool_choice` will degrade
-    document analysis rather than error loudly — if analysis results look
-    wrong on an unfamiliar endpoint, verify it actually honors forced tool
-    choice before assuming a telcontar bug.
-
-Verified against Azure OpenAI and Mammouth. Any other endpoint meeting the
-contract above should work.
-
----
-
-## Switching environments
-
-Telcontar uses the same code path for every OpenAI-compatible endpoint — only the `base_url` and `api_key` (and, for Azure, `api_version`) differ:
-
-=== "Generic OpenAI-compatible endpoint"
-    ```ini
-    LLM_BASE_URL=https://api.mammouth.ai/v1
-    LLM_API_KEY=mam-...
-    LLM_MODEL=gpt-5
-    LLM_API_VERSION=
-    ```
-
-=== "Azure OpenAI (needs api-version)"
-    ```ini
-    LLM_BASE_URL=https://my-resource.openai.azure.com/openai/deployments/gpt-5
-    LLM_API_KEY=az-...
-    LLM_MODEL=gpt-5
-    LLM_API_VERSION=2025-01-01-preview
-    ```
-
-!!! tip
-    Keep two `.env` files (e.g. `.env.dev`, `.env.prod`) and symlink or copy the active one to `.env`. No code changes are ever needed to switch.
-
----
-
-## Persistent state locations
-
-Telcontar's memory is **per-directory**: each run's `.organizer/` state lives *inside the directory being organized* (`TARGET_DIR`), not the project root — so organizing several unrelated folders keeps each one's registry, journal, and plans separate. This is handled by `Settings.for_target(target)`: whenever `TARGET_DIR` is set (every real organize/query session), it rebases each of the paths below onto `target.resolve()`; an explicitly absolute path (a manual override) passes through unchanged instead of being rebased.
-
-```
-<target directory>/
-├── .organizer/
-│   ├── plans/          # One JSON file per plan
-│   ├── sessions/        # One JSON snapshot per session (transcript/history, Y2)
-│   ├── journal.jsonl   # Append-only undo log (file operations)
-│   ├── events.jsonl    # Append-only project event journal (narrative log)
-│   ├── archive.jsonl   # Append-only archive log (why a document left active memory)
-│   ├── egress.jsonl    # Append-only audit log of content sent to the LLM endpoint
-│   ├── tokens.jsonl    # Append-only per-LLM-call token-usage profiling log
-│   ├── llm-debug.jsonl # Append-only debug log of outbound LLM HTTP calls (metadata only)
-│   ├── registry.json   # Document memory (sha256 → metadata)
-│   └── graph.json      # Knowledge graph (derived from registry + events; rebuilt on demand)
-└── _quarantine/         # Quarantined files (QUARANTINE_DIR)
+[daemon]
+idle_timeout = 900               # seconds with no client and no job before the daemon stops
+watch = true                     # rescan a base when its files change
+watch_debounce = 2.0             # seconds of quiet that end a batch of changes
 ```
 
-A separate, home-directory file — `~/.telcontar/sessions.json` — indexes every
-session ever started, across every target: metadata only (`run_id`/`target`/
-`mode`/timestamps/`status`), never the transcript/history above. It is
-deliberately **not** rebased by `SESSIONS_DIR` or anything else in this
-section — it lives outside every target directory (and its allowlist/egress
-boundary) on purpose, the same way `~/.telcontar/config.env` does.
+You change the approval mode in the app's Settings or in this file: no environment variable and no tool
+argument changes it, and no AI model can. See [Approval and policy](../user-guide/approval-policy.md).
 
-Both `.organizer/` and the quarantine folder are hidden from the agent's own directory discovery (`walk_tree`) so it never proposes moving or quarantining its own memory — the quarantine folder is deliberately still shown in the written `INDEX.md`, since a human reviewing results should be able to see it.
+## Settings in the app
 
-`PROFILES_DIR` and `.organizer/NAMING.md` are the exception: they are cross-corpus, project-level conventions rather than per-run memory, and are deliberately **not** rebased — they always resolve relative to telcontar's own project root regardless of which directory you're organizing.
+The **Settings** screen of `tct app` edits:
 
-These files survive between runs. If the target directory is itself a git repository, add your own `.organizer/` and `_quarantine/` entries to its `.gitignore` if you don't want them tracked — telcontar's own `.gitignore` only covers its project root, not directories you organize. There is no migration path for `.organizer` folders created at the project root by a pre-per-directory-memory version of telcontar — a fresh run against a new target simply starts that target's memory from scratch.
+- the language of the app, and the language a base is pinned to;
+- the approval mode;
+- the routing of each task, the egress mode and the list of local runtimes;
+- the model providers: add one, store its key, choose the one in use, check that it answers;
+- the base's profile (a form, see [Domain profiles](../user-guide/profiles.md)).
 
-Query mode resolves which memory to use by walking up from the folder you select until it finds a `.organizer` — so picking a subfolder of a previously-organized tree still resolves to that tree's memory.
+A setting that the machine
+policy imposes is shown as locked. The screen also opens the setup wizard again.
+
+## Model providers and keys
+
+The built-in runtime (the app's dialogue, `tct analyze --run`, `tct ventilate --llm`) needs one
+OpenAI-compatible endpoint. You do not need one to use telcontar from Claude Code, VS Code or
+another runtime: those use their own model.
+
+- A provider is a `[providers.<id>]` table. Its `base_url` must use `https`, or `http` to this
+  machine only (`localhost`, `127.0.0.1`, `::1`), so a key never crosses a network in clear text.
+- Azure OpenAI: set `api_version`.
+- The key lives in the OS keyring (Windows Credential Manager, macOS Keychain, Secret Service on
+  Linux): one entry per provider, service `telcontar.provider.<id>`, user `api_key`. Set it with
+  `tct setup` or the app. With no usable keyring, telcontar refuses to store or read a key: there
+  is no plain-text fallback.
+- Only you set the provider and the key. No MCP tool can change them, so a model never chooses
+  where its own calls go.
+- Prices are yours, for estimates only. With no price, estimates give tokens only.
+
+## Egress and sensitivity
+
+**Egress** is document text leaving telcontar for a model. An AI client gets text only through
+`doc_text`. Telcontar checks each read and logs it, per fragment, in the base's local index.
+Local commands (`tct`, the app) and the local models are not egress.
+
+- `[egress] mode = "local_only"` refuses text to every runtime, except the clients you list in
+  `local_runtimes`. A client's name is `mcp:` followed by the name it gives itself in MCP (for
+  example `mcp:claude-code`); `tct log` shows it in its **by** column for the changes that client
+  made. Listing a client is your statement that it runs locally; telcontar cannot prove it.
+- A base can be stricter in its `.tct/kb.toml`: `[egress] mode = "local_only"`, or
+  `allowlist_dirs = ["Public", "Specs/Released"]` to serve text only from those folders.
+- The built-in runtime sends what it reads to the provider you configured. Under local-only mode
+  it is refused too, unless you list it as local.
+
+**Sensitivity** is off by default. When `enabled = true`, each read by a runtime is checked:
+
+- **Labels**: the Microsoft Purview sensitivity label of an Office file. `block` refuses the
+  document, `mask` masks every kind of personal data in it.
+- **Personal data**: e-mail addresses, phone numbers and IBANs (found by pattern), and person
+  names (found by the local entity model). `mask` replaces them (`[EMAIL]`, `[PHONE]`, `[IBAN]`,
+  `[PERSON]`); `block` refuses the document.
+- A `person` rule that masks or blocks needs the local entity model to have read the document
+  (`tct analyze` with `entities` routed `local`). Without it the read is refused
+  (`pii_unchecked`): telcontar fails closed.
+- PDF labels are not read yet.
+
+## Routing
+
+Each analysis task runs either on this machine's CPU (`local`, with the
+[local models](../user-guide/local-inference.md)) or through a model (`runtime`). You set it once,
+for all bases. A task routed `local` whose model is not installed runs on the runtime, and the job
+report says so.
+
+## Base settings: `.tct/kb.toml`
+
+`tct init` writes this file. You can edit it by hand; telcontar keeps your comments and unknown
+keys.
+
+| Key | Meaning |
+|---|---|
+| `name` | Display name (default: the folder name). |
+| `profile` | A built-in profile id, or `local` for the base's own `.tct/profile.md`. |
+| `lang` | Pins the language for this base (`en`, `fr`, `de`). |
+| `approval_mode` | A stricter approval mode for this base. It never loosens yours. |
+| `auto_scan` | `false` stops the daemon from rescanning when files change. |
+| `[budget] cap_tokens` | Most tokens one run of the built-in runtime may spend in this base (0: no cap). |
+| `[egress]` | `mode` and `allowlist_dirs`, above. |
+| `[discovery]` | `sample_ratio` (default 0.10) and `sample_cap` (default 30): the size of a discovery round. |
+
+**`.tctignore`** at the base root excludes files and folders, with the same syntax as
+`.gitignore`. `.tct/` and the trash are always excluded.

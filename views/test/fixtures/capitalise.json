@@ -1,0 +1,9 @@
+{
+  "batch_id": "current",
+  "kind": "capitalisation",
+  "total": 1,
+  "rows": [
+    {"doc_id": "D1", "path": "old/notes.txt", "title": "", "proposal": {"value": "contextual", "label": "contextual", "confidence": 0.1, "stage": "in_force_decision"}, "alternatives": [], "decided": null, "note": "A draft of the meeting notes."}
+  ],
+  "options": [{"value": "reference", "label": "reference"}, {"value": "useful", "label": "useful"}, {"value": "contextual", "label": "contextual"}, {"value": "no_value", "label": "no_value"}]
+}

@@ -1,153 +1,233 @@
 # Installation
 
-## Windows: standalone download
+Telcontar runs on Windows, Linux and macOS. On Windows you can use a package with no Python to
+install. Everywhere, you can install it with [uv](https://docs.astral.sh/uv/).
 
-On Windows you can skip Python and uv. Each [GitHub release](https://github.com/reboulip/telcontar/releases) carries `telcontar-<version>-windows-x64.zip`.
+| You want | Take |
+|---|---|
+| Windows, no Python, `tct` on your PATH | the [MSI](#windows-msi) |
+| Windows, no installer (or MSI refused by your PC) | the [zip](#windows-zip) |
+| Claude Desktop only, on Windows | the [MCPB extension](#claude-desktop-extension-mcpb) |
+| Any OS, or the latest code | [uv](#with-uv-any-os) |
 
-1. Download the zip and its `.sha256` file.
-2. Unzip the whole folder. Do not run `telcontar.exe` from inside the zip.
-3. Double-click `telcontar.exe`. The setup wizard opens.
+After the install, a setup wizard asks what you want. It is the same one in three places: open
+**Telcontar** in the Windows Start menu, run `tct app`, or run `tct setup` to answer in a terminal. The
+app shows it the first time you open it. See the [quick start](quickstart.md).
 
-`telcontar-cli.exe`, in the same folder, is the console build. Use it from a terminal (`telcontar-cli.exe --version`, `--auto-class`). Keep both files together.
+!!! warning "On a work PC"
+    Have the installation approved by your IT team before you start, whichever package you take. The
+    files are not code-signed, and telcontar gives your documents' text to an AI model. This page says
+    how each package behaves, not that your organisation allows it: installing without its agreement
+    is at your own risk. For your IT team: [Enterprise deployment](../user-guide/enterprise.md).
 
-If the app does not start, read `%USERPROFILE%\.telcontar\telcontar.log`.
+---
 
-!!! warning "The build is not code-signed"
-    Windows SmartScreen can show "Windows protected your PC" on first launch. Choose **More info**, then **Run anyway**. On a managed PC, application-control policy can block unsigned programs. In that case, use `uv tool install telcontar` below — it needs no `.exe` download.
+## Windows packages
 
-    Code signing is planned for later. Until then, check the download as shown below.
+Each release has its Windows files for **x64** and **ARM64**. Take the one that matches your PC
+(Settings → System → About → System type). They are attached to the
+[release page](https://github.com/reboulip/telcontar/releases) only when the whole Windows build
+passed.
 
-To check the download, compare the hash and verify where the build came from:
+| File | What it is |
+|---|---|
+| `telcontar-<version>-windows-<arch>.msi` | Installer for your user only. No administrator rights. |
+| `telcontar-<version>-windows-<arch>.zip` | The same program, no installer. |
+| `telcontar-<version>-windows-<arch>.mcpb` | Extension for Claude Desktop. |
+
+Each file has a `.sha256` file beside it. See [Verify a download](#verify-a-download).
+
+The packages hold the program `tct.exe` and everything it needs, including the code for local
+models (the model weights download later, when you ask for them).
+
+### The files are not code-signed
+
+Windows SmartScreen can show "Windows protected your PC" when you open a file:
+
+1. Choose **More info**.
+2. Choose **Run anyway**.
+
+On a managed PC, an application-control policy can block unsigned programs. That is your
+organisation's choice: ask your IT team.
+
+The first start is slow: Microsoft Defender scans the program the first time it runs. Later
+starts are fast.
+
+### Windows MSI
+
+Open the `.msi` file. It installs for your user only:
+
+- the program goes to `%LOCALAPPDATA%\Programs\Telcontar`;
+- that folder is added to your user `PATH`, so `tct` works in a **new** terminal;
+- a **Telcontar** entry in the Start menu opens the local app (`tct app`).
+
+If you see "This installation is forbidden by system policy" (**error 1625**), your PC lets only
+administrators install MSI packages. This is common on managed PCs: ask your IT team to deploy the MSI,
+or to approve the zip. On a PC of your own, use the zip.
+
+To upgrade, see [Update](#update).
+
+### Windows zip
+
+The zip needs no installer. In a company, have it approved by your IT team like any other program.
+
+Unzip it anywhere. It holds a folder `telcontar-<version>-windows-<arch>` with `tct.exe`. Run
+`tct.exe` from that folder, or add the folder to your `PATH` yourself.
+
+### Claude Desktop extension (MCPB)
+
+An `.mcpb` file is a local MCP server packed with its description. The
+[format is open](https://github.com/modelcontextprotocol/mcpb), so other programs can read it. We test
+ours in Claude Desktop only: for the other runtimes, use `tct install`
+([Runtimes](../user-guide/runtimes.md)).
+
+In Claude Desktop: **Settings → Extensions → Advanced settings → Install extension**, then pick
+the `.mcpb` file of your architecture. The extension runs `tct.exe mcp` from its own copy of
+telcontar. It does not put `tct` on your PATH: for the command line and the app, install the MSI
+or the zip too.
+
+Use the extension **or** `tct install claude-desktop`, not both, or Claude Desktop gets two
+telcontar servers.
+
+---
+
+## With uv (any OS)
+
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/) first. uv finds or downloads
+a Python for you. Telcontar runs on Python 3.12 to 3.15; the `local` extra below stops at 3.14, because
+ONNX Runtime has no 3.15 package yet.
+
+```bash
+uv tool install telcontar
+```
+
+To also run small models on your CPU ([local inference](../user-guide/local-inference.md)):
+
+```bash
+uv tool install "telcontar[local]"
+```
+
+You can also install the wheel attached to a release:
+
+```bash
+uv tool install ./telcontar-<version>-py3-none-any.whl
+```
+
+On Windows ARM64, uv builds one dependency (`relate-db`) from source: the machine needs a Rust
+toolchain. The ARM64 MSI and zip need none.
+
+Check the install:
+
+```bash
+tct --version
+tct install --list     # the AI runtimes found on this machine
+```
+
+To work on telcontar itself, see [Contributing](../developer/contributing.md).
+
+---
+
+## Verify a download
+
+Each release file has two proofs:
+
+- a **`.sha256` file**, `<hash>  <file name>`;
+- a **build provenance attestation**: it proves that this repository's release workflow built
+  the file.
+
+Check the hash in PowerShell (the answer must be `True`):
 
 ```powershell
-(Get-FileHash telcontar-<version>-windows-x64.zip -Algorithm SHA256).Hash   # must match the .sha256 file
-gh attestation verify telcontar-<version>-windows-x64.zip --repo reboulip/telcontar
+$f = "telcontar-<version>-windows-x64.msi"
+(Get-FileHash $f -Algorithm SHA256).Hash -eq (Get-Content "$f.sha256").Split(" ")[0]
 ```
 
-The CI workflow builds the zip from the tagged source. It runs the finished build through a start-up and MCP-server test before it attaches the zip to the release.
-
----
-
-## Prerequisites
-
-| Requirement | Notes |
-|---|---|
-| Python 3.12+ | Tested on 3.12 and 3.13 |
-| [uv](https://docs.astral.sh/uv/) | Package and environment manager |
-| OpenAI-compatible endpoint | Azure OpenAI, Mammouth, or any other provider with an OpenAI-compatible chat-completions API |
-
-### Install uv
-
-=== "Windows (PowerShell)"
-    ```powershell
-    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-    ```
-
-=== "macOS / Linux"
-    ```bash
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    ```
-
----
-
-## Install telcontar
-
-=== "From PyPI (recommended)"
-    ```bash
-    uv tool install telcontar
-    ```
-
-=== "From GitHub"
-    ```bash
-    uv tool install git+https://github.com/reboulip/telcontar.git
-    ```
-
-=== "From a local clone"
-    ```bash
-    git clone https://github.com/reboulip/telcontar.git
-    cd telcontar
-    uv tool install .
-    ```
-
-`uv tool install` places `telcontar` in your PATH so you can run it from any directory.
-
----
-
-## First run
-
-Launch the app once to complete the setup wizard:
+On Linux (`shasum -a 256 -c` on macOS):
 
 ```bash
-telcontar
+sha256sum -c telcontar-<version>-py3-none-any.whl.sha256
 ```
 
-The wizard asks for your AI service URL and API key, then saves them securely (OS credential store on Windows and macOS, or `~/.telcontar/config.env` as fallback). No manual editing of config files required.
-
-!!! tip
-    You can re-open the settings at any time from any page using the nav bar's **Settings** tab or the **⚙ Settings** entry in the sidebar.
-
----
-
-## Verify the install
+Check the attestation with the [GitHub CLI](https://cli.github.com/):
 
 ```bash
-# Confirm the entry point resolves
-telcontar --help
-
-# Check the installed version
-telcontar --version
-
-# Run the test suite (if you cloned the repo)
-uv run --group test pytest -q
+gh attestation verify <file> --repo reboulip/telcontar
 ```
+
+### Software bill of materials (SBOM)
+
+Each release also carries CycloneDX SBOM files, each with its `.sha256` and its attestation:
+
+| File | Lists |
+|---|---|
+| `telcontar-<version>-source.cdx.json` | the locked dependencies of the wheel and the sdist, with every extra |
+| `telcontar-<version>-windows-<arch>.cdx.json` | the build environment of that Windows package (it also lists the build tools) |
 
 ---
 
-## Entry points
+## Update
 
-| Command | What it does |
+**From the app:** Settings → **Version** → **Look for a new version**. With the MSI, one more click
+downloads the new version, checks its SHA-256 and installs it: telcontar stops, then opens again in a
+new tab. `tct update` does the same in a terminal.
+
+The app looks for a new version each time it opens, and shows a button at the top when there is one. It
+installs nothing until you click. It asks GitHub for the list of releases, and sends nothing about you.
+To stop this, clear the box in the same place.
+
+| You installed with | To update |
 |---|---|
-| `telcontar` | Launches the NiceGUI web UI, by default in its own native window (via `pywebview`, Windows only — falls back to a browser tab automatically if unavailable) — the normal way to use telcontar |
-| `telcontar-server` | Starts the MCP server over stdio (usually invoked automatically by the host) |
+| the MSI | the app or `tct update`, or open the newer MSI yourself |
+| uv | `tct daemon --stop`, then `uv tool upgrade telcontar` |
+| the zip | unzip the newer one, and remove the old folder |
+| the MCPB extension | install the newer `.mcpb` in Claude Desktop |
 
-Both accept `--help` and `--version`, which print and exit immediately without launching either UI or the server.
+Your settings, your bases and the runtimes you connected stay. The skills in your runtimes follow the
+new version, unless you edited them. An MSI update ends the telcontar servers that your AI apps keep
+open: close those apps and open them again.
 
-`telcontar` also accepts `--browser` (launches the web UI in the system browser instead of a native window) and `--target PATH` (skips the landing page's directory picker and jumps straight to a run for `PATH`).
-
-`telcontar --auto-class --target PATH [--dry-run]` runs headless: it never opens the web UI. For a directory telcontar has already organized, it analyzes the **new** documents sitting directly at the root, records them in the registry, and moves each into one of the folders that already exist. Nothing else changes: no renames, no new folders, no quarantine, and no approval prompt (the flag is your consent for that run, whatever `APPROVAL_MODE` says). The directory must already contain `.organizer/`, `INDEX.md` and `.organizer/registry.json`; otherwise the command exits with code 2 and leaves the directory untouched. New documents in sub-folders are reported but not touched, duplicates stay where they are, and a document with no fitting folder (or whose move would collide with an existing name) is left in place. After moving, it refreshes `INDEX.md` and `manifest.json`, then re-composes `SUMMARY.md` with one LLM call. `--dry-run` still analyzes and places (so it calls the LLM) but records nothing, moves nothing, writes no index or summary, and prints "Would file N of M". `--dry-run` is only valid with `--auto-class`. Exit codes: `0` done (including nothing to do or documents left in place), `1` done with errors (analysis failures, failed moves, or a failed index/summary refresh), `2` precondition or configuration error.
+An older MSI does not install over a newer version. To go back, uninstall first; your data stays.
 
 ---
 
 ## Uninstall
 
-telcontar changes nothing in the Windows registry, adds no service, scheduled task or start-up
-entry, and installs nothing outside the places below.
-
-1. Remove the program:
-    - **Windows zip:** delete the unzipped folder.
-    - **uv / PyPI:** run `uv tool uninstall telcontar`.
-2. Remove your settings and logs: delete the folder `%USERPROFILE%\.telcontar\` (Windows) or
-   `~/.telcontar/` (macOS, Linux).
-3. Remove the stored API key: in **Windows Credential Manager** (Windows Credentials), delete the
-   generic credential named `telcontar` (or `llm_api_key@telcontar`); on macOS, delete the `telcontar` item in Keychain Access.
-
-Your documents stay as they are. In each directory you organized, telcontar's memory is the
-`.organizer/` folder and the quarantine folder (`_quarantine/` by default). telcontar never deletes
-them for you: delete `.organizer/` if you no longer want the memory, and review `_quarantine/`
-before you delete anything in it.
-
----
-
-## Advanced: developer setup
-
-If you want to contribute or run the full test suite, clone and sync the dev dependencies instead:
+Telcontar writes some things outside its install folder: entries in your AI runtimes' config
+files, skills, the Windows right-click menu, keys in the OS keyring. Remove them first, then the
+program.
 
 ```bash
-git clone https://github.com/reboulip/telcontar.git
-cd telcontar
-uv sync --all-groups
+tct uninstall --all
 ```
 
-For dev, point `LLM_BASE_URL`/`LLM_API_KEY` at your endpoint via a `.env` file in the project root.  See [Configuration](configuration.md) for the full reference.
+1. It stops the daemon.
+2. It takes back what telcontar installed: the runtime entries and skills, what `tct setup`
+   recorded, the right-click menu and the keyring entries of telcontar's providers. A config file
+   you edited since keeps your edits; only the telcontar entry leaves it.
+3. It asks whether to remove the data folder (settings, base indexes, downloaded models). The
+   default is no. `--keep-data` or `--remove-data` answers in advance.
 
-For the full toolchain (ruff, mypy, ty, pre-commit hooks) and contribution workflow, see [Contributing](../developer/contributing.md).
+The data folder also stays without a terminal, with `--json`, or when a step failed (run the command
+again). If you keep it, the providers stay in `config.toml` without their keys: enter a key again in
+Settings after a new install.
+
+Then remove the program:
+
+- **MSI:** Settings → Apps → Telcontar → Uninstall. The MSI also runs
+  `tct uninstall --all --keep-data` on its way out, and it keeps your data folder
+  (`%LOCALAPPDATA%\telcontar`).
+- **Zip:** delete its folder.
+- **MCPB:** remove the extension in Claude Desktop's settings.
+- **uv:** `uv tool uninstall telcontar`.
+
+**Never removed** by any uninstall:
+
+- your documents;
+- each base's `.tct/` folder, with its trash (`.tct/bin/`) and its records. `tct uninstall --all`
+  prints the path of each one: delete it by hand if you want that memory gone;
+- the identity sheet `README.md` that a base wrote at its root;
+- a machine policy that an administrator set ([Enterprise deployment](../user-guide/enterprise.md));
+- the folder and keyring entry of telcontar 1.x.
+
+To remove one runtime only: `tct uninstall <runtime>` (for example `tct uninstall opencode`). See
+[Runtimes](../user-guide/runtimes.md).

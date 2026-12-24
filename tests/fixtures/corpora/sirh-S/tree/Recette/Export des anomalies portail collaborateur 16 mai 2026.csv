@@ -1,0 +1,55 @@
+﻿Identifiant;Domaine;Sévérité;Statut;Porteur;Ouverture
+AN-26954;habilitations;Faible;Ouvert;Camille Vasseur;21/06/2026
+AN-35007;reporting social;Faible;Clos;Mehdi Saïdi;27/03/2026
+AN-84497;habilitations;Moyen;En cours;Gaëlle Tanguy;17/03/2026
+AN-58616;paie;Faible;Ouvert;Marc Aubertin;05/04/2026
+AN-2667;parcours d'intégration;Élevé;Ouvert;Nicolas Hébert;08/07/2026
+AN-37773;parcours d'intégration;Élevé;Ouvert;Léa Fontaine;21/06/2026
+AN-94098;portail collaborateur;Moyen;En attente;Yann Le Goff;30/03/2026
+AN-94273;reporting social;Élevé;En cours;Nicolas Hébert;23/06/2026
+AN-74164;habilitations;Faible;Ouvert;Camille Vasseur;26/03/2026
+AN-7525;entretiens annuels;Faible;Clos;Claire Marchand;21/03/2026
+AN-54758;paie;Moyen;Ouvert;Hugo Lacombe;11/06/2026
+AN-61932;authentification unique;Élevé;En attente;Sarah Whitfield;15/07/2026
+AN-3755;gestion des absences;Élevé;En attente;Yann Le Goff;11/04/2026
+AN-60372;formation;Élevé;Clos;Romain Chevalier;09/05/2026
+AN-38213;déclaration sociale nominative;Faible;Ouvert;Léa Fontaine;02/05/2026
+AN-79943;socle administratif;Moyen;En attente;Sarah Whitfield;11/06/2026
+AN-30213;paie;Élevé;Ouvert;Amandine Leclerc;12/05/2026
+AN-22436;portail collaborateur;Élevé;Ouvert;Mehdi Saïdi;27/03/2026
+AN-5458;authentification unique;Élevé;En cours;Marc Aubertin;02/07/2026
+AN-81567;recrutement;Faible;Ouvert;Juliette Perrin;18/04/2026
+AN-12815;habilitations;Moyen;En cours;Camille Vasseur;16/05/2026
+AN-38562;reprise des données;Faible;En cours;Claire Marchand;22/05/2026
+AN-89954;paie;Faible;Ouvert;Sarah Whitfield;20/04/2026
+AN-50847;socle administratif;Faible;Ouvert;Élodie Roussel;22/05/2026
+AN-57862;authentification unique;Faible;En attente;Thomas Guérin;11/07/2026
+AN-86264;reprise des données;Faible;En cours;Thomas Guérin;02/04/2026
+AN-71961;paie;Moyen;Ouvert;David Okafor;25/06/2026
+AN-66548;socle administratif;Élevé;En attente;Antoine Mercier;13/07/2026
+AN-73120;parcours d'intégration;Élevé;En cours;Léa Fontaine;11/07/2026
+AN-49268;gestion des absences;Faible;Clos;Claire Marchand;24/04/2026
+AN-66766;déclaration sociale nominative;Élevé;En attente;Nicolas Hébert;09/04/2026
+AN-74798;interface comptable;Faible;En attente;Nadia Belkacem;06/05/2026
+AN-12185;gestion des temps;Moyen;En cours;Juliette Perrin;23/05/2026
+AN-6050;paie;Élevé;Ouvert;Gaëlle Tanguy;25/06/2026
+AN-24172;entretiens annuels;Faible;En attente;Thomas Guérin;10/07/2026
+AN-32727;entretiens annuels;Élevé;En attente;Léa Fontaine;03/04/2026
+AN-49641;recrutement;Faible;Ouvert;Sarah Whitfield;28/05/2026
+AN-93426;habilitations;Élevé;En cours;Romain Chevalier;18/04/2026
+AN-27656;gestion des temps;Moyen;Clos;Mehdi Saïdi;29/05/2026
+AN-9223;interface comptable;Élevé;En cours;Nadia Belkacem;12/06/2026
+AN-32376;interface comptable;Élevé;En cours;Marc Aubertin;05/04/2026
+AN-6297;reprise des données;Faible;En attente;Romain Chevalier;04/06/2026
+AN-11312;gestion des absences;Faible;En cours;Juliette Perrin;23/03/2026
+AN-64761;reprise des données;Faible;En cours;Nadia Belkacem;21/06/2026
+AN-33827;authentification unique;Élevé;Clos;Léa Fontaine;25/03/2026
+AN-87786;paie;Moyen;Ouvert;Marc Aubertin;10/07/2026
+AN-5135;gestion des temps;Faible;Ouvert;Nicolas Hébert;11/07/2026
+AN-77947;socle administratif;Faible;Ouvert;Pauline Meunier;30/03/2026
+AN-73704;authentification unique;Élevé;Clos;Marc Aubertin;30/03/2026
+AN-70740;protection des données personnelles;Faible;En attente;Élodie Roussel;18/05/2026
+AN-92438;entretiens annuels;Moyen;En cours;Juliette Perrin;10/05/2026
+AN-74334;parcours d'intégration;Faible;Clos;Olivier Brunet;22/04/2026
+AN-81599;déclaration sociale nominative;Élevé;Ouvert;Pauline Meunier;12/07/2026
+AN-64629;recrutement;Moyen;Clos;Sophie Delmas;22/04/2026

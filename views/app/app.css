@@ -1,0 +1,136 @@
+/* The app's frame, and the screens that are not also views. The rest is shared/view.css. */
+.app-header { position: sticky; z-index: 3; top: 0; display: flex; gap: 0 20px; align-items: stretch; min-height: 58px; padding: 0 24px; border-bottom: 1px solid var(--gold); background: var(--raised); }
+.brand { display: flex; gap: 9px; align-items: center; color: var(--silver); font: 600 19px/1 var(--display); letter-spacing: 0.02em; }
+.app-header select { align-self: center; max-width: 15rem; background-color: var(--raised); }
+.app-header nav { display: flex; min-width: 0; }
+.app-header nav + nav { margin-left: auto; }
+.app-header nav button { position: relative; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--silver); font-weight: 400; white-space: nowrap; }
+.app-header nav button:hover:not(:disabled) { background: none; color: var(--text); }
+.app-header nav button:disabled { display: none; }
+.app-header nav button[aria-current="page"] { color: var(--gold-bright); }
+.app-header nav button[aria-current="page"]::after { position: absolute; right: 12px; bottom: 0; left: 12px; height: 3px; background: var(--gold); content: ""; }
+.app-header button:focus-visible { outline-offset: -4px; }
+.app > main { max-width: 71rem; margin: 0 auto; padding: 32px 24px 0; }
+.app > main::after { display: block; height: 48px; content: ""; }
+.app > main:has(.decision:not([hidden]))::after { display: none; }
+.back { margin: -8px 0 14px -8px; padding: 4px 8px; border: 0; color: var(--silver); font-weight: 400; }
+.back::before { display: inline-block; width: 7px; height: 7px; margin: 0 9px 1px 2px; border: solid currentcolor; border-width: 0 0 1.5px 1.5px; rotate: 45deg; content: ""; }
+.back:hover:not(:disabled) { background: none; color: var(--gold-bright); }
+
+/* The answer to an act on a long page is said where the user is looking. */
+.toast { position: sticky; z-index: 2; bottom: 16px; width: fit-content; max-width: 26rem; margin: 24px 0 0 auto; /* right: the buttons are on the left */ padding: 10px 16px; border: 1px solid var(--gold); border-radius: 4px; background: var(--raised); }
+
+.alone { display: grid; place-items: center; align-content: center; gap: 20px; min-height: 100vh; padding: 24px; text-align: center; }
+
+/* First run. */
+.first-run { display: grid; place-items: center; align-content: center; gap: 12px; min-height: calc(100vh - 80px); }
+.first-run h1 { margin: 0 0 20px; color: var(--silver); font-size: 34px; }
+.first-run ul { width: 100%; max-width: 27rem; }
+.first-run li { justify-content: space-between; }
+.first-run li button { min-width: 8rem; }
+
+/* Forms by sections: what it is about on the left, the fields on the right. */
+.section { display: grid; grid-template-columns: 17rem minmax(0, 34rem); gap: 10px 48px; padding: 26px 0; border-top: 1px solid var(--line); }
+:is(h1, .lead) + .section { margin-top: 22px; }
+.section > header h2, .section > header legend { margin: 0 0 6px; }
+.section > header p { color: var(--quiet); font-size: 14px; }
+.section .fields > :last-child { margin-bottom: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: end; }
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 4px 16px; align-items: center; margin-bottom: 8px; }
+.setting .muted { font-size: 14px; }
+.aside-form { max-width: 34rem; margin-top: 40px; }
+.panel { padding: 20px 22px; border-radius: 4px; background: var(--raised); }
+.panel h2 { margin-top: 0; }
+.panel li { padding: 3px 0; }
+.with-key { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+.with-key input { flex: 1 1 12rem; min-width: 0; }
+
+/* The dialogue. 1.x gave the user silver and telcontar gold: they keep them. */
+.dialogue { max-width: 50rem; margin: 0 auto; }
+.turns > li { margin: 0 0 26px; }
+.turns > .user { display: flex; justify-content: flex-end; }
+.turns > .user > p { max-width: 80%; margin: 0; padding: 9px 15px; border-radius: 12px 12px 2px 12px; background: var(--silver); color: var(--page); white-space: pre-wrap; }
+.speaker { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; color: var(--gold); font: 600 15px/1.2 var(--display); }
+.turns .actions { margin: 12px 0; }
+.turns details { color: var(--quiet); font-size: 14px; }
+.prose > * { margin: 0 0 12px; }
+.prose h3 { margin-top: 18px; font-size: 16px; }
+.prose ul { padding-left: 20px; list-style: disc; }
+.prose ol { padding-left: 22px; list-style: decimal; }
+.prose li { margin-bottom: 4px; padding-left: 2px; }
+.prose li::marker { color: var(--quiet); }
+.prose pre { overflow-x: auto; padding: 12px 14px; border-radius: 4px; background: var(--raised); }
+.prose pre code { padding: 0; background: none; color: var(--text); }
+.working { color: var(--gold); }
+.ask { margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--gold); border-radius: 4px; background: var(--raised); }
+.ask h2 { margin-top: 0; }
+.composer { position: sticky; z-index: 2; bottom: 0; padding: 12px 0 20px; background: var(--page); }
+.composer textarea { resize: none; field-sizing: content; min-height: 66px; max-height: 40vh; }
+.composer .actions { margin-top: 10px; }
+.composer .journey { display: flex; gap: 8px; align-items: center; margin-right: auto; color: var(--quiet); font-size: 14px; }
+.journeys { margin: 20px 0 24px; }
+.journeys button[aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--gold); }
+.journeys button::after { content: none; }
+
+/* The forms generated from a schema: the profile editor, and what telcontar asks in the dialogue. */
+:is(.schema, .ask) :is(.choice, .schema-choice > label):has(> :is(select, input:not([type="checkbox"]))) { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 0 16px; align-items: center; margin: 0 0 10px; }
+:is(.schema, .ask) .choice > :is(select, input:not([type="checkbox"])) { grid-column: 2; margin-top: 0; }
+:is(.schema, .ask) fieldset { margin: 0 0 10px; padding: 0; border: 0; }
+.schema-items { margin: 0; padding: 11px 0; border-top: 1px solid var(--line); }
+.schema-items > summary { color: var(--text); font-weight: 500; }
+.schema-items > summary .muted { margin-left: 6px; font-weight: 400; }
+.schema-items > ul { margin: 8px 0 10px; }
+.schema-items li { padding: 4px 0 4px 16px; }
+.schema-items li details[open] { margin-bottom: 12px; }
+.schema-items li details[open] > summary { margin-bottom: 8px; }
+.schema-items > button { margin-left: 16px; padding: 4px 11px; }
+.schema-line { display: flex; gap: 8px; align-items: center; }
+.schema-line .choice { display: block !important; flex: 1; margin: 0 !important; }
+.schema-key { width: 13rem; }
+.schema-items li details > .schema-key { display: block; margin-bottom: 10px; }
+.progress { margin: 0; }
+.progress li { display: flex; gap: 12px; justify-content: space-between; }
+.progress li > :last-child { flex: none; }
+.progress .next { color: var(--quiet); }
+.progress .now { color: var(--gold); }
+.model-facts li { padding: 4px 0; font-size: 14px; }
+
+/* History. */
+.history h3 { margin: 20px 0 4px; color: var(--silver); }
+.history li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); padding: 4px 0; }
+
+@media (max-width: 1080px) {
+  .app-header { flex-wrap: wrap; gap: 0 16px; padding: 0 16px; }
+  .app-header .brand { min-height: 52px; }
+  .app-header nav:not(nav + nav) { order: 5; overflow-x: auto; width: 100%; margin: 0 -12px; scrollbar-width: none; }
+  .app-header nav button { min-height: 42px; }
+}
+@media (max-width: 720px) {
+  :is(.schema, .ask) :is(.choice, .schema-choice > label):has(> :is(select, input:not([type="checkbox"]))) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  :is(.schema, .ask) .choice > :is(select, input:not([type="checkbox"])) { grid-column: 1; }
+  .schema-key { flex: 1; width: 50%; }
+  .app > main { padding: 22px 16px 0; }
+  .brand span { display: none; }
+  .app-header select { flex: 1 1 6rem; min-width: 0; max-width: 10rem; }
+  .app-header nav button { padding: 0 8px; }
+  .app-header nav button[aria-current="page"]::after { right: 8px; left: 8px; }
+  .app-header nav:not(nav + nav) { margin: 0 -8px; padding-right: 28px; mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .app-header nav + nav { margin-right: -8px; }
+  .section, .pair, .setting { grid-template-columns: minmax(0, 1fr); }
+  .turns > .user > p { max-width: 92%; }
+}
+
+/* The bases: the way in is the row; taking a base off the list stands aside. */
+.bases > li { position: relative; }
+.bases .gone { padding: 1px 10px; }
+.bases .open { padding-right: 10px; }
+.bases .open .what { padding-right: 10rem; }
+.bases .plain { position: absolute; top: 50%; right: 32px; translate: 0 -50%; }
+@media (max-width: 720px) {
+  .bases .open { flex-basis: 100%; }
+  .bases .open .what { padding-right: 0; }
+  .bases .plain { position: static; margin: 0 0 8px 4px; translate: none; }
+}
+.newer { align-self: center; border-color: var(--gold); color: var(--gold-bright); }
+[data-testid="version"] a { color: var(--gold-bright); }
+[data-testid="newer"] .muted { margin-top: 10px; }

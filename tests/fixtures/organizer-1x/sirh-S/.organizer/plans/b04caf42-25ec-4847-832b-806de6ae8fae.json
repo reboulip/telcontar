@@ -1,0 +1,166 @@
+{
+  "plan_id": "b04caf42-25ec-4847-832b-806de6ae8fae",
+  "state": "done",
+  "ops": [
+    {
+      "op_id": "66431880-f74c-4d71-aa41-f128bd359c13",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/Nouveau dossier/Thumbs.db",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Thumbs.db",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "clutter"
+      }
+    },
+    {
+      "op_id": "5b67dcfa-00d9-4626-9456-5cd015aa0a06",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/.DS_Store",
+      "dst": "/home/demo/Projet SIRH/_quarantine/.DS_Store",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "clutter"
+      }
+    },
+    {
+      "op_id": "803fe94a-241e-4d8f-8dc3-4f02b21d3955",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/desktop.ini",
+      "dst": "/home/demo/Projet SIRH/_quarantine/desktop.ini",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "clutter"
+      }
+    },
+    {
+      "op_id": "0222f46e-4748-448f-8449-76d415166ce0",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/COPIL/~$ns titre 9679.pptx",
+      "dst": "/home/demo/Projet SIRH/_quarantine/~$ns titre 9679.pptx",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "clutter"
+      }
+    },
+    {
+      "op_id": "a8f40d98-6433-482e-8ca7-00fd931ac32b",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/COPIL/~$26-06-18_Revue_transverse_2.pptx",
+      "dst": "/home/demo/Projet SIRH/_quarantine/~$26-06-18_Revue_transverse_2.pptx",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "clutter"
+      }
+    },
+    {
+      "op_id": "e890ea01-5fc4-4c78-a773-7adff3fb6891",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/Conception/Sp\u00e9cifications/Copie - 20260423_functional_specification_annual_reviews.docx",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Copie - 20260423_functional_specification_annual_reviews.docx",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "exact duplicate"
+      }
+    },
+    {
+      "op_id": "a2325dff-c3f5-4c9f-9829-b661f42d7104",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/Envois/Pour diffusion/Copie de Note aux \u00e9quipes \u2014 authentification unique.pdf",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Copie de Note aux \u00e9quipes \u2014 authentification unique.pdf",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "exact duplicate"
+      }
+    },
+    {
+      "op_id": "278255d7-a7d3-42a9-bbca-5b5b309aa7c1",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/Gouvernance/COPIL/Copie - Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 - 11-12-2025.pdf",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Copie - Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 - 11-12-2025.pdf",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "exact duplicate"
+      }
+    },
+    {
+      "op_id": "7c385e78-8499-4b97-92b4-76a12d6844c0",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/Mails/Copie de 20260404_socle_administratif_point_au_4_avril_2026.eml",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Copie de 20260404_socle_administratif_point_au_4_avril_2026.eml",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "exact duplicate"
+      }
+    },
+    {
+      "op_id": "5eca6f58-cd9d-4d97-848e-303bb6b4b55b",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/Nouveau dossier (2)/Copie de Socle administratif - point au 1er ao\u00fbt 2026 - 01-08-2026.eml",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Copie de Socle administratif - point au 1er ao\u00fbt 2026 - 01-08-2026.eml",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "exact duplicate"
+      }
+    },
+    {
+      "op_id": "5fb9bd40-24e5-4e85-9b42-e1436776e82f",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/\u00c9changes/Copie de 2025-12-01_Formation - point au 1er d\u00e9cembre 2025.eml",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Copie de 2025-12-01_Formation - point au 1er d\u00e9cembre 2025.eml",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "exact duplicate"
+      }
+    },
+    {
+      "op_id": "5ef973f7-045b-4617-9842-bd2c62312b76",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/COPIL/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v1.pptx",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v1.pptx",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "superseded version"
+      }
+    },
+    {
+      "op_id": "465ea1e6-771a-4f5e-a906-a575d5ba832b",
+      "op_type": "quarantine",
+      "src": "/home/demo/Projet SIRH/COPIL/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v2.pptx",
+      "dst": "/home/demo/Projet SIRH/_quarantine/Support COPIL n\u00b04 du 11 d\u00e9cembre 2025 v2.pptx",
+      "status": "completed",
+      "error": null,
+      "retries": 0,
+      "params": {
+        "reason": "superseded version"
+      }
+    }
+  ],
+  "created_at": "2026-12-06T13:50:17.783989+00:00",
+  "updated_at": "2026-12-06T13:50:17.815002+00:00",
+  "rationale": "",
+  "folder_notes": {}
+}

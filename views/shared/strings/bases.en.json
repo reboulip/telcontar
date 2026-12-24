@@ -1,0 +1,22 @@
+{
+  "title": "Bases",
+  "none": "Give telcontar a folder. It reads the documents, and moves nothing without your word.",
+  "missing": "Folder not found",
+  "new": "Add a folder",
+  "path": "Full path of the folder",
+  "name": "Name (optional)",
+  "profile": "Kind of documents",
+  "create": "Add and scan",
+  "creating": "Reading the folder…",
+  "forget": "Remove from the list",
+  "forget_hint": "Only takes the base off this list. The folder and its files stay.",
+  "migrate": "telcontar 1.x organised {folder}. Version 2 can take over what 1.x knew. No document moves and nothing is deleted.",
+  "about": "A base is a folder that telcontar knows. Open one to see where it stands.",
+  "new_about": "The files stay where they are. telcontar adds a .tct folder next to them.",
+  "path_example": "C:\\Users\\me\\Documents",
+  "profile_generic": "Any documents",
+  "profile_is_it_project": "IT project",
+  "profile_personal_files": "Personal papers",
+  "profile_research_papers": "Research papers",
+  "migrate_do": "Migrate and scan"
+}

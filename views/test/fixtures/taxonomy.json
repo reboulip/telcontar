@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "status": "draft",
+  "taxonomy": {
+    "schema": 1,
+    "version": 2,
+    "status": "draft",
+    "updated_at": "2026-12-12T10:00:00Z",
+    "physical": true,
+    "root": "",
+    "conventions": {"naming": null, "max_depth": 3, "notes": ""},
+    "categories": [
+      {"id": "admin", "name": "Admin", "parent": null},
+      {"id": "bills", "name": "Bills", "parent": null},
+      {"id": "travel", "name": "Travel", "parent": null}
+    ]
+  },
+  "versions": [{"version": 2, "status": "draft", "updated_at": "2026-12-12T10:00:00Z"}],
+  "target_version": null,
+  "templates": [],
+  "summary": {
+    "documents": 3,
+    "placed": 2,
+    "in_place": 1,
+    "misplaced": 1,
+    "unplaced": 1,
+    "outside": 0,
+    "by_category": [
+      {"id": "admin", "path": "Admin", "placed": 0, "in_place": 0, "folder_exists": false},
+      {"id": "bills", "path": "Bills", "placed": 2, "in_place": 1, "folder_exists": true},
+      {"id": "travel", "path": "Travel", "placed": 0, "in_place": 0, "folder_exists": false}
+    ]
+  },
+  "gaps": [],
+  "truncated": false,
+  "problems": []
+}

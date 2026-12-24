@@ -1,852 +1,583 @@
 # MCP Tools Reference
 
-Complete reference for all tools exposed by the telcontar MCP server. Tools are grouped by safety category and call order in the agent workflow.
+This page lists what the MCP server of telcontar (`tct mcp`) exposes: tools, resources, prompts and
+skills. Each tool call goes to one core command, through the local daemon; the server keeps no
+state. The design and the full rules are in the
+[MCP surface spec](../developer/v2/specs/mcp-surface.md).
 
-The server registers tools via FastMCP (`server/main.py`); the implementations live in `server/tools.py`.
+## Rules for every tool
 
-!!! note "Error messages"
-    Tools that touch disk (`read_file`, `compute_checksum`, `execute_plan`, `write_index`, `write_summary`, `write_folder_readme`) re-raise I/O failures as a clear `Could not <action> <path>: <detail>` message instead of a raw traceback, with a plain-language hint for the two operator-actionable cases: a locked file (`... the file is open in another program — close it and retry`) and a plain permission denial (`... permission denied`). The original exception *type* is preserved, so `execute_plan`'s retry/fail-fast classification (below) is unaffected. File writes (`create_file`, `update_file`, `create_dir`) are staged via `propose_*` calls and only touch disk inside `execute_plan` — there is no standalone tool for them.
+- **Base.** Most tools take an optional `kb`: a base id or an **absolute** root path. Without it,
+  the server uses the `--kb` option of `tct mcp`, else the base that holds the current folder, else
+  the only open base. `kb_init`, `job_status` and `job_cancel` take no `kb`.
+- **Result.** Each tool declares an output schema and returns structured content. The text part
+  holds a short summary line, then the same result as JSON.
+- **Annotations.** Below, "read-only" means `readOnlyHint` true, "write" means false, and
+  "idempotent" means `idempotentHint` true. `plan_apply` is the only tool with `destructiveHint`
+  true. `openWorldHint` is always false.
+- **Lists** are paginated: pass `next_cursor` (or `offset`) back to get the next page.
+- **Jobs.** A long operation returns a `job_id` at once. Follow it with `job_status`.
+- **Errors** are an `isError` result with structured content `{code, message, hint, data?}`. The
+  stable codes are in the spec's [Error codes](../developer/v2/specs/mcp-surface.md#error-codes)
+  table.
+- **No delete.** No tool deletes, purges or undoes. A file change goes through a plan that the user
+  approves; a removed file goes to the trash.
 
-!!! note "Path confinement"
-    Every tool that takes a `path` (or `path_a`/`path_b`/`dest_dir`) argument is checked with `check_within_root` before it runs, and raises `PermissionError` if the resolved path falls outside both the run's `TARGET_DIR` and the server's own working directory. This applies whether the escape attempt is an absolute path or a `..` traversal. As of per-directory memory (P2), `.organizer/` and the quarantine dir themselves live *inside* `TARGET_DIR` for every real run, so that boundary is also where the run's own memory resides. For `read_file` / `extract_text` / `compare_documents` and their batch forms `read_file_batch` / `extract_text_batch`, `ALLOWLIST_DIRS` is also checked first via `Settings.effective_allowlist_dirs()` — an explicit, non-empty `ALLOWLIST_DIRS` is used as-is; otherwise it defaults to `[TARGET_DIR]` rather than no restriction — and `check_within_root` then applies as the always-on floor underneath it. In the batch forms, both checks run per path *before* that file is read/extracted, so one disallowed path in a batch surfaces as `{"error": ...}` for that entry rather than raising and failing the whole call. See [Security Model](../developer/security-model.md).
+## What only the user decides
 
-!!! note "Pre-analysis cost-approval gate (O8/P6, host-side)"
-    Gated entirely by the **host**, not the server. As of P6, a fresh organize run first runs a deterministic pre-pass (`run_prepass`) that walks the whole corpus and checksums every file via `compute_checksum_batch` — this call is unconditional and never gated, since it's needed just to tell already-known documents from new ones. If that partition finds any new documents, `host/agent.py` computes a token estimate scoped to ONLY those new documents' sizes and — unless `APPROVAL_MODE=never` — awaits a one-time user approval (`CostEstimateModal`) before running the stateless analyzer, which is what actually calls `extract_text_batch`/`read_file_batch` (to fetch content) and `record_document_batch` (to persist results) for the new documents. A rejection skips the analyzer for this run — the new documents are neither fetched nor recorded. The gate fires at most once per run and is skipped entirely (no event, no callback) when there are no new documents. The MCP server itself has no awareness of this gate — see [Architecture § Pre-analysis cost-approval gate (O8/P6)](../developer/architecture/core.md#pre-analysis-cost-approval-gate-o8p6).
+The model proposes; the user decides. Some acts have **no model tool**. A person does them in a
+terminal (`tct`), in the app (`tct app`), or in a view:
 
-!!! note "ORGANIZE-mode tool denylist (P6)"
-    The corpus is fully analyzed by the pre-pass + analyzer described above BEFORE the ORGANIZE turn loop starts, so the ORGANIZE-phase model's own toolset structurally excludes `read_file`, `extract_text`, `read_file_batch`, `extract_text_batch`, `compute_checksum`, `compute_checksum_batch`, `record_document`, `record_document_batch`, `compare_documents`, `lookup_documents`, and `rehome_documents` (`ORGANIZE_DENIED_TOOLS` in `host/agent.py`) — content-fetching/recording tools it has no legitimate reason to call again. This is a denylist, not just a prompt instruction: none of these tools are advertised to the model in ORGANIZE mode, and a hallucinated call to one of them is rejected with an explicit error regardless. Query mode is unaffected by this denylist — `read_file`, `extract_text`, `compare_documents`, `compute_checksum`, and their batch forms remain available there via `QUERY_ALLOWED_TOOLS`.
+- approve, amend or reject a plan (the form of `plan_apply`, the plan view, the app,
+  `tct plan approve`);
+- undo a plan, restore from the trash, purge the trash (`tct undo`, `tct restore`, `tct purge`);
+- approve a stored policy outside the form of `policy_propose` (`tct policy approve`), or revoke a
+  policy (`tct policy revoke`);
+- edit the base's profile, the settings and the model providers (the app).
 
----
+The core refuses these commands to an MCP actor with `approval_required`, except the policy
+revocation. The server can still relay the user's own answer to a form or a view: it approves,
+amends or rejects a plan, or approves a policy.
 
-## Read-only tools
-
-Safe — inspect the filesystem without modification. May run without approval in any `APPROVAL_MODE`.
-
-### `list_dir`
-
-```python
-list_dir(path: str) -> dict
-```
-
-Enumerate directory entries with metadata.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| `path` | str | Absolute path to the directory |
-
-**Returns:** `{path, entries}` where each entry is `{name, path, type, size, mtime}`.
-
-- `type`: `"dir"` | `"file"` | `"unknown"`
-- `size`: bytes (int, or `null` on permission error)
-- `mtime`: Unix timestamp (float, or `null`)
-
----
-
-### `walk_tree`
-
-```python
-walk_tree(path: str, max_depth: int = 3) -> dict
-```
-
-Recursively enumerate a directory tree up to `max_depth` levels deep. Complements `list_dir` (a single level): during ANALYZE, the agent surveys nested subfolders in one call and may redesign the whole existing layout, not just the top level. Depth is counted from the root — the root's immediate entries are depth 1. Raises `ValueError` if `max_depth < 1`.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| `path` | str | Absolute path to the root directory |
-| `max_depth` | int | Maximum depth to descend (default 3) |
-
-**Returns:** `{path, max_depth, entries}` where each entry is `{name, path, type, size, mtime}`, and directory entries additionally carry:
-
-- `children`: nested list of entries in this same shape, until `max_depth` is reached
-- `truncated`: `false` while `children` is populated; `true` once `max_depth` is reached, in which case `children` is `null` — call `walk_tree` again on that subpath to descend further
-
-Files carry `size`/`mtime` like `list_dir`; unreadable entries are marked `type: "unknown"` with `size`/`mtime` set to `null`.
-
-The MCP server wrapper always excludes `.organizer` and the configured quarantine folder from the results, at every depth (P2) — so the agent never sees, and can never propose moving or quarantining, its own memory. This is discovery-hiding only, not a security guard: `list_dir` (the single-level tool) is not filtered the same way, and the exclusion doesn't change what `check_within_root` allows.
+Other writes raise trust. The server then asks the user in a **form** (MCP elicitation), or takes
+the user's own words relayed from the chat. Each tool below says which. A client without form support
+gets `approval_required` for a write that needs a form. A declined or cancelled form changes
+nothing. Details: [Elicitation](../developer/v2/specs/mcp-surface.md#elicitation) and the
+[trust rule](../developer/v2/specs/safety-policy.md#trust-rule).
 
 ---
 
-### `read_file`
+## Base
 
-```python
-read_file(path: str, max_chars: int = 4000) -> str
-```
+### `kb_init`
 
-Return the UTF-8 text content of a file, capped at `max_chars`. Binary replacement characters are used for non-decodable bytes. Truncation is marked with `[... content truncated ...]`.
+Create a knowledge base (`.tct/`) in an existing folder, or report the base already there. The new
+base is open at once.
 
-!!! note
-    The effective cap is `min(max_chars, MAX_SNIPPET_CHARS)` — the server enforces `MAX_SNIPPET_CHARS` as a hard ceiling regardless of what the agent requests.
+- **Inputs:** `path` (absolute), `name?`, `profile?` (a built-in profile id; default `generic`).
+- **Annotations:** write, idempotent. No `kb`.
+- **Result:** `{kb_id, root, name, profile, schema_version, created}`.
+
+### `kb_scan`
+
+Refresh the inventory: new, modified, moved and missing files. A scan that already runs answers
+`job_running` with its `job_id`.
+
+- **Inputs:** `kb?`.
+- **Annotations:** write, idempotent. A job.
+- **Result:** `{job_id}`.
+
+### `kb_status`
+
+Git-like state of the base: counts, last scan, running jobs, reliability and next steps. Call it
+first.
+
+- **Inputs:** `kb?`, `path?` (a folder), `state?` (a list), `type?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{v, kb, filters, last_scan, jobs, documents, files, knowledge, reliability,
+  suggestions, readme, readme_hint}`.
+
+### `kb_dashboard`
+
+Show the base's dashboard to the user, as a page (view `ui://tct/dashboard`). Only when the user asks
+to see the base; for the model's own answers, `kb_status` is the tool.
+
+- **Inputs:** `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** the same as `kb_status`.
+- **Spec:** [MCP Apps](../developer/v2/specs/mcp-surface.md#mcp-apps).
+
+### `kb_log`
+
+The base history, newest first, paginated.
+
+- **Inputs:** `kb?`, `since?`, `until?`, `kinds?`, `limit?`, `cursor?`, `order?` (`asc` or
+  `desc`).
+- **Annotations:** read-only, idempotent.
+- **Result:** `{events, next_cursor}`.
+
+### `kb_duplicates`
+
+Groups of identical files (same bytes) from the latest scan. Each group names the copy to keep
+(`canonical`) and the other copies, which a cleanup plan can send to the trash.
+
+- **Inputs:** `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{groups, files, extra}`; `extra` counts the copies beyond the canonical ones.
+
+## Documents
+
+### `doc_list`
+
+Documents with their state and knowledge level, filtered and paginated.
+
+- **Inputs:** `kb?`, `state?` (a list), `level?`, `path_prefix?`, `limit?`, `cursor?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{items, next_cursor}`.
+
+### `doc_get`
+
+One document by id or base-relative path: state, history, versions, and fields with their
+provenance.
+
+- **Inputs:** `doc`, `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** the document record (`doc_id`, `path`, `state`, `content_id`, `level`, `fields`, …).
+
+### `doc_text`
+
+The text of one document as whole fragments, a page at a time. Read until `next_cursor` is null.
+For an MCP client, each call runs the egress and sensitivity checks and is written to the egress
+log; a refusal is `egress_blocked`.
+
+- **Inputs:** `doc`, `kb?`, `fragments?` (fragment ids or locators), `cursor?`, `max_chars?`
+  (1,000 to 200,000; default 40,000).
+- **Annotations:** read-only, idempotent.
+- **Result:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
+  is the `file://` address of the file, to link to it from an answer.
+- **Spec:** [Rules for every tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
+
+### `doc_set_metadata`
+
+Write profile fields of a document. Each value carries a source, a confidence from 0 to 1, a
+producer, and evidence (a fragment and a quote) where the profile asks for it. A field outside the
+profile is refused. A value a model read never overwrites one the user wrote.
+
+- **Inputs:** `doc`, `fields` (a map of field name to value), `reason?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **User:** send `source: human` only for a value the user just gave in this conversation, in their
+  words. It is stored as their word (producer `chat`).
+- **Result:** `{doc_id, fields}`.
+- **Spec:** [Elicitation](../developer/v2/specs/mcp-surface.md#elicitation).
+
+### `doc_set_state`
+
+Set a document state. `exclude` and `quarantine` lower trust: a model may send them. `include`,
+`release` and `validate` raise trust.
+
+- **Inputs:** `doc`, `state` (`exclude`, `quarantine`, `include`, `release` or `validate`),
+  `reason?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **User:** `include`, `release` and `validate` ask the user in a form; without form support they
+  are refused (`approval_required`).
+- **Result:** `{doc_id, state, changed}`.
+- **Spec:** [Elicitation](../developer/v2/specs/mcp-surface.md#elicitation).
+
+### `note_save`
+
+Save a note (a new file in `.tct/notes/`, never overwritten), or add a durable instruction to the
+base memory (`.tct/memory.md`, readable at `tct://kb/memory`).
+
+- **Inputs:** `kind` (`note` or `memory`), `text`, `name?`, `kb?`.
+- **Annotations:** write.
+- **Result:** `{kind, path, chars}`.
+
+## Jobs
+
+### `job_status`
+
+State, progress and result of a job. Poll it until the state is not `queued` or `running`.
+
+- **Inputs:** `job_id`.
+- **Annotations:** read-only, idempotent. No `kb`.
+- **Result:** `{job_id, kind, kb, state, progress, result, error, created_at, started_at,
+  ended_at}`.
+- **Spec:** [Jobs and tasks](../developer/v2/specs/mcp-surface.md#jobs-and-tasks).
+
+### `job_cancel`
+
+Cancel a running job. A job that already ended is left as it is.
+
+- **Inputs:** `job_id`.
+- **Annotations:** write, idempotent. No `kb`.
+- **Result:** the same as `job_status`.
+- **Spec:** [Jobs and tasks](../developer/v2/specs/mcp-surface.md#jobs-and-tasks).
+
+## Plans
+
+Every file change goes through a plan: `plan_create`, `plan_add_ops`, `plan_preview`, then the user
+approves and `plan_apply` runs it. The operations and the plan states are in
+[Safety and policy](../developer/v2/specs/safety-policy.md#operations).
+
+### `plan_create`
+
+Start an empty plan. Nothing changes yet. The user reads the title and the rationale.
+
+- **Inputs:** `title`, `rationale` (at most 500 characters), `taxonomy_version?`, `kb?`.
+- **Annotations:** write.
+- **Result:** `{plan_id, title, state, revision, op_count}`.
+
+### `plan_add_ops`
+
+Add typed operations to a plan: `move`, `rename`, `mkdir`, `trash`, `quarantine`, `archive`,
+`write_file`, `set_category`. A document is named by its id. The plan goes back to draft.
+
+- **Inputs:** `plan_id`, `ops`, `kb?`.
+- **Annotations:** write.
+- **Result:** `{plan_id, title, state, revision, op_count}`.
+- **Spec:** [Safety and policy, Operations](../developer/v2/specs/safety-policy.md#operations).
+
+### `plan_preview`
+
+Show what a plan would do and what to check (collisions, long paths, bad names). Returns the
+`confirm_token` of this revision. When `approval.required` is false, the model calls `plan_apply`
+at once. Otherwise the plan view opens (`ui://tct/plan`), or the result carries a `view_link` for a
+client without views, and the model calls `plan_wait`.
+
+- **Inputs:** `plan_id`, `limit?`, `kb?`.
+- **Annotations:** write, idempotent (it stores the preview and the token). Opens a view.
+- **Result:** `{plan_id, revision, state, confirm_token, ok, counts, changes, checks, truncated,
+  approval, …}`.
+
+### `plan_wait`
+
+Right after `plan_preview`, wait until the user approves or rejects the plan in the view or at the
+link. One call lasts 50 s for a client with views, 5 minutes otherwise. `answered` false: call again.
+An approval in the view also starts the apply (`job_id`).
+
+- **Inputs:** `plan_id`, `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{plan_id, revision, state, rejection, approved_via, job_id, answered}`.
+
+### `plan_apply`
+
+Apply a plan the user approved. Files are moved, never erased, and every operation is journaled.
+Calling it again on an applied plan changes nothing.
+
+- **Inputs:** `plan_id`, `confirm_token?` (from the last preview), `kb?`.
+- **Annotations:** **destructive**, idempotent. A job.
+- **User:** when the plan needs approval, the server asks the user in a form. Without a form it
+  answers `approval_required`; a declined form answers `plan_not_approved`. The `confirm_token`
+  alone never approves a plan.
+- **Result:** `{plan_id, job_id, state}`.
+- **Spec:** [Elicitation](../developer/v2/specs/mcp-surface.md#elicitation).
+
+## Analysis and search
+
+### `analyze`
+
+Prepare an analysis; no model is called here. Without `worklist_id`, it starts a job whose result
+holds the cost estimate and the `worklist_id`. With `worklist_id`, it returns the next batch of
+fragments to read (`doc_text`) and fields to write (`doc_set_metadata`). Skill:
+`tct-analyse-document`.
+
+- **Inputs:** `depth?` (`L2` or `L3`; default `L2`), `selection?`, `worklist_id?`,
+  `batch_tokens?` (default 30,000), `model?`, `kb?`.
+- **Annotations:** write (it records offers). A job without `worklist_id`.
+- **Result:** `{job_id}` or `{batch}`.
+- **Spec:** [Analysis contract](../developer/v2/specs/mcp-surface.md#analysis-contract).
+
+### `search`
+
+Full-text search, best first: field values, fragments, notes, concepts, entities and knowledge units.
+A fragment hit gives its id and locator, not its text: read it with `doc_text`. A hit with
+`superseded_by` set, or a unit not `in_force`, is history.
+
+- **Inputs:** `query` (1 to 500 characters), `limit?` (default 20), `mode?` (`all` or `any`),
+  `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{query, hits}`.
+- **Spec:** [Dialogue tools](../developer/v2/specs/mcp-surface.md#dialogue-tools).
+
+## Knowledge graph
+
+### `graph_query`
+
+Read the knowledge graph with one read-only Cypher statement (`MATCH`, `OPTIONAL MATCH`, `WITH`,
+`UNWIND`, `RETURN`; at most 4 hops, at most 200 rows). Returns the rows, the traversed subgraph and
+the paths.
+
+- **Inputs:** `cypher`, `params?`, `limit?` (default 200), `view?` (`paths` or `mermaid`), `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{engine, columns, rows, truncated, subgraph, paths, view_text}`.
+- **Spec:** [Graph tools](../developer/v2/specs/mcp-surface.md#graph-tools).
+
+### `graph_show`
+
+Once per answer from the graph: show the user the nodes the answer cited and their neighbours (view
+`ui://tct/subgraph`).
+
+- **Inputs:** `ids` (node ids), `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{seed, engine, seeds, nodes, relations, truncated}`.
+- **Spec:** [Graph tools](../developer/v2/specs/mcp-surface.md#graph-tools).
+
+### `graph_upsert`
+
+Add or update concepts, people, organisations, events and relations, each with source, confidence,
+producer and evidence. A node with the same label is updated, not duplicated. Nothing is erased: a
+relation ends with `valid_to`.
+
+- **Inputs:** `nodes?`, `relations?`, `reason?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **User:** send `validated`, `rejected`, `source: human` or a merge only for what the user just
+  said in this conversation. It is stored as their word.
+- **Result:** `{nodes, relations}`.
+- **Spec:** [Graph tools](../developer/v2/specs/mcp-surface.md#graph-tools).
+
+### `ku_upsert`
+
+Record knowledge units: atomic statements (a decision, a definition, a requirement, …) with the
+fragment, a quote, source, producer and confidence. `replaces` marks an older unit as replaced. Two
+units that clash are declared in `contradictions`.
+
+- **Inputs:** `units?`, `contradictions?`, `reason?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **User:** a model never validates a unit. Only the user resolves a contradiction
+  (`contradiction_resolve` or `tct contradictions resolve`).
+- **Result:** `{units, contradictions}`.
+- **Spec:** [Graph tools](../developer/v2/specs/mcp-surface.md#graph-tools).
+
+## Discovery
+
+### `discovery_sample`
+
+Open or resume the discovery session and get the next round of documents to read: a small, varied
+sample with the reason for each pick. A round not saved is given again. Skill: `tct-discover`.
+
+- **Inputs:** `session_id?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **Result:** `{session_id, round, resumed, picks, population, zones, hypotheses, stop,
+  sheet_version}`.
+- **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
+### `discovery_save`
+
+Save a discovery round: the documents read or skipped, the hypotheses and the sheet sections. The
+sheet shows in the base's `README.md`, between the tct markers. `close` ends the session and confirms
+nothing.
+
+- **Inputs:** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
+  `kb?`.
+- **Annotations:** write, idempotent.
+- **User:** send `confirmed` only for an item the user just confirmed in this conversation. A
+  confirmed section is never overwritten by a hypothesis.
+- **Result:** `{session_id, round, read, skipped, hypotheses, sections, dropped, readme,
+  readme_hint, sheet_version, stop}`.
+- **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
+## Taxonomy, placement and policy
+
+### `taxonomy_save`
+
+Write the whole taxonomy (categories, rules, naming), or start a draft from a `template` of the
+profile. A validated version is never rewritten: a change makes the next draft. Opens the taxonomy
+view (`ui://tct/taxonomy`).
+
+- **Inputs:** `version?` (read it from `tct://kb/taxonomy`), `taxonomy?`, `template?`, `status?`
+  (`draft` or `validated`), `reason?`, `kb?`.
+- **Annotations:** write, idempotent. Opens a view.
+- **User:** validating asks the user in a form. A validation also puts a policy in force for that
+  version (`policy` in the result).
+- **Result:** `{version, status, created, changed, file, summary, warnings, policy}`.
+- **Spec:** [Taxonomy tools](../developer/v2/specs/mcp-surface.md#taxonomy-tools).
+
+### `placement_suggest`
+
+Propose a category of the taxonomy for each document; nothing moves. Without `run_id`, it starts a
+job whose result has the `run_id`. With `run_id`, it returns a page of the proposals and opens the
+review view (`ui://tct/review`).
+
+- **Inputs:** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
+  (default 100), `kb?`.
+- **Annotations:** write, idempotent. A job without `run_id`. Opens a view.
+- **Result:** `{job_id}` or `{page}`.
+- **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
+### `placement_set`
+
+Record the category of documents (categories of `tct://kb/taxonomy`), with an honest confidence. A
+confirmed placement is never replaced.
+
+- **Inputs:** `placements`, `source?` (`model` or `human`), `run_id?`, `model?`, `kb?`.
+- **Annotations:** write, idempotent. Opens the review view with a `run_id`.
+- **User:** send `source: human` only for a choice the user just made in this conversation. It is
+  stored as their word.
+- **Result:** `{written, unchanged, dropped}`.
+- **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
+### `placement_plan`
+
+Draft the plan of a placement run (the newest by default): folders, moves and categories for the
+decided documents. Nothing changes: show it with `plan_preview`. `remaining` above 0: call again
+after this plan is applied.
+
+- **Inputs:** `rationale`, `run_id?`, `kb?`.
+- **Annotations:** write.
+- **Result:** `{plan_id, title, state, revision, op_count, remaining, unsure}`.
+- **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
+### `policy_propose`
+
+Propose which operations may run without asking the user (approval mode `policy`). The taxonomy must
+be validated. A declined proposal is kept and changes nothing.
+
+- **Inputs:** `policy`, `rationale` (1 to 500 characters), `kb?`.
+- **Annotations:** write, idempotent. Opens the policy view (`ui://tct/plan`).
+- **User:** the server asks the user in a form. Without a form, `approval` is `not_asked`; the user
+  can run `tct policy approve`.
+- **Result:** `{version, digest, status, created, approval}`.
+- **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
+## Bundles and registers
+
+### `bundle_candidates`
+
+Group the documents that may be copies or versions of one another, or speak of one subject. Nothing
+is recorded as a fact. Without `run_id`, it starts a job; with `run_id`, it returns a page of groups,
+the surest first.
+
+- **Inputs:** `run_id?`, `selection?`, `offset?`, `limit?` (default 50), `kb?`.
+- **Annotations:** write, idempotent. A job without `run_id`.
+- **Result:** `{job_id}` or `{page}`.
+- **Spec:** [Bundle candidates and registers](../developer/v2/specs/mcp-surface.md#bundle-candidates-and-registers).
+
+### `bundle_upsert`
+
+Record the documents about one subject: each member's role (`canonical`, `complementary`,
+`superseded`, `duplicate`) and the relations between them, with quotes as evidence. Opens the bundle
+view (`ui://tct/bundle`).
+
+- **Inputs:** `bundle_id?`, `subject?`, `synthesis?`, `members?`, `relations?`, `status?`
+  (`proposed`, `validated` or `rejected`), `source?`, `producer?`, `confidence?`, `reason?`, `kb?`.
+- **Annotations:** write, idempotent. Opens a view.
+- **User:** `validated`, `rejected` or `source: human` ask the user in a form.
+- **Result:** `{bundle_id, created, changed, status, relations}`.
+- **Spec:** [Bundle tools](../developer/v2/specs/mcp-surface.md#bundle-tools).
+
+### `bundle_review`
+
+Once the bundles are proposed: open the batch review (`ui://tct/review`), where the user validates
+them in one gesture. The list comes surest first.
+
+- **Inputs:** `offset?`, `limit?` (1 to 200; default 50), `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{batch_id, kind, total, rows, options}`.
+- **Spec:** [Bundle tools](../developer/v2/specs/mcp-surface.md#bundle-tools).
+
+### `contradiction_resolve`
+
+Record the user's decision on a contradiction: which unit stays (`winner`) or that both do. Call it
+only after the user decided.
+
+- **Inputs:** `id`, `outcome` (`winner` or `both_valid`), `justification`, `winner?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **User:** always asks the user in a form.
+- **Result:** `{id, outcome, winner, changed}`.
+- **Spec:** [Bundle tools](../developer/v2/specs/mcp-surface.md#bundle-tools).
+
+### `kb_export`
+
+Write registers built from the records: decisions log, glossary, actors directory, chronology (the
+default), index or manifest. They go to `.tct/notes/registers/`; a file edited by hand is left as it
+is. With `folder`, the result is a plan the user must approve.
+
+- **Inputs:** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Annotations:** write, idempotent.
+- **Result:** `{files, plan_id}`.
+- **Spec:** [Bundle candidates and registers](../developer/v2/specs/mcp-surface.md#bundle-candidates-and-registers).
+
+## Capitalisation
+
+### `capitalise_list`
+
+The documents to value, with what the records say of each: durable knowledge units, decisions in
+force, copies, successor, and what the model already proposed.
+
+- **Inputs:** `selection?`, `pending_only?`, `offset?`, `limit?` (default 100), `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Result:** `{total, rows}`.
+- **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_set`
+
+State what each document is still worth (0 to 1) and one sentence why. The server derives the
+disposition: `reference`, `useful`, `contextual` or `no_value`. A document that holds a decision in
+force never becomes `no_value`. Nothing moves.
+
+- **Inputs:** `items`, `model?`, `kb?`.
+- **Annotations:** write, idempotent. Opens the review view.
+- **User:** the user decides in the view.
+- **Result:** `{written, unchanged, guarded, dropped}`.
+- **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_plan`
+
+Draft the plan of the choices the user validated: archive what is only context, trash what has no
+value. Nothing changes: show it with `plan_preview`.
+
+- **Inputs:** `rationale`, `kb?`.
+- **Annotations:** write.
+- **Result:** `{plan_id, title, state, revision, op_count, remaining, guarded}`.
+- **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 
 ---
 
-### `extract_text`
+## App-only tools (`view_*`)
 
-```python
-extract_text(path: str, max_chars: int = 4000) -> str
-```
+`view_plan`, `view_taxonomy`, `view_review`, `view_bundle`, `view_subgraph` and `view_dashboard`
+serve the MCP App views, not the model. Each takes `(view, id, action?, args?, token?, kb?)` and goes
+to the core command `view.act`. Their `visibility` is `["app"]`, and the server leaves them out of
+`tools/list` for a client without MCP Apps support. `action` `load` (the default) returns the view's
+data and needs no token. Every other action needs the view's bridge token. See
+[MCP Apps](../developer/v2/specs/mcp-surface.md#mcp-apps).
 
-Extract plain text from a PDF or Office file (docx, xlsx, pptx…) via **markitdown**, or from an Outlook `.msg` file via **extract-msg**. Same truncation semantics as `read_file`.
+## Resources
 
-For a `.msg` file, the returned text is the message headers (`From`/`To`/`Cc`/`Bcc` when present/`Date`/`Subject`) followed by a blank line and the plain-text body, rather than markitdown's lossy conversion.
+All resources return JSON for the default base. `{doc}` is a document id or a base-relative path.
 
-!!! note "Bounded extraction (S5)"
-    Before parsing, the file is rejected with `ValueError` if it exceeds `MAX_EXTRACT_FILE_BYTES` (default 200,000,000 bytes), and for zip-based formats (`.docx`/`.xlsx`/`.pptx`/`.zip`) any archive entry with a compressed:uncompressed ratio over 100x (and an uncompressed size ≥ 10MB) is rejected as a possible zip bomb (`.msg` is an OLE compound file, not a zip container, so this check does not apply to it). The actual parse (`markitdown`, or `extract-msg` for `.msg`) then runs under a `MAX_EXTRACT_TIMEOUT_SECS` wall-clock timeout (default 30s, thread-based so it also works on Windows), raising `TimeoutError` on expiry. This bounds the known DoS/zip-bomb vectors — it is not a sandbox; see [Security Model](../developer/security-model.md).
-
----
-
-### `compare_documents`
-
-```python
-compare_documents(path_a: str, path_b: str, max_chars: int = 4000) -> dict
-```
-
-Extract text from two files and return a unified diff between them. Uses the same extraction path as `extract_text`, so it works on PDF, Office, and Outlook `.msg` files as well as plain text. Each side is truncated to `max_chars` before diffing; the diff therefore reflects only the extracted (possibly truncated) text.
-
-Typical use case: comparing successive versions of a document (e.g. two COPIL slide decks).
-
-!!! note
-    The effective cap per side is `min(max_chars, MAX_SNIPPET_CHARS)`. Both paths are checked against `ALLOWLIST_DIRS` (via `effective_allowlist_dirs()` — defaults to `[TARGET_DIR]` when unset) and then against the `TARGET_DIR`/server-cwd confinement before extraction. Each side's extraction is bounded the same way as `extract_text` — see the "Bounded extraction (S5)" note above.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| `path_a` | str | Absolute path to the first file |
-| `path_b` | str | Absolute path to the second file |
-| `max_chars` | int | Maximum characters to extract per side (default 4000) |
-
-**Returns:**
-
-| Field | Type | Description |
-|---|---|---|
-| `path_a` | str | Absolute path of the first file |
-| `path_b` | str | Absolute path of the second file |
-| `identical` | bool | `true` when the extracted texts match exactly |
-| `diff` | str | Unified diff string (empty when `identical` is `true`) |
-
-**Safety category:** Read-only — no filesystem writes.
-
-!!! note "Not available in ORGANIZE mode (P6)"
-    `compare_documents` is in `ORGANIZE_DENIED_TOOLS` — the ORGANIZE-phase model cannot call it, since the corpus (including duplicate/version comparison via `find_duplicates`/`find_modified_documents`) was already analyzed before the loop starts. It remains available in query mode via `QUERY_ALLOWED_TOOLS`.
-
----
-
-### `compute_checksum`
-
-```python
-compute_checksum(path: str) -> dict
-```
-
-Compute the sha256 checksum of a file (chunk-streamed, memory-safe). This checksum is used as the document's unique identity in the registry.
-
-**Returns:** `{path, checksum}` — `checksum` is a 64-character hex string.
-
----
-
-### `read_file_batch`
-
-```python
-read_file_batch(paths: list[str], max_chars: int = 4000) -> dict
-```
-
-Batch form of `read_file`: fetch text for many files in one MCP round trip instead of one call per file — the basis for analyzing several documents in a single LLM turn.
-
-**Returns:** `{path: content | {"error": message}}`, keyed by the exact path strings passed in. A failure reading one file never fails the whole batch — the caller must discriminate a successful entry (a `str`) from a failed one (a `{"error": ...}` dict).
-
-!!! note
-    Each path gets the same `ALLOWLIST_DIRS` (`effective_allowlist_dirs()`) and `check_within_root` checks as `read_file`, applied individually before that file is read; a path that fails either check never reaches `read_file` and appears in the result as `{"error": ...}` directly, without failing the other paths in the batch. The effective cap per file is `min(max_chars, MAX_SNIPPET_CHARS)`, same as `read_file`.
-
-!!! note "Second caller (P5/P6)"
-    As of the stateless per-batch analyzer (P5), this tool also has a second caller: `host/agent.py`'s `_fetch_batch_content`, invoked directly by host code (not by the model's own tool-calling decision) for the non-extractable files in a batch of newly-discovered documents. Same tool, same server-side guards and egress logging — just a new, host-orchestrated caller. As of P6, this analyzer is wired into `run_agent_loop`'s pre-loop analysis stage (after the deterministic pre-pass, before the ORGANIZE turn loop), and `ORGANIZE_DENIED_TOOLS` excludes `read_file_batch` from the ORGANIZE-phase model's own toolset — so in a live organize run, this host-orchestrated call is now the *only* way this tool is ever reached; the model itself can only reach it via query mode (`QUERY_ALLOWED_TOOLS`).
-
----
-
-### `extract_text_batch`
-
-```python
-extract_text_batch(paths: list[str], max_chars: int = 4000) -> dict
-```
-
-Batch form of `extract_text`: extract text from many PDF/Office/Outlook `.msg` files in one round trip. Same return shape, per-path guard checks, and error semantics as `read_file_batch`. Each file's extraction is bounded the same way as the singular `extract_text` — see "Bounded extraction (S5)" above.
-
-**Returns:** `{path: content | {"error": message}}`, keyed by the exact path strings passed in.
-
-!!! note "Second caller (P5/P6)"
-    Same as `read_file_batch` above: `_fetch_batch_content` (`host/agent.py`) also calls this directly, host-side, for the extractable files (`.pdf`/`.docx`/`.xlsx`/`.pptx`/`.msg`) in a stateless-analyzer batch — a file-type dispatch that used to be left entirely to the model's own judgement during the in-loop ANALYZE phase. As of P6, this analyzer is wired into `run_agent_loop` and `ORGANIZE_DENIED_TOOLS` excludes `extract_text_batch` from the ORGANIZE-phase model's own toolset, so in a live organize run this host-orchestrated call is now the *only* way this tool is ever reached; the model itself can only reach it via query mode (`QUERY_ALLOWED_TOOLS`).
-
----
-
-### `compute_checksum_batch`
-
-```python
-compute_checksum_batch(paths: list[str]) -> dict
-```
-
-Batch form of `compute_checksum`: sha256 for many files in one round trip.
-
-**Returns:** `{path: checksum_hex | {"error": message}}`, keyed by the exact path strings passed in. Unlike `read_file_batch`/`extract_text_batch`, a successful entry is the checksum hex string directly, not a `{path, checksum}` dict (matching what the singular `compute_checksum` nests under its `checksum` field).
-
-!!! note "Second caller (P4/P6)"
-    `host/agent.py`'s `run_prepass` calls this tool directly, host-side, to checksum the WHOLE discovered corpus (not just new documents) as part of deterministic pre-analysis discovery — this call is unconditional and never subject to the cost-approval gate, since it's needed just to tell already-known documents from new ones. `ORGANIZE_DENIED_TOOLS` excludes `compute_checksum_batch` from the ORGANIZE-phase model's own toolset, so in a live organize run this host-orchestrated call is the *only* way this tool is ever reached; the model itself can only reach it via query mode (`QUERY_ALLOWED_TOOLS`).
-
----
-
-## Plan management tools
-
-Tools that create, inspect, and transition plans without executing file operations.
-
-### `create_plan`
-
-```python
-create_plan() -> dict
-```
-
-Create a new, empty plan in the `pending` state. Returns the full plan dict including a fresh `plan_id` (UUID).
-
----
-
-### `get_plan`
-
-```python
-get_plan(plan_id: str) -> dict
-```
-
-Load and return a plan by its UUID. Includes all staged ops with their current status.
-
----
-
-### `list_plans`
-
-```python
-list_plans() -> list[dict]
-```
-
-Return all persisted plans sorted by `created_at` (oldest first).
-
----
-
-### `review_plan`
-
-```python
-review_plan(plan_id: str) -> dict
-```
-
-Read-only pre-flight check. Detects:
-
-- **Duplicate ops** — same `(src, op_type)` pair proposed more than once
-- **Missing sources** — `src` paths that no longer exist on disk
-
-`memory_note` ops (Z5) are exempt from both checks: like `create_dir`, a note's `src` (the memory file) legitimately doesn't exist yet on the first-ever note; and unlike every other op type, several notes legitimately share one `src` (the same memory file) within a single plan, which is not a duplicate-op mistake to flag.
-
-**Returns:**
-
-| Field | Type | Description |
-|---|---|---|
-| `plan_id` | str | UUID of the plan |
-| `total_ops` | int | Total ops in the plan |
-| `duplicates` | list | Duplicate op groups `{src, op_type, op_ids}` |
-| `missing_sources` | list | Missing file entries `{op_id, op_type, src}` — `create_dir` and `memory_note` ops are exempt (see above) |
-| `is_valid` | bool | True when no duplicates and no missing sources |
-
-Does not modify the plan.
-
----
-
-### `approve_plan`
-
-```python
-approve_plan(plan_id: str) -> dict
-```
-
-Transition a plan from `pending` → `approved`. Must be called before `execute_plan`. The host calls this automatically after the user approves in the modal.
-
----
-
-### `set_plan_rationale`
-
-```python
-set_plan_rationale(plan_id: str, rationale: str) -> dict
-```
-
-Attach the agent's plain-language rationale to a plan — a short paragraph explaining the plan's philosophy (how documents were grouped, renamed, and quarantined, and why). The host's `ApprovalModal` displays it above the op checklist when the user reviews the plan. The agent is expected to call this after `review_plan` and before `execute_plan`.
-
-Passing an empty or whitespace-only `rationale` clears it (stored as `""`). Not itself gated by `APPROVAL_MODE` — it only mutates plan metadata, no filesystem write.
-
-**Returns:** the full updated plan dict (same shape as `get_plan`).
-
-**Safety category:** Plan-building / plan-mutation — writes to the plan file on disk but performs no filesystem operation outside `.organizer/plans/`.
-
----
-
-### `set_plan_folder_notes`
-
-```python
-set_plan_folder_notes(plan_id: str, notes: dict) -> dict
-```
-
-Attach agent-supplied per-folder purpose notes to a plan. `notes` maps a target folder path to a short one-line purpose note (e.g. `{"01_decisions": "Formal decision records", "_quarantine": "Duplicates and superseded drafts"}`). The host's `ApprovalModal` renders these beside each folder in the plan's target-layout tree preview, between the rationale and the op checklist. The agent is expected to call this after `set_plan_rationale`, as part of the same organize-phase step.
-
-Non-string keys/values are coerced to `str`; folder keys or notes that are blank after stripping are dropped. A target folder with no matching note simply renders as a bare tree node — the tree itself is derived from the plan's `move`/`quarantine` op destinations, not from `folder_notes`.
-
-**Returns:** the full updated plan dict (same shape as `get_plan`), including `folder_notes`.
-
-**Safety category:** Plan-building / plan-mutation — writes to the plan file on disk but performs no filesystem operation outside `.organizer/plans/`.
-
----
-
-## Plan-building tools
-
-Append proposed file operations to an existing `pending` plan. Each call performs an eager collision check at proposal time — no operation will overwrite an existing file.
-
-### `propose_rename`
-
-```python
-propose_rename(path: str, new_name: str, plan_id: str) -> dict
-```
-
-Stage a rename of `path` to `new_name` (basename only, not a full path). Raises `FileExistsError` if `{parent}/{new_name}` already exists. Also raises `ValueError` (X8) if the resulting name collides with the configured quarantine folder — its own name or a known quarantine/discard-word alias, case/locale-insensitive — so a taxonomy rename can never shadow the server-managed quarantine folder.
-
-**Returns:** `{plan_id, op_id, op_type, src, dst, status, ops_count}`
-
----
-
-### `propose_move`
-
-```python
-propose_move(path: str, dest_dir: str, plan_id: str) -> dict
-```
-
-Stage moving `path` into `dest_dir`. Raises `FileExistsError` if `dest_dir/filename` already exists. Raises `ValueError` if `dest_dir` is not an existing directory **and** no `propose_create_dir` op for that exact path is already queued earlier in the same pending plan — this lets the agent propose "create a folder, then move a file into it" within a single plan, regardless of the two ops' relative order: `execute_plan` runs every `create_dir` op before any other op type, so the dependent `move` always finds its destination already created (and self-heals via its own `mkdir` even if it doesn't). Also raises `ValueError` (X8) if `dest_dir`'s basename collides with the quarantine folder (same alias/case-fold check as `propose_rename`) or `dest_dir` resolves inside the quarantine directory itself — checked on the destination only, never the source, so moving a file *out of* quarantine stays legal.
-
----
-
-### `propose_quarantine`
-
-```python
-propose_quarantine(path: str, plan_id: str, reason: str = "") -> dict
-```
-
-Stage moving `path` to `QUARANTINE_DIR`. Unlike `propose_rename` and `propose_move`, collision is handled by **suffixing** the destination name (e.g. `report_1.pdf`, `report_2.pdf`) rather than raising — quarantine should never block. `reason` (V10) is a short, concrete justification — duplicate of X, superseded by Y, unreadable *and* superfluous, etc.; the system prompt no longer accepts "unreadable" alone as sufficient. It is stored on the op and shown beside the file at approval time (a blank reason renders as "no reason given" rather than looking indistinguishable from a justified one); the server itself does not validate or require it.
-
----
-
-### `propose_quarantine_dir`
-
-```python
-propose_quarantine_dir(path: str, plan_id: str, reason: str = "") -> dict
-```
-
-Stage moving a whole OLD folder to `QUARANTINE_DIR` (AA1). Only for the "replace" branch of the existing-structure decision: the folder must hold nothing but residue (`INDEX.md`, `manifest.json`, `SUMMARY.md`, `README.md`, `Thumbs.db`, `desktop.ini`, dotfiles, empty subfolders — see `RESIDUE_NAMES` in `server/guards.py`) once the plan's other ops have run. The destination name is suffixed on collision, also against other folder quarantines already staged in the plan. Raises `ValueError` at proposal time if `path`:
-
-- is not a directory, is the target root, lies outside the target, is the quarantine folder or `.organizer` (or inside them);
-- is already staged for quarantine in the plan;
-- has a `create_dir` op inside it, or a `move` destination inside it, in the same plan (the new taxonomy must use new folder names, never reuse old ones);
-- still holds documents that the plan does not move outside it, quarantine, or archive (`archive_document`). The error lists up to 10 of them. Symlinks and unreadable subfolders count as documents (fails closed).
-
-`reason` is shown beside the folder at approval time (`QUARANTINE FOLDER  name/  — reason`); the server does not require it.
-
-At `execute_plan` time the op is re-checked against the disk (protected paths, only residue left) and runs **after** every other op, deepest folder first. If documents remain, the op fails non-retryably with an error naming them, and the folder stays in place. Journal entries carry `target_kind: "dir"` and `reason`; registry path reconciliation is skipped for them; `undo_last` reverses them through the ordinary quarantine branch.
-
-**Returns:** `{plan_id, op_id, op_type, target_kind, src, dst, status, ops_count}` — `op_type` is `"quarantine"` and `target_kind` is `"dir"`. Not available in QUERY mode.
-
----
-
-### `propose_create_file`
-
-```python
-propose_create_file(path: str, content: str, plan_id: str) -> dict
-```
-
-Stage writing a brand-new file at `path` with `content`. Raises `FileExistsError` if `path` already exists — eagerly at proposal time, and again at execution time in case a file appears in between.
-
-**Returns:** `{plan_id, op_id, op_type, src, dst, status, ops_count}` — `dst` is always `""` (the op has no destination distinct from `src`); the file content travels in the op's internal `params`, not in the returned dict.
-
----
-
-### `propose_update_file`
-
-```python
-propose_update_file(path: str, content: str, plan_id: str, overwrite: bool = False) -> dict
-```
-
-Stage writing `content` to `path`, whether or not it already exists. Refuses to replace an existing file unless `overwrite=True` is passed explicitly — pass it only for a deliberate overwrite; the flag is visible to the user at approval. The same check is re-applied at execution time, so a file that appears between proposal and execution is still caught.
-
-**Returns:** same shape as `propose_create_file`.
-
----
-
-### `propose_create_dir`
-
-```python
-propose_create_dir(path: str, plan_id: str) -> dict
-```
-
-Stage creating a directory (and any missing parents) at `path`. Idempotent and collision-safe at execution time — creating a directory that already exists is a no-op, not an error. Raises `ValueError` at proposal time if `path` already exists as a file. Also raises `ValueError` (X8) if `path`'s basename collides with the configured quarantine folder or resolves inside it — an agent-proposed taxonomy folder can never collide with the server-managed quarantine folder; use `propose_quarantine` to set a document aside instead.
-
-**Returns:** same shape as `propose_create_file`.
-
----
-
-### `propose_archive_document`
-
-```python
-propose_archive_document(checksum: str, plan_id: str, reason: str = "") -> dict
-```
-
-Stage withdrawing a document from active memory ("retirer de la mémoire"). Eagerly validates that `checksum` is recorded in the registry — raises `ValueError` if not. At `execute_plan` time the op reuses the standalone `archive_document()` logic (see [Archived-documents journal tools](#archived-documents-journal-tools)): the document's file, if it still exists, is moved to `QUARANTINE_DIR` (collision-safe) and the move is recorded in the **undo journal**; the registry record's `status` is flipped to `archived`; an entry is appended to the archive log (readable via `list_archived`). The document is never deleted.
-
-**Returns:** `{plan_id, op_id, op_type, src, dst, status, ops_count}` — `src` is the document's currently recorded path; `dst` is its precomputed quarantine destination, or `""` if the file is already gone from disk.
-
----
-
-### `propose_compress_quarantine`
-
-```python
-propose_compress_quarantine(plan_id: str, delete_originals: bool = True) -> dict
-```
-
-Stage losslessly bundling all loose top-level files in `QUARANTINE_DIR` into a single timestamped, verified ZIP archive, optionally deleting the originals afterward to reclaim space. A single global op — not tied to one file.
-
-At `execute_plan` time the op reuses the standalone `compress_quarantine()` function:
-
-1. Collects every regular file at the top level of `QUARANTINE_DIR` (skipping any archive this tool already produced — files matching `quarantine_*.zip`).
-2. Computes a sha256 checksum for each source file and writes them all into a new `quarantine_<UTC timestamp>.zip` (ZIP_DEFLATED) alongside a `_telcontar_manifest.json` recording each file's name and checksum.
-3. Verifies the archive byte-for-byte (`testzip` CRC check + per-file re-hash) before touching any original — verification failure raises `OSError` and no originals are deleted.
-4. Only if `delete_originals` is `True` (the default) are the source files then deleted.
-5. Appends a `compress` entry to the undo journal — self-journaling, distinct from the generic per-op journal entry `execute_plan` writes for other op types.
-
-Idempotent: a run with no loose files is a no-op. Never overwrites an existing archive (collision-safe naming appends `_1`, `_2`, …).
-
-**Returns:** `{plan_id, op_id, op_type, src, dst, status, ops_count}` — `src` is `QUARANTINE_DIR`, `dst` is `""`. The created archive's path is not part of `execute_plan`'s return value; inspect `QUARANTINE_DIR` (e.g. via `list_dir`) or the undo journal to find it.
-
----
-
-### `propose_memory_note`
-
-```python
-propose_memory_note(note: str, plan_id: str) -> dict
-```
-
-Stage a short, durable note to remember about this directory across future sessions (e.g. a standing user preference or a non-obvious taxonomy decision) in the named plan (Z5). This is the **only** way to write to the persistent per-directory memory file (`MEMORY_PATH`, default `.organizer/memory.md`) — there is no direct write tool; the note is shown to the user for approval with the rest of the plan, same as any other change, and is individually removable. `memory_path` itself is server-resolved from config, never agent-supplied, so the agent cannot aim a note at an arbitrary file.
-
-Raises `ValueError` if `note` is blank or longer than 500 characters. Rather than erroring, silently **skips** staging (returns `{"skipped": True, "reason": ...}`, no op added) when: the plan already has 10 memory notes staged, an equivalent note (case/whitespace-insensitive) is already staged in this plan, an equivalent note is already recorded in `memory.md`, or `memory.md` is already at its read cap (`MAX_SNIPPET_CHARS`) — writing further would be invisible to future runs since `_load_memory` head-truncates at that same cap.
-
-At `execute_plan` time the op reuses the standalone, self-journaling `append_memory_note()` function: it appends one dated, provenance-tagged line (`- [YYYY-MM-DD] (telcontar) <note>`, with a file header prepended on the very first write) and journals `{op_type: "memory_note", src, dst: "", note, offset, bytes, timestamp}` — `offset`/`bytes` are the exact byte range written, letting `undo_last` truncate the file back precisely. `execute_plan`'s own `memory_path` parameter (server-supplied via config, not model-facing — the MCP-exposed signature stays just `execute_plan(plan_id: str)`) is required only if the plan contains a `memory_note` op.
-
-**Returns:** `{plan_id, op_id, op_type, src, dst, status, ops_count}` on success — `src` is the memory file's path, `dst` is `""` — or `{plan_id, skipped: True, reason}` when silently skipped (see above).
-
-**Safety category:** Plan-building — stages an op, does not touch disk. The actual write happens only inside `execute_plan`, subject to the same `APPROVAL_MODE` gating as every other op.
-
----
-
-## Gated execution tools
-
-Execute operations or write output. `execute_plan` is the sole tool subject to `APPROVAL_MODE` — it applies every kind of staged op (`rename`, `move`, `quarantine`, `create_file`, `update_file`, `create_dir`, `archive_document`, `compress_quarantine`, `memory_note`), and is gated in `always` and `destructive_only`, auto-approved in `never`. As of the plan-flow security hardening (M1), **every filesystem-mutating tool is staged via a `propose_*` call and applied only through `execute_plan`** — there is no tool left that mutates the filesystem directly. `write_index`, `write_summary`, and `write_folder_readme` write output directly and are never gated, in any mode.
-
-### `execute_plan`
-
-```python
-execute_plan(plan_id: str) -> dict
-```
-
-Apply all operations in an `approved` plan.
-
-- Each op is retried up to **3 times** on transient OS errors
-- Non-retryable errors (`ValueError`, `FileNotFoundError`, `FileExistsError`) fail immediately
-- More than **3 cumulative failures** trigger a **hard stop** — execution halts, a `hard_stop` entry is appended to the journal, and the plan transitions to `stopped`
-- On success, each op is appended to the undo journal and the registry is path-reconciled
-- `archive_document` and `compress_quarantine` ops reuse the standalone functions of the same name, which self-journal under their own `op_type` (`quarantine` and `compress` respectively) instead of the generic per-op entry `execute_plan` writes for other op types; `memory_note` ops likewise reuse a standalone, self-journaling function (`append_memory_note`) but journal under their own `op_type`, `memory_note`, unchanged
-- Ops chained within the same run resolve correctly: if an earlier op already relocated a file (e.g. a `rename` followed by a `move` on the same original path), the later op is applied to the file's current location, not its original path
-- Execution order is not strictly plan order: all `create_dir` ops run first (each group keeping its authored relative order), then every other op type — so a `move` into a not-yet-existing folder always finds it created regardless of how the two ops were interleaved when proposed. The `move` executor also creates its destination directory itself (`mkdir(parents=True, exist_ok=True)`) before checking for collision, as a second line of defense. Neither the persisted plan file nor the approval-modal display order is affected — only this run's internal iteration order
-- **Empty-folder sweep (Y6, GH #57):** after the op loop, provided a `target_dir` was set for this run (every host call site sets it), any directory left empty by a completed `move`/`quarantine`/`archive_document` op — never `rename`, and never a directory this same plan created via `create_dir` — is disposed of per `EMPTY_FOLDER_POLICY`: `"quarantine"` (default — moves the folder into `QUARANTINE_DIR`, falling back to an in-place `_empty_`-prefixed rename on any `OSError`), `"rename"` (always in-place), or `"off"` (sweep disabled). Processing is deepest-first and re-queues a disposed folder's parent, so a multi-level hollow shell collapses fully. The target root, anything outside it, `QUARANTINE_DIR` (or an ancestor/descendant of it), and `.organizer` are never swept. Each disposed folder is journaled under the existing `quarantine`/`rename` `op_type`, with two extra fields: `target_kind: "dir"` and `reason: "emptied_by_plan"` — `undo_last` reverses it with no new code path. Treated as a fully journaled, automatic consequence of the already-approved moves, not a new op requiring its own approval. Skipped entirely on a hard stop.
-
-**Returns:**
-
-| Field | Type | Description |
-|---|---|---|
-| `plan_id` | str | UUID |
-| `state` | str | Final plan state (`done`, `failed`, `stopped`) |
-| `ops_completed` | int | Successfully executed ops |
-| `ops_failed` | int | Failed ops |
-| `hard_stop` | bool | True if execution was cut short |
-| `ops` | list | Full op list with per-op status and error |
-| `emptied_folders` | list | (Y6) One `{path, action, dst, error}` dict per folder the sweep disposed of or attempted — `action` is `"quarantined"`, `"renamed"`, or `"skipped"` (on an `OSError`, with `error` set). `[]` when nothing was swept, including when `target_dir` is unset or `EMPTY_FOLDER_POLICY` is `"off"`. Always present, even on the hard-stop early return. |
-
-**Safety category:** Gated execution — the host routes this call through the approval callback in `always` and `destructive_only`; in `never` it is auto-approved. This is the only tool ever subject to `APPROVAL_MODE`.
-
----
-
-### `write_index`
-
-```python
-write_index(path: str) -> dict
-```
-
-Walk the directory at `path` and emit:
-
-- `INDEX.md` — ASCII tree + changelog from the undo journal
-- `manifest.json` — structured file metadata
-
-Skips `INDEX.md`, `manifest.json`, `SUMMARY.md`, and `.organizer` (the run's own memory, P2) from the tree. The quarantine folder is deliberately **not** skipped — it stays visible in the written `INDEX.md` so a human reviewing results can see it; only agent-facing discovery (`walk_tree`) hides it.
-
-**Returns:** `{index, manifest}` — absolute paths of the two files written.
-
----
-
-### `write_summary`
-
-```python
-write_summary(path: str, content: str) -> dict
-```
-
-Write `content` (LLM-composed prose) to the active output sink(s) declared in the profile's `[sinks] default` list. The agent calls this after composing the summary narrative itself.
-
-The built-in `local_markdown` sink persists the content as `SUMMARY.md` in the directory at `path`. External sinks are gated behind `EGRESS_ALLOW_EXTERNAL_SINKS` and are provided as separate MCP integrations — they are not built into this codebase.
-
-**Returns:** When a single sink is active, returns that sink's result dict directly. When multiple sinks are active, returns `{"sinks": [<result per sink>, ...]}`.
-
-**Safety category:** Writes to disk and/or external destinations. Not gated by `APPROVAL_MODE` — runs immediately in every mode.
-
----
-
-### `write_folder_readme`
-
-```python
-write_folder_readme(path: str, content: str) -> dict
-```
-
-Write `content` (LLM-composed prose) to the active output sink(s) declared in the profile's `[sinks] default` list. Called once per meaningful folder during the SYNTHESIZE phase — the agent composes one or two paragraphs naming what the folder holds and its role in the organized tree, drawn from the documents recorded there.
-
-The built-in `local_markdown` sink writes to `README.md` inside the folder at `path`. Behaviour of the local sink:
-
-- Overwrites any existing `README.md` in the folder (idempotent re-runs safe)
-- Creates the folder and any missing parent directories if they do not exist
-- Skips empty or trivial folders — it is the agent's responsibility not to call this for them
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| `path` | str | Absolute path to the folder that should receive a `README.md` (for the local sink) |
-| `content` | str | Markdown prose composed by the LLM |
-
-**Returns:** When a single sink is active, returns that sink's result dict directly (`{written}` for `local_markdown`). When multiple sinks are active, returns `{"sinks": [<result per sink>, ...]}`.
-
-**Safety category:** Writes to disk and/or external destinations. Not gated by `APPROVAL_MODE` — runs immediately in every mode.
-
----
-
-## Recovery
-
-`undo_last` is **not** an MCP tool — it is not registered with the server, so the agent has no way to call it. As of the plan-flow security hardening (M1), undo is a direct, user-triggered action in the web UI only: the journal dialog (`host/web/journal.py`, opened via the run page's "Journal" toolbar button) has an "Undo last operation" button that calls `server.tools.undo_last` directly, bypassing the MCP layer entirely.
-
-`undo_last(journal_path, plans_dir) -> dict` reverts the most recent journaled operation by inverting it and removing the journal entry:
-
-| `op_type` | Reversal action |
+| URI | Content |
 |---|---|
-| `rename` | Rename back to original name |
-| `move` | Move back to original directory |
-| `quarantine` | Move back from quarantine to original path |
-| `create_file` / `update_file` | Delete the file this op wrote (does not restore prior content an `overwrite=True` update replaced) |
-| `create_dir` | No-op — idempotent by design, the directory is left in place |
-| `hard_stop` | Entry removed (no file operation needed; failed ops were never executed) |
-| `compress` | Each original file is restored from the archive into its recorded `src` path, then the zip is deleted. All targets are pre-checked for collisions before any file is written — a mid-way collision cannot leave files in a half-restored state. |
+| `tct://kb/status` | Base status, the same as `kb_status`. Subscribable: notified when a job ends or the watcher sees a disk change. |
+| `tct://kb/log` | Recent history. |
+| `tct://kb/memory` | The base memory (`.tct/memory.md`): `{text, chars}`. |
+| `tct://kb/profile` | The profile view: document types, fields to produce, concept types, roles, knowledge unit types, guidance text. |
+| `tct://kb/glossary` | Validated concepts and their aliases. |
+| `tct://kb/readme` | The identity sheet of the base. |
+| `tct://kb/taxonomy` | The latest taxonomy version, with document counts and gaps with the disk. |
+| `tct://kb/policy` | The approval mode, the policy in force (else the newest) and the versions. |
+| `tct://kb/check` | The health check: one finding per kind. |
+| `tct://doc/{doc}` | A document record, the same as `doc_get`. |
+| `tct://doc/{doc}/text` | The extracted text, the same as `doc_text` (policy-checked). |
+| `tct://concept/{concept}` | A concept; a merged concept answers with the concept it was merged into. |
+| `tct://bundle/{bundle_id}` | A bundle. |
+| `tct://job/{job_id}` | A job, the same as `job_status`. |
+| `ui://tct/plan`, `ui://tct/taxonomy`, `ui://tct/review`, `ui://tct/bundle`, `ui://tct/subgraph`, `ui://tct/dashboard` | The MCP App views. |
 
-Raises if the target path already exists (no-overwrite guarantee applies to undo as well). For `compress` undo, if the archive file is missing and originals were deleted, an error is returned.
+Details: [Resources](../developer/v2/specs/mcp-surface.md#resources-tct).
 
-**Returns:** `{undone: <original entry>}` on success, or `{undone: null, error: "..."}` on failure.
+## Prompts
 
-See [Security Model](../developer/security-model.md) (finding S1) for why undo was moved out of the agent's reach, and [Plan Lifecycle](../developer/internals/plan-lifecycle.md) for the full reversal mechanics.
+Prompt ids are English and the same in every language. Title, description and text come in English,
+French and German. The language is chosen when the server starts: `tct mcp --lang`, else `lang` in
+the base's `.tct/kb.toml`, else `language` in the user config, else English. Every prompt takes an
+optional `instructions` argument.
 
----
-
-## Document registry tools
-
-### `record_document`
-
-```python
-record_document(
-    checksum: str,
-    path: str,
-    title: str,
-    type: str,
-    summary: str,
-    provenance: str,
-    date: str | None = None,
-    entities: list[dict] | None = None,
-    attributes: dict | None = None,
-    status: str = "active",
-) -> dict
-```
-
-Upsert an analyzed document into the registry. Validates `type` against the active profile's document type vocabulary and validates entity `role` values against the profile's role taxonomy.
-
-`entities` is a list of `{name, role, kind}` dicts. `role` must be one of the profile's `role_taxonomy` values.
-
----
-
-### `record_document_batch`
-
-```python
-record_document_batch(documents: list[dict]) -> dict
-```
-
-Batch form of `record_document`: upsert many analyzed documents into the registry in one MCP round trip instead of one call per document. Each item in `documents` has the same shape as `record_document`'s parameters (`checksum`, `path`, `title`, `type`, `summary`, `provenance`, `date`, `entities`, `attributes`, `status`). Validated with the exact same rules and error strings as `record_document` (shared via an internal `_validate_and_build_record` helper). One invalid document — bad `type`, bad entity `role`, or an entity missing `name` — never fails the whole batch: its error is collected instead of raised, keyed by its positional `index` in the input list (a failure may carry a missing or blank checksum/path, so position is the only safe correlation key).
-
-**Returns:** `{"recorded": [record_dict, ...], "errors": [{"index", "checksum", "path", "error"}, ...]}`.
-
-!!! note
-    The registry is loaded once and saved once for the whole batch, not once per document — a deliberate efficiency trade-off; a mid-batch crash persists nothing. This differs from `read_file_batch`/`extract_text_batch`/`compute_checksum_batch`: this is a **mutating** tool, so it is *not* in `QUERY_ALLOWED_TOOLS` (query mode is read-only). Its per-document path confinement check also behaves differently from the read-only batch tools: `record_document_batch` runs `check_within_root` for every document's `path` *before* calling into `server.tools`, and a `PermissionError` on any one path raises immediately and aborts the whole call — it does not degrade to a per-item `{"error": ...}` entry the way a disallowed path does in `read_file_batch`/`extract_text_batch`/`compute_checksum_batch`.
-
-!!! note "Second caller (P5/P6)"
-    As of the stateless per-batch analyzer (P5), `host/agent.py`'s `_analyze_new_documents` also calls this tool — once per analyzed batch, with the model-derived fields (title/type/summary/provenance/date/entities) rejoined to host-authoritative `checksum`/`path` by positional index, never by any identifier the model itself returns. No new registry-write code was added for this; it reuses this same tool. As of P6, this analyzer is wired into `run_agent_loop`, and `ORGANIZE_DENIED_TOOLS` excludes `record_document_batch` from the ORGANIZE-phase model's own toolset — so in a live organize run this host-orchestrated call is now the *only* way this tool is ever reached (it was never in `QUERY_ALLOWED_TOOLS` either, being a mutating tool).
-
----
-
-### `get_document`
-
-```python
-get_document(checksum: str) -> dict | None
-```
-
-Return a single registry record by checksum, or `null` if not found.
-
----
-
-### `lookup_documents`
-
-```python
-lookup_documents(checksums: list[str]) -> dict
-```
-
-Batch form of `get_document`: look up many checksums against the registry in one round trip instead of one `get_document` call per checksum. Takes no `path` argument, so it needs no confinement/egress guard — it is a pure registry read, the same trust level as `get_document`/`list_documents` (P3).
-
-**Returns:** `{checksum: record | null}`, keyed by the exact checksum strings passed in — mirrors `compute_checksum_batch`'s keyed-by-input contract.
-
----
-
-### `rehome_documents`
-
-```python
-rehome_documents(paths: dict[str, str]) -> dict
-```
-
-Update registry records' recorded `path` directly by checksum (P4). `paths` maps `checksum -> new_path`. Unlike `execute_plan`'s automatic reconciliation (which matches a record by its file's *old* path after a `rename`/`move`/`quarantine` op), `rehome_documents` looks the record up directly by checksum and rewrites it — used by the deterministic host pre-pass (`host/agent.py`'s `run_prepass`) to reconcile a document whose on-disk location no longer matches what the registry has recorded (e.g. moved manually between runs), independently of any plan.
-
-**Parameters:**
-
-| Name | Type | Description |
+| Id | Title (en / fr / de) | Skill |
 |---|---|---|
-| `paths` | dict[str, str] | Maps a document's checksum to its new on-disk path |
-
-**Returns:** `{"updated": [checksum, ...], "missing": [checksum, ...]}` — `updated` lists every checksum that had a matching registry record (now rewritten); `missing` lists any checksum with no record.
-
-!!! note
-    Every value in `paths` (the new path) is checked with `check_within_root` before the call proceeds — same confinement floor as every other path-taking tool (see "Path confinement" above).
-
-**Safety category:** Registry mutation — a pure metadata update (like `record_document`/`record_document_batch`), not a filesystem operation. No plan, no journal entry, and not gated by `APPROVAL_MODE`: it reconciles bookkeeping data, it never touches a file on disk.
-
----
-
-### `list_documents`
-
-```python
-list_documents() -> list[dict]
-```
-
-Return all document records, oldest first (by `first_seen`).
-
----
-
-### `get_registry`
-
-```python
-get_registry() -> dict
-```
-
-Return the entire registry as `{documents: {checksum: record, ...}}`. Useful for the agent to reason holistically over all analyzed documents.
-
----
-
-### `find_duplicates`
-
-```python
-find_duplicates() -> list[list[dict]]
-```
-
-Return clusters of candidate duplicate documents. Two documents are clustered if:
-
-- Their normalized titles are identical (exact match), **or**
-- They share the same `type` and their title-token Jaccard similarity ≥ 0.6
-
-Clusters have size > 1. The agent judges which to keep or quarantine — the server provides candidates, not verdicts.
-
----
-
-### `find_modified_documents`
-
-```python
-find_modified_documents() -> list[list[dict]]
-```
-
-Return groups of documents sharing a normalized title but with **different checksums** (same content family, different versions). The agent uses this to identify the latest version and quarantine older ones.
-
----
-
-## Archived-documents journal tools
-
-Inspect the archive log — the durable record of *why a document left active memory*, distinct from the undo journal (reversible file ops) and the event journal (project narrative). Withdrawing a document is staged via [`propose_archive_document`](#propose_archive_document) (see Plan-building tools above) and only takes effect through `execute_plan` — `archive_document` itself is not directly callable by the agent.
-
-### `list_archived`
-
-```python
-list_archived() -> list[dict]
-```
-
-Return all entries from the archive log at `ARCHIVE_PATH` in chronological (append) order. Returns an empty list if no documents have been archived yet.
-
-**Returns:** list of `{checksum, title, reason, src, dst, archived_at}` records.
-
-- `src`: original file path at the time of archiving
-- `dst`: path in quarantine, or `null` if the file was not present
-- `archived_at`: ISO 8601 UTC timestamp
-
----
-
-## Event journal tools
-
-Record and retrieve the project narrative log. Each event is a short, verb-led sentence stamped with the date it occurred. The event journal is distinct from the undo journal: it captures *what happened in the project*, not reversible file operations.
-
-### `create_event`
-
-```python
-create_event(sentence: str, date: str | None = None) -> dict
-```
-
-Append a verb-led project event to the event journal at `EVENTS_PATH`. The file is created (including parent dirs) on first write.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| `sentence` | str | Short, verb-led statement of the event (non-empty) |
-| `date` | str \| None | ISO `YYYY-MM-DD` date the event occurred; `null` if unknown |
-
-**Returns:** the full event record `{event_id, sentence, date, created_at}`.
-
-- `event_id`: UUID (str)
-- `created_at`: ISO 8601 UTC timestamp when the event was recorded
-
----
-
-### `list_events`
-
-```python
-list_events() -> list[dict]
-```
-
-Return all recorded project events from `EVENTS_PATH` in chronological (append) order. Returns an empty list when no events have been recorded yet.
-
-**Returns:** list of `{event_id, sentence, date, created_at}` records.
-
----
-
-## Knowledge graph tools
-
-A derived, reproducible projection of the document registry and event journal into a node/edge graph persisted at `GRAPH_PATH` (default `.organizer/graph.json`). The graph holds no independent state — it can be rebuilt at any time from the registry and events.
-
-**Node kinds:**
-
-| Kind | Id format | What it represents |
-|---|---|---|
-| `document` | `doc:{checksum}` | One node per registry record |
-| `entity` | `entity:{normalized_name}` | Deduplicated person/org; carries the union of all roles it appears under across documents |
-| `event` | `event:{event_id}` | One node per recorded project event |
-
-**Edge types:**
-
-| Type | Direction | Description |
-|---|---|---|
-| *(role value, e.g. `author`, `mentioned`)* | doc → entity | Links a document to each of its entities; `type` is the entity's role on that document |
-| `co_occurrence` | entity ↔ entity | Connects pairs of entities that appear on the same document; `weight` = number of shared documents |
-| `mentions` | event → entity | Links an event to any entity whose normalized name appears in the event sentence |
-
-### `build_graph`
-
-```python
-build_graph() -> dict
-```
-
-Rebuild the knowledge graph from the current registry and event journal, persist it to `GRAPH_PATH`, and return the result. Safe to call repeatedly — each call produces a deterministic result and overwrites the previous file.
-
-**Returns:** `{nodes, edges}` where each node is a dict with at least `{id, kind}` and each edge is `{src, dst, type}` (plus `weight` for `co_occurrence` edges).
-
----
-
-### `get_graph`
-
-```python
-get_graph() -> dict
-```
-
-Return the most recently persisted graph without rebuilding it. Returns `{nodes: [], edges: []}` if `build_graph` has never been called.
-
-**Returns:** `{nodes, edges}` — same shape as `build_graph`.
-
----
-
-### `get_actors`
-
-```python
-get_actors() -> list[dict]
-```
-
-Return the project's main actors — entity nodes ranked by centrality, capped at the active profile's `salient_cap`. `build_graph` must be called first; if no graph has been persisted the list is empty.
-
-**Ranking criteria** (applied in order, all ties break deterministically on lowercased name):
-
-1. Number of documents referencing the entity (`document_count`) — primary signal
-2. Total co-occurrence weight across all shared-document entity pairs (`cooccurrence_weight`)
-3. Number of event sentences containing the entity's normalized name (`mention_count`)
-
-**Returns:** list of actor dicts, most central first:
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | str | Node id (`entity:{normalized_name}`) |
-| `name` | str | Display name as recorded in the registry |
-| `entity_kind` | str | `"person"` or `"org"` (profile-defined) |
-| `roles` | list[str] | Union of all roles this entity appears under across documents |
-| `document_count` | int | Number of documents that reference this entity |
-| `cooccurrence_weight` | int | Sum of co-occurrence edge weights involving this entity |
-| `mention_count` | int | Number of event sentences that contain the entity's normalized name |
-
-The list is capped at `salient_cap` from the active profile (`[entities]` section). A `salient_cap` of `0` or negative returns all actors without a cap.
-
----
-
-## Tool availability by phase
-
-| Tool | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 |
-|---|---|---|---|---|---|---|---|---|
-| `list_dir`, `read_file`, `extract_text` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `compare_documents` | — | — | — | — | — | — | ✓ | ✓ |
-| `compute_checksum` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `create_plan`, `get_plan`, `list_plans`, `approve_plan` | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `propose_rename`, `propose_move`, `propose_quarantine` | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `execute_plan`, `review_plan` | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `record_document`, `get_document`, `list_documents` | — | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `get_registry`, `find_duplicates`, `find_modified_documents` | — | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `write_index`, `write_summary` | — | — | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `write_folder_readme` | — | — | — | — | — | — | ✓ | ✓ |
-| `create_event`, `list_events` | — | — | — | — | — | ✓ | ✓ | ✓ |
-| `build_graph`, `get_graph` | — | — | — | — | — | ✓ | ✓ | ✓ |
-| `get_actors` | — | — | — | — | — | ✓ | ✓ | ✓ |
-| `list_archived` | — | — | — | — | — | ✓ | ✓ | ✓ |
-
-!!! note "Since removed / restructured (M1 security hardening)"
-    This table predates the plan-flow gating change and does not carry phase columns for it. `move_file`, `rename_file`, `create_file`, `update_file`, `create_dir`, `archive_document`, `compress_quarantine`, and `undo_last` were removed from the agent-callable surface entirely. Their functionality now goes through `propose_create_file`, `propose_update_file`, `propose_create_dir`, and `propose_archive_document`/`propose_compress_quarantine` (staged like every other op, applied only via `execute_plan`); `undo_last` is now a web-UI-only user action (see [Recovery](#recovery) above).
+| `discover` | Discover the knowledge base / Découvrir la base / Wissensbasis erkunden | `tct-discover` |
+| `ask` | Ask the knowledge base / Interroger la base / Wissensbasis befragen | `tct-dialogue` |
+| `taxonomy` | Build a classification plan / Construire un plan de classement / Ablageplan erstellen | `tct-taxonomy` |
+| `ventilate` | File new documents / Ventiler les nouveaux fichiers / Neue Dateien einordnen | `tct-ventilate` |
+| `bundles` | Group related documents / Constituer des bundles / Dokumente bündeln | `tct-bundles` |
+| `capitalise` | Capitalise knowledge / Capitaliser / Wissen sichern | `tct-capitalise` |
+| `check` | Health check / Bilan de santé / Gesundheitscheck | `tct-check` |
+
+`ask` also takes `question`. Details: [Prompts](../developer/v2/specs/mcp-surface.md#prompts).
+
+## Skills
+
+The skills ship in the package (`telcontar/plugin/skills/`, Agent Skills format). `tct install`
+copies them to the runtimes that have a skills folder. A test checks that each skill names only tools
+that exist.
+
+| Skill | Journey |
+|---|---|
+| `tct-analyse-document` | Analyse documents: the fields of the profile, at depth `L2` or `L3`. |
+| `tct-discover` | Discover what a base is about from a small sample; write its identity sheet. |
+| `tct-dialogue` | Answer a question from the graph and the passages, with sources. |
+| `tct-taxonomy` | Build the taxonomy with the user, then propose where each document goes. |
+| `tct-ventilate` | File documents into the taxonomy. |
+| `tct-bundles` | Gather the documents about one subject; surface versions, copies and contradictions. |
+| `tct-capitalise` | Say what each document is still worth, keep its knowledge, set the rest aside. |
+| `tct-check` | Health check: duplicates, old versions, contradictions, filing, names. |

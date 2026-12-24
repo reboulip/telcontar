@@ -1,0 +1,104 @@
+name: CI (Windows)
+
+# The 2.x core has Windows-only code paths (junction escape, case-insensitive names, sharing
+# violations, long paths, cloud-only files, the registry), and the daemon uses a named pipe, WMI
+# and job objects.
+# The Linux job in ci.yml cannot exercise them.
+# Scope: the 2.x suites only, on x64 and ARM64. Runs on pull requests to main, on pushes to develop, on pushes to a
+# `feat/**` branch that touches code only Windows can check, and by hand.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [develop, "feat/**"]
+    paths:
+      - "telcontar/daemon/**"
+      - "telcontar/mcp/**"
+      - "telcontar/core/**"
+      - "telcontar/web/**"
+      - "telcontar/agent/**"
+      - "telcontar/install/**"
+      - "tests/install/test_explorer_windows.py"
+      - "tests/conftest.py"
+      - "tests/agent/**"
+      - "tests/web/**"
+      - "tests/daemon/**"
+      - "tests/mcp/**"
+      - "tests/contract/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/ci-windows.yml"
+  workflow_dispatch:
+
+jobs:
+  core-windows:
+    # x64 and ARM64 (D-14: the maintainer's laptop is ARM64). Both run the same suites.
+    name: 2.x core, daemon and contract tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    env:
+      TCT_REQUIRE_GRAPH_ENGINES: "1"  # both graph engines must run here: no silent skip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # relate-db has no win_arm64 wheel on PyPI: uv builds its sdist (Rust, and clang for ring), and
+      # setup-uv's cache keeps the wheel for later runs (about 6 minutes the first time).
+      - name: Rust and LLVM for the relate-db sdist (ARM64)
+        if: matrix.os == 'windows-11-arm'
+        shell: powershell
+        run: |
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          rustup default stable
+          Add-Content $env:GITHUB_PATH "$env:ProgramFiles\LLVM\bin"
+          rustc --version
+
+      # LadybugDB loads OpenSSL DLLs that the runner's own Python does not ship, but a uv-managed
+      # Python does (POC-1): so x64 uses a managed Python.
+      - name: Install dependencies
+        run: uv sync --group dev --group test --python-preference only-managed
+
+      - name: Test the 2.x core, daemon, MCP and contract suites
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py --tb=short -q
+
+      - name: Smoke test the tct entry point
+        run: |
+          uv run tct --version
+          uv run python -c "import lxml.etree, openpyxl, pypdfium2, xlrd; print('extraction stack imports')"
+
+      # The cross-user proof of the pipe (S8, other user): the real daemon, a new local account that
+      # is not an administrator. A runner is an admin on a server SKU, so a client PC at Gate G2 repeats it.
+      - name: Cross-user pipe check (the daemon refuses another OS user)
+        if: matrix.os == 'windows-latest'
+        shell: powershell
+        run: |
+          $env:TCT_HOME = "$env:TEMP\tct-xuser"
+          $started = uv run tct daemon --detach --json | Out-String | ConvertFrom-Json
+          $endpoint = $started.endpoint
+          if (-not $endpoint) { throw 'no endpoint in the daemon status' }
+          $same = powershell -ExecutionPolicy Bypass -File scripts\windows\probe_pipe.ps1 -PipeName $endpoint
+          $same
+          if (-not ($same -match '^CONNECTED')) { throw 'the owner could not connect' }
+          $secret = ConvertTo-SecureString ('Tc!9' + [guid]::NewGuid().ToString('N').Substring(0, 12)) -AsPlainText -Force
+          New-LocalUser tctother -Password $secret | Out-Null
+          Add-LocalGroupMember -Group Users -Member tctother
+          $credential = New-Object pscredential('.\tctother', $secret)
+          Copy-Item scripts\windows\probe_pipe.ps1 C:\Users\Public\
+          $p = Start-Process powershell.exe -Credential $credential -LoadUserProfile -Wait -PassThru `
+            -WorkingDirectory C:\Users\Public -RedirectStandardOutput "$env:TEMP\other.txt" `
+            -ArgumentList "-ExecutionPolicy Bypass -File C:\Users\Public\probe_pipe.ps1 -PipeName $endpoint"
+          $other = Get-Content "$env:TEMP\other.txt" -Raw
+          "other user: exit $($p.ExitCode): $other"
+          "### Cross-user pipe check`n`n- same user: $same`n- other user: $other" | Add-Content $env:GITHUB_STEP_SUMMARY
+          uv run tct daemon --stop
+          if (-not ($other -match 'UnauthorizedAccessException')) { throw 'the other user was not refused as expected' }

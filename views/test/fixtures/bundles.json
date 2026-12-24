@@ -1,0 +1,10 @@
+{
+  "batch_id": "current",
+  "kind": "bundles",
+  "total": 2,
+  "rows": [
+    {"doc_id": "B1", "path": "specs/spec-v3.docx", "title": "The billing specification", "proposal": {"value": "validated", "label": "validated", "confidence": 0.6, "stage": "sure"}, "alternatives": [{"value": "duplicate", "label": "copies/spec-v3.docx"}], "decided": null, "note": null},
+    {"doc_id": "B2", "path": "notes/plan.md", "title": "The migration plan", "proposal": {"value": "validated", "label": "validated", "confidence": 0.6, "stage": null}, "alternatives": [{"value": "superseded", "label": "notes/plan-old.md"}], "decided": null, "note": null}
+  ],
+  "options": [{"value": "validated", "label": "validated"}, {"value": "rejected", "label": "rejected"}]
+}
