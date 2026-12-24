@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/user-guide/profiles/">
+      
       
         <link rel="prev" href="../local-inference/">
       
@@ -861,6 +863,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#prepare-with-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ein Profil mit dem Assistenten vorbereiten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#wenn-sie-ein-feld-andern" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -997,7 +1010,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -1025,7 +1038,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2065,7 +2078,7 @@
 Konzepte und Wissenseinheiten zählen, wie Dateien heißen und mit welchen Vorlagen ein Ablageplan beginnt. Alles Fachliche steht dort: So dient dasselbe Programm einem Projektordner,
 den Papieren eines Haushalts oder einer Forschungsbibliothek.</p>
 <p>Ein Profil ist eine Markdown-Datei: ein YAML-Kopf (der geordnete Teil) und ein Markdown-Text (freie Regeln, die das Modell vor der Analyse eines Dokuments liest). Jeder Schlüssel steht
-in der <a href="../../reference/profile-schema/">Referenz des Schemas</a> (englisch).</p>
+in der <a href="../../reference/profile-schema/">Referenz des Schemas</a>.</p>
 <h2 id="mitgelieferte-profile">Mitgelieferte Profile<a class="headerlink" href="#mitgelieferte-profile" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2129,8 +2142,15 @@ in der <a href="../../reference/profile-schema/">Referenz des Schemas</a> (engli
 <p>Am einfachsten geht es in der App: <strong>Einstellungen → Profil dieser Basis bearbeiten</strong>. Sie zeigt ein Formular für den Kopf und ein Textfeld für den Text. Bei einer Basis mit
 mitgeliefertem Profil legt das Speichern eine <code>.tct/profile.md</code> an, die es erweitert, und die Basis wechselt dorthin. Ein Profil mit einem Fehler wird abgelehnt, mit dem Ort jedes
 Fehlers, und nichts wird geschrieben.</p>
-<p>Die Datei ist einfacher Text: Ein Assistent, der Dateien schreiben kann (zum Beispiel Claude Code), kann sie auf Ihre Bitte also auch entwerfen oder ändern. Telcontar hat dafür kein
-Werkzeug und prüft den Text beim Schreiben nicht: Öffnen Sie danach den Profil-Editor und speichern Sie, er zeigt jeden Fehler mit seinem Ort.</p>
+<h3 id="prepare-with-assistant">Ein Profil mit dem Assistenten vorbereiten<a class="headerlink" href="#prepare-with-assistant" title="Permanent link">&para;</a></h3>
+<p>Der Assistent kann die Dokumenttypen und Felder vorschlagen, die zu Ihren Dokumenten passen. In der App öffnen Sie <strong>Dialog</strong>, wählen <strong>Ein Profil vorbereiten</strong>, dann
+<strong>Senden</strong>. In einem anderen KI-Assistenten starten Sie den Prompt <code>profile</code> oder bitten darum. Eine Erkundung der Basis vorab gibt ein besseres Ergebnis.</p>
+<p>Er liest eine kleine Stichprobe und prüft seinen Entwurf, kann ihn aber nicht speichern. In der App klicken Sie auf <strong>Profil öffnen</strong>: Der Editor zeigt den Entwurf. Lesen Sie ihn,
+dann <strong>Profil speichern</strong>: Vorher ändert sich nichts. In einem anderen Client gibt er Ihnen den Entwurf, den Sie im selben Editor eingeben und speichern.</p>
+<p>Schon analysierte Dokumente behalten ihre Werte. Um sie mit den neuen Typen erneut zu lesen, bitten Sie den Assistenten, oder starten Sie
+<code>tct analyze --reproduce-by "*tct-analyse-document@*" --run</code>. Alle Felder werden neu erstellt, zu den vollen Kosten.</p>
+<p>Die Datei ist einfacher Text: Ein Assistent, der Dateien schreiben kann (zum Beispiel Claude Code), kann sie also auch direkt ändern. Telcontar prüft den Text dann nicht: Öffnen Sie
+danach den Profil-Editor und speichern Sie, er zeigt jeden Fehler mit seinem Ort.</p>
 <p>Die Profildatei reist mit dem Ordner, wie der Rest von <code>.tct/</code>.</p>
 <h3 id="wenn-sie-ein-feld-andern">Wenn Sie ein Feld ändern<a class="headerlink" href="#wenn-sie-ein-feld-andern" title="Permanent link">&para;</a></h3>
 <p>Jedes Feld hat eine eigene <code>version</code>. Erhöhen Sie sie von Hand, wenn sich die <strong>Bedeutung</strong> des Feldes ändert: Werte nach der alten Bedeutung werden <code>stale</code>, und <code>tct status</code> zählt sie.

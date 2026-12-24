@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/testing-validation/">
+      
       
         <link rel="prev" href="../migration-1x/">
       
@@ -882,7 +884,7 @@
   <span class="md-ellipsis">
     
   
-    Outils MCP (en anglais)
+    Outils MCP
   
 
     
@@ -910,7 +912,7 @@
   <span class="md-ellipsis">
     
   
-    Schéma des profils (en anglais)
+    Schéma des profils
   
 
     
@@ -2039,6 +2041,17 @@
     <span class="md-ellipsis">
       
         Phase 38: policy, Explorer menu, uninstall
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-39-the-assistant-and-the-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 39: the assistant and the app
       
     </span>
   </a>
@@ -3371,6 +3384,17 @@ in-memory registry and keyring.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="phase-39-the-assistant-and-the-app">Phase 39: the assistant and the app<a class="headerlink" href="#phase-39-the-assistant-and-the-app" title="Permanent link">&para;</a></h3>
+<p><code>tests/journeys/test_phase39_acceptance.py</code> runs in process on eight small text files, with a fake provider
+and a price of the user.</p>
+<ul>
+<li><strong>An analysis from the app</strong> (#88, #89). As the <code>app</code> actor: prepare, read the estimate, and check that no
+  request left; serve and cancel after the first document; prepare again (no document is <code>skipped</code>) and
+  finish; then depth <code>L3</code>. Every document has a type of the profile.</li>
+<li><strong>What the assistant is told</strong> (#91). In French: the instructions of the turn, then the help skill with the
+  French names of the screens. The answer of a real model is for Gate G6.</li>
+</ul>
+<p>The docstring of the file names the tests of the other issues, beside their code.</p>
 <h2 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">&para;</a></h2>
 <p><code>uv run python -m benchmarks.run &lt;name&gt;</code> runs one benchmark, from a source checkout only. The scripted ones
 measure the engine around a model, not the model.</p>

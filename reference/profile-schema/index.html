@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/reference/profile-schema/">
+      
       
         <link rel="prev" href="../mcp-tools/">
       
@@ -2429,7 +2431,9 @@ falls back to English, then to the id.</p>
 </tr>
 </tbody>
 </table>
-<p>A stored <code>type</code> value that the profile does not list is stale, with the reason <code>profile_mismatch</code>.</p>
+<p><code>doc_set_metadata</code> refuses a <code>type</code> value that the profile does not list, from any source, <code>human</code>
+included. A stored <code>type</code> value that the profile does not list is stale, with the reason
+<code>profile_mismatch</code>.</p>
 <h3 id="field-definition">Field definition<a class="headerlink" href="#field-definition" title="Permanent link">&para;</a></h3>
 <p>The key of the <code>fields</code> map is the field name. <code>doc_set_metadata</code> refuses a field that the profile
 does not define.</p>

@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/fr/user-guide/journeys/">
+      
       
         <link rel="prev" href="../how-it-works/">
       
@@ -790,6 +792,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prepare-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Préparer un profil
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#registres" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1022,7 +1035,7 @@
   <span class="md-ellipsis">
     
   
-    Outils MCP (en anglais)
+    Outils MCP
   
 
     
@@ -1050,7 +1063,7 @@
   <span class="md-ellipsis">
     
   
-    Schéma des profils (en anglais)
+    Schéma des profils
   
 
     
@@ -2092,7 +2105,8 @@ Chaque parcours a un <strong>prompt</strong> (pour le lancer), une <strong>comp�
 <ul>
 <li>dans votre assistant d'IA : demandez avec vos mots, ou lancez son prompt (dans Claude Code, une commande comme
   <code>/mcp__telcontar__discover</code>) ;</li>
-<li>dans l'application : <strong>Dialogue</strong>, choisissez le parcours, puis <strong>Envoyer</strong> (avec l'assistant intégré) ;</li>
+<li>dans l'application : <strong>Dialogue</strong>, choisissez le parcours, puis <strong>Envoyer</strong> (avec l'assistant intégré). Vous pouvez
+  ajouter vos mots ; seule une question en a besoin. Ctrl+Entrée (Cmd+Entrée sur un Mac) envoie aussi ;</li>
 <li>pour certains, depuis la ligne de commande ou le clic droit de Windows.</li>
 </ul>
 <p>Chaque parcours lit d'abord la fiche d'identité, l'état et la mémoire de la base. Tout changement de fichier passe
@@ -2149,10 +2163,19 @@ par un <a href="../how-it-works/#plans">plan</a>.</p>
 <td><code>tct-check</code></td>
 <td><code>tct duplicates</code>, <code>tct check</code></td>
 </tr>
+<tr>
+<td><a href="#prepare-profile">Profil</a></td>
+<td><code>profile</code></td>
+<td><code>tct-profile</code></td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <p>L'analyse a sa propre compétence, <code>tct-analyse-document</code> : les autres parcours s'en servent quand un document
 demande un <a href="../how-it-works/#knowledge-levels">niveau de connaissance</a> plus haut. <code>tct analyze</code> la prépare.</p>
+<p>Dans l'application, ouvrez le <strong>Tableau de bord</strong>, puis <strong>Analyser les documents</strong>. Choisissez ce qu'il faut
+lire, puis <strong>Voir l'estimation</strong>. Rien n'est envoyé avant que vous appuyiez sur <strong>Lancer</strong>. L'analyse
+s'arrête d'elle-même au double de l'estimation, et continue si vous quittez la page.</p>
 <hr />
 <h2 id="discovery">Découverte<a class="headerlink" href="#discovery" title="Permanent link">&para;</a></h2>
 <p><strong>But :</strong> savoir de quoi parle un dossier inconnu, en lisant le moins possible.</p>
@@ -2342,6 +2365,10 @@ contenu. Il ne change rien.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="prepare-profile">Préparer un profil<a class="headerlink" href="#prepare-profile" title="Permanent link">&para;</a></h2>
+<p><strong>But :</strong> des types de documents et des champs adaptés à vos documents.</p>
+<p>L'assistant lit la fiche d'identité et un petit échantillon, puis rédige un brouillon de <a href="../profiles/">profil</a>. Vous seul
+pouvez l'enregistrer : voir <a href="../profiles/#prepare-with-assistant">Préparer un profil avec l'assistant</a>.</p>
 <h2 id="registres">Registres<a class="headerlink" href="#registres" title="Permanent link">&para;</a></h2>
 <p><code>tct export</code> écrit quatre registres d'après la mémoire de la base, sans modèle : <strong>décisions</strong>, <strong>glossaire</strong> (concepts
 validés), <strong>acteurs</strong> et <strong>chronologie</strong>, plus <code>INDEX.md</code> et <code>manifest.json</code> à la demande. Ils vont dans

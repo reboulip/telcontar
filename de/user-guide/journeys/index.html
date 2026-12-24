@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/user-guide/journeys/">
+      
       
         <link rel="prev" href="../how-it-works/">
       
@@ -792,6 +794,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prepare-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ein Profil vorbereiten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#register" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1024,7 +1037,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -1052,7 +1065,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2093,7 +2106,8 @@ Starten), einen <strong>Skill</strong> (das Vorgehen des Modells) und <strong>We
 <ul>
 <li>in Ihrem KI-Assistenten: Bitten Sie in eigenen Worten, oder starten Sie den Prompt (in Claude Code ein Befehl wie
   <code>/mcp__telcontar__discover</code>);</li>
-<li>in der App: <strong>Dialog</strong>, den Ablauf wählen, dann <strong>Senden</strong> (mit dem eingebauten Assistenten);</li>
+<li>in der App: <strong>Dialog</strong>, den Ablauf wählen, dann <strong>Senden</strong> (mit dem eingebauten Assistenten). Eigene Worte sind
+  möglich; nötig sind sie nur für eine Frage. Strg+Eingabe (Cmd+Eingabe auf einem Mac) sendet ebenfalls;</li>
 <li>einige auch über die Befehlszeile oder das Rechtsklick-Menü von Windows.</li>
 </ul>
 <p>Jeder Ablauf liest zuerst Steckbrief, Zustand und Gedächtnis der Basis. Jede Änderung an Dateien geht durch einen
@@ -2150,10 +2164,19 @@ Starten), einen <strong>Skill</strong> (das Vorgehen des Modells) und <strong>We
 <td><code>tct-check</code></td>
 <td><code>tct duplicates</code>, <code>tct check</code></td>
 </tr>
+<tr>
+<td><a href="#prepare-profile">Profil</a></td>
+<td><code>profile</code></td>
+<td><code>tct-profile</code></td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <p>Die Analyse hat einen eigenen Skill, <code>tct-analyse-document</code>: Die anderen Abläufe nutzen ihn, wenn ein Dokument eine höhere
 <a href="../how-it-works/#knowledge-levels">Wissensstufe</a> braucht. <code>tct analyze</code> bereitet sie vor.</p>
+<p>In der App öffnen Sie die <strong>Übersicht</strong>, dann <strong>Dokumente analysieren</strong>. Wählen Sie, wie viel gelesen wird,
+dann <strong>Schätzung ansehen</strong>. Vor <strong>Starten</strong> wird nichts gesendet. Die Analyse hält beim Doppelten der
+Schätzung von selbst an und läuft weiter, wenn Sie die Seite verlassen.</p>
 <hr />
 <h2 id="discovery">Erkundung<a class="headerlink" href="#discovery" title="Permanent link">&para;</a></h2>
 <p><strong>Ziel:</strong> wissen, worum es in einem unbekannten Ordner geht, und dabei so wenig wie möglich lesen.</p>
@@ -2333,6 +2356,10 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 </tr>
 </tbody>
 </table>
+<h2 id="prepare-profile">Ein Profil vorbereiten<a class="headerlink" href="#prepare-profile" title="Permanent link">&para;</a></h2>
+<p><strong>Ziel:</strong> Dokumenttypen und Felder, die zu Ihren Dokumenten passen.</p>
+<p>Der Assistent liest den Steckbrief und eine kleine Stichprobe und entwirft ein <a href="../profiles/">Profil</a>. Speichern können
+nur Sie: siehe <a href="../profiles/#prepare-with-assistant">Ein Profil mit dem Assistenten vorbereiten</a>.</p>
 <h2 id="register">Register<a class="headerlink" href="#register" title="Permanent link">&para;</a></h2>
 <p><code>tct export</code> schreibt vier Register aus dem Gedächtnis der Basis, ohne Modell: <strong>Entscheidungen</strong>, <strong>Glossar</strong> (bestätigte Konzepte), <strong>Beteiligte</strong> und
 <strong>Zeitfolge</strong>, auf Wunsch auch <code>INDEX.md</code> und <code>manifest.json</code>. Sie kommen nach <code>.tct/notes/registers/</code>; mit <code>--to &lt;ordner&gt;</code> kommen sie durch einen Plan in

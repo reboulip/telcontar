@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/specs/document-state/">
+      
       
         <link rel="prev" href="../repository/">
       
@@ -2563,7 +2565,8 @@ document. <em>Code: <code>telcontar.core.commands.doc_write</code>.</em></p>
 producer?}</code> with at most 10 pieces of evidence.</p>
 <ul>
 <li>Every name must be a field of the profile. Otherwise the call is <code>invalid_argument</code> with <code>data.errors</code>, and <strong>nothing
-  is written</strong>.</li>
+  is written</strong>. The same holds for a <code>type</code> value that is not a document type of the profile, from any source, <code>human</code>
+  included; the error lists the valid ids.</li>
 <li>A caller may give the sources <code>excerpt</code>, <code>fulltext</code>, <code>local_classifier</code>, <code>local_llm</code> and <code>human</code>. The core deduces the
   others itself.</li>
 <li>A value that is not human needs a <code>confidence</code> and a <code>producer</code>. From <code>excerpt</code> or <code>fulltext</code> it also needs evidence,
@@ -2766,10 +2769,15 @@ weighted by the importance <code>i(f)</code> that the profile gives each field:<
 <li><strong>Read once.</strong> The key of a reading is the document, the depth and the hash of the fragment. A fragment is offered at
   most twice, and never again once its item is done. So an edited document is offered only its changed fragments, and
   <code>L3</code> after <code>L2</code> reads again.</li>
+<li><strong>What counts as an offer.</strong> A non-local actor reads a fragment of a served item with <code>doc.text</code>: the count goes up
+  once per serving, however many pages, and once for several worklists that wait for the same text. The item becomes
+  <code>read</code>. A batch that nobody reads, a blocked reading and a reading by a person (CLI, app) do not count. Within one
+  worklist an item is still served at most twice, read or not.</li>
 <li><strong>Reproduce.</strong> With <code>reproduce_by</code>, the fields of that producer are wanted again, and the read-once rule does not
   apply. An identical value keeps its time, so such an item is served twice and then skipped.</li>
 <li><strong>Serving.</strong> <code>worklist.next</code> gives whole items up to <code>batch_tokens</code>. Before each batch it checks every item against the
-  live base: gone or changed is <code>gone</code>; nothing more to find is <code>done</code>; offered twice is <code>skipped</code>.</li>
+  live base: gone or changed is <code>gone</code>; nothing more to find is <code>done</code>; served twice in this worklist, or no fragment left to
+  offer, is <code>skipped</code>.</li>
 <li><strong>Counts:</strong> <code>current</code>, <code>blocked</code> (the <a href="../safety-policy/#egress-dep-03">egress policy</a> would refuse the text), <code>skipped</code>
   and <code>failed</code>.</li>
 </ul>

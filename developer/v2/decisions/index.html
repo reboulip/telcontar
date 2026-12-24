@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/decisions/">
+      
       
         <link rel="prev" href="../">
       
@@ -1637,6 +1639,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adr-43-onenote-read-an-export-now-a-one-reader-only-if-users-need-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-43 — OneNote: read an export now, a .one reader only if users need it
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2938,7 +2951,9 @@ on a client machine is not tested; the zip covers it. Windows ARM64 gets its own
 new <code>telcontar/</code> package; useful 1.x modules (guards, extraction, egress, credentials) are
 <strong>ported</strong> into the core in Phases 29–30; <code>host/</code>, <code>server/</code>, <code>config/</code>, the NiceGUI app and the
 1.x test suite were deleted in Phase 31 (2026-12-06), when the MCP SDK v2 replaced <code>mcp&lt;2</code>
-(<code>mcp&gt;=2.3,&lt;2.4</code>). The <code>telcontar</code> script stays as an alias of <code>tct</code> until 3.0.</p>
+(<code>mcp&gt;=2.3,&lt;2.4</code>). The <code>telcontar</code> script stays as an alias of <code>tct</code> until 3.0.
+<strong>Amended 2026-12-24 (user decision):</strong> the maintenance of 1.x ends and <code>maint/1.x</code> goes away (ROADMAP, Gate G6). The
+migration of 1.x folders stays in the product.</p>
 <h3 id="adr-22-validation-on-synthetic-corpora-with-ground-truth">ADR-22 — Validation on synthetic corpora with ground truth<a class="headerlink" href="#adr-22-validation-on-synthetic-corpora-with-ground-truth" title="Permanent link">&para;</a></h3>
 <p><strong>Status:</strong> Accepted.
 <strong>Decision.</strong> All milestone checks that the specification phrases as "on real corpora" use
@@ -3218,13 +3233,20 @@ content id.
 during an analyze job, and <code>worklist.next</code> then re-checks the items. A <code>batch_tokens</code> passed together
 with <code>worklist_id</code> is ignored. An identical re-produced value is not rewritten (it keeps its time),
 so <code>reproduce_by</code> serves that item twice and then skips it. A worklist started by a local actor
-(<code>tct analyze</code>, actor <code>cli</code>) counts <code>blocked: 0</code> under local-only mode, because <code>egress.decide</code> runs
-for the actor that starts the job; the MCP runtime that reads the worklist is still refused on each
+without <code>embedded</code> (<code>tct analyze</code> without <code>--run</code>, actor <code>cli</code>) counts <code>blocked: 0</code> under local-only mode,
+because <code>egress.decide</code> runs for the actor that starts the job (amended 2026-12-24: with <code>embedded</code>, so
+with <code>tct analyze --run</code> and in the app, it runs for the embedded runtime); the MCP runtime that reads the worklist is still refused on each
 <code>doc_text</code> call, so no text leaks, but the estimate and the counts are optimistic. After a real
 daemon kill the ledger can hold the rows of one document twice (they are written before the
 checkpoint); the counts, the items and their order are safe, because the checkpoint state is
 reloaded from the store. The ledger is for reports only.
-<strong>Consequences.</strong> A second run over an unchanged base offers nothing and reads nothing. Tests for it
+<strong>Amendment (2026-12-24, Phase 39).</strong> An offer now counts when the runtime reads the text, not when
+the batch is served: a non-local <code>doc.text</code> on a served item adds one per (document, depth, text
+hash), once per serving, and the item takes the new status <code>read</code>. A batch nobody read costs its
+documents nothing. Within one worklist an item is still served at most <code>MAX_OFFERS</code> times. Items 1
+and 3 above read with this change. <code>state.db</code> migration 10 removes the offers of documents that no
+runtime read.</p>
+<p><strong>Consequences.</strong> A second run over an unchanged base offers nothing and reads nothing. Tests for it
 are in <code>tests/mcp/test_phase33_acceptance.py</code>. The offer record is local state: after <code>state.db</code> is
 set aside, the next analysis offers every fragment again.</p>
 <h3 id="adr-35-the-knowledge-graph-is-a-rebuildable-projection-of-the-records">ADR-35 — The knowledge graph is a rebuildable projection of the records<a class="headerlink" href="#adr-35-the-knowledge-graph-is-a-rebuildable-projection-of-the-records" title="Permanent link">&para;</a></h3>
@@ -3491,6 +3513,92 @@ checked: a crash there must not stop the daemon.
 <p><strong>Known limits.</strong> This is a separation, not a sandbox: the reader has the rights of the user. It has no memory limit. A
 text can differ from the one that markitdown gave in its layout (never in its words, on 1,330 files of the synthetic
 corpora). A text already in the cache is kept, so the fragments of a known document do not change.</p>
+<h3 id="adr-43-onenote-read-an-export-now-a-one-reader-only-if-users-need-it">ADR-43 — OneNote: read an export now, a <code>.one</code> reader only if users need it<a class="headerlink" href="#adr-43-onenote-read-an-export-now-a-one-reader-only-if-users-need-it" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-24 (study of Phase 39, issue #80). No code: way B is in the backlog of <code>ROADMAP.md</code>.
+<strong>Context.</strong> A business user asks that telcontar organise OneNote notebooks and answer questions about them. Facts
+found on 2026-12-24:</p>
+<ul>
+<li>A notebook kept on a disk is a folder. Each section is a <code>.one</code> file, which holds several pages.</li>
+<li>An online notebook (OneDrive, SharePoint, Teams) is <strong>not</strong> in the synced folder: the sync client shows an internet
+  shortcut in its place (<a href="https://support.microsoft.com/kb/2819334">Microsoft</a>). ADR-19 counts on file sync, so it does
+  not cover these notebooks.</li>
+<li>telcontar keeps a <code>.one</code> file in the inventory, without its text (read in the code). It reads the <code>.docx</code>, <code>.pdf</code> and
+  <code>.html</code> files that an export makes.</li>
+<li>OneNote for Windows exports a page, a section or a whole notebook
+  (<a href="https://support.microsoft.com/en-au/office/export-a-copy-of-a-page-section-or-notebook-0958461c-fc32-4659-9341-707d5a457e09">Microsoft</a>).
+  On the web and on a Mac, only one page at a time.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>Notebooks</th>
+<th>Systems</th>
+<th>Library and licence</th>
+<th>Network, secrets</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. The user exports sections to Word or PDF</td>
+<td>Local and online</td>
+<td>Export: Windows. Reading: all</td>
+<td>None to add</td>
+<td>None</td>
+<td><strong>Now</strong></td>
+</tr>
+<tr>
+<td>B. telcontar reads <code>.one</code></td>
+<td>Local, and online ones downloaded as files</td>
+<td>All</td>
+<td>See below</td>
+<td>None</td>
+<td><strong>If needed</strong>, after a proof of concept</td>
+</tr>
+<tr>
+<td>C. telcontar drives the OneNote app (COM)</td>
+<td>Those the app has open</td>
+<td>Windows, with the app</td>
+<td>None</td>
+<td>None</td>
+<td>No: one system, and a second program to depend on</td>
+</tr>
+<tr>
+<td>D. Microsoft Graph</td>
+<td>Online</td>
+<td>All</td>
+<td>An HTTP client</td>
+<td>An app registration, a sign-in by the user (<a href="https://learn.microsoft.com/en-us/graph/integrate-with-onenote">no app-only access since 2025-03-31</a>), network</td>
+<td>No: against ADR-19 and local execution</td>
+</tr>
+</tbody>
+</table>
+<p>Readers for way B:</p>
+<ul>
+<li><a href="https://pypi.org/project/aspose-note-foss/"><code>aspose-note-foss</code></a> 26.9.0: Python only, 55 KB, no dependency for reading,
+  so nothing to build for Windows ARM64. It gives pages, text, tables and attachments. Its licence file is MIT, but its
+  package metadata says <code>LicenseRef-Aspose-Split</code>: ask the publisher before using it. The project is one year old and
+  little used. It does not open encrypted sections.</li>
+<li><a href="https://github.com/msiemens/onenote.rs"><code>onenote_parser</code></a> 2.1 (Rust, MPL-2.0): reads the desktop format and the one
+  that OneDrive gives. Joplin's import is based on it. It has no Python package: telcontar would build and ship one for
+  each system.</li>
+<li><a href="https://pypi.org/project/pyOneNote/"><code>pyOneNote</code></a> and
+  <a href="https://github.com/volexity/one-extract"><code>one-extract</code></a> take out embedded files for security analysts, not the text.</li>
+</ul>
+<p><strong>Decision.</strong></p>
+<ol>
+<li><strong>Now: way A, with no code.</strong> Export the sections to Word or PDF into the base.</li>
+<li><strong>Way B only if the answers on issue #80 ask for it</strong> (many notebooks, or notes that change each week, so that an
+   export by hand does not hold). A proof of concept comes first. It passes when the licence is clear, when the reader
+   gives the text of both storage formats on real files, and when it runs in the reader process (ADR-42) on Windows x64
+   and ARM64.</li>
+<li>In way B a section is <strong>one document</strong> and its pages are <strong>fragments</strong>. telcontar can then file and search sections.
+   It does not move pages between sections, and it never writes a <code>.one</code> file.</li>
+<li>Ways C and D are not taken in 2.x.</li>
+</ol>
+<p><strong>Known limits.</strong> No reader was run in this study: what is said of them comes from their own pages. An export is a copy:
+it does not follow the notebook, and it must be made again after a change.</p>
 <hr />
 <h2 id="minor-decisions-from-the-register">Minor decisions from the register<a class="headerlink" href="#minor-decisions-from-the-register" title="Permanent link">&para;</a></h2>
 <table>

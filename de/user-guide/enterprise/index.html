@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/user-guide/enterprise/">
+      
       
         <link rel="prev" href="../profiles/">
       
@@ -1052,7 +1054,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -1080,7 +1082,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2276,21 +2278,24 @@ Datei ohne Administratorrechte wird übergangen (zwei PCs mit Windows 11); mit d
 geschehen.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">language</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;de&quot;</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">runtimes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;claude-code&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;vscode&quot;</span><span class="p">]</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">models</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;gliner25-multi-int4&quot;</span><span class="p">]</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;D:</span><span class="se">\\</span><span class="s2">Projekte</span><span class="se">\\</span><span class="s2">SIRH&quot;</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;is_it_project&quot;</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">check</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">[provider]</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;corp&quot;</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">base_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;https://api.mistral.ai/v1&quot;</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;mistral-5-nano&quot;</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># api_version = &quot;2024-10-21&quot;     # nur Azure OpenAI</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">key_env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;TCT_PROVIDER_KEY&quot;</span><span class="w">     </span><span class="c1"># die Umgebungsvariable mit dem Schlüssel</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">explorer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                  </span><span class="c1"># das Rechtsklick-Menü der Ordner (nur Windows)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">models</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;gliner25-multi-int4&quot;</span><span class="p">]</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;D:</span><span class="se">\\</span><span class="s2">Projekte</span><span class="se">\\</span><span class="s2">SIRH&quot;</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;is_it_project&quot;</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">check</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">[provider]</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;corp&quot;</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">base_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;https://api.mistral.ai/v1&quot;</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;mistral-5-nano&quot;</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># api_version = &quot;2024-10-21&quot;     # nur Azure OpenAI</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">key_env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;TCT_PROVIDER_KEY&quot;</span><span class="w">     </span><span class="c1"># die Umgebungsvariable mit dem Schlüssel</span>
 </code></pre></div>
 <ul>
 <li>Die Datei enthält nie einen Schlüssel: Ein Feld <code>key</code> wird abgewiesen, ebenso eine nicht gesetzte Variable <code>key_env</code>. Der Schlüssel kommt in den Schlüsselbund des Benutzers.</li>
 <li>Unbekannte Felder werden abgewiesen. Jedes Feld ist freiwillig.</li>
+<li><code>explorer = true</code> wird außerhalb von Windows abgewiesen (<code>not_supported</code>), vor jeder Änderung. <code>tct uninstall explorer</code>
+  entfernt das Menü.</li>
 <li><strong>Von telcontar 1.x.</strong> Ohne <code>[provider]</code> in der Datei und in telcontar 2 übernimmt die Einrichtung Adresse, Modell und Schlüssel von 1.x, wenn die Computerregeln sie erlauben. Eine <code>base</code>, die
   1.x geordnet hat, wird migriert. Die Liste der Änderungen nennt beides. Die Einstellungen von 1.x bleiben, wie sie sind.</li>
 <li>Dieselbe Datei ändert beim zweiten Lauf nichts.</li>

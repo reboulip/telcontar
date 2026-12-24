@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/user-guide/journeys/">
+      
       
         <link rel="prev" href="../how-it-works/">
       
@@ -781,6 +783,17 @@
     <span class="md-ellipsis">
       
         Duplicates and health check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare a profile
       
     </span>
   </a>
@@ -2091,7 +2104,8 @@ and <strong>tools</strong> (to act). You can start one:</p>
 <li>in your AI runtime: ask for it in your own words, or start its prompt (in Claude Code, prompts
   are slash commands such as <code>/mcp__telcontar__discover</code>);</li>
 <li>in the local app: <strong>Dialogue</strong>, pick the journey, then <strong>Send</strong> (this uses the
-  built-in runtime);</li>
+  built-in runtime). You can add your own words; only a question needs them.
+  Ctrl+Enter (Cmd+Enter on a Mac) also sends;</li>
 <li>for some journeys, from the command line or the Windows right-click menu.</li>
 </ul>
 <p>Every journey reads the base's identity sheet, status and memory first. Every file change goes
@@ -2148,10 +2162,19 @@ through a <a href="../how-it-works/#plans">plan</a>.</p>
 <td><code>tct-check</code></td>
 <td><code>tct duplicates</code>, <code>tct check</code></td>
 </tr>
+<tr>
+<td><a href="#prepare-a-profile">Profile</a></td>
+<td><code>profile</code></td>
+<td><code>tct-profile</code></td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <p>Analysis has its own skill, <code>tct-analyse-document</code>: the other journeys use it when a document
 needs a higher <a href="../how-it-works/#knowledge-levels">knowledge level</a>. <code>tct analyze</code> prepares it.</p>
+<p>In the app, open the <strong>Dashboard</strong>, then <strong>Analyse the documents</strong>. Choose how much to read, then
+<strong>See the estimate</strong>. Nothing is sent before you press <strong>Start</strong>. It stops by itself at twice the
+estimate, and goes on if you leave the page.</p>
 <hr />
 <h2 id="discovery">Discovery<a class="headerlink" href="#discovery" title="Permanent link">&para;</a></h2>
 <p><strong>Goal:</strong> know what an unknown folder is about, reading as little as possible.</p>
@@ -2345,6 +2368,10 @@ without reading any content again. It changes nothing.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="prepare-a-profile">Prepare a profile<a class="headerlink" href="#prepare-a-profile" title="Permanent link">&para;</a></h2>
+<p><strong>Goal:</strong> document types and fields that fit your documents.</p>
+<p>The assistant reads the identity sheet and a small sample, then drafts a <a href="../profiles/">profile</a>. Only you
+can save it: see <a href="../profiles/#prepare-a-profile-with-the-assistant">Prepare a profile with the assistant</a>.</p>
 <h2 id="registers">Registers<a class="headerlink" href="#registers" title="Permanent link">&para;</a></h2>
 <p><code>tct export</code> writes four registers built from the records, with no model: <strong>decisions</strong>,
 <strong>glossary</strong> (validated concepts), <strong>actors</strong> and <strong>chronology</strong>, plus <code>INDEX.md</code> and

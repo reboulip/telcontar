@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/user-guide/profiles/">
+      
       
         <link rel="prev" href="../local-inference/">
       
@@ -855,6 +857,17 @@
   
     <nav class="md-nav" aria-label="Adapt a profile to one base">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prepare-a-profile-with-the-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare a profile with the assistant
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#when-you-change-a-field" class="md-nav__link">
@@ -2131,9 +2144,18 @@ states only what changes:</p>
 text area for the body. On a base with a built-in profile, saving creates <code>.tct/profile.md</code> that
 extends it, and switches the base to it. A profile with an error is refused, with the place of
 each error, and nothing is written.</p>
-<p>The file is plain text, so an assistant that can write files (Claude Code, for example) can also draft or
-edit it when you ask. Telcontar has no tool for that and does not check the text as it is written: open the
-profile editor afterwards and save: it shows each error with its place.</p>
+<h3 id="prepare-a-profile-with-the-assistant">Prepare a profile with the assistant<a class="headerlink" href="#prepare-a-profile-with-the-assistant" title="Permanent link">&para;</a></h3>
+<p>The assistant can propose the document types and fields that fit your documents. In the app, open
+<strong>Dialogue</strong>, pick <strong>Prepare a profile</strong>, then <strong>Send</strong>. In another AI runtime, start the prompt <code>profile</code>
+or ask for it. A discovery of the base first gives a better result.</p>
+<p>It reads a small sample and checks its draft, but it cannot save it. In the app, click <strong>Open the profile</strong>:
+the editor shows the draft. Read it, then <strong>Save the profile</strong>: nothing changes before that. In another
+client, it gives you the draft, which you enter and save in the same editor.</p>
+<p>Documents already analysed keep their values. To read them again with the new types, ask the assistant, or
+run <code>tct analyze --reproduce-by "*tct-analyse-document@*" --run</code>. Every field is redone, at the full cost.</p>
+<p>The file is plain text, so an assistant that can write files (Claude Code, for example) can also edit it
+directly. Telcontar does not check the text then: open the profile editor afterwards and save, it shows each
+error with its place.</p>
 <p>The profile file travels with the folder, like the rest of <code>.tct/</code>.</p>
 <h3 id="when-you-change-a-field">When you change a field<a class="headerlink" href="#when-you-change-a-field" title="Permanent link">&para;</a></h3>
 <p>Each field definition has its own <code>version</code>. Raise it by hand when the <strong>meaning</strong> of the field

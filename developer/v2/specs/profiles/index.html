@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/specs/profiles/">
+      
       
         <link rel="prev" href="../safety-policy/">
       
@@ -1571,6 +1573,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-a-draft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking a draft
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-a-profile-with-the-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare a profile with the assistant
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#acceptance-criteria" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2268,6 +2292,29 @@ schema, and a text area for the body. <em>Code: <code>telcontar/core/commands/pr
 </ol>
 </li>
 <li><strong>The form</strong> covers only what the schema uses. It shapes the value; the server checks it.</li>
+</ul>
+<h2 id="checking-a-draft">Checking a draft<a class="headerlink" href="#checking-a-draft" title="Permanent link">&para;</a></h2>
+<p><strong><code>profile.check {kb, header, body}</code></strong> (read-only) makes the file text and checks it exactly as
+<code>profile.save</code> does, and writes nothing. It returns <code>{valid, errors, document_types}</code>:
+<code>document_types</code> lists the types of a valid draft, the inherited ones included. A
+<code>profile_validation</code> refusal comes back as <code>valid: false</code> with its errors; another refusal, such as
+<code>policy_locked</code>, is raised.</p>
+<p>The MCP tool <strong><code>profile_draft(header?, body?, kb?)</code></strong> lets an assistant prepare a profile. Without
+<code>header</code> it returns the <code>profile.get</code> result (<code>file</code>); with one, the <code>profile.check</code> result (<code>check</code>).
+No tool saves a profile: the user does, in the app.</p>
+<h2 id="prepare-a-profile-with-the-assistant">Prepare a profile with the assistant<a class="headerlink" href="#prepare-a-profile-with-the-assistant" title="Permanent link">&para;</a></h2>
+<p>The journey of the prompt <code>profile</code> and the skill <code>tct-profile</code>:</p>
+<ul>
+<li>The draft extends a shipped profile and holds only the differences; inherited entries stay (one with the
+  same <code>id</code> changes it, none can be removed). With a local profile already, it starts from that file, and
+  saving replaces the whole file. It never copies document text.</li>
+<li>In the app, the checked draft waits behind "Open the profile", which fills the editor
+  (<a href="../app-runtime/#dialogue">App &amp; runtime</a>). In another client, the user gets the draft and saves it with
+  the editor of <code>tct app</code>. Only the user saves.</li>
+<li>Documents already analysed keep their values. To read them again: <code>analyze</code> with
+  <code>{"reproduce_by": "*tct-analyse-document@*"}</code>, or <code>tct analyze --reproduce-by
+  "*tct-analyse-document@*" --run</code>; every field is redone, so the assistant gives the estimate and asks
+  first.</li>
 </ul>
 <h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>
 <ol>

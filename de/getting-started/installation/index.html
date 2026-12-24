@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/getting-started/installation/">
+      
       
         <link rel="prev" href="../../">
       
@@ -627,6 +629,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#explorer-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rechtsklick-Menü unter Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verify-a-download" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1069,7 +1082,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -1097,7 +1110,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2270,6 +2283,14 @@ Zip für ARM64 brauchen sie nicht.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>tct<span class="w"> </span>install<span class="w"> </span>--list<span class="w">     </span><span class="c1"># die Assistenten auf diesem Computer</span>
 </code></pre></div>
 <p>Um an telcontar selbst zu arbeiten, siehe <a href="../../developer/contributing/">Mitarbeiten</a> (englisch).</p>
+<h2 id="explorer-menu">Rechtsklick-Menü unter Windows<a class="headerlink" href="#explorer-menu" title="Permanent link">&para;</a></h2>
+<p>Ein Menü <strong>Telcontar</strong> auf den Ordnern im Windows-Explorer: die Übersicht öffnen, den Ordner erkunden, neue
+Dateien ablegen, ihn in Ihrem Agenten öffnen. Unter Windows 11 steht es unter <strong>Weitere Optionen anzeigen</strong>.
+Die Einrichtung bietet es an (die App und <code>tct setup</code>), in Ihrer Sprache. Sie können es auch selbst
+hinzufügen oder entfernen:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>tct<span class="w"> </span>install<span class="w"> </span>explorer
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>explorer
+</code></pre></div>
 <hr />
 <h2 id="verify-a-download">Einen Download prüfen<a class="headerlink" href="#verify-a-download" title="Permanent link">&para;</a></h2>
 <p>Jede Datei hat zwei Nachweise:</p>
@@ -2279,14 +2300,14 @@ Zip für ARM64 brauchen sie nicht.</p>
   gebaut hat.</li>
 </ul>
 <p>Prüfen Sie die Prüfsumme in PowerShell (die Antwort muss <code>True</code> sein):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
 </code></pre></div>
 <p>Unter Linux (<code>shasum -a 256 -c</code> unter macOS):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
 </code></pre></div>
 <p>Prüfen Sie die Bescheinigung mit der <a href="https://cli.github.com/">GitHub-Befehlszeile</a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
 </code></pre></div>
 <h3 id="liste-der-bestandteile-sbom">Liste der Bestandteile (SBOM)<a class="headerlink" href="#liste-der-bestandteile-sbom" title="Permanent link">&para;</a></h3>
 <p>Jede Version hat auch CycloneDX-SBOM-Dateien, jede mit <code>.sha256</code> und Bescheinigung:</p>
@@ -2350,7 +2371,7 @@ Schließen Sie diese Programme und öffnen Sie sie neu.</p>
 <h2 id="uninstall">Deinstallieren<a class="headerlink" href="#uninstall" title="Permanent link">&para;</a></h2>
 <p>Telcontar schreibt einiges außerhalb seines Ordners: Einträge in den Konfigurationsdateien Ihrer Assistenten, Skills, das
 Rechtsklick-Menü von Windows, Schlüssel im Schlüsselbund des Systems. Entfernen Sie zuerst das, dann das Programm.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
 </code></pre></div>
 <ol>
 <li>Es beendet den lokalen Dienst.</li>

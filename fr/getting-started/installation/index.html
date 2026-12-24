@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/fr/getting-started/installation/">
+      
       
         <link rel="prev" href="../../">
       
@@ -625,6 +627,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#explorer-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menu du clic droit sous Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verify-a-download" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1067,7 +1080,7 @@
   <span class="md-ellipsis">
     
   
-    Outils MCP (en anglais)
+    Outils MCP
   
 
     
@@ -1095,7 +1108,7 @@
   <span class="md-ellipsis">
     
   
-    Schéma des profils (en anglais)
+    Schéma des profils
   
 
     
@@ -2272,6 +2285,14 @@ n'en ont pas besoin.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>tct<span class="w"> </span>install<span class="w"> </span>--list<span class="w">     </span><span class="c1"># les assistants trouvés sur cette machine</span>
 </code></pre></div>
 <p>Pour travailler sur telcontar lui-même, voir <a href="../../developer/contributing/">Contribuer</a> (en anglais).</p>
+<h2 id="explorer-menu">Menu du clic droit sous Windows<a class="headerlink" href="#explorer-menu" title="Permanent link">&para;</a></h2>
+<p>Un menu <strong>Telcontar</strong> sur les dossiers de l'Explorateur Windows : ouvrir le tableau de bord, découvrir le
+dossier, classer les nouveaux fichiers, l'ouvrir dans votre agent. Sous Windows 11, il est dans <strong>Afficher
+plus d'options</strong>. La configuration le propose (l'application et <code>tct setup</code>), dans votre langue. Vous pouvez
+aussi l'ajouter ou le retirer vous-même :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>tct<span class="w"> </span>install<span class="w"> </span>explorer
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>explorer
+</code></pre></div>
 <hr />
 <h2 id="verify-a-download">Vérifier un téléchargement<a class="headerlink" href="#verify-a-download" title="Permanent link">&para;</a></h2>
 <p>Chaque fichier a deux preuves :</p>
@@ -2281,14 +2302,14 @@ n'en ont pas besoin.</p>
   fichier.</li>
 </ul>
 <p>Vérifiez l'empreinte dans PowerShell (la réponse doit être <code>True</code>) :</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
 </code></pre></div>
 <p>Sous Linux (<code>shasum -a 256 -c</code> sous macOS) :</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
 </code></pre></div>
 <p>Vérifiez l'attestation avec la <a href="https://cli.github.com/">ligne de commande de GitHub</a> :</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
 </code></pre></div>
 <h3 id="liste-des-composants-sbom">Liste des composants (SBOM)<a class="headerlink" href="#liste-des-composants-sbom" title="Permanent link">&para;</a></h3>
 <p>Chaque version porte aussi des fichiers SBOM CycloneDX, chacun avec son <code>.sha256</code> et son attestation :</p>
@@ -2354,7 +2375,7 @@ d'abord ; vos données restent.</p>
 <p>Telcontar écrit des choses hors de son dossier : des entrées dans les fichiers de configuration de vos
 assistants, des compétences, le menu du clic droit de Windows, des clés dans le trousseau du système.
 Retirez-les d'abord, puis le programme.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
 </code></pre></div>
 <ol>
 <li>Il arrête le service local.</li>

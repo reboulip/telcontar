@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/specs/integration-deployment/">
+      
       
         <link rel="prev" href="../app-runtime/">
       
@@ -2309,7 +2311,7 @@ and <code>skills/</code>. The marketplace file is <code>.claude-plugin/marketpla
 so a company can use a private marketplace. There are no slash commands. The place of <code>.mcp.json</code> follows
 the convention and was not verified in a real Claude Code.</p>
 <h2 id="setup-wizard-int-06">Setup wizard (INT-06)<a class="headerlink" href="#setup-wizard-int-06" title="Permanent link">&para;</a></h2>
-<p><code>tct setup</code> prepares a machine in six steps, each optional. The <a href="../app-runtime/#the-setup-wizard-al5b">first screen of the
+<p><code>tct setup</code> prepares a machine in seven steps, each optional. The <a href="../app-runtime/#the-setup-wizard-al5b">first screen of the
 app</a> runs the same steps. <em>Code: <code>telcontar/install/setup.py</code>.</em></p>
 <table>
 <thead>
@@ -2326,6 +2328,10 @@ app</a> runs the same steps. <em>Code: <code>telcontar/install/setup.py</code>.<
 <tr>
 <td>Runtimes</td>
 <td>runs <code>tct install</code> on the chosen ones, and prints their deny rules</td>
+</tr>
+<tr>
+<td>Explorer</td>
+<td>adds the <a href="#right-click-menu">right-click menu</a>, in the language of the answers. Windows only: the wizard does not offer it elsewhere, and an answer file that asks for it is refused (<code>not_supported</code>)</td>
 </tr>
 <tr>
 <td>Provider</td>
@@ -2380,6 +2386,10 @@ app</a> runs the same steps. <em>Code: <code>telcontar/install/setup.py</code>.<
 <td>a list of runtime ids</td>
 </tr>
 <tr>
+<td><code>explorer</code></td>
+<td><code>true</code> adds the right-click menu; default false</td>
+</tr>
+<tr>
 <td><code>[provider]</code></td>
 <td><code>id</code> (default <code>default</code>), <code>base_url</code>, <code>model</code>, <code>api</code>, <code>api_version</code>, <code>price_input_per_m</code>, <code>price_output_per_m</code>, <code>key_env</code></td>
 </tr>
@@ -2401,7 +2411,8 @@ app</a> runs the same steps. <em>Code: <code>telcontar/install/setup.py</code>.<
 it. At a terminal the key is asked hidden, and an empty answer keeps the stored one.</p>
 <p><strong>Record and uninstall.</strong> The install manifest records under <code>setup</code> only what the wizard itself changed:
 <code>config</code> keys, <code>keyring</code> entries, <code>models</code>, <code>bases</code>. <code>tct uninstall setup</code> removes the recorded keys,
-keyring entries and model files. A base that it created stays, with the documents and <code>.tct/</code>.</p>
+keyring entries and model files. A base that it created stays, with the documents and <code>.tct/</code>. The
+right-click menu has its own record: <code>tct uninstall explorer</code> removes it.</p>
 <p><strong>For the app,</strong> three daemon commands run the same steps: <code>setup.facts</code>, <code>setup.plan</code> and <code>setup.apply</code>
 (<a href="../daemon-cli/#setup">Daemon &amp; CLI</a>). The key reaches the job through the daemon's memory only, never
 its stored parameters.</p>
@@ -2659,8 +2670,8 @@ after 2.0, with MSIX.</p>
   <code>03-ventilate</code>, <code>04-agent</code>: each has <code>MUIVerb=&lt;label&gt;</code> and a <code>command</code> subkey whose default
   value is <code>"&lt;tct&gt;" explorer &lt;action&gt; "%V"</code>. Explorer starts <code>tct</code> itself, not through <code>cmd.exe</code>.
   Nine keys per root.</li>
-<li><strong>Labels</strong> follow <code>language</code> in <code>config.toml</code> at install time (en, fr, de; another language
-  gives en). A reinstall updates them.</li>
+<li><strong>Labels</strong> follow <code>language</code> in <code>config.toml</code> at install time, or the language of the setup answers,
+  else the one of the system (en, fr, de; another language gives en). A reinstall updates them.</li>
 <li><strong><code>tct install explorer [--dry-run] [--command &lt;tct&gt;]</code></strong> lists every key, writes them and
   records <code>manifest["explorer"] = {"keys": {...}, "command": "&lt;tct&gt;"}</code>. A second install changes
   nothing. A root that exists and is not recorded is left alone. Off Windows: <code>not_supported</code>.</li>

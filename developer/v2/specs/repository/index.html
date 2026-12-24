@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/specs/repository/">
+      
       
         <link rel="prev" href="../../performance-backlog/">
       
@@ -2917,7 +2919,7 @@ is illegal in a Windows file name). It is written atomically, in valid UTF-8 wit
 <p>A provider key is never in the file: it is in the OS keyring.</p>
 <h3 id="statedb"><code>state.db</code><a class="headerlink" href="#statedb" title="Permanent link">&para;</a></h3>
 <p>A SQLite file in WAL mode, in the local state, never in the shared folder (ADR-07).</p>
-<p><strong>Schema.</strong> Versioned migrations; the version is <code>PRAGMA user_version</code> (8 today). A later change appends a script and never
+<p><strong>Schema.</strong> Versioned migrations; the version is <code>PRAGMA user_version</code> (11 today, so 2.0.x refuses this index). A later change appends a script and never
 edits an old one. A newer version than the code knows, or a Python whose <code>sqlite3</code> has no FTS5, makes <code>kb.open</code> fail with
 <code>not_supported</code>. Moving <code>state.db</code> aside lets the base open and rebuild its index.</p>
 <p><strong>Projection tables</strong> can be rebuilt from <code>.tct/records/</code>: <code>documents</code>, <code>doc_versions</code>, <code>contents</code>, <code>fields</code> and
@@ -2954,7 +2956,7 @@ edits an old one. A newer version than the code knows, or a Python whose <code>s
 </tr>
 <tr>
 <td><code>worklist</code>, <code>worklist_item</code></td>
-<td>the analysis and placement worklists, and the state of each item (<code>pending</code>, <code>offered</code>, <code>done</code>, <code>skipped</code>, <code>gone</code>)</td>
+<td>the analysis and placement worklists, and the state of each item (<code>pending</code>, <code>offered</code>, <code>read</code>, <code>done</code>, <code>skipped</code>, <code>gone</code>)</td>
 </tr>
 <tr>
 <td><code>offer</code></td>
@@ -3035,8 +3037,8 @@ writer lock. With the in-memory store of the tests, jobs are not durable.</p>
 <li><code>kb.rebuild</code> refills the whole index. The first search refills it too when the state was rebuilt from the records (a new
   machine). When the scans kept the index whole, the search skips that refill, which took minutes on a base of 2,000
   documents.</li>
-<li><code>search_row</code> keeps the row number of each <code>content</code> and <code>fragment</code> row. To index a content again, telcontar deletes its
-  rows by number and does not scan the index.</li>
+<li><code>search_row</code> keeps the row number of each <code>content</code>, <code>fragment</code> and <code>note</code> row. To index a content or a note again,
+  telcontar deletes its rows by number and does not scan the index; looking for a changed note reads only the note rows.</li>
 </ul>
 <p>The rules of the search itself are in <a href="../safety-policy/#search">Safety and policy</a>.</p>
 <h2 id="creating-and-opening-a-base">Creating and opening a base<a class="headerlink" href="#creating-and-opening-a-base" title="Permanent link">&para;</a></h2>

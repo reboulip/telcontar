@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/daemon-cli/">
+      
       
         <link rel="prev" href="../mcp-surface/">
       
@@ -884,7 +886,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -912,7 +914,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2362,7 +2364,9 @@ its protocol, its web server, and the command line.</p>
 <p><strong>Results are plain JSON.</strong> <code>InProcessClient</code> passes parameters and results through JSON, so a value
 that would not cross the socket fails in a test. A parameter that is not JSON raises
 <code>invalid_argument</code>; a result that is not raises <code>internal</code>. Tuples come back as lists. A failure
-raises a <code>TctError</code> (see <a href="../mcp-surface/#error-codes">Error codes</a>).</p>
+raises a <code>TctError</code> (see <a href="../mcp-surface/#error-codes">Error codes</a>). A write that the system refuses in
+an open base (its rights, a read-only folder, Windows Controlled folder access) is <code>write_refused</code>,
+from every command and job, with <code>data {path, can_allow}</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2401,7 +2405,7 @@ raises a <code>TctError</code> (see <a href="../mcp-surface/#error-codes">Error 
 </tr>
 </tbody>
 </table>
-<p>Eighty-seven core commands exist (Gate G5 first run: <code>kb.forget</code>; Phase 37: AL4 added <code>graph.subgraph</code> and AL3b <code>runtime.serve</code>; AL9 added <code>bundle.review</code> and <code>bundle.decide</code>; AL1 added <code>kb.list</code>, <code>plan.list</code>, <code>settings.get</code> and <code>settings.save</code>; AL3a added <code>runtime.providers</code>, <code>runtime.provider_set</code>, <code>runtime.key_set</code> and <code>runtime.check</code>; Phase 36: AK1 added <code>bundle.candidates</code> and <code>bundle.page</code>, AK2 <code>bundle.upsert</code> and <code>bundle.get</code>, AK5 <code>kb.check</code>, AK4 <code>kb.export</code>, AK3 <code>capitalise.page</code>, <code>capitalise.set</code>, <code>capitalise.review</code>, <code>capitalise.decide</code> and <code>capitalise.plan</code>; Phase 35: AJ1 added <code>taxonomy.save</code> and <code>kb.taxonomy</code>, AJ5 <code>view.token</code>, <code>view.load</code> and <code>view.act</code>, AJ3 <code>placement.suggest</code>, <code>placement.page</code> and <code>placement.plan</code>, AJ2 <code>policy.propose</code>, <code>policy.approve</code>, <code>policy.revoke</code> and <code>kb.policy</code>, AJ4 <code>placement.calibrate</code>, <code>placement.set</code>, <code>review.get</code> and <code>review.decide</code>, AJ6 <code>plan.amend</code> and <code>plan.reject</code>), all in the table below. The daemon also answers
+<p>Every core command is in the table below. The daemon also answers
 <code>rpc.hello</code>, <code>daemon.status</code>, <code>daemon.stop</code>, <code>view.link</code> and (Phase 37) <code>app.link</code> itself. The commands are modules of
 <code>telcontar/core/commands/</code>: <code>kb.init</code>, <code>kb.open</code>, <code>kb.close</code>, <code>kb.list</code> and <code>kb.forget</code> are in <code>kb.py</code>, <code>plan.list</code> in <code>plan_list.py</code>, <code>settings.get</code> and <code>settings.save</code> in <code>settings.py</code>, <code>kb.log</code> in <code>history.py</code>, <code>kb.rebuild</code> in
 <code>rebuild.py</code>, <code>kb.scan</code> in <code>scan.py</code>, <code>kb.analyze</code> and <code>worklist.next</code> in <code>analyze.py</code>, <code>kb.diff</code> in <code>diff.py</code>, <code>kb.search</code> in <code>search.py</code>, <code>kb.profile</code> in <code>profile.py</code>, <code>kb.stats</code> in <code>stats.py</code>, <code>kb.status</code> in
@@ -2482,6 +2486,11 @@ A <strong>job</strong> command returns <code>{job_id}</code> at once; the result
 <td>none</td>
 <td><code>groups</code>, <code>files</code>, <code>extra</code>. See <a href="../mcp-surface/#documents-and-duplicates">MCP surface</a></td>
 </tr>
+<tr>
+<td><code>kb.pick_folder</code></td>
+<td>none (no base needed)</td>
+<td>job <code>pick_folder</code>; its result is <code>{path}</code>, <code>null</code> when the user cancels. Opens the Windows folder dialog; <code>not_supported</code> off Windows or when it cannot show (user only)</td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -2561,6 +2570,11 @@ A <strong>job</strong> command returns <code>{job_id}</code> at once; the result
 <td><code>header</code>, <code>body</code> (at most 500,000 characters), <code>digest</code> (from <code>profile.get</code>)</td>
 <td>the <code>profile.get</code> result (write, user only)</td>
 </tr>
+<tr>
+<td><code>profile.check</code></td>
+<td><code>header</code>, <code>body</code> (at most 500,000 characters)</td>
+<td><code>valid</code>, <code>errors</code> (each <code>{pointer, message}</code>, and <code>line</code>, <code>column</code> when known), <code>document_types</code>. Writes nothing: see <a href="../profiles/#checking-a-draft">Profiles</a></td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -2568,7 +2582,8 @@ A <strong>job</strong> command returns <code>{job_id}</code> at once; the result
   that is not missing. <code>fields</code> gives the value a reader sees, with its provenance, its <code>owner</code> (<code>doc</code> or
   <code>content</code>), its <code>stale</code> reasons and its <code>reliability</code> (source weight × confidence). <code>markers</code> is
   <code>{excluded, quarantined, failed}</code>. <code>same_content</code> lists the other live paths with the same bytes.</li>
-<li><strong><code>doc.set_metadata</code></strong> refuses the whole call when a field is outside the profile (<code>data.errors</code>).</li>
+<li><strong><code>doc.set_metadata</code></strong> refuses the whole call when a field is outside the profile, or a <code>type</code> is not a
+  document type of the profile, from any source (<code>data.errors</code>).</li>
 <li><strong><code>profile.save</code></strong> checks as loading does. A refusal (<code>profile_validation</code>, or <code>invalid_argument</code> with
   <code>stale_digest</code> when the file changed) writes nothing. It sets <code>profile = "local"</code> in <code>kb.toml</code> and
   records <code>profile.saved</code>. See <a href="../profiles/#rules">Profiles</a>.</li>
@@ -2587,7 +2602,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tbody>
 <tr>
 <td><code>kb.analyze</code></td>
-<td><code>depth</code>, <code>selection</code>, <code>batch_tokens</code>, <code>model</code></td>
+<td><code>depth</code>, <code>selection</code>, <code>batch_tokens</code>, <code>model</code>, <code>embedded</code> (the embedded runtime will serve it: the egress policy decides for that runtime, so what it may not read counts as <code>blocked</code>, and the result's <code>estimate</code> adds <code>runtime_tokens</code> and <code>runtime_price_usd</code>, <code>null</code> without a price)</td>
 <td>job (write). See <a href="../mcp-surface/#analysis-contract">Analysis contract</a></td>
 </tr>
 <tr>
@@ -3050,8 +3065,8 @@ model never chooses where its own calls go or with which key, and never starts a
 </tr>
 <tr>
 <td><code>runtime.chat</code></td>
-<td><code>text</code> (1 to 20,000 characters), <code>chat_id</code> (go on with this chat), <code>prompt</code> (start from a journey)</td>
-<td><code>job_id</code>, <code>chat_id</code>; job <code>runtime_chat</code>, one turn at a time per base; its result is the <code>ChatReport</code> (write)</td>
+<td><code>text</code> (at most 20,000 characters; may be empty with a <code>prompt</code> other than <code>ask</code>, else <code>invalid_argument</code>), <code>chat_id</code> (go on with this chat), <code>prompt</code> (start from a journey)</td>
+<td><code>job_id</code>, <code>chat_id</code>, <code>said</code> (what the conversation shows as the user's words: the text, or the title of the journey in the base's language; a chat started with no text is named after it); job <code>runtime_chat</code>, one turn at a time per base; its result is the <code>ChatReport</code> (write)</td>
 </tr>
 <tr>
 <td><code>runtime.answer</code></td>
@@ -3082,8 +3097,12 @@ For <code>runtime.serve</code> also <code>kb_read_only</code>, and <code>job_run
 <p><strong><code>runtime.serve</code></strong> stops at <code>min(2 × budget_tokens, cap_tokens)</code>; a <code>cap_tokens</code> of 0 is no cap. The
 <code>ServeReport</code> is <code>worklist_id</code>, <code>batches</code>, <code>items</code>, <code>remaining</code>, <code>failed</code> (documents the model could not
 finish, offered again by the next run), <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>total_tokens</code>,
-<code>limit_tokens</code>, <code>stopped</code> (<code>done</code>, <code>limit</code>, or <code>error</code> when the provider keeps refusing) and <code>price_usd</code>
-(at the user's price, else null). The language of a run is the base's pin, else the user's, else <code>en</code>.</p>
+<code>limit_tokens</code>, <code>stopped</code> (<code>done</code>, <code>limit</code>, <code>error</code> when the provider keeps refusing, or <code>cancelled</code>)
+and <code>price_usd</code> (at the user's price, else null). The language of a run is the base's pin, else the
+user's, else <code>en</code>. The job reports its progress (<code>done</code>, <code>total</code>: documents, each counted once). After
+<code>job.cancel</code> the run stops, the documents in flight included, and the job ends <code>succeeded</code> with the
+report, so the tokens spent are known. When a run stops early, <code>remaining</code> counts the documents not done.
+<code>tct analyze --run</code> prints a line for a cancelled run.</p>
 <p><strong><code>runtime.chat</code></strong> runs as <code>mcp:tct-embedded-chat</code> and stops at 30 model requests, or at <code>cap_tokens</code>.
 The <code>ChatReport</code> is <code>chat_id</code>, <code>text</code>, <code>tools</code>, <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>,
 <code>total_tokens</code>, <code>stopped</code> (<code>done</code> or <code>limit</code>) and <code>price_usd</code>.</p>
@@ -3131,7 +3150,7 @@ reads, because the app polls:</p>
 <tr>
 <td><code>setup.facts</code></td>
 <td>none</td>
-<td><code>language</code>, <code>runtimes</code> (each <code>{id, label, detected, connected}</code>), <code>provider</code>, <code>model_lines</code>, <code>fits</code>, <code>profiles</code>, <code>default_profile</code></td>
+<td><code>language</code>, <code>runtimes</code> (each <code>{id, label, detected, connected}</code>), <code>explorer</code> (is the right-click menu installed; <code>null</code> off Windows), <code>provider</code>, <code>model_lines</code>, <code>fits</code>, <code>profiles</code>, <code>default_profile</code></td>
 </tr>
 <tr>
 <td><code>setup.plan</code></td>
@@ -3306,10 +3325,10 @@ the user's own programs, never an AI client.</p>
   <code>plan.undo</code>, <code>trash.list</code>, <code>trash.restore</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>,
   <code>settings.save</code>, <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>,
   <code>runtime.key_set</code>, <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>,
-  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code> and <code>kb.allow_folders</code> (37 methods; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
+  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code> and <code>kb.pick_folder</code> (42 methods; Phase 39 added <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the dashboard, and <code>kb.pick_folder</code> for the folder button; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three <code>setup.*</code>; AL2a added <code>kb.init</code>, <code>kb.scan</code>, <code>plan.undo</code>, <code>trash.list</code>
   and <code>trash.restore</code> for the bases and journal screens; AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and
-  the four provider commands for the settings screen; <code>runtime.serve</code> is not in it). Another method is <code>404 not_found</code>; a <code>link</code> or <code>bridge</code> token
+  the four provider commands for the settings screen). Another method is <code>404 not_found</code>; a <code>link</code> or <code>bridge</code> token
   is <code>403 bad_token</code>. Never <code>trash.purge</code> (the one deletion stays in the terminal), nor
   <code>plan.approve</code> or <code>policy.approve</code> directly: an approval goes through <code>view.act</code>, from the view
   that showed what is approved.</li>
@@ -3597,7 +3616,8 @@ with "no" as the default, and have no <code>--yes</code>. Without a terminal, or
 waits, and prints the worklist id, the documents and batches, the estimate (tokens, price when known,
 local CPU minutes), what was left out and the warnings. A runtime then serves the worklist with the
 skill <code>tct-analyse-document</code>.</p>
-<p>With <strong><code>--run</code></strong> the embedded runtime does the model pass. The command prints on stderr how many
+<p>With <strong><code>--run</code></strong> the embedded runtime does the model pass: <code>kb.analyze</code> gets <code>embedded</code>, so the estimate and
+the <code>blocked</code> count are those of that runtime (<code>tct ventilate --llm</code> does the same). The command prints on stderr how many
 documents the model will read, the tokens, the price, and where it stops (twice that, or the cap of the
 base), then asks "Run the model now?" (default no). It calls <code>runtime.serve</code>, waits and prints what the
 model read. When the limit stopped it, run the command again to go on. <code>--json</code> gains <code>served</code>, the

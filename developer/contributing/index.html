@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/contributing/">
+      
       
         <link rel="prev" href="../../reference/profile-schema/">
       
@@ -2630,9 +2632,12 @@
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
 <a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Build (strict — fails on warnings)</span>
 <a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># Then check that every page links to its three languages</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/check_docs_languages.py<span class="w"> </span>site
 </code></pre></div>
-<p>Every page under <code>docs/</code> needs an entry in the <code>nav:</code> of <code>mkdocs.yml</code> (only <code>ROADMAP-ARCHIVE.md</code> is excluded), or the strict build fails. The 1.x pages live on the <code>maint/1.x</code> branch.</p>
-<p><strong>Translations.</strong> The home page, <code>getting-started/</code> and <code>user-guide/</code> exist in French and German: <code>page.fr.md</code> and <code>page.de.md</code> beside <code>page.md</code> (<code>mkdocs-static-i18n</code>). English is the source: change the three files together. A page without a translation is shown in English. A translated heading that other pages link to keeps the English anchor (<code>## Les plans {#plans}</code>). The reference and developer pages stay in English.</p>
+<p>Every page under <code>docs/</code> needs an entry in the <code>nav:</code> of <code>mkdocs.yml</code> (only <code>ROADMAP-ARCHIVE.md</code> is excluded), or the strict build fails.</p>
+<p><strong>Translations.</strong> The home page, <code>getting-started/</code>, <code>user-guide/</code> and <code>reference/</code> exist in French and German: <code>page.fr.md</code> and <code>page.de.md</code> beside <code>page.md</code> (<code>mkdocs-static-i18n</code>). English is the source: change the three files together. A page without a translation is shown in English. A translated heading that other pages link to keeps the English anchor (<code>## Les plans {#plans}</code>). The developer pages stay in English. On the reference pages the code spans (tools, parameters, codes) are the same in the three languages: <code>tests/packaging/test_docs_languages.py</code> checks it.</p>
 <p>In a sprint, the <code>doc-keeper</code> agent updates <code>docs/**</code> and <code>README.md</code> for the changed features. <code>CLAUDE.md</code> says which page owns which topic.</p>
 <hr />
 <h2 id="safety-constraints-for-contributors">Safety constraints for contributors<a class="headerlink" href="#safety-constraints-for-contributors" title="Permanent link">&para;</a></h2>

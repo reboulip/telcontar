@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/">
+      
       
         <link rel="prev" href="../security-model/">
       
@@ -2092,11 +2094,9 @@ how it is built, and why.</p>
 <p>It keeps the safety base of 1.x (content identity, plan → approve → execute, never delete, undo
 journal, path guards, egress log), but not its host process.</p>
 <div class="admonition info">
-<p class="admonition-title">Status (2026-12-20)</p>
-<p>Roadmap Phases 28 to 38 are implemented, and gates G0 to G4 are passed. <strong>Gate G5 is open</strong>: the
-check on a clean Windows 11 machine. Until then these Windows-only parts are proven in CI dry
-runs only: the right-click menu, the MSI as a standard user and its uninstall actions, the owner
-check of the machine policy, the Claude Desktop extension.</p>
+<p class="admonition-title">Status (2026-12-24)</p>
+<p>Release 2.0.0 is out: roadmap Phases 28 to 38 are done and gates G0 to G5 are passed. The work in
+progress is in <code>ROADMAP.md</code>, from Phase 39.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">How to read the specs</p>
@@ -2133,8 +2133,8 @@ the two differ, the note is the rule.</p>
 <td>Detailed, implementable specifications per subsystem. Sprint planners read these.</td>
 </tr>
 <tr>
-<td><code>ROADMAP.md</code>, Phases 28–38</td>
-<td>The delivery plan: one roadmap phase per sprint, with validation gates.</td>
+<td><code>ROADMAP.md</code> and <code>docs/ROADMAP-ARCHIVE.md</code></td>
+<td>The delivery plan: one roadmap phase per sprint, with validation gates. Finished phases are in the archive.</td>
 </tr>
 </tbody>
 </table>
@@ -2344,8 +2344,8 @@ validation gates sit between them.</p>
 <li><strong>The code is in the <code>telcontar/</code> package</strong> (<code>core</code>, <code>daemon</code>, <code>mcp</code>, <code>cli</code>, <code>web</code>, <code>agent</code>,
   <code>install</code>). The 1.x folders (<code>host/</code>, <code>server/</code>, <code>config/</code>) were deleted on 2026-12-06: 1.x pinned
   <code>mcp&lt;2</code>, so both could not share one environment. The <code>telcontar</code> command is an alias of <code>tct</code>.</li>
-<li><strong>1.x</strong> is in maintenance on the <code>maint/1.x</code> branch (from tag <code>v1.3.0</code>): security fixes only,
-  released as <code>v1.3.x</code> tags.</li>
+<li><strong>1.x</strong> is no longer maintained (2026-12-24). Its code stays at the <code>v1.*</code> tags. 2.x still migrates its
+  folders (<a href="specs/migration-1x/">Migration</a>).</li>
 <li><strong>2.x pre-releases</strong> go through the normal <code>develop</code> → <code>main</code> PR and are tagged on <code>main</code>. CI marks
   them as prereleases.</li>
 <li><strong>Validation uses synthetic corpora only</strong>, generated with their ground truth. See
@@ -2411,7 +2411,7 @@ from a 2 vCPU Linux container, GitHub runners and synthetic corpora (ADR-22).</p
 <li>A read-only LadybugDB can still read and write files from Cypher, so a parser lets only listed
   statements through.</li>
 </ul>
-<p><strong>Found on the way:</strong> <code>lxml</code> 6.2.0 broke <code>.docx</code> extraction. Both <code>develop</code> and <code>maint/1.x</code> exclude
+<p><strong>Found on the way:</strong> <code>lxml</code> 6.2.0 broke <code>.docx</code> extraction. The dependencies exclude
 that version.</p>
 <h3 id="g0-outcome-2026-12-05">G0 outcome (2026-12-05)<a class="headerlink" href="#g0-outcome-2026-12-05" title="Permanent link">&para;</a></h3>
 <p>The maintainer ran the acceptance book on a Windows ARM64 laptop and passed the gate (D-13: go). The

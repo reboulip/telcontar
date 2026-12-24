@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/developer/v2/specs/workflows/">
+      
       
         <link rel="prev" href="../profiles/">
       
@@ -1621,6 +1623,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prepare-a-profile-prompt-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare a profile — prompt profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-20" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2160,6 +2173,12 @@ Q-29.</em></p>
 <td><code>tct-check</code></td>
 <td>plan</td>
 </tr>
+<tr>
+<td><a href="#prepare-a-profile-prompt-profile">Prepare a profile</a></td>
+<td><code>profile</code></td>
+<td><code>tct-profile</code></td>
+<td>profile editor (app)</td>
+</tr>
 </tbody>
 </table>
 <p>The user guide tells <a href="../../../../user-guide/journeys/">how to run each one</a>. The tools and their limits
@@ -2482,6 +2501,12 @@ The user approves it. The copies go to the trash, and <code>tct undo</code> brin
 <li>the first path in alphabetical order.</li>
 </ol>
 <p>The user can choose another copy, because a plan trashes only what a person approved.</p>
+<h2 id="prepare-a-profile-prompt-profile">Prepare a profile — prompt <code>profile</code><a class="headerlink" href="#prepare-a-profile-prompt-profile" title="Permanent link">&para;</a></h2>
+<p>The assistant reads the identity sheet and a small sample of documents, and drafts the document types and
+fields that are missing, as differences from a shipped profile (<code>extends</code>). It checks the draft with
+<code>profile_draft</code> and saves nothing: the user reads it and saves it in the app. Documents already analysed
+keep their values until they are read again (<code>reproduce_by</code>), at the full cost. See
+<a href="../profiles/#prepare-a-profile-with-the-assistant">Profiles</a>.</p>
 <h2 id="after-20">After 2.0<a class="headerlink" href="#after-20" title="Permanent link">&para;</a></h2>
 <p>A watched drop box, a scheduled health check, more registers, a handover file, a check of expected
 documents, a comparison of two states beyond <code>tct diff</code>, and the preparation of final archiving.</p>

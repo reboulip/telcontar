@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/getting-started/installation/">
+      
       
         <link rel="prev" href="../..">
       
@@ -616,6 +618,17 @@
     <span class="md-ellipsis">
       
         With uv (any OS)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#explorer-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Right-click menu on Windows
       
     </span>
   </a>
@@ -2267,6 +2280,13 @@ toolchain. The ARM64 MSI and zip need none.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>tct<span class="w"> </span>install<span class="w"> </span>--list<span class="w">     </span><span class="c1"># the AI runtimes found on this machine</span>
 </code></pre></div>
 <p>To work on telcontar itself, see <a href="../../developer/contributing/">Contributing</a>.</p>
+<h2 id="explorer-menu">Right-click menu on Windows<a class="headerlink" href="#explorer-menu" title="Permanent link">&para;</a></h2>
+<p>A <strong>Telcontar</strong> menu on folders in Windows Explorer: open the dashboard, discover the folder, file the new
+files, open it in your agent. On Windows 11 it is under <strong>Show more options</strong>. The setup offers it (the
+app and <code>tct setup</code>), in your language. You can also add or remove it yourself:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>tct<span class="w"> </span>install<span class="w"> </span>explorer
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>explorer
+</code></pre></div>
 <hr />
 <h2 id="verify-a-download">Verify a download<a class="headerlink" href="#verify-a-download" title="Permanent link">&para;</a></h2>
 <p>Each release file has two proofs:</p>
@@ -2276,14 +2296,14 @@ toolchain. The ARM64 MSI and zip need none.</p>
   the file.</li>
 </ul>
 <p>Check the hash in PowerShell (the answer must be <code>True</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">$f</span> <span class="p">=</span> <span class="s2">&quot;telcontar-&lt;version&gt;-windows-x64.msi&quot;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$f</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span> <span class="o">-eq</span> <span class="p">(</span><span class="nb">Get-Content</span> <span class="s2">&quot;$f.sha256&quot;</span><span class="p">).</span><span class="n">Split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[</span><span class="n">0</span><span class="p">]</span>
 </code></pre></div>
 <p>On Linux (<code>shasum -a 256 -c</code> on macOS):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sha256sum<span class="w"> </span>-c<span class="w"> </span>telcontar-&lt;version&gt;-py3-none-any.whl.sha256
 </code></pre></div>
 <p>Check the attestation with the <a href="https://cli.github.com/">GitHub CLI</a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--repo<span class="w"> </span>reboulip/telcontar
 </code></pre></div>
 <h3 id="software-bill-of-materials-sbom">Software bill of materials (SBOM)<a class="headerlink" href="#software-bill-of-materials-sbom" title="Permanent link">&para;</a></h3>
 <p>Each release also carries CycloneDX SBOM files, each with its <code>.sha256</code> and its attestation:</p>
@@ -2348,7 +2368,7 @@ open: close those apps and open them again.</p>
 <p>Telcontar writes some things outside its install folder: entries in your AI runtimes' config
 files, skills, the Windows right-click menu, keys in the OS keyring. Remove them first, then the
 program.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>--all
 </code></pre></div>
 <ol>
 <li>It stops the daemon.</li>

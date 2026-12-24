@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/app-runtime/">
+      
       
         <link rel="prev" href="../local-inference/">
       
@@ -884,7 +886,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -912,7 +914,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2204,7 +2206,14 @@ click opens the record or the passage. It is read-only. See <a href="../mcp-surf
 </ul>
 <p><strong>Bases.</strong> The list of <code>kb.list</code>; a base whose folder is missing is shown but cannot be opened. "New
 base" takes an absolute folder path, a name and a built-in profile, then runs <code>kb.init</code>, <code>kb.open</code> and
-<code>kb.scan</code>. A 1.x folder gets an offer to migrate it (<code>kb.migrate</code>), then the scan.</p>
+<code>kb.scan</code>. A 1.x folder gets an offer to migrate it (<code>kb.migrate</code>), then the scan.
+On Windows, "Choose the folder…" under the path field opens the system's folder dialog
+(<code>kb.pick_folder</code>) and fills the path; the setup wizard has the same button. Elsewhere, or when the dialog
+fails, the user types the path.</p>
+<p><strong>Protected folder.</strong> When a call, or the job it asks about, fails with <code>write_refused</code> and
+<code>can_allow</code>, the app shows the panel that runs <code>kb.allow_folders</code> (see <a href="../daemon-cli/#install-and-run"><code>tct
+allow-folders</code></a>). It shows at the top of any screen of an open base,
+until the user goes to another base; the bases screen shows its own, for a new base.</p>
 <p><strong>Journal.</strong> The applied plans with an Undo button, the trash batches with a Restore button, and the base
 history, 50 events a page. There is no purge: it stays in the terminal, with its confirmation.</p>
 <p><strong>Settings</strong> (route <code>#/&lt;kb or -&gt;/settings</code>) holds:</p>
@@ -2255,6 +2264,23 @@ map with no folder or with more than 500 rows), a table of the same folders, fol
 their command, in the user's language. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts <code>kb.scan</code> and waits for the job (<code>job_running</code> gives a "try
 again" message); a view in a conversation has no scan button.</p>
+<p><strong>Analysis panel</strong> (app only, <code>views/app/Analysis.jsx</code>). "Analyse the documents", beside "Scan now",
+opens it at <code>#/&lt;kb&gt;/dashboard/analyse</code>; so do the analysis suggestions (<code>tct analyze</code>) and an entry
+in the dialogue's list of journeys.</p>
+<ol>
+<li><strong>Choose</strong> an excerpt (<code>L2</code>) or the full documents (<code>L3</code>). Without an active provider that has a key,
+   the panel sends the user to the settings.</li>
+<li><strong>Prepare:</strong> <code>kb.analyze</code> with <code>embedded: true</code>. Nothing is sent to the model.</li>
+<li><strong>Agree:</strong> the documents to read, the tokens, the price at the user's price if set, and the counts
+   left out (<code>blocked</code>, <code>failed</code>, <code>skipped</code>, <code>duplicate</code>, <code>current</code>). Nothing is sent before "Start".</li>
+<li><strong>Run:</strong> <code>runtime.serve</code> with <code>budget_tokens</code> = the estimate, so the run stops at twice that or at
+   the cap. The panel shows the progress, and "Stop" calls <code>job.cancel</code>.</li>
+<li><strong>Report:</strong> how it ended, the documents read and left, the tokens and price spent, and "Go on" when
+   it did not finish or a document failed.</li>
+</ol>
+<p>The jobs run in the daemon: on coming back, or after a reload while one runs, the panel finds them.
+An analysis prepared elsewhere (it may serve a placement) shows its progress only. The dashboard
+leaves <code>analyze</code> and <code>runtime_serve</code> jobs out of its job lines in the app.</p>
 <ul>
 <li><strong>Sources</strong> are in <code>views/</code>, one folder per view with an <code>index.html</code>; <code>views/shared/</code> holds the
   adapter, the data hook, the theme and the strings. <code>npm --prefix views run build</code> writes one self-contained page
@@ -2334,7 +2360,8 @@ deployment</a>). <em>Code: <code>views/app/Setup.jsx</code>.</em></p>
 <ul>
 <li><strong>When.</strong> At the first run, and from the button of the Settings screen (<code>#/-/settings/setup</code>).</li>
 <li><strong>Questions:</strong> the language, which the rest of the wizard then speaks; the AI runtimes found and not
-  yet connected; a model of the user's own (an empty key keeps the stored one); the local models that the
+  yet connected; on Windows, the right-click menu of Explorer (ticked until it is installed, then shown
+  as there); a model of the user's own (an empty key keeps the stored one); the local models that the
   machine runs well; a first base and its profile. A new run starts from the provider in use, so showing
   the changes with no edit changes nothing.</li>
 <li><strong>Plan, then apply.</strong> "Show the changes" calls <code>setup.plan</code>. "Make these changes" calls <code>setup.apply</code>
@@ -2413,9 +2440,10 @@ policy</a>.</p>
 parameters, the refusals and the <code>ServeReport</code> are in <a href="../daemon-cli/#the-embedded-runtime">Daemon &amp; CLI</a>.</p>
 <ul>
 <li>
-<p><strong>The code serves the batches, not the model.</strong> <code>driver.serve</code> calls <code>worklist.next</code> and runs one fresh
-  agent per document. Its instructions are the skill of the journey (<code>tct-analyse-document</code> or
-  <code>tct-ventilate</code>), and it has only the tools of that journey:</p>
+<p><strong>The code serves the batches, not the model.</strong> <code>driver.serve</code> calls <code>worklist.next</code> and does one fresh
+  agent run per document. Its instructions are the skill of the journey (<code>tct-analyse-document</code> or
+  <code>tct-ventilate</code>) and what the skill says to read first, and it has only the tools of that journey
+  (<code>kb_read</code> is not one of them):</p>
 <table>
 <thead>
 <tr>
@@ -2440,17 +2468,35 @@ parameters, the refusals and the <code>ServeReport</code> are in <a href="../dae
 </table>
 </li>
 <li>
-<p><strong>Why one run per document.</strong> A run per batch sends every document read so far again with each request,
-  so its cost grows with the square of the batch. One run per document keeps the cost linear.</p>
+<p><strong>Read once per worklist.</strong> For <code>L2</code> and <code>L3</code>, the profile: <code>document_types</code>, <code>fields</code> (without
+  <code>importance</code> and <code>version</code>) and <code>body</code>; <code>L3</code> adds <code>concept_types</code>, <code>roles</code> and <code>ku_types</code>. For
+  placement, the categories of the run's taxonomy version (<code>id</code>, <code>name</code>, <code>parent</code>, <code>definition</code>,
+  <code>unless</code>). In the instructions, this costs no request per document.</p>
 </li>
-<li><strong>Estimate.</strong> <code>(requests − 1) × input_tokens + requests × items × 3,000 + output_tokens</code>, with 3
-  requests per document (8 at <code>L3</code>). The 3,000 tokens are the skill, the server instructions and the tool
-  schemas, measured on the shipped skills.</li>
+<li><strong>Why one run per document.</strong> A run per batch sends every document read so far again with each request,
+  so its cost grows with the square of the batch. One run per document keeps the cost linear.</li>
+<li><strong>A few at once.</strong> The first document of a run is read alone, then up to <code>[runtime] parallel</code> at once
+  (<code>config.toml</code>, default 4, 1 to 8; no screen). All share one MCP session. A batch ends before the next
+  begins. In a trial with a fake provider that takes 0.3 s an answer (<code>sirh</code> S, a limit of 200,000 tokens,
+  15 documents), 4 at once took 7.0 s against 14.8 s, with the same tokens per document. No real provider
+  has been measured yet (Gate G6).</li>
+<li><strong>Estimate.</strong> <code>(requests − 1) × input_tokens + requests × items × 4,000 + output_tokens</code>, with 3
+  requests per document (8 at <code>L3</code>). The 4,000 tokens cover the skill, the profile (or the categories), the
+  server instructions and the tool schemas: about 3,300 measured with the shipped skills and profiles.
+  <code>kb.analyze</code> with <code>embedded</code> puts the figure (<code>runtime_tokens</code>) and its price (<code>runtime_price_usd</code>) in
+  the job's estimate; <code>tct analyze --run</code>, <code>tct ventilate --llm</code> and the app's panel use them.</li>
 <li><strong>Limit.</strong> The job stops at twice the agreed estimate, or at <code>cap_tokens</code>, whichever is lower. Run the
-  command again to go on. A cancel is checked before each document.</li>
-<li><strong>Errors.</strong> A document that the model cannot finish is counted in <code>failed</code>, and the worklist offers it
-  again. An error of the provider (rate limit, outage, refused key) stops the run with <code>stopped</code> <code>error</code>
-  and the report of what was spent.</li>
+  command again to go on. The limit counts the tokens of the documents in flight, and near it fewer run
+  at once.</li>
+<li><strong>Progress and cancel.</strong> The job counts the documents done out of those in the worklist, the failed
+  ones included, each once. A cancel is checked all along the run, at least every 0.2 s while documents
+  are in flight: they are stopped, what they spent is counted, and the job ends <code>succeeded</code> with <code>stopped</code>
+  <code>cancelled</code>.</li>
+<li><strong>Errors.</strong> A document that the model cannot finish, or that loops past its own request limit, is
+  counted in <code>failed</code>; the worklist offers it again and the run goes on. An error of the provider (rate
+  limit, outage, refused key) starts no other document and stops the run with <code>stopped</code> <code>error</code> and the
+  report of what was spent. A document that a stop cut off (cancel, limit, provider) gets its reading
+  back, so stops never leave it out; one whose request the provider rejected does not.</li>
 <li><strong>Price.</strong> It is the price that the user gave for the provider, never one shown as verified.</li>
 </ul>
 <h3 id="dialogue">Dialogue<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h3>
@@ -2458,11 +2504,21 @@ parameters, the refusals and the <code>ServeReport</code> are in <a href="../dae
 parameters, the events and the <code>ChatReport</code> are in <a href="../daemon-cli/#the-embedded-runtime">Daemon &amp; CLI</a>.</p>
 <ul>
 <li><strong>Start.</strong> Without <code>chat_id</code> a new chat starts. <code>prompt</code> starts from a journey (<code>ask</code>, <code>check</code>,
-  <code>discover</code>, <code>taxonomy</code>, <code>ventilate</code>, <code>bundles</code>, <code>capitalise</code>): the turn opens with that prompt, and the
-  user's text is its extra instructions.</li>
+  <code>discover</code>, <code>taxonomy</code>, <code>ventilate</code>, <code>bundles</code>, <code>capitalise</code>, <code>profile</code>): the turn opens with that prompt, and the
+  user's text is its extra instructions. That text may be empty for every journey but <code>ask</code>; the
+  conversation then shows the journey's title as the user's words.</li>
+<li><strong>What the turn is told</strong> (<code>chat.INSTRUCTIONS</code>): it is the assistant of the app's Dialogue screen; the
+  base is chosen and open, so it leaves <code>kb</code> out and never asks for it; before a question about telcontar
+  itself, it loads the skill <code>tct-help</code> and names only the screens and commands listed there (menu and
+  settings in the app's language, the screens of the base in the base's); it says that it did something
+  only when a tool did it, offers to go on only when a step would change something, and answers briefly.</li>
 <li><strong>The turn</strong> has all the tools of the MCP server. It stops at 30 requests or at <code>cap_tokens</code>. A turn
-  cut by a limit is not kept in the history, because its last tool call has no answer.</li>
+  cut by a limit is not kept in the history, because its last tool call has no answer. Each message the
+  model writes in a turn is its own paragraph, in the stream, the result and the kept conversation.</li>
 <li><strong>Views.</strong> A tool that opens a view gives the browser link, as for any client without views.</li>
+<li><strong>Profile draft.</strong> A <code>profile.check</code> that passes has no page of its own: it travels as the view
+  <code>{view: "profile", id: "draft", draft: {header, body, digest}}</code>, in the event and the kept turn. A turn keeps
+  the last one. "Open the profile" fills the editor with it once; only the user's Save writes it.</li>
 <li><strong>Questions.</strong> A form of the server goes to the user and waits for <code>runtime.answer</code>, 15 minutes at
   most; then it is cancelled. For example, <code>plan_apply</code> sends its approval form: the user accepts, and
   the plan is approved with <code>via</code> <code>elicitation</code>.</li>
@@ -2477,12 +2533,21 @@ parameters, the events and the <code>ChatReport</code> are in <a href="../daemon
   are in the buffer before its job ends.</li>
 </ul>
 <h3 id="the-dialogue-screen-al12">The dialogue screen (AL12)<a class="headerlink" href="#the-dialogue-screen-al12" title="Permanent link">&para;</a></h3>
-<p>A text box, a "Start from" list (the user's text only, or one of the seven journeys), Send and New chat.
+<p>A text box, a "Start from" list (the user's text only, or one of the eight journeys), Send and New chat.
+The list of journeys also has "Analyse the documents", which opens the dashboard's <a href="#shared-views-app-02">analysis
+panel</a> instead of starting a turn.
 It needs a base. <em>Code: <code>views/app/Dialogue.jsx</code>, <code>SchemaForm.jsx</code>.</em></p>
 <ul>
-<li><strong>A turn.</strong> The page polls the job and the events every 400 ms. It shows the text as it comes, the
+<li>
+<p><strong>The composer.</strong> Ctrl+Enter (Cmd+Enter on a Mac) sends and Enter adds a line. The shortcut is shown
+  beside Send, but not on a narrow or touch screen. With no text, Send starts a journey other than <code>ask</code>;
+  otherwise the page asks for the question or the text.</p>
+</li>
+<li>
+<p><strong>A turn.</strong> The page polls the job and the events every 400 ms. It shows the text as it comes, the
   tools used, a button for each view that the turn opened, and at the end the tokens and the cost at the
-  user's price. It says so when a turn stopped at its limit, or when another one runs on this base.</li>
+  user's price. It says so when a turn stopped at its limit, or when another one runs on this base.</p>
+</li>
 <li><strong>Views</strong> open their own screen; the subgraph opens in place, with a Back button. A link in the answer
   to a view of the local page opens the same screen. Any other address stays text: a document can make a
   model write one.</li>

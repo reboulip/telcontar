@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/mcp-surface/">
+      
       
         <link rel="prev" href="../knowledge-model/">
       
@@ -884,7 +886,7 @@
   <span class="md-ellipsis">
     
   
-    MCP-Werkzeuge (englisch)
+    MCP-Werkzeuge
   
 
     
@@ -912,7 +914,7 @@
   <span class="md-ellipsis">
     
   
-    Profilschema (englisch)
+    Profilschema
   
 
     
@@ -2589,12 +2591,13 @@ and <code>job_cancel</code> take no <code>kb</code>.</p>
 <p><strong>After a daemon restart</strong> the default base is opened again once. A read is sent again; a write is not.</p>
 <p><strong>Actor.</strong> The client name of the MCP <code>clientInfo</code> becomes the actor <code>mcp:&lt;name&gt;</code> in the base history.</p>
 <p><strong>Progress.</strong> There is no MCP progress notification for a job: a client polls <code>job_status</code>
-(<code>progress {done, total}</code>).</p>
+(<code>progress {done, total}</code>). While the job is queued or running, <code>job_status</code> waits up to 10 seconds
+for it to end before it answers: each poll is a paid model request.</p>
 <p><strong>Startup.</strong> The median to the <code>initialize</code> answer is 1.4 to 1.6 s on the development host. The SDK
 import alone takes 0.95 s. The budget of 1.5 s is therefore missed at the median; see
 <a href="../testing-validation/#mcp-facade-startup">Testing &amp; validation</a>.</p>
 <h2 id="tool-catalogue">Tool catalogue<a class="headerlink" href="#tool-catalogue" title="Permanent link">&para;</a></h2>
-<p>The server has 40 tools for a model. "Read" is <code>readOnlyHint</code> true; the others write. <code>plan_apply</code> is
+<p>The server has 42 tools for a model. "Read" is <code>readOnlyHint</code> true; the others write. <code>plan_apply</code> is
 the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> at once.</p>
 <table>
 <thead>
@@ -2635,6 +2638,18 @@ the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> 
 <td>History of the base</td>
 <td>read</td>
 <td></td>
+</tr>
+<tr>
+<td><code>kb_read</code></td>
+<td>What a <code>tct://kb/&lt;view&gt;</code> resource gives</td>
+<td>read</td>
+<td><a href="#resources-tct">Resources</a></td>
+</tr>
+<tr>
+<td><code>profile_draft</code></td>
+<td>Read the profile file and its schema, or check a draft; never saves</td>
+<td>read</td>
+<td><a href="../profiles/#checking-a-draft">Profiles</a></td>
 </tr>
 <tr>
 <td><code>kb_duplicates</code></td>
@@ -2783,7 +2798,7 @@ the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> 
 </tbody>
 </table>
 <p>Six more tools, <code>view_*</code>, serve the views and not the model: see <a href="#mcp-apps">MCP Apps</a>. Approve, undo,
-restore and purge have no tool.</p>
+restore and purge have no tool, and no tool saves a profile.</p>
 <h3 id="documents-and-duplicates">Documents and duplicates<a class="headerlink" href="#documents-and-duplicates" title="Permanent link">&para;</a></h3>
 <p><strong><code>doc_text</code></strong> serves whole fragments only, at least one per page, never cut. The client reads on with
 <code>next_cursor</code> until it is null. <code>fragments</code> takes fragment ids or locators. A native locator such as
@@ -2917,6 +2932,10 @@ characters) is kept in the history.</p>
 </table>
 <p>The <code>kb</code> resources are one template, <code>tct://kb/{view}</code>. The SDK refuses a <code>Context</code> on a static
 resource, and the <code>Context</code> is how a resource knows the client name and reaches the subscriptions.</p>
+<p><strong><code>kb_read(view, kb?)</code></strong> is the way for a client that shows no resource to the model. It returns
+<code>{view, content}</code>, where <code>content</code> is the JSON of <code>tct://kb/&lt;view&gt;</code>. The views are <code>profile</code>,
+<code>taxonomy</code>, <code>readme</code>, <code>glossary</code>, <code>memory</code>, <code>check</code> and <code>policy</code>; the status and the log have
+<code>kb_status</code> and <code>kb_log</code>. The server instructions, the prompts and the skills name it.</p>
 <p><strong><code>tct://kb/profile</code></strong> is the <code>schema_ref</code> of an analysis worklist: <code>{id, version, label,
 document_types [{id, label}], fields [{name, required, importance, evidence_required, version, label,
 description}], concept_types, ku_types, roles, body}</code>. <code>ku_types</code> holds the common types and the
@@ -2974,6 +2993,11 @@ notifications come from the daemon events <code>job.state</code>, <code>kb.dirty
 <td><code>tct-capitalise</code></td>
 </tr>
 <tr>
+<td><code>profile</code></td>
+<td>Prepare a profile / Préparer un profil / Ein Profil vorbereiten</td>
+<td><code>tct-profile</code></td>
+</tr>
+<tr>
 <td><code>check</code></td>
 <td>Health check / Bilan de santé / Gesundheitscheck</td>
 <td><code>tct-check</code></td>
@@ -2983,7 +3007,8 @@ notifications come from the daemon events <code>job.state</code>, <code>kb.dirty
 <p>The code is <code>telcontar/mcp/prompts.py</code>. The id is English and stable (ADR-29); title, description and
 text are translated. Every prompt takes optional <code>instructions</code>; <code>ask</code> also takes <code>question</code>.</p>
 <p><strong>What a prompt says.</strong> Follow the skill if it is installed; otherwise follow the steps written in the
-prompt, which are those of the <a href="#skills">skill</a>. Then one shared line (<code>prompts.SHORT</code>): answer
+prompt, which are those of the <a href="#skills">skill</a>. Then two shared lines: call <code>kb_read</code> when a
+<code>tct://kb/&lt;view&gt;</code> resource cannot be read (<code>prompts.VIEWS</code>), and (<code>prompts.SHORT</code>) answer
 briefly, a short summary first, details on request, and say in one line what waits for the user and
 where. The <code>check</code> prompt also tells the model never to say that a file is removed, since it goes to
 the trash.</p>
@@ -2998,7 +3023,7 @@ requested and left out when the base cannot be reached. Then:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>discover</code>, <code>ask</code>, <code>taxonomy</code></td>
+<td><code>discover</code>, <code>ask</code>, <code>taxonomy</code>, <code>profile</code></td>
 <td>the identity sheet, wrapped as untrusted and cut at 4,000 characters</td>
 </tr>
 <tr>
@@ -3016,12 +3041,15 @@ requested and left out when the base cannot be reached. Then:</p>
 <code>language</code> in the user's <code>config.toml</code>, else <code>en</code>. A value other than <code>en</code>, <code>fr</code> or <code>de</code> is skipped.
 The language drives the server instructions, the forms and the prompts.</p>
 <h2 id="skills">Skills<a class="headerlink" href="#skills" title="Permanent link">&para;</a></h2>
-<p>A skill is one <code>SKILL.md</code> per journey (Agent Skills format), in <code>telcontar/plugin/skills/</code>. It holds
+<p>A skill is one <code>SKILL.md</code> per journey (Agent Skills format), in <code>telcontar/plugin/skills/</code>, plus
+<code>tct-help</code>, which is no journey. It holds
 the procedure that the model follows. It uses the MCP tools, or <code>tct … --json</code>; it never imports
 telcontar. It is written once, in English, and answers in the language of the base.</p>
 <p><a href="../integration-deployment/#tct-install-runtime-int-01-int-04"><code>tct install</code></a> copies the skills to the
 runtimes that have a documented skills folder. The Skills extension of MCP will serve them when the SDK
 and the clients support it. <code>tests/mcp/test_prompts.py</code> checks that a skill names only tools that exist.</p>
+<p>Where a step reads a <code>tct://kb/&lt;view&gt;</code> resource, the skill calls <code>kb_read</code> with that view, or reads
+the resource.</p>
 <p>Rules in every skill:</p>
 <ul>
 <li>the model proposes and the user decides; the model approves nothing;</li>
@@ -3041,12 +3069,12 @@ and the clients support it. <code>tests/mcp/test_prompts.py</code> checks that a
 <tbody>
 <tr>
 <td><code>tct-check</code></td>
-<td>read <code>tct://kb/check</code>; point each finding to its journey; deal with what the user chooses; for exact copies <code>kb_duplicates</code>, then a plan of <code>trash</code> ops with the reason <code>exact_duplicate_non_canonical</code></td>
+<td><code>kb_read</code> <code>check</code>; point each finding to its journey; deal with what the user chooses; for exact copies <code>kb_duplicates</code>, then a plan of <code>trash</code> ops with the reason <code>exact_duplicate_non_canonical</code></td>
 <td>for long paths and names, offer a rename plan</td>
 </tr>
 <tr>
 <td><code>tct-analyse-document</code></td>
-<td><code>kb_status</code>; <code>analyze</code> at <code>L2</code> or <code>L3</code>; <code>job_status</code>; show the estimate; read <code>tct://kb/profile</code>; loop <code>analyze(worklist_id)</code>, <code>doc_text</code>, <code>doc_set_metadata</code> until <code>items</code> is empty; report</td>
+<td><code>kb_status</code>; <code>analyze</code> at <code>L2</code> or <code>L3</code>; <code>job_status</code>; show the estimate; <code>kb_read</code> <code>profile</code> (unless it is in the instructions); loop <code>analyze(worklist_id)</code>, <code>doc_text</code>, <code>doc_set_metadata</code> until <code>items</code> is empty; report</td>
 <td>below</td>
 </tr>
 <tr>
@@ -3056,17 +3084,17 @@ and the clients support it. <code>tests/mcp/test_prompts.py</code> checks that a
 </tr>
 <tr>
 <td><code>tct-dialogue</code></td>
-<td>read the sheet, the glossary and the memory; <code>search</code> with <code>mode</code> <code>any</code>; <code>graph_query</code> with a template; <code>doc_text</code> on the passages to cite; answer; <code>note_save</code> on request</td>
+<td>read the sheet, <code>kb_read</code> <code>glossary</code> and <code>memory</code>; <code>search</code> with <code>mode</code> <code>any</code>; <code>graph_query</code> with a template; <code>doc_text</code> on the passages to cite; answer; <code>note_save</code> on request</td>
 <td>see <a href="#dialogue-tools">Dialogue tools</a></td>
 </tr>
 <tr>
 <td><code>tct-taxonomy</code></td>
-<td>read <code>tct://kb/taxonomy</code> and varied documents; ask how the user looks for documents; save a draft; the user validates; <code>placement_suggest</code>, <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
+<td><code>kb_read</code> <code>taxonomy</code>; read varied documents; ask how the user looks for documents; save a draft; the user validates; <code>placement_suggest</code>, <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
 <td>5 to 15 categories, at most 3 levels</td>
 </tr>
 <tr>
 <td><code>tct-ventilate</code></td>
-<td>read the validated taxonomy; <code>placement_suggest</code>; for the undecided documents <code>analyze</code> with <code>selection {placement_run}</code>, <code>doc_text</code>, <code>placement_set</code>; <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
+<td><code>kb_read</code> <code>taxonomy</code> (unless the categories are in the instructions); <code>placement_suggest</code>; for the undecided documents <code>analyze</code> with <code>selection {placement_run}</code>, <code>doc_text</code>, <code>placement_set</code>; <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
 <td>an honest <code>confidence</code></td>
 </tr>
 <tr>
@@ -3079,15 +3107,28 @@ and the clients support it. <code>tests/mcp/test_prompts.py</code> checks that a
 <td><code>capitalise_list</code> with <code>pending_only</code>; record the units of a document that has none (<code>analyze</code> at <code>L3</code>); <code>capitalise_set</code>; the user decides in the view; <code>capitalise_plan</code> again while <code>remaining</code> is above 0</td>
 <td>judge a document for the future reader, not for its type</td>
 </tr>
+<tr>
+<td><code>tct-profile</code></td>
+<td><code>kb_read</code> <code>readme</code>; <code>profile_draft</code> with no header; <code>kb_read</code> <code>profile</code>; <code>doc_list</code>, <code>discovery_sample</code>, <code>doc_text</code> on a dozen documents; <code>profile_draft</code> with the header and body until <code>check.valid</code></td>
+<td>write only the differences from a shipped profile, never document text; only the user saves; see <a href="../profiles/#prepare-a-profile-with-the-assistant">Profiles</a></td>
+</tr>
+<tr>
+<td><code>tct-help</code></td>
+<td>answer "where is it, how do I do it" from its table of screens, buttons and commands (en, fr, de)</td>
+<td>name nothing outside the table; approving, purging, saving the profile and setting the model are the user's. <code>tests/agent/test_help.py</code> checks the labels and commands</td>
+</tr>
 </tbody>
 </table>
-<p>Each journey starts with <code>kb_status</code>, and <code>kb_scan</code> when needed.</p>
+<p>Each journey starts with <code>kb_status</code>, and <code>kb_scan</code> when needed (<code>tct-profile</code> starts with the identity
+sheet).</p>
 <p><strong><code>tct-analyse-document</code></strong> has stricter rules, because it writes most of the records:</p>
 <ul>
 <li>read only what the worklist names; write only the listed fields, with the <code>source</code> and <code>producer</code> of
   the batch, never with the source <code>human</code>;</li>
 <li>give a confidence and, where the profile asks, evidence: a fragment id and a short exact quote;</li>
 <li>stop on <code>budget_exceeded</code>, wait on <code>job_running</code>, skip a document whose text is <code>egress_blocked</code>;</li>
+<li>go on only while documents progress: when a batch repeats the one before, or nothing could be written,
+  stop, say what blocks and what the user can do;</li>
 <li>at <code>L3</code>, also record knowledge: look up what exists with <code>graph_query</code>, then <code>graph_upsert</code> and
   <code>ku_upsert</code>, using only fragments read in this turn. A statement that clashes with a recorded one is
   declared, never resolved.</li>
@@ -3104,7 +3145,7 @@ exist. It says:</p>
 <li>pass ids and cursors back as received;</li>
 <li>the names of the main skills and graph tools;</li>
 <li>how to answer: a short summary first; do not explain tokens, modes, policies or forms;</li>
-<li>read the hint of an error; use <code>kb_status</code> when the client has no resources.</li>
+<li>read the hint of an error; use <code>kb_read</code> when the client has no resources.</li>
 </ul>
 <h2 id="elicitation">Elicitation<a class="headerlink" href="#elicitation" title="Permanent link">&para;</a></h2>
 <p>An elicitation is a <strong>form</strong> that the client shows to the user while a tool runs. The server uses it
@@ -3211,7 +3252,8 @@ So the shape depends on the client program (<code>clientInfo.name</code>, which 
 <li>A job outlives the client. After a daemon restart it resumes from its last checkpoint when its kind
   can (scan, analyze). A <code>placement</code> job runs again from the start.</li>
 <li>The core marks each such command <code>task_capable</code>. When the MCP SDK supports the Tasks extension, the
-  flag will turn these tools into native tasks. Until then the client polls <code>job_status</code>.</li>
+  flag will turn these tools into native tasks. Until then the client polls <code>job_status</code>, which waits up
+  to 10 seconds while the job runs.</li>
 <li><code>kb.rebuild</code> is a synchronous command, not a job.</li>
 </ul>
 <h2 id="analysis-contract">Analysis contract<a class="headerlink" href="#analysis-contract" title="Permanent link">&para;</a></h2>
@@ -3226,8 +3268,9 @@ and writes. <em>References: ADR-28,
 <li>The runtime loops: <code>analyze(worklist_id)</code> for the next batch (<code>worklist.next</code>), <code>doc_text</code> for the
    fragments, <code>doc_set_metadata</code> for the fields; at <code>L3</code> also <code>graph_upsert</code> and <code>ku_upsert</code>.</li>
 </ol>
-<p>An unchanged fragment is never offered twice for the same <code>basis</code> (the read-once rule), and a journey
-resumes where it stopped.</p>
+<p>An unchanged fragment is offered at most twice for the same <code>basis</code> (the read-once rule), and a journey
+resumes where it stopped. An offer counts when the runtime reads the text with <code>doc_text</code>, not when
+the batch is served: see <a href="../document-state/#analysis-worklists-and-the-read-once-rule">Read once</a>.</p>
 <p><strong>Inputs.</strong> <code>depth</code> is <code>L2</code> (default) or <code>L3</code>. <code>batch_tokens</code> is 1,000 to 200,000 (default 30,000).
 <code>model</code> is the runtime's model id: it prices the estimate and names the producer. <code>selection</code> is
 optional; without it, every live document that is not current is taken.</p>
@@ -3266,7 +3309,8 @@ optional; without it, every live document that is not current is taken.</p>
 </tbody>
 </table>
 <p><strong>Job result:</strong> <code>{worklist_id, depth, estimate, batches, items, counts, local_cpu_minutes, warnings,
-schema_ref}</code>. <code>worklist_id</code> is <code>wl-&lt;job_id&gt;</code>; <code>schema_ref</code> is <code>tct://kb/profile</code>. <code>counts</code> is
+schema_ref}</code>. <code>worklist_id</code> is <code>wl-&lt;job_id&gt;</code>; <code>schema_ref</code> is <code>tct://kb/profile</code> (or <code>kb_read</code>
+with the view <code>profile</code>). <code>counts</code> is
 <code>{current, blocked, skipped, failed}</code>, plus <code>duplicate</code> for the documents with the same content as an
 item, whose fields they share.</p>
 <p><strong>Batch:</strong> <code>{worklist_id, depth, source, producer, schema_ref, items, tokens, remaining, graph_step}</code>.</p>
@@ -3300,9 +3344,10 @@ it is marked failed ("replaced by an analysis with other settings") and a new jo
   <code>worklist.next</code> checks every item again against the live base.</li>
 <li><code>reproduce_by</code> serves an item twice, then skips it, when the new value is identical to the old one.</li>
 <li><code>batch_tokens</code> given with a <code>worklist_id</code> is ignored.</li>
-<li>A worklist started by a local actor (<code>tct analyze</code>) counts <code>blocked: 0</code> under local-only mode. The
-  runtime that reads it is still refused at each <code>doc_text</code>, so no text leaks, but the estimate is
-  optimistic.</li>
+<li>A worklist started by a local actor without <code>embedded</code> (<code>tct analyze</code> without <code>--run</code>) counts
+  <code>blocked: 0</code> under local-only mode. The runtime that reads it is still refused at each <code>doc_text</code>, so
+  no text leaks, but the estimate is optimistic. With <code>embedded</code> (<code>--run</code>, the app), the egress policy
+  decides for the embedded runtime.</li>
 <li>After a daemon kill the ledger can hold the rows of one document twice. The items and counts are safe;
   the ledger is for reports only.</li>
 </ul>
@@ -4024,7 +4069,7 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
 <tbody>
 <tr>
 <td>Resources</td>
-<td>the read tools (<code>kb_status</code>, <code>doc_get</code>, <code>doc_text</code>) return the same data</td>
+<td>the read tools (<code>kb_read</code>, <code>kb_status</code>, <code>kb_log</code>, <code>doc_get</code>, <code>doc_text</code>, <code>job_status</code>) return the same data</td>
 </tr>
 <tr>
 <td>Prompts</td>
@@ -4163,8 +4208,8 @@ receives a code it does not know keeps it as a string; an error with no code bec
 </tr>
 <tr>
 <td><code>write_refused</code></td>
-<td>The system refuses the first write in the folder of a new base: its rights, or Defender's controlled folder access (which answers "file not found")</td>
-<td><code>{path, can_allow}</code>: <code>can_allow</code> when <code>tct allow-folders</code> works here</td>
+<td>The system refuses a write in a base, the first one of a new base included: its rights, a read-only folder, or Defender's controlled folder access (which answers "file not found"). Any command or job; a plan operation fails with this reason and the others go on</td>
+<td><code>{path, can_allow}</code>: <code>path</code> is the base folder, <code>can_allow</code> when <code>tct allow-folders</code> works here</td>
 </tr>
 <tr>
 <td><code>keyring_unavailable</code></td>

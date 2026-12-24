@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/fr/user-guide/profiles/">
+      
       
         <link rel="prev" href="../local-inference/">
       
@@ -859,6 +861,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#prepare-with-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Préparer un profil avec l'assistant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#quand-vous-changez-un-champ" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -995,7 +1008,7 @@
   <span class="md-ellipsis">
     
   
-    Outils MCP (en anglais)
+    Outils MCP
   
 
     
@@ -1023,7 +1036,7 @@
   <span class="md-ellipsis">
     
   
-    Schéma des profils (en anglais)
+    Schéma des profils
   
 
     
@@ -2065,7 +2078,7 @@ de quels modèles de classement partir. Tout ce qui est propre à un domaine est
 projet, des papiers de famille ou une bibliothèque de recherche.</p>
 <p>Un profil est un fichier Markdown : un en-tête YAML (la partie structurée) et un corps Markdown (des règles en texte libre,
 que le modèle lit avant d'analyser un document). Chaque clé est dans la
-<a href="../../reference/profile-schema/">référence du schéma</a> (en anglais).</p>
+<a href="../../reference/profile-schema/">référence du schéma</a>.</p>
 <h2 id="profils-fournis">Profils fournis<a class="headerlink" href="#profils-fournis" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2132,9 +2145,18 @@ change :</p>
 l'en-tête et une zone de texte pour le corps. Sur une base au profil fourni, enregistrer crée un <code>.tct/profile.md</code> qui
 l'étend, et la base passe à ce profil. Un profil avec une erreur est refusé, avec l'endroit de chaque erreur, et rien n'est
 écrit.</p>
+<h3 id="prepare-with-assistant">Préparer un profil avec l'assistant<a class="headerlink" href="#prepare-with-assistant" title="Permanent link">&para;</a></h3>
+<p>L'assistant peut proposer les types de documents et les champs adaptés à vos documents. Dans l'application, ouvrez
+<strong>Dialogue</strong>, choisissez <strong>Préparer un profil</strong>, puis <strong>Envoyer</strong>. Dans un autre assistant d'IA, lancez le prompt <code>profile</code>
+ou demandez-le. Une découverte de la base au préalable donne un meilleur résultat.</p>
+<p>Il lit un petit échantillon et contrôle son brouillon, mais il ne peut pas l'enregistrer. Dans l'application, cliquez sur
+<strong>Ouvrir le profil</strong> : l'éditeur montre le brouillon. Relisez-le, puis <strong>Enregistrer le profil</strong> : rien ne change avant.
+Dans un autre client, il vous donne le brouillon, que vous saisissez et enregistrez dans le même éditeur.</p>
+<p>Les documents déjà analysés gardent leurs valeurs. Pour les relire avec les nouveaux types, demandez à l'assistant, ou
+lancez <code>tct analyze --reproduce-by "*tct-analyse-document@*" --run</code>. Tous les champs sont refaits, au coût complet.</p>
 <p>Le fichier est du texte simple : un assistant qui sait écrire des fichiers (Claude Code, par exemple) peut donc aussi le
-préparer ou le modifier à votre demande. Telcontar n'a pas d'outil pour cela et ne contrôle pas le texte pendant l'écriture :
-ouvrez ensuite l'éditeur de profil et enregistrez, il montre chaque erreur et son endroit.</p>
+modifier directement. Telcontar ne contrôle pas le texte dans ce cas : ouvrez ensuite l'éditeur de profil et enregistrez,
+il montre chaque erreur et son endroit.</p>
 <p>Le fichier du profil voyage avec le dossier, comme le reste de <code>.tct/</code>.</p>
 <h3 id="quand-vous-changez-un-champ">Quand vous changez un champ<a class="headerlink" href="#quand-vous-changez-un-champ" title="Permanent link">&para;</a></h3>
 <p>Chaque champ a sa propre <code>version</code>. Augmentez-la à la main quand le <strong>sens</strong> du champ change : les valeurs produites avec

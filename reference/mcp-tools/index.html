@@ -10,6 +10,8 @@
       
       
       
+        <link rel="canonical" href="https://reboulip.github.io/telcontar/reference/mcp-tools/">
+      
       
         <link rel="prev" href="../../user-guide/enterprise/">
       
@@ -1009,6 +1011,28 @@
     <span class="md-ellipsis">
       
         kb_dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kb_read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        kb_read
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile_draft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile_draft
       
     </span>
   </a>
@@ -2749,6 +2773,29 @@ to see the base; for the model's own answers, <code>kb_status</code> is the tool
 <li><strong>Result:</strong> the same as <code>kb_status</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#mcp-apps">MCP Apps</a>.</li>
 </ul>
+<h3 id="kb_read"><code>kb_read</code><a class="headerlink" href="#kb_read" title="Permanent link">&para;</a></h3>
+<p>What the resource <code>tct://kb/&lt;view&gt;</code> gives, as a tool: most clients do not show resources to the
+model. The status and the history have their own tools, <code>kb_status</code> and <code>kb_log</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>view</code> (<code>profile</code>, <code>taxonomy</code>, <code>readme</code>, <code>glossary</code>, <code>memory</code>, <code>check</code> or <code>policy</code>),
+  <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{view, content}</code>; <code>content</code> is the JSON of the <a href="#resources">resource</a>.</li>
+</ul>
+<h3 id="profile_draft"><code>profile_draft</code><a class="headerlink" href="#profile_draft" title="Permanent link">&para;</a></h3>
+<p>Prepare the base's profile without writing it. Without <code>header</code>, it gives the base's own profile file
+(or a new header that extends the built-in profile) and the schema of a header. With <code>header</code>, it runs
+the checks of a save. Only the user saves a profile, in the app: Settings, "Edit the profile of this
+base". <code>kb_read</code> with the view <code>profile</code> gives the merged profile instead, the inherited parts
+included.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>header?</code> (the YAML header, as an object), <code>body?</code> (Markdown guidance), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Result:</strong> <code>{file}</code> (<code>profile</code>, <code>header</code>, <code>body</code>, <code>digest</code>, <code>builtins</code>, <code>json_schema</code>) or
+  <code>{check: {valid, errors, document_types}}</code>. Each error has a <code>pointer</code> (the place in the header)
+  and a <code>message</code>. A profile the machine policy forbids is the error <code>policy_locked</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/profiles/">Profiles</a>.</li>
+</ul>
 <h3 id="kb_log"><code>kb_log</code><a class="headerlink" href="#kb_log" title="Permanent link">&para;</a></h3>
 <p>The base history, newest first, paginated.</p>
 <ul>
@@ -2796,7 +2843,8 @@ log; a refusal is <code>egress_blocked</code>.</p>
 <h3 id="doc_set_metadata"><code>doc_set_metadata</code><a class="headerlink" href="#doc_set_metadata" title="Permanent link">&para;</a></h3>
 <p>Write profile fields of a document. Each value carries a source, a confidence from 0 to 1, a
 producer, and evidence (a fragment and a quote) where the profile asks for it. A field outside the
-profile is refused. A value a model read never overwrites one the user wrote.</p>
+profile is refused, and so is a <code>type</code> that is not one of its document types, whatever the source
+(the error lists the valid ids). A value a model read never overwrites one the user wrote.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>doc</code>, <code>fields</code> (a map of field name to value), <code>reason?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations:</strong> write, idempotent.</li>
@@ -2827,7 +2875,8 @@ base memory (<code>.tct/memory.md</code>, readable at <code>tct://kb/memory</cod
 </ul>
 <h2 id="jobs">Jobs<a class="headerlink" href="#jobs" title="Permanent link">&para;</a></h2>
 <h3 id="job_status"><code>job_status</code><a class="headerlink" href="#job_status" title="Permanent link">&para;</a></h3>
-<p>State, progress and result of a job. Poll it until the state is not <code>queued</code> or <code>running</code>.</p>
+<p>State, progress and result of a job. It waits up to 10 seconds for the job to end: call it again
+while the state is <code>queued</code> or <code>running</code>.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>job_id</code>.</li>
 <li><strong>Annotations:</strong> read-only, idempotent. No <code>kb</code>.</li>
@@ -2904,7 +2953,8 @@ fragments to read (<code>doc_text</code>) and fields to write (<code>doc_set_met
 <ul>
 <li><strong>Inputs:</strong> <code>depth?</code> (<code>L2</code> or <code>L3</code>; default <code>L2</code>), <code>selection?</code>, <code>worklist_id?</code>,
   <code>batch_tokens?</code> (default 30,000), <code>model?</code>, <code>kb?</code>.</li>
-<li><strong>Annotations:</strong> write (it records offers). A job without <code>worklist_id</code>.</li>
+<li><strong>Annotations:</strong> write (it updates the worklist). A job without <code>worklist_id</code>. An offer of a
+  text counts when <code>doc_text</code> reads it, not when the batch is served.</li>
 <li><strong>Result:</strong> <code>{job_id}</code> or <code>{batch}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#analysis-contract">Analysis contract</a>.</li>
 </ul>
@@ -3136,7 +3186,8 @@ to the core command <code>view.act</code>. Their <code>visibility</code> is <cod
 data and needs no token. Every other action needs the view's bridge token. See
 <a href="../../developer/v2/specs/mcp-surface/#mcp-apps">MCP Apps</a>.</p>
 <h2 id="resources">Resources<a class="headerlink" href="#resources" title="Permanent link">&para;</a></h2>
-<p>All resources return JSON for the default base. <code>{doc}</code> is a document id or a base-relative path.</p>
+<p>All resources return JSON for the default base. A client that cannot read them calls <code>kb_read</code> (or
+<code>kb_status</code>, <code>kb_log</code>, <code>doc_get</code>, <code>doc_text</code> and <code>job_status</code>). <code>{doc}</code> is a document id or a base-relative path.</p>
 <table>
 <thead>
 <tr>
@@ -3257,6 +3308,11 @@ optional <code>instructions</code> argument.</p>
 <td>Health check / Bilan de santé / Gesundheitscheck</td>
 <td><code>tct-check</code></td>
 </tr>
+<tr>
+<td><code>profile</code></td>
+<td>Prepare a profile / Préparer un profil / Ein Profil vorbereiten</td>
+<td><code>tct-profile</code></td>
+</tr>
 </tbody>
 </table>
 <p><code>ask</code> also takes <code>question</code>. Details: <a href="../../developer/v2/specs/mcp-surface/#prompts">Prompts</a>.</p>
@@ -3303,6 +3359,14 @@ that exist.</p>
 <tr>
 <td><code>tct-check</code></td>
 <td>Health check: duplicates, old versions, contradictions, filing, names.</td>
+</tr>
+<tr>
+<td><code>tct-profile</code></td>
+<td>Prepare a profile that fits the base; the user saves it in the app.</td>
+</tr>
+<tr>
+<td><code>tct-help</code></td>
+<td>Say where an action is, in the app or in a terminal.</td>
 </tr>
 </tbody>
 </table>
