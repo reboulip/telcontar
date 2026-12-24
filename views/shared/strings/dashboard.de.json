@@ -7,6 +7,7 @@
   "base_value": "Ganze Basis: {value}.",
   "not_measured": "nicht gemessen",
   "folder": "Ordner",
+  "at_root": "In keinem Ordner",
   "count": "Dokumente",
   "value": "Verlässlichkeit",
   "too_many": "Zu viele Ordner zum Zeichnen: die Tabelle listet die ersten {count}.",

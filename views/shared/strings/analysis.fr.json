@@ -34,7 +34,7 @@
   "end_error": "Le service du modèle a refusé plusieurs fois : l'analyse s'est arrêtée.",
   "end_cancelled": "Vous avez arrêté l'analyse. Ce qui a été lu est gardé.",
   "read": "{count} {count:document lu|documents lus}",
-  "unfinished": "Certains documents n'ont pas pu être terminés.",
+  "unfinished": "{count} {count:document n'a pas pu être terminé|documents n'ont pas pu être terminés}",
   "remaining": "{count} {count:restant|restants}",
   "spent": "{tokens} jetons.",
   "go_on": "Continuer"

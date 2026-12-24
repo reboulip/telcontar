@@ -34,7 +34,7 @@
   "end_error": "The service of the model kept refusing: the analysis stopped.",
   "end_cancelled": "You stopped the analysis. What was read is kept.",
   "read": "{count} {count:document|documents} read",
-  "unfinished": "Some documents could not be finished.",
+  "unfinished": "{count} {count:document|documents} could not be finished",
   "remaining": "{count} left",
   "spent": "{tokens} tokens.",
   "go_on": "Go on"

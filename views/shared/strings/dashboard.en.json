@@ -7,6 +7,7 @@
   "base_value": "Whole base: {value}.",
   "not_measured": "not measured",
   "folder": "Folder",
+  "at_root": "Not in a folder",
   "count": "Documents",
   "value": "Reliability",
   "too_many": "Too many folders to draw: the table lists the first {count}.",

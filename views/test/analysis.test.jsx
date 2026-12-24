@@ -85,6 +85,34 @@ describe("analysis", () => {
     await waitFor(() => expect(session.sent("kb.analyze")).toHaveLength(2));
   });
 
+  it("lets the user try again a Stop that failed, and keeps the focus in the panel", async () => {
+    const session = daemon({ S1: [going(2, 8)] });
+    const call = session.call;
+    let refused = false;
+    session.call = (method, params) => {
+      if (method !== "job.cancel" || refused) return call(method, params);
+      refused = true;
+      return Promise.reject(new Error("no answer"));
+    };
+    talkOf(session, "K1").analysis = { serve: "S1", depth: "L2" }; // found again
+    draw(session, { asked: false });
+    await press("stop");
+    await waitFor(() => expect(screen.getByTestId("analysis-note").textContent).not.toBe(""));
+    expect(document.activeElement).toBe(screen.getByTestId("analysis"));
+    await press("stop");
+    expect(screen.getByTestId("analysis").textContent).toContain("Stopping…");
+    expect(session.sent("job.cancel")).toHaveLength(1);
+  });
+
+  it("counts the documents the model could not finish, and offers no other try", async () => {
+    const session = daemon({ S1: [ended({ ...REPORT, failed: 2 })] });
+    talkOf(session, "K1").analysis = { serve: "S1", depth: "L2" };
+    draw(session, { asked: false });
+    await waitFor(() => screen.getByTestId("analysis-report"));
+    expect(screen.getByTestId("analysis-report").textContent).toContain("6 documents read2 documents could not be finished");
+    expect(screen.queryByTestId("analysis-go_on")).toBe(null);
+  });
+
   it("runs once on a double click, and keeps the run in sight", async () => {
     const session = daemon({ P1: [ended(PREPARED)], S1: [going(1, 8)] });
     draw(session);

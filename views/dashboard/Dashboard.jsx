@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { problem, translator } from "../shared/i18n.js";
 import { Path, Waiting } from "../shared/parts.jsx";
 import { useView } from "../shared/useView.js";
-import { folderRows, layout, MAX_ROWS } from "./treemap.js";
+import { folderRows, layout, LOOSE, MAX_ROWS } from "./treemap.js";
 
 const HEIGHT = 340;
 const LINE = 18; // the title band of a folder in the map
@@ -131,7 +131,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
             {boxes.map((b) => {
               const [w, h] = [b.x1 - b.x0, b.y1 - b.y0];
               const room = Math.floor((w - 12) / 6.8);
-              const name = b.key.split("/").at(-1);
+              const name = b.key === LOOSE ? t("at_root") : b.key.split("/").at(-1);
               return (
                 <svg key={b.key} x={b.x0} y={b.y0} width={w} height={h}>
                   <rect
@@ -142,7 +142,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
                     stroke={b.value == null ? "#545d6b" : "#0e1116"}
                     stroke-dasharray={b.value == null ? "3 3" : undefined}
                   >
-                    <title>{`${b.key}, ${t("documents", { count: b.documents })}, ${shown(b.value)}`}</title>
+                    <title>{`${b.key === LOOSE ? name : b.key}, ${t("documents", { count: b.documents })}, ${shown(b.value)}`}</title>
                   </rect>
                   {room > 3 && h >= LINE - 1 && (
                     <text x="6" y="13" fill={b.value > 0.5 ? "#000" : "#fff"} pointer-events="none">
@@ -180,7 +180,7 @@ export function Dashboard({ transport, scan, analyse, pages, children }) {
               {folders.slice(0, MAX_ROWS).map((row) => (
                 <tr key={row.key}>
                   <td>
-                    <Path path={row.key} />
+                    {row.key === LOOSE ? t("at_root") : <Path path={row.key} />}
                   </td>
                   <td class="number">{row.documents}</td>
                   <td class="number">{shown(row.value)}</td>

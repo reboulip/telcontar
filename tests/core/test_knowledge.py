@@ -172,11 +172,14 @@ def test_reliability_by_type_and_folder(profile: Profile) -> None:
         ("a", 0.3333, 3),
         ("a/b", 0.0, 2),
     ]  # subtree semantics, no entry for the root
+    top = result.at_root
+    assert top is not None and (top.key, top.value, top.documents) == (".", 1.0, 1)
 
 
 def test_nothing_to_measure_gives_none(profile: Profile) -> None:
     result = reliability(profile, [])
     assert (result.base, result.by_type, result.by_folder) == (None, [], [])
+    assert result.at_root is None
 
 
 # -- staleness -----------------------------------------------------------------------------------

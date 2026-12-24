@@ -107,11 +107,11 @@ class Served:
     worklist_id: str
     batches: int = 0
     items: int = 0
-    """Documents given to the model."""
+    """Documents the model is done with, the failed ones included. One the run cut is not."""
     remaining: int = 0
     failed: int = 0
-    """Documents the model could not finish (a filtered text, bad tool calls twice): left for the
-    next run, which offers them once more."""
+    """Documents the model could not finish (a filtered text, bad tool calls), each counted
+    once, whatever the number of tries."""
     stopped: str = "done"
     """done; cancelled: the user stopped it (the run keeps its report, for the tokens spent);
     limit: the tokens allowed were spent (the base's cap, or twice the estimate); error: the provider
@@ -168,6 +168,7 @@ async def serve(
     agent: Agent[None, str] | None = None
     total = 0
     done: set[str] = set()  # a document that failed is offered again: it counts once
+    failed: set[str] = set()
     running: dict[asyncio.Task[Any], tuple[str, RunUsage]] = {}
     cut: list[str] = []  # documents the run stopped, not the model: their reading does not count
 
@@ -194,7 +195,7 @@ async def serve(
         if isinstance(
             exc, (UnexpectedModelBehavior, UsageLimitExceeded, ModelContextWindowExceededError)
         ):
-            served.failed += 1
+            failed.add(doc)
         elif isinstance(exc, ModelAPIError):  # the provider, for every document: start no other
             served.stopped = "error"
             if not isinstance(exc, ModelRequestRejectedError):  # else it may be this document
@@ -202,7 +203,10 @@ async def serve(
             return
         elif exc is not None:
             raise exc
+        else:
+            failed.discard(doc)
         done.add(doc)
+        served.items, served.failed = len(done), len(failed)
         progress(len(done), total)
 
     async with AsyncExitStack() as stack:
@@ -234,7 +238,6 @@ async def serve(
                         text = prompt(batch, item, run_id)
                         work = agent.run(text, usage_limits=limits, usage=usage)
                         running[asyncio.create_task(work)] = (item["doc_id"], usage)
-                        served.items += 1
                     if running:
                         ended, _ = await asyncio.wait(
                             running, timeout=POLL_S, return_when=asyncio.FIRST_COMPLETED

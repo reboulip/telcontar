@@ -118,7 +118,14 @@ export function App({ open, env = window }) {
   if (!settings.language) {
     return (
       <main class="app">
-        <Setup session={session} language={null} done={() => Promise.all([refresh(), refreshBases()])} />
+        <Setup
+          session={session}
+          language={null}
+          done={async (made) => {
+            await Promise.all([refresh(), refreshBases()]);
+            if (made.kb_id) env.location.hash = routeOf({ kb: made.kb_id, screen: "dashboard" });
+          }}
+        />
       </main>
     );
   }

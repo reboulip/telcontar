@@ -1,6 +1,6 @@
 // The app page: its session, its first run, its screens, and the views it opens as the user.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, KEEP_ALIVE_MS, parseRoute, routeOf } from "../app/App.jsx";
 import { Bases } from "../app/Bases.jsx";
 import { SCREENS } from "../app/screens.js";
@@ -338,8 +338,18 @@ describe("bases and journal", () => {
   }
   const base = {
     "settings.get": { language: "en", routing: {}, egress: {}, approval_mode: "policy" },
-    "kb.open": { kb_id: "K2" },
+    // as the engine: a base's id is known only once its folder was opened
+    "kb.open": ({ path }) => {
+      if (path.startsWith("/")) known.add(path === "/old" ? "K1" : "K2");
+      else if (!known.has(path)) throw Object.assign(new Error("no base"), { code: "kb_not_found" });
+      return { kb_id: path };
+    },
   };
+  const known = new Set();
+  beforeEach(() => {
+    known.clear();
+    known.add("K1"); // a base of the list was opened before
+  });
 
   it("creates a base, scans it and opens its dashboard", async () => {
     const calls = [];
@@ -350,7 +360,7 @@ describe("bases and journal", () => {
         "kb.list": () => ({ bases: listed }),
         "kb.init": () => {
           listed = [{ kb_id: "K2", name: "New", root: "/n", exists: true }];
-          return { kb_id: "K2" };
+          return { kb_id: "K2", root: "/n" };
         },
         "kb.scan": { job_id: "J1" },
         "job.status": { job_id: "J1", state: "succeeded", result: {} },
@@ -406,7 +416,7 @@ describe("bases and journal", () => {
         ...base,
         "kb.list": { bases: [] },
         "kb.init": old,
-        "kb.migrate": { kb_id: "K1", status: "migrated" },
+        "kb.migrate": { kb_id: "K1", root: "/old", status: "migrated" },
         "kb.scan": { job_id: "J1" },
         "job.status": { state: "succeeded", result: {} },
       },

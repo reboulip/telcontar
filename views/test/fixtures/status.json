@@ -15,7 +15,8 @@
       { "key": "a", "value": 0.8, "documents": 5 },
       { "key": "a/b", "value": null, "documents": 2 },
       { "key": "c", "value": 0.1, "documents": 3 }
-    ]
+    ],
+    "at_root": { "key": ".", "value": 0.6, "documents": 1 }
   },
   "suggestions": [{ "text": "Run an analysis.", "command": "tct analyze" }]
 }

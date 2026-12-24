@@ -189,6 +189,12 @@ def kb_status(ctx: CallContext, params: StatusParams) -> KbStatus:
     files: dict[str, int] = {state: by_state.get(state, 0) for state in FILE_STATES}
     files["duplicate"] = sum(1 for row in tracked if row["duplicate"])
     levels = Counter(row["level"] for row in live)
+    # a file stays "new" until the next scan, even once analysed; one that has no text never will be
+    to_analyse = sum(
+        1
+        for row in tracked
+        if row["state"] == "new" and row["level"] in ("L0", "L1") and not row["failed"]
+    )
     markers = {
         "stale": sum(1 for row in live if row["stale"]),
         "failed": sum(1 for row in live if row["failed"]),
@@ -215,7 +221,7 @@ def kb_status(ctx: CallContext, params: StatusParams) -> KbStatus:
         files=files,
         knowledge=Knowledge(levels={name: levels.get(name, 0) for name in LEVELS}, markers=markers),
         reliability=reliability(profile, ((r["path"], merged_by_doc[r["doc_id"]]) for r in live)),
-        suggestions=_suggestions(files, markers["stale"], jobs),
+        suggestions=_suggestions(files, to_analyse, markers["stale"], jobs),
         readme=(readme := readme_state(kb)),
         readme_hint=README_NOTES.get(readme),
     )
@@ -248,14 +254,16 @@ def _last_scan(event: Any) -> LastScan | None:
     )
 
 
-def _suggestions(files: dict[str, int], stale: int, jobs: list[JobInfo]) -> list[Suggestion]:
+def _suggestions(
+    files: dict[str, int], to_analyse: int, stale: int, jobs: list[JobInfo]
+) -> list[Suggestion]:
     """At most three, in order of expected value. A command is named only if it exists."""
     found = []
     if any(job.state == JobState.interrupted and job.kind == "scan" for job in jobs):
         found.append(Suggestion(text="resume the interrupted scan", command="tct scan"))
-    if files["new"]:
+    if to_analyse:
         found.append(
-            Suggestion(text=f"analyse the {files['new']} new documents", command="tct analyze")
+            Suggestion(text=f"analyse the {to_analyse} new documents", command="tct analyze")
         )
     if stale:
         found.append(

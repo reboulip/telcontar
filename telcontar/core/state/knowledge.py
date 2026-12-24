@@ -159,12 +159,13 @@ class Bucket(BaseModel):
 class Reliability(BaseModel):
     """Reliability of a set of documents, each value a fraction in 0..1 (``None``: nothing to
     measure). ``by_type`` is sorted by type (no type last), ``by_folder`` by path; a folder counts
-    every document below it, and the root has no entry."""
+    every document below it. ``at_root`` is the documents in no folder (``None``: there are none)."""
 
     base: float | None
     by_field: dict[str, float | None]
     by_type: list[Bucket]
     by_folder: list[Bucket]
+    at_root: Bucket | None = None
 
 
 def reliability(
@@ -183,6 +184,8 @@ def reliability(
     per_type_docs: dict[str | None, int] = defaultdict(int)
     per_folder: dict[str, list[tuple[float, float]]] = defaultdict(list)
     per_folder_docs: dict[str, int] = defaultdict(int)
+    at_root: list[tuple[float, float]] = []
+    at_root_docs = 0
     for path, merged in documents:
         scores = []
         for name, definition in declared.items():
@@ -200,6 +203,9 @@ def reliability(
         per_type[kind] += scores
         per_type_docs[kind] += 1
         parts = path.split("/")[:-1]
+        if not parts:
+            at_root += scores
+            at_root_docs += 1
         for end in range(1, len(parts) + 1):
             folder = "/".join(parts[:end])
             per_folder[folder] += scores
@@ -217,6 +223,9 @@ def reliability(
             )
             for folder in sorted(per_folder)
         ],
+        at_root=Bucket(key=".", value=aggregate(at_root), documents=at_root_docs)
+        if at_root_docs
+        else None,
     )
 
 

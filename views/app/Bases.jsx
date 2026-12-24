@@ -50,7 +50,7 @@ export function Bases({ session, navigate, refreshBases, t }) {
             profile: form.profile,
             ...(form.name.trim() ? { name: form.name.trim() } : {}),
           });
-      await session.call("kb.open", { path: made.kb_id });
+      await session.call("kb.open", { path: made.root }); // by its folder: an id is known only once opened
       await runJob(session.call, "kb.scan", { kb: made.kb_id });
       await refreshBases();
       navigate({ kb: made.kb_id, screen: "dashboard" });

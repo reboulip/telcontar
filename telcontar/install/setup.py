@@ -131,6 +131,8 @@ class Setup:
     key: str | None = None
     """The provider's key, from ``key_env`` or asked at a terminal. Never shown, never recorded."""
     record: dict[str, set[str]] = field(default_factory=lambda: {k: set() for k in RECORD})
+    kb_id: str | None = None
+    """The base of the answers, once it is open."""
 
 
 def _language(s: Setup, apply: bool) -> Step:
@@ -348,7 +350,7 @@ async def _base(s: Setup, apply: bool, client: KbClient | None) -> Step:
             params["profile"] = s.answers.profile
         await client.call("kb.init", params)
         s.record["bases"].add(str(root))
-    kb_id = (await client.open_kb(str(root)))["kb_id"]
+    s.kb_id = kb_id = (await client.open_kb(str(root)))["kb_id"]
     if fresh:
         started = await client.call("kb.scan", {"kb": kb_id})
         await client.job_wait(started["job_id"])

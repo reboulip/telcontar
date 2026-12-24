@@ -11,17 +11,19 @@ describe("treemap", () => {
   it("counts the documents directly in each folder", () => {
     const rows = folderRows(status);
     const own = Object.fromEntries(rows.map((r) => [r.key, r.own]));
-    expect(own).toEqual({ ".": 1, a: 3, "a/b": 2, c: 3 });
+    expect(own).toEqual({ ".": 0, "./": 1, a: 3, "a/b": 2, c: 3 });
     const boxes = layout(rows, 100, 100);
-    expect(boxes.map((b) => b.key).sort()).toEqual(["a", "a/b", "c"]);
+    expect(boxes.map((b) => b.key).sort()).toEqual(["./", "a", "a/b", "c"]);
     expect(boxes.every((b) => b.x1 > b.x0 && b.y1 > b.y0)).toBe(true);
   });
 
   it("draws nothing it cannot draw, and leaves empty what has no value", () => {
     const flat = { ...status, reliability: { ...status.reliability, by_folder: [] } };
-    expect(layout(folderRows(flat), 100, 100)).toBe(null);
+    expect(layout(folderRows(flat), 100, 100).map((b) => b.key)).toEqual(["./"]);
+    const empty = { ...flat, reliability: { ...flat.reliability, at_root: null } };
+    expect(layout(folderRows(empty), 100, 100)).toBe(null);
     const deep = [{ key: "a/b/c/d", value: 1, documents: 1 }];
-    expect(folderRows({ ...status, reliability: { ...status.reliability, by_folder: deep } })).toHaveLength(1);
+    expect(folderRows({ ...status, reliability: { ...status.reliability, by_folder: deep, at_root: null } })).toHaveLength(1);
     expect(colour(null)).toBe("#0e1116");
     expect(colour(1)).toBe("rgb(174 182 196)");
   });
@@ -35,6 +37,7 @@ describe.each(Object.keys(adapters))("dashboard, %s adapter", (kind) => {
     expect(screen.getByTestId("documents").textContent).toBe("9 documents");
     expect(screen.getByTestId("base-value").textContent).toBe("Whole base: 50%.");
     expect(screen.getByTestId("folders").textContent).toContain("not measured");
+    expect(screen.getByTestId("folders").querySelector("tbody tr").textContent).toBe("Not in a folder160%");
     expect(screen.getByTestId("suggestions").textContent).toContain("tct analyze");
     expect(screen.queryByTestId("scan")).toBe(null); // a view in a conversation scans nothing
   });

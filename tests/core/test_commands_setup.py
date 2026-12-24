@@ -98,6 +98,7 @@ async def test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_o
     assert done["progress"] == {"done": len(STEPS) - 1, "total": len(STEPS)}  # it was at the check
     names = [step["name"] for step in done["result"]["steps"]]
     assert names[-1] == "check" and "base" in names
+    assert done["result"]["kb_id"] == (await client.open_kb(str(base)))["kb_id"]
     assert load_user_config(TctHome(tct_home)).language == "fr"
     assert keys.get("mine") == KEY and (base / ".tct").is_dir()
     assert (fake_home / ".claude.json").is_file()  # Claude Code is connected

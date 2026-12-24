@@ -173,10 +173,10 @@ class ServeReport(BaseModel):
     worklist_id: str
     batches: int
     items: int
-    """Documents given to the model."""
+    """Documents the model is done with, the failed ones included."""
     remaining: int
     failed: int = 0
-    """Documents the model could not finish; the next run offers them once more."""
+    """Documents the model could not finish."""
     requests: int
     input_tokens: int
     output_tokens: int
