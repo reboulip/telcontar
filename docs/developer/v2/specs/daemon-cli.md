@@ -477,7 +477,8 @@ because it has win_arm64 wheels and raises no noise on reads). A base opened lat
 the next 0.2 s tick.
 
 - `.tct/` is filtered out: a scan writes there, and watching it would be a loop.
-- A batch of changes closes after `[daemon] watch_debounce` seconds of quiet (default 2.0). It marks the
+- A batch of changes closes after half a second of quiet, or about `[daemon] watch_debounce` seconds (default 2.0) after its first
+  change. It marks the
   base dirty (`dirty_kbs` in `daemon.status`) and emits `kb.dirty {kb, at, changes, reason}`. The MCP
   facade turns it into an update of `tct://kb/status`.
 - It then starts `kb.scan` with the actor `daemon`, unless the base's `kb.toml` says

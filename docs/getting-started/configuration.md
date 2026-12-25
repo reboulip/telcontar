@@ -90,7 +90,7 @@ price_output_per_m = 0.30        # on your provider's page
 [daemon]
 idle_timeout = 900               # seconds with no client and no job before the daemon stops
 watch = true                     # rescan a base when its files change
-watch_debounce = 2.0             # seconds of quiet that end a batch of changes
+watch_debounce = 2.0             # longest time to group changes, in seconds; half a second of quiet ends a batch
 ```
 
 You change the approval mode in the app's Settings or in this file: no environment variable and no tool

@@ -88,7 +88,7 @@ price_output_per_m = 0.30        # prüfen Sie ihn auf der Seite Ihres Anbieters
 [daemon]
 idle_timeout = 900               # Sekunden ohne Client und Aufgabe, bis der Dienst endet
 watch = true                     # eine Basis neu scannen, wenn sich ihre Dateien ändern
-watch_debounce = 2.0             # Sekunden Ruhe, die eine Reihe von Änderungen abschließen
+watch_debounce = 2.0             # längste Dauer einer Reihe von Änderungen, in Sekunden; eine halbe Sekunde Ruhe schließt sie ab
 ```
 
 Den Zustimmungsmodus ändern Sie in den Einstellungen der App oder in dieser Datei. Keine Umgebungsvariable, kein Werkzeug und kein
