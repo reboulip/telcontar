@@ -27,7 +27,7 @@ def read_1x_settings(directory: Path) -> dict[str, str]:
     """The ``KEY=value`` lines of the 1.x ``config.env`` (upper-case keys); empty if absent."""
     try:
         text = (directory / "config.env").read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         return {}
     found = {}
     for line in text.splitlines():

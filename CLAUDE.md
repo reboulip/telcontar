@@ -40,7 +40,7 @@ This applies to chat replies. It does not require rewriting existing docs/code c
 
 ## Tech Stack
 
-- **Language:** Python (latest stable, 3.12+)
+- **Language:** Python (3.14+)
 - **Package/env manager:** uv (`uv tool install`, `uv run`)
 - **MCP:** MCP Python SDK (server); the embedded runtime is the client
 - **LLM SDK:** openai Python SDK, pointed at an OpenAI-compatible base URL

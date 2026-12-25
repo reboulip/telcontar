@@ -344,5 +344,5 @@ class PlanStore:
 def _newer(raw: bytes) -> bool:
     try:
         return int(json.loads(raw).get("v", 0)) > PLAN_VERSION
-    except (ValueError, TypeError, AttributeError):
+    except ValueError, TypeError, AttributeError:
         return False

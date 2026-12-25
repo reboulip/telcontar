@@ -84,7 +84,7 @@ def _clean_backup(backup: Path, runtime: Runtime) -> bool:
     gone) holds that install's entry: restoring it would put telcontar back (G5, ARM64 laptop)."""
     try:
         return not _drop_entry(backup.read_bytes().decode("utf-8"), runtime)[1]
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except ValueError, KeyError, TypeError, AttributeError:
         return True  # not a text we understand: the user's own bytes, as they were
 
 
@@ -127,7 +127,7 @@ def uninstall(runtime_id: str, home: TctHome, env: InstallEnv) -> Result:
                     result.changes.append(f"remove the {SERVER_NAME} entry from {config}")
                 else:
                     result.notes.append(f"{config} changed and holds no {SERVER_NAME} entry")
-            except (ValueError, KeyError, TypeError, AttributeError):
+            except ValueError, KeyError, TypeError, AttributeError:
                 result.notes.append(f"{config} changed and the entry was not found: left alone")
     elif record.get("config"):
         result.notes.append("the recorded config path is not this runtime's: left alone")
@@ -393,7 +393,7 @@ def _base_hints(home: TctHome) -> Result:
     for info in sorted(home.kbs_dir.glob("*/kb.json")):
         try:
             data = json.loads(info.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
         found = data.get("roots") if isinstance(data, dict) else None
         roots |= {r: None for r in found if isinstance(r, str)} if isinstance(found, list) else {}

@@ -44,7 +44,7 @@ def _ram_mb() -> int | None:
         return int(status.ullTotalPhys // 2**20)
     try:
         return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // 2**20
-    except (ValueError, OSError, AttributeError):
+    except ValueError, OSError, AttributeError:
         return None
 
 

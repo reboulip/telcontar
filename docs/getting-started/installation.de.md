@@ -116,7 +116,7 @@ Nehmen Sie die Erweiterung **oder** `tct install claude-desktop`, nicht beide, s
 ## Mit uv (jedes System) {#with-uv-any-os}
 
 [Installieren Sie zuerst uv](https://docs.astral.sh/uv/getting-started/installation/). uv findet oder lädt ein Python für Sie.
-Telcontar läuft mit Python 3.12 bis 3.15. Der Zusatz `local` unten geht nur bis 3.14, weil ONNX Runtime noch kein Paket für
+Telcontar läuft mit Python 3.14 und 3.15. Der Zusatz `local` unten geht nur bis 3.14, weil ONNX Runtime noch kein Paket für
 3.15 hat.
 
 ```bash

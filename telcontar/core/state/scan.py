@@ -722,7 +722,7 @@ class _Scan:
     def _release_one(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         try:
             now = self.source.stat(path)
-        except (OSError, TctError):
+        except OSError, TctError:
             return {"status": "skipped", "reason": "gone"}
         if (now.size, now.mtime_ns) != (payload["size"], payload["mtime_ns"]):
             return {"status": "skipped", "reason": "changed"}

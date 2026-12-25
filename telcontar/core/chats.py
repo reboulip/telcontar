@@ -32,7 +32,7 @@ def turns(folder: Path, chat_id: str) -> list[dict[str, Any]]:
     """The turns of a conversation, oldest first; none when it is new (or its file is damaged)."""
     try:
         found = json.loads(_file(folder, chat_id).read_text(encoding="utf-8"))["turns"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return []
     return list(found)
 
@@ -60,7 +60,7 @@ def listing(folder: Path) -> list[dict[str, Any]]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             row = {"chat_id": path.stem, "title": data["title"], "updated_at": data["updated_at"]}
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError, ValueError, KeyError, TypeError:
             continue
         rows.append(row)
     return sorted(rows, key=lambda row: str(row["updated_at"]), reverse=True)[:LISTED]

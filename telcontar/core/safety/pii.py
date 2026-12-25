@@ -86,5 +86,5 @@ def load_person_spans(path: Path) -> list[Span] | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         return [Span("person", int(row[0]), int(row[1])) for row in data["spans"]]
-    except (OSError, ValueError, KeyError, TypeError, IndexError):
+    except OSError, ValueError, KeyError, TypeError, IndexError:
         return None

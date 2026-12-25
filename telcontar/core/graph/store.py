@@ -130,7 +130,7 @@ class GraphStore:
         else:
             try:
                 self._stored = json.loads(self._stamps_path(name).read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except OSError, ValueError:
                 self._stored = None
         self._engine = engine
         return engine

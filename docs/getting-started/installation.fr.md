@@ -119,7 +119,7 @@ telcontar.
 ## Avec uv (tout système) {#with-uv-any-os}
 
 [Installez uv](https://docs.astral.sh/uv/getting-started/installation/) d'abord. uv trouve ou télécharge un
-Python pour vous. Telcontar marche avec Python 3.12 à 3.15. Le complément `local` ci-dessous s'arrête à 3.14,
+Python pour vous. Telcontar marche avec Python 3.14 et 3.15. Le complément `local` ci-dessous s'arrête à 3.14,
 car ONNX Runtime n'a pas encore de paquet pour 3.15.
 
 ```bash

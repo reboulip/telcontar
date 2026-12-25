@@ -60,7 +60,7 @@ def corpus_dir(
 def _marker(directory: Path) -> dict | None:
     try:
         return json.loads((directory / MARKER).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
 

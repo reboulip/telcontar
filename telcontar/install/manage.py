@@ -57,7 +57,7 @@ def manifest_path(home: TctHome) -> Path:
 def read_manifest(home: TctHome) -> dict[str, Any]:
     try:
         data = json.loads(manifest_path(home).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -147,7 +147,7 @@ def _text_edit(
             tomllib.loads(new)
         else:
             yaml.safe_load(new)
-    except (tomllib.TOMLDecodeError, yaml.YAMLError):
+    except tomllib.TOMLDecodeError, yaml.YAMLError:
         return None, "adding the entry would make the file invalid (an mcp_servers value exists?)"
     return new, ""
 
@@ -179,7 +179,7 @@ def install(
     config = runtime.config(env)
     try:
         raw = config.read_bytes().decode("utf-8") if config.exists() else ""
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         result.notes.append(f"{config} could not be read as UTF-8 text: left alone")
         result.snippet = entry_text(runtime, command)
         return result

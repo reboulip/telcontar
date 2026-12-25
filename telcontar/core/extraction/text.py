@@ -177,7 +177,7 @@ def extract_live(
             if failure.reason in MARKED_REASONS and not kb.read_only:
                 _mark(kb, contents, lock, content_id, failure.reason)
             return None
-        except (OSError, TctError):
+        except OSError, TctError:
             continue
         data = text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8", errors="replace")
         text = data.decode("utf-8")

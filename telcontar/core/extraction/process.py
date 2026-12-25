@@ -121,7 +121,7 @@ class _Reader:
                 self._send(*request)
             assert self._process.stdout is not None
             line = self._process.stdout.readline()
-        except (BrokenPipeError, ConnectionResetError):
+        except BrokenPipeError, ConnectionResetError:
             line = b""
         except OSError as exc:  # Windows says EINVAL for a pipe whose reader is gone
             if self._process.poll() is None and not late.is_set():

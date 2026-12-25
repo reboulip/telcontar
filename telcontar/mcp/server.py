@@ -1572,7 +1572,7 @@ def build_server(
                 if prompt_id == "taxonomy":
                     stats = await relay.request(ctx, "kb.stats", {"depth": 2})
                     sheet = "\n".join(filter(None, [folder_digest(stats), sheet]))
-            except (TctError, KeyError):
+            except TctError, KeyError:
                 pass
             return prompt_text(prompt_id, lang, status, instructions, sheet, question)
 

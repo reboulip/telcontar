@@ -446,7 +446,7 @@ def _read_sidecar(path: Any, content_id: str, text: str) -> list[Fragment] | Non
             )
             for seq, row in enumerate(data["fragments"])
         ]
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return None
 
 

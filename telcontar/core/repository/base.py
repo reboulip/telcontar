@@ -208,7 +208,7 @@ def resolve_base(home: TctHome, ref: str) -> Path:
         info = home.kb_dir(ref.upper()) / "kb.json"
         try:
             roots = json.loads(info.read_text(encoding="utf-8")).get("roots", [])
-        except (OSError, ValueError, AttributeError):
+        except OSError, ValueError, AttributeError:
             roots = []
         for candidate in roots:
             if (Path(candidate) / TCT_DIR / KB_TOML).is_file():
@@ -506,7 +506,7 @@ def _remember(local_dir: Path, kb_id: str, root: Path, opened_at: str) -> None:
     try:
         previous = json.loads(info.read_text(encoding="utf-8")).get("roots", [])
         roots = [r for r in previous if isinstance(r, str)]
-    except (OSError, ValueError, AttributeError):
+    except OSError, ValueError, AttributeError:
         pass
     key = os.path.normcase(os.path.realpath(root))
     roots = [str(root)] + [r for r in roots if os.path.normcase(os.path.realpath(r)) != key]

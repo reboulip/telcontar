@@ -286,7 +286,7 @@ def kb_list(ctx: CallContext, params: NoParams) -> KbList:
     for folder in folders:
         try:
             info = json.loads((folder / "kb.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except OSError, ValueError:
             info = {}
         if not isinstance(info, dict):
             info = {}

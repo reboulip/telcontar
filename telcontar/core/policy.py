@@ -211,7 +211,7 @@ def anchor(kb: KnowledgeBase) -> dict[str, Any]:
     ``{}``."""
     try:
         data = json.loads((kb.local_dir / ANCHOR).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 

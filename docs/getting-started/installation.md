@@ -115,7 +115,7 @@ telcontar servers.
 ## With uv (any OS)
 
 [Install uv](https://docs.astral.sh/uv/getting-started/installation/) first. uv finds or downloads
-a Python for you. Telcontar runs on Python 3.12 to 3.15; the `local` extra below stops at 3.14, because
+a Python for you. Telcontar runs on Python 3.14 and 3.15; the `local` extra below stops at 3.14, because
 ONNX Runtime has no 3.15 package yet.
 
 ```bash

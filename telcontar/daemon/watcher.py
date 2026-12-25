@@ -47,7 +47,7 @@ def auto_scan_enabled(root: Path) -> bool:
     """``auto_scan`` of the base's ``kb.toml``: true unless the file says false."""
     try:
         return read_toml(Layout(root).kb_toml).get("auto_scan", True) is not False
-    except (OSError, TctError):
+    except OSError, TctError:
         return True
 
 

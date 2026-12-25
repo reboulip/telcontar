@@ -170,7 +170,7 @@ def claims(token: str, now: float) -> dict[str, Any] | None:
         expected = _sign(payload.encode(), found.get("s"))  # the scope only picks the key
         if not hmac.compare_digest(signature.encode(), expected.encode()):
             return None
-    except (binascii.Error, ValueError, RecursionError):
+    except binascii.Error, ValueError, RecursionError:
         return None
     return found if found.get("exp", 0) > now else None
 
