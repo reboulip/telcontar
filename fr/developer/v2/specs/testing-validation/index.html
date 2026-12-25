@@ -2659,9 +2659,10 @@ smoke test follows: <code>tct --version</code>, and an import of <code>lxml</cod
 <ul>
 <li><code>uv.lock</code> holds one <code>onnxruntime</code> for all platforms, so <code>[tool.uv] required-environments</code> asks for a
   Windows ARM64 resolution (Python below 3.15).</li>
-<li><code>relate-db</code> has no ARM64 wheel: the job installs Rust and LLVM, and uv builds the sdist (about 6 minutes
-  the first time; the cache keeps the wheel).</li>
-<li>x64 installs with <code>--python-preference only-managed</code>, because LadybugDB needs OpenSSL DLLs that a
+<li><code>relate-db</code> has no ARM64 wheel: <code>.github/actions/relate-wheel</code> builds the sdist once (about 5 minutes) and
+  keeps the wheel in its own cache, by version. <code>relate-wheel.yml</code> fills the cache of <code>main</code>, which every
+  branch, tag and pull request can read.</li>
+<li>Both install with <code>UV_PYTHON_PREFERENCE=only-managed</code>, because LadybugDB needs OpenSSL DLLs that a
   uv-managed Python ships (<a href="../../poc/graph-engine/">POC-1</a>).</li>
 <li>A broken install does not mark documents corrupt: an <code>ImportError</code> in the reader process becomes
   <code>TctError(internal)</code>.</li>
@@ -2674,12 +2675,15 @@ smoke test follows: <code>tct --version</code>, and an import of <code>lxml</cod
 <p><code>tests/daemon/test_watcher.py</code> runs the file watcher on a real folder with a short debounce. An injected
 failure tests the overflow path. Only <code>ci-windows.yml</code> exercises the real Windows behaviour.</p>
 <h3 id="mcp-facade-startup">MCP facade startup<a class="headerlink" href="#mcp-facade-startup" title="Permanent link">&para;</a></h3>
-<p><code>tests/mcp/test_server.py</code> drives <code>tct mcp</code> through a real stdio client and a real daemon. Two rules
+<p>The MCP tests use the SDK client and a real daemon. Most run the facade in the test process
+(<code>in_memory</code> in <code>tests/mcp/conftest.py</code>), because each <code>tct mcp</code> process costs about 3 seconds. The tests
+about its start, arguments, folder and streams, and one journey per family, drive the real process over
+stdio (<code>server_params</code>). Two rules
 protect the start time:</p>
 <ul>
 <li>importing <code>telcontar.mcp.server</code> loads no engine, <code>duckdb</code>, <code>lxml</code>, <code>openpyxl</code>, <code>pypdfium2</code> or
   <code>onnxruntime</code>;</li>
-<li>the first answer comes in under 3 s with no daemon started. The slow test
+<li>the first answer comes in under 10 s with no daemon started (wide: the suite runs in parallel). The slow test
   <code>test_twenty_starts_stay_near_the_budget</code> gates the median under 2 s and the worst under 3 s.</li>
 </ul>
 <p>The first budget was 1.5 s. Gate G2 (2026-12-08) raised it, because the SDK import alone takes 0.95 s.
