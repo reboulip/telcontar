@@ -78,7 +78,7 @@ def _ask(home: TctHome, env: InstallEnv) -> tuple[Answers, str | None]:
     if old:
         console().print(f"telcontar 1.x used {old.model} at {old.base_url}", markup=False)
     if typer.confirm(
-        "Use a model of your own for runs and the app's dialogue (an OpenAI-compatible endpoint)?",
+        "Use a model of your own for runs and the app's conversations (an OpenAI-compatible endpoint)?",
         default=config.runtime.provider is not None or old is not None,
     ):
         provider: dict[str, Any] = {

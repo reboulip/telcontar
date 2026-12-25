@@ -1,6 +1,6 @@
 // The same component tests run against every adapter and in an MCP Apps host (app-runtime.md,
 // acceptance 1).
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { FOLLOW, PlanReview } from "../plan/PlanReview.jsx";
 import { targetsOf } from "../plan/targets.js";
@@ -94,6 +94,26 @@ it("follows an approved plan until it is applied, then leaves nothing to decide"
   await waitFor(() => screen.getByTestId("title"));
   expect(screen.getByTestId("summary").textContent).toMatch(/^This plan /);
   expect(screen.queryByTestId("tree-after:failed")).toBe(null);
+});
+
+it("takes an applied plan back, in the app only", async () => {
+  let state = "applied";
+  const transport = { kind: "app", load: async () => envelope({ ...plan, state }), onData: () => () => {}, tell: async () => {} };
+  render(<PlanReview transport={transport} />);
+  await waitFor(() => screen.getByTestId("title"));
+  expect(screen.queryByTestId("undo")).toBe(null); // a conversation cannot undo
+
+  cleanup();
+  let answer = async () => Promise.reject(Object.assign(new Error("busy"), { code: "job_running" }));
+  render(<PlanReview transport={transport} undo={() => answer()} />);
+  await waitFor(() => screen.getByTestId("undo"));
+  fireEvent.click(screen.getByTestId("undo"));
+  await waitFor(() => expect(screen.getByTestId("result").textContent).not.toBe("Applied")); // the refusal shows
+  expect(screen.getByTestId("undo").disabled).toBe(false);
+  answer = async () => (state = "undone");
+  fireEvent.click(screen.getByTestId("undo"));
+  await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Undone"));
+  expect(screen.queryByTestId("undo")).toBe(null);
 });
 
 it("asks nothing more about a rejected plan, which can still be approved", async () => {
@@ -219,6 +239,44 @@ describe.each(Object.keys(adapters))("policy approval, %s adapter", (kind) => {
   });
 });
 
+it("shows names before and after, renames on approval, then says what is left", async () => {
+  const policy = { ...rules, structure: null, naming: { pattern: "{date} {title}" } };
+  const examples = [{ path: "in/scan 1.pdf", name: "2025-03-01 Lease.pdf", confidence: 0.9 }];
+  const data = { version: 1, approved: null, digest: "abc", policy, examples, to_rename: 12, left_aside: { not_sure: 3 } };
+  const after = { ...data, approved: 1, examples: [], to_rename: 0, left_aside: {} };
+  const then = { renames: 12, least_sure: [{ path: "in/a.pdf", name: "2024 Note.pdf" }], left_aside: { not_sure: 3 }, job_id: "J1", approval_required: false };
+  const wrap = (body, more) => ({ view: "policy", id: "1", kb: "K", lang: "en", data: body, ...more });
+  const sent = [];
+  const told = [];
+  let reload;
+  const transport = {
+    load: async () => wrap(data),
+    act: async (...args) => (sent.push(args), wrap(after, { then })),
+    onData: (cb) => ((reload = cb), () => {}),
+    tell: async (text) => told.push(text),
+  };
+  render(<PlanReview transport={transport} />);
+  await waitFor(() => expect(screen.getByTestId("examples").textContent).toBe("scan 1.pdf → 2025-03-01 Lease.pdf"));
+  expect(screen.getByTestId("aside").textContent).toBe("3 not sure enough");
+  expect(screen.getByTestId("approve").textContent).toBe("Approve and rename 12 files");
+  fireEvent.click(screen.getByTestId("approve"));
+  await waitFor(() => expect(screen.getByTestId("least_sure").textContent).toBe("a.pdf → 2024 Note.pdf"));
+  expect(sent).toEqual([["rename", { digest: "abc" }]]);
+  expect(screen.getByTestId("result").textContent).toContain("12 files are being renamed");
+  expect(told[0]).toContain("J1");
+  await act(async () => reload(wrap(after))); // the page reloads every 30 s: the names to check stay
+  expect(screen.getByTestId("least_sure").textContent).toBe("a.pdf → 2024 Note.pdf");
+});
+
+it("shows a naming convention approved alone, without the filing rules it does not have", async () => {
+  const policy = { ...rules, structure: null, naming: { pattern: "{date} {title}" } };
+  const data = { version: 1, mode: "policy", approved: null, digest: "abc", policy };
+  render(<PlanReview transport={shared[Object.keys(adapters)[0]]("policy", "1", data, [], data)} />);
+  await waitFor(() => screen.getByTestId("naming"));
+  expect(screen.getByTestId("naming").textContent).toBe("{date} {title}");
+  expect(screen.queryByTestId("taxonomy")).toBe(null);
+});
+
 describe("targetsOf", () => {
   it("puts one row per document under the place it goes to, what leaves the folders first", () => {
     const move = { seq: 1, op: "move", doc_id: "D1", from: "a.txt", to: "Contracts/a.txt", outcome: "ok" };
@@ -239,6 +297,22 @@ describe("targetsOf", () => {
     ]);
     expect(found[1].intent.why).toBe("w");
     expect(found[1].made).toBe(0);
+  });
+
+  it("shows a document moved and renamed once, with its first and last names", () => {
+    const changes = [
+      { seq: 0, op: "move", doc_id: "D1", from: "in/scan.txt", to: "Contracts/scan.txt", outcome: "ok" },
+      { seq: 1, op: "set_category", doc_id: "D1", from: "Contracts/scan.txt", to: null, outcome: "ok" },
+      { seq: 2, op: "rename", doc_id: "D1", from: "Contracts/scan.txt", to: "Contracts/Lease.txt", outcome: "ok" },
+    ];
+    const [{ rows }] = targetsOf(changes, [], []);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ op: "move", from: "in/scan.txt", to: "Contracts/Lease.txt", seqs: [0, 1, 2], renamed: true });
+
+    const alone = (first, last) => targetsOf([{ ...changes[0], outcome: first }, { ...changes[2], outcome: last }], [], []);
+    const kinds = (targets) => targets.map((target) => [target.kind, target.rows.map((row) => row.op)]);
+    expect(kinds(alone("skipped", "ok"))).toEqual([["folder", ["rename"]], ["unchanged", ["move"]]]); // a rename that runs shows
+    expect(kinds(alone("ok", "skipped"))).toEqual([["folder", ["move"]], ["unchanged", ["rename"]]]); // one that does not, does not
   });
 });
 

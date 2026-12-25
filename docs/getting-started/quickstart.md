@@ -22,7 +22,7 @@ again later (**Settings → Run the setup again**).
    and its skills ([Runtimes](../user-guide/runtimes.md)).
 3. **Right-click menu** (Windows only): a Telcontar menu on the folders of Windows Explorer
    ([Installation](installation.md#explorer-menu)).
-4. **Model access** for the app's dialogue: an OpenAI-compatible endpoint, a model and a key. The key
+4. **Model access** for the app's conversations: an OpenAI-compatible endpoint, a model and a key. The key
    goes to the OS keyring, never to a file. Skip this step if you only use an AI assistant.
 5. **Local models** (optional): each model with its size, speed, quality and licence
    ([Local inference](../user-guide/local-inference.md)).
@@ -53,10 +53,10 @@ telcontar's markers, is never touched.
 
 === "The app"
 
-    Open the base, then **Dialogue**. Start from **Discover the base**, then **Send**. This uses the model you gave
+    Open the base, then **Conversations**. Start from **Discover the base**, then **Send**. This uses the model you gave
     in the wizard or in Settings.
 
-    ![The Dialogue screen of the app](../assets/screenshots/dialogue.png)
+    ![The Conversations screen of the app](../assets/screenshots/dialogue.png)
 
 === "The command line"
 
@@ -117,7 +117,7 @@ telcontar's markers, is never touched.
 ## 4. Your first plan
 
 Every change to your files is a **plan**. You see it before it runs. Start with the duplicate copies: ask
-your assistant to "check this base", or start from **See how the base is doing** in the app's dialogue. It lists the identical copies and proposes a
+your assistant to "check this base", or start from **See how the base is doing** in the app's conversations. It lists the identical copies and proposes a
 plan that moves the extra ones to the trash. One copy of each file stays.
 
 === "Your AI assistant"
@@ -143,7 +143,7 @@ back: **Undo** in the app's **Journal**, or `tct undo`.
 
 ## Next steps
 
-- The journeys: [discovery, dialogue, taxonomy, ventilation, bundles, capitalisation,
+- The journeys: [discovery, conversations, taxonomy, ventilation, bundles, capitalisation,
   health check](../user-guide/journeys.md).
 - When a plan runs without asking you: [Approval and policy](../user-guide/approval-policy.md).
 - Where the settings live: [Configuration](configuration.md).

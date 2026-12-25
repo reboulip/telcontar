@@ -37,13 +37,18 @@ def turns(folder: Path, chat_id: str) -> list[dict[str, Any]]:
     return list(found)
 
 
+def title_of(said: str) -> str:
+    """A conversation is named after the first line the user wrote."""
+    return said.strip().split("\n")[0][:TITLE]
+
+
 def add_turn(folder: Path, chat_id: str, turn: dict[str, Any]) -> None:
     # shortcut: a turn rewrites the whole file, and no conversation is ever removed; split the file
     # and add a removal if they grow large.
     path = _file(folder, chat_id)
     before = turns(folder, chat_id)
     ensure_private_dir(path.parent)
-    title = str((before or [turn])[0]["user"]).strip().split("\n")[0][:TITLE]
+    title = title_of(str((before or [turn])[0]["user"]))
     whole = {"title": title, "updated_at": now_iso(utc_now), "turns": [*before, turn]}
     write_atomic(path, json.dumps(whole, ensure_ascii=False).encode("utf-8"))
 

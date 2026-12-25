@@ -96,8 +96,8 @@ Benutzer die Basis sehen möchte; für die eigenen Antworten des Modells ist `kb
 
 ### `kb_read`
 
-Was die Ressource `tct://kb/<view>` liefert, als Werkzeug: Die meisten Clients zeigen dem Modell
-keine Ressourcen. Zustand und Verlauf haben eigene Werkzeuge, `kb_status` und `kb_log`.
+Eine Sicht der Basis lesen. Das ist der erste Weg, weil die meisten Clients dem Modell keine
+Ressourcen zeigen; die Ressource `tct://kb/<view>` ist der andere. Zustand und Verlauf haben eigene Werkzeuge, `kb_status` und `kb_log`.
 
 - **Eingaben:** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` oder
   `policy`), `kb?`.
@@ -432,11 +432,11 @@ ergibt den nächsten Entwurf. Öffnet die Ansicht des Ablageplans (`ui://tct/tax
 
 Für jedes Dokument eine Kategorie des Ablageplans vorschlagen; nichts wird verschoben. Ohne `run_id`
 startet das Werkzeug eine Aufgabe, deren Ergebnis die `run_id` enthält. Mit `run_id` liefert es eine
-Seite der Vorschläge und öffnet die Prüfansicht (`ui://tct/review`).
+Seite der Vorschläge.
 
 - **Eingaben:** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
   (Vorgabe 100), `kb?`.
-- **Annotationen:** schreibend, idempotent. Eine Aufgabe ohne `run_id`. Öffnet eine Ansicht.
+- **Annotationen:** schreibend, idempotent. Eine Aufgabe ohne `run_id`.
 - **Ergebnis:** `{job_id}` oder `{page}`.
 - **Spezifikation (englisch):** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
@@ -447,17 +447,29 @@ Die Kategorie von Dokumenten festhalten (Kategorien aus `tct://kb/taxonomy`), mi
 Vertrauenswert. Eine bestätigte Zuordnung wird nie ersetzt.
 
 - **Eingaben:** `placements`, `source?` (`model` oder `human`), `run_id?`, `model?`, `kb?`.
-- **Annotationen:** schreibend, idempotent. Öffnet die Prüfansicht mit einer `run_id`.
+- **Annotationen:** schreibend, idempotent.
 - **Benutzer:** Senden Sie `source: human` nur für eine Wahl, die der Benutzer gerade in diesem
   Gespräch getroffen hat. Sie wird als seine Aussage gespeichert.
 - **Ergebnis:** `{written, unchanged, dropped}`.
 - **Spezifikation (englisch):** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
+### `placement_review`
+
+Wenn der letzte Stapel eines Laufs festgehalten ist: die Prüfansicht öffnen (`ui://tct/review`), in
+der der Benutzer die Vorschläge bestätigt oder ändert. Ein Aufruf je Lauf, dann `placement_plan`.
+
+- **Eingaben:** `run_id`, `offset?`, `limit?` (1 bis 200; Vorgabe 50), `kb?`.
+- **Annotationen:** nur lesend, idempotent. Öffnet eine Ansicht.
+- **Ergebnis:** `{batch_id, kind, total, rows, options}`, die unsichersten zuerst.
+- **Spezifikation (englisch):** [Placement
+  tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
 ### `placement_plan`
 
 Den Plan eines Ablagelaufs entwerfen (standardmäßig des neuesten): Ordner, Verschiebungen und
-Kategorien der entschiedenen Dokumente. Nichts ändert sich: Zeigen Sie ihn mit `plan_preview`. Liegt
+Kategorien der entschiedenen Dokumente, dazu ihre neuen Namen, wenn eine genehmigte Namensregel gilt und
+die Felder des Namens sicher sind. Nichts ändert sich: Zeigen Sie ihn mit `plan_preview`. Liegt
 `remaining` über 0: erneut aufrufen, sobald dieser Plan ausgeführt ist.
 
 - **Eingaben:** `rationale`, `run_id?`, `kb?`.
@@ -469,14 +481,22 @@ Kategorien der entschiedenen Dokumente. Nichts ändert sich: Zeigen Sie ihn mit 
 ### `policy_propose`
 
 Vorschlagen, welche Vorgänge ohne Rückfrage beim Benutzer laufen dürfen (Genehmigungsmodus
-`policy`). Der Ablageplan muss bestätigt sein. Ein abgelehnter Vorschlag wird aufbewahrt und ändert
-nichts.
+`policy`). Ein Ablageplan, den die Richtlinie nennt, muss bestätigt sein. Ein abgelehnter Vorschlag
+wird aufbewahrt und ändert nichts.
 
-- **Eingaben:** `policy`, `rationale` (1 bis 500 Zeichen), `kb?`.
+- **Eingaben:** `policy`, `rationale` (1 bis 500 Zeichen), `kb?`. `policy` hat `structure`, `naming`
+  oder beides. Ohne `structure` ändert sich nur die Benennung: Jede andere gesendete Regel entfällt,
+  und die geltenden Regeln bleiben.
 - **Annotationen:** schreibend, idempotent. Öffnet die Richtlinien-Ansicht (`ui://tct/plan`).
 - **Benutzer:** Der Server fragt den Benutzer in einem Formular. Ohne Formular ist `approval` gleich
-  `not_asked`; der Benutzer kann `tct policy approve` ausführen.
-- **Ergebnis:** `{version, digest, status, created, approval}`.
+  `not_asked`; der Benutzer kann `tct policy approve` ausführen. Mit `naming` ohne `structure` zeigt das
+  Formular, wie viele Dokumente umbenannt werden, bis zu drei Namen vorher und nachher und wie viele ihren
+  Namen behalten; sobald der Benutzer zustimmt, starten die Umbenennungen sofort.
+- **Ergebnis:** `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`.
+  Mit einem `naming`: einige Dokumente und der Name, den jedes bekäme, wie viele umbenannt würden, und wie
+  viele einen anderen Namen behalten, nach Grund. `renamed`, nach einer solchen Zustimmung im Formular:
+  `renames`, `left_aside`, `least_sure`, `plan_id`, `approval_required` und `job_id`. Bei
+  `approval_required` wartet der Plan.
 - **Spezifikation (englisch):** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Bündel und Register
@@ -533,9 +553,11 @@ oder dass beide bleiben. Erst aufrufen, nachdem der Benutzer entschieden hat.
 Register schreiben, die aus den gespeicherten Daten entstehen: Entscheidungsprotokoll, Glossar,
 Verzeichnis der Beteiligten, Chronologie (die Vorgabe), Index oder Manifest. Sie kommen nach
 `.tct/notes/registers/`; eine von Hand bearbeitete Datei bleibt, wie sie ist. Mit `folder` ist das
-Ergebnis ein Plan, den der Benutzer genehmigen muss.
+Ergebnis ein Plan, den der Benutzer genehmigen muss. Mit `refresh` werden nur die schon geschriebenen
+Register ergänzt: `added` zählt die Zeilen, die jedem fehlten; ein Register `edited`, oder `outdated` in einem
+Ordner der Basis, bleibt dem Benutzer überlassen.
 
-- **Eingaben:** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Eingaben:** `registers?`, `folder?`, `refresh?`, `rationale?`, `kb?`.
 - **Annotationen:** schreibend, idempotent.
 - **Ergebnis:** `{files, plan_id}`.
 - **Spezifikation (englisch):** [Bundle candidates and
@@ -562,9 +584,20 @@ daraus die Einstufung ab: `reference`, `useful`, `contextual` oder `no_value`. E
 einer geltenden Entscheidung wird nie `no_value`. Nichts wird verschoben.
 
 - **Eingaben:** `items`, `model?`, `kb?`.
-- **Annotationen:** schreibend, idempotent. Öffnet die Prüfansicht.
-- **Benutzer:** Der Benutzer entscheidet in der Ansicht.
+- **Annotationen:** schreibend, idempotent.
+- **Benutzer:** Der Benutzer entscheidet in der Ansicht, die `capitalise_review` öffnet.
 - **Ergebnis:** `{written, unchanged, guarded, dropped}`.
+- **Spezifikation (englisch):** [Capitalisation
+  tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_review`
+
+Wenn der letzte Stapel festgehalten ist: die Prüfansicht öffnen (`ui://tct/review`), in der der
+Benutzer entscheidet, was jedes Dokument wert ist. Ein Aufruf, dann `capitalise_plan`.
+
+- **Eingaben:** `offset?`, `limit?` (1 bis 200; Vorgabe 50), `kb?`.
+- **Annotationen:** nur lesend, idempotent. Öffnet eine Ansicht.
+- **Ergebnis:** `{batch_id, kind, total, rows, options}`.
 - **Spezifikation (englisch):** [Capitalisation
   tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 

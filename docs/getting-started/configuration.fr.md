@@ -89,7 +89,7 @@ price_output_per_m = 0.30        # vérifiez-le sur la page de votre fournisseur
 [daemon]
 idle_timeout = 900               # secondes sans client ni tâche avant l'arrêt du service local
 watch = true                     # scanner à nouveau une base quand ses fichiers changent
-watch_debounce = 2.0             # secondes de calme qui ferment une série de changements
+watch_debounce = 2.0             # durée maximale d'une série de changements, en secondes ; une demi-seconde de calme la ferme
 ```
 
 Vous changez le mode d'accord dans les Réglages de l'application ou dans ce fichier. Aucune variable
@@ -111,7 +111,7 @@ configuration.
 
 ## Services de modèle et clés
 
-L'assistant intégré (le dialogue de l'application, `tct analyze --run`, `tct ventilate --llm`) demande un service
+L'assistant intégré (les conversations de l'application, `tct analyze --run`, `tct ventilate --llm`) demande un service
 compatible OpenAI. Vous n'en avez pas besoin avec Claude Code, VS Code ou un autre assistant : ils ont leur
 propre modèle.
 

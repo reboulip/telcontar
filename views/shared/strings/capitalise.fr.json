@@ -1,12 +1,10 @@
 {
   "title": "Ce qui vaut encore d'être gardé",
   "summary": "{open} {open:document attend|documents attendent} votre décision.",
-  "accept": "Accepter {count} {count:proposition|propositions}",
+  "accept": "Confirmer {count} choix",
   "move_to": "Décider…",
-  "move_selected": "Décider pour les documents choisis",
   "all": "Tout sélectionner",
   "saved": "{count} {count:décision enregistrée|décisions enregistrées}.",
-  "file": "Appliquer",
   "confidence": "Valeur estimée",
   "reference": "Référence : à garder",
   "useful": "Utile : à garder",
@@ -15,9 +13,11 @@
   "in_force_decision": "Porte une décision toujours en vigueur.",
   "empty": "Rien à décider. L'assistant remplit cette liste quand vous lui demandez ce que valent les documents.",
   "all_decided": "Tous les documents ont votre décision.",
-  "accept_none": "Accepter la sélection",
+  "accept_none": "Confirmer la sélection",
   "no_proposal": "Sans proposition",
   "decided": "Déjà tranchés ({count})",
-  "after": "Rien ne bouge maintenant. Les déplacements viendront dans un plan.",
-  "cut": "Les {shown} premiers sur {total} sont affichés."
+  "after": "Rien ne bouge maintenant. Le plan des déplacements vient ensuite.",
+  "cut": "Les {shown} premiers sur {total} sont affichés.",
+  "move_all": "Décider pour tous…",
+  "told": "J'ai décidé ce que {count:vaut|valent} {count} {count:document|documents} dans la vue. Poursuis la tâche."
 }

@@ -127,7 +127,7 @@ export function Setup({ session, language, done }) {
             ))}
         </ul>
         <div class="actions">
-        <button type="button" class="main" data-testid="setup-finish" onClick={done}>
+        <button type="button" class="main" data-testid="setup-finish" onClick={() => done(applied)}>
           {t("setup.finish")}
         </button>
         </div>

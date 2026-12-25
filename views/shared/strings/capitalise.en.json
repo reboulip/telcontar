@@ -1,12 +1,10 @@
 {
   "title": "What is still worth keeping",
   "summary": "{open} {open:document waits|documents wait} for your decision.",
-  "accept": "Accept {count} {count:proposal|proposals}",
+  "accept": "Confirm {count} {count:choice|choices}",
   "move_to": "Decide…",
-  "move_selected": "Decide for the selected documents",
   "all": "Select all",
   "saved": "{count} {count:decision|decisions} saved.",
-  "file": "Apply",
   "confidence": "Estimated value",
   "reference": "Reference: keep",
   "useful": "Useful: keep",
@@ -15,9 +13,11 @@
   "in_force_decision": "Holds a decision still in force.",
   "empty": "Nothing to decide. The assistant fills this list when you ask it what the documents are worth.",
   "all_decided": "Every document has your decision.",
-  "accept_none": "Accept the selection",
+  "accept_none": "Confirm the selection",
   "no_proposal": "No proposal",
   "decided": "Decided ({count})",
-  "after": "Nothing moves now. The moves come later in a plan.",
-  "cut": "The first {shown} of {total} are shown."
+  "after": "Nothing moves now. Next comes the plan of the moves.",
+  "cut": "The first {shown} of {total} are shown.",
+  "move_all": "Decide for all…",
+  "told": "I decided what {count} {count:document is|documents are} worth in the view. Go on with the task."
 }

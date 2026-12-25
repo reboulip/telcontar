@@ -63,7 +63,7 @@ each error, and nothing is written.
 ### Prepare a profile with the assistant
 
 The assistant can propose the document types and fields that fit your documents. In the app, open
-**Dialogue**, pick **Prepare a profile**, then **Send**. In another AI runtime, start the prompt `profile`
+**Conversations**, pick **Prepare a profile**, then **Send**. In another AI runtime, start the prompt `profile`
 or ask for it. A discovery of the base first gives a better result.
 
 It reads a small sample and checks its draft, but it cannot save it. In the app, click **Open the profile**:

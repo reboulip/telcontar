@@ -84,24 +84,27 @@ def estimate(
     )
 
 
-RUNTIME_OVERHEAD_TOKENS = 4000
-"""What each request of the embedded runtime sends besides the document: its skill, the profile (or
-the categories), the server's instructions and the tool schemas (about 3 300 tokens with the shipped
-skills and profiles, 2026-12-24)."""
+RUNTIME_OVERHEAD_TOKENS = 3500
+"""What each request of the embedded runtime sends besides the document and the reference: its skill,
+the server's instructions and the tool schemas (about 3 450 tokens at L2, 2026-12-24)."""
+REFERENCE_TOKENS = 500
+"""The profile (or the categories) each request sends too, when its real length is not known yet (260 to 550
+with the shipped profiles, 2026-12-24)."""
 RUNTIME_REQUESTS = {"L2": 3, "L3": 8, "P2": 3, "P3": 3}
 """Requests per document: read it, write, answer. At L3 it also queries and records the graph."""
 
 
-def runtime_tokens(estimate: Estimate, depth: str) -> int:
+def runtime_tokens(estimate: Estimate, depth: str, reference_tokens: int = REFERENCE_TOKENS) -> int:
     """What the embedded runtime spends on a worklist, one run per document: every request after
-    the read sends the document again, and every request sends the overhead.
+    the read sends the document again, and every request sends the overhead and the
+    reference (``driver.reference``).
 
     shortcut: a fixed overhead and request count per depth, measured on the shipped skills; count
     the real requests of past runs if the shown figure drifts from what runs spend."""
     requests = RUNTIME_REQUESTS.get(depth, RUNTIME_REQUESTS["L3"])
     return (
         (requests - 1) * estimate.input_tokens
-        + requests * estimate.items * RUNTIME_OVERHEAD_TOKENS
+        + requests * estimate.items * (RUNTIME_OVERHEAD_TOKENS + reference_tokens)
         + estimate.output_tokens
     )
 

@@ -1,11 +1,14 @@
 """``tct ventilate``: place the documents with the rules and the local models, then apply what
-needs no one. It never approves: what waits for you stays a previewed plan (exit code 3).
+needs no one. New files also take the names of the approved naming convention, and the registers
+exported before are completed. It never approves: what waits for you stays a previewed plan (exit
+code 3).
 
 With ``--llm`` the embedded runtime places the documents the local stages left undecided, after
 the estimate is shown and agreed to (``--yes`` without a terminal)."""
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
 from typing import Annotated, Any
 
 import typer
@@ -20,6 +23,40 @@ RATIONALE = "File the documents in their categories (tct ventilate)."
 
 async def _job(client: KbClient, job_id: str) -> dict[str, Any]:
     return await finished(client, job_id, "Run `tct ventilate` again.")
+
+
+def _changes(result: dict[str, Any]) -> str:
+    renames = f", {result['renames']} renames" if result["renames"] else ""
+    return f"{result['moves']} moves{renames}"
+
+
+async def _follow_up(client: KbClient, kb_id: str, fresh: int) -> dict[str, Any]:
+    """What the new documents add to the registers, once the files have their place and name."""
+    done = await client.call("kb.export", {"kb": kb_id, "refresh": True})
+    return {"registers": done["files"], "not_analysed": fresh}
+
+
+def _follow_up_lines(result: dict[str, Any]) -> list[str]:
+    lines = []
+    for item in result["registers"]:
+        what = f"{item['path']}: new or changed lines: {item['added']}"
+        if item["outcome"] == "busy":
+            lines.append(f"{item['path']}: open in another program, not completed")
+        elif not item["added"]:
+            continue
+        elif item["outcome"] == "edited":
+            lines.append(f"{what}, not written: you edited this file, add them by hand")
+        elif item["outcome"] == "outdated":
+            folder = PurePosixPath(item["path"]).parent
+            lines.append(f'{what}, not written: run `tct export {item["name"]} --to "{folder}"`')
+        else:
+            lines.append(what)
+    if fresh := result["not_analysed"]:
+        lines.append(
+            f"new documents not analysed: {fresh}. Their names and the registers may lack "
+            "something: run `tct analyze`, then `tct ventilate` again."
+        )
+    return lines
 
 
 def _report(result: dict[str, Any]) -> None:
@@ -39,9 +76,9 @@ def _report(result: dict[str, Any]) -> None:
     if counts.get("classify_tokens"):
         out.print(f"local classifier: {counts['classify_tokens']} tokens")
     if plan := result.get("plan_id"):
-        out.print(f"plan {plan}: {result['state']}, {result['moves']} moves")
+        out.print(f"plan {plan}: {result['state']}, {_changes(result)}")
     else:
-        out.print("nothing to move")
+        out.print("nothing to move or rename")
     if result.get("remaining"):
         out.print(
             f"{result['remaining']} documents left: run `tct ventilate` again after this plan"
@@ -65,13 +102,17 @@ def ventilate(
     kb: KbOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
-    """Place the documents in the taxonomy and apply the plan when the approval mode allows it."""
+    """Place the documents in the taxonomy, give new files their conventional names, complete the
+    exported registers. The plan runs when the approval mode allows it."""
 
     async def work(client: KbClient) -> dict[str, Any]:
         kb_id = (await open_kb(client, kb))["kb_id"]
         wire: dict[str, Any] = {"kb": kb_id, "calibrate": calibrate}
         if path is not None:
             wire["selection"] = {"path_prefix": path}
+        known = (await client.call("kb.status", {"kb": kb_id, "state": ["new"]}))["knowledge"]
+        unread = known["levels"]["L0"] + known["levels"]["L1"] - known["markers"]["failed"]
+        fresh = max(0, unread)  # a failed one has no text to read
         started = await client.call("placement.suggest", wire)
         done = await _job(client, started["job_id"])
         if calibrate:
@@ -98,7 +139,7 @@ def ventilate(
             )
         except TctError as exc:
             if exc.data and exc.data.get("reason") == "nothing_to_do":
-                return result
+                return result | await _follow_up(client, kb_id, fresh)
             raise
         plan_id, result["remaining"] = made["plan_id"], made["remaining"]
         shown = await client.call("plan.preview", {"kb": kb_id, "plan_id": plan_id, "limit": 5000})
@@ -106,13 +147,19 @@ def ventilate(
             "plan_id": plan_id,
             "state": shown["state"],
             "moves": shown["counts"]["ops"].get("move", 0),
+            "renames": shown["counts"]["ops"].get("rename", 0),
         }
         if shown["approval"]["required"] or not shown["ok"]:
+            more = await _follow_up(client, kb_id, fresh)
+            if not as_json:
+                for line in _follow_up_lines(more):
+                    console(stderr=True).print(line, markup=False)
             raise TctError(
                 ErrorCode.approval_required,
-                f"{result['moves']} moves wait for you in plan {plan_id}",
-                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}`.",
-                {"plan_id": plan_id, "reason": "person_needed", "counts": done["counts"]},
+                f"{_changes(result)} wait for you in plan {plan_id}",
+                f"Read it with `tct plan preview {plan_id}`, then `tct plan approve {plan_id}` and "
+                f"`tct plan apply {plan_id}`.",
+                {"plan_id": plan_id, "reason": "person_needed", "counts": done["counts"], **more},
             )
         started = await client.call(
             "plan.apply",
@@ -122,12 +169,14 @@ def ventilate(
             result["state"] = (await _job(client, started["job_id"]))["state"]
         if policy := shown.get("policy"):
             result["check_by_hand"] = [seq + 1 for seq in policy["sample"]]
-        return result
+        return result | await _follow_up(client, kb_id, fresh)
 
     def render(result: dict[str, Any]) -> None:
         for line in served_lines(result["served"]) if result.get("served") else []:
             console().print(line, markup=False)
         _report(result)
+        for line in _follow_up_lines(result) if "registers" in result else []:
+            console().print(line, markup=False)
         if result.get("check_by_hand"):
             numbers = ", ".join(map(str, result["check_by_hand"]))
             console().print(f"check by hand: operations {numbers} of the plan")

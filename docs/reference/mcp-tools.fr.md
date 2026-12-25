@@ -94,8 +94,8 @@ est `kb_status`.
 
 ### `kb_read`
 
-Ce que donne la ressource `tct://kb/<view>`, sous forme d'outil : la plupart des clients ne montrent
-pas les ressources au modèle. L'état et l'historique ont leurs propres outils, `kb_status` et
+Lire une vue de la base. C'est la première façon de la lire, car la plupart des clients ne montrent
+aucune ressource au modèle ; la ressource `tct://kb/<view>` est l'autre. L'état et l'historique ont leurs propres outils, `kb_status` et
 `kb_log`.
 
 - **Entrées :** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` ou `policy`),
@@ -427,11 +427,11 @@ brouillon suivant. Ouvre la vue du plan de classement (`ui://tct/taxonomy`).
 
 Proposer une catégorie du plan de classement pour chaque document ; rien ne bouge. Sans `run_id`,
 l'outil lance une tâche dont le résultat contient le `run_id`. Avec `run_id`, il renvoie une page
-des propositions et ouvre la vue de revue (`ui://tct/review`).
+des propositions.
 
 - **Entrées :** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
   (par défaut 100), `kb?`.
-- **Annotations :** écriture, idempotent. Une tâche sans `run_id`. Ouvre une vue.
+- **Annotations :** écriture, idempotent. Une tâche sans `run_id`.
 - **Résultat :** `{job_id}` ou `{page}`.
 - **Spécification (en anglais) :** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
@@ -442,17 +442,30 @@ Enregistrer la catégorie de documents (les catégories de `tct://kb/taxonomy`),
 honnête. Un placement confirmé n'est jamais remplacé.
 
 - **Entrées :** `placements`, `source?` (`model` ou `human`), `run_id?`, `model?`, `kb?`.
-- **Annotations :** écriture, idempotent. Ouvre la vue de revue avec un `run_id`.
+- **Annotations :** écriture, idempotent.
 - **Utilisateur :** n'envoyez `source: human` que pour un choix que l'utilisateur vient de faire
   dans cette conversation. Il est enregistré comme sa parole.
 - **Résultat :** `{written, unchanged, dropped}`.
 - **Spécification (en anglais) :** [Placement
   tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
+### `placement_review`
+
+Quand le dernier lot d'un passage est enregistré : ouvrir la revue (`ui://tct/review`), où
+l'utilisateur confirme les propositions ou les change. Un seul appel par passage, puis
+`placement_plan`.
+
+- **Entrées :** `run_id`, `offset?`, `limit?` (de 1 à 200 ; par défaut 50), `kb?`.
+- **Annotations :** lecture seule, idempotent. Ouvre une vue.
+- **Résultat :** `{batch_id, kind, total, rows, options}`, les moins sûres d'abord.
+- **Spécification (en anglais) :** [Placement
+  tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
 ### `placement_plan`
 
 Préparer le plan d'un classement (le plus récent par défaut) : dossiers, déplacements et catégories
-des documents décidés. Rien ne change : montrez-le avec `plan_preview`. Si `remaining` dépasse 0 :
+des documents décidés, et leurs nouveaux noms quand une convention de nommage approuvée est en vigueur et
+que les champs du nom sont sûrs. Rien ne change : montrez-le avec `plan_preview`. Si `remaining` dépasse 0 :
 appelez à nouveau après l'application de ce plan.
 
 - **Entrées :** `rationale`, `run_id?`, `kb?`.
@@ -464,14 +477,22 @@ appelez à nouveau après l'application de ce plan.
 ### `policy_propose`
 
 Proposer les opérations qui peuvent s'exécuter sans interroger l'utilisateur (mode d'approbation
-`policy`). Le plan de classement doit être validé. Une proposition refusée est gardée et ne change
-rien.
+`policy`). Le plan de classement que nomme la politique doit être validé. Une proposition refusée est
+gardée et ne change rien.
 
-- **Entrées :** `policy`, `rationale` (1 à 500 caractères), `kb?`.
+- **Entrées :** `policy`, `rationale` (1 à 500 caractères), `kb?`. `policy` a un `structure`, un
+  `naming`, ou les deux. Sans `structure`, seul le nommage change : toute autre règle envoyée est
+  écartée, et les règles en vigueur restent.
 - **Annotations :** écriture, idempotent. Ouvre la vue de la politique (`ui://tct/plan`).
 - **Utilisateur :** le serveur interroge l'utilisateur dans un formulaire. Sans formulaire,
-  `approval` vaut `not_asked` ; l'utilisateur peut lancer `tct policy approve`.
-- **Résultat :** `{version, digest, status, created, approval}`.
+  `approval` vaut `not_asked` ; l'utilisateur peut lancer `tct policy approve`. Avec `naming` sans
+  `structure`, le formulaire montre combien de documents sont renommés, jusqu'à trois noms avant et
+  après, et combien gardent leur nom ; dès que l'utilisateur approuve, les renommages partent aussitôt.
+- **Résultat :** `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`.
+  Avec un `naming` : quelques documents et le nom que chacun aurait, combien seraient renommés, et combien
+  gardent un autre nom, par raison. `renamed`, après une telle approbation dans le formulaire : `renames`,
+  `left_aside`, `least_sure`, `plan_id`, `approval_required` et `job_id`. Avec `approval_required`, le
+  plan attend.
 - **Spécification (en anglais) :** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Lots et registres
@@ -531,9 +552,11 @@ les deux. À appeler seulement après la décision de l'utilisateur.
 Écrire des registres construits à partir des enregistrements : journal des décisions, glossaire,
 annuaire des acteurs, chronologie (par défaut), index ou manifeste. Ils vont dans
 `.tct/notes/registers/` ; un fichier modifié à la main reste tel quel. Avec `folder`, le résultat
-est un plan que l'utilisateur doit approuver.
+est un plan que l'utilisateur doit approuver. Avec `refresh`, seuls les registres déjà écrits sont
+complétés : `added` compte les lignes qui manquaient à chacun ; un registre `edited`, ou `outdated` dans un
+dossier de la base, est laissé à l'utilisateur.
 
-- **Entrées :** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Entrées :** `registers?`, `folder?`, `refresh?`, `rationale?`, `kb?`.
 - **Annotations :** écriture, idempotent.
 - **Résultat :** `{files, plan_id}`.
 - **Spécification (en anglais) :** [Bundle candidates and
@@ -559,9 +582,20 @@ la disposition : `reference`, `useful`, `contextual` ou `no_value`. Un document 
 décision en vigueur ne devient jamais `no_value`. Rien ne bouge.
 
 - **Entrées :** `items`, `model?`, `kb?`.
-- **Annotations :** écriture, idempotent. Ouvre la vue de revue.
-- **Utilisateur :** l'utilisateur décide dans la vue.
+- **Annotations :** écriture, idempotent.
+- **Utilisateur :** l'utilisateur décide dans la vue qu'ouvre `capitalise_review`.
 - **Résultat :** `{written, unchanged, guarded, dropped}`.
+- **Spécification (en anglais) :** [Capitalisation
+  tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_review`
+
+Quand le dernier lot est enregistré : ouvrir la revue (`ui://tct/review`), où l'utilisateur décide
+ce que vaut chaque document. Un seul appel, puis `capitalise_plan`.
+
+- **Entrées :** `offset?`, `limit?` (de 1 à 200 ; par défaut 50), `kb?`.
+- **Annotations :** lecture seule, idempotent. Ouvre une vue.
+- **Résultat :** `{batch_id, kind, total, rows, options}`.
 - **Spécification (en anglais) :** [Capitalisation
   tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 

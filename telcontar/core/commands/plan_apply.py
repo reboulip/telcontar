@@ -18,7 +18,7 @@ from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.clock import to_iso
 from telcontar.core.conformance import assess
-from telcontar.core.decided import wholly_decided
+from telcontar.core.decided import decided as already_decided
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.jobs import JobHandler, JobState
@@ -108,7 +108,8 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
     decided = False
     if mode in ("policy", "destructive_only") and plan.state is PlanState.previewed:
         simulation = simulate(kb, plan)
-        decided = wholly_decided(kb, plan, simulation)  # judged again: a decision may have changed
+        # judged again: a decision may have changed
+        decided = already_decided(mode, kb, plan, simulation)
         if mode == "policy" and not decided:
             found = assess(kb, plan, simulation)
     required = needs_approval(mode, plan, found, decided=decided)

@@ -27,6 +27,7 @@ on:
       - "tests/daemon/**"
       - "tests/mcp/**"
       - "tests/contract/**"
+      - "benchmarks/renames.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/ci-windows.yml"
@@ -76,6 +77,17 @@ jobs:
         run: |
           uv run tct --version
           uv run python -c "import lxml.etree, openpyxl, pypdfium2, xlrd; print('extraction stack imports')"
+
+      # Gate G4: plan.apply took 15 minutes for 1707 moves on a Windows PC. The limit stops a return of
+      # that slowness; the figures go in the summary of the run and in performance-backlog.md.
+      - name: Time a large plan of renames
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $out = uv run python -m benchmarks.renames
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $out
+          $out | Add-Content $env:GITHUB_STEP_SUMMARY
 
       # The cross-user proof of the pipe (S8, other user): the real daemon, a new local account that
       # is not an administrator. A runner is an admin on a server SKU, so a client PC at Gate G2 repeats it.

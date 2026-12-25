@@ -256,8 +256,8 @@ status: approved          # proposed, approved, superseded or revoked
 rationale: Duplicates and sure placements only.
 proposed_by: mcp:claude-code
 approved_by: cli
-structure: { taxonomy_version: 2 }
-naming: { pattern: "{date:%Y-%m-%d} {type} - {title}", max_length: 120 }   # optional
+structure: { taxonomy_version: 2 }                  # optional when there is a naming
+naming: { pattern: "{date:%Y-%m-%d} {type} - {title}", max_length: 120, lang: fr }   # optional; lang is set by policy.propose
 trash_criteria: [exact_duplicate_non_canonical, empty_file]
 quarantine_criteria: [failed_extraction]
 archive_criteria: []
@@ -370,7 +370,7 @@ edit by hand, not records.
 ## Derived registers (`.tct/notes/registers/`)
 
 `kb.export` writes `decisions.md`, `glossary.md`, `actors.md`, `chronology.md`, `INDEX.md` and `manifest.json` (`{v: 1,
-kb, scan, documents}`), only when asked. *Code: `telcontar.core.registers`.*
+kb, scan, documents}`), when asked, or when `tct ventilate` completes the ones already there. *Code: `telcontar.core.registers`.*
 
 - **Same base, same bytes.** The content comes only from the records and the latest scan. The headings are in the base's
   language, else the user's, else `en`.

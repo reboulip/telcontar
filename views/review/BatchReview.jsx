@@ -1,7 +1,6 @@
 import { useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
 import { Path, Waiting } from "../shared/parts.jsx";
-import { Picker } from "../shared/Picker.jsx";
 import { useView } from "../shared/useView.js";
 
 // A title made from the file's name says nothing more than the name.
@@ -11,125 +10,182 @@ const FIRST = 8; // rows of a group at first: in a conversation the whole page i
 const PAGE = 200;
 
 // `data` is the result of review.get: the least sure rows first. The page groups them by what is
-// proposed, so that one tick answers for a whole group.
+// proposed, so that one tick answers for a whole group. A gesture on a row only ticks it: the one
+// button at the bottom saves.
 export function BatchReview({ transport }) {
-  const { envelope, message, busy, act } = useView(transport);
-  const [picked, setSelected] = useState(null); // null: what the list preselects
+  const { envelope, message, busy, act, tell } = useView(transport);
+  const [ticks, setTicks] = useState(null); // null: what the list preselects
+  const [picks, setPicks] = useState({}); // the values chosen instead of the proposals
+  const [held, setHeld] = useState(null); // the list as it was at the first gesture: no row moves under the hand
 
   if (!envelope) return <Waiting message={message} />;
   const say = translator(envelope.lang);
-  const data = envelope.data;
+  const data = held ?? envelope.data;
   // the same list shows where to file a document, what a document is still worth, or which
   // proposed bundles to validate (a row is then a bundle: its id, its document to read)
   const worth = data.kind === "capitalisation";
-  const area = { capitalisation: "capitalise", bundles: "bundles" }[data.kind] || "review";
+  const bundles = data.kind === "bundles";
+  const area = worth ? "capitalise" : bundles ? "bundles" : "review";
   const t = (key, values) => say(`${area}.${key}`, values);
   const label = (value) =>
     area !== "review" ? t(value) : data.options.find((o) => o.value === value)?.label || value;
-  const options = data.options.map((o) => ({ value: o.value, label: label(o.value) }));
   const open = data.rows.filter((row) => !row.decided);
   const waiting = open.filter((row) => !row.sure);
   const filed = open.filter((row) => row.sure); // telcontar is sure of them: to check, not to decide
   const decided = data.rows.filter((row) => row.decided);
-  // the sure bundles come checked: validating them is one gesture
-  const selected =
-    picked ?? new Set(open.filter((r) => r.proposal?.stage === "sure").map((r) => r.doc_id));
-  const chosen = open.filter((row) => selected.has(row.doc_id));
-  const accepted = chosen.filter((row) => row.proposal);
+  const changeable = (row) => !row.decided || worth; // a disposition can change until the plan is made
+  const valueOf = (row) => picks[row.doc_id] ?? row.decided ?? row.proposal?.value ?? "";
+  // the sure bundles come ticked: validating them is one gesture
+  const ticked = ticks ?? new Set(open.filter((r) => r.proposal?.stage === "sure").map((r) => r.doc_id));
+  const chosen = data.rows.filter((row) => ticked.has(row.doc_id) && changeable(row));
 
-  const decide = async (decisions) => {
-    if (await act("decide", { decisions }, t("saved", { count: decisions.length }))) setSelected(null);
+  const gesture = (nextTicks, nextPicks = picks) => {
+    setTicks(nextTicks);
+    setPicks(nextPicks);
+    setHeld(nextTicks.size || Object.keys(nextPicks).length ? data : null);
   };
-  const changeTo = (rows, value) =>
-    decide(rows.map((row) => ({ doc_id: row.doc_id, action: "change", value })));
   const toggle = (rows, on) => {
-    const next = new Set(selected);
-    for (const { doc_id } of rows) on ? next.add(doc_id) : next.delete(doc_id);
-    setSelected(next);
+    const next = new Set(ticked);
+    for (const row of rows) on && valueOf(row) ? next.add(row.doc_id) : next.delete(row.doc_id);
+    gesture(next);
   };
-  const choose = (rows, testid, label) => (
-    <Picker
-      label={label}
-      testid={testid}
-      placeholder={t("move_to")}
-      action={t("file")}
-      disabled={busy || !rows.length}
-      options={options}
-      onPick={(value) => changeTo(rows, value)}
-    />
+  const pick = (rows, value) =>
+    gesture(new Set([...ticked, ...rows.map((r) => r.doc_id)]), {
+      ...picks,
+      ...Object.fromEntries(rows.map((r) => [r.doc_id, value])),
+    });
+  const allTicked = (rows) => rows.some(valueOf) && rows.every((r) => !valueOf(r) || ticked.has(r.doc_id));
+
+  const confirm = async () => {
+    const decisions = chosen.map((row) => {
+      const value = valueOf(row); // always sent: the server records what was on screen
+      return { doc_id: row.doc_id, action: !row.decided && value === row.proposal?.value ? "accept" : "change", value };
+    });
+    // The server leaves out a decision whose proposal changed since: the row comes back as it was.
+    const lost = (next) =>
+      decisions.filter((d) => next.data.rows.some((r) => r.doc_id === d.doc_id && r.decided !== d.value)).length;
+    const next = await act("decide", { decisions }, (after) => {
+      const missed = lost(after);
+      const saved = decisions.length - missed;
+      return [saved && t("saved", { count: saved }), missed && say("review.not_saved", { count: missed })]
+        .filter(Boolean)
+        .join(" ");
+    });
+    if (!next) return;
+    setTicks(null);
+    setPicks({});
+    setHeld(null);
+    const count = decisions.length - lost(next);
+    if (count) tell(t("told", { count }));
+  };
+
+  const choose = (rows, value, testid, name, placeholder) => (
+    <select
+      aria-label={name}
+      data-testid={testid}
+      disabled={busy}
+      value={value}
+      onChange={(event) => pick(rows, event.currentTarget.value)}
+    >
+      <option value="" disabled>
+        {placeholder}
+      </option>
+      {data.options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {label(o.value)}
+        </option>
+      ))}
+    </select>
   );
 
   const grouped = (rows) => {
     const groups = new Map();
     for (const row of rows) {
-      const key = !row.proposal ? "" : data.kind === "bundles" ? row.proposal.stage || "unsure" : row.proposal.value;
+      const key = !row.proposal ? "" : bundles ? row.proposal.stage || "unsure" : row.proposal.value;
       groups.set(key, [...(groups.get(key) || []), row]);
     }
     // a proposal takes one click: those first
-    return [...groups].sort(([a], [b]) => !a - !b).map(([key, rows]) => (
-      <section class="group" key={key}>
-        <header>
-          <label>
-            <input
-              type="checkbox"
-              checked={rows.every((r) => selected.has(r.doc_id))}
-              onChange={(event) => toggle(rows, event.currentTarget.checked)}
-            />
-            <span>{heading(key)}</span>
-          </label>
-          <span class="muted">{say("review.count", { count: rows.length })}</span>
-        </header>
-        <Rows rows={rows} draw={row} say={say} />
-      </section>
-    ));
+    return [...groups].sort(([a], [b]) => !a - !b).map(([key, rows]) => {
+      const first = picks[rows[0].doc_id];
+      const common = first && rows.every((r) => picks[r.doc_id] === first) ? first : "";
+      return (
+        <section class="group" key={key}>
+          <header>
+            <label>
+              <input
+                type="checkbox"
+                disabled={busy || !rows.some(valueOf)}
+                checked={allTicked(rows)}
+                onChange={(event) => toggle(rows, event.currentTarget.checked)}
+              />
+              <span>{heading(key)}</span>
+            </label>
+            <span class="muted">{say("review.count", { count: rows.length })}</span>
+            {rows.length > 1 && (
+              <span class="all quietly">
+                {choose(rows, common, `change-group-${key || "none"}`, `${t("move_all")} ${heading(key)}`, t("move_all"))}
+              </span>
+            )}
+          </header>
+          <Rows rows={rows} draw={row} say={say} />
+        </section>
+      );
+    });
   };
-  const heading = (key) => (!key ? t("no_proposal") : data.kind === "bundles" ? t(key) : label(key));
-  const row = (row) => (
-    <li class="case" key={row.doc_id} data-testid={`row-${row.doc_id}`}>
-      {row.decided ? (
-        <span />
-      ) : (
-        <input
-          type="checkbox"
-          aria-label={row.path}
-          data-testid={`select-${row.doc_id}`}
-          checked={selected.has(row.doc_id)}
-          onChange={(event) => toggle([row], event.currentTarget.checked)}
-        />
-      )}
-      <div>
-        <Path path={row.path} />
-        {row.title && !bare(row.path).includes(bare(row.title)) && <div class="muted">{row.title}</div>}
-        {row.note && (
-          <div class="muted" dir="auto">
-            {row.note}
-          </div>
+  const heading = (key) => (!key ? t("no_proposal") : bundles ? t(key) : label(key));
+  const row = (row) => {
+    const Text = changeable(row) ? "label" : "div"; // the text ticks the row too
+    return (
+      <li class="case" key={row.doc_id} data-testid={`row-${row.doc_id}`}>
+        {changeable(row) ? (
+          <input
+            type="checkbox"
+            id={`tick-${row.doc_id}`}
+            aria-label={row.path}
+            data-testid={`select-${row.doc_id}`}
+            disabled={busy || !valueOf(row)}
+            checked={ticked.has(row.doc_id)}
+            onChange={(event) => toggle([row], event.currentTarget.checked)}
+          />
+        ) : (
+          <span />
         )}
-        {area !== "bundles" && row.proposal?.stage && (
-          // how the category was found, or what protects the document from the trash
-          <div class="muted">{say.code(worth ? "capitalise." : "review.from_", row.proposal.stage)}</div>
-        )}
-        {row.alternatives.map((other) => (
-          <div key={other.label} class="muted">
-            {data.kind === "bundles" && `${say(`bundle.${other.value}`)}${say("plan.colon")}`}
-            <bdi>{other.label}</bdi>
-          </div>
-        ))}
-      </div>
-      <div class="choose quietly">
-        {!row.decided && data.kind !== "bundles" && row.proposal?.confidence != null && (
-          <span class="sure number" title={t("confidence")}>
-            {say.percent(row.proposal.confidence)}
+        <Text class="text" for={changeable(row) ? `tick-${row.doc_id}` : undefined}>
+          <span>
+            <Path path={row.path} />
           </span>
-        )}
-        {row.decided && <span>{data.kind === "bundles" ? say(`bundle.${row.decided}`) : label(row.decided)}</span>}
-        {(!row.decided || worth) &&
-          // a disposition can be changed until the plan is made
-          choose([row], `change-${row.doc_id}`, `${t("move_to")} ${row.path}`)}
-      </div>
-    </li>
-  );
+          {row.title && !bare(row.path).includes(bare(row.title)) && <span class="muted">{row.title}</span>}
+          {row.note && (
+            <span class="muted" dir="auto">
+              {row.note}
+            </span>
+          )}
+          {!bundles && row.proposal?.stage && (
+            // how the category was found, or what protects the document from the trash
+            <span class="muted">{say.code(worth ? "capitalise." : "review.from_", row.proposal.stage)}</span>
+          )}
+          {row.alternatives.map((other) => (
+            <span key={other.label} class="muted">
+              {bundles && `${say(`bundle.${other.value}`)}${say("plan.colon")}`}
+              <bdi>{other.label}</bdi>
+            </span>
+          ))}
+        </Text>
+        <div class="choose quietly">
+          {!row.decided && !bundles && row.proposal?.confidence != null && (
+            <span class="sure number" title={t("confidence")}>
+              {say.percent(row.proposal.confidence)}
+            </span>
+          )}
+          {changeable(row)
+            ? choose([row], valueOf(row), `change-${row.doc_id}`, `${t("move_to")} ${row.path}`, t("move_to"))
+            : <span>{bundles ? say(`bundle.${row.decided}`) : label(row.decided)}</span>}
+        </div>
+      </li>
+    );
+  };
 
+  const acting = open.length > 0 || chosen.length > 0;
   return (
     <>
       <h1 data-testid="title">{t("title")}</h1>
@@ -142,7 +198,8 @@ export function BatchReview({ transport }) {
           <input
             type="checkbox"
             data-testid="all"
-            checked={waiting.every((r) => selected.has(r.doc_id))}
+            disabled={busy || !waiting.some(valueOf)}
+            checked={allTicked(waiting)}
             onChange={(event) => toggle(waiting, event.currentTarget.checked)}
           />
           {t("all")}
@@ -159,30 +216,13 @@ export function BatchReview({ transport }) {
           {() => <Rows rows={decided} draw={row} say={say} />}
         </Fold>
       )}
-      <div class="decision" hidden={!open.length && !message}>
-        {open.length > 0 && (
-          <>
-            <button
-              class="yes"
-              data-testid="accept"
-              disabled={busy || !accepted.length}
-              onClick={() =>
-                decide(
-                  accepted.map((r) => ({
-                    doc_id: r.doc_id,
-                    action: "accept",
-                    // what was on screen: the server drops it when the proposal changed since
-                    ...(worth && { value: r.proposal.value }),
-                  })),
-                )
-              }
-            >
-              {accepted.length ? t("accept", { count: accepted.length }) : t("accept_none")}
-            </button>
-            {choose(chosen, "change-selected", t("move_selected"))}
-            <p class="aside">{t("after")}</p>
-          </>
+      <div class="decision" hidden={!acting && !message}>
+        {acting && (
+          <button class="yes" data-testid="accept" disabled={busy || !chosen.length} onClick={confirm}>
+            {chosen.length ? t("accept", { count: chosen.length }) : t("accept_none")}
+          </button>
         )}
+        {(acting || message) && <p class="aside">{t("after")}</p>}
         <p role="status" data-testid="result">
           {message}
         </p>

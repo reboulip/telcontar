@@ -30,8 +30,9 @@ Every screen follows three rules:
 - the cost and the duration are announced before any bulk action (APP-05).
 
 **Bases.** The list of `kb.list`; a base whose folder is missing is shown but cannot be opened. "New
-base" takes an absolute folder path, a name and a built-in profile, then runs `kb.init`, `kb.open` and
-`kb.scan`. A 1.x folder gets an offer to migrate it (`kb.migrate`), then the scan.
+base" takes an absolute folder path, a name and a built-in profile, then runs `kb.init`, `kb.open` (by
+the folder: an id is known only once its base was opened) and `kb.scan`. A 1.x folder gets an offer to
+migrate it (`kb.migrate`), then the scan.
 On Windows, "Choose the folder…" under the path field opens the system's folder dialog
 (`kb.pick_folder`) and fills the path; the setup wizard has the same button. Elsewhere, or when the dialog
 fails, the user types the path.
@@ -39,7 +40,7 @@ fails, the user types the path.
 **Protected folder.** When a call, or the job it asks about, fails with `write_refused` and
 `can_allow`, the app shows the panel that runs `kb.allow_folders` (see [`tct
 allow-folders`](daemon-cli.md#install-and-run)). It shows at the top of any screen of an open base,
-until the user goes to another base; the bases screen shows its own, for a new base.
+until the user goes to another screen or another base; the bases screen shows its own, for a new base.
 
 **Journal.** The applied plans with an Undo button, the trash batches with a Restore button, and the base
 history, 50 events a page. There is no purge: it stays in the terminal, with its confirmation.
@@ -62,7 +63,10 @@ generated from the header schema (`profile.get`'s `json_schema`), with the page'
 for the fields and with folded lists, and a Markdown text area for the
 body, with Save (`profile.save`). It says whether the base uses its own profile or that saving
 creates `.tct/profile.md` extending the built-in one, and shows a `stale_digest` message or the list
-of `profile_validation` errors (pointer and message). Details:
+of `profile_validation` errors (pointer and message). Text not saved is kept when the user leaves the
+screen, and is back on the next visit, as long as the app's page is not reloaded. It keeps the digest
+of the file it was written on, so a file changed since is not overwritten (`stale_digest`; the next
+visit then shows the new file). Details:
 [Profiles](profiles.md#rules). The placeholder screen is gone: every screen is built.
 
 ## Shared views (APP-02)
@@ -82,19 +86,28 @@ choice and a button sends it, so a keyboard user passing through the options sen
 accepted risk, see the [security model](../../security-model.md), section 8). The check of the
 views in Claude Desktop is left to gate G4.*
 
+*The review page (`views/review/`) serves a placement run, capitalisation and bundles. A gesture on a row
+only ticks it, and one button at the bottom saves; see [MCP surface](mcp-surface.md#mcp-apps).*
+
 *The dashboard (Phase 37, AL2a; `views/dashboard/`) is a page of its own: `VIEWS["dashboard"]` loads
 `kb.status`, has the id `current` and no action.* It shows the base's name, the live documents, the last scan, the running jobs, the reliability of the whole base, a treemap of the folders
 (d3-hierarchy `stratify` and `treemap`: a folder's own value is its documents minus those of the
-sub-folders shown; depth capped at 3; colour from dark at 0 to silver at 1, an empty dashed box when not measured; no
-map with no folder or with more than 500 rows), a table of the same folders, folded under the map
+sub-folders shown; the documents at the root of the base have their own box, "Not in a folder", from
+`reliability.at_root`; two levels at a time; colour from dark at 0 to silver at 1, an empty dashed box when not measured; a title takes as many lines as its box allows; no
+map with no live document or with more than 500 rows), a table of the same rows, folded under the map
 (the accessible path: the first 500 rows, with a warning beyond) and the next-step suggestions with
-their command, in the user's language. In the app only, the plans and the policy that wait for the
+their command, in the user's language. A click on a folder of the map, or on its row, shows the inside of that folder in
+both (a folder that holds none opens the one it is in), and a path above the map leads back. When the map is drawn and a folder has knowledge units, a "Size of
+the boxes" switch makes the areas follow the documents (the default) or the units; a folder with none of
+what is counted has no box. With units, the table also has their column. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts `kb.scan` and waits for the job (`job_running` gives a "try
-again" message); a view in a conversation has no scan button.
+again" message); a view in a conversation has no scan button. In the app only, between the next steps and
+the map, "Ask the assistant" lists the eight journeys by title (`views/app/journeys.jsx`, the list the
+Conversations screen uses too); each opens that screen on the journey.
 
 **Analysis panel** (app only, `views/app/Analysis.jsx`). "Analyse the documents", beside "Scan now",
 opens it at `#/<kb>/dashboard/analyse`; so do the analysis suggestions (`tct analyze`) and an entry
-in the dialogue's list of journeys.
+in the list of journeys of the Conversations screen.
 
 1. **Choose** an excerpt (`L2`) or the full documents (`L3`). Without an active provider that has a key,
    the panel sends the user to the settings.
@@ -102,9 +115,10 @@ in the dialogue's list of journeys.
 3. **Agree:** the documents to read, the tokens, the price at the user's price if set, and the counts
    left out (`blocked`, `failed`, `skipped`, `duplicate`, `current`). Nothing is sent before "Start".
 4. **Run:** `runtime.serve` with `budget_tokens` = the estimate, so the run stops at twice that or at
-   the cap. The panel shows the progress, and "Stop" calls `job.cancel`.
-5. **Report:** how it ended, the documents read and left, the tokens and price spent, and "Go on" when
-   it did not finish or a document failed.
+   the cap. The panel shows the progress, and "Stop" calls `job.cancel`; if that call fails, the user
+   can press it again.
+5. **Report:** how it ended, the documents read, not finished and left, the tokens and price spent, and
+   "Go on" when the run did not end by itself (`stopped` is not `done`).
 
 The jobs run in the daemon: on coming back, or after a reload while one runs, the panel finds them.
 An analysis prepared elsewhere (it may serve a placement) shows its progress only. The dashboard
@@ -170,11 +184,14 @@ CLI](daemon-cli.md#the-app-phase-37-al1); the command in [`tct app`](daemon-cli.
   `kb.open` of the route's base.
 - **Built screens.** *Plans* lists draft and previewed plans (`plan.list`) and the newest proposed
   policy, and opens them in the existing plan or policy view; the plans the user rejected are in a
-  fold, for they do not wait any more. *Reviews* lists placement runs and
+  fold, for they do not wait any more. With nothing to approve, a button starts the filing journey. The
+  page of an applied or partly applied plan has an **Undo** button (`plan.undo`; a refusal is shown on the
+  page). Only the app has it: a view inside a conversation, or opened from a link, cannot undo, which is a
+  user-only command. *Reviews* lists placement runs and
   bundles (from `kb.log`), the capitalisation choices and the bundles to validate in one batch, and
   opens the existing review, batch or bundle view. A placement run shows how many of its documents
   still wait; a run whose documents are all in newer runs is in a fold. A long group shows its first
-  eight rows, so that the buttons stay near when a conversation unrolls the whole view. *Taxonomy* embeds the taxonomy editor. *Bases*, *Dashboard* and *Journal* are built in AL2a
+  eight rows, so that the buttons stay near when a conversation unrolls the whole view. *Taxonomy* embeds the taxonomy editor; with no taxonomy yet, a button starts the taxonomy journey. *Bases*, *Dashboard* and *Journal* are built in AL2a
   and *Settings* with the profile editor in AL2b (see [Seven screens](#seven-screens-app-01)); no
   placeholder is left. The dialogue screen is built in AL12; `SCREENS` is now bases, dashboard,
   dialogue, plans, taxonomy, reviews, journal, settings (the dialogue needs a base).
@@ -203,6 +220,8 @@ deployment](integration-deployment.md#setup-wizard-int-06)). *Code: `views/app/S
 - **Progress.** While the job runs, the page lists the steps that change something: done, in progress or
   to do (`progress` of the job counts them).
 - **Done.** The last screen shows the estimate of the discovery and the notes of the final check.
+  Finishing opens the dashboard of the base of the answers (`kb_id` in the job's result); without one,
+  a run started from Settings goes back to Settings.
 
 ## Languages (APP-06, Q-25)
 
@@ -273,9 +292,10 @@ parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.
   begins. In a trial with a fake provider that takes 0.3 s an answer (`sirh` S, a limit of 200,000 tokens,
   15 documents), 4 at once took 7.0 s against 14.8 s, with the same tokens per document. No real provider
   has been measured yet (Gate G6).
-- **Estimate.** `(requests − 1) × input_tokens + requests × items × 4,000 + output_tokens`, with 3
-  requests per document (8 at `L3`). The 4,000 tokens cover the skill, the profile (or the categories), the
-  server instructions and the tool schemas: about 3,300 measured with the shipped skills and profiles.
+- **Estimate.** `(requests − 1) × input_tokens + requests × items × (3,500 + reference) + output_tokens`,
+  with 3 requests per document (8 at `L3`). The 3,500 tokens cover the skill, the server instructions and
+  the tool schemas (about 3,450 measured at `L2`). `reference` is the real length of the profile or the
+  categories that each request sends (characters / 4).
   `kb.analyze` with `embedded` puts the figure (`runtime_tokens`) and its price (`runtime_price_usd`) in
   the job's estimate; `tct analyze --run`, `tct ventilate --llm` and the app's panel use them.
 - **Limit.** The job stops at twice the agreed estimate, or at `cap_tokens`, whichever is lower. Run the
@@ -286,7 +306,9 @@ parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.
   are in flight: they are stopped, what they spent is counted, and the job ends `succeeded` with `stopped`
   `cancelled`.
 - **Errors.** A document that the model cannot finish, or that loops past its own request limit, is
-  counted in `failed`; the worklist offers it again and the run goes on. An error of the provider (rate
+  counted in `failed`, once whatever the number of tries; the worklist offers it again and the run goes
+  on. `items` counts the documents the model is done with, the failed ones included; a document that a
+  stop cut is in neither. An error of the provider (rate
   limit, outage, refused key) starts no other document and stops the run with `stopped` `error` and the
   report of what was spent. A document that a stop cut off (cancel, limit, provider) gets its reading
   back, so stops never leave it out; one whose request the provider rejected does not.
@@ -301,7 +323,7 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
   `discover`, `taxonomy`, `ventilate`, `bundles`, `capitalise`, `profile`): the turn opens with that prompt, and the
   user's text is its extra instructions. That text may be empty for every journey but `ask`; the
   conversation then shows the journey's title as the user's words.
-- **What the turn is told** (`chat.INSTRUCTIONS`): it is the assistant of the app's Dialogue screen; the
+- **What the turn is told** (`chat.INSTRUCTIONS`): it is the assistant of the app's Conversations screen; the
   base is chosen and open, so it leaves `kb` out and never asks for it; before a question about telcontar
   itself, it loads the skill `tct-help` and names only the screens and commands listed there (menu and
   settings in the app's language, the screens of the base in the base's); it says that it did something
@@ -312,14 +334,16 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
 - **Views.** A tool that opens a view gives the browser link, as for any client without views.
 - **Profile draft.** A `profile.check` that passes has no page of its own: it travels as the view
   `{view: "profile", id: "draft", draft: {header, body, digest}}`, in the event and the kept turn. A turn keeps
-  the last one. "Open the profile" fills the editor with it once; only the user's Save writes it.
+  the last one. "Open the profile" fills the editor with it; it then stays as unsaved text (see the
+  profile editor above), and only the user's Save writes it.
 - **Questions.** A form of the server goes to the user and waits for `runtime.answer`, 15 minutes at
   most; then it is cancelled. For example, `plan_apply` sends its approval form: the user accepts, and
   the plan is approved with `via` `elicitation`.
 - **History.** Each conversation is a file, `TCT_HOME/kbs/<id>/chats/<chat_id>.json`: what the user said
   and saw, and the messages the model needs to go on. The model sees the last 10 whole turns. The files
   hold document text (tool results), so they stay in the user's local state, never in `.tct/`.
-  `runtime.chats` lists the last 30, `runtime.chat_get` gives one back, with its running turn. Nothing
+  `runtime.chats` lists the last 30, and first those with a turn running, a new conversation whose file
+  is not written yet included; `runtime.chat_get` gives one back, with its running turn. Nothing
   removes a conversation but `tct uninstall --all --remove-data`. *Code: `telcontar/core/chats.py`.*
 - **Events for a page that polls.** `runtime.chat_events {chat_id, since}` returns the events from
   `since` on, and `next`. The buffer keeps the last 20 chats and 5,000 events per chat. A page that falls
@@ -328,6 +352,7 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
 
 ### The dialogue screen (AL12)
 
+The screen is named "Conversations" ("Gespräche" in German); its route, ids and skill stay `dialogue`.
 A text box, a "Start from" list (the user's text only, or one of the eight journeys), Send and New chat.
 The list of journeys also has "Analyse the documents", which opens the dashboard's [analysis
 panel](#shared-views-app-02) instead of starting a turn.
@@ -343,10 +368,18 @@ It needs a base. *Code: `views/app/Dialogue.jsx`, `SchemaForm.jsx`.*
 - **Views** open their own screen; the subgraph opens in place, with a Back button. A link in the answer
   to a view of the local page opens the same screen. Any other address stays text: a document can make a
   model write one.
-- **Back to the conversation.** The other screens of the base have this button while a conversation is
-  open. The screen shows it again as it was, its running turn included. A decision (a taxonomy validated,
-  a plan approved or rejected) leaves its sentence in the text box: the user sends it, because a turn is
-  paid. With no conversation open, the screen lists the past ones.
+- **Address.** A conversation is at `#/<kb>/dialogue/<chat_id>`; a new one gets it with its first turn.
+  A journey name in the same place (`#/<kb>/dialogue/discover`) preselects that journey instead. So the
+  browser's Back returns to the list, and a reload keeps the conversation.
+- **The list.** Without an id, the screen starts a new conversation and lists the past ones; a row whose
+  turn runs says "Answering now". In a conversation, "All conversations" stays in sight under the header,
+  and it and New chat lead back to the list.
+- **Leaving** a conversation does not stop its turn. Opening it again shows it as it was, follows the
+  running turn and shows a question that waits.
+- **Back to the conversation.** A screen reached from a conversation, on the same base, has this button;
+  it stays while the user remains on that screen.
+- **A decision** (a taxonomy validated, a plan approved or rejected) leaves its sentence in the text box
+  of the last open conversation only: the user sends it, because a turn is paid.
 - **Questions** show a form built from the schema of the server. A field starts from its `default`, so
   the box of an approval form starts ticked. Accept sends the form; Decline and Cancel send nothing.
 

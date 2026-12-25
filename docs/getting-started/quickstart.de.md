@@ -22,7 +22,7 @@ beginnen (**Einstellungen → Einrichtung erneut starten**).
    ([Assistenten](../user-guide/runtimes.md)).
 3. **Rechtsklick-Menü** (nur Windows): ein Telcontar-Menü auf den Ordnern im Windows-Explorer
    ([Installation](installation.md#explorer-menu)).
-4. **Modell für den Dialog** der App: ein OpenAI-kompatibler Dienst, ein Modell und ein Schlüssel. Der Schlüssel kommt in den
+4. **Ihr Modell** der App: ein OpenAI-kompatibler Dienst, ein Modell und ein Schlüssel. Der Schlüssel kommt in den
    Schlüsselbund des Systems, nie in eine Datei. Überspringen Sie den Schritt, wenn Sie nur einen KI-Assistenten nutzen.
 5. **Lokale Modelle** (freiwillig): jedes Modell mit Größe, Tempo, Qualität und Lizenz
    ([Lokale Modelle](../user-guide/local-inference.md)).
@@ -52,10 +52,10 @@ Ihre Antworten werden zum **Steckbrief** der Basis, in einem markierten Block de
 
 === "Die App"
 
-    Öffnen Sie die Basis, dann **Dialog**. Wählen Sie **Die Basis erkunden**, dann **Senden**. Das nutzt das Modell aus dem
+    Öffnen Sie die Basis, dann **Gespräche**. Wählen Sie **Die Basis erkunden**, dann **Senden**. Das nutzt das Modell aus dem
     Einrichtungsassistenten oder den Einstellungen.
 
-    ![Der Dialog in der App, hier auf Englisch](../assets/screenshots/dialogue.png)
+    ![Der Bereich Gespräche in der App, hier auf Englisch](../assets/screenshots/dialogue.png)
 
 === "Die Befehlszeile"
 
@@ -115,7 +115,7 @@ Ihre Antworten werden zum **Steckbrief** der Basis, in einem markierten Block de
 ## 4. Ihr erster Plan
 
 Jede Änderung an Ihren Dateien ist ein **Plan**. Sie sehen ihn, bevor er läuft. Beginnen Sie mit den Kopien: Bitten Sie Ihren
-Assistenten, „diese Basis zu prüfen“, oder wählen Sie **Den Zustand der Basis sehen** im Dialog der App. Er nennt die gleichen
+Assistenten, „diese Basis zu prüfen“, oder wählen Sie **Den Zustand der Basis sehen** im Bereich Gespräche der App. Er nennt die gleichen
 Dateien und schlägt einen Plan vor, der die überzähligen in den Papierkorb legt. Eine Kopie jeder Datei bleibt.
 
 === "Ihr KI-Assistent"
@@ -141,6 +141,6 @@ Die Kopien kommen in den Papierkorb, `.tct/bin/<plan_id>/` in der Basis. Nichts 
 
 ## Wie es weitergeht
 
-- Die Abläufe: [Erkundung, Dialog, Ablageplan, Ablage, Gruppen, Bewertung, Zustandsprüfung](../user-guide/journeys.md).
+- Die Abläufe: [Erkundung, Gespräche, Ablageplan, Ablage, Gruppen, Bewertung, Zustandsprüfung](../user-guide/journeys.md).
 - Wann ein Plan ohne Frage läuft: [Zustimmung und Regeln](../user-guide/approval-policy.md).
 - Wo die Einstellungen liegen: [Konfiguration](configuration.md).

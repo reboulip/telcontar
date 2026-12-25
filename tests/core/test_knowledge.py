@@ -163,7 +163,9 @@ def test_reliability_by_type_and_folder(profile: Profile) -> None:
     good = {"title": row(source="human"), "type": row("memo", "human")}
     bad: dict[str, Any] = {}
     docs = [("top.txt", good), ("a/x.txt", good), ("a/b/y.txt", bad), ("a/b/z.txt", bad)]
-    result = reliability(profile, docs)
+    result = reliability(profile, docs, {"top.txt": 4, "a/x.txt": 1, "a/b/y.txt": 2})
+    assert [(b.key, b.units) for b in result.by_folder] == [("a", 3), ("a/b", 2)]
+    assert result.at_root is not None and result.at_root.units == 4
     assert [(b.key, b.value, b.documents) for b in result.by_type] == [
         ("memo", 1.0, 2),
         (None, 0.0, 2),  # no type last; a document with no value scores 0 on its required fields
@@ -172,11 +174,14 @@ def test_reliability_by_type_and_folder(profile: Profile) -> None:
         ("a", 0.3333, 3),
         ("a/b", 0.0, 2),
     ]  # subtree semantics, no entry for the root
+    top = result.at_root
+    assert top is not None and (top.key, top.value, top.documents) == (".", 1.0, 1)
 
 
 def test_nothing_to_measure_gives_none(profile: Profile) -> None:
     result = reliability(profile, [])
     assert (result.base, result.by_type, result.by_folder) == (None, [], [])
+    assert result.at_root is None
 
 
 # -- staleness -----------------------------------------------------------------------------------

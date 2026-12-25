@@ -13,9 +13,9 @@ const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_ve
 export function Settings(props) {
   if (props.route.obj === "profile" && props.kb) return <Profile {...props} />;
   if (props.route.obj === "setup") {
-    const done = async () => {
+    const done = async (made) => {
       await Promise.all([props.refresh(), props.refreshBases()]);
-      props.navigate({ obj: "" });
+      props.navigate(made.kb_id ? { kb: made.kb_id, screen: "dashboard" } : { obj: "" });
     };
     return <Setup session={props.session} language={props.lang} done={done} />;
   }

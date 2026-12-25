@@ -22,7 +22,7 @@ body:
         - Installation, update or uninstall
         - Setup wizard
         - App (tct app)
-        - Built-in assistant (Dialogue in the app)
+        - Built-in assistant (Conversations in the app)
         - Command line (tct)
         - MCP server in an AI assistant
         - Right-click menu of Windows
@@ -65,6 +65,7 @@ body:
       label: Version
       description: The answer of `tct --version`, or Settings → Version in the app.
       options:
+        - 2.2.0
         - 2.1.0
         - 2.0.1
         - 2.0.0

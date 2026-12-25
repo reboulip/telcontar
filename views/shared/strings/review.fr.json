@@ -1,20 +1,18 @@
 {
   "title": "Où classer ces documents ?",
   "summary": "{open} {open:document attend|documents attendent} votre décision.",
-  "accept": "Accepter {count} {count:proposition|propositions}",
+  "accept": "Confirmer {count} {count:classement|classements}",
   "move_to": "Classer dans…",
-  "move_selected": "Classer les documents choisis",
   "all": "Tout sélectionner",
   "saved": "{count} {count:décision enregistrée|décisions enregistrées}.",
-  "file": "Classer",
   "confidence": "Confiance",
   "empty": "Rien à décider.",
   "all_decided": "Tous les documents ont votre décision.",
-  "accept_none": "Accepter la sélection",
+  "accept_none": "Confirmer la sélection",
   "count": "{count}",
   "no_proposal": "Sans proposition",
   "decided": "Déjà tranchés ({count})",
-  "after": "Rien ne bouge maintenant. Les déplacements viendront dans un plan.",
+  "after": "Rien ne bouge maintenant. Le plan des déplacements vient ensuite.",
   "cut": "Les {shown} premiers sur {total} sont affichés.",
   "from_rules": "D'après les règles du plan",
   "from_neighbours": "Comme des documents proches",
@@ -22,5 +20,8 @@
   "from_llm": "Proposé par l'assistant",
   "from_human": "D'après votre choix précédent",
   "filed": "Classés par telcontar ({count})",
-  "all_filed": "Rien n'attend votre décision. telcontar est sûr de ces classements : vérifiez-les si vous le souhaitez."
+  "all_filed": "Rien n'attend votre décision. telcontar est sûr de ces classements : vérifiez-les si vous le souhaitez.",
+  "move_all": "Tout classer dans…",
+  "told": "J'ai décidé où classer {count} {count:document|documents} dans la vue. Poursuis la tâche.",
+  "not_saved": "{count} {count:décision n'est pas enregistrée|décisions ne sont pas enregistrées} : la proposition a changé. Vérifiez à nouveau."
 }

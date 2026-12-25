@@ -185,6 +185,10 @@ reliability score (a value from 0 to 1).
 The health check (`tct://kb/check`) uses the profile's naming when no approved policy and no
 taxonomy convention gives one.
 
+In a file name, `{type}` gives the label of the type in the language of the base (else yours, else
+English). A convention approved in an earlier version keeps the id of the type until you approve it
+again.
+
 ### Capitalisation
 
 | Key | Type | Default | Meaning |

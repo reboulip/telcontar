@@ -97,8 +97,16 @@ Eine `.mcpb`-Datei ist ein lokaler MCP-Server mit seiner Beschreibung. Das
 Datei nur in Claude Desktop. Für die anderen Assistenten nehmen Sie `tct install`
 ([Assistenten](../user-guide/runtimes.md)).
 
-In Claude Desktop: **Einstellungen → Erweiterungen → Erweiterte Einstellungen → Erweiterung installieren**, dann die
-`.mcpb`-Datei Ihrer Architektur wählen. Die Erweiterung startet `tct.exe mcp` aus ihrer eigenen Kopie von telcontar. Sie nimmt
+Nehmen Sie die `.mcpb`-Datei Ihrer Architektur, dann wahlweise:
+
+- die Datei doppelklicken (am einfachsten);
+- oder sie in das Fenster von Claude Desktop ziehen;
+- oder über die Menüs von Claude Desktop, hier mit ihren englischen Namen: **Settings → Extensions →
+  Advanced settings → Install Extension**. In neueren Versionen: **Settings → Desktop app**, dann
+  **Manage** neben **Extensions**.
+
+Siehe danach [Die Werkzeuge von telcontar einmal erlauben](../user-guide/runtimes.md#approve-tools).
+Die Erweiterung startet `tct.exe mcp` aus ihrer eigenen Kopie von telcontar. Sie nimmt
 `tct` nicht in Ihren PATH auf: Für die Befehlszeile und die App installieren Sie auch das MSI oder das Zip.
 
 Nehmen Sie die Erweiterung **oder** `tct install claude-desktop`, nicht beide, sonst hat Claude Desktop zwei telcontar-Server.

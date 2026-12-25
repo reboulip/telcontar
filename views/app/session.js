@@ -53,7 +53,8 @@ export async function openSession({ location, history, fetch, storage }) {
     const key = `${kb}/${name}/${id}`;
     // What a decision tells the conversation waits there, written but not sent: a turn is paid.
     const tell = async (text) => {
-      talkOf(session, kb).draft = text;
+      const talk = talkOf(session, kb);
+      if (talk.chat) talk.draft = { chat: talk.chat, text };
     };
     if (!transports.has(key)) transports.set(key, appTransport({ view: name, id, kb, call, tell }));
     return transports.get(key);

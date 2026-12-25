@@ -1,5 +1,5 @@
 {
-  "title": "Dialog",
+  "title": "Gespräche",
   "text": "Ihre Frage oder Bitte",
   "send": "Senden",
   "new": "Neues Gespräch",
@@ -54,7 +54,10 @@
   "open_subgraph": "Graph zeigen",
   "close_graph": "Graph schließen",
   "stopped": "Die Antwort wurde vor dem Ende angehalten.",
+  "all": "Alle Gespräche",
+  "running": "Antwortet gerade",
   "past": "Frühere Gespräche",
   "older": "Ältere ({count})",
-  "fresh": "Ein neues beginnen"
+  "fresh": "Ein neues beginnen",
+  "start": "Den Assistenten fragen"
 }

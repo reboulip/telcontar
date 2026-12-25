@@ -27,5 +27,15 @@
   "when_failed_extraction": "nicht lesbare Dokumente",
   "when_conflicting_type": "Dokumente unklaren Typs",
   "when_superseded_after_capitalisation": "alte Fassungen, die Sie archivieren wollten",
-  "sample_value": "{share} der abgelegten Dokumente"
+  "sample_value": "{share} der abgelegten Dokumente",
+  "examples": "Beispiele",
+  "aside": "Behalten ihren Namen",
+  "least_sure": "Unsicherste Namen, zu prüfen",
+  "missing_field": "{count} ohne ein Feld des Namens",
+  "not_sure": "{count} nicht sicher genug",
+  "invalid_name": "{count} mit ungültigem Namen",
+  "approve_rename": "Genehmigen und {count} {count:Datei|Dateien} umbenennen",
+  "renaming": "Genehmigt. {count} {count:Datei wird|Dateien werden} umbenannt. Rückgängig im Journal oder mit tct undo.",
+  "rename_waits": "Genehmigt. Die Umbenennungen warten bei den Plänen auf Sie.",
+  "told": "Ich habe die Namensregel in der Ansicht genehmigt. {count} {count:Datei wird|Dateien werden} umbenannt (Aufgabe {job}). Verfolge sie und nenne mir dann das Ergebnis."
 }

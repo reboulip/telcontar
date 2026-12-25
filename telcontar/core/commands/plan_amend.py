@@ -13,7 +13,7 @@ from telcontar.core.commands import command
 from telcontar.core.commands.plan import _kb
 from telcontar.core.context import CallContext
 from telcontar.core.placements import folder_keys
-from telcontar.core.plans.model import Move, Plan, PlanStore, SetCategory
+from telcontar.core.plans.model import Move, Plan, PlanStore, Rename, SetCategory
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.collisions import collision_key
 
@@ -52,12 +52,15 @@ class Answered(BaseModel):
 
 def _recategorise(kb: KnowledgeBase, plan: Plan, moved: dict[str, str | None]) -> None:
     """A document sent elsewhere, or not moved after all (``None``), must not be recorded in the
-    category the plan had for it: record the category of its new folder, or none."""
+    category the plan had for it: record the category of its new folder, or none. A document that
+    stays where it is keeps its name too."""
     if plan.taxonomy_version is None:
         return
     by_folder = folder_keys(taxonomy.get(kb.layout, plan.taxonomy_version))
     kept = []
     for op in plan.ops:
+        if isinstance(op, Rename) and op.doc and moved.get(op.doc.upper(), "") is None:
+            continue
         if isinstance(op, SetCategory) and op.doc.upper() in moved:
             folder = moved[op.doc.upper()]
             category = None if folder is None else by_folder.get(collision_key(folder))

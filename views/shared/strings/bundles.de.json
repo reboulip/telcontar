@@ -1,12 +1,10 @@
 {
   "title": "Zusammengehörige Dokumente",
   "summary": "{open} {open:Bündel wartet|Bündel warten} auf Ihre Entscheidung. Jede Zeile zeigt das zu lesende Dokument, dann die ersetzten oder ergänzenden.",
-  "accept": "{count} Bündel bestätigen",
+  "accept": "{count} {count:Entscheidung|Entscheidungen} bestätigen",
   "move_to": "Entscheiden…",
-  "move_selected": "Für die gewählten Bündel entscheiden",
   "all": "Alle auswählen",
   "saved": "{count} {count:Entscheidung|Entscheidungen} gespeichert.",
-  "file": "Übernehmen",
   "confidence": "Sicherheit",
   "validated": "Bestätigen",
   "rejected": "Ablehnen",
@@ -17,6 +15,8 @@
   "unsure": "Zu prüfen",
   "no_proposal": "Ohne Vorschlag",
   "decided": "Bereits entschieden ({count})",
-  "after": "Jetzt wird nichts verschoben. Das geschieht später in einem Plan.",
-  "cut": "Die ersten {shown} von {total} werden angezeigt."
+  "after": "Jetzt wird nichts verschoben. Danach kommt der Plan der Verschiebungen.",
+  "cut": "Die ersten {shown} von {total} werden angezeigt.",
+  "move_all": "Für alle entscheiden…",
+  "told": "Ich habe in der Ansicht über {count} Bündel entschieden. Mach mit der Aufgabe weiter."
 }

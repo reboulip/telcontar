@@ -213,7 +213,7 @@ def setup_handler(engine: Engine) -> JobHandler:
             run(wizard, apply=True, client=client, at=lambda n: job.progress(n, len(STEPS)))
         )
         engine.config = load_user_config(engine.home)
-        return {"steps": [step.model_dump() for step in _view(steps)]}
+        return {"steps": [step.model_dump() for step in _view(steps)], "kb_id": wizard.kb_id}
 
     return handler
 

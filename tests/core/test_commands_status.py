@@ -173,6 +173,16 @@ async def test_levels_markers_and_reliability(client: InProcessClient, kb: str) 
     assert result["reliability"]["by_field"]["title"] == round(0.45 / 9, 4)  # 8 required gaps
 
 
+async def test_the_folders_count_the_knowledge_units(client: InProcessClient, kb: str) -> None:
+    opened = base_of(client, kb)
+    row = opened.state.query("SELECT content_id FROM documents WHERE path = 'docs/file-4.txt'")[0]
+    for name, state in (("K1", "proposed"), ("K2", "validated"), ("K3", "rejected")):
+        source = {"fragment": f"{row['content_id']}#p=1"}
+        opened.records.upsert("ku", name, {"status": state, "provenance": source})
+    folders = (await status(client, kb))["reliability"]["by_folder"]
+    assert {b["key"]: b["units"] for b in folders} == {"docs": 2, "notes": 0}
+
+
 async def test_a_value_made_under_an_older_field_version_is_stale(
     client: InProcessClient, kb: str
 ) -> None:
@@ -207,6 +217,11 @@ async def test_suggestions_name_only_commands_that_exist(client: InProcessClient
         "review the 2 duplicates",
     ]
     assert [s["command"] for s in suggestions] == ["tct analyze", "tct duplicates"]
+    for name in ("title", "type", "summary"):
+        await give(client, kb, "docs/brand-new.txt", name, "x", "excerpt", profile_version=1)
+    result = await status(client, kb)
+    assert result["files"]["new"] == 2  # what the scan found does not change
+    assert result["suggestions"][0]["text"] == "analyse the 1 new documents"
     from telcontar.cli.main import app
 
     names = {c.callback.__name__ for c in app.registered_commands if c.callback}

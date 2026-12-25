@@ -60,6 +60,8 @@ async def test_every_tool_declares_annotations_and_an_output_schema(daemon_home:
             assert hints.open_world_hint is False
             assert tool.output_schema, tool.name
             assert tool.description, tool.name
+            text = tool.description
+            assert "tct://" not in text or "kb_read" in text or tool.name == "kb_read", tool.name
         assert daemon_pid(daemon_home) is None  # listing tools did not start the daemon
 
 
@@ -182,10 +184,12 @@ TOOLS = {
     "placement_plan",
     "policy_propose",
     "placement_set",
+    "placement_review",
     "bundle_candidates",
     "kb_export",
     "capitalise_list",
     "capitalise_set",
+    "capitalise_review",
     "capitalise_plan",
     "bundle_upsert",
     "bundle_review",
@@ -218,7 +222,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
             "bundle_review", "graph_show", "kb_dashboard", "kb_read",
-            "profile_draft",
+            "profile_draft", "placement_review", "capitalise_review",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         assert destructive == {

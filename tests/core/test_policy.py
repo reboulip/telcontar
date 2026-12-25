@@ -8,12 +8,14 @@ from typing import Any
 
 import pytest
 
-from telcontar.core import policy
+from telcontar.core import machinepolicy, policy
 from telcontar.core.client import InProcessClient
 from telcontar.core.plans.model import PlanState, PlanStore
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
-from telcontar.core.userconfig import update_user_config
+from telcontar.core.profiles.loader import load_profile
+from telcontar.core.profiles.model import label_text
+from telcontar.core.userconfig import UserConfig, update_user_config
 from tests.support.plans import apply_plan, approve, doc_id, make_plan, preview, stored
 from tests.support.scan import base_of, open_client, put, scan_result, start
 
@@ -228,21 +230,145 @@ async def test_the_approval_covers_the_taxonomy_it_was_given_for(
     assert policy.approved_policy(opened) is None
 
 
+def approved_before_adr44(client: InProcessClient, kb: str) -> None:
+    """A policy a person approved with 2.1: its naming has no language."""
+    opened = base_of(client, kb)
+    body = policy.PolicyBody.model_validate({**RULES, "naming": NAMING})
+    made = policy.create(opened.layout, policy.Policy(**dict(body), version=9))
+    policy.put_in_force(opened, made, actor="cli", via="user", at="2026-12-01T00:00:00Z")
+
+
+NAMING = {"pattern": "{title}"}
+
+
+async def rename_plan(
+    client: InProcessClient, kb: str, new_name: str = "March invoice.txt", **title: Any
+) -> dict[str, Any]:
+    """The preview of a plan that renames the invoice, whose title a model read."""
+    invoice = await doc_id(client, kb, "in/invoice-1.txt")
+    field = {"value": "March invoice", "source": "excerpt", "confidence": 0.8, "producer": "m@1"}
+    wire = {"kb": kb, "doc": invoice, "fields": {"title": {**field, **title}}}
+    await client.call("doc.set_metadata", wire)
+    ops = [{"op": "rename", "doc": invoice, "new_name": new_name}]
+    return await preview(client, kb, await make_plan(client, kb, ops))
+
+
 @pytest.mark.parametrize(
     ("source", "label"), [("human", "conforms"), ("excerpt", "below_threshold")]
 )
-async def test_a_rename_runs_alone_only_on_fields_no_model_wrote(
+async def test_a_policy_approved_before_adr44_does_not_get_wider(
     client: InProcessClient, kb: str, source: str, label: str
 ) -> None:
-    rules = {**RULES, "naming": {"pattern": "{title}"}}
-    await approved_policy(client, kb, rules)
-    invoice = await doc_id(client, kb, "in/invoice-1.txt")
-    title = {"value": "March invoice", "source": source, "confidence": 1.0, "producer": "m@1"}
-    wire = {"kb": kb, "doc": invoice, "fields": {"title": title}}
-    await client.call("doc.set_metadata", wire)
-    ops = [{"op": "rename", "doc": invoice, "new_name": "March invoice.txt"}]
-    shown = await preview(client, kb, await make_plan(client, kb, ops))
+    approved_before_adr44(client, kb)
+    shown = await rename_plan(client, kb, source=source, confidence=1.0)
     assert [c["conformance"] for c in shown["changes"]] == [label]
+
+
+def test_the_digest_of_a_policy_approved_before_adr44_is_the_same() -> None:
+    rules = {"structure": {"taxonomy_version": 1}, "naming": {"pattern": "{title}"}}
+    found = policy.digest_of(policy.PolicyBody.model_validate(rules))
+    assert found == "d448461a625b56053900ee031e3a89fd4a77ebbd8d7503b9ce81d2a57a24221e"
+
+
+@pytest.mark.parametrize("mode", ["policy", "destructive_only", "always"])
+async def test_renames_that_follow_the_approved_convention_run(
+    client: InProcessClient, kb: str, mode: str
+) -> None:
+    await approved_policy(client, kb, {"naming": NAMING})
+    client.engine.config = UserConfig.model_validate({"approval": {"mode": mode}})
+    shown = await rename_plan(client, kb)
+    assert shown["approval"]["required"] is (mode == "always")
+    if mode == "always":
+        return
+    await apply_plan(client, kb, shown["plan_id"], shown["confirm_token"])
+    assert (base_of(client, kb).root / "in/March invoice.txt").is_file()
+
+
+@pytest.mark.parametrize("mode", ["policy", "destructive_only"])
+@pytest.mark.parametrize(
+    "change", [{"confidence": 0.79}, {"new_name": "Other.txt"}, {"value": ""}], ids=str
+)
+async def test_any_other_rename_is_never_applied_without_approval(
+    client: InProcessClient, kb: str, mode: str, change: dict[str, Any]
+) -> None:
+    await approved_policy(client, kb, {"naming": NAMING})
+    client.engine.config = UserConfig.model_validate({"approval": {"mode": mode}})
+    shown = await rename_plan(client, kb, **change)
+    assert shown["approval"]["required"] is True
+    with pytest.raises(TctError) as caught:
+        await apply_plan(client, kb, shown["plan_id"], shown["confirm_token"])
+    assert caught.value.code == ErrorCode.approval_required
+
+
+async def test_a_stricter_machine_policy_holds_the_renames(
+    client: InProcessClient, kb: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await approved_policy(client, kb, {"naming": NAMING})
+    client.engine.config = UserConfig.model_validate({"approval": {"mode": "destructive_only"}})
+    assert (await rename_plan(client, kb))["approval"]["required"] is False
+    rules = machinepolicy.MachinePolicy({"approval.mode": "destructive_only"}, {}, "")
+    monkeypatch.setattr(machinepolicy, "load", lambda: rules)
+    assert (await rename_plan(client, kb))["approval"]["required"] is True
+
+
+async def test_a_naming_alone_keeps_the_filing_rules_and_needs_no_taxonomy(
+    client: InProcessClient, kb: str, tmp_path: Path
+) -> None:
+    await approved_policy(client, kb)
+    await approved_policy(client, kb, {"naming": NAMING})
+    found = policy.approved_policy(base_of(client, kb))
+    assert found is not None and found.naming is not None
+    assert (found.taxonomy_version, found.trash_criteria) == (1, RULES["trash_criteria"])
+
+    put(tmp_path / "new", "in/invoice-1.txt", "one")
+    other = await start(client, tmp_path / "new")
+    await scan_result(client, other)
+    wire = {"kb": other, "policy": {"naming": NAMING}, "rationale": "names"}
+    waiting = await client.call("policy.propose", wire)
+    await approved_policy(client, other, {"naming": {"pattern": "{date} {title}"}})
+    assert (await client.call("kb.policy", {"kb": other}))["policy"]["structure"] is None
+    await client.call("taxonomy.save", {"kb": other, "taxonomy": TAXONOMY})
+    await client.call("taxonomy.save", {"kb": other, "status": "validated"})
+    found = policy.approved_policy(base_of(client, other))
+    assert found is not None and found.naming is not None  # the validation keeps the naming
+    assert (found.taxonomy_version, found.naming.pattern) == (1, "{date} {title}")
+    with pytest.raises(TctError) as caught:  # and an older proposal does not drop the filing rules
+        wire = {"kb": other, "version": waiting["version"], "digest": waiting["digest"]}
+        await client.call("policy.approve", wire)
+    assert caught.value.data["reason"] == "filing_rules_in_force"
+
+
+async def test_a_naming_alone_brings_no_rule_the_form_does_not_show(
+    client: InProcessClient, kb: str
+) -> None:
+    hidden = {"trash_criteria": ["empty_file"], "control_sample": 0}
+    await client.call("policy.revoke", {"kb": kb})
+    for pattern in ("{title}", "{date} {title}"):  # with no policy in force, then with one
+        await approved_policy(client, kb, {"naming": {"pattern": pattern}, **hidden})
+        found = policy.approved_policy(base_of(client, kb))
+        assert found is not None and found.trash_criteria == []
+        assert found.control_sample > 0
+
+
+async def test_the_type_is_written_with_its_label(client: InProcessClient, tmp_path: Path) -> None:
+    put(tmp_path / "typed", "a.txt", "one")
+    kb = await start(client, tmp_path / "typed", "is_it_project")
+    await scan_result(client, kb)
+    types = load_profile("is_it_project").doc.document_types
+    item = next(t for t in types if label_text(t.label, "fr", t.id) != t.id)
+    client.engine.config = UserConfig.model_validate({"language": "fr"})
+    await approved_policy(client, kb, {"naming": {"pattern": "{type}"}})
+    field = {"value": item.id, "source": "excerpt", "confidence": 0.9, "producer": "m@1"}
+    wire = {"kb": kb, "doc": "a.txt", "fields": {"type": field}}
+    await client.call("doc.set_metadata", wire)
+    wanted = label_text(item.label, "fr", item.id)
+    client.engine.config = UserConfig()  # the approved language stays
+    ops = [{"op": "rename", "path": "a.txt", "new_name": f"{wanted}.txt"}]
+    shown = await preview(client, kb, await make_plan(client, kb, ops))
+    assert [c["conformance"] for c in shown["changes"]] == ["conforms"]
+    checked = await client.call("kb.check", {"kb": kb})
+    names = next(f for f in checked["findings"] if f["kind"] == "nonconforming_names")
+    assert [i["expected"] for i in names["items"]] == [f"{wanted}.txt"]
 
 
 def _left_approved(client: InProcessClient, kb: str, plan_id: str, state: PlanState) -> None:

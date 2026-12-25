@@ -1,6 +1,7 @@
 """File watching (MEC-17, part): the daemon watches each open base and reacts to changes.
 
-``watchfiles`` batches changes after ``debounce`` seconds of quiet. A batch marks the base dirty,
+``watchfiles`` closes a batch of changes after ``QUIET`` seconds without a new one, or about
+``debounce`` seconds after the first. A batch marks the base dirty,
 emits ``kb.dirty`` (the MCP facade turns it into a ``tct://kb/status`` update), and starts a scan
 when the base allows it (``auto_scan`` in ``kb.toml``, true unless set to false). Rules that keep
 this safe:
@@ -33,6 +34,10 @@ from telcontar.core.repository.layout import Layout
 from telcontar.core.tomlfile import read_toml
 
 log = logging.getLogger(__name__)
+
+QUIET = 0.5
+"""Seconds without a change that close a batch, when ``debounce`` is not shorter. Closing a base can
+wait as long."""
 
 RETRY_AFTER = 60.0
 """Seconds before a watcher that failed is started again."""
@@ -90,6 +95,7 @@ class Watchers:
             async for batch in awatch(
                 root,
                 debounce=int(self.debounce * 1000),
+                step=max(1, int(min(self.debounce, QUIET) * 1000)),
                 watch_filter=_keep(root),
                 ignore_permission_denied=True,
             ):

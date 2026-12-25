@@ -39,7 +39,7 @@ tct install claude-code opencode   # connect one or more
 | Runtime | Config file |
 |---|---|
 | Claude Code | `~/.claude.json` |
-| Claude Desktop | `claude_desktop_config.json` in the `Claude` folder of your app-data folder (`%APPDATA%` on Windows, `~/Library/Application Support` on macOS) |
+| Claude Desktop | `claude_desktop_config.json` in the `Claude` folder of your app-data folder (`%APPDATA%` on Windows, `~/Library/Application Support` on macOS; some Windows installs use [another folder](#claude-desktop-config-windows)) |
 | VS Code | `Code/User/mcp.json` in your app-data folder |
 | opencode | `~/.config/opencode/opencode.json` |
 | Hermes Agent | `~/.hermes/config.yaml` |
@@ -63,6 +63,25 @@ through it. For Claude Code and opencode, `tct install` prints deny rules for de
 - Telcontar does not edit a skill file that exists and differs from its own: it reports it.
 - The config formats come from each vendor's documentation. opencode's is confirmed on Windows; a
   first real install confirms the others.
+
+### Claude Desktop on Windows: where the config is {#claude-desktop-config-windows}
+
+Some Windows installs of Claude Desktop, the Microsoft Store version among them, do not read
+`%APPDATA%\Claude`. `tct install` finds the folder by itself: it takes the first of these that
+exists.
+
+1. `%LOCALAPPDATA%\Claude-Data\claude_<id>\`
+2. `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Roaming\Claude\`
+3. else `%APPDATA%\Claude\`
+
+### Approve telcontar's tools once {#approve-tools}
+
+Claude Desktop asks before it uses a tool for the first time. In the settings of the extension or
+connector, you can set each tool to always be allowed. We recommend it for the tools that only read
+(telcontar marks them as read-only). For the others, the choice is yours: this setting does not
+change telcontar's own [approval of plans](approval-policy.md), so a plan that needs your approval
+still waits for it. In Claude Code, a permission rule in its settings names a tool as
+`mcp__telcontar__<tool>`.
 
 ## Disconnect a runtime
 
@@ -104,7 +123,7 @@ rights.
 | Entry | Does |
 |---|---|
 | **Open dashboard** | opens the app on the dashboard of the base that holds the folder (else the list of bases) |
-| **Discover this folder** | makes the folder a base if no base holds it, scans it, and opens the app's dialogue on discovery |
+| **Discover this folder** | makes the folder a base if no base holds it, scans it, and opens the app's conversations on discovery |
 | **Ventilate new files** | scans the base and files the folder's documents with the local stages only; it needs an existing base, and a base with a taxonomy (without one, it opens the app on the taxonomy journey, where your agent builds it) |
 | **Open in my agent** | starts, in the folder, the first connected runtime found on your PATH (Claude Code, opencode, VS Code, Hermes, Vibe) |
 

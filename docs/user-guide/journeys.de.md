@@ -5,7 +5,7 @@ Starten), einen **Skill** (das Vorgehen des Modells) und **Werkzeuge** (zum Hand
 
 - in Ihrem KI-Assistenten: Bitten Sie in eigenen Worten, oder starten Sie den Prompt (in Claude Code ein Befehl wie
   `/mcp__telcontar__discover`);
-- in der App: **Dialog**, den Ablauf wählen, dann **Senden** (mit dem eingebauten Assistenten). Eigene Worte sind
+- in der App: **Gespräche** (oder ein Ablauf in der **Übersicht**), den Ablauf wählen, dann **Senden** (mit dem eingebauten Assistenten). Eigene Worte sind
   möglich; nötig sind sie nur für eine Frage. Strg+Eingabe (Cmd+Eingabe auf einem Mac) sendet ebenfalls;
 - einige auch über die Befehlszeile oder das Rechtsklick-Menü von Windows.
 
@@ -15,7 +15,7 @@ Jeder Ablauf liest zuerst Steckbrief, Zustand und Gedächtnis der Basis. Jede Ä
 | Ablauf | Prompt | Skill | Befehlszeile |
 |---|---|---|---|
 | [Erkundung](#discovery) | `discover` | `tct-discover` | `tct sample` |
-| [Dialog](#dialogue) | `ask` | `tct-dialogue` | — |
+| [Gespräche](#dialogue) | `ask` | `tct-dialogue` | — |
 | [Ablageplan](#taxonomy) | `taxonomy` | `tct-taxonomy` | `tct taxonomy show`, `tct taxonomy validate` |
 | [Ablage](#ventilation) | `ventilate` | `tct-ventilate` | `tct ventilate` |
 | [Gruppen](#bundles) | `bundles` | `tct-bundles` | `tct contradictions` |
@@ -46,10 +46,10 @@ Schätzung von selbst an und läuft weiter, wenn Sie die Seite verlassen.
 Die Runden gehen weiter, bis jeder Bereich ein gelesenes Dokument hat, die Annahmen eine Runde lang halten und Sie zustimmen. Das Ergebnis ist
 der **Steckbrief** der Basis, in einem markierten Block der `README.md` an der Wurzel. Eine Sitzung kann später weitergehen.
 
-Unter Windows macht **Telcontar → Diesen Ordner erkunden** (Rechtsklick) den Ordner bei Bedarf zur Basis, scannt ihn und öffnet den Dialog der App
+Unter Windows macht **Telcontar → Diesen Ordner erkunden** (Rechtsklick) den Ordner bei Bedarf zur Basis, scannt ihn und öffnet die Gespräche der App
 mit diesem Ablauf.
 
-## Dialog {#dialogue}
+## Gespräche {#dialogue}
 
 **Ziel:** die Basis in eigenen Worten befragen und Antworten mit Quellen bekommen.
 
@@ -102,8 +102,28 @@ tct ventilate --calibrate     # misst jede Stufe an den Ablagen, die Sie gewähl
 des Plans, und der Plan wartet auf Sie. Er nennt die Operationen, die Sie prüfen sollten, und den Befehl `tct undo`. Ein Plan fasst höchstens 10.000
 Operationen: Starten Sie den Befehl auf einer größeren Basis nach jedem Plan neu.
 
+**Namen.** Mit einer genehmigten [Namensregel](approval-policy.md#rename-by-a-convention) benennt der Plan auch
+jedes Dokument um, das er ablegt, und die neuen, die er noch nicht ablegen kann. Ein Dokument mit fehlendem oder unsicherem Feld wird abgelegt und behält
+seinen Namen. Im Plan ist ein verschobenes und umbenanntes Dokument eine Zeile. Nehmen Sie es heraus, entfallen
+Verschiebung, Kategorie und neuer Name zusammen; schicken Sie es in einen anderen Ordner, behält es den neuen
+Namen. Der Befehl zählt beides („12 moves, 9 renames“). Für die ganze Basis nehmen Sie `tct rename`.
+
+**Register.** Danach sieht `tct ventilate` die [Register](#registers) an, die Sie schon exportiert haben, und ergänzt, was
+die neuen Dokumente bringen. Der Befehl nennt die, die er Ihnen überlässt: von Ihnen geänderte und solche in einem
+Ordner der Basis. Er sagt auch, wie viele neue Dokumente nicht analysiert sind: Nur eine Analyse füllt die Namen und
+die Register.
+
 **Die Eichung** vergleicht jede Stufe mit den Ablagen, die Sie gewählt haben. Die Schwelle einer Stufe wird die niedrigste Sicherheit, ab der sie in
 mindestens 95 von 100 Fällen recht hat, bei mindestens 20 Fällen.
+
+Mit einem Assistenten öffnet sich die Prüfung einmal je Lauf, nach dem letzten Stapel der Vorschläge. In der
+App hat die Seite eines angewendeten Plans eine Schaltfläche **Rückgängig**.
+
+**In der Prüfung** ist in jeder Zeile der vorgeschlagene Ordner gewählt. Haken Sie die Zeilen an, denen Sie zustimmen,
+oder wählen Sie einen anderen Ordner, was die Zeile auch anhakt; eine Gruppe hat eine eigene Liste für alle ihre
+Zeilen. Gespeichert wird erst mit der Schaltfläche unten (**12 Einordnungen bestätigen**). Hat sich ein Vorschlag
+inzwischen geändert, sagt die Seite, wie viele Entscheidungen nicht gespeichert wurden. Die Prüfung der Bewertung und
+der Gruppen geht ebenso.
 
 Unter Windows scannt **Telcontar → Neue Dateien ablegen** (Rechtsklick) die Basis und startet die lokalen Stufen für diesen Ordner. Wartet ein Plan auf
 Sie, öffnet sich die App bei den Plänen.
@@ -156,8 +176,12 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 | offene Widersprüche, die ändern, welches Dokument zu lesen ist | `bundles`, `tct contradictions` |
 | Dokumente außerhalb des Ablageplans | `ventilate` |
 | Pfade über 260 Zeichen (oder 400 in der Basis) | — |
-| Namen, die nicht überall gehen oder der Schreibweise nicht folgen | — |
+| Namen, die nicht überall gehen oder der Schreibweise nicht folgen | der Prompt `check` oder [`tct rename`](approval-policy.md#rename-by-a-convention), für die Namensregel |
 | Ordner mit geringer Verlässlichkeit | die Analyse (`tct analyze`) |
+
+**Namen.** Der Assistent schlägt eine Namensregel vor, keine Liste von Umbenennungen. Sie sehen Beispiele
+und stimmen zu oder verlangen eine andere Form; dann laufen die Umbenennungen sofort. Siehe
+[Nach einer Namensregel umbenennen](approval-policy.md#rename-by-a-convention).
 
 ## Ein Profil vorbereiten {#prepare-profile}
 
@@ -166,7 +190,7 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 Der Assistent liest den Steckbrief und eine kleine Stichprobe und entwirft ein [Profil](profiles.md). Speichern können
 nur Sie: siehe [Ein Profil mit dem Assistenten vorbereiten](profiles.md#prepare-with-assistant).
 
-## Register
+## Register {#registers}
 
 `tct export` schreibt vier Register aus dem Gedächtnis der Basis, ohne Modell: **Entscheidungen**, **Glossar** (bestätigte Konzepte), **Beteiligte** und
 **Zeitfolge**, auf Wunsch auch `INDEX.md` und `manifest.json`. Sie kommen nach `.tct/notes/registers/`; mit `--to <ordner>` kommen sie durch einen Plan in

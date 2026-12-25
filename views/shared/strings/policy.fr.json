@@ -27,5 +27,15 @@
   "when_failed_extraction": "les documents illisibles",
   "when_conflicting_type": "les documents de type incertain",
   "when_superseded_after_capitalisation": "les anciennes versions que vous avez décidé d'archiver",
-  "sample_value": "{share} des documents classés"
+  "sample_value": "{share} des documents classés",
+  "examples": "Exemples",
+  "aside": "Gardent leur nom",
+  "least_sure": "Noms les moins sûrs, à vérifier",
+  "missing_field": "{count} sans un des champs du nom",
+  "not_sure": "{count} pas assez {count:sûr|sûrs}",
+  "invalid_name": "{count} avec un nom non valide",
+  "approve_rename": "Approuver et renommer {count} {count:fichier|fichiers}",
+  "renaming": "Approuvé. telcontar renomme {count} {count:fichier|fichiers}. Pour annuler : le journal, ou tct undo.",
+  "rename_waits": "Approuvé. Les renommages vous attendent dans les plans.",
+  "told": "J'ai approuvé la convention de nommage dans la vue. telcontar renomme {count} {count:fichier|fichiers} (tâche {job}). Suis-la, puis donne-moi le résultat."
 }

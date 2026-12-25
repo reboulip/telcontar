@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { problem } from "./i18n.js";
 
 // The envelope of a view, and one way to act: `act` shows the refusal instead of throwing and
-// gives the new envelope, or null.
+// gives the new envelope, or null. `done` is the message, or makes it from the new envelope.
 export function useView(transport) {
   const [envelope, setEnvelope] = useState(null);
   const [message, setMessage] = useState("");
@@ -28,7 +28,7 @@ export function useView(transport) {
     try {
       next = await transport.act(action, args);
       setEnvelope(next);
-      setMessage(done);
+      setMessage(typeof done === "function" ? done(next) : done);
     } catch (error) {
       report(error);
     }

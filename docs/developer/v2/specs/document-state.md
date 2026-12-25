@@ -289,6 +289,10 @@ R(S) = \frac{\sum_{d \in S} \sum_{f} i(f) \, r(d,f)}{\sum_{d \in S} \sum_{f} i(f
 - A missing required field scores 0. A missing optional field counts for nothing. A stale value still counts.
 - A folder counts every document below it. The result has `base`, `by_field`, `by_type` and `by_folder`, as fractions
   from 0 to 1, or null when there is nothing to measure.
+- `at_root` holds the live documents that are in no folder, as `{key: ".", value, documents}`, or null when there are
+  none. `by_folder` has no entry for them.
+- Each entry of `by_folder`, and `at_root`, also has `units`: the knowledge units of its documents, the rejected ones
+  left out. Two copies of one content each count its units, so both folders do. In `by_type`, `units` is 0.
 
 ## Budget (MEC-12)
 
@@ -360,6 +364,8 @@ An unknown value is `invalid_argument`; the hint lists the values.
 
 **Suggestions** are fixed rules, in this order: an interrupted scan (`tct scan`), new documents to analyse, stale
 documents to produce again, duplicates (`tct duplicates`). A command is named only where the rule has one.
+The documents to analyse are those in the file state `new`, at level `L0` or `L1`, and not marked `failed`: a file
+stays `new` until the next scan even once analysed, and one whose text could not be read is left out.
 
 **Human output:** a title line, three tables (`Files`, `Knowledge`, `Reliability`), then one line per pending job, per
 suggestion, and for the README when tct leaves it alone.

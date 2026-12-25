@@ -1,12 +1,10 @@
 {
   "title": "Was noch aufbewahrt werden sollte",
   "summary": "{open} {open:Dokument wartet|Dokumente warten} auf Ihre Entscheidung.",
-  "accept": "{count} {count:Vorschlag|Vorschläge} annehmen",
+  "accept": "{count} {count:Entscheidung|Entscheidungen} bestätigen",
   "move_to": "Entscheiden…",
-  "move_selected": "Für die gewählten Dokumente entscheiden",
   "all": "Alle auswählen",
   "saved": "{count} {count:Entscheidung|Entscheidungen} gespeichert.",
-  "file": "Übernehmen",
   "confidence": "Geschätzter Wert",
   "reference": "Referenz: behalten",
   "useful": "Nützlich: behalten",
@@ -15,9 +13,11 @@
   "in_force_decision": "Enthält eine noch gültige Entscheidung.",
   "empty": "Nichts zu entscheiden. Der Assistent füllt diese Liste, wenn Sie nach dem Wert der Dokumente fragen.",
   "all_decided": "Alle Dokumente sind entschieden.",
-  "accept_none": "Auswahl annehmen",
+  "accept_none": "Auswahl bestätigen",
   "no_proposal": "Ohne Vorschlag",
   "decided": "Bereits entschieden ({count})",
-  "after": "Jetzt wird nichts verschoben. Das geschieht später in einem Plan.",
-  "cut": "Die ersten {shown} von {total} werden angezeigt."
+  "after": "Jetzt wird nichts verschoben. Danach kommt der Plan der Verschiebungen.",
+  "cut": "Die ersten {shown} von {total} werden angezeigt.",
+  "move_all": "Für alle entscheiden…",
+  "told": "Ich habe in der Ansicht über den Wert von {count} {count:Dokument|Dokumenten} entschieden. Mach mit der Aufgabe weiter."
 }

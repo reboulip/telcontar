@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { problem } from "../shared/i18n.js";
 import { known } from "../shared/phrases.js";
 import { Waiting } from "../shared/parts.jsx";
@@ -18,8 +18,8 @@ const rank = (key) => (ORDER.includes(key) ? ORDER.indexOf(key) : 100 + LAST.ind
 
 // The profile editor: the header from the profile schema, the body as Markdown. It edits the
 // base's own file (.tct/profile.md), never the merged profile; on a built-in profile, saving
-// creates that file, extending the built-in one. A draft of the assistant fills it in once: nothing
-// is written before the user saves.
+// creates that file, extending the built-in one. A draft of the assistant fills it in: nothing
+// is written before the user saves. What is not saved stays in the talk of the base, for the next visit.
 export function Profile({ session, kb, lang, navigate, t }) {
   const [file, setFile] = useState(null);
   const [header, setHeader] = useState(null);
@@ -28,20 +28,27 @@ export function Profile({ session, kb, lang, navigate, t }) {
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState([]);
 
-  const show = (found) => {
+  const talk = talkOf(session, kb);
+  const show = (found, draft = found) => {
     setFile(found);
-    setHeader(found.header);
-    setBody(found.body);
+    setHeader(draft.header);
+    setBody(draft.body);
   };
   useEffect(() => {
-    const talk = talkOf(session, kb);
     session.call("profile.get", { kb }).then((found) => {
       const draft = talk.profile;
-      talk.profile = null;
-      show(draft ? { ...found, ...draft } : found);
-      if (draft) setNote(t("profile.proposed"));
+      const mine = draft && "digest" in draft; // else the assistant's
+      // The digest of the user's text is the one it was written on: a file changed since is not overwritten.
+      show(mine ? { ...found, digest: draft.digest } : found, draft || found);
+      if (draft && !mine) setNote(t("profile.proposed"));
     }, (error) => setNote(problem(error)));
   }, [session, kb]);
+  useLayoutEffect(() => {
+    // before the screen can go: nothing typed is missed
+    if (!file) return;
+    const same = body === file.body && JSON.stringify(header) === JSON.stringify(file.header);
+    talk.profile = same ? null : { header, body, digest: file.digest };
+  }, [file, header, body]);
 
   const save = async () => {
     setBusy(true);
@@ -51,8 +58,10 @@ export function Profile({ session, kb, lang, navigate, t }) {
       show(await session.call("profile.save", { kb, header, body, digest: file.digest }));
       setNote(t("profile.saved"));
     } catch (error) {
-      if (error.data?.reason === "stale_digest") setNote(t("profile.stale"));
-      else if (error.data?.errors) {
+      if (error.data?.reason === "stale_digest") {
+        talk.profile = null; // opening it again shows the new file
+        setNote(t("profile.stale"));
+      } else if (error.data?.errors) {
         setNote(t("profile.invalid"));
         setErrors(error.data.errors);
       } else setNote(problem(error));

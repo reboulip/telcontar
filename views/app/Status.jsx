@@ -1,6 +1,7 @@
 import { Dashboard } from "../dashboard/Dashboard.jsx";
 import { Analysis } from "./Analysis.jsx";
 import { runJob } from "./jobs.js";
+import { JourneyRows } from "./journeys.jsx";
 import { PendingList, usePending } from "./Pending.jsx";
 
 export const ANALYSE = "analyse"; // #/<kb>/dashboard/analyse opens the analysis
@@ -18,6 +19,12 @@ export function Status({ session, kb, lang, route, navigate, t }) {
       pages={{ "tct duplicates": () => navigate({ screen: "reviews" }), "tct analyze": analyse }}
       scan={() => runJob(session.call, "kb.scan", { kb })}
       analyse={analyse}
+      journeys={
+        <section>
+          <h2>{t("dialogue.start")}</h2>
+          <JourneyRows t={t} onPick={(id) => navigate({ screen: "dialogue", obj: id })} />
+        </section>
+      }
     >
       {(reload) => (
         <>

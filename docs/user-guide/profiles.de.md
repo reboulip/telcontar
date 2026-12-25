@@ -56,7 +56,7 @@ Fehlers, und nichts wird geschrieben.
 
 ### Ein Profil mit dem Assistenten vorbereiten {#prepare-with-assistant}
 
-Der Assistent kann die Dokumenttypen und Felder vorschlagen, die zu Ihren Dokumenten passen. In der App öffnen Sie **Dialog**, wählen **Ein Profil vorbereiten**, dann
+Der Assistent kann die Dokumenttypen und Felder vorschlagen, die zu Ihren Dokumenten passen. In der App öffnen Sie **Gespräche**, wählen **Ein Profil vorbereiten**, dann
 **Senden**. In einem anderen KI-Assistenten starten Sie den Prompt `profile` oder bitten darum. Eine Erkundung der Basis vorab gibt ein besseres Ergebnis.
 
 Er liest eine kleine Stichprobe und prüft seinen Entwurf, kann ihn aber nicht speichern. In der App klicken Sie auf **Profil öffnen**: Der Editor zeigt den Entwurf. Lesen Sie ihn,

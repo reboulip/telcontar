@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from telcontar.core.commands.bundles import BundleView
@@ -24,6 +25,13 @@ def test_every_area_has_the_same_keys_in_each_language() -> None:
             path = VIEWS_DIR / "shared" / "strings" / f"{area}.{lang}.json"
             keys[lang] = set(json.loads(path.read_text(encoding="utf-8")))
         assert keys["en"] == keys["fr"] == keys["de"], area
+
+
+def test_the_app_no_longer_says_dialogue() -> None:
+    """The screen is "Conversations" (issue #95): one word for one thing."""
+    for path in sorted((VIEWS_DIR / "shared" / "strings").glob("*.json")):
+        for key, text in json.loads(path.read_text(encoding="utf-8")).items():
+            assert not re.search(r"\bdialog(ue|s)?\b", str(text), re.I), f"{path.name}: {key}"
 
 
 def test_every_view_has_its_built_page() -> None:

@@ -1,7 +1,8 @@
 """``kb.export``: write the derived registers, the index and the manifest, on demand.
 
 Into ``.tct/notes/registers/`` they are written directly; anywhere else in the base they go by a
-plan the user approves. A register someone edited by hand is left as it is.
+plan the user approves. A register someone edited by hand is left as it is. ``refresh`` looks only at
+the registers exported before: what the records now add to them.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ EVENT = "registers.exported"
 FOLDER = "notes/registers"
 
 Name = Literal["decisions", "glossary", "actors", "chronology", "index", "manifest"]
-Outcome = Literal["created", "updated", "unchanged", "edited", "busy", "planned"]
+Outcome = Literal["created", "updated", "unchanged", "edited", "busy", "planned", "outdated"]
 
 
 class ExportParams(BaseModel):
@@ -41,6 +42,11 @@ class ExportParams(BaseModel):
         max_length=500,
         description="A folder of the base to export into, by a plan. Default: .tct/notes/registers.",
     )
+    refresh: bool = Field(
+        default=False,
+        description="Only the registers exported before, all of them by default: complete those of "
+        ".tct/notes/registers, and say which others lack something.",
+    )
     rationale: str = Field(default="", max_length=500, description="Why, for the plan.")
 
 
@@ -48,6 +54,9 @@ class Exported(BaseModel):
     name: Name
     path: str
     outcome: Outcome
+    """``outdated``: a register in a folder of the base, which a new export there completes."""
+    added: int = 0
+    """Lines, new or changed, that the file on disk did not have. An ``edited`` one lacks them."""
 
 
 class ExportResult(BaseModel):
@@ -101,12 +110,44 @@ def kb_export(ctx: CallContext, params: ExportParams) -> ExportResult:
     kb = _kb(ctx)
     if kb.read_only:
         raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
-    names: list[Name] = list(dict.fromkeys(params.registers or registers.REGISTERS))  # type: ignore[arg-type]
+    default = registers.FILES if params.refresh else registers.REGISTERS
+    names: list[Name] = list(dict.fromkeys(params.registers or default))  # type: ignore[arg-type]
     lang = kb.settings.lang or ctx.config.language or "en"
+    if params.refresh:
+        if params.folder is not None:
+            raise TctError(ErrorCode.invalid_argument, "refresh takes no folder")
+        with ctx.write_lock():
+            return _refresh(ctx, kb, names, lang)
     if params.folder is not None:
         return _by_plan(ctx, kb, names, lang, _folder(params.folder), params.rationale)
     with ctx.write_lock():
         return _write(ctx, kb, names, lang)
+
+
+def _added(kb: KnowledgeBase, name: Name, lang: str, found: bytes, payload: bytes) -> int:
+    """How many lines of the register the file lacks. Its date alone is nothing new."""
+    if name == "manifest":  # a data file: the index has the same documents
+        return 0
+    known = {registers.as_of(kb, lang), *found.decode("utf-8", errors="replace").splitlines()}
+    return sum(line not in known for line in payload.decode("utf-8").splitlines())
+
+
+def _refresh(ctx: CallContext, kb: KnowledgeBase, names: list[Name], lang: str) -> ExportResult:
+    folder = kb.layout.tct / FOLDER
+    there = [name for name in names if (folder / registers.FILES[name]).is_file()]
+    out = _write(ctx, kb, there, lang).files if there else []
+    by_file = {registers.FILES[name]: name for name in names}
+    for rel, hashes in sorted(_ours(kb).items()):  # those exported into a folder of the base
+        name = by_file.get(PurePosixPath(rel).name)
+        target = kb.root / rel
+        if name is None or target.parent == folder or not target.is_file():
+            continue
+        found = target.read_bytes()
+        payload = registers.RENDERERS[name](kb, lang).encode("utf-8")
+        if added := _added(kb, name, lang, found, payload):
+            outcome: Outcome = "outdated" if _sha(found) in hashes else "edited"
+            out.append(Exported(name=name, path=rel, outcome=outcome, added=added))
+    return ExportResult(files=out)
 
 
 def _write(ctx: CallContext, kb: KnowledgeBase, names: list[Name], lang: str) -> ExportResult:
@@ -120,8 +161,10 @@ def _write(ctx: CallContext, kb: KnowledgeBase, names: list[Name], lang: str) ->
         target = folder / registers.FILES[name]
         rel = target.relative_to(kb.root).as_posix()
         outcome: Outcome = "created"
+        added = 0
         if target.exists():
             found = target.read_bytes()
+            added = _added(kb, name, lang, found, payload)
             if found == payload:
                 outcome = "unchanged"
             elif _sha(found) not in ours.get(rel, set()):
@@ -134,7 +177,7 @@ def _write(ctx: CallContext, kb: KnowledgeBase, names: list[Name], lang: str) ->
                 wrote[rel] = _sha(payload)
             except PermissionError:  # open in another program, on Windows
                 outcome = "busy"
-        out.append(Exported(name=name, path=rel, outcome=outcome))
+        out.append(Exported(name=name, path=rel, outcome=outcome, added=added))
     if wrote:
         _record(ctx, kb, wrote)
     return ExportResult(files=out)

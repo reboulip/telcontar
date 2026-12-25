@@ -10,6 +10,7 @@ from mcp import Client
 from mcp.client import advertise
 
 from telcontar.core.home import TctHome
+from telcontar.daemon.client import DaemonClient
 from tests.mcp.conftest import server_params
 from tests.mcp.test_approval import previewed
 from tests.mcp.test_server import _scanned_base
@@ -104,15 +105,17 @@ async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(
         tools = {t.name: t for t in (await client.list_tools()).tools}
         uris = {
             name: tools[name].meta["ui"]["resourceUri"]
-            for name in ("taxonomy_save", "policy_propose", "placement_set", "bundle_upsert")
+            for name in ("taxonomy_save", "policy_propose", "placement_review", "bundle_upsert")
         }
         assert uris == {
             "taxonomy_save": "ui://tct/taxonomy",
             "policy_propose": "ui://tct/plan",
-            "placement_set": "ui://tct/review",
+            "placement_review": "ui://tct/review",
             "bundle_upsert": "ui://tct/bundle",
         }
-        assert "ui" not in (tools["capitalise_list"].meta or {})  # paged by the model: no view
+        # paged or batched by the model: each call would open one more view (issue #96)
+        for name in ("capitalise_list", "capitalise_set", "placement_suggest", "placement_set"):
+            assert "ui" not in (tools[name].meta or {}), name
         body = {"categories": [{"id": "text", "name": "Text"}]}
         saved = await client.call_tool("taxonomy_save", {"taxonomy": body})
         view: dict[str, Any] = saved.meta["telcontar/view"]
@@ -203,3 +206,42 @@ async def test_kb_dashboard_opens_the_dashboard_of_the_base(
         assert shown.structured_content["documents"]["tracked"] > 0
         assert shown.meta["telcontar/view"]["view"] == "dashboard"
         assert shown.meta["telcontar/view"]["id"] == "current"
+
+
+async def test_a_run_in_several_batches_shows_one_view(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    """Issue #96: the review opened again at each batch."""
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+
+        async def call(name: str, **args: Any) -> Any:
+            result = await client.call_tool(name, args)
+            assert not result.is_error, result.structured_content
+            seen.append((name, bool((result.meta or {}).get("telcontar/view"))))
+            return result.structured_content
+
+        seen: list[tuple[str, bool]] = []
+        body = {"categories": [{"id": "text", "name": "Text"}]}
+        await call("taxonomy_save", taxonomy=body)
+        async with DaemonClient(daemon_home, client="cli") as person:
+            kb = (await person.call("kb.open", {"path": str(base)}))["kb_id"]
+            await person.call("taxonomy.save", {"kb": kb, "status": "validated"})
+            started = await person.call("placement.suggest", {"kb": kb})
+            run_id = (await person.job_wait(started["job_id"], 60))["result"]["run_id"]
+        seen.clear()
+        rows = (await call("placement_suggest", run_id=run_id))["page"]["rows"]
+        assert len(rows) >= 2
+        for row in rows:  # one batch each
+            item = {"doc": row["doc_id"], "category": "text", "confidence": 0.5}
+            await call("placement_set", placements=[item], run_id=run_id, model="m")
+            await call(
+                "capitalise_set", items=[{"doc": row["doc_id"], "value": 0.5, "justification": "w"}]
+            )
+        listed = await call("placement_review", run_id=run_id)
+        assert listed["kind"] == "ventilation" and listed["total"] == len(rows)
+        assert (await call("capitalise_review"))["kind"] == "capitalisation"
+        assert [name for name, opened in seen if opened] == [
+            "placement_review",
+            "capitalise_review",
+        ]

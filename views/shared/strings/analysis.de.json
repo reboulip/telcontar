@@ -34,7 +34,7 @@
   "end_error": "Der Dienst des Modells hat mehrmals abgelehnt: Die Analyse wurde angehalten.",
   "end_cancelled": "Sie haben die Analyse angehalten. Das Gelesene bleibt erhalten.",
   "read": "{count} {count:Dokument|Dokumente} gelesen",
-  "unfinished": "Einige Dokumente konnten nicht beendet werden.",
+  "unfinished": "{count} {count:Dokument konnte|Dokumente konnten} nicht beendet werden",
   "remaining": "{count} übrig",
   "spent": "{tokens} Tokens.",
   "go_on": "Fortfahren"

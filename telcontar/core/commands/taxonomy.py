@@ -67,7 +67,7 @@ def from_template(kb: KnowledgeBase, template: str, lang: str) -> TaxonomyBody:
         raise TctError(
             ErrorCode.invalid_argument,
             f"the profile has no taxonomy template {template!r}",
-            "Read tct://kb/taxonomy for the templates.",
+            "kb_read with the view taxonomy (`tct taxonomy show`) gives the templates.",
             {"reason": "unknown_template"},
         )
     source = resources.files("telcontar").joinpath("profiles", "templates", f"{template}.yaml")
@@ -105,7 +105,7 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
         raise TctError(
             ErrorCode.invalid_argument,
             f"version {params.version} is not the latest one",
-            "Read tct://kb/taxonomy again.",
+            "Read it again: kb_read with the view taxonomy, or `tct taxonomy show`.",
             {"reason": "stale", "latest": latest.version if latest else 0},
         )
     if params.updated_at is not None and (latest is None or params.updated_at != latest.updated_at):

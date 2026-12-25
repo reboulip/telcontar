@@ -208,7 +208,7 @@ def get(layout: Layout, version: int) -> Taxonomy:
         raise TctError(
             ErrorCode.invalid_argument,
             f"there is no readable taxonomy version {version}",
-            "Read tct://kb/taxonomy for the versions.",
+            "kb_read with the view taxonomy (`tct taxonomy show`) gives the versions.",
             {"reason": "unknown_version", "problems": problems},
         )
     return versions[version]

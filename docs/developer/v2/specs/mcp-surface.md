@@ -78,12 +78,14 @@ the only destructive tool. A **job** returns a `job_id` at once.
 | `graph_upsert`, `ku_upsert` | Write nodes, relations, knowledge units | write, idempotent | [Graph tools](#graph-tools) |
 | `discovery_sample`, `discovery_save` | One discovery round | write, idempotent | [Discovery tools](#discovery-tools) |
 | `taxonomy_save` | Save or validate a taxonomy | write, idempotent, view | [Taxonomy tools](#taxonomy-tools) |
-| `placement_suggest` | Propose a category per document | write, idempotent, job, view | [Placement tools](#placement-tools) |
+| `placement_suggest` | Propose a category per document | write, idempotent, job | [Placement tools](#placement-tools) |
 | `placement_set`, `placement_plan` | Record categories; draft the plan | write | [Placement tools](#placement-tools) |
+| `placement_review` | Show the user the proposals of a run | read, view | [Placement tools](#placement-tools) |
 | `policy_propose` | Propose an approval policy | write, idempotent, view | [Policy tool](#policy-tool) |
 | `bundle_candidates` | Candidate groups of documents | write, idempotent, job | [Bundle candidates](#bundle-candidates-and-registers) |
 | `bundle_upsert`, `bundle_review`, `contradiction_resolve` | Record, review and settle bundles | write / read / write | [Bundle tools](#bundle-tools) |
 | `capitalise_list`, `capitalise_set`, `capitalise_plan` | Value documents; draft the plan | read / write / write | [Capitalisation tools](#capitalisation-tools) |
+| `capitalise_review` | Show the user the values to decide | read, view | [Capitalisation tools](#capitalisation-tools) |
 | `kb_export` | Write the registers | write, idempotent | [Registers](#bundle-candidates-and-registers) |
 
 Six more tools, `view_*`, serve the views and not the model: see [MCP Apps](#mcp-apps). Approve, undo,
@@ -164,7 +166,8 @@ All resources return JSON text for the default base. `{doc}` is a document id or
 The `kb` resources are one template, `tct://kb/{view}`. The SDK refuses a `Context` on a static
 resource, and the `Context` is how a resource knows the client name and reaches the subscriptions.
 
-**`kb_read(view, kb?)`** is the way for a client that shows no resource to the model. It returns
+**`kb_read(view, kb?)`** is the first way to read a view, because most clients show no resource to the
+model; the resource is the other one. It returns
 `{view, content}`, where `content` is the JSON of `tct://kb/<view>`. The views are `profile`,
 `taxonomy`, `readme`, `glossary`, `memory`, `check` and `policy`; the status and the log have
 `kb_status` and `kb_log`. The server instructions, the prompts and the skills name it.
@@ -205,8 +208,9 @@ The code is `telcontar/mcp/prompts.py`. The id is English and stable (ADR-29); t
 text are translated. Every prompt takes optional `instructions`; `ask` also takes `question`.
 
 **What a prompt says.** Follow the skill if it is installed; otherwise follow the steps written in the
-prompt, which are those of the [skill](#skills). Then two shared lines: call `kb_read` when a
-`tct://kb/<view>` resource cannot be read (`prompts.VIEWS`), and (`prompts.SHORT`) answer
+prompt, which are those of the [skill](#skills); they read a view with `kb_read`. Then two shared lines:
+what `kb_read` gives for a view is also the resource `tct://kb/<view>` (`prompts.VIEWS`), and
+(`prompts.SHORT`) answer
 briefly, a short summary first, details on request, and say in one line what waits for the user and
 where. The `check` prompt also tells the model never to say that a file is removed, since it goes to
 the trash.
@@ -249,14 +253,14 @@ Rules in every skill:
 
 | Skill | Steps | Its own rules |
 |---|---|---|
-| `tct-check` | `kb_read` `check`; point each finding to its journey; deal with what the user chooses; for exact copies `kb_duplicates`, then a plan of `trash` ops with the reason `exact_duplicate_non_canonical` | for long paths and names, offer a rename plan |
+| `tct-check` | `kb_read` `check`; point each finding to its journey; deal with what the user chooses; for exact copies `kb_duplicates`, then a plan of `trash` ops with the reason `exact_duplicate_non_canonical`; for names, `policy_propose` with `naming` only (the renames then run) | one naming convention, not a rename plan |
 | `tct-analyse-document` | `kb_status`; `analyze` at `L2` or `L3`; `job_status`; show the estimate; `kb_read` `profile` (unless it is in the instructions); loop `analyze(worklist_id)`, `doc_text`, `doc_set_metadata` until `items` is empty; report | below |
 | `tct-discover` | `discovery_sample`; `doc_text` on each pick; `discovery_save`; repeat; ask which sections the user confirms; close | read only what the sample names; save hypotheses only; never edit `README.md` |
 | `tct-dialogue` | read the sheet, `kb_read` `glossary` and `memory`; `search` with `mode` `any`; `graph_query` with a template; `doc_text` on the passages to cite; answer; `note_save` on request | see [Dialogue tools](#dialogue-tools) |
-| `tct-taxonomy` | `kb_read` `taxonomy`; read varied documents; ask how the user looks for documents; save a draft; the user validates; `placement_suggest`, `placement_plan`, `plan_preview`, `plan_apply` | 5 to 15 categories, at most 3 levels |
-| `tct-ventilate` | `kb_read` `taxonomy` (unless the categories are in the instructions); `placement_suggest`; for the undecided documents `analyze` with `selection {placement_run}`, `doc_text`, `placement_set`; `placement_plan`, `plan_preview`, `plan_apply` | an honest `confidence` |
+| `tct-taxonomy` | `kb_read` `taxonomy`; read varied documents; ask how the user looks for documents; save a draft; the user validates; `placement_suggest`, `placement_plan`, `plan_preview`, `placement_review` if `unsure` is above 0, `plan_apply` | 5 to 15 categories, at most 3 levels |
+| `tct-ventilate` | `kb_read` `taxonomy` (unless the categories are in the instructions); `placement_suggest`; for the undecided documents `analyze` with `selection {placement_run}`, `doc_text`, `placement_set`; `placement_review` once, after the last batch (skipped when no document is left to confirm); `placement_plan`, `plan_preview`, `plan_apply` | an honest `confidence` |
 | `tct-bundles` | `bundle_candidates`; read each real group; `bundle_upsert`; declare clashes with `ku_upsert`; the user validates (`bundle_review`) and settles; act by plan (`trash` for `duplicate` members, reason `bundle_duplicate`; `archive` for `superseded` ones) | a candidate group is a guess: read before saying |
-| `tct-capitalise` | `capitalise_list` with `pending_only`; record the units of a document that has none (`analyze` at `L3`); `capitalise_set`; the user decides in the view; `capitalise_plan` again while `remaining` is above 0 | judge a document for the future reader, not for its type |
+| `tct-capitalise` | `capitalise_list` with `pending_only`; record the units of a document that has none (`analyze` at `L3`); `capitalise_set`; `capitalise_review` once, after the last batch; the user decides in the view; `capitalise_plan` again while `remaining` is above 0 | judge a document for the future reader, not for its type |
 | `tct-profile` | `kb_read` `readme`; `profile_draft` with no header; `kb_read` `profile`; `doc_list`, `discovery_sample`, `doc_text` on a dozen documents; `profile_draft` with the header and body until `check.valid` | write only the differences from a shipped profile, never document text; only the user saves; see [Profiles](profiles.md#prepare-a-profile-with-the-assistant) |
 | `tct-help` | answer "where is it, how do I do it" from its table of screens, buttons and commands (en, fr, de) | name nothing outside the table; approving, purging, saving the profile and setting the model are the user's. `tests/agent/test_help.py` checks the labels and commands |
 
@@ -288,7 +292,7 @@ exist. It says:
 - pass ids and cursors back as received;
 - the names of the main skills and graph tools;
 - how to answer: a short summary first; do not explain tokens, modes, policies or forms;
-- read the hint of an error; use `kb_read` when the client has no resources.
+- read the hint of an error; the views of the base are read with `kb_read`, or as `tct://kb/<view>`.
 
 ## Elicitation
 
@@ -687,7 +691,8 @@ $ids`, `LIMIT`. When the user corrects something:
   exact, jaccard, name, shared_fragments, kus}`.
 
 **`kb_export`** writes registers (`kb.export`): `decisions`, `glossary`, `actors` and `chronology` by
-default, `index` and `manifest` on request. The result is `{files [{name, path, outcome}], plan_id}`.
+default, `index` and `manifest` on request. The result is `{files [{name, path, outcome, added}], plan_id}`; `added` counts the
+  lines, new or changed, that the file on disk did not have.
 
 - **Without `folder`** the files go to `.tct/notes/registers/`, with no plan and no approval (user
   decision). `outcome` is `created`, `updated`, `unchanged`, `edited` (changed by hand since the last
@@ -695,6 +700,9 @@ default, `index` and `manifest` on request. The result is `{files [{name, path, 
 - **With `folder`**, a sub-folder of the base outside `.tct/`, a plan is drafted and nothing is written:
   one `write_file` per changed register, after a `trash` of the file it replaces. `outcome` is
   `planned`, `unchanged` or `edited`. A register above 1 MiB is `invalid_argument`.
+- **With `refresh`** (no `folder`), only the registers exported before: those of `.tct/notes/registers/` are
+  written as above; one exported into a folder of the base is only reported, when it lacks lines: `outdated`,
+  or `edited` when someone changed it. It drafts no plan.
 
 ## Bundle tools
 
@@ -786,7 +794,10 @@ The model states a value and one reason. The server derives the disposition. Onl
 - **`capitalise_set`** takes 1 to 200 `{doc, value, justification}` (0 to 1; 1 to 300 characters) and
   returns `{written, unchanged, guarded, dropped}` (`unknown_doc`; `confirmed` when the user already
   chose). The disposition (`reference`, `useful`, `contextual`, `no_value`) comes from the
-  [profile's thresholds](profiles.md#rules).
+  [profile's thresholds](profiles.md#rules). It opens no view.
+- **`capitalise_review`** (`offset`, `limit` 1 to 200, default 50) is read-only and opens the batch review
+  where the user decides. The model calls it once, after the last batch. The result is a `Review`:
+  `{batch_id: "current", kind, total, rows, options}`.
 - **Deciding** has no MCP tool. The view or the app calls `capitalise.decide`. An `accept` carries the
   disposition the user saw, and is dropped (`changed`) if the proposal changed since. The user can
   change a disposition until the plan is made.
@@ -885,6 +896,7 @@ default 100).
 It records categories: 1 to 200 `{doc, category, confidence, evidence}` (`confidence` 0.5 by default).
 The result is `{written, unchanged, dropped [{doc, reason}]}`, with the reasons `unknown_doc`,
 `unknown_category` and `confirmed`. The taxonomy version is that of `run_id`, else the default above.
+It opens no view.
 
 - **`source` `model`** (default) records the stage `llm`, the status `proposed` and the producer `<model>
   / tct-ventilate@1`. It never replaces a confirmed placement. With `run_id`, the run takes the answers.
@@ -893,17 +905,27 @@ The result is `{written, unchanged, dropped [{doc, reason}]}`, with the reasons 
   ground truth for a calibration. With `via` `elicitation` the core takes at most 20; a chat relay has
   no cap.
 
+### `placement_review`
+
+It opens the batch review of a run, where the user confirms or changes the proposals. It is read-only. The
+model calls it once per run, after the last batch of `placement_set`; it is not needed when every
+document is `sure`. The input is `run_id` (required), `offset` and `limit` (1 to 200, default 50). The
+result is a `Review`: `{batch_id, kind, total, rows, options}`, the least sure first.
+
 ### `placement_plan`
 
 It drafts the plan of a run (`rationale` 1 to 500 characters; the newest run by default), from the decided
 documents. A `validated` placement wins over the run's guess. The plan holds `mkdir` for the missing
 folders (a folder that differs only in letter case is used again), `move` for a document that is not in
-its category's folder, and `set_category`.
+its category's folder, and `set_category`. With a naming convention in an approved policy, it also holds a
+`rename` for each of these documents whose fields are sure enough (the rule of `naming.apply`); the others
+are filed and keep their name. A document not filed yet, or first seen after the convention was approved, gets its name even when the plan
+does not file it; an older one, already filed, gets none (`tct rename`).
 
 - A plan takes at most 10,000 operations. `remaining` counts the documents left: call again with the same
   `run_id` once the plan is applied.
 - In the `policy` mode with a policy in force, only the sure filings are in the plan. `unsure` counts the
-  others, which wait for the user in the review view.
+  others, which wait for the user in the review view (`placement_review`, or *Reviews* in the app).
 - With nothing to do it is `invalid_argument` (`data.reason` `nothing_to_do`, `data.unsure`).
 
 ## Policy tool
@@ -911,13 +933,22 @@ its category's folder, and `set_category`.
 **`policy_propose(policy, rationale, kb?)`** stores a proposal, then asks the user to approve it. The
 rules are in [Safety and policy](safety-policy.md#policy-mec-21).
 
-- `policy` is `{structure {taxonomy_version}, naming?, trash_criteria, quarantine_criteria,
-  archive_criteria, thresholds, control_sample}`. `rationale` has 1 to 500 characters.
-- The result is `{version, digest, status, created, approval}`, with `approval` `approved`, `declined`,
+- `policy` is `{structure? {taxonomy_version}, naming?, trash_criteria, quarantine_criteria,
+  archive_criteria, thresholds, control_sample}`, with `structure`, `naming` or both. `rationale` has 1 to 500
+  characters. `naming.lang` is not an input. With no `structure`, only `naming` and
+  `thresholds.rename_min_confidence` are taken: any other rule sent is left out.
+- The result is `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`;
+  `examples`, `to_rename` and `left_aside` are filled for a proposal with a `naming` (some new names, the
+  number of documents to rename, and those that keep another name, by reason). With no `structure`, an
+  approval in the form starts the renames at once (`naming.apply`), and `renamed` is its result; with a
+  `structure`, approving in the form starts none. `approval` is `approved`, `declined`,
   `cancelled` or `not_asked`. A refusal keeps the proposal, and the user can run `tct policy approve`.
 - The form is asked when the taxonomy version is validated or applied. It shows every rule of the
   policy: the taxonomy version, the confidences, the naming pattern and its `max_length`, the trash,
   quarantine and archive criteria, the share to check by hand, and the reason.
+- For a proposal with no `structure`, the form shows the number of documents renamed, up to three names
+  before and after, the number that keep their name, the naming pattern, its `max_length`, the rename
+  confidence and the reason.
 - No tool approves a stored proposal by itself, or revokes a policy.
 
 ## MCP Apps
@@ -929,7 +960,7 @@ the local app it calls the daemon over HTTP. *Code: `telcontar/mcp/apps.py`, `te
 | View | Page (`ui://tct/<page>`) | `id` | Data | Actions (`args`) |
 |---|---|---|---|---|
 | `plan` | `plan` | plan id | `plan.preview`, `limit` 5,000 | `approve` (`confirm_token`), `amend` (`revision`, `remove`, `retarget`), `reject` (`revision`, `note`) |
-| `policy` | `plan` | policy version | `kb.policy` | `approve` (`digest`) |
+| `policy` | `plan` | policy version | `kb.policy`, `effect` true | `approve` (`digest`), `rename` (`digest`: `policy.approve`, then `naming.apply`) |
 | `taxonomy` | `taxonomy` | `current` | `kb.taxonomy` | `save` (`taxonomy`, `version`, `status`, `updated_at`) |
 | `review` | `review` | placement run id | `review.get`, `limit` 2,000 | `decide` (`decisions`) |
 | `capitalisation` | `review` | `current` | `capitalise.review`, `limit` 2,000 | `decide` (`decisions`) |
@@ -942,22 +973,28 @@ A **read action** only reads (`Action.read`). Its result comes back in `ViewData
 empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is not a view: it has no
 `ui://` resource and no tool.
 
-- **Which tool opens which view.** These ten tools carry `_meta.ui.resourceUri`:
+- **The policy view of a naming** lists examples and the documents that keep their name. When the proposal
+  renames files, its button is *Approve and rename N files* (`rename`). It then lists the least sure names
+  and how to undo, and tells the conversation the number and the job. When the approval mode asks for each
+  plan, it says that the renames wait in the plans. `ViewData.then` holds what `naming.apply` answered.
+- **Which tool opens which view.** These nine tools carry `_meta.ui.resourceUri`:
 
   | Tool | View |
   |---|---|
   | `plan_preview` (not when no approval is required) | `plan` |
   | `policy_propose` | `policy` |
   | `taxonomy_save` | `taxonomy` |
-  | `placement_suggest`, `placement_set` (both with a `run_id`) | `review` |
-  | `capitalise_set` | `capitalisation` |
+  | `placement_review` | `review` |
+  | `capitalise_review` | `capitalisation` |
   | `bundle_upsert` | `bundle` |
   | `bundle_review` | `bundles` |
   | `graph_show` | `subgraph` |
   | `kb_dashboard` | `dashboard` |
 
   `capitalise_list` opens none: the model pages through it, and Claude Desktop showed an empty view at
-  each call. A result with nothing to show leaves the page at "Nothing to review here".
+  each call. The tools that record batches (`placement_suggest`, `placement_set`, `capitalise_set`) open
+  none either, so one run shows one review. A result with nothing to show leaves the page at "Nothing to
+  review here".
 - **How a view opens.** The result gets `_meta["telcontar/view"]`, `{view, id, token, kb, lang}`, which
   the view reads and the model is not meant to. For a client without MCP Apps, the text gets one more
   line with a browser link (`http://127.0.0.1:<port>/ui/<view>/<id>?t=<token>`), and the structured
@@ -976,11 +1013,16 @@ empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is n
   Validating a taxonomy in its view also sends one. The local page cannot reach the conversation.
 - **What the pages do.** Plan: approve, reject with a note, remove an operation, or send a move to
   another category folder (by a list and a button, or, outside an MCP client, by dragging onto that folder: Claude Desktop passes no drag to a view); the controls to
-  amend are hidden when the preview is truncated. Taxonomy: rename, re-parent, add and remove
+  amend are hidden when the preview is truncated. A document moved and renamed is one row: removing it
+  drops its move, category and rename, and sending it elsewhere keeps the new name. Taxonomy: rename, re-parent, add and remove
   categories, save, discard, validate; definitions are shown, and are edited in the YAML file. A
-  save or a validation of a taxonomy written since it was read is refused. Review: the least sure
-  first, what the user already chose last; accept the proposals of the selected documents, or choose
-  another value. In a list, choosing does nothing until the button is pressed. Bundle: each member with
+  save or a validation of a taxonomy written since it was read is refused. Review (placements,
+  capitalisation, bundles): the least sure first, what the user already chose last. The proposed value is
+  preselected in the row; ticking the row, clicking its text or picking another value only ticks it. A
+  group has its own list, which sets and ticks all its rows, and there is "Select all". One button at the
+  bottom saves ("Confirm 12 placements"); from the first gesture to the save the list does not move.
+  Every decision carries the value that was on screen; the page says how many the server left out because
+  the proposal had changed. After a save, a view in a conversation tells it to go on. Bundle: each member with
   its date, version, role and action, the relations with their quotes, the contradictions; change the
   roles, then save, validate or reject, with exactly one `canonical`. Validating adds the missing
   `SUPERSEDES` links from the canonical to each `superseded` member. Validating and settling are

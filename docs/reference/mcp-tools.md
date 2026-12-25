@@ -89,8 +89,8 @@ to see the base; for the model's own answers, `kb_status` is the tool.
 
 ### `kb_read`
 
-What the resource `tct://kb/<view>` gives, as a tool: most clients do not show resources to the
-model. The status and the history have their own tools, `kb_status` and `kb_log`.
+Read one view of the base. This is the first way to read it, because most clients show no resource
+to the model; the resource `tct://kb/<view>` is the other one. The status and the history have their own tools, `kb_status` and `kb_log`.
 
 - **Inputs:** `view` (`profile`, `taxonomy`, `readme`, `glossary`, `memory`, `check` or `policy`),
   `kb?`.
@@ -403,12 +403,11 @@ view (`ui://tct/taxonomy`).
 ### `placement_suggest`
 
 Propose a category of the taxonomy for each document; nothing moves. Without `run_id`, it starts a
-job whose result has the `run_id`. With `run_id`, it returns a page of the proposals and opens the
-review view (`ui://tct/review`).
+job whose result has the `run_id`. With `run_id`, it returns a page of the proposals.
 
 - **Inputs:** `run_id?`, `selection?`, `taxonomy_version?`, `undecided_only?`, `offset?`, `limit?`
   (default 100), `kb?`.
-- **Annotations:** write, idempotent. A job without `run_id`. Opens a view.
+- **Annotations:** write, idempotent. A job without `run_id`.
 - **Result:** `{job_id}` or `{page}`.
 - **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
@@ -418,16 +417,27 @@ Record the category of documents (categories of `tct://kb/taxonomy`), with an ho
 confirmed placement is never replaced.
 
 - **Inputs:** `placements`, `source?` (`model` or `human`), `run_id?`, `model?`, `kb?`.
-- **Annotations:** write, idempotent. Opens the review view with a `run_id`.
+- **Annotations:** write, idempotent.
 - **User:** send `source: human` only for a choice the user just made in this conversation. It is
   stored as their word.
 - **Result:** `{written, unchanged, dropped}`.
 - **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
 
+### `placement_review`
+
+Once the last batch of a run is recorded: open the review (`ui://tct/review`), where the user
+confirms the proposals or changes them. Call it once per run, then `placement_plan`.
+
+- **Inputs:** `run_id`, `offset?`, `limit?` (1 to 200; default 50), `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{batch_id, kind, total, rows, options}`, the least sure first.
+- **Spec:** [Placement tools](../developer/v2/specs/mcp-surface.md#placement-tools).
+
 ### `placement_plan`
 
 Draft the plan of a placement run (the newest by default): folders, moves and categories for the
-decided documents. Nothing changes: show it with `plan_preview`. `remaining` above 0: call again
+decided documents, and their new names when an approved naming convention is in force and the fields of
+the name are sure. Nothing changes: show it with `plan_preview`. `remaining` above 0: call again
 after this plan is applied.
 
 - **Inputs:** `rationale`, `run_id?`, `kb?`.
@@ -437,14 +447,21 @@ after this plan is applied.
 
 ### `policy_propose`
 
-Propose which operations may run without asking the user (approval mode `policy`). The taxonomy must
-be validated. A declined proposal is kept and changes nothing.
+Propose which operations may run without asking the user (approval mode `policy`). A taxonomy that
+the policy names must be validated. A declined proposal is kept and changes nothing.
 
-- **Inputs:** `policy`, `rationale` (1 to 500 characters), `kb?`.
+- **Inputs:** `policy`, `rationale` (1 to 500 characters), `kb?`. `policy` has a `structure`, a
+  `naming`, or both. With no `structure`, only the naming changes: any other rule sent is left out,
+  and the rules in force stay.
 - **Annotations:** write, idempotent. Opens the policy view (`ui://tct/plan`).
 - **User:** the server asks the user in a form. Without a form, `approval` is `not_asked`; the user
-  can run `tct policy approve`.
-- **Result:** `{version, digest, status, created, approval}`.
+  can run `tct policy approve`. With `naming` and no `structure`, the form shows how many documents are
+  renamed, up to three names before and after, and how many keep their name; once the user approves,
+  the renames start at once.
+- **Result:** `{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}`.
+  With a `naming`: some documents and the name each would get, how many would be renamed, and how many
+  keep another name, by reason. `renamed`, after such an approval in the form: `renames`, `left_aside`,
+  `least_sure`, `plan_id`, `approval_required` and `job_id`. With `approval_required`, the plan waits.
 - **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Bundles and registers
@@ -498,9 +515,11 @@ only after the user decided.
 
 Write registers built from the records: decisions log, glossary, actors directory, chronology (the
 default), index or manifest. They go to `.tct/notes/registers/`; a file edited by hand is left as it
-is. With `folder`, the result is a plan the user must approve.
+is. With `folder`, the result is a plan the user must approve. With `refresh`, only the registers written
+before are completed: `added` counts the lines each one lacked; an `edited` one, or an `outdated` one in a
+folder of the base, is left to the user.
 
-- **Inputs:** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Inputs:** `registers?`, `folder?`, `refresh?`, `rationale?`, `kb?`.
 - **Annotations:** write, idempotent.
 - **Result:** `{files, plan_id}`.
 - **Spec:** [Bundle candidates and registers](../developer/v2/specs/mcp-surface.md#bundle-candidates-and-registers).
@@ -524,9 +543,19 @@ disposition: `reference`, `useful`, `contextual` or `no_value`. A document that 
 force never becomes `no_value`. Nothing moves.
 
 - **Inputs:** `items`, `model?`, `kb?`.
-- **Annotations:** write, idempotent. Opens the review view.
-- **User:** the user decides in the view.
+- **Annotations:** write, idempotent.
+- **User:** the user decides in the view that `capitalise_review` opens.
 - **Result:** `{written, unchanged, guarded, dropped}`.
+- **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
+
+### `capitalise_review`
+
+Once the last batch is recorded: open the review (`ui://tct/review`), where the user decides what
+each document is worth. Call it once, then `capitalise_plan`.
+
+- **Inputs:** `offset?`, `limit?` (1 to 200; default 50), `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{batch_id, kind, total, rows, options}`.
 - **Spec:** [Capitalisation tools](../developer/v2/specs/mcp-surface.md#capitalisation-tools).
 
 ### `capitalise_plan`

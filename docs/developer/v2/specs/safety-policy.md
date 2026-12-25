@@ -243,7 +243,7 @@ under a trashed folder).
 |---|---|
 | `policy` (default) | unless every operation conforms to the policy in force. With no policy in force, every plan needs it |
 | `always` | always |
-| `destructive_only` | when it holds a `move`, `rename`, `archive`, `trash` or `quarantine` |
+| `destructive_only` | when it holds a `move`, `rename`, `archive`, `trash` or `quarantine`, unless it is [decided](#decided-plans) |
 | `never` | never, for any caller (still journalled, still no deletion) |
 
 - The user's mode is `[approval] mode` in `config.toml`, set by hand or in the app's Settings. The `approval_mode` of `kb.toml` can only make it
@@ -276,6 +276,12 @@ A bundle counts only when all of this holds:
 A document that another bundle keeps (`canonical` or `complementary`, in a bundle that is not rejected) is never
 decided away. The approval is recorded as `by` `decisions`, `via` `decided`, for one run. The `confirm_token` is
 still required, so a decision changed after the preview stops the apply.
+
+**Renames under an approved convention** ([ADR-44](../decisions.md#adr-44-a-naming-convention-approved-is-a-decision-taken)).
+In `destructive_only`, a plan is also decided when it holds renames only, a convention with a `lang` is in
+force, and every operation [conforms](#conformance). It is not when the machine policy sets `approval.mode` to
+`always` or `destructive_only`. In `policy` mode such a plan needs no decided approval: it conforms, so the
+policy runs it, with its control sample.
 
 ### Who approves, and how
 
@@ -354,11 +360,20 @@ A policy says which operations may run without asking. It is a versioned YAML fi
 
 *Code: `telcontar.core.policy`, `telcontar.core.conformance`, `telcontar.core.calibration`.*
 
+- **Rules.** A policy has a `structure` (the taxonomy version), a `naming` convention, or both. A convention
+  alone files nothing (ADR-44).
 - **Propose.** `policy.propose` is open to every caller and puts nothing in force. The taxonomy version that it
-  names must exist. The same rules, already `proposed` or `approved`, give that version back.
-- **Approve.** `policy.approve` needs a person, a form or the policy view. The taxonomy must be validated or
-  applied (`taxonomy_draft`), and `digest` must match the rules now in the file (`stale_digest`). The version
-  approved before becomes `superseded`.
+  names, if any, must exist. The same rules, already `proposed` or `approved`, give that version back.
+  - With a `naming`, the server sets `naming.lang` (the base's language, else the user's, else `en`): the
+    language of the labels that `{type}` gives. The caller cannot set it.
+  - With a `naming` and no `structure`, only the `naming` and `rename_min_confidence` sent are kept; any
+    other rule sent is left out, because the form shows the naming only. With a policy in force, the
+    proposal is that policy with these two replaced; its other rules stay. With none, the other rules are the
+    field defaults (no criteria).
+- **Approve.** `policy.approve` needs a person, a form or the policy view. The taxonomy, if any, must be
+  validated or applied (`taxonomy_draft`), and `digest` must match the rules now in the file (`stale_digest`).
+  A proposal with no `structure` is refused when filing rules are in force (`filing_rules_in_force`): propose
+  again. The version approved before becomes `superseded`.
 - **In force.** The approval writes an anchor `{version, digest, taxonomy, approved_at, by}` in the local state of
   this machine. `taxonomy` is a digest of `physical`, `root` and `categories`. A policy is in force only when the
   anchor names it, its file says `approved`, and both digests match. So a policy edited since, or approved on
@@ -374,6 +389,7 @@ Validating a taxonomy also puts a policy in force for that version, in the same 
 
 - if the policy in force names that version already, nothing changes;
 - if it names another version, its rules are carried over;
+- if it holds a naming convention alone, the default applies, with that naming and its thresholds;
 - with none, the default applies: quarantine of failed extractions, nothing to the trash, placements from a
   confidence of 0.9, and a control sample of 10 %;
 - if the user revoked the newest policy, nothing is put in force: an explicit revocation wins.
@@ -386,7 +402,8 @@ nothing to the trash; `tct undo` puts a change back)".
 
 Each operation gets `conforms`, `below_threshold` or `deviation:<why>`. A plan conforms when every operation does
 and the preview has no error. A `skipped` operation conforms; a `failed` one is `deviation:invalid`. If the
-taxonomy version of the policy cannot be read, every operation deviates.
+taxonomy version of the policy cannot be read, every operation deviates. Under a naming convention alone,
+`move`, `set_category` and `mkdir` deviate.
 
 | Op | Conforms when |
 |---|---|
@@ -402,16 +419,26 @@ taxonomy version of the policy cannot be read, every operation deviates.
   record). It is sure enough when its stage is `human`, or when its confidence reaches both
   `placement_min_confidence` and the floor of its stage. A plan of another taxonomy version deviates; so does a
   folder move, or a move outside the category folders of a physical taxonomy.
-- **Renames** are `below_threshold` when a field has a confidence under `rename_min_confidence`, or a source other
-  than `human`, `embedded`, `filename` or `path`: a model states its own confidence.
+- **Renames** are `below_threshold` when a field has a confidence under `rename_min_confidence`. Under a
+  convention with a `lang`, the source of the field does not count, and `{type}` renders as the label of the type
+  in that language (ADR-44). A convention approved before has no `lang`: `{type}` is the type's id, and a source
+  other than `human`, `embedded`, `filename` or `path` is also `below_threshold`. A missing field, or another
+  name than the rendered one, is `deviation:naming`.
 - **Trash criteria:** `exact_duplicate_non_canonical` (the plan leaves the kept copy alone, and that copy is on
   disk with the same content), `empty_file`, `temp_office_file` (`~$*`, `~wrl*.tmp`) and `system_file`
   (`thumbs.db`, `ehthumbs.db`, `desktop.ini`, `.ds_store`).
 
 **Sure and unsure filings.** In the `policy` mode, with a policy in force for the run's taxonomy version,
 `placement.plan` keeps only the filings that conform and returns the number of the others as `unsure`. Those
-documents wait for the user in the review view. With none sure it raises `invalid_argument` (`nothing_to_do`,
+documents wait for the user in the review view, which uses the same rule (`sure_filing`): `review.get` does not
+show them as filed. With none sure `placement.plan` raises `invalid_argument` (`nothing_to_do`,
 `data.unsure`).
+
+**Renames by the convention.** `naming.apply` (`tct rename`) makes a plan of renames only, with the names
+that the convention in force gives and whose fields are sure enough, and applies it when the approval mode
+asks for no approval. Else the plan waits. A placement plan carries these renames too, with its moves
+and for the new documents it does not file (`placement.plan`): such a mixed plan runs alone only in `policy` mode, when every operation conforms. Two acts of a person call it right after they approve a naming:
+the form of `policy_propose` with no `structure`, and *Approve and rename N files* on the policy view.
 
 **Control sample.** `control_sample` times the number of conforming operations, rounded up, at least 3 (0 turns it
 off). The field default is 5 %; the default policy sets 10 %. The sample is chosen from the plan id and revision.

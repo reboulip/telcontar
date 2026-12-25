@@ -19,7 +19,7 @@ INSTRUCTIONS = {
         "Answers: a short summary first; lists and details only when the user asks. Do not explain tokens, "
         "modes, policies or forms: say in one line what waits for the user, and where.\n"
         "Errors carry a stable code and a hint: read the hint before retrying.\n"
-        "No resources? kb_read(view) returns tct://kb/<view>."
+        "Views of the base: kb_read(view), or tct://kb/<view>."
     ),
     "fr": (
         "telcontar tient une base de connaissances locale sur un dossier de documents.\n"
@@ -35,7 +35,7 @@ INSTRUCTIONS = {
         "Réponses : un résumé court d'abord ; listes et détails seulement sur demande. Ne pas expliquer "
         "jetons, modes, politiques ou formulaires : dire en une ligne ce qui attend l'utilisateur, et où.\n"
         "Les erreurs portent un code stable et une piste : la lire avant de réessayer.\n"
-        "Sans ressources : kb_read(view) donne tct://kb/<view>."
+        "Vues de la base : kb_read(view), ou tct://kb/<view>."
     ),
     "de": (
         "telcontar führt eine lokale Wissensbasis über einen Dokumentenordner.\n"
@@ -51,7 +51,7 @@ INSTRUCTIONS = {
         "Antworten: zuerst eine kurze Zusammenfassung; Listen und Details nur auf Wunsch. Keine Tokens, Modi, "
         "Richtlinien oder Formulare erklären: in einer Zeile sagen, was auf den Benutzer wartet und wo.\n"
         "Fehler tragen einen stabilen Code und einen Hinweis: ihn vor einem Neuversuch lesen.\n"
-        "Ohne Ressourcen liefert kb_read(view) tct://kb/<view>."
+        "Sichten der Basis: kb_read(view) oder tct://kb/<view>."
     ),
 }
 
@@ -155,21 +155,41 @@ TAXONOMY_QUESTION = {
     "Änderung rückgängig).\n{reason}",
 }
 
+NAMING_QUESTION = {
+    "en": "Approve this naming convention? Documents renamed at once: {count}.\n{examples}"
+    "Documents that keep their name, a field missing or not sure enough: {aside}.\n"
+    "Later renames that follow it will run without asking you; `tct undo` puts the old names back.\n"
+    "{naming} (at most {length} characters). What a model read in a document counts from a "
+    "confidence of {rename}.\nYour other rules do not change.\n{reason}",
+    "fr": "Approuver cette convention de nommage ? Documents renommés aussitôt : {count}.\n"
+    "{examples}Documents qui gardent leur nom, un champ manque ou n'est pas assez sûr : {aside}.\n"
+    "Les prochains renommages qui la suivent s'exécuteront sans vous demander ; `tct undo` remet "
+    "les anciens noms.\n{naming} (au plus {length} caractères). Ce qu'un modèle a lu dans un "
+    "document compte à partir d'une confiance de {rename}.\nVos autres règles ne changent pas.\n"
+    "{reason}",
+    "de": "Diese Namensregel genehmigen? Sofort umbenannte Dokumente: {count}.\n{examples}"
+    "Dokumente, die ihren Namen behalten, ein Feld fehlt oder ist nicht sicher genug: {aside}.\n"
+    "Spätere Umbenennungen, die ihr folgen, laufen ohne Rückfrage; `tct undo` stellt die alten "
+    "Namen wieder her.\n{naming} (höchstens {length} Zeichen). Was ein Modell in einem Dokument gelesen hat, zählt ab "
+    "einer Sicherheit von {rename}.\nIhre anderen Regeln ändern sich nicht.\n{reason}",
+}
 POLICY_QUESTION = {
     "en": "Approve this policy? Plans that follow it in every operation will run without asking "
     "you.\nFolder plan: version {taxonomy}. Placement confidence at least {confidence}.\n"
-    "Renames: {naming} (at most {length} characters, confidence at least {rename}). "
+    "Renames: {naming} (at most {length} characters, confidence at least {rename}, even for what a "
+    "model read). "
     "Automatic trash: {trash}. Automatic set-aside: {quarantine}. Archive: {archive}.\n"
     "Share to check by hand: {sample} %.\n{reason}",
     "fr": "Approuver cette politique ? Les plans qui la suivent pour chaque opération "
     "s'exécuteront sans vous demander.\nPlan de classement : version {taxonomy}. Confiance de "
     "classement d'au moins {confidence}.\nRenommages : {naming} (au plus {length} caractères, "
-    "confiance d'au moins {rename}). Mise à la corbeille automatique : {trash}. Mise à l'écart "
+    "confiance d'au moins {rename}, même pour ce qu'un modèle a lu). Mise à la corbeille automatique : {trash}. Mise à l'écart "
     "automatique : {quarantine}. Archivage : {archive}.\nPart à vérifier à la "
     "main : {sample} %.\n{reason}",
     "de": "Diese Richtlinie genehmigen? Pläne, die ihr in jedem Vorgang folgen, laufen ohne "
     "Rückfrage.\nAblageplan: Version {taxonomy}. Zuordnungssicherheit mindestens {confidence}."
-    "\nUmbenennen: {naming} (höchstens {length} Zeichen, Sicherheit mindestens {rename}). "
+    "\nUmbenennen: {naming} (höchstens {length} Zeichen, Sicherheit mindestens {rename}, "
+    "auch für das, was ein Modell gelesen hat). "
     "Automatisch in den Papierkorb: {trash}. Automatisch zurückstellen: {quarantine}. "
     "Archivieren: {archive}.\nVon Hand zu prüfender Anteil: {sample} %.\n{reason}",
 }

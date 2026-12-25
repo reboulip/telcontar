@@ -35,7 +35,8 @@ description: Build the classification plan (taxonomy) of a telcontar knowledge b
    Read the rows with `placement_suggest` and that `run_id`; show the counts, and the undecided ones
    (`undecided_only`) when the user asks. Improve the `match` rules if many stay undecided, and run it again.
 7. Simulate: `placement_plan` with a `rationale`, then `plan_preview`. Show the folders created,
-   what moves, the checks. Nothing has changed yet.
+   what moves, the checks. Nothing has changed yet. If `unsure` is above 0, call `placement_review`
+   once with the `run_id`: the user files those documents there, then plan again.
 8. The user approves in the view or the page (approving applies the plan), or when you call
    `plan_apply` with the `confirm_token`. With a link, call `plan_wait` for their answer; a
    rejection note says what to change: make a better plan, or ask. If the answer is

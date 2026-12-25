@@ -15,6 +15,7 @@ the live base, so a scan that ran meanwhile cannot make it serve a changed docum
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 from collections.abc import Callable
@@ -400,7 +401,15 @@ def _finish(
             user_price,
         )  # it loads the engine: not for the MCP server
 
-        tokens, price = budget.runtime_tokens(cost, params.depth), user_price(engine.config)
+        depth, known = _depth_key(params.depth, params.selection), 0
+        if items:
+            from telcontar.agent import driver
+            from telcontar.agent.client import EngineClient
+
+            client, run_id = EngineClient(engine, driver.JOB_ACTOR), params.selection.placement_run
+            sent = asyncio.run(driver.reference(client, kb.settings.kb_id, depth, run_id))
+            known = len(sent) // 4
+        tokens, price = budget.runtime_tokens(cost, depth, known), user_price(engine.config)
         out = cost.output_tokens
         estimate["runtime_tokens"] = tokens
         estimate["runtime_price_usd"] = (

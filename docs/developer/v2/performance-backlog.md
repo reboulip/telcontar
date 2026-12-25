@@ -16,8 +16,8 @@ below are the places where telcontar still breaks this rule, or pays a start-up 
 
 ## Measurements to start from
 
-Linux container, 2 cores, 4 GB, synthetic corpora, 2026-12-22. **Nothing was measured on Windows**, where
-the antivirus and forced disk writes often weigh more: measure there first.
+Linux container, 2 cores, 4 GB, synthetic corpora, 2026-12-22. Only the plan of renames below was
+measured on Windows, where the antivirus and forced disk writes often weigh more: measure there first.
 
 | What | Today | Floor or target |
 |---|---|---|
@@ -28,6 +28,17 @@ the antivirus and forced disk writes often weigh more: measure there first.
 | `doc.text` of a known document | 28 ms at 2,000 documents, 150 ms at 10,000 | the same at both sizes |
 | `kb.status` | 0.24 s, then 1.2 s | – |
 | One page of `doc.list` | 0.1 s, then 0.5 s | the same at both sizes |
+
+A plan of 1,700 renames in one folder (`python -m benchmarks.renames`, run by `ci-windows.yml` too), 2026-12-25:
+
+| Machine | `plan.preview` | `plan.apply` | `plan.undo` |
+|---|---|---|---|
+| Linux container | 3.5 s | 9.3 s | 8.1 s |
+| Windows x64, GitHub runner | 5.2 s | 17.7 s | 17.1 s |
+| Windows ARM64, GitHub runner | 6.0 s | 18.3 s | 15.9 s |
+
+At Gate G4, before the fix of 2026-12-24, 1,707 moves took 15 minutes on a Windows PC. The runners exclude `C:\`
+from the antivirus: a PC can be slower.
 
 ## P1 — Reads that do not load the whole base
 

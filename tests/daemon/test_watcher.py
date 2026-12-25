@@ -99,6 +99,15 @@ async def test_a_burst_of_writes_is_one_batch_and_one_scan(tct_home: Path, base:
         assert {f"inbox/new-{n}.txt" for n in range(20)} <= paths
 
 
+async def test_a_short_pause_does_not_cut_a_burst(tct_home: Path, base: Path) -> None:
+    async with _watching(tct_home, base) as (_client, _watchers, recorder, _kb):
+        for number in range(4):  # a slow copy: `watchfiles` alone cuts after 50 ms of quiet
+            put(base, f"inbox/slow-{number}.txt", f"copy {number}")
+            await asyncio.sleep(0.12)
+        await settle(DEBOUNCE * 4)
+        assert len(recorder.of("kb.dirty")) <= 2
+
+
 async def test_an_auto_scan_does_not_trigger_another_one(tct_home: Path, base: Path) -> None:
     async with _watching(tct_home, base) as (_client, watchers, recorder, kb):
         put(base, "one-file.txt", "a change")

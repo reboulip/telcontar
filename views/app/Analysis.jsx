@@ -71,6 +71,8 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
   }, []);
   useEffect(() => {
     if (asked || moved.current) box.current?.focus();
+  }, [phase, shown?.stopping]); // the button the user pressed goes: the panel takes the focus
+  useEffect(() => {
     if (phase !== "choose") return;
     session.call("runtime.providers", {}).then(
       (found) => live.current && setReady(found.providers.some((row) => row.active && row.has_key)),
@@ -88,7 +90,6 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
   };
   const prepare = () => {
     if (sent.current) return undefined;
-    moved.current = true;
     return act(async () => {
       const job_id = await ask("kb.analyze", { kb, depth, embedded: true });
       talk.analysis = { prepare: job_id, depth };
@@ -106,8 +107,14 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
     }, shown);
   };
   const stop = () => {
-    setShown({ ...shown, stopping: true });
-    session.call("job.cancel", { job_id: shown.job_id }).catch((error) => setNote(problem(error)));
+    const { job_id } = shown;
+    const stopping = (value) => setShown((now) => (now?.job_id === job_id ? { ...now, stopping: value } : now));
+    stopping(true);
+    setNote("");
+    session.call("job.cancel", { job_id }).catch((error) => {
+      setNote(problem(error));
+      stopping(false); // the user can try again
+    });
   };
   const close = () => {
     talk.analysis = null;
@@ -116,7 +123,15 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
     navigate({ screen: "dashboard" });
   };
   const button = (name, onClick, kind = "") => (
-    <button type="button" class={kind} data-testid={`analysis-${name}`} onClick={onClick}>
+    <button
+      type="button"
+      class={kind}
+      data-testid={`analysis-${name}`}
+      onClick={() => {
+        moved.current = true;
+        return onClick();
+      }}
+    >
       {t(`analysis.${name}`)}
     </button>
   );
@@ -202,13 +217,13 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
       </>
     );
   } else {
-    const again = result.stopped !== "done" || result.failed > 0;
+    const again = result.stopped !== "done";
     body = (
       <>
         <p>{t(`analysis.end_${result.stopped}`)}</p>
         <ul data-testid="analysis-report">
           <li>{t("analysis.read", { count: result.items - result.failed })}</li>
-          {result.failed > 0 && <li>{t("analysis.unfinished")}</li>}
+          {result.failed > 0 && <li>{t("analysis.unfinished", { count: result.failed })}</li>}
           {result.remaining > 0 && <li>{t("analysis.remaining", { count: result.remaining })}</li>}
           <li>
             {t("analysis.spent", { tokens: number(result.total_tokens) })}{" "}

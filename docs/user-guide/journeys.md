@@ -6,7 +6,7 @@ and **tools** (to act). You can start one:
 
 - in your AI runtime: ask for it in your own words, or start its prompt (in Claude Code, prompts
   are slash commands such as `/mcp__telcontar__discover`);
-- in the local app: **Dialogue**, pick the journey, then **Send** (this uses the
+- in the local app: **Conversations** (or a journey on the **Dashboard**), pick the journey, then **Send** (this uses the
   built-in runtime). You can add your own words; only a question needs them.
   Ctrl+Enter (Cmd+Enter on a Mac) also sends;
 - for some journeys, from the command line or the Windows right-click menu.
@@ -17,7 +17,7 @@ through a [plan](how-it-works.md#plans).
 | Journey | Prompt | Skill | Command line |
 |---|---|---|---|
 | [Discovery](#discovery) | `discover` | `tct-discover` | `tct sample` |
-| [Dialogue](#dialogue) | `ask` | `tct-dialogue` | — |
+| [Conversations](#dialogue) | `ask` | `tct-dialogue` | — |
 | [Taxonomy](#taxonomy) | `taxonomy` | `tct-taxonomy` | `tct taxonomy show`, `tct taxonomy validate` |
 | [Ventilation](#ventilation) | `ventilate` | `tct-ventilate` | `tct ventilate` |
 | [Bundles](#bundles) | `bundles` | `tct-bundles` | `tct contradictions` |
@@ -51,9 +51,9 @@ you agree. The result is the base's **identity sheet**, in a marked block of the
 `README.md`. A session can be resumed later.
 
 On Windows, **Telcontar → Discover this folder** in the right-click menu makes the folder a base
-if needed, scans it, and opens the app's dialogue on this journey.
+if needed, scans it, and opens the app's conversations on this journey.
 
-## Dialogue
+## Conversations {#dialogue}
 
 **Goal:** ask the base questions in plain language and get answers with their sources.
 
@@ -111,8 +111,27 @@ filings applies alone. Otherwise the command stops with the plan id, and the pla
 prints the operations to check by hand and the `tct undo` hint. A plan holds at most 10,000
 operations: on a larger base, run the command again after each plan.
 
+**Names.** With an approved [naming convention](approval-policy.md#rename-by-a-convention), the plan
+also renames each document it files, and the new ones it cannot file yet. A document with a missing or unsure field is filed and keeps its
+name. In the plan, a document moved and renamed is one line. Take it out, and its move, category and new
+name are dropped together; send it to another folder, and it keeps the new name. The command counts both
+("12 moves, 9 renames"). For the whole base, use `tct rename`.
+
+**Registers.** Then `tct ventilate` looks at the [registers](#registers) you exported before and adds what
+the new documents bring. It names the ones it leaves to you: those you edited, and those in a folder of the
+base. It also says how many new documents are not analysed: only an analysis fills the names and the registers.
+
 **Calibration** compares each stage with the filings you chose. A stage's threshold becomes the
 lowest confidence from which it is right at least 95 % of the time, over at least 20 cases.
+
+With an assistant, the review opens once per run, after the last batch of proposals. In the app, the
+page of an applied plan has an **Undo** button.
+
+**In the review view** each row has the proposed folder selected. Tick the rows you agree with, or
+pick another folder, which ticks the row too; a group has its own list for all its rows. Nothing is
+saved until you press the button at the bottom (**Confirm 12 placements**). If a proposal changed
+meanwhile, the view says how many decisions were not saved. The review of capitalisation and of
+bundles works the same way.
 
 On Windows, **Telcontar → Ventilate new files** in the right-click menu scans the base and runs
 the local stages on that folder. When a plan waits for you, the app opens on its plans screen.
@@ -172,8 +191,12 @@ without reading any content again. It changes nothing.
 | open contradictions that change which document to read | `bundles`, `tct contradictions` |
 | documents outside the taxonomy | `ventilate` |
 | paths over 260 characters (or 400 within the base) | — |
-| names that are not portable or do not follow the naming convention | — |
+| names that are not portable or do not follow the naming convention | the `check` prompt or [`tct rename`](approval-policy.md#rename-by-a-convention), for the convention |
 | folders with low reliability | analysis (`tct analyze`) |
+
+**Names.** The assistant proposes one naming convention, not a list of renames. You see examples, then
+approve or ask for another form; the renames then run at once. See
+[Rename by a convention](approval-policy.md#rename-by-a-convention).
 
 ## Prepare a profile
 

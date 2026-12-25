@@ -1,7 +1,7 @@
 // The app page: its session, its first run, its screens, and the views it opens as the user.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { App, KEEP_ALIVE_MS, parseRoute, routeOf } from "../app/App.jsx";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App, KEEP_ALIVE_MS, after, parseRoute, routeOf } from "../app/App.jsx";
 import { Bases } from "../app/Bases.jsx";
 import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
@@ -183,6 +183,32 @@ describe("app", () => {
     await waitFor(() => expect(screen.getByTestId("text").value).toBe(""));
   });
 
+  it("offers the way back to a conversation only to who comes from it", () => {
+    const go = (...hashes) => hashes.map(parseRoute).reduce(after).from || "";
+    expect(go("#/K1/dialogue/C1", "#/K1/settings/profile")).toBe("C1");
+    expect(go("#/K1/dialogue/C1", "#/K1/plans/P1", "#/K1/plans")).toBe("C1");
+    expect(go("#/K1/dialogue/C1", "#/K1/plans/P1", "#/K1/journal")).toBe("");
+    expect(go("#/K1/dialogue", "#/K1/plans")).toBe("");
+    expect(go("#/K1/dialogue/discover", "#/K1/plans")).toBe("");
+    expect(go("#/K1/dialogue/C1", "#/K2/plans")).toBe("");
+  });
+
+  it("shows the way back, and clears the refused folder with the screen", async () => {
+    const session = fakeSession("en", []);
+    const where = env("#/K1/dialogue/C1");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("text"));
+    where.location.hash = "#/K1/journal";
+    fireEvent.click(await waitFor(() => screen.getByTestId("to-dialogue")));
+    expect(where.location.hash).toBe("#/K1/dialogue/C1");
+    await waitFor(() => screen.getByTestId("to-chats"));
+    session.onRefused("/base");
+    await waitFor(() => screen.getByTestId("allow-folders"));
+    where.location.hash = "#/K1/journal";
+    await waitFor(() => screen.getByTestId("to-dialogue"));
+    await waitFor(() => expect(screen.queryByTestId("allow-folders")).toBe(null));
+  });
+
   it("needs a base for a base's screens", async () => {
     render(<App open={async () => fakeSession("en", [])} env={env("#/-/plans")} />);
     await waitFor(() => screen.getByTestId("no-base"));
@@ -338,8 +364,31 @@ describe("bases and journal", () => {
   }
   const base = {
     "settings.get": { language: "en", routing: {}, egress: {}, approval_mode: "policy" },
-    "kb.open": { kb_id: "K2" },
+    // as the engine: a base's id is known only once its folder was opened
+    "kb.open": ({ path }) => {
+      if (path.startsWith("/")) known.add(path === "/old" ? "K1" : "K2");
+      else if (!known.has(path)) throw Object.assign(new Error("no base"), { code: "kb_not_found" });
+      return { kb_id: path };
+    },
   };
+  const known = new Set();
+  beforeEach(() => {
+    known.clear();
+    known.add("K1"); // a base of the list was opened before
+  });
+
+  it("offers the journeys on the dashboard, and opens the conversation on the one picked", async () => {
+    const where = env("#/K1/dashboard");
+    const { call } = fakeSession("en", []);
+    const answer = async (method, params) =>
+      method === "view.load" ? { view: params.view, id: params.id, kb: params.kb, lang: "en", data: status } : call(method, params);
+    const view = (name, id, kb) => appTransport({ view: name, id, kb, call: answer });
+    render(<App open={async () => ({ call: answer, view })} env={where} />);
+    await waitFor(() => screen.getByTestId("journeys"));
+    expect(screen.getByTestId("nav-dialogue").textContent).toBe("Conversations");
+    fireEvent.click(screen.getByText("File the documents"));
+    await waitFor(() => expect(where.location.hash).toBe("#/K1/dialogue/ventilate"));
+  });
 
   it("creates a base, scans it and opens its dashboard", async () => {
     const calls = [];
@@ -350,7 +399,7 @@ describe("bases and journal", () => {
         "kb.list": () => ({ bases: listed }),
         "kb.init": () => {
           listed = [{ kb_id: "K2", name: "New", root: "/n", exists: true }];
-          return { kb_id: "K2" };
+          return { kb_id: "K2", root: "/n" };
         },
         "kb.scan": { job_id: "J1" },
         "job.status": { job_id: "J1", state: "succeeded", result: {} },
@@ -406,7 +455,7 @@ describe("bases and journal", () => {
         ...base,
         "kb.list": { bases: [] },
         "kb.init": old,
-        "kb.migrate": { kb_id: "K1", status: "migrated" },
+        "kb.migrate": { kb_id: "K1", root: "/old", status: "migrated" },
         "kb.scan": { job_id: "J1" },
         "job.status": { state: "succeeded", result: {} },
       },
@@ -456,6 +505,18 @@ describe("bases and journal", () => {
     await waitFor(() => screen.getByTestId("allow-folders"));
     fireEvent.click(screen.getByTestId("nav-bases"));
     await waitFor(() => expect(screen.queryByTestId("allow-folders")).toBe(null));
+  });
+
+  it("starts the journey an empty screen talks about", async () => {
+    const answers = { ...base, "kb.list": { bases: [{ kb_id: "K1", name: "P", root: "/p", exists: true }] }, "plan.list": { plans: [], skipped: 0 }, "kb.policy": { versions: [] }, "view.load": { view: "taxonomy", id: "current", kb: "K1", lang: "en", data: { taxonomy: null } } };
+    for (const [screenId, journey] of [["plans", "ventilate"], ["taxonomy", "taxonomy"]]) {
+      const where = env(`#/K1/${screenId}`);
+      render(<App open={async () => scripted({ ...answers, "runtime.chats": { chats: [] }, "runtime.providers": { providers: [] } }, [])} env={where} />);
+      await waitFor(() => screen.getByTestId("start"));
+      fireEvent.click(screen.getByTestId("start"));
+      expect(where.location.hash).toBe(`#/K1/dialogue/${journey}`);
+      cleanup();
+    }
   });
 
   it("undoes an applied plan and restores a trash batch, never purges", async () => {

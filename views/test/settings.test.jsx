@@ -262,6 +262,35 @@ describe("profile editor", () => {
     await waitFor(() => expect(screen.getByTestId("profile-body").value).toBe(""));
   });
 
+  it("keeps what the user did not save, but never over a file that changed", async () => {
+    const header = { schema: 1, id: "generic_local", version: 1, extends: "generic" };
+    let file = { profile: "local", header, body: "", digest: "d1", builtins: ["generic"], json_schema: schema };
+    const session = world([], {
+      "profile.get": () => file,
+      "profile.save": (p) => {
+        if (p.digest !== file.digest) throw Object.assign(new Error("stale"), { code: "invalid_argument", data: { reason: "stale_digest" } });
+        return (file = { ...file, ...p, digest: "d2" });
+      },
+    });
+    const body = async () => {
+      cleanup();
+      render(<App open={async () => session} env={env("#/K1/settings/profile")} />);
+      return (await waitFor(() => screen.getByTestId("profile-body"))).value;
+    };
+    const type = (value) => fireEvent.input(screen.getByTestId("profile-body"), { target: { value } });
+    await body();
+    type("Mine.");
+    expect(await body()).toBe("Mine.");
+    fireEvent.click(screen.getByTestId("save-profile"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("Profile saved."));
+    type("Mine again.");
+    file = { ...file, body: "Changed elsewhere.", digest: "d3" };
+    expect(await body()).toBe("Mine again.");
+    fireEvent.click(screen.getByTestId("save-profile"));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toContain("The file changed"));
+    expect(await body()).toBe("Changed elsewhere.");
+  });
+
   it("builds lists, maps and either-or fields from the schema", () => {
     let value = { schema: 1, id: "p", version: 1 };
     const words = { add: "Add", remove: "Remove", none: "(none)" };
@@ -318,7 +347,7 @@ describe("setup wizard", () => {
       "job.status": () => polls++ ? ended : { job_id: "J1", state: "running", progress: { done: 1, total: 6 } },
     });
     let polls = 0;
-    const ended = { job_id: "J1", state: "succeeded", result: { steps: [{ name: "base", changes: [], notes: ["a first discovery reads about 8 of its 8 documents"] }] } };
+    const ended = { job_id: "J1", state: "succeeded", result: { steps: [{ name: "base", changes: [], notes: ["a first discovery reads about 8 of its 8 documents"] }], kb_id: "K1" } };
     const where = env("#/-/settings");
     render(<App open={async () => session} env={where} />);
     await waitFor(() => screen.getByTestId("rerun-setup"));
@@ -371,7 +400,7 @@ describe("setup wizard", () => {
     }
     expect(screen.getByTestId("setup-done").textContent).toContain("a first discovery reads about 8");
     fireEvent.click(screen.getByTestId("setup-finish"));
-    await waitFor(() => expect(where.location.hash).toBe("#/-/settings"));
+    await waitFor(() => expect(where.location.hash).toBe("#/K1/dashboard")); // the base it made
   });
 
   it("offers the right-click menu on Windows, ticked, until it is there", async () => {

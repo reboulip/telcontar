@@ -195,3 +195,18 @@ def test_the_profile_prompt_names_tools_that_exist_and_leaves_saving_to_the_user
     tools = set(re.findall(r"\b(?:doc|discovery|profile)_[a-z_]+\b", text))
     assert {"profile_draft", "discovery_sample"} <= tools <= TOOLS, tools - TOOLS
     assert "SHEET" in text and "check.valid" in text and "tct-profile" in text
+
+
+def tool_first(text: str) -> bool:
+    """Most clients show no resource to the model (issue #94): the tool comes before the address."""
+    return "tct://" not in text or -1 < text.find("kb_read") < text.find("tct://")
+
+
+def test_every_text_for_a_model_names_the_tool_before_the_resource() -> None:
+    texts = {f"instructions {lang}": text for lang, text in INSTRUCTIONS.items()}
+    for name in prompts.ENABLED:
+        for lang in LANGUAGES:
+            texts[f"{name} {lang}"] = prompts.prompt_text(name, lang, None, "")
+    for path in SKILLS.rglob("*.md"):
+        texts[str(path)] = path.read_text(encoding="utf-8")
+    assert [name for name, text in texts.items() if not tool_first(text)] == []

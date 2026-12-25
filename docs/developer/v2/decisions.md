@@ -1047,6 +1047,55 @@ it does not follow the notebook, and it must be made again after a change.
 
 ---
 
+### ADR-44 — A naming convention approved is a decision taken
+
+**Status:** Accepted 2026-12-24 (user decision, issue #97), implemented in `telcontar.core.policy`,
+`telcontar.core.conformance`, `telcontar.core.decided` and `telcontar.core.naming`. It amends ADR-40
+(plans that run without another approval) and ADR-30 (the `policy` mode).
+**Context.** A naming convention could be approved only with a folder plan. Even then, a rename waited for a
+person as soon as a model had read one of its fields.
+**Decision.**
+
+1. **A convention alone.** `structure` is optional in a policy: a person can approve a naming convention with
+   no folder plan. Only a person approves.
+2. **No other rule comes with it.** `policy.propose` with a `naming` and no `structure` keeps only the
+   `naming` and the `rename_min_confidence` sent (not sent: the approved one stays); any other rule is left out, with or without a policy in
+   force, because the approval form shows the naming only. While a policy is in force, the proposal is that
+   policy with these two replaced: the filing, trash, quarantine and archive rules stay. With none, there are
+   no criteria. If filing rules came in force after a naming-only proposal was made, approving it is refused
+   (`filing_rules_in_force`): propose again.
+3. **Validating a taxonomy keeps a convention approved alone:** the default policy, with that naming and its
+   thresholds.
+4. **The language of the labels.** The proposal stores `naming.lang` (the base's language, else the user's,
+   else English), set by the server, never by the caller. `{type}` renders as the label of the type in that
+   language, so the wanted names do not change with the reader's language.
+5. **What a model read counts.** With `naming.lang`, any field counts from `rename_min_confidence` (0.8 by
+   default), whoever filled it, also in a plan that mixes renames with moves: such a plan runs alone in
+   `policy` mode when every operation conforms.
+6. **Plans of renames only, all conforming,** need no approval in `policy` mode (recorded as run by the
+   policy, with its sample to check by hand) nor in `destructive_only` (recorded as decided). They wait in
+   `always` mode, and when the machine policy sets `always` or `destructive_only`. In `destructive_only`, a
+   plan that mixes renames with anything else waits.
+7. **Earlier conventions.** A convention approved before has no `lang`: same digest, still approved, same
+   narrow rules (`{type}` is the id, a field a model filled never counts). Approving again gives the new rules.
+8. `kb.check` does not report a name that is the wanted one plus the number that a collision added
+   (`name (2).pdf`).
+
+A different name, a missing field, or a field below the threshold always waits for a person.
+
+**As built.** `policy.propose` with a naming also returns `examples`, `to_rename` and `left_aside`. The command
+`naming.apply` and `tct rename` rename the documents by the convention in force ([Daemon and
+CLI](specs/daemon-cli.md#tct-rename)). No MCP tool is `naming.apply` itself; it runs right after a person
+approves the naming, in the form of `policy_propose` (a proposal with no `structure`) or with the *Approve
+and rename* button of the policy view ([MCP surface](specs/mcp-surface.md#mcp-apps)). `placement.plan` also
+adds the rename of each document it files, and of the new ones it does not file, when the fields are sure enough.
+
+**Known limits.** A model states the confidence of the fields it reads: a wrong value at or above the
+threshold renames a file with no person. The control sample (`policy` mode only), `tct undo` and the history
+remain.
+
+---
+
 ## Minor decisions from the register
 
 | Q | Decision |

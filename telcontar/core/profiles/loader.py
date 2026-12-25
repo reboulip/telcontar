@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from pydantic import ValidationError
@@ -29,6 +29,9 @@ from telcontar.core.profiles.model import ProfileDoc, label_text
 from telcontar.core.provenance import DEFAULT_WEIGHTS, FieldSource
 from telcontar.core.repository.layout import Layout
 from telcontar.core.userconfig import Language
+
+if TYPE_CHECKING:
+    from telcontar.core.repository.base import KnowledgeBase
 
 MAX_BYTES = yamlfile.MAX_BYTES
 MAX_DEPTH = 8
@@ -204,6 +207,14 @@ def builtin_ids() -> tuple[str, ...]:
     return tuple(
         sorted(Path(item.name).stem for item in folder.iterdir() if item.name.endswith(".md"))
     )
+
+
+def type_labels(kb: KnowledgeBase, lang: str | None) -> dict[str, str]:
+    """The label in ``lang`` of each document type of the base's profile; empty without ``lang``."""
+    if lang is None:
+        return {}
+    types = load_profile(kb.settings.profile, root=kb.root).doc.document_types
+    return {item.id: label_text(item.label, lang, item.id) for item in types}
 
 
 def load_profile(ref: str, *, root: Path | None = None) -> Profile:

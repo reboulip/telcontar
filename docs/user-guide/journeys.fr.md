@@ -6,7 +6,7 @@ Chaque parcours a un **prompt** (pour le lancer), une **compétence** (*skill*, 
 
 - dans votre assistant d'IA : demandez avec vos mots, ou lancez son prompt (dans Claude Code, une commande comme
   `/mcp__telcontar__discover`) ;
-- dans l'application : **Dialogue**, choisissez le parcours, puis **Envoyer** (avec l'assistant intégré). Vous pouvez
+- dans l'application : **Conversations** (ou un parcours sur le **Tableau de bord**), choisissez le parcours, puis **Envoyer** (avec l'assistant intégré). Vous pouvez
   ajouter vos mots ; seule une question en a besoin. Ctrl+Entrée (Cmd+Entrée sur un Mac) envoie aussi ;
 - pour certains, depuis la ligne de commande ou le clic droit de Windows.
 
@@ -16,7 +16,7 @@ par un [plan](how-it-works.md#plans).
 | Parcours | Prompt | Compétence | Ligne de commande |
 |---|---|---|---|
 | [Découverte](#discovery) | `discover` | `tct-discover` | `tct sample` |
-| [Dialogue](#dialogue) | `ask` | `tct-dialogue` | — |
+| [Conversations](#dialogue) | `ask` | `tct-dialogue` | — |
 | [Plan de classement](#taxonomy) | `taxonomy` | `tct-taxonomy` | `tct taxonomy show`, `tct taxonomy validate` |
 | [Rangement](#ventilation) | `ventilate` | `tct-ventilate` | `tct ventilate` |
 | [Regroupement](#bundles) | `bundles` | `tct-bundles` | `tct contradictions` |
@@ -49,9 +49,9 @@ soyez d'accord. Le résultat est la **fiche d'identité** de la base, dans un bl
 Une session peut reprendre plus tard.
 
 Sous Windows, **Telcontar → Découvrir ce dossier** (clic droit) fait du dossier une base au besoin, le scanne, et
-ouvre le dialogue de l'application sur ce parcours.
+ouvre les conversations de l'application sur ce parcours.
 
-## Dialogue {#dialogue}
+## Conversations {#dialogue}
 
 **But :** interroger la base avec vos mots et obtenir des réponses avec leurs sources.
 
@@ -109,8 +109,28 @@ s'applique seul. Sinon la commande s'arrête avec l'id du plan, et le plan vous 
 contrôler et la commande `tct undo`. Un plan contient au plus 10 000 opérations : sur une base plus grande, relancez
 la commande après chaque plan.
 
+**Les noms.** Avec une [convention de nommage](approval-policy.md#rename-by-a-convention) approuvée, le plan
+renomme aussi chaque document qu'il classe, et les nouveaux qu'il ne peut pas encore classer. Un document dont un champ manque ou n'est pas sûr est classé et
+garde son nom. Dans le plan, un document déplacé et renommé tient sur une ligne. Retirez-le : son
+déplacement, sa catégorie et son nouveau nom sont retirés ensemble. Envoyez-le dans un autre dossier : il
+garde le nouveau nom. La commande compte les deux (« 12 moves, 9 renames »). Pour toute la base, utilisez `tct rename`.
+
+**Les registres.** Ensuite, `tct ventilate` regarde les [registres](#registers) que vous avez déjà exportés et y ajoute
+ce que les nouveaux documents apportent. Il nomme ceux qu'il vous laisse : ceux que vous avez modifiés, et ceux
+d'un dossier de la base. Il dit aussi combien de nouveaux documents ne sont pas analysés : seule une analyse
+remplit les noms et les registres.
+
 **L'étalonnage** compare chaque étape aux rangements que vous avez choisis. Le seuil d'une étape devient la plus basse
 confiance à partir de laquelle elle a raison au moins 95 fois sur 100, sur 20 cas au moins.
+
+Avec un assistant, la revue s'ouvre une seule fois par passage, après le dernier lot de propositions. Dans
+l'application, la page d'un plan appliqué a un bouton **Annuler**.
+
+**Dans la revue**, chaque ligne a le dossier proposé déjà choisi. Cochez les lignes qui vous conviennent, ou
+choisissez un autre dossier, ce qui coche aussi la ligne ; un groupe a sa propre liste pour toutes ses lignes.
+Rien n'est enregistré avant le bouton du bas (**Confirmer 12 classements**). Si une proposition a changé entre
+temps, la page dit combien de décisions ne sont pas enregistrées. La revue de la capitalisation et celle des
+groupes fonctionnent de même.
 
 Sous Windows, **Telcontar → Classer les nouveaux fichiers** (clic droit) scanne la base et lance les étapes locales
 sur ce dossier. Quand un plan vous attend, l'application s'ouvre sur l'écran Plans.
@@ -167,8 +187,12 @@ contenu. Il ne change rien.
 | contradictions ouvertes qui changent le document à lire | `bundles`, `tct contradictions` |
 | documents hors du plan de classement | `ventilate` |
 | chemins de plus de 260 caractères (ou 400 dans la base) | — |
-| noms non portables, ou hors de la convention de nommage | — |
+| noms non portables, ou hors de la convention de nommage | le prompt `check` ou [`tct rename`](approval-policy.md#rename-by-a-convention), pour la convention |
 | dossiers peu fiables | l'analyse (`tct analyze`) |
+
+**Les noms.** L'assistant propose une convention de nommage, pas une liste de renommages. Vous voyez des
+exemples, puis vous approuvez ou demandez une autre forme ; les renommages partent alors aussitôt. Voir
+[Renommer selon une convention](approval-policy.md#rename-by-a-convention).
 
 ## Préparer un profil {#prepare-profile}
 
@@ -177,7 +201,7 @@ contenu. Il ne change rien.
 L'assistant lit la fiche d'identité et un petit échantillon, puis rédige un brouillon de [profil](profiles.md). Vous seul
 pouvez l'enregistrer : voir [Préparer un profil avec l'assistant](profiles.md#prepare-with-assistant).
 
-## Registres
+## Registres {#registers}
 
 `tct export` écrit quatre registres d'après la mémoire de la base, sans modèle : **décisions**, **glossaire** (concepts
 validés), **acteurs** et **chronologie**, plus `INDEX.md` et `manifest.json` à la demande. Ils vont dans

@@ -289,6 +289,32 @@ async def test_a_policy_is_approved_in_the_form_or_stays_a_proposal(
         shown = await client.read_resource("tct://kb/policy")
         assert '"approved": 1' in shown.contents[0].text.replace('":1', '": 1')
 
+        naming = {"policy": {"naming": {"pattern": "{date} {title}"}}, "rationale": "names"}
+        rows = (await client.call_tool("doc_list", {})).structured_content["items"]
+        doc = next(row for row in rows if row["path"] == "docs/file-0.txt")["doc_id"]
+        fields = {
+            "date": {
+                "value": "2025-03-01",
+                "source": "excerpt",
+                "confidence": 0.9,
+                "producer": "m@1",
+            },
+            "title": {"value": "Lease", "source": "excerpt", "confidence": 0.9, "producer": "m@1"},
+        }
+        written = await client.call_tool("doc_set_metadata", {"doc": doc, "fields": fields})
+        assert not written.is_error, written.content
+        named = await client.call_tool("policy_propose", naming)
+        assert named.structured_content["approval"] == "approved", named.structured_content
+        message = form.questions[-1].message
+        assert "{date} {title}" in message
+        assert (
+            "renamed at once: 1." in message and "docs/file-0.txt → 2025-03-01 Lease.txt" in message
+        )
+        started = named.structured_content["renamed"]  # one approval: the renames run at once
+        assert (started["renames"], started["approval_required"]) == (1, False)
+        await client.call_tool("job_status", {"job_id": started["job_id"]})
+        assert (base / "docs" / "2025-03-01 Lease.txt").is_file()
+
 
 async def test_human_placements_are_relayed_from_the_chat_with_no_form(
     daemon_home: TctHome, tmp_path: Path

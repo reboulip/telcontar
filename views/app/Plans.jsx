@@ -13,7 +13,11 @@ export function Plans(props) {
     : session.view("plan", route.obj, kb);
   return (
     <Opened t={t} navigate={navigate} to={t("app.plans")}>
-      <PlanReview key={route.obj} transport={transport} />
+      <PlanReview
+        key={route.obj}
+        transport={transport}
+        undo={policy ? undefined : () => session.call("plan.undo", { kb, plan_id: route.obj })}
+      />
     </Opened>
   );
 }
@@ -28,6 +32,11 @@ function PlanList({ session, kb, navigate, t }) {
       <p class="lead" data-testid={nothing ? "empty" : undefined}>
         {t(nothing ? "app.no_plan" : "app.plans_about")}
       </p>
+      {nothing && (
+        <button type="button" class="main" data-testid="start" onClick={() => navigate({ screen: "dialogue", obj: "ventilate" })}>
+          {t("dialogue.journey_ventilate")}
+        </button>
+      )}
       {!nothing && <PendingList found={found} navigate={navigate} t={t} />}
       {found.rejected.length > 0 && (
         <details class="fold" data-testid="rejected">

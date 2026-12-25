@@ -40,7 +40,7 @@ tct install claude-code opencode   # en connecte un ou plusieurs
 | Assistant | Fichier de configuration |
 |---|---|
 | Claude Code | `~/.claude.json` |
-| Claude Desktop | `claude_desktop_config.json` dans le dossier `Claude` de vos données d'application (`%APPDATA%` sous Windows, `~/Library/Application Support` sous macOS) |
+| Claude Desktop | `claude_desktop_config.json` dans le dossier `Claude` de vos données d'application (`%APPDATA%` sous Windows, `~/Library/Application Support` sous macOS ; certaines installations Windows utilisent [un autre dossier](#claude-desktop-config-windows)) |
 | VS Code | `Code/User/mcp.json` dans vos données d'application |
 | opencode | `~/.config/opencode/opencode.json` |
 | Hermes Agent | `~/.hermes/config.yaml` |
@@ -64,6 +64,24 @@ suppression (`rm`, `rmdir`, `del`, `Remove-Item`…) et l'endroit où les coller
 - Telcontar ne modifie pas une compétence qui existe et diffère de la sienne : il la signale.
 - Les formats viennent de la documentation de chaque éditeur. Celui d'opencode est confirmé sous Windows ; une première
   installation réelle confirme les autres.
+
+### Claude Desktop sous Windows : où est la configuration {#claude-desktop-config-windows}
+
+Certaines installations Windows de Claude Desktop, dont la version du Microsoft Store, ne lisent pas
+`%APPDATA%\Claude`. `tct install` trouve le dossier seul : il prend le premier qui existe.
+
+1. `%LOCALAPPDATA%\Claude-Data\claude_<id>\`
+2. `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Roaming\Claude\`
+3. sinon `%APPDATA%\Claude\`
+
+### Autoriser les outils de telcontar une fois {#approve-tools}
+
+Claude Desktop demande avant d'utiliser un outil pour la première fois. Dans les réglages de
+l'extension ou du connecteur, vous pouvez toujours autoriser chaque outil. Nous le conseillons pour
+les outils qui ne font que lire (telcontar les marque en lecture seule). Pour les autres, c'est votre
+choix : ce réglage ne change pas l'[accord sur les plans](approval-policy.md) de telcontar, et un
+plan qui demande votre accord l'attend toujours. Dans Claude Code, une règle de permission de ses
+réglages nomme un outil `mcp__telcontar__<tool>`.
 
 ## Déconnecter un assistant
 
@@ -104,7 +122,7 @@ dans **Afficher d'autres options**. La commande écrit des clés dans le registr
 | Entrée | Effet |
 |---|---|
 | **Ouvrir le tableau de bord** | ouvre l'application sur le tableau de bord de la base qui contient le dossier (sinon, sur la liste des bases) |
-| **Découvrir ce dossier** | fait du dossier une base si aucune ne le contient, le scanne, et ouvre le dialogue sur la découverte |
+| **Découvrir ce dossier** | fait du dossier une base si aucune ne le contient, le scanne, et ouvre les conversations sur la découverte |
 | **Classer les nouveaux fichiers** | scanne la base et range les documents du dossier avec les étapes locales seulement ; il faut une base avec un plan de classement (sans lui, l'application s'ouvre sur ce parcours) |
 | **Ouvrir dans mon agent** | lance, dans le dossier, le premier assistant connecté trouvé dans votre PATH (Claude Code, opencode, VS Code, Hermes, Vibe) |
 

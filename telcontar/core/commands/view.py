@@ -46,6 +46,8 @@ class ViewData(BaseModel):
     data: dict[str, Any]
     opened: dict[str, Any] | None = None
     """What a read action opened (a record, a text); ``data`` is then empty: the view keeps its."""
+    then: dict[str, Any] | None = None
+    """What the second command of an action answered (``Action.then``)."""
 
 
 def _kb(ctx: CallContext) -> KnowledgeBase:
@@ -136,6 +138,8 @@ def view_act(ctx: CallContext, params: ActParams) -> ViewData:
         kb_id, lang = _kb(ctx).kb_id, _lang(ctx)
         return ViewData(view=params.view, id=params.id, kb=kb_id, lang=lang, data={}, opened=opened)
     _run(ctx, action.method, wire)
+    after = None
     if action.then is not None and (then := commands.get(action.then)) is not None:
-        _run(ctx, action.then, {k: v for k, v in wire.items() if k in then.params.model_fields})
-    return _data(ctx, params.view, params.id)
+        fields = then.params.model_fields
+        after = _run(ctx, action.then, {k: v for k, v in wire.items() if k in fields})
+    return _data(ctx, params.view, params.id).model_copy(update={"then": after})
