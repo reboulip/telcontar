@@ -6,6 +6,8 @@ import importlib.util
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("roadmap_sync", ROOT / "scripts" / "roadmap_sync.py")
 assert _spec and _spec.loader
@@ -75,3 +77,18 @@ def test_the_page_gives_the_decisions_and_receives_the_text() -> None:
 
 def test_the_real_roadmap_reads_without_a_double_label() -> None:
     assert sync.parse((ROOT / "ROADMAP.md").read_text(encoding="utf-8"))
+
+
+def test_a_label_of_an_archived_phase_is_not_used_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "ROADMAP.md").write_text(ROADMAP, encoding="utf-8")
+    archive = tmp_path / "docs" / "ROADMAP-ARCHIVE.md"
+    archive.write_text("- [x] BL45 · Images.\n- [x] AP1 · Acceptance.\n", encoding="utf-8")
+    empty = tmp_path / "empty"
+    empty.write_text("", encoding="utf-8")
+    monkeypatch.setattr(sync, "ROOT", tmp_path)
+    monkeypatch.setattr("sys.argv", ["roadmap_sync.py", *[str(empty)] * 3])
+    sync.main()
+    assert "Next free label: BL46" in capsys.readouterr().out
