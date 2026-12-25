@@ -149,14 +149,13 @@ def test_the_server_imports_nothing_heavy() -> None:
 
 
 async def test_the_first_answer_comes_fast_and_without_a_daemon(daemon_home: TctHome) -> None:
-    times: list[float] = []
-    while len(times) < 3 and min(times, default=3.0) >= 3.0:  # a busy runner can spoil one start
-        started = time.monotonic()
-        async with Client(server_params(daemon_home)) as client:
-            assert client.instructions
-            times.append(time.monotonic() - started)
-    # the budget gates are median < 2 s and worst < 3 s (slow test below)
-    assert min(times) < 3.0, times
+    started = time.monotonic()
+    async with Client(server_params(daemon_home)) as client:
+        assert client.instructions
+        elapsed = time.monotonic() - started
+    # wide on purpose: the suite runs in parallel on a busy runner. The slow test below holds the
+    # budget gates (median < 2 s, worst < 3 s)
+    assert elapsed < 10.0, elapsed
     assert daemon_pid(daemon_home) is None
 
 

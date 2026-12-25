@@ -82,7 +82,7 @@ protect the start time:
 
 - importing `telcontar.mcp.server` loads no engine, `duckdb`, `lxml`, `openpyxl`, `pypdfium2` or
   `onnxruntime`;
-- the first answer comes in under 3 s with no daemon started. The slow test
+- the first answer comes in under 10 s with no daemon started (wide: the suite runs in parallel). The slow test
   `test_twenty_starts_stay_near_the_budget` gates the median under 2 s and the worst under 3 s.
 
 The first budget was 1.5 s. Gate G2 (2026-12-08) raised it, because the SDK import alone takes 0.95 s.
