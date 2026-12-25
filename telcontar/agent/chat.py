@@ -121,7 +121,7 @@ def asker(
             while (answer := questions.answered(request_id)) is None:
                 try:
                     between()
-                except (JobCancelled, JobInterrupted):
+                except JobCancelled, JobInterrupted:
                     return ElicitResult(action="cancel")  # the turn's own loop then stops it
                 if waited >= ANSWER_WAIT_S:
                     return ElicitResult(action="cancel")

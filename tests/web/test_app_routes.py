@@ -72,6 +72,7 @@ def test_a_boot_code_opens_one_session_only(server: ViewServer) -> None:
         views.mint("app", "app", "", "", time.time()),
         "forged.code",
     ],
+    ids=["old", "view-link", "app-link", "forged"],  # the codes change at each run
 )
 def test_anything_but_a_fresh_boot_code_is_refused(server: ViewServer, code: str) -> None:
     assert session(server, code).status == 403

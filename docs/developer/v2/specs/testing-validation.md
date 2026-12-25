@@ -52,9 +52,10 @@ smoke test follows: `tct --version`, and an import of `lxml`, `openpyxl`, `pypdf
 
 - `uv.lock` holds one `onnxruntime` for all platforms, so `[tool.uv] required-environments` asks for a
   Windows ARM64 resolution (Python below 3.15).
-- `relate-db` has no ARM64 wheel: the job installs Rust and LLVM, and uv builds the sdist (about 6 minutes
-  the first time; the cache keeps the wheel).
-- x64 installs with `--python-preference only-managed`, because LadybugDB needs OpenSSL DLLs that a
+- `relate-db` has no ARM64 wheel: `.github/actions/relate-wheel` builds the sdist once (about 5 minutes) and
+  keeps the wheel in its own cache, by version. `relate-wheel.yml` fills the cache of `main`, which every
+  branch, tag and pull request can read.
+- Both install with `UV_PYTHON_PREFERENCE=only-managed`, because LadybugDB needs OpenSSL DLLs that a
   uv-managed Python ships ([POC-1](../poc/graph-engine.md)).
 - A broken install does not mark documents corrupt: an `ImportError` in the reader process becomes
   `TctError(internal)`.
@@ -73,12 +74,15 @@ failure tests the overflow path. Only `ci-windows.yml` exercises the real Window
 
 ### MCP facade startup
 
-`tests/mcp/test_server.py` drives `tct mcp` through a real stdio client and a real daemon. Two rules
+The MCP tests use the SDK client and a real daemon. Most run the facade in the test process
+(`in_memory` in `tests/mcp/conftest.py`), because each `tct mcp` process costs about 3 seconds. The tests
+about its start, arguments, folder and streams, and one journey per family, drive the real process over
+stdio (`server_params`). Two rules
 protect the start time:
 
 - importing `telcontar.mcp.server` loads no engine, `duckdb`, `lxml`, `openpyxl`, `pypdfium2` or
   `onnxruntime`;
-- the first answer comes in under 3 s with no daemon started. The slow test
+- the first answer comes in under 10 s with no daemon started (wide: the suite runs in parallel). The slow test
   `test_twenty_starts_stay_near_the_budget` gates the median under 2 s and the worst under 3 s.
 
 The first budget was 1.5 s. Gate G2 (2026-12-08) raised it, because the SDK import alone takes 0.95 s.

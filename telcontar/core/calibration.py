@@ -51,7 +51,7 @@ def _measured(kb: KnowledgeBase) -> dict[str, Any]:
     """``{taxonomy version: {thresholds, decisions, validated, at}}``."""
     try:
         data = json.loads((kb.local_dir / FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 

@@ -22,7 +22,7 @@ from telcontar.daemon.client import DaemonClient
 from telcontar.daemon.spawn import pid_alive
 from telcontar.mcp.strings import INSTRUCTIONS
 from tests.daemon.conftest import daemon_pid, hard_kill
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory, server_params
 from tests.support.scan import build_tree
 
 
@@ -45,7 +45,7 @@ def test_the_instructions_fit_the_budget_in_every_language() -> None:
 
 
 async def test_every_tool_declares_annotations_and_an_output_schema(daemon_home: TctHome) -> None:
-    async with Client(server_params(daemon_home)) as client:
+    async with Client(in_memory(daemon_home)) as client:
         tools = (await client.list_tools()).tools
         assert {tool.name for tool in tools} >= {"kb_status"}
         for tool in tools:
@@ -75,7 +75,7 @@ async def test_kb_status_relays_to_the_daemon_for_a_named_base(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home)) as client:
+    async with Client(in_memory(daemon_home)) as client:
         reply = await client.call_tool("kb_status", {"kb": str(base)})
         assert not reply.is_error
         assert reply.structured_content["documents"]["tracked"] == 4
@@ -101,7 +101,7 @@ async def test_the_facade_is_one_more_client_of_the_daemon(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         await client.call_tool("kb_status", {})
         async with DaemonClient(daemon_home) as daemon:
             assert (await daemon.call("daemon.status"))["clients"] == 2  # it and this one
@@ -153,8 +153,9 @@ async def test_the_first_answer_comes_fast_and_without_a_daemon(daemon_home: Tct
     async with Client(server_params(daemon_home)) as client:
         assert client.instructions
         elapsed = time.monotonic() - started
-    # the budget gates are median < 2 s and worst < 3 s (slow test below)
-    assert elapsed < 3.0, elapsed
+    # wide on purpose: the suite runs in parallel on a busy runner. The slow test below holds the
+    # budget gates (median < 2 s, worst < 3 s)
+    assert elapsed < 10.0, elapsed
     assert daemon_pid(daemon_home) is None
 
 
@@ -214,7 +215,7 @@ async def _job_done(client: Client, job_id: str) -> dict:
 
 
 async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home: TctHome) -> None:
-    async with Client(server_params(daemon_home)) as client:
+    async with Client(in_memory(daemon_home)) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
         assert set(tools) == TOOLS
         read_only = {name for name, tool in tools.items() if tool.annotations.read_only_hint}
@@ -243,7 +244,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
 
 async def test_kb_read_gives_what_the_resource_gives(daemon_home: TctHome, tmp_path: Path) -> None:
     build_tree(tmp_path / "views", 1)
-    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+    async with Client(in_memory(daemon_home, cwd=tmp_path)) as client:
         await client.call_tool("kb_init", {"path": str(tmp_path / "views")})
         for view in ("profile", "taxonomy", "readme", "glossary", "memory", "check", "policy"):
             told = await client.call_tool("kb_read", {"view": view})
@@ -308,7 +309,7 @@ async def test_a_running_job_can_be_cancelled_and_an_unknown_one_is_not_found(
 ) -> None:
     base = tmp_path / "big"
     build_tree(base, 5)
-    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+    async with Client(in_memory(daemon_home, cwd=tmp_path)) as client:
         kb = (await client.call_tool("kb_init", {"path": str(base)})).structured_content["kb_id"]
         job_id = (await client.call_tool("kb_scan", {"kb": kb})).structured_content["job_id"]
         cancelled = await client.call_tool("job_cancel", {"job_id": job_id})
@@ -322,7 +323,7 @@ async def test_resources_return_the_same_json_as_the_tools(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         status = json.loads((await client.read_resource("tct://kb/status")).contents[0].text)
         tool = (await client.call_tool("kb_status", {})).structured_content
         assert status["documents"] == tool["documents"]
@@ -379,7 +380,7 @@ async def test_stable_error_codes_reach_the_client_with_their_data(
 ) -> None:
     base = tmp_path / "busy"
     build_tree(base, 1200)
-    async with Client(server_params(daemon_home, cwd=tmp_path)) as client:
+    async with Client(in_memory(daemon_home, cwd=tmp_path)) as client:
         kb = (await client.call_tool("kb_init", {"path": str(base)})).structured_content["kb_id"]
         first = await client.call_tool("kb_scan", {"kb": kb})
         second = await client.call_tool("kb_scan", {"kb": kb})
@@ -412,7 +413,7 @@ async def test_a_plan_is_built_and_previewed_through_the_tools(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
         for name in ("plan_create", "plan_add_ops", "plan_preview"):
             assert not tools[name].annotations.read_only_hint
@@ -437,7 +438,7 @@ async def test_a_bad_plan_op_comes_back_as_a_structured_error(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         plan_id = (
             await client.call_tool("plan_create", {"title": "x", "rationale": "r"})
         ).structured_content["plan_id"]

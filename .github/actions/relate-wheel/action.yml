@@ -1,0 +1,54 @@
+name: relate-db wheel for Windows ARM64
+description: >
+  relate-db has no win_arm64 wheel on PyPI. Install it in the project's environment from a wheel kept in
+  its own cache, so that `uv sync` has nothing to build. On a miss, uv builds the sdist (hash pinned in
+  uv.lock) with Rust, and clang for ring: about 5 minutes. relate-wheel.yml fills the cache of main, which
+  every branch, tag and pull request can read. Call it after setup-uv and before `uv sync`.
+
+runs:
+  using: composite
+  steps:
+    - name: Version pinned in pyproject.toml
+      id: pin
+      shell: pwsh
+      run: |
+        $found = Select-String -Path pyproject.toml -Pattern '"relate-db==([0-9.]+)"'
+        if (-not $found) { throw 'relate-db is not pinned in pyproject.toml' }
+        "version=$($found.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
+
+    - uses: actions/cache/restore@v4
+      id: wheel
+      with:
+        path: .relate-wheel
+        key: relate-db-${{ steps.pin.outputs.version }}-win_arm64
+
+    - name: Build the wheel
+      if: steps.wheel.outputs.cache-hit != 'true'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+        $env:PATH += ";$env:ProgramFiles\LLVM\bin"
+        uv sync --locked --no-default-groups --no-install-project
+        New-Item -ItemType Directory -Force .relate-wheel | Out-Null
+        $built = Get-ChildItem (uv cache dir) -Recurse -File -Filter 'relate_db-${{ steps.pin.outputs.version }}-*win_arm64.whl'
+        if (-not $built) { throw 'uv kept no relate-db wheel' }
+        Copy-Item $built[0].FullName .relate-wheel
+
+    # Saved here and not at the end of the job, so that a failed test does not lose the wheel.
+    - uses: actions/cache/save@v4
+      if: steps.wheel.outputs.cache-hit != 'true'
+      with:
+        path: .relate-wheel
+        key: ${{ steps.wheel.outputs.cache-primary-key }}
+
+    - name: Install the wheel
+      if: steps.wheel.outputs.cache-hit == 'true'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        uv venv
+        uv pip install --no-index --no-deps --find-links .relate-wheel relate-db==${{ steps.pin.outputs.version }}

@@ -17,7 +17,7 @@ def resolve_language(lang: str | None, kb: str | None) -> str:
     def read(path: Path, key: str) -> str | None:
         try:
             value = tomllib.loads(path.read_text(encoding="utf-8")).get(key)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             return None
         return value if value in LANGUAGES else None
 

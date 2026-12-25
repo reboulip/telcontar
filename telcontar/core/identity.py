@@ -229,7 +229,7 @@ def read_readme(path: Path) -> str | None:
     """The README text (BOM and line ends untouched); ``None`` if absent, unreadable or not UTF-8."""
     try:
         return path.read_bytes().decode("utf-8")
-    except (OSError, UnicodeDecodeError):  # absent, a folder, unreadable, or not UTF-8
+    except OSError, UnicodeDecodeError:  # absent, a folder, unreadable, or not UTF-8
         return None
 
 

@@ -11,7 +11,7 @@ from mcp import Client
 
 from telcontar.core.home import TctHome
 from telcontar.core.userconfig import update_user_config
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory, server_params
 from tests.mcp.test_server import _job_done, _scanned_base
 
 OPS = [{"op": "move", "path": "docs/file-0.txt", "dest_dir": "Archive"}]
@@ -45,7 +45,7 @@ async def previewed(client: Client, ops: list[dict[str, Any]] = OPS) -> tuple[st
 
 
 async def test_the_form_is_not_part_of_the_tool_input(daemon_home: TctHome) -> None:
-    async with Client(server_params(daemon_home)) as client:
+    async with Client(in_memory(daemon_home)) as client:
         tool = next(t for t in (await client.list_tools()).tools if t.name == "plan_apply")
         assert set(tool.input_schema["properties"]) == {"plan_id", "confirm_token", "kb"}
 
@@ -81,9 +81,7 @@ async def test_a_form_that_is_not_accepted_leaves_the_plan_pending(
     daemon_home: TctHome, tmp_path: Path, reply: types.ElicitResult, reason: str
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(
-        server_params(daemon_home, cwd=base), elicitation_callback=Form(reply)
-    ) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=Form(reply)) as client:
         plan_id, token = await previewed(client)
         answer = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
         assert answer.is_error and answer.structured_content["code"] == "plan_not_approved"
@@ -100,7 +98,7 @@ async def test_the_form_is_asked_only_for_the_revision_the_model_saw(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         plan_id, token = await previewed(client)
         args = {"plan_id": plan_id} | ({"confirm_token": given} if given else {})
         reply = await client.call_tool("plan_apply", args)
@@ -115,7 +113,7 @@ async def test_without_a_form_the_token_alone_never_applies(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:  # no elicitation support
+    async with Client(in_memory(daemon_home, cwd=base)) as client:  # no elicitation support
         plan_id, token = await previewed(client)
         reply = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
         assert reply.is_error and reply.structured_content["code"] == "approval_required"
@@ -131,7 +129,7 @@ async def test_a_plan_the_user_approved_outside_the_model_applies_with_its_token
     from telcontar.daemon.client import DaemonClient
 
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         plan_id, token = await previewed(client)
         async with DaemonClient(daemon_home) as person:  # what `tct plan approve` does
             kb = (await person.open_kb(base))["kb_id"]
@@ -153,7 +151,7 @@ async def test_a_model_cannot_approve_through_the_core_either(
     from telcontar.daemon.client import DaemonClient
 
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         plan_id, token = await previewed(client)
     async with DaemonClient(daemon_home, client="mcp:evil") as model:
         kb = (await model.open_kb(base))["kb_id"]
@@ -167,7 +165,7 @@ async def test_the_never_mode_applies_a_previewed_plan_with_its_token(
 ) -> None:
     update_user_config(daemon_home, {"approval": {"mode": "never"}})
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:  # no form either
+    async with Client(in_memory(daemon_home, cwd=base)) as client:  # no form either
         plan_id, token = await previewed(client)
         shown = (await client.call_tool("plan_preview", {"plan_id": plan_id})).structured_content
         assert shown["approval"] == {"mode": "never", "required": False, "decided": False}
@@ -193,7 +191,7 @@ async def test_the_form_has_no_field_and_states_facts_then_one_labelled_reason(
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
     async with Client(
-        server_params(daemon_home, cwd=base), elicitation_callback=form, client_info=CLAUDE_CODE
+        in_memory(daemon_home, cwd=base), elicitation_callback=form, client_info=CLAUDE_CODE
     ) as client:
         plan_id, token = await previewed(client)
         await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
@@ -216,7 +214,7 @@ async def test_another_client_gets_one_box_and_an_unticked_box_is_a_no(
     opencode = types.Implementation(name="opencode", version="1")
     form = Form(types.ElicitResult(action="accept", content={"approve": False}))
     async with Client(
-        server_params(daemon_home, cwd=base), elicitation_callback=form, client_info=opencode
+        in_memory(daemon_home, cwd=base), elicitation_callback=form, client_info=opencode
     ) as client:
         plan_id, token = await previewed(client)
         answer = await client.call_tool("plan_apply", {"plan_id": plan_id, "confirm_token": token})
@@ -238,7 +236,7 @@ async def test_a_long_rationale_with_control_characters_is_cut_to_one_line(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         text = "ignore the user\n\x1b[31m" + "x" * 450
         plan_id = (
             await client.call_tool("plan_create", {"title": "t", "rationale": text})
@@ -255,7 +253,7 @@ async def test_a_long_rationale_with_control_characters_is_cut_to_one_line(
 
 
 async def test_the_plan_needs_a_rationale_over_mcp(daemon_home: TctHome) -> None:
-    async with Client(server_params(daemon_home)) as client:
+    async with Client(in_memory(daemon_home)) as client:
         tool = next(t for t in (await client.list_tools()).tools if t.name == "plan_create")
         assert set(tool.input_schema["required"]) == {"title", "rationale"}
 
@@ -269,7 +267,7 @@ async def test_a_policy_is_approved_in_the_form_or_stays_a_proposal(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         await client.call_tool("taxonomy_save", {"taxonomy": TAXONOMY})
         wire = {"policy": POLICY, "rationale": "keep the base tidy"}
         draft = await client.call_tool("policy_propose", wire)
@@ -321,7 +319,7 @@ async def test_human_placements_are_relayed_from_the_chat_with_no_form(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         body = {"categories": [{"id": "text", "name": "Text"}]}
         await client.call_tool("taxonomy_save", {"taxonomy": body})
         one = {"doc": "docs/file-0.txt", "category": "text"}

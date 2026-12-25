@@ -134,7 +134,7 @@ class DaemonClient(ClientBase):
             reader, writer = await transport.connect(self.endpoint.address)
         except PermissionError:
             raise
-        except (OSError, TimeoutError):
+        except OSError, TimeoutError:
             return False
         self._writer = writer
         self._pump = asyncio.create_task(self._read(reader))
@@ -142,7 +142,7 @@ class DaemonClient(ClientBase):
         try:
             async with asyncio.timeout(START_TIMEOUT):
                 self.info = await self._send("rpc.hello", hello)
-        except (ConnectionError, OSError, TimeoutError):  # the daemon was just stopping
+        except ConnectionError, OSError, TimeoutError:  # the daemon was just stopping
             await self._drop()
             return False
         except TctError:  # refused (an older client): do not stay half connected
@@ -171,7 +171,7 @@ class DaemonClient(ClientBase):
                     future.set_exception(protocol.error_from_wire(message["error"]))
                 else:
                     future.set_result(message["result"])
-        except (ConnectionError, OSError, ValueError):
+        except ConnectionError, OSError, ValueError:
             pass
         finally:
             for future in self._pending.values():
@@ -202,7 +202,7 @@ class DaemonClient(ClientBase):
         try:
             writer.write(data)
             await writer.drain()
-        except (ConnectionError, OSError):
+        except ConnectionError, OSError:
             self._pending.pop(request_id, None)
             raise ConnectionError("the daemon connection was lost") from None
         return await future

@@ -102,7 +102,7 @@ def _utc_stamp(
     try:
         local = datetime(year, month, day, hour, minute, second, tzinfo=UTC)
         moment = local - timedelta(minutes=offset_minutes)
-    except (ValueError, OverflowError):
+    except ValueError, OverflowError:
         return None
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -308,7 +308,7 @@ def _eml_date(message: Any) -> str | None:
         return None
     try:
         moment = parsedate_to_datetime(str(raw))
-    except (TypeError, ValueError, IndexError, OverflowError):
+    except TypeError, ValueError, IndexError, OverflowError:
         return None
     if moment.tzinfo is None:  # "-0000": the zone is unknown, UTC is the best guess
         moment = moment.replace(tzinfo=UTC)

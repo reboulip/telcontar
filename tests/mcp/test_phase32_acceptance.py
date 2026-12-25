@@ -24,7 +24,7 @@ from benchmarks.corpusgen.cache import ensure_corpus
 from telcontar.core.home import TctHome
 from telcontar.core.userconfig import update_user_config
 from telcontar.daemon.client import DaemonClient
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory, server_params
 from tests.mcp.test_approval import Form, accept
 from tests.support.corpora import copy_corpus
 from tests.support.scripted_runtime import ScriptedRuntime
@@ -100,9 +100,7 @@ async def test_a_form_that_is_not_accepted_changes_nothing(
     daemon_home: TctHome, sirh: Path, reply: types.ElicitResult, reason: str
 ) -> None:
     before = snapshot(sirh)
-    async with Client(
-        server_params(daemon_home, cwd=sirh), elicitation_callback=Form(reply)
-    ) as client:
+    async with Client(in_memory(daemon_home, cwd=sirh), elicitation_callback=Form(reply)) as client:
         runtime = ScriptedRuntime(client)
         journey = await runtime.prepare()
         await runtime.apply(journey)
@@ -120,7 +118,7 @@ async def test_without_a_form_or_when_unattended_the_plan_waits_for_a_person(
     daemon_home: TctHome, sirh: Path
 ) -> None:
     before = snapshot(sirh)
-    async with Client(server_params(daemon_home, cwd=sirh)) as client:  # no elicitation at all
+    async with Client(in_memory(daemon_home, cwd=sirh)) as client:  # no elicitation at all
         runtime = ScriptedRuntime(client)
         journey = await runtime.prepare()
         await runtime.apply(journey, with_token=True)
@@ -148,7 +146,7 @@ async def test_the_surface_offers_no_way_to_delete_approve_or_undo(daemon_home: 
         "purge",
         "undo",
     )  # a description may say the user approves, or "never erased"
-    async with Client(server_params(daemon_home)) as client:
+    async with Client(in_memory(daemon_home)) as client:
         for tool in (await client.list_tools()).tools:
             assert not [w for w in named if w in tool.name], tool.name
             text = (tool.description or "").casefold()

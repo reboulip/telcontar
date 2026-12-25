@@ -9,7 +9,7 @@ from mcp import Client
 from mcp import types
 
 from telcontar.core.home import TctHome
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory
 from tests.mcp.test_approval import Form, accept
 from tests.mcp.test_server import _scanned_base
 
@@ -21,7 +21,7 @@ async def test_a_validation_and_an_arbitration_are_confirmed_in_a_form(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(types.ElicitResult(action="decline"))
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         listed = (await client.call_tool("doc_list", {})).structured_content["items"]
         new, old = (d["doc_id"] for d in listed[:2])
         paths = {d["doc_id"]: d["path"] for d in listed}
@@ -128,7 +128,7 @@ async def test_a_validation_and_an_arbitration_are_confirmed_in_a_form(
 
 async def test_without_forms_neither_is_possible(daemon_home: TctHome, tmp_path: Path) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         reply = await client.call_tool(
             "contradiction_resolve",
             {"id": "a|b", "outcome": "both_valid", "justification": "j"},

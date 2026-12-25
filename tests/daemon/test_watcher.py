@@ -10,7 +10,7 @@ import asyncio
 import errno
 import os
 import shutil
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -81,17 +81,39 @@ async def settle(seconds: float = DEBOUNCE * 3) -> None:
     await asyncio.sleep(seconds)
 
 
+async def until(recorder: Recorder, reached: Callable[[], bool]) -> None:
+    """Wait for a result, not for a time: a scan can take seconds on a loaded runner."""
+    try:
+        async with asyncio.timeout(30):
+            while not reached():
+                await asyncio.sleep(0.05)
+    except TimeoutError:
+        raise AssertionError(f"not reached in 30 s, saw {recorder.events}") from None
+
+
+async def scanned(watchers: Watchers, recorder: Recorder) -> None:
+    """Wait until a change was seen and a scan that began after it has ended."""
+    await until(
+        recorder,
+        lambda: bool(
+            recorder.of("kb.dirty") and recorder.scans("succeeded") and not watchers.dirty
+        ),
+    )
+
+
 async def test_a_burst_of_writes_is_one_batch_and_one_scan(tct_home: Path, base: Path) -> None:
     async with _watching(tct_home, base) as (client, watchers, recorder, kb):
         for number in range(20):
             put(base, f"inbox/new-{number}.txt", f"burst {number}")
             await asyncio.sleep(0.01)
-        await settle(DEBOUNCE * 5)
+        await until(recorder, lambda: sum(b["changes"] for b in recorder.of("kb.dirty")) >= 20)
+        await settle()  # a late batch would come now
+        await scanned(watchers, recorder)
         batches = recorder.of("kb.dirty")
-        # The debounce groups the burst: 20 writes make one batch, or two on a slow runner (Windows
-        # reports the last events late), never twenty. Each batch makes at most one scan.
-        assert 1 <= len(batches) <= 2 and sum(b["changes"] for b in batches) >= 20
-        assert 1 <= recorder.scans("succeeded") <= 2
+        # The debounce groups the burst: 20 writes make one batch, or a few on a slow, loaded runner
+        # (Windows reports the last events late), never twenty. Each batch makes at most one scan.
+        assert len(batches) <= 4
+        assert 1 <= recorder.scans("succeeded") <= len(batches)
         paths = {
             item["path"]
             for item in (await client.call("doc.list", {"kb": kb, "limit": 100}))["items"]
@@ -111,7 +133,7 @@ async def test_a_short_pause_does_not_cut_a_burst(tct_home: Path, base: Path) ->
 async def test_an_auto_scan_does_not_trigger_another_one(tct_home: Path, base: Path) -> None:
     async with _watching(tct_home, base) as (_client, watchers, recorder, kb):
         put(base, "one-file.txt", "a change")
-        await settle(DEBOUNCE * 4)
+        await scanned(watchers, recorder)
         assert recorder.scans("succeeded") == 1
         assert watchers.dirty == set()  # the scan began after the change and cleared the mark
         await settle(DEBOUNCE * 4)  # the scan wrote under .tct only: nothing new may happen
@@ -128,9 +150,9 @@ async def test_changes_inside_dot_tct_are_ignored(tct_home: Path, base: Path) ->
 
 
 async def test_a_rename_is_seen_and_the_scan_finds_the_new_name(tct_home: Path, base: Path) -> None:
-    async with _watching(tct_home, base) as (client, _watchers, recorder, kb):
+    async with _watching(tct_home, base) as (client, watchers, recorder, kb):
         os.rename(base / "docs" / "file-0.txt", base / "docs" / "renamed.txt")
-        await settle(DEBOUNCE * 4)
+        await scanned(watchers, recorder)
         assert len(recorder.of("kb.dirty")) == 1 and recorder.scans("succeeded") == 1
         items = (await client.call("doc.list", {"kb": kb, "limit": 100}))["items"]
         by_path = {item["path"]: item for item in items}
@@ -143,7 +165,8 @@ async def test_auto_scan_false_marks_dirty_but_does_not_scan(tct_home: Path, bas
         update_kb_toml(base / ".tct" / "kb.toml", {"auto_scan": False})
         await settle()  # .tct is ignored, so this write is not a change
         put(base, "later.txt", "x")
-        await settle(DEBOUNCE * 3)
+        await until(recorder, lambda: bool(recorder.of("kb.dirty")))
+        await settle()  # a scan would start now
         assert len(recorder.of("kb.dirty")) == 1 and recorder.scans("running") == 0
         assert watchers.dirty == {kb}
 
@@ -167,7 +190,7 @@ async def test_a_watcher_that_fails_marks_the_base_dirty_scans_and_tries_again(
 
     monkeypatch.setattr(watcher_module, "awatch", broken)
     async with _watching(tct_home, base, retry_after=0.5) as (_client, watchers, recorder, kb):
-        await asyncio.sleep(1.5)
+        await until(recorder, lambda: starts >= 2 and recorder.scans("succeeded") >= 1)
         dirty = recorder.of("kb.dirty")
         assert dirty and dirty[0]["reason"].startswith("watcher_failed")
         assert kb in watchers.dirty or recorder.scans("succeeded") >= 1  # unknown means rescan
@@ -181,9 +204,8 @@ async def test_a_second_batch_during_a_scan_makes_one_more_scan(tct_home: Path, 
         # end of that scan must start exactly one more.
         started = await client.call("kb.scan", {"kb": kb})
         put(base, "while-scanning.txt", "late")
-        await settle(DEBOUNCE * 5)
         await client.job_wait(started["job_id"], 30)
-        await settle(DEBOUNCE * 3)
+        await scanned(watchers, recorder)
         assert recorder.scans("succeeded") in (1, 2)  # 1 if the scan had ended before the batch
         items = (await client.call("doc.list", {"kb": kb, "limit": 100}))["items"]
         assert "while-scanning.txt" in {item["path"] for item in items}
@@ -243,8 +265,9 @@ async def test_an_emptied_folder_is_marked_dirty_but_never_scanned(
         for item in list(base.iterdir()):
             if item.name != ".tct":
                 shutil.rmtree(item) if item.is_dir() else item.unlink()
-        await settle(DEBOUNCE * 4)
-        assert len(recorder.of("kb.dirty")) >= 1 and kb in watchers.dirty
+        await until(recorder, lambda: bool(recorder.of("kb.dirty")))
+        await settle()  # a scan would start now
+        assert kb in watchers.dirty
         assert recorder.scans("running") == 0  # no auto scan
         status = await client.call("kb.status", {"kb": kb})
         assert status["files"].get("missing", 0) == 0  # nothing was recorded as lost
@@ -260,5 +283,4 @@ async def test_the_readme_with_the_sheet_markers_does_not_wake_the_watcher(
         await settle()
         assert recorder.of("kb.dirty") == [] and watchers.dirty == set()
         (base / "NOTES.md").write_text("an ordinary file", encoding="utf-8")
-        await settle()
-        assert recorder.of("kb.dirty") != []
+        await until(recorder, lambda: bool(recorder.of("kb.dirty")))

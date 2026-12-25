@@ -161,7 +161,7 @@ class Daemon:
                 response = {"jsonrpc": "2.0", "id": message.get("id")}
                 response["error"] = protocol.error_to_wire(too_big)
                 writer.write(protocol.encode(response))
-            except (ConnectionError, OSError):
+            except ConnectionError, OSError:
                 pass
         if method == "daemon.stop" and code == "ok":
             self.stopping.set()
@@ -356,7 +356,7 @@ def _read_links(file: Path) -> tuple[int, bytes] | None:
         port, key = int(found["port"]), bytes.fromhex(found["key"])
         if 1024 <= port <= 65535 and len(key) == 32:
             return port, key
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         pass
     return None
 

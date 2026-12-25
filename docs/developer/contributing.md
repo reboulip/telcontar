@@ -146,6 +146,7 @@ These Claude Code skills and agents run the development workflow:
 
 ```bash
 uv run --group test pytest -q                  # full suite, without the `slow` tests
+uv run --group test pytest -n auto --dist worksteal  # the same, on every processor, as CI does
 uv run --group test pytest tests/core/test_scan_crash_points.py  # one module
 uv run --group test pytest -m slow             # only the `slow` tests
 uv run --group test pytest tests/mcp -m slow   # the MCP startup gate and the SDK 1.x client test
@@ -154,11 +155,13 @@ uv run --group test coverage report --fail-under=85
 uv run --group test coverage report --include="telcontar/core/*" --fail-under=90
 ```
 
-The full suite takes about 20 minutes (2,783 tests, measured 2026-12-20). `slow` marks a test on a medium or large corpus, or a long scenario; `ci.yml` does not run them. The strategy and what each suite proves are in [Testing & validation](v2/specs/testing-validation.md).
+The full suite takes about 8 minutes with `-n 2` on two cores (2,996 tests, measured 2026-12-25), and about 18 without it. `slow` marks a test on a medium or large corpus, or a long scenario; `ci.yml` does not run them. The strategy and what each suite proves are in [Testing & validation](v2/specs/testing-validation.md).
 
 **Conventions**
 
 - One test module per source module: `telcontar/core/<module>.py` has `tests/core/test_<module>.py`. `/test-select` finds it by its name.
+- CI runs the tests in parallel (`pytest-xdist`). A test must not depend on another, and the values of a `parametrize` must be the same at each run: give `ids` to a value made from the time or at random.
+- An MCP test reaches the facade with `in_memory(...)`. Use `server_params(...)`, the real `tct mcp` process, only to test the process itself (`tests/mcp/conftest.py`).
 - `pytest-asyncio` runs in `auto` mode: write `async def test_...` with no mark.
 - Shared helpers are in `tests/support/`.
 - CI requires 85 % coverage overall and 90 % for `telcontar/core`. The daemon and the MCP facade run in child processes and are counted too. `telcontar/daemon/_win32.py` is left out.

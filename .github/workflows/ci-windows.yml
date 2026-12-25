@@ -22,6 +22,7 @@ on:
       - "tests/install/test_explorer_windows.py"
       - "tests/install/test_folders_windows.py"
       - "tests/conftest.py"
+      - "tests/core/**"
       - "tests/agent/**"
       - "tests/web/**"
       - "tests/daemon/**"
@@ -31,7 +32,14 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/ci-windows.yml"
+      - ".github/actions/relate-wheel/**"
   workflow_dispatch:
+
+# A push to a branch with an open pull request starts two runs of the same code: the pull request's run
+# cancels the other. The group names the owner too, so a fork's `develop` never cancels ours.
+concurrency:
+  group: ci-windows-${{ github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   core-windows:
@@ -44,6 +52,9 @@ jobs:
         os: [windows-latest, windows-11-arm]
     env:
       TCT_REQUIRE_GRAPH_ENGINES: "1"  # both graph engines must run here: no silent skip
+      # LadybugDB loads OpenSSL DLLs that the runner's own Python does not ship, but a uv-managed Python
+      # does (POC-1). Set for every step: an environment made with another Python would be made again.
+      UV_PYTHON_PREFERENCE: only-managed
 
     steps:
       - uses: actions/checkout@v4
@@ -53,25 +64,15 @@ jobs:
         with:
           enable-cache: true
 
-      # relate-db has no win_arm64 wheel on PyPI: uv builds its sdist (Rust, and clang for ring), and
-      # setup-uv's cache keeps the wheel for later runs (about 6 minutes the first time).
-      - name: Rust and LLVM for the relate-db sdist (ARM64)
+      - name: relate-db wheel (ARM64)
         if: matrix.os == 'windows-11-arm'
-        shell: powershell
-        run: |
-          rustup toolchain install stable --profile minimal
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          rustup default stable
-          Add-Content $env:GITHUB_PATH "$env:ProgramFiles\LLVM\bin"
-          rustc --version
+        uses: ./.github/actions/relate-wheel
 
-      # LadybugDB loads OpenSSL DLLs that the runner's own Python does not ship, but a uv-managed
-      # Python does (POC-1): so x64 uses a managed Python.
       - name: Install dependencies
-        run: uv sync --group dev --group test --python-preference only-managed
+        run: uv sync --group dev --group test
 
       - name: Test the 2.x core, daemon, MCP and contract suites
-        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_folders_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py --tb=short -q
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_folders_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py -n 4 --dist worksteal --tb=short -q
 
       - name: Smoke test the tct entry point
         run: |

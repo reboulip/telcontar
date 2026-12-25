@@ -9,7 +9,7 @@ from typing import Any
 from mcp import Client
 
 from telcontar.core.home import TctHome
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory
 from tests.mcp.test_approval import Form, accept
 from tests.mcp.test_server import _scanned_base
 
@@ -24,7 +24,7 @@ async def test_a_model_proposes_and_reads_back_through_the_tools(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         reply = await client.call_tool("graph_upsert", {"nodes": [node("Risk")]})
         assert not reply.is_error, reply.structured_content
         assert reply.structured_content["nodes"][0]["created"] is True
@@ -49,7 +49,7 @@ async def test_a_validated_item_is_the_users_word_relayed_with_no_form(
     base = await _scanned_base(daemon_home, tmp_path)
     item = {"nodes": [node("Risk", status="validated")]}
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         reply = await client.call_tool("graph_upsert", item)
         assert not reply.is_error, reply.structured_content
         plain = await client.call_tool("graph_upsert", {"nodes": [node("Cost")]})

@@ -35,7 +35,7 @@ def _kb(ctx: CallContext) -> KnowledgeBase:
 def _manifest(kb: KnowledgeBase, name: str) -> dict[str, Any]:
     try:
         data = json.loads((batch_path(kb.layout, name) / "manifest.json").read_text("utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 

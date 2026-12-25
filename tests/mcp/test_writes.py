@@ -12,7 +12,7 @@ import pytest
 from mcp import Client
 
 from telcontar.core.home import TctHome
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory
 from tests.mcp.test_approval import Form, accept
 from tests.mcp.test_server import _scanned_base
 
@@ -32,7 +32,7 @@ async def markers(client: Client) -> dict[str, Any]:
 
 async def test_a_model_may_lower_trust_without_a_form(daemon_home: TctHome, tmp_path: Path) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:  # no form support
+    async with Client(in_memory(daemon_home, cwd=base)) as client:  # no form support
         for name in ("exclude", "quarantine"):
             reply = await state(client, name)
             assert not reply.is_error, reply.structured_content
@@ -47,7 +47,7 @@ async def test_the_user_can_raise_trust_through_the_form(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         await state(client, "exclude")
         reply = await state(client, "include")
         assert not reply.is_error, reply.structured_content
@@ -70,9 +70,7 @@ async def test_a_form_the_user_does_not_accept_changes_nothing(
     daemon_home: TctHome, tmp_path: Path, reply: types.ElicitResult, reason: str
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(
-        server_params(daemon_home, cwd=base), elicitation_callback=Form(reply)
-    ) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=Form(reply)) as client:
         await state(client, "exclude")
         answer = await state(client, "include")
         assert answer.is_error and answer.structured_content["data"]["reason"] == reason
@@ -85,7 +83,7 @@ async def test_a_human_value_is_the_users_word_relayed_from_the_chat(
     base = await _scanned_base(daemon_home, tmp_path)
     human = {"summary": {"value": "Mine", "source": "human"}}
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         reply = await client.call_tool("doc_set_metadata", {"doc": DOC, "fields": human})
         assert not reply.is_error, reply.structured_content
         assert form.questions == []  # Gate G4 (AL10): no form
@@ -99,7 +97,7 @@ async def test_a_model_value_needs_no_form_and_is_validated(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     ok = {"summary": {"value": "S", "source": "excerpt", "confidence": 0.7, "producer": "m / s@1"}}
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         reply = await client.call_tool("doc_set_metadata", {"doc": DOC, "fields": ok})
         assert not reply.is_error, reply.structured_content
         bad = {"nope": ok["summary"]}
@@ -111,7 +109,7 @@ async def test_a_model_value_needs_no_form_and_is_validated(
 
 async def test_notes_memory_and_the_memory_resource(daemon_home: TctHome, tmp_path: Path) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         saved = await client.call_tool("note_save", {"kind": "note", "text": "hi", "name": "n1"})
         assert saved.structured_content["path"] == ".tct/notes/n1.md"
         assert (base / ".tct/notes/n1.md").read_text() == "hi"
@@ -127,7 +125,7 @@ async def test_analyze_prepares_a_worklist_and_serves_it_in_batches(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         started = await client.call_tool("analyze", {"depth": "L2", "model": "some-model"})
         assert not started.is_error, started.structured_content
         job = started.structured_content["job_id"]
@@ -150,7 +148,7 @@ async def test_analyze_prepares_a_worklist_and_serves_it_in_batches(
 
 async def test_the_profile_is_a_resource(daemon_home: TctHome, tmp_path: Path) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         resource = await client.read_resource("tct://kb/profile")
         profile = json.loads(resource.contents[0].text)
         assert profile["id"] == "generic" and profile["fields"] and profile["document_types"]

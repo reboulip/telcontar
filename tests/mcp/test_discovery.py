@@ -9,7 +9,7 @@ from mcp import Client
 
 from telcontar.core.home import TctHome
 from telcontar.core.identity import BEGIN_MARKER, END_MARKER
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory
 from tests.mcp.test_approval import Form, accept
 from tests.mcp.test_server import _scanned_base
 from tests.support.scripted_runtime import ScriptedRuntime
@@ -21,7 +21,7 @@ async def test_the_tools_are_listed_as_writes_with_the_confirmation_hidden(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path, 10)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
         for name in ("discovery_sample", "discovery_save"):
             assert tools[name].annotations.read_only_hint is False
@@ -37,7 +37,7 @@ async def test_a_scripted_discovery_writes_the_sheet_between_the_markers_and_clo
     (base / "README.md").write_text(
         f"# Mine\n\n{BEGIN_MARKER}\n{END_MARKER}\n\nTail.\n", encoding="utf-8"
     )
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         run = await ScriptedRuntime(client).discover()  # type: ignore[attr-defined]
         assert len(run.rounds) >= 2 and len(set(run.read)) == len(run.read)
         assert run.last["stop"]["agreed"] and run.last["stop"]["zones_covered"]
@@ -54,7 +54,7 @@ async def test_a_chat_answer_confirms_a_section_without_a_form_but_close_does_no
     # Desktop shows no form, so an item sent as confirmed is the user's answer, relayed.
     base = await _scanned_base(daemon_home, tmp_path, 10)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         runtime = ScriptedRuntime(client)
         sid = (await runtime.data("discovery_sample"))["session_id"]
         said = {"name": "purpose", "text": "HR files.", "producer": "m"}
@@ -78,7 +78,7 @@ async def test_the_readme_resource_and_the_discover_prompt_carry_the_wrapped_she
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path, 10)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         runtime = ScriptedRuntime(client)
         await runtime.discover()  # type: ignore[attr-defined]
         shown = json.loads((await client.read_resource("tct://kb/readme")).contents[0].text)

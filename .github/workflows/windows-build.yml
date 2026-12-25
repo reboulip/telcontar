@@ -54,17 +54,9 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      # Copied from ci-windows.yml. relate-db has no win_arm64 wheel on PyPI: uv builds its sdist
-      # (hash pinned in uv.lock) with Rust, and clang for ring (about 6 minutes, then cached).
-      - name: Rust and LLVM for the relate-db sdist (ARM64)
+      - name: relate-db wheel (ARM64)
         if: matrix.arch == 'arm64'
-        shell: powershell
-        run: |
-          rustup toolchain install stable --profile minimal
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          rustup default stable
-          Add-Content $env:GITHUB_PATH "$env:ProgramFiles\LLVM\bin"
-          rustc --version
+        uses: ./.github/actions/relate-wheel
 
       # The [local] extra (tier 0) ships; the default dev group (LadybugDB, pytest...) does not.
       # Every `uv run` below uses --no-sync so that it keeps exactly this environment.

@@ -117,7 +117,7 @@ def read_organizer(organizer: Path) -> Legacy:
             entries = data["documents"]
             if not isinstance(entries, dict):
                 raise TypeError
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError, ValueError, KeyError, TypeError:
             legacy.problems.append("registry.json: unreadable or without a documents table")
             entries = {}
         for key, raw in entries.items():
@@ -137,14 +137,14 @@ def read_organizer(organizer: Path) -> Legacy:
     if memory.is_file():
         try:
             legacy.memory = memory.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+        except OSError, UnicodeDecodeError:
             legacy.problems.append("memory.md: unreadable")
     manifest = organizer.parent / "manifest.json"
     if manifest.is_file():
         try:
             target = json.loads(manifest.read_text(encoding="utf-8")).get("target")
             legacy.target = target if isinstance(target, str) and target else None
-        except (OSError, ValueError, AttributeError):
+        except OSError, ValueError, AttributeError:
             pass  # only a hint for the old root: the common-prefix rule takes over
     return legacy
 

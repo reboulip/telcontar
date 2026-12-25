@@ -11,7 +11,7 @@ from mcp.client import advertise
 
 from telcontar.core.home import TctHome
 from telcontar.daemon.client import DaemonClient
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory, server_params
 from tests.mcp.test_approval import previewed
 from tests.mcp.test_server import _scanned_base
 
@@ -52,7 +52,7 @@ async def test_a_client_with_views_gets_the_token_in_meta_and_can_approve(
 
 async def test_plan_wait_returns_the_rejection_note(daemon_home: TctHome, tmp_path: Path) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
         plan_id, _ = await previewed(client)
         shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
         view: dict[str, Any] = shown.meta["telcontar/view"]
@@ -69,7 +69,7 @@ async def test_an_act_heard_by_a_running_plan_wait_says_so(
 ) -> None:
     """Gate G4, R-02: the view sends the conversation no message when plan_wait answers."""
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
         plan_id, _ = await previewed(client)
         shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
         view: dict[str, Any] = shown.meta["telcontar/view"]
@@ -88,7 +88,7 @@ async def test_a_client_without_views_gets_a_browser_link_and_no_view_tool(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         assert "view_plan" not in {t.name for t in (await client.list_tools()).tools}
         plan_id, _ = await previewed(client)
         shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
@@ -101,7 +101,7 @@ async def test_saving_a_taxonomy_and_proposing_a_policy_open_their_views(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
         uris = {
             name: tools[name].meta["ui"]["resourceUri"]
@@ -154,7 +154,7 @@ async def test_a_plan_with_nothing_to_approve_opens_no_view(
 
     update_user_config(daemon_home, {"approval": {"mode": "never"}})
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         plan_id, _ = await previewed(client)
         shown = await client.call_tool("plan_preview", {"plan_id": plan_id})
         assert shown.structured_content["approval"]["required"] is False
@@ -167,7 +167,7 @@ async def test_the_bundle_review_opens_the_review_view_once(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
         assert tools["bundle_review"].meta["ui"]["resourceUri"] == "ui://tct/review"
         shown = await client.call_tool("bundle_review", {})
@@ -180,7 +180,7 @@ async def test_graph_show_opens_the_subgraph_of_the_cited_ids(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
         assert tools["graph_show"].meta["ui"]["resourceUri"] == "ui://tct/subgraph"
         listed = (await client.call_tool("doc_list", {"limit": 5})).structured_content
@@ -197,7 +197,7 @@ async def test_kb_dashboard_opens_the_dashboard_of_the_base(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
         assert tools["kb_dashboard"].meta["ui"]["resourceUri"] == "ui://tct/dashboard"
         assert "ui" not in (tools["kb_status"].meta or {})  # the status a model reads opens nothing
@@ -213,7 +213,7 @@ async def test_a_run_in_several_batches_shows_one_view(
 ) -> None:
     """Issue #96: the review opened again at each batch."""
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base), extensions=[APPS]) as client:
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
 
         async def call(name: str, **args: Any) -> Any:
             result = await client.call_tool(name, args)

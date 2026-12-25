@@ -34,7 +34,7 @@ def plan_migrate_quarantine(ctx: CallContext, params: Quarantine1xParams) -> Pla
     kb = _kb(ctx)
     try:
         marker = json.loads((kb.layout.journal / "migration-1x.json").read_text("utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         marker = {}
     moves = marker.get("quarantine_moves") or []
     if not moves:

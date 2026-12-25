@@ -40,7 +40,7 @@ This applies to chat replies. It does not require rewriting existing docs/code c
 
 ## Tech Stack
 
-- **Language:** Python (latest stable, 3.12+)
+- **Language:** Python (3.14+)
 - **Package/env manager:** uv (`uv tool install`, `uv run`)
 - **MCP:** MCP Python SDK (server); the embedded runtime is the client
 - **LLM SDK:** openai Python SDK, pointed at an OpenAI-compatible base URL
@@ -196,7 +196,7 @@ uv run tct --help
 uv run tct init "C:\path\to\folder" && uv run tct scan --kb "C:\path\to\folder"
 
 # Run the test suite
-uv run --group test pytest -q --tb=short
+uv run --group test pytest -q --tb=short -n 2 --dist worksteal
 ```
 
 For dev, add a provider in Settings (or `tct setup`) pointing at Mammouth; for prod, at the Azure OpenAI private endpoint. Nothing else changes.
@@ -205,7 +205,7 @@ For dev, add a provider in Settings (or `tct setup`) pointing at Mammouth; for p
 
 **Toolchain:** ruff (lint + format), mypy (type check, CI gate: `uv run mypy telcontar`), ty (fast local type check: `uv run ty check telcontar`), pytest (tests). All four run in `.pre-commit-config.yaml`; pytest is the exception kept out of the git hook (too slow per-commit) — it's gated instead by `/test-select` before each commit and by CI on every PR. Full reference: `docs/developer/contributing.md`.
 
-**Full test suite runtime:** ~1195s (20 min) for 2783 tests, slow ones deselected (measured 2026-12-20, after the Phase 38 machine policy and uninstall work — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
+**Full test suite runtime:** ~455s (8 min) with `-n 2 --dist worksteal` on two cores, ~1060s (18 min) without, for 2996 tests, slow ones deselected (measured 2026-12-25 — grows as the roadmap adds tests; re-measure occasionally). `/test-select` uses this figure to decide whether to just run the full suite instead of computing a scoped subset — see that skill for the current threshold logic.
 
 ## Conventions for Claude / the Agent
 

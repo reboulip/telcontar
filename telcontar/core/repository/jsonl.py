@@ -118,7 +118,7 @@ def read_shard(path: Path) -> ShardRead:
                 result.newer_version = True
                 continue
             record = decode_line(text)
-        except (ValueError, UnicodeDecodeError):
+        except ValueError, UnicodeDecodeError:
             if is_last and not ends_with_newline:
                 result.truncated_tail = True
             else:

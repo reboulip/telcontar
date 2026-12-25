@@ -10,7 +10,7 @@ from typing import Any
 from mcp import Client
 
 from telcontar.core.home import TctHome
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory
 from tests.mcp.test_server import _scanned_base
 
 PROV = {"source": "fulltext", "producer": "m / skill@1", "confidence": 0.9}
@@ -46,7 +46,7 @@ async def test_a_question_finds_the_unit_and_a_replaced_one_is_marked(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         old, new = await two_docs(client)
         first = await data(
             client, "ku_upsert", {"units": [unit("Lot 7 uses Zorglub A.", old["fragment"])]}
@@ -71,7 +71,7 @@ async def test_a_correction_is_seen_by_the_next_question_and_the_view_draws_it(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         old, new = await two_docs(client)
         await data(client, "doc_text", {"doc": old["doc_id"]})
         before = (await data(client, "search", {"query": "content"}))["hits"]
@@ -108,7 +108,7 @@ async def test_the_ask_prompt_takes_a_question_and_names_only_real_tools(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         listed = {p.name: p for p in (await client.list_prompts()).prompts}
         assert {a.name for a in listed["ask"].arguments} == {"question", "instructions"}
         got = await client.get_prompt("ask", {"question": "Who decided lot 7?"})

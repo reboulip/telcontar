@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.14"
 # ///
 """Take every trace of the acceptance runs (G0 to G5) off a Windows PC, for a fresh start.
 
@@ -336,7 +336,7 @@ def outside_bases(homes: list[Path], books: list[Path]) -> list[str]:
     for info in (path for home in homes for path in home.glob("kbs/*/kb.json")):
         try:
             roots = json.loads(info.read_text(encoding="utf-8")).get("roots") or []
-        except (OSError, ValueError, AttributeError):
+        except OSError, ValueError, AttributeError:
             continue
         for root in roots:
             if (Path(root) / ".tct").is_dir() and not any(

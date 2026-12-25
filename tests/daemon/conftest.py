@@ -27,7 +27,7 @@ def daemon_pid(home: TctHome) -> int | None:
     pid_file = home.daemon_dir / "daemon.pid"
     try:
         return int(pid_file.read_text(encoding="ascii"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
 
@@ -45,7 +45,7 @@ def hard_kill(pid: int) -> None:
     sig = signal.SIGTERM if sys.platform == "win32" else signal.SIGKILL
     try:
         os.kill(pid, sig)
-    except (ProcessLookupError, PermissionError):
+    except ProcessLookupError, PermissionError:
         pass
 
 

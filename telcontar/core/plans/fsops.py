@@ -27,7 +27,7 @@ def _load_renameat2() -> Callable[[bytes, bytes], int] | None:
         return None
     try:
         function = ctypes.CDLL(None, use_errno=True).renameat2
-    except (OSError, AttributeError):
+    except OSError, AttributeError:
         return None
     function.argtypes = [
         ctypes.c_int,
