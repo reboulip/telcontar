@@ -93,12 +93,6 @@ def _kb(tmp_path: Path, *, read_only: bool = False, name: str = "base") -> FakeK
     return FakeKb(new_ulid(), tmp_path / name, read_only=read_only)
 
 
-async def test_unknown_method_is_not_supported(engine: Engine) -> None:
-    with pytest.raises(TctError) as caught:
-        await engine.call("nope.nothing")
-    assert caught.value.code == ErrorCode.not_supported
-
-
 async def test_a_command_runs_and_its_result_is_plain_json(engine: Engine) -> None:
     assert await engine.call("test.echo", {"text": "ab", "times": 2}) == {"value": "abab"}
 

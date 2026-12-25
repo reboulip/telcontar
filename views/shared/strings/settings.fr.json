@@ -67,11 +67,11 @@
   "update_check": "Chercher une nouvelle version",
   "update_checking": "Recherche...",
   "update_apply": "Installer la version {version}",
-  "update_note": "telcontar s'arrête, puis s'ouvre dans un nouvel onglet. Vos bases et vos réglages restent. Fermez puis rouvrez ensuite vos assistants.",
+  "update_note": "telcontar s'arrête, puis se rouvre. Vos bases et vos réglages restent. Fermez puis rouvrez ensuite vos assistants.",
   "update_command": "Pour l'installer, lancez ces deux commandes :",
   "update_starting": "Préparation...",
   "update_progress": "Téléchargement : {done} sur {total} Mo",
-  "update_closing": "L'installation est en cours. telcontar s'ouvrira dans un nouvel onglet : vous pouvez fermer celui-ci.",
+  "update_closing": "L'installation est en cours. telcontar se rouvre à la fin.",
   "check_updates": "Chercher à chaque ouverture de l'application",
   "check_updates_hint": "telcontar demande à GitHub la liste de ses versions. Il n'envoie rien sur vous ni sur vos documents.",
   "approval_hint": "Une base peut demander plus d'approbations, jamais moins."

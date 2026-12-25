@@ -35,5 +35,9 @@
   "step_analyse": "{count} {count:neues Dokument|neue Dokumente} analysieren.",
   "step_stale": "{count} {count:geändertes Dokument|geänderte Dokumente} neu analysieren.",
   "step_duplicates": "Sehen Sie sich die Dubletten an ({count}).",
-  "step_resume": "Beenden Sie den unterbrochenen Scan."
+  "step_resume": "Beenden Sie den unterbrochenen Scan.",
+  "to_rename": "{count} {count:Datei folgt|Dateien folgen} nicht der Namenskonvention",
+  "apply_naming": "Namenskonvention anwenden",
+  "renaming": "Umbenennung: {done} von {total}",
+  "renamed": "{count} {count:Datei|Dateien} umbenannt"
 }

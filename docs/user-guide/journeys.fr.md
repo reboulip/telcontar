@@ -113,7 +113,8 @@ la commande après chaque plan.
 renomme aussi chaque document qu'il classe, et les nouveaux qu'il ne peut pas encore classer. Un document dont un champ manque ou n'est pas sûr est classé et
 garde son nom. Dans le plan, un document déplacé et renommé tient sur une ligne. Retirez-le : son
 déplacement, sa catégorie et son nouveau nom sont retirés ensemble. Envoyez-le dans un autre dossier : il
-garde le nouveau nom. La commande compte les deux (« 12 moves, 9 renames »). Pour toute la base, utilisez `tct rename`.
+garde le nouveau nom. La commande compte les deux (« 12 moves, 9 renames »). Pour toute la base, utilisez `tct rename`,
+ou **Appliquer la convention de nommage** sur le tableau de bord de l'application.
 
 **Les registres.** Ensuite, `tct ventilate` regarde les [registres](#registers) que vous avez déjà exportés et y ajoute
 ce que les nouveaux documents apportent. Il nomme ceux qu'il vous laisse : ceux que vous avez modifiés, et ceux

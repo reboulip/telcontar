@@ -1,9 +1,9 @@
 # Performance backlog (after 2.0)
 
 This page holds the performance work that was put off until after 2.0, with what is needed to start it:
-the measurements, the target, the steps, the risks and the tests that say it is done. Nothing on this
-page is built. The user decided the order on 2026-12-22: the two cheap steps before 2.0, the change of
-architecture after.
+the measurements, the target, the steps, the risks and the tests that say it is done. Steps 1 to 3 of P1
+are built (2.1); the rest of this page is not. The user decided the order on 2026-12-22: the two cheap
+steps before 2.0, the change of architecture after.
 
 **Done before 2.0:** the index follows only what changed, one write per record, one read of the taxonomy
 per plan ([Repository](specs/repository.md#local-state)), and fast readers in a process of their own
@@ -27,6 +27,7 @@ measured on Windows, where the antivirus and forced disk writes often weigh more
 | `tct <command>`: time before the command starts | 0.73 s | 0.39 s with the daemon client loaded |
 | `doc.text` of a known document | 28 ms at 2,000 documents, 150 ms at 10,000 | the same at both sizes |
 | `kb.status` | 0.24 s, then 1.2 s | – |
+| First search of a session, 2,000 documents (2026-12-25) | 0.5 s in the container, 0.3 s on Windows x64, 0.2 s on ARM64 | – |
 | One page of `doc.list` | 0.1 s, then 0.5 s | the same at both sizes |
 
 A plan of 1,700 renames in one folder (`python -m benchmarks.renames`, run by `ci-windows.yml` too), 2026-12-25:

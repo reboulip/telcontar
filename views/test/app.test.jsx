@@ -63,6 +63,21 @@ describe("session", () => {
     expect(session.onRefused.mock.calls).toEqual([["/d"], ["/d"]]);
   });
 
+  it("waits for the next address in the app's own window only", async () => {
+    const sent = [];
+    const fetch = async (url, init) => {
+      sent.push([url, init.headers["X-Tct-Token"]]);
+      return reply(200, url === "/api/window" ? { url: "/next" } : { token: "x", window: "w-token" });
+    };
+    const tab = await openSession({ location: { search: "?t=boot", pathname: "/app", hash: "" }, history: null, fetch, storage: storage() });
+    expect(tab.nextAddress).toBe(null);
+    const kept = storage();
+    const location = { search: "?t=boot&w=1", pathname: "/app", hash: "" };
+    const own = await openSession({ location, history: null, fetch, storage: kept });
+    expect(await own.nextAddress()).toBe("/next");
+    expect(sent.at(-1)).toEqual(["/api/window", "w-token"]);
+  });
+
   it("refuses a spent code in a new tab", async () => {
     const fetch = async () => reply(403, { code: "bad_token", message: "used" });
     const location = { search: "?t=boot", pathname: "/app", hash: "" };
@@ -109,6 +124,7 @@ function fakeSession(language, calls) {
     "job.status": () => ({ job_id: "J1", state: "succeeded", result: { steps: [{ name: "check", changes: [], notes: ["egress mode: allowed"] }] } }),
     "kb.list": () => ({ bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true, open: false }] }),
     "kb.open": () => ({ kb_id: "K1" }),
+    "naming.survey": () => ({ to_rename: 0, left_aside: {} }),
     "plan.list": () => ({ plans: [{ plan_id: plan.plan_id, title: "Tidy", state: "previewed", ops: 3 }], skipped: 0 }),
     "kb.policy": () => ({ versions: [{ version: 1, status: "approved" }, { version: 2, status: "proposed" }] }),
     "view.load": (params) => ({ view: params.view, id: params.id, kb: params.kb, lang: "en", data: plan }),
@@ -151,6 +167,31 @@ describe("app", () => {
     expect(screen.getByTestId("rejected").textContent).toContain("Refused");
   });
 
+  it("shows the screen of the next launch, and opens a new session when the old one is over", async () => {
+    const calls = [];
+    const session = fakeSession("en", calls);
+    const base = session.call;
+    let over = false;
+    session.call = (method, params) =>
+      over && method === "settings.get" ? Promise.reject(Object.assign(new Error("over"), { code: "bad_token" })) : base(method, params);
+    const next = [];
+    session.nextAddress = () => new Promise((resolve) => next.push(resolve));
+    const where = env("#/-/bases");
+    where.location.replace = vi.fn();
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => expect(next.length).toBe(1));
+    next[0]("http://127.0.0.1:5/app?t=b&w=1#/K1/plans");
+    await waitFor(() => expect(where.location.hash).toBe("#/K1/plans"));
+    await waitFor(() => expect(next.length).toBe(2));
+    next[1]("http://127.0.0.1:5/app?t=b&w=1"); // not on a base: the window keeps its screen
+    await waitFor(() => expect(next.length).toBe(3));
+    expect(where.location.hash).toBe("#/K1/plans");
+    expect(where.location.replace).not.toHaveBeenCalled();
+    over = true;
+    next[2]("http://127.0.0.1:5/app?t=c&w=1#/K1/dashboard");
+    await waitFor(() => expect(where.location.replace).toHaveBeenCalledWith("http://127.0.0.1:5/app?t=c&w=1#/K1/dashboard"));
+  });
+
   it("keeps the daemon awake while it is open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -164,6 +205,19 @@ describe("app", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("names a base made since the page opened", async () => {
+    const session = fakeSession("en", []);
+    const base = session.call;
+    let listed = [];
+    session.call = (method, params) => (method === "kb.list" ? Promise.resolve({ bases: listed }) : base(method, params));
+    const where = env("#/-/bases");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("nav-plans"));
+    listed = [{ kb_id: "K1", name: "New", root: "/n", exists: true, open: true }];
+    where.location.hash = "#/K1/plans";
+    await waitFor(() => expect(document.title).toBe("New - telcontar"));
   });
 
   it("starts a screen again on another base, one already open too", async () => {
@@ -492,7 +546,7 @@ describe("bases and journal", () => {
     const panel = await waitFor(() => screen.getByTestId("allow-folders"));
     expect(calls.some((c) => c.method === "kb.allow_folders")).toBe(false); // not before the click
     fireEvent.click(panel.querySelector("button"));
-    await waitFor(() => expect(panel.textContent).toContain("new tab"));
+    await waitFor(() => expect(panel.textContent).toContain("opens again"));
     expect(calls.find((c) => c.method === "kb.allow_folders").params).toEqual({ path: "/d", profile: "generic" });
   });
 

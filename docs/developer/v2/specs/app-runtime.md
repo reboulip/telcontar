@@ -101,7 +101,10 @@ both (a folder that holds none opens the one it is in), and a path above the map
 the boxes" switch makes the areas follow the documents (the default) or the units; a folder with none of
 what is counted has no box. With units, the table also has their column. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts `kb.scan` and waits for the job (`job_running` gives a "try
-again" message); a view in a conversation has no scan button. In the app only, between the next steps and
+again" message); a view in a conversation has no scan button. In the app only, when the approved naming
+convention would rename documents (`naming.survey`), a row says how many and has **Apply the naming
+convention** (`naming.apply`, `views/app/Naming.jsx`): it opens the plan when it waits for approval, else it
+follows the job and offers **Undo**. In the app only, between the next steps and
 the map, "Ask the assistant" lists the eight journeys by title (`views/app/journeys.jsx`, the list the
 Conversations screen uses too); each opens that screen on the journey.
 
@@ -177,6 +180,8 @@ CLI](daemon-cli.md#the-app-phase-37-al1); the command in [`tct app`](daemon-cli.
 - **Session.** The page reads the code `?t=` once, removes it from the address bar, and trades it for an
   `app` token (12 h, bound to no base), kept in `sessionStorage`. So a reload keeps the session. An old
   link says "run `tct app` again".
+- **Window.** On Windows the app has one window of its own; the next launch shows its screen there
+  ([`tct app`](daemon-cli.md#tct-app)).
 - **Calls** go to `POST /api/call/<method>` as the user (actor `app`), limited to `APP_METHODS`.
 - **Routes** are `#/<kb_id or ->/<screen>/<object>`. The screens are the `SCREENS` registry of
   `views/app/screens.js` (`{id, area, component, needsKb}`). A header base picker

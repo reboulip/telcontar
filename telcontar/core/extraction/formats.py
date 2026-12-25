@@ -24,8 +24,15 @@ from typing import Any, BinaryIO
 ENCRYPTED = "encrypted"
 CORRUPT = "corrupt"
 UNSUPPORTED = "unsupported"
+NO_PAGE = "no_page"
 
-NO_TEXT_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".mp3", ".m4a", ".mp4", ".wav"})
+IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".tif", ".tiff"})
+"""The images ``page_image`` opens."""
+SHOWN_SIDE = 1568
+"""Pixels: models that see make a larger image smaller."""
+SHOWN_BYTES = 700_000
+"""Claude Desktop refuses a tool result over 1 MB, and base 64 adds a third."""
+NO_TEXT_SUFFIXES = IMAGE_SUFFIXES | {".mp3", ".m4a", ".mp4", ".wav"}
 """Images, sound and video: known formats that hold no text. An empty text, not a failure."""
 
 
@@ -341,6 +348,46 @@ def _pdf(stream: BinaryIO) -> str:
     # PDFium writes U+FFFE for a hyphen at the end of a line
     text = "".join(page.replace("\ufffe", "-") + "\f" for page in pages).replace("\r\n", "\n")
     return text if text.strip() else ""
+
+
+def page_image(stream: BinaryIO, suffix: str, number: int, side: int) -> tuple[Any, int]:
+    """Page ``number`` (from 1) of a PDF or an image file as an RGB image, its long side at most
+    ``side`` pixels, and the number of pages of the file."""
+    from PIL import Image, ImageOps
+
+    if suffix not in IMAGE_SUFFIXES:
+        with _open_pdf(stream) as document:
+            pages = len(document)
+            if number > pages:
+                raise ExtractionFailed(NO_PAGE)
+            page = document[number - 1]
+            shown = page.render(scale=side / max(page.get_size())).to_pil()
+            return shown.convert("RGB"), pages
+    with Image.open(stream, formats=("JPEG", "PNG", "TIFF")) as file:
+        pages = getattr(file, "n_frames", 1)
+        if number > pages:
+            raise ExtractionFailed(NO_PAGE)
+        file.seek(number - 1)
+        image: Image.Image = ImageOps.exif_transpose(file)
+        if image.has_transparency_data:  # a transparent page is white paper, not black
+            image = image.convert("RGBA")
+            image = Image.alpha_composite(Image.new("RGBA", image.size, "white"), image)
+        if image.mode.startswith("I;16"):  # Pillow would cut the values over 255: a white page
+            image = image.point(lambda value: value * (1 / 256)).convert("L")
+        image = image.convert("RGB")  # before: a black and white page is not smoothed otherwise
+        image.thumbnail((side, side))
+        return image, pages
+
+
+def page_jpeg(stream: BinaryIO, suffix: str, number: int) -> tuple[bytes, int, int, int]:
+    """A page as a JPEG a model can receive, its width, its height and the number of pages."""
+    image, pages = page_image(stream, suffix, number, SHOWN_SIDE)
+    for quality in (85, 60, 35):
+        out = io.BytesIO()
+        image.save(out, "JPEG", quality=quality)
+        if out.tell() <= SHOWN_BYTES:
+            break
+    return out.getvalue(), image.width, image.height, pages
 
 
 def pdf_info(stream: BinaryIO) -> dict[str, str]:

@@ -5,7 +5,7 @@ computer. It is an **MCP server**: the AI runtime you already use calls it to sc
 analyse documents, answer questions with sources and propose a better filing. Telcontar keeps what
 it learns in a `.tct/` folder beside your documents.
 
-!!! note "2.2 is a beta"
+!!! note "2.3 is a beta"
     It is complete, and a small group of people is trying it on real folders. Keep a copy of the
     documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes
     wrong.
@@ -27,7 +27,8 @@ it learns in a `.tct/` folder beside your documents.
 
 - **MCP server** (`tct mcp`): for AI runtimes. `tct install <runtime>` connects one.
 - **Command line** (`tct`): status, scans, plans, undo, setup.
-- **Local app** (`tct app`): a page in your browser, on `127.0.0.1` only.
+- **Local app** (`tct app`): its own window on Windows (Microsoft Edge), else a page in your
+  browser; on `127.0.0.1` only.
 
 All three talk to one local daemon, which starts when needed and stops when idle.
 
@@ -63,4 +64,5 @@ All three talk to one local daemon, which starts when needed and stops when idle
 - **Never overwrite.** A name that is taken gets a numbered suffix, or the operation is skipped.
 - **You decide.** No AI tool approves a plan by itself, undoes, restores or purges.
 - **Local first.** The index, the graph and the caches stay on your machine. An AI client gets
-  document text only through `doc_text`, which applies your egress settings and logs each read.
+  document text only through `doc_text`, and a page as an image only through `doc_image`. Both apply
+  your egress settings and log each read.

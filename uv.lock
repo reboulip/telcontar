@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -1827,7 +1827,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorclass" },
     { name = "easygui" },
-    { name = "msoffcrypto-tool", marker = "(platform_python_implementation != 'PyPy' and sys_platform == 'darwin') or (platform_python_implementation != 'PyPy' and sys_platform == 'win32') or (sys_platform != 'darwin' and sys_platform != 'win32')" },
+    { name = "msoffcrypto-tool", marker = "platform_python_implementation != 'PyPy' or (sys_platform != 'darwin' and sys_platform != 'win32')" },
     { name = "olefile" },
     { name = "pcodedmp" },
     { name = "pyparsing" },
@@ -2977,7 +2977,7 @@ wheels = [
 
 [[package]]
 name = "telcontar"
-version = "2.2.0"
+version = "2.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "extract-msg" },
@@ -2990,6 +2990,7 @@ dependencies = [
     { name = "openpyxl" },
     { name = "pathspec" },
     { name = "pathvalidate" },
+    { name = "pillow" },
     { name = "platformdirs" },
     { name = "pydantic" },
     { name = "pydantic-ai-slim", extra = ["mcp"] },
@@ -3087,6 +3088,7 @@ requires-dist = [
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "pathspec", specifier = ">=0.12" },
     { name = "pathvalidate", specifier = ">=3.3.1" },
+    { name = "pillow", specifier = ">=12" },
     { name = "platformdirs", specifier = ">=4.3" },
     { name = "pydantic", specifier = ">=2.13" },
     { name = "pydantic-ai-slim", extras = ["mcp"], specifier = "==2.82.0" },

@@ -144,8 +144,8 @@ def test_setup_asks_at_a_terminal_and_needs_an_answer_file_elsewhere(
     refused = tct("setup", code=2)
     assert "--answers" in refused.output
     monkeypatch.setattr(plan, "interactive", lambda: True)
-    # language, Claude Code, the right-click menu, own model, two local models, base folder, then the agreement
-    declining = "de\ny\ny\nn\nn\nn\n\nn\n"
+    # language, Claude Code, the right-click menu, own model, three local models, base folder, then the agreement
+    declining = "de\ny\ny\nn\nn\nn\nn\n\nn\n"
     declined = tct("setup", input=declining, code=3)
     flat = " ".join(declined.output.split())
     assert "this machine:" in flat and "quality:" in flat and "licence" in flat
@@ -157,7 +157,7 @@ def test_setup_asks_at_a_terminal_and_needs_an_answer_file_elsewhere(
     assert menu is not None
     first = explorer.ROOTS[0] + r"\shell\01-open"
     assert menu.get("HKCU", first, "MUIVerb") == "Übersicht öffnen"  # the language just chosen
-    assert "right-click of folders" not in tct("setup", input="de\nn\nn\nn\n\n").output
+    assert "right-click of folders" not in tct("setup", input="de\nn\nn\nn\nn\n\n").output
 
 
 def test_the_menu_of_an_answer_file_is_for_windows_only(

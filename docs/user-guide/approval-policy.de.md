@@ -128,6 +128,10 @@ rückgängig macht.
 In beiden Fällen warten die Umbenennungen wie jeder andere Plan auf Sie, wenn Ihre Einstellungen bei jedem
 Plan fragen (Modus `always` oder eine Vorgabe Ihres Administrators).
 
+**Von der Übersicht aus.** Ist die Regel genehmigt, sagt die **Übersicht** der App, wie viele Dateien ihr
+nicht folgen. **Namenskonvention anwenden** benennt sie um und bietet dann **Rückgängig** an. Muss der Plan
+auf Sie warten, öffnet die Schaltfläche ihn.
+
 **In der Befehlszeile.** Geben Sie die Regel einmal an:
 
 ```bash
@@ -144,7 +148,7 @@ ihren Namen, und der Befehl sagt, wie viele. Einen Lauf nehmen Sie mit `tct undo
 Assistenten verschiebt und benennt sie zusammen. Ein Dokument mit fehlendem oder unsicherem Feld wird
 abgelegt und behält seinen Namen. Ein neues Dokument, das noch keinen Platz hat, bekommt seinen Namen auch,
 und eines, das vor seiner Analyse abgelegt wurde, bekommt ihn bei der nächsten Ablage. Ältere Dokumente
-behalten ihren: `tct rename` wendet die Regel auf die ganze Basis an.
+behalten ihren: `tct rename` oder die Schaltfläche der Übersicht wendet die Regel auf die ganze Basis an.
 
 **Eine Grenze.** Zwei Fassungen eines Dokuments mit demselben Titel bekommen nach der Regel denselben Namen,
 die zweite erhält deshalb „ (2)“. Ein Versionsvermerk im alten Dateinamen geht verloren, außer das Muster

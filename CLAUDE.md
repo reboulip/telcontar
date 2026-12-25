@@ -10,7 +10,7 @@ Intelligence comes from an **agentic runtime** that calls the MCP server (Claude
 
 ## Telcontar 2.x status
 
-2.0.0 was released on 2026-12-24 (Phases 28–38, gates G0 to G5 passed; see `docs/ROADMAP-ARCHIVE.md`). Work goes on from Phase 39 in `ROADMAP.md`. Rules:
+2.0.0 was released on 2026-12-24 (Phases 28–38, gates G0 to G5 passed; see `docs/ROADMAP-ARCHIVE.md`). Phases 39 to 41 (2.1.0 to 2.3.0) are archived there too. Open work is in `ROADMAP.md`. Rules:
 
 - **Read `docs/developer/v2/` before any 2.x work** — `index.md` (overview, phase map), `decisions.md` (ADRs), `architecture.md`, and the detailed `specs/*.md` that each ROADMAP item cites. The French functional spec is the Claude Doc <https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q>; requirement IDs (`ARCH-`, `MEC-`, `UC-`, `APP-`, `INT-`, `DEP-`, `Q-`) come from it.
 - **Code goes in the `telcontar/` package.** 1.x is no longer maintained (2026-12-24): only the migration of its folders stays (`tct migrate`). Pre-releases (`2.0.0a1`, `2.0.0b1`) go `develop` → `main` as usual.
@@ -258,7 +258,7 @@ CI then runs `uv build` and creates a GitHub Release with the wheel + sdist atta
 
 ## Issue Tracking
 
-ROADMAP items that resolve a GitHub issue must tag it inline: `[#N]` at the end of the line (see Phase 39 for examples). On every push to `main` (i.e. after a develop→main PR or hotfix merges), `.github/workflows/close-resolved-issues.yml` scans ROADMAP.md for `[x]` items carrying an `[#N]` tag and auto-closes the matching issue if still open, with a comment citing the roadmap line and commit SHA. No manual issue-closing should be needed once this convention is followed.
+ROADMAP items that resolve a GitHub issue must tag it inline: `[#N]` at the end of the line (see Phase 39 in `docs/ROADMAP-ARCHIVE.md` for examples). On every push to `main` (i.e. after a develop→main PR or hotfix merges), `.github/workflows/close-resolved-issues.yml` scans ROADMAP.md for `[x]` items carrying an `[#N]` tag and auto-closes the matching issue if still open, with a comment citing the roadmap line and commit SHA. No manual issue-closing should be needed once this convention is followed.
 
 ## Workflow Agents
 
@@ -282,9 +282,19 @@ All seven — `feature-forecast`, `sprint-planner`, `doc-keeper`, `/test-select`
 
 - **`/learn`**: End-of-session reflection, triggered by the user only. Reads the session transcript in a subagent and writes improvement proposals to `~/.claude/pending-improvements/`. Any learning note it produces is rendered in the same run as a permanent one-pager Artifact — no separate `/teach-me-things` step needed any more. Proposals still just wait for `/experience-feedback`. It replaced a global Stop hook that fired too early in a session; never re-wire it as a hook and never run it on your own initiative.
 
+## Roadmap page
+
+The user follows and decides the roadmap on a private page, <https://claude.ai/artifact/SVP9C3KXhKvjWQE1qAaB7f>, not in `ROADMAP.md`. The project skill `/roadmap-sync` keeps the two in line. **Run it:**
+
+- **before** anything that reads `ROADMAP.md` to plan: `/dev-pipeline` (after its Step 0, before its Step 1; then set the phase `active` on the page), `/gh-issues` (before its Step 4), or a question about the backlog or the next sprint;
+- **after** any change of `ROADMAP.md`: the end of `/gh-issues` Step 7, each wave commit of `/dev-pipeline` (its step 3 only, for the ticked items), an archived phase, an edit by hand.
+
+These two skills are global and do not know the page: this rule is what makes them use it. The page owns decisions, order, comments and new ideas; `ROADMAP.md` owns the technical text and what is done. A new idea of the user goes on the page, not in a GitHub issue, unless they ask for an issue.
+
 ## ROADMAP conventions
 
 - All items must use `- [ ] X1 · description` format (checkbox + label). Plain `- ` bullets are invisible to dev-pipeline.
+- Backlog items have no checkbox (an unchecked box would make the backlog the active milestone): `- BL7 · description`, under the heading of their type (`### Ergonomics`, `### Performance`, `### Analysis and organisation`, `### Windows and installation`, `### Integrations`, `### Quality, tests and docs`). An item moved into a phase gets its box and keeps its label: `- [ ] BL7 · …`. A label is never used twice.
 - If an item depends on a later-listed item, note it inline: `(requires: C5)`. dev-pipeline uses this to detect and handle prerequisite inversion — implementing the dependency first and noting the reordering in the commit body.
 - Example: `- [ ] C3 · execute_plan — ... (requires: C5)`
 - **Gates:** an unchecked item tagged `[gate]` (e.g. `- [ ] AC12 · ◆ Gate G0 — … [gate]`, followed by a `> #### ◆ Gate` checklist block) is a user validation point. dev-pipeline never implements or ticks it; since it stays unchecked, its phase stays the active milestone, so no sprint starts the next phase until the user ticks the gate and fills its `**Outcome:**` line.

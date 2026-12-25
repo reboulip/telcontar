@@ -164,3 +164,13 @@ async def test_a_busy_base_keeps_the_plan_and_says_where_it_waits(
 def test_several_authors_make_a_readable_name() -> None:
     rows = {"author": {"value_json": '["Ann", "Bob"]'}, "title": {"value_json": '"Report"'}}
     assert field_values("{author} {title}", rows, {}) == {"author": "Ann, Bob", "title": "Report"}
+
+
+async def test_the_survey_counts_what_apply_renames(client: InProcessClient, kb: str) -> None:
+    await titled(client, kb, "in/invoice-1.txt", "March invoice")
+    assert await client.call("naming.survey", {"kb": kb}) == {"to_rename": 0, "left_aside": {}}
+    await approved_policy(client, kb, RULE)
+    found = await client.call("naming.survey", {"kb": kb})
+    result = await renamed(client, kb)
+    assert found == {"to_rename": 1, "left_aside": result["left_aside"]}
+    assert (await client.call("naming.survey", {"kb": kb}))["to_rename"] == 0

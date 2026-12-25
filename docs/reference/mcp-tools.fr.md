@@ -14,8 +14,8 @@ MCP](../developer/v2/specs/mcp-surface.md) (en anglais).
 - **Résultat.** Chaque outil déclare un schéma de sortie et renvoie un contenu structuré. La partie
   texte contient une courte ligne de résumé, puis le même résultat en JSON.
 - **Annotations.** Ci-dessous, « lecture seule » veut dire `readOnlyHint` vrai, « écriture » veut
-  dire faux, et « idempotent » veut dire `idempotentHint` vrai. `plan_apply` est le seul outil avec
-  `destructiveHint` vrai. `openWorldHint` est toujours faux.
+  dire faux, et « idempotent » veut dire `idempotentHint` vrai. Seuls `plan_apply` et
+  `naming_apply` ont `destructiveHint` vrai. `openWorldHint` est toujours faux.
 - **Les listes** sont paginées : renvoyez `next_cursor` (ou `offset`) pour obtenir la page suivante.
 - **Tâches.** Une opération longue renvoie tout de suite un `job_id`. Suivez-la avec `job_status`.
 - **Les erreurs** sont un résultat `isError` avec un contenu structuré
@@ -166,8 +166,27 @@ s'inscrit au journal des envois ; un refus est `egress_blocked`.
 - **Entrées :** `doc`, `kb?`, `fragments?` (identifiants ou repères de fragments), `cursor?`,
   `max_chars?` (1 000 à 200 000 ; par défaut 40 000).
 - **Annotations :** lecture seule, idempotent.
-- **Résultat :** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
-  est l'adresse `file://` du fichier, pour y faire un lien depuis une réponse.
+- **Résultat :** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}`. `uri`
+  est l'adresse `file://` du fichier, pour y faire un lien depuis une réponse. `scanned_pages` : pages lues
+  dans une image, où un mot peut être faux. Un long scan répond `job_running` tant qu'il reste des pages :
+  redemandez.
+- **Spécification (en anglais) :** [Rules for every
+  tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
+
+### `doc_image`
+
+Une page d'un PDF, ou d'un fichier PNG, JPEG ou TIFF, en image JPEG, pour un modèle qui voit : un dessin,
+un graphique, un tableau, ou un scan dont le texte est douteux. Les images placées dans un fichier Office ne
+sont pas données.
+
+- **Entrées :** `doc`, `page?` (à partir de 1 ; par défaut 1), `kb?`.
+- **Annotations :** lecture seule, idempotent.
+- **Contrôles :** ceux de `doc_text`, et chaque appel s'inscrit au journal des envois. Une image ne peut pas
+  être masquée : quand une règle de sensibilité masque ou bloque des données personnelles, la reconnaissance
+  de texte de cette machine lit d'abord l'image. L'image est refusée (`egress_blocked`) si elle montre de
+  telles données (`pii:<class>`) ou si elle ne peut pas être contrôlée (`pii_unchecked` : un modèle n'est
+  pas installé). Ce contrôle ne voit ni un visage, ni une signature, ni une écriture manuscrite.
+- **Résultat :** l'image, et `{doc_id, uri, content_id, page, pages, mime, width, height}`.
 - **Spécification (en anglais) :** [Rules for every
   tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
 
@@ -493,6 +512,22 @@ gardée et ne change rien.
   gardent un autre nom, par raison. `renamed`, après une telle approbation dans le formulaire : `renames`,
   `left_aside`, `least_sure`, `plan_id`, `approval_required` et `job_id`. Avec `approval_required`, le
   plan attend.
+- **Spécification (en anglais) :** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
+### `naming_apply`
+
+Renommer tous les documents de la base qui ne suivent pas la convention de nommage approuvée par
+l'utilisateur. Les documents dont un champ manque ou n'est pas assez sûr gardent leur nom.
+
+- **Entrées :** `kb?`.
+- **Annotations :** écriture, destructif, idempotent.
+- **Utilisateur :** aucune question : l'approbation de la convention est la décision. Quand le mode
+  d'approbation de l'utilisateur ou de la base demande un accord pour chaque plan, `approval_required`
+  est vrai et le plan attend : `plan_preview`, puis `plan_apply`. Sans convention approuvée, l'outil
+  refuse (`no_naming_convention`).
+- **Résultat :** `{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
+  approval_required, state, job_id}`. Suivre `job_id` avec `job_status`. L'utilisateur peut annuler les
+  renommages.
 - **Spécification (en anglais) :** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Lots et registres

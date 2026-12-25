@@ -14,8 +14,8 @@ Befehl des Kerns; der Server behält keinen Zustand. Entwurf und vollständige R
 - **Ergebnis.** Jedes Werkzeug gibt ein Ausgabeschema an und liefert strukturierten Inhalt. Der
   Textteil enthält eine kurze Zusammenfassung in einer Zeile, danach dasselbe Ergebnis als JSON.
 - **Annotationen.** Unten bedeutet „nur lesend“, dass `readOnlyHint` wahr ist, „schreibend“, dass es
-  falsch ist, und „idempotent“, dass `idempotentHint` wahr ist. `plan_apply` ist das einzige
-  Werkzeug, bei dem `destructiveHint` wahr ist. `openWorldHint` ist immer falsch.
+  falsch ist, und „idempotent“, dass `idempotentHint` wahr ist. Nur bei `plan_apply`
+  und `naming_apply` ist `destructiveHint` wahr. `openWorldHint` ist immer falsch.
 - **Listen** sind in Seiten geteilt: Geben Sie `next_cursor` (oder `offset`) zurück, um die nächste
   Seite zu erhalten.
 - **Aufgaben.** Ein langer Vorgang liefert sofort eine `job_id`. Verfolgen Sie ihn mit `job_status`.
@@ -167,8 +167,27 @@ wird im Versandprotokoll vermerkt; eine Ablehnung ist `egress_blocked`.
 - **Eingaben:** `doc`, `kb?`, `fragments?` (Kennungen oder Fundstellen von Fragmenten), `cursor?`,
   `max_chars?` (1.000 bis 200.000; Vorgabe 40.000).
 - **Annotationen:** nur lesend, idempotent.
-- **Ergebnis:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
-  ist die `file://`-Adresse der Datei, um aus einer Antwort darauf zu verweisen.
+- **Ergebnis:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}`. `uri`
+  ist die `file://`-Adresse der Datei, um aus einer Antwort darauf zu verweisen. `scanned_pages`: Seiten, die
+  aus einem Bild gelesen wurden; ein Wort kann falsch sein. Ein langer Scan antwortet `job_running`, solange
+  Seiten fehlen: Fragen Sie erneut.
+- **Spezifikation (englisch):** [Rules for every
+  tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
+
+### `doc_image`
+
+Eine Seite einer PDF-Datei oder einer PNG-, JPEG- oder TIFF-Datei als JPEG-Bild, für ein Modell, das sieht:
+eine Zeichnung, ein Diagramm, eine Tabelle oder ein Scan, dessen Text zweifelhaft ist. Die Bilder in
+Office-Dateien werden nicht gegeben.
+
+- **Eingaben:** `doc`, `page?` (ab 1; Vorgabe 1), `kb?`.
+- **Annotationen:** nur lesend, idempotent.
+- **Prüfungen:** die von `doc_text`, und jeder Aufruf wird im Versandprotokoll vermerkt. Ein Bild lässt sich
+  nicht maskieren: Wenn eine Vertraulichkeitsregel personenbezogene Daten maskiert oder sperrt, liest zuerst
+  die Texterkennung dieses Rechners das Bild. Es wird abgelehnt (`egress_blocked`), wenn es solche Daten
+  zeigt (`pii:<class>`) oder nicht geprüft werden kann (`pii_unchecked`: Ein Modell ist nicht installiert).
+  Ein Gesicht, eine Unterschrift oder Handschrift sieht diese Prüfung nicht.
+- **Ergebnis:** das Bild und `{doc_id, uri, content_id, page, pages, mime, width, height}`.
 - **Spezifikation (englisch):** [Rules for every
   tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
 
@@ -497,6 +516,22 @@ wird aufbewahrt und ändert nichts.
   viele einen anderen Namen behalten, nach Grund. `renamed`, nach einer solchen Zustimmung im Formular:
   `renames`, `left_aside`, `least_sure`, `plan_id`, `approval_required` und `job_id`. Bei
   `approval_required` wartet der Plan.
+- **Spezifikation (englisch):** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
+### `naming_apply`
+
+Alle Dokumente der Basis umbenennen, die nicht der vom Benutzer genehmigten Namenskonvention folgen.
+Dokumente, denen ein Feld fehlt oder deren Felder nicht sicher genug sind, behalten ihren Namen.
+
+- **Eingaben:** `kb?`.
+- **Annotationen:** schreibend, destruktiv, idempotent.
+- **Benutzer:** keine Frage: Die Genehmigung der Konvention ist die Entscheidung. Verlangt der
+  Genehmigungsmodus des Benutzers oder der Basis eine Zustimmung zu jedem Plan, ist `approval_required`
+  wahr und der Plan wartet: `plan_preview`, dann `plan_apply`. Ohne genehmigte Konvention lehnt das
+  Werkzeug ab (`no_naming_convention`).
+- **Ergebnis:** `{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
+  approval_required, state, job_id}`. `job_id` mit `job_status` verfolgen. Der Benutzer kann die
+  Umbenennungen rückgängig machen.
 - **Spezifikation (englisch):** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Bündel und Register

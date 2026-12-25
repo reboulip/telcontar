@@ -3,17 +3,20 @@ object, and Host and Origin checks. It serves the page and two calls, ``view.loa
 ``view.act``, as the actor ``app`` (a person in a browser).
 
 It also serves the app (``tct app``): ``GET /app``, ``POST /api/session`` (a boot code, used once,
-for an ``app`` token) and ``POST /api/call/<method>`` (a command of ``views.APP_METHODS``)."""
+for an ``app`` token), ``POST /api/call/<method>`` (a command of ``views.APP_METHODS``) and
+``POST /api/window`` (the page of the app's window waits there for the next address)."""
 
 from __future__ import annotations
 
 import json
 import logging
+import queue
 import socket
 import sys
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import Future
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -24,6 +27,8 @@ from telcontar.web import pages
 
 log = logging.getLogger("telcontar.web")
 MAX_BODY = 1 << 20
+WINDOW_WAIT = 20.0
+"""Seconds a window's page waits for an address before it asks again."""
 Call = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 
@@ -40,6 +45,7 @@ class ViewServer(ThreadingHTTPServer):
         self.on_activity = on_activity
         self.used_codes: dict[str, float] = {}  # boot code -> expiry; a code opens one session
         self.codes_lock = threading.Lock()  # one thread per request
+        self.waiting: queue.SimpleQueue[Future[str]] = queue.SimpleQueue()  # the open windows
         super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
 
@@ -63,6 +69,29 @@ class ViewServer(ThreadingHTTPServer):
                 return False
             self.used_codes[code] = float(found["exp"])
         return True
+
+    def next_address(self) -> str | None:
+        """For the page of a window: the address the next launch asks for, or ``None`` in time."""
+        slot: Future[str] = Future()
+        self.waiting.put(slot)
+        try:
+            return slot.result(WINDOW_WAIT)
+        except TimeoutError:
+            return None if slot.cancel() else slot.result()  # taken at the last moment
+
+    def show(self, url: str, patience: float = 5.0) -> bool:
+        """Give ``url`` to every page that waits; ``False`` when none does. ``patience``: after a
+        restart of the daemon the page needs a moment to ask again. All of them, because a window
+        just closed still counts as waiting."""
+        shown = False
+        while True:
+            try:
+                slot = self.waiting.get(timeout=0 if shown else patience)
+            except queue.Empty:
+                return shown
+            if slot.set_running_or_notify_cancel():
+                slot.set_result(url)
+                shown = True
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -172,6 +201,8 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path).path.strip("/").split("/")
         if parts == ["api", "session"]:
             return self._session()
+        if parts == ["api", "window"]:
+            return self._window()
         if len(parts) == 3 and parts[:2] == ["api", "call"]:
             return self._app_call(parts[2])
         if len(parts) != 4 or parts[0] != "api" or parts[1] not in views.VIEWS:
@@ -199,7 +230,25 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(code, str) or not self.server.spend(code, time.time()):
             return self._refuse("bad_token", "This link is used or too old: run `tct app` again.")
         self.server.on_activity()
-        self._reply(200, {"token": views.mint("app", "app", "", "", time.time())})
+        now = time.time()
+        self._reply(
+            200,
+            {
+                "token": views.mint("app", "app", "", "", now),
+                "window": views.mint("link", "window", "", "", now),
+            },
+        )
+
+    def _window(self) -> None:
+        """The next address for the page of the app's window. Its token outlives a restart of the daemon
+        (scope ``link``), the session does not: the address then opens a new one."""
+        if not self._same_site(write=True):
+            return None
+        found = views.claims(self.headers.get("X-Tct-Token", ""), time.time())
+        if not found or (found["s"], found["v"]) != ("link", "window"):
+            return self._refuse("bad_token", "The session is over: run `tct app` again.")
+        self.server.on_activity()
+        self._reply(200, {"url": self.server.next_address()})
 
     def _app_call(self, method: str) -> None:
         if not self._same_site(write=True):

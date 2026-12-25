@@ -50,5 +50,5 @@ runs:
       run: |
         $ErrorActionPreference = 'Stop'
         $PSNativeCommandUseErrorActionPreference = $true
-        uv venv
+        uv venv --allow-existing  # setup-uv made one already when it was given a Python version
         uv pip install --no-index --no-deps --find-links .relate-wheel relate-db==${{ steps.pin.outputs.version }}

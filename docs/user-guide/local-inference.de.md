@@ -28,13 +28,23 @@ Speichers hat, den ein Modell braucht.
 |---|---|---|
 | `gliner25-multi-int4` | `entities` (Personen, Organisationen, Daten) und `pii` (E-Mail, Telefon, IBAN, Person) | etwa 260 MB |
 | `gliner25-decide-q8` | `classify` (Dokumenttyp, Stufe 3 der Ablage) und `prequalify` | etwa 365 MB |
+| `ppocrv5-latin` | `ocr` (der Text gescannter Seiten) | etwa 13 MB |
 
-Beide sind GLiNER2.5-Modelle von Fastino (USA) auf einer Grundlage von Microsoft (USA), unter der Lizenz Apache-2.0. Sie laufen nur auf dem Prozessor, mit zwei Threads, auch
-unter Windows ARM64. In 2.0 gibt es kein Embedding-Modell und kein größeres lokales Modell.
+Alle stehen unter der Lizenz Apache-2.0. Die beiden GLiNER2.5-Modelle sind von Fastino (USA) auf einer Grundlage von Microsoft (USA). `ppocrv5-latin` ist PP-OCRv5 von PaddlePaddle, auf einer
+Grundlage von Baidu (China): chinesischer Herkunft. Sie laufen nur auf dem Prozessor, mit zwei Threads, auch
+unter Windows ARM64. Es gibt kein Embedding-Modell und kein größeres lokales Modell.
 
 **Tempo und Qualität** (an künstlichen Dokumenten gemessen, also nur ein Anhalt): Das Modell für Entitäten liest auf einem Laptop etwa 0,25 bis 0,5 Dokumente zu 1.000 Token je
 Sekunde, mit einem Micro-F1 von 0,88 bis 0,94. Beide Modelle zusammen bleiben unter 2 GB Speicher. Den Typ eines Dokuments erkennt das lokale Modell schlechter: Diese Aufgabe ist
 als Vorgabe aus.
+
+## Gescannte Seiten {#scanned-pages}
+
+Das Modell `ppocrv5-latin` liest Bilder (PNG, JPEG, TIFF) und PDF-Seiten ohne Textebene. Nicht die Bilder in Office-Dateien. Ein Scan wird bei der nächsten Analyse gelesen oder wenn sein Text
+geöffnet wird, nie im Hintergrund. Danach sehen Suche und Analyse ihn wie jedes Dokument. Eine Seite braucht einige Sekunden.
+
+Der Text eines Scans kann Fehler enthalten: Prüfen Sie einen Namen oder eine Zahl auf der Seite. Eine quer liegende Seite, nebeneinander stehende Spalten und Handschrift werden schlecht
+gelesen. Ohne das Modell, oder mit `ocr` auf `runtime`, werden Scans nicht gelesen: Kein Bild geht für seinen Text an einen Dienst.
 
 ## Wo jede Aufgabe läuft
 
@@ -44,6 +54,7 @@ Jede Aufgabe ist `local` oder `runtime`. Sie legen das einmal fest, in `config.t
 |---|---|---|
 | `entities` | `local` | `gliner25-multi-int4`; es findet auch die Namen, die das Verdecken braucht |
 | `pii` | `local` | `gliner25-multi-int4` |
+| `ocr` | `local` | `ppocrv5-latin` |
 | `pair_presort` | `local` | keines nötig (noch ungenutzt) |
 | `classify` | `runtime` | `gliner25-decide-q8`: der Typ bei der Analyse, und Stufe 3 der Ablage (einzuschalten) |
 | `prequalify` | `runtime` | `gliner25-decide-q8` |
@@ -55,7 +66,7 @@ Jede Aufgabe ist `local` oder `runtime`. Sie legen das einmal fest, in `config.t
 classify = "local"     # den lokalen Sortierer einschalten
 ```
 
-Eine Aufgabe auf `local`, deren Modell oder Zusatz fehlt, läuft über den Assistenten, und der Bericht sagt es. Jedes Feld nennt das Modell, das es erzeugt hat: Ein Wechsel macht
+Eine Aufgabe auf `local`, deren Modell oder Zusatz fehlt, läuft über den Assistenten, und der Bericht sagt es. `ocr` ist die Ausnahme: Dann werden die Scans nicht gelesen, und nichts sagt es. Jedes Feld nennt das Modell, das es erzeugt hat: Ein Wechsel macht
 nur die Arbeit des alten neu.
 
 ## Downloads und Spiegel

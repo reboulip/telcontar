@@ -9,6 +9,8 @@ import { SCREENS, screenOf } from "./screens.js";
 const NO_KB = "-";
 export const KEEP_ALIVE_MS = 60_000; // well under the daemon's idle timeout (15 minutes)
 
+const RETRY_MS = 1000;
+
 // Route: #/<kb_id or ->/<screen>/<object>.
 export function parseRoute(hash) {
   const [kb = NO_KB, screen = "", ...rest] = hash.replace(/^#\/?/, "").split("/");
@@ -57,6 +59,30 @@ export function App({ open, env = window }) {
     };
   }, []);
 
+  // The app's own window: the next `tct app` or right-click shows its screen here.
+  useEffect(() => {
+    if (!session?.nextAddress) return;
+    let live = true;
+    (async () => {
+      while (live) {
+        try {
+          const url = await session.nextAddress();
+          if (!live || !url) continue;
+          // The hash alone keeps what is typed and not sent. A daemon that restarted needs a new session.
+          const over = await session.call("settings.get").then(() => false, (failure) => failure.code === "bad_token");
+          if (over) env.location.replace(url);
+          else env.location.hash = new URL(url).hash || env.location.hash;
+        } catch (failure) {
+          if (failure.code === "bad_token") return; // after 12 hours: the next launch opens a window
+          await new Promise((next) => setTimeout(next, RETRY_MS)); // the daemon is starting again
+        }
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [session]);
+
   // The daemon stops after a quiet while with no client: an open app is a client, even on a
   // screen that calls nothing for minutes (a long read, a draft).
   useEffect(() => {
@@ -71,11 +97,16 @@ export function App({ open, env = window }) {
     if (session && looks) session.call("update.check").then((found) => found.latest && setUpdate(found), () => {});
   }, [session, looks]);
 
+  const refreshBases = () =>
+    session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   // The engine knows a base once it is open: open the route's base (by id) once.
   useEffect(() => {
     if (!session || !route.kb || (route.kb in opened && !(opened[route.kb] instanceof Error))) return;
     session.call("kb.open", { path: route.kb }).then(
-      (found) => setOpened((before) => ({ ...before, [route.kb]: found })),
+      (found) => {
+        setOpened((before) => ({ ...before, [route.kb]: found }));
+        if (!bases.some((base) => base.kb_id === route.kb)) refreshBases(); // made since the page opened
+      },
       (failure) => setOpened((before) => ({ ...before, [route.kb]: failure })),
     );
   }, [session, route.kb]);
@@ -119,8 +150,6 @@ export function App({ open, env = window }) {
       setOpened((before) => ({ ...before, [route.kb]: again }));
     }
   };
-  const refreshBases = () =>
-    session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   // The first run: the setup wizard, its first step the language (AL5b).
   if (!settings.language) {
     return (

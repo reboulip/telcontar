@@ -37,7 +37,13 @@ from typing import Any, BinaryIO
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction import process
-from telcontar.core.extraction.formats import CORRUPT, ENCRYPTED, UNSUPPORTED, ExtractionFailed
+from telcontar.core.extraction.formats import (
+    CORRUPT,
+    ENCRYPTED,
+    IMAGE_SUFFIXES,
+    UNSUPPORTED,
+    ExtractionFailed,
+)
 from telcontar.core.ids import hash_stream, is_content_id
 from telcontar.core.repository.jsonl import write_atomic
 
@@ -158,13 +164,18 @@ def extract_live(
     cache = _cache_path(kb, content_id)
     contents = ContentRepository(kb.records, clock=kb.clock)
     record = contents.get(content_id)
-    if record is None or (record.markers.failed is not None and not retry):
+    if record is None:
         return None
     rows = kb.state.query(
         "SELECT path FROM documents WHERE content_id = ? AND missing_since IS NULL AND ignored = 0 "
         "ORDER BY doc_id",
         (content_id,),
     )
+    if record.markers.failed is not None and not retry:
+        # Before 2.3.0 a TIFF was "unsupported": it is an image with no text layer now.
+        known = record.markers.failed.reason == UNSUPPORTED and rows
+        if not known or _suffix(rows[0]["path"]) not in IMAGE_SUFFIXES:
+            return None
     for row in rows:
         try:
             with kb.source().open(row["path"]) as stream:

@@ -106,7 +106,8 @@ Operationen: Starten Sie den Befehl auf einer größeren Basis nach jedem Plan n
 jedes Dokument um, das er ablegt, und die neuen, die er noch nicht ablegen kann. Ein Dokument mit fehlendem oder unsicherem Feld wird abgelegt und behält
 seinen Namen. Im Plan ist ein verschobenes und umbenanntes Dokument eine Zeile. Nehmen Sie es heraus, entfallen
 Verschiebung, Kategorie und neuer Name zusammen; schicken Sie es in einen anderen Ordner, behält es den neuen
-Namen. Der Befehl zählt beides („12 moves, 9 renames“). Für die ganze Basis nehmen Sie `tct rename`.
+Namen. Der Befehl zählt beides („12 moves, 9 renames“). Für die ganze Basis nehmen Sie `tct rename` oder
+**Namenskonvention anwenden** in der Übersicht der App.
 
 **Register.** Danach sieht `tct ventilate` die [Register](#registers) an, die Sie schon exportiert haben, und ergänzt, was
 die neuen Dokumente bringen. Der Befehl nennt die, die er Ihnen überlässt: von Ihnen geänderte und solche in einem

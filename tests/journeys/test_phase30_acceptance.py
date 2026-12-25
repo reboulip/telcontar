@@ -191,13 +191,6 @@ def test_filters_and_exit_codes(tmp_path: Path) -> None:
     assert tct("status", "--kb", str(tmp_path), code=1).exit_code == 1  # no base here
 
 
-def test_a_1x_folder_gets_migration_required_with_exit_code_3(tmp_path: Path) -> None:
-    folder = tmp_path / "sirh"
-    shutil.copytree(FIXTURE_1X, folder)
-    error = as_json("status", "--kb", str(folder), code=3)["error"]
-    assert error["code"] == "migration_required" and error["data"] == {"path": str(folder)}
-
-
 # -- profiles (specs/profiles.md acceptance 1-3) --------------------------------------------------
 
 

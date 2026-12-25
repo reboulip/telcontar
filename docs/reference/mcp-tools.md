@@ -13,8 +13,8 @@ state. The design and the full rules are in the
 - **Result.** Each tool declares an output schema and returns structured content. The text part
   holds a short summary line, then the same result as JSON.
 - **Annotations.** Below, "read-only" means `readOnlyHint` true, "write" means false, and
-  "idempotent" means `idempotentHint` true. `plan_apply` is the only tool with `destructiveHint`
-  true. `openWorldHint` is always false.
+  "idempotent" means `idempotentHint` true. Only `plan_apply` and `naming_apply` have
+  `destructiveHint` true. `openWorldHint` is always false.
 - **Lists** are paginated: pass `next_cursor` (or `offset`) back to get the next page.
 - **Jobs.** A long operation returns a `job_id` at once. Follow it with `job_status`.
 - **Errors** are an `isError` result with structured content `{code, message, hint, data?}`. The
@@ -158,8 +158,24 @@ log; a refusal is `egress_blocked`.
 - **Inputs:** `doc`, `kb?`, `fragments?` (fragment ids or locators), `cursor?`, `max_chars?`
   (1,000 to 200,000; default 40,000).
 - **Annotations:** read-only, idempotent.
-- **Result:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
-  is the `file://` address of the file, to link to it from an answer.
+- **Result:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}`. `uri`
+  is the `file://` address of the file, to link to it from an answer. `scanned_pages`: pages read from an
+  image, where a word may be wrong. A long scan answers `job_running` while pages are left: ask again.
+- **Spec:** [Rules for every tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
+
+### `doc_image`
+
+One page of a PDF, or of a PNG, JPEG or TIFF file, as a JPEG image, for a model that sees: a drawing, a
+chart, a table, or a scan whose text is doubtful. The pictures inside Office files are not given.
+
+- **Inputs:** `doc`, `page?` (from 1; default 1), `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Checks:** those of `doc_text`, and each call is written to the egress log. An image cannot be masked:
+  when a sensitivity rule masks or blocks personal data, the text recognition of this machine reads the
+  image first. The image is refused (`egress_blocked`) when it shows such data (`pii:<class>`) or when it
+  cannot be checked (`pii_unchecked`: a model is not installed). A face, a signature or handwriting is
+  not seen by this check.
+- **Result:** the image, and `{doc_id, uri, content_id, page, pages, mime, width, height}`.
 - **Spec:** [Rules for every tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
 
 ### `doc_set_metadata`
@@ -462,6 +478,20 @@ the policy names must be validated. A declined proposal is kept and changes noth
   With a `naming`: some documents and the name each would get, how many would be renamed, and how many
   keep another name, by reason. `renamed`, after such an approval in the form: `renames`, `left_aside`,
   `least_sure`, `plan_id`, `approval_required` and `job_id`. With `approval_required`, the plan waits.
+- **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
+### `naming_apply`
+
+Rename every document of the base that does not follow the naming convention the user approved. The
+documents whose fields are missing or not sure enough keep their name.
+
+- **Inputs:** `kb?`.
+- **Annotations:** write, destructive, idempotent.
+- **User:** no question: the approval of the convention is the decision. When the approval mode of the
+  user or of the base asks for each plan, `approval_required` is true and the plan waits: `plan_preview`,
+  then `plan_apply`. With no approved convention, the tool refuses (`no_naming_convention`).
+- **Result:** `{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required,
+  state, job_id}`. Follow `job_id` with `job_status`. The user can undo the renames.
 - **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
 ## Bundles and registers

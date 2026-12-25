@@ -1,4 +1,4 @@
-"""``tct app``: open the local app, in a window where pywebview is installed (Windows), else in the
+"""``tct app``: open the local app, in its own window on Windows (``web/window.py``), else in the
 browser. The URL holds a boot code (60 s, used once): it is printed only to a person at a
 terminal, never in ``--json`` output or a log, so a script or a model running shell commands
 cannot pick it up.
@@ -7,7 +7,6 @@ cannot pick it up.
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import json
 import os
 import sys
@@ -29,18 +28,30 @@ from telcontar.cli.app import (
 )
 from telcontar.cli.commands.plan import interactive
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.web import window
 
 
 def window_possible() -> bool:
-    """A pywebview window on Windows, where the user installed it. Tests replace this one function."""
-    return sys.platform == "win32" and importlib.util.find_spec("webview") is not None
+    """A window of our own needs Microsoft Edge on Windows. Tests replace this one function."""
+    return window.edge() is not None
+
+
+async def _reused(url: str) -> bool:
+    """Give ``url`` to the page of the open window; ``False`` when none waits for one."""
+    async with make_client() as client:
+        return bool((await client.call("app.show", {"url": url}))["shown"])
 
 
 def open_window(url: str) -> None:
-    """A pywebview window (blocks until it is closed). Tests replace this one function."""
-    webview = importlib.import_module("webview")  # optional: only where the user installed it
-    webview.create_window("telcontar", url, width=1280, height=860, text_select=True)
-    webview.start()
+    """The open window, at ``url`` and in front, else a new one. Tests replace this one function."""
+    address, mark, route = url.partition("#")
+    url = f"{address}&w=1{mark}{route}"
+    found = window.windows()
+    reused = asyncio.run(_reused(url)) if found else False
+    if reused:
+        window.bring_to_front(found[0])
+    else:
+        window.start(url)
 
 
 def open_browser(url: str) -> bool:
@@ -70,7 +81,7 @@ def show(url: str, *, browser: bool = False) -> str | None:
         try:
             open_window(url)
             return "window"
-        except Exception as exc:  # a missing WebView2 runtime, a broken install
+        except Exception as exc:  # a broken install of Edge, a daemon that stopped
             console(stderr=True).print(f"no window ({type(exc).__name__}): using the browser")
     return "browser" if open_browser(url) else None
 

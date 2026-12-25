@@ -142,6 +142,10 @@ lists the least sure names to check, and how to undo.
 In both cases, when your settings ask you about each plan (`always` mode, or your administrator's
 rule), the renames wait for you like any other plan.
 
+**From the dashboard.** Once the convention is approved, the app's **Dashboard** says how many files do
+not follow it. **Apply the naming convention** renames them, then offers **Undo**. When the plan must
+wait for you, the button opens it.
+
 **From the command line.** Give the convention once:
 
 ```bash
@@ -156,8 +160,8 @@ says how many. Take a run back with `tct undo <plan id>`. In `always` mode the p
 **Documents added later** get their name when they are filed: the plan of `tct ventilate`, or of the
 assistant, moves and renames them together. A document with a missing or unsure field is filed and keeps
 its name. A new document that stays unfiled gets its name too, and one filed before it was analysed gets
-it at the next filing. The older documents keep theirs: `tct rename` applies the convention to the whole
-base.
+it at the next filing. The older documents keep theirs: `tct rename`, or the dashboard button, applies the
+convention to the whole base.
 
 **One limit.** Two versions of a document with the same title get the same name from the convention, so
 the second one gets " (2)". A version mark that was in the old file name is lost, unless the pattern has

@@ -2,6 +2,7 @@ import { Dashboard } from "../dashboard/Dashboard.jsx";
 import { Analysis } from "./Analysis.jsx";
 import { runJob } from "./jobs.js";
 import { JourneyRows } from "./journeys.jsx";
+import { Naming, useNaming } from "./Naming.jsx";
 import { PendingList, usePending } from "./Pending.jsx";
 
 export const ANALYSE = "analyse"; // #/<kb>/dashboard/analyse opens the analysis
@@ -10,7 +11,8 @@ export const ANALYSE = "analyse"; // #/<kb>/dashboard/analyse opens the analysis
 // and an analysis the user starts.
 export function Status({ session, kb, lang, route, navigate, t }) {
   const found = usePending(session, kb);
-  const some = found && (found.plans.length > 0 || found.proposed.length > 0);
+  const naming = useNaming(session, kb); // both sections come together: the page moves once
+  const some = found && naming && (found.plans.length > 0 || found.proposed.length > 0);
   const analyse = () => navigate({ screen: "dashboard", obj: ANALYSE });
   return (
     <Dashboard
@@ -29,6 +31,7 @@ export function Status({ session, kb, lang, route, navigate, t }) {
       {(reload) => (
         <>
           <Analysis session={session} kb={kb} lang={lang} asked={route?.obj === ANALYSE} navigate={navigate} reload={reload} t={t} />
+          {found && naming?.to_rename > 0 && <Naming session={session} kb={kb} found={naming} navigate={navigate} t={t} />}
           {some && (
             <section>
               <h2>{t("app.plans_title")}</h2>

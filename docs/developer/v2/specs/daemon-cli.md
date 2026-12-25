@@ -437,6 +437,13 @@ the user's own programs, never an AI client.
 | `GET /app` | the app page, with the same CSP as the views; it holds no secret |
 | `POST /api/session` | body `{"code": <boot code>}`; answers `{"token": <app token>}`; a used, expired or invalid code is `403 bad_token` |
 | `POST /api/call/<method>` | body `{"params": {…}}`, header `X-Tct-Token` (an `app` token); runs `<method>` as the actor `app` |
+| `POST /api/window` | header `X-Tct-Token` (the window token); waits up to 20 s and answers `{"url": <next address or null>}` |
+
+- **The window.** `tct app` adds `w=1` to the address of its own window. `POST /api/session` then also gives a
+  window token (a `link` token of view `window`, 12 hours, valid after a daemon restart), and the page waits at
+  `/api/window`. `app.show {url}` (a daemon method, never for `mcp:*`) gives an address of `app.link` to every
+  page that waits and returns `{shown}`. The page changes its screen only, and keeps what is typed; after a
+  restart of the daemon it loads the new address, for a new session.
 
 - **Tokens.** Scopes are now `link`, `bridge`, `boot` and `app`. A `boot` token lives 60 s
   (`BOOT_TTL_SECONDS`) and is spent once: the server keeps a locked set of used codes, so a URL seen
@@ -447,7 +454,7 @@ the user's own programs, never an AI client.
   `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
   `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
-  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel` and `kb.pick_folder` (42 methods; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`, `naming.survey` and `naming.apply` (44 methods; the last two are for the naming row of the dashboard; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
   and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
   the four provider commands for the settings screen). Another method is `404 not_found`; a `link` or `bridge` token
@@ -627,8 +634,13 @@ approves it. That needs a terminal (else exit 3, `person_needed`); there is no `
 It calls `app.link`, so it needs the daemon (`not_supported` with `--in-process`). With a base (the
 current folder or `--kb`), the app opens on its dashboard; else on the list of bases.
 
-It opens a pywebview window on Windows where `webview` is importable and `--browser` is absent, else the
-browser. On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
+On Windows with Microsoft Edge, and without `--browser`, it opens a window of its own (`msedge --app`,
+`telcontar/web/window.py`); else the browser, also when the window cannot open. There is one window: the next
+launch or right-click sends it the new address through [`app.show`](#the-app-phase-37-al1) and brings it to the
+front. When no page takes the address, a new window opens. A launch while the first window still loads opens a
+second one (a marked shortcut). pywebview is not used
+([ADR-15](../decisions.md#adr-15-local-web-app-plus-a-minimal-embedded-runtime-q-15-q-16)).
+On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
 it is printed on stderr only at a terminal, and never in `--json` (`{"opened": bool, "how": "window",
 "browser" or null}`). When nothing opened and there is no terminal, it exits 1.
 

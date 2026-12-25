@@ -5,7 +5,7 @@ of its own, a parser that crashes, hangs or fills the memory takes nothing else 
 memory goes back to the system: a reader with no work for ``IDLE_SECONDS`` is stopped. It runs with
 the rights of the user: this is a separation, not a sandbox.
 
-The parent sends one JSON line (``job``, ``suffix``, ``size``) and then ``size`` bytes: the file it has
+The parent sends one JSON line (``job``, ``suffix``, ``size``, options of the job) and then ``size`` bytes: the file it has
 open and has checked, not a path. The reader answers with one JSON line. It says ``ready`` first, so a
 reader that cannot start is an error of the installation, and never a corrupt file. Callers on
 several threads get a reader each.
@@ -14,6 +14,7 @@ several threads get a reader each.
 from __future__ import annotations
 
 import atexit
+import base64
 import io
 import json
 import os
@@ -46,7 +47,24 @@ def read_pdf_info(stream: BinaryIO, timeout: float) -> dict[str, str]:
     return dict(_ask("pdf_info", stream, ".pdf", timeout))
 
 
-def _ask(job: str, stream: BinaryIO, suffix: str, timeout: float) -> Any:
+def read_scan(
+    stream: BinaryIO, suffix: str, page: int, model: list[str], timeout: float
+) -> tuple[str, int]:
+    """The text of one page read as an image, and the number of pages. ``model``: the paths of the
+    files of ``page_reader`` (the reader process knows no settings). Raise ``ExtractionFailed``."""
+    text, pages = _ask("ocr", stream, suffix, timeout, page=page, model=model)
+    return str(text), int(pages)
+
+
+def read_image(
+    stream: BinaryIO, suffix: str, page: int, timeout: float
+) -> tuple[str, int, int, int]:
+    """One page as a JPEG in base 64, its width, its height, and the number of pages."""
+    data, width, height, pages = _ask("image", stream, suffix, timeout, page=page)
+    return str(data), int(width), int(height), int(pages)
+
+
+def _ask(job: str, stream: BinaryIO, suffix: str, timeout: float, **options: Any) -> Any:
     for _ in range(2):  # a reader that somebody else killed must not make a good file corrupt
         try:
             reader = _idle.pop()
@@ -54,7 +72,7 @@ def _ask(job: str, stream: BinaryIO, suffix: str, timeout: float) -> Any:
             reader = _Reader()
         reader.keep()
         try:
-            answer = reader.ask(job, stream, suffix, timeout)
+            answer = reader.ask({"job": job, "suffix": suffix, **options}, stream, timeout)
         except BaseException:
             reader.stop()
             raise
@@ -100,13 +118,15 @@ class _Reader:
             self.stop()
             raise _broken("it does not start")
 
-    def ask(self, job: str, stream: BinaryIO, suffix: str, timeout: float) -> Any:
+    def ask(self, request: dict[str, Any], stream: BinaryIO, timeout: float) -> Any:
         """The answer, or ``None`` when the reader died. Raise ``ExtractionFailed(timeout)``."""
         size = stream.seek(0, io.SEEK_END)
         stream.seek(0)
-        return self._answer(timeout, (job, stream, suffix, size))
+        return self._answer(timeout, ({**request, "size": size}, stream))
 
-    def _answer(self, timeout: float, request: tuple[str, BinaryIO, str, int] | None = None) -> Any:
+    def _answer(
+        self, timeout: float, request: tuple[dict[str, Any], BinaryIO] | None = None
+    ) -> Any:
         late = threading.Event()
 
         def give_up() -> None:
@@ -133,11 +153,11 @@ class _Reader:
             raise ExtractionFailed(TIMEOUT)
         return json.loads(line) if line.endswith(b"\n") else None
 
-    def _send(self, job: str, stream: BinaryIO, suffix: str, size: int) -> None:
+    def _send(self, request: dict[str, Any], stream: BinaryIO) -> None:
         pipe = self._process.stdin
         assert pipe is not None
-        pipe.write(json.dumps({"job": job, "suffix": suffix, "size": size}).encode() + b"\n")
-        left = size
+        pipe.write(json.dumps(request).encode() + b"\n")
+        left = request["size"]
         while left:
             block = stream.read(min(_CHUNK, left))
             if not block:
@@ -203,6 +223,14 @@ def serve() -> None:
         try:
             if request["job"] == "pdf_info":
                 answer(result=formats.pdf_info(stream))
+            elif request["job"] == "image":
+                jpeg, *facts = formats.page_jpeg(stream, request["suffix"], request["page"])
+                answer(result=[base64.b64encode(jpeg).decode(), *facts])
+            elif request["job"] == "ocr":
+                from telcontar.core.inference import ocr  # numpy and Pillow: only for a scan
+
+                page = formats.page_image(stream, request["suffix"], request["page"], ocr.PAGE_SIDE)
+                answer(result=[ocr.page_reader(*request["model"]).read(page[0]), page[1]])
             else:
                 answer(result=formats.read(stream, request["suffix"]))
         except ExtractionFailed as failure:

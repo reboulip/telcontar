@@ -93,7 +93,7 @@ def verify(home: TctHome, entry: ModelEntry) -> list[tuple[str, str]]:
 
 def url_for(entry: ModelEntry, file: ModelFile, mirror: str | None) -> str:
     base = (mirror or DEFAULT_SOURCE).rstrip("/")
-    return f"{base}/{entry.repo}/resolve/{entry.revision}/{file.path}"
+    return f"{base}/{file.source or f'{entry.repo}/resolve/{entry.revision}/{file.path}'}"
 
 
 def pull(

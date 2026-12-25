@@ -146,7 +146,7 @@ def test_a_process_that_loses_the_race_skips_the_step_the_winner_did(tmp_path: P
         thread.start()
         thread.join(0.2)  # the loser waits for the write lock, with version 0 in its head
         winner.execute("COMMIT")
-        thread.join(10)
+        thread.join()  # `timeout` ends its wait; closing under a live thread crashes Windows
         assert outcome == [SCHEMA_VERSION]  # it ran step 2 only
         assert current_version(loser) == SCHEMA_VERSION
     finally:

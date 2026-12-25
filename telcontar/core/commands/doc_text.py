@@ -15,6 +15,8 @@ the same machine and log nothing. The decision, the masking and the delimiter ar
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.analysis import worklist
@@ -23,12 +25,16 @@ from telcontar.core.commands import command
 from telcontar.core.commands.doc import find_row
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.extraction import scans
 from telcontar.core.extraction.fragments import Fragment, Fragmented, content_fragments
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.egress import LOCAL_ACTORS, serve
 
 DEFAULT_MAX_CHARS = 40_000
 """About 10,000 tokens: under the default limit of a tool result in Claude Code (25,000 tokens)."""
+
+SCAN_SECONDS = 20.0
+"""How long a call reads scanned pages: some clients stop waiting for a tool after one minute."""
 
 
 class DocTextParams(BaseModel):
@@ -64,6 +70,20 @@ class DocText(BaseModel):
     fragment_count: int
     fragments: list[FragmentText]
     next_cursor: str | None = None
+    scanned_pages: list[int] = []
+    """Pages read from an image by text recognition: a name or a figure there may be wrong."""
+
+
+def live_row(kb: KnowledgeBase, doc: str) -> Any:
+    """The row of a document whose file is in the folder."""
+    row, _ = find_row(kb, doc)
+    if row["missing_since"] is not None:
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"{row['path']} is missing from the folder",
+            "Scan the base again, or ask for a document that is still there.",
+        )
+    return row
 
 
 def _select(fragmented: Fragmented, wanted: list[str] | None) -> list[Fragment]:
@@ -108,12 +128,14 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
     kb = ctx.kb
     if not isinstance(kb, KnowledgeBase):
         raise TctError(ErrorCode.internal, "an open base has an unexpected type")
-    row, _ = find_row(kb, params.doc)
-    if row["missing_since"] is not None:
+    row = live_row(kb, params.doc)
+    model = scans.model_files(ctx.home, ctx.config)
+    if left := scans.read_scans(kb, row["content_id"], ctx.write_lock(), model, SCAN_SECONDS):
         raise TctError(
-            ErrorCode.invalid_argument,
-            f"{row['path']} is missing from the folder",
-            "Scan the base again, or ask for a document that is still there.",
+            ErrorCode.job_running,
+            f"{row['path']} is a scan: {left} pages are still to be read",
+            "Ask again: the pages read so far are kept. An analysis reads them all.",
+            {"scanned_pages_left": left},
         )
     fragmented = content_fragments(kb, row["content_id"], ctx.write_lock())
     if fragmented is None:
@@ -157,4 +179,5 @@ def doc_text(ctx: CallContext, params: DocTextParams) -> DocText:
             for f, text in zip(page, texts, strict=True)
         ],
         next_cursor=f"{row['content_id']}:{last}" if last < len(candidates) else None,
+        scanned_pages=scans.scanned_pages(kb, row["content_id"]),
     )

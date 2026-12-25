@@ -32,6 +32,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Any
 
+from telcontar.core.extraction.formats import IMAGE_SUFFIXES
 from telcontar.core.extraction.text import (
     _cache_path,  # pyright: ignore[reportPrivateUsage]
     extract_live,
@@ -331,7 +332,7 @@ def split_units(text: str, suffix: str) -> list[Unit]:
     heading = True
     if suffix == ".pptx":
         units = _slides(text)
-    elif suffix == ".pdf":
+    elif suffix == ".pdf" or suffix in IMAGE_SUFFIXES:
         units, heading = _pages(text), False
     elif suffix in (".docx", ".md", ".html", ".htm"):
         units = _sections(text)

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import platform
 import statistics
 import sys
 import tempfile
@@ -34,7 +35,7 @@ REPORTS = REPO_ROOT / "benchmarks" / "reports"
 SHARE = 0.90
 
 
-async def run(work: Path, size: str) -> tuple[dialogue.Score, list[float], float]:
+async def run(work: Path, size: str) -> tuple[dialogue.Score, list[float], float, list[float]]:
     update_user_config(TctHome(work / "home"), {"graph": {"engine": "relate"}})
     root = work / "base"
     gt = copy_corpus(ensure_corpus("sirh", size), root)
@@ -44,12 +45,23 @@ async def run(work: Path, size: str) -> tuple[dialogue.Score, list[float], float
         started = time.perf_counter()
         truth = await graph_truth.populate(client, kb, gt)
         built = time.perf_counter() - started
+    # A new session on the base just filled: its first search brings the index up to date.
+    async with open_client(work / "home") as client:
+        session = []
+        for step in ("open", "first search", "second search"):
+            started = time.perf_counter()
+            if step == "open":
+                await client.open_kb(root)
+            else:
+                params = {"kb": kb, "query": gt["questions"][0]["q"], "mode": "any"}
+                await client.call("kb.search", params)
+            session.append(time.perf_counter() - started)
         times, answers = [], []
         for question in gt["questions"]:
             started = time.perf_counter()
             answers.append(await dialogue.ask(client, kb, question["q"]))
             times.append((time.perf_counter() - started) * 1000)
-    return dialogue.score(truth, answers), times, built
+    return dialogue.score(truth, answers), times, built, session
 
 
 def main(argv: list[str]) -> int:
@@ -57,7 +69,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--size", default="M", choices=["S", "M", "L"])
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory() as folder:
-        result, times, built = asyncio.run(run(Path(folder), args.size))
+        result, times, built, session = asyncio.run(run(Path(folder), args.size))
     ok = (
         result.correct >= SHARE * result.total
         and result.source_match >= SHARE * result.total
@@ -71,6 +83,8 @@ def main(argv: list[str]) -> int:
         f"Answers not read through the graph: {result.unsourced}.", "",
         f"Population of the graph: {built:.0f} s. Per question (search + 2 graph queries): "
         f"p50 {statistics.median(times):.0f} ms, max {max(times):.0f} ms.", "",
+        f"New session ({platform.system()} {platform.machine()}): open {session[0]:.1f} s, first "
+        f"search {session[1]:.1f} s, second search {session[2]:.1f} s.", "",
         f"**{'Within' if ok else 'OUTSIDE'} the thresholds** (at least {SHARE:.0%} correct and cited, "
         "none superseded).", "",
         "The asker follows the skill with plain code: it measures retrieval and citation, not the "

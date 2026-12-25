@@ -21,6 +21,7 @@ on:
       - "telcontar/install/**"
       - "tests/install/test_explorer_windows.py"
       - "tests/install/test_folders_windows.py"
+      - "tests/install/test_review_fixes_p38.py"
       - "tests/conftest.py"
       - "tests/core/**"
       - "tests/agent/**"
@@ -72,7 +73,7 @@ jobs:
         run: uv sync --group dev --group test
 
       - name: Test the 2.x core, daemon, MCP and contract suites
-        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_folders_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py -n 4 --dist worksteal --tb=short -q
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_folders_windows.py tests/install/test_review_fixes_p38.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py -n 4 --dist worksteal --tb=short -q
 
       - name: Smoke test the tct entry point
         run: |
@@ -89,6 +90,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $out
           $out | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      # Gates G3 and G4: the first search of a session took minutes on a Windows PC. By hand only: it fills a
+      # base of 2000 documents first.
+      - name: Time the first search of a session
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 60
+        shell: pwsh
+        run: |
+          $out = uv run python -m benchmarks.run dialogue --size M
+          $code = $LASTEXITCODE
+          $out
+          $out | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
 
       # The cross-user proof of the pipe (S8, other user): the real daemon, a new local account that
       # is not an administrator. A runner is an admin on a server SKU, so a client PC at Gate G2 repeats it.

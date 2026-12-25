@@ -210,7 +210,8 @@ class Draft:
         hosts = self.rng.sample(units, min(len(units), len(types)))
         for number, ku_type in enumerate(types):
             concept = self.topic if number == 0 else None
-            self.c.ku(hosts[number % len(hosts)], ku_type, concept=concept)
+            ku = self.c.ku(hosts[number % len(hosts)], ku_type, concept=concept)
+            ku.date = self.day  # a committee document has the date of its meeting
 
     def table(
         self, unit: Unit, kind: str, rows: int, row: Callable[[Unit, int], list[str]]

@@ -12,7 +12,7 @@ Every file change is a **plan**: you see it before it runs, and you can undo it 
 never deletes a document: a removed file goes to a trash inside the folder.
 
 > [!NOTE]
-> **2.2 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a
+> **2.3 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a
 > copy of the documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose)
 > what goes wrong.
 
@@ -24,7 +24,7 @@ All three talk to one local daemon. The daemon starts when needed and stops when
 |---|---|---|
 | MCP server | `tct mcp` | AI runtimes. `tct install <runtime>` connects one for you. |
 | Command line | `tct` | Status, scans, plans, renames, undo, setup, scripts. |
-| Local app | `tct app` | A page in your browser, served on `127.0.0.1` only: bases, dashboard, conversations, plans, reviews, journal, settings. |
+| Local app | `tct app` | Its own window on Windows (Microsoft Edge), else a page in your browser, served on `127.0.0.1` only: bases, dashboard, conversations, plans, reviews, journal, settings. |
 
 ## Install
 

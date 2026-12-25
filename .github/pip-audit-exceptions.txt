@@ -41,3 +41,4 @@ CVE-2026-144334  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-
 CVE-2026-144338  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
 CVE-2026-144381  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
 CVE-2026-144388  # filelock 3.32.7, fixed only in 4.x (held back by huggingface-hub); telcontar never imports filelock (transitive via tokenizers; exposure not analysed per advisory); review by 2027-03-01
+CVE-2026-137940  # pillow 13.0.0, no fixed version yet; only PIL.ImageMath divide and modulo are affected (a crash), which telcontar never calls, and images are read in the reader process; review by 2027-02-01

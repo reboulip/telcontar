@@ -116,3 +116,36 @@ def test_the_app_page_is_served_with_its_hashed_scripts(server: ViewServer) -> N
     assert page.status == 200 and b"<html" in page.payload.lower()
     assert "script-src 'sha256-" in page.headers["Content-Security-Policy"]
     assert ask(server, "GET", "/app", {"Host": "evil.example"}).status == 403
+
+
+def wait_there(server: ViewServer, tok: str, **headers: str) -> Any:
+    return ask(
+        server, "POST", "/api/window", json_headers(server, **{"X-Tct-Token": tok}) | headers
+    )
+
+
+def test_the_next_launch_reaches_the_page_that_waits(
+    server: ViewServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = f"{server.origin}/app?t=code&w=1#/kb/plans"
+    assert not server.show(url, patience=0.05)  # nobody waits
+    waits = json.loads(session(server, boot()).payload)["window"]
+    monkeypatch.setattr("telcontar.web.server.WINDOW_WAIT", 0.05)
+    assert json.loads(wait_there(server, waits).payload) == {"url": None}
+    assert not server.show(url, patience=0.05)  # the page that gave up does not count
+    monkeypatch.setattr("telcontar.web.server.WINDOW_WAIT", 5)
+    with ThreadPoolExecutor(2) as pool:
+        pages = [pool.submit(wait_there, server, waits) for _ in range(2)]
+        while server.waiting.qsize() < 2:
+            time.sleep(0.01)
+        assert server.show(url)
+        assert [json.loads(p.result().payload) for p in pages] == [{"url": url}] * 2
+
+
+def test_only_the_page_of_a_window_may_wait_for_an_address(server: ViewServer) -> None:
+    """The address holds a boot code: whoever reads it gets the user's session."""
+    given = json.loads(session(server, boot()).payload)
+    for tok in ("", token(), given["token"], views.mint("bridge", "window", "", "", time.time())):
+        assert wait_there(server, tok).status == 403
+    assert wait_there(server, given["window"], Origin="http://evil.example").status == 403
+    assert call(server, "kb.list", given["window"]).status == 403  # nor is it a session

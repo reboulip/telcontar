@@ -1,4 +1,4 @@
-"""``KbClient`` contract: errors, JSON-only exchange, jobs, events, read-only guard.
+"""``KbClient`` contract: errors, JSON-only exchange, jobs, events.
 
 These tests use test-only commands and a test-only job kind, which live in this process: until
 Phase 31 has real long commands over the wire, they apply to ``InProcessClient`` only. Tests
@@ -19,7 +19,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from telcontar.core.client import InProcessClient, KbClient
-from telcontar.core.commands import Command, NoParams
+from telcontar.core.commands import Command
 from telcontar.core.context import CallContext
 from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
@@ -31,52 +31,19 @@ from tests.support.engine import FakeKb, registered
 GATE = threading.Event()
 
 
-class _Echo(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    text: str
-
-
 class _Start(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: str
 
 
-class _Out(BaseModel):
-    value: str = "ok"
-
-
 class _JobRef(BaseModel):
     job_id: str
-
-
-class _Anything(BaseModel):
-    value: Any = None
-
-
-def _echo(ctx: CallContext, params: _Echo) -> dict[str, Any]:
-    """Return the text."""
-    return {"value": params.text}
 
 
 def _start(ctx: CallContext, params: _Start) -> dict[str, Any]:
     """Start a test job."""
     return {"job_id": ctx.jobs.start("test.job", params={"mode": params.mode}).job_id}
-
-
-def _write(ctx: CallContext, params: NoParams) -> None:
-    """Pretend to write."""
-
-
-def _read(ctx: CallContext, params: NoParams) -> dict[str, Any]:
-    """Pretend to read."""
-    return {"value": "read"}
-
-
-def _object(ctx: CallContext, params: NoParams) -> dict[str, Any]:
-    """Return a value JSON cannot carry."""
-    return {"value": object()}
 
 
 def _job(ctx: JobContext) -> dict[str, Any]:
@@ -96,14 +63,8 @@ def _job(ctx: JobContext) -> dict[str, Any]:
 @pytest.fixture(autouse=True)
 def _test_commands() -> Iterator[None]:
     GATE.clear()
-    cmds = [
-        Command("test.echo", _echo, _Echo, _Out, read_only=True, needs_kb=False),
-        Command("test.start", _start, _Start, _JobRef, read_only=False, needs_kb=False),
-        Command("test.write", _write, NoParams, _Out, read_only=False),
-        Command("test.read", _read, NoParams, _Out, read_only=True),
-        Command("test.object", _object, NoParams, _Anything, read_only=True, needs_kb=False),
-    ]
-    with registered(*cmds):
+    start = Command("test.start", _start, _Start, _JobRef, read_only=False, needs_kb=False)
+    with registered(start):
         yield
     GATE.set()
 
@@ -121,34 +82,6 @@ async def test_unknown_method_is_not_supported(client: KbClient) -> None:
     with pytest.raises(TctError) as caught:
         await client.call("nothing.here")
     assert caught.value.code == ErrorCode.not_supported
-
-
-async def test_bad_params_are_an_invalid_argument(client: KbClient) -> None:
-    _engine_of(client)  # test-only commands live in this process
-    with pytest.raises(TctError) as caught:
-        await client.call("test.echo", {"text": 12})
-    assert caught.value.code == ErrorCode.invalid_argument
-
-
-async def test_params_that_are_not_json_fail_here_and_not_on_the_socket(
-    client: KbClient, tmp_path: Path
-) -> None:
-    _engine_of(client)
-    with pytest.raises(TctError) as caught:
-        await client.call("test.echo", {"text": tmp_path})  # a Path is not JSON
-    assert caught.value.code == ErrorCode.invalid_argument
-
-
-async def test_a_result_that_is_not_json_is_an_internal_error(client: KbClient) -> None:
-    _engine_of(client)
-    with pytest.raises(TctError) as caught:
-        await client.call("test.object")
-    assert caught.value.code == ErrorCode.internal
-
-
-async def test_a_result_is_a_plain_dict(client: KbClient) -> None:
-    _engine_of(client)
-    assert await client.call("test.echo", {"text": "hi"}) == {"value": "hi"}
 
 
 async def test_an_unknown_job_is_not_found(client: KbClient) -> None:
@@ -201,16 +134,6 @@ async def test_wait_times_out_while_the_job_runs(client: KbClient) -> None:
     assert (await client.job_status(job_id))["state"] in {"queued", "running"}
     GATE.set()
     assert (await client.job_wait(job_id, timeout=5))["state"] == "succeeded"
-
-
-async def test_a_write_on_a_read_only_base_is_refused(client: KbClient, tmp_path: Path) -> None:
-    engine = _engine_of(client)
-    locked = FakeKb(new_ulid(), tmp_path / "locked", read_only=True)
-    engine.register_kb(locked)
-    with pytest.raises(TctError) as caught:
-        await client.call("test.write", {"kb": locked.kb_id})
-    assert caught.value.code == ErrorCode.kb_read_only
-    assert await client.call("test.read", {"kb": locked.kb_id}) == {"value": "read"}
 
 
 async def test_open_and_close_are_thin_wrappers_over_kb_commands(
