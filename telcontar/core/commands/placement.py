@@ -566,27 +566,27 @@ def plan_ops(
             continue
         applied = bool(record) and placements.status_of(record) == "applied"
         mine: list[Op] = []
-        moved = False
+        dest: str | None = None  # its new folder, when it moves
         if decided and category in folders:
             if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
-                mine.append(Move(doc=doc_id, dest_dir=folders[category]))
-                moved = True
+                dest = folders[category]
+                mine.append(Move(doc=doc_id, dest_dir=dest))
             if record.get("category") != category or not applied:
                 mine.append(SetCategory(doc=doc_id, category=category))
             if mine and sure is not None and not sure(doc_id, category):
                 unsure += 1
-                mine, moved = [], False
+                mine, dest = [], None
         if names and doc_id in names and (mine or not applied or doc_id in arrived):
             mine.append(Rename(doc=doc_id, new_name=names[doc_id]))
         if not mine:  # already filed there: nothing to run, nothing to ask
             continue
-        folder_ops = len(used | {folders[category]} if moved else used)  # at most one mkdir each
+        folder_ops = len(used if dest is None else used | {dest})  # at most one mkdir each
         if len(ops) + len(mine) + folder_ops > MAX_OPS_PER_PLAN:
             remaining += 1
             continue
         ops += mine
-        if moved:
-            used.add(folders[category])
+        if dest is not None:
+            used.add(dest)
     new = sorted(folder for folder in used if not (kb.root / folder).is_dir())
     return [*(Mkdir(path=folder) for folder in new), *ops], remaining, unsure
 

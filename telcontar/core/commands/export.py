@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import PurePosixPath
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -111,7 +111,7 @@ def kb_export(ctx: CallContext, params: ExportParams) -> ExportResult:
     if kb.read_only:
         raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
     default = registers.FILES if params.refresh else registers.REGISTERS
-    names: list[Name] = list(dict.fromkeys(params.registers or default))  # type: ignore[arg-type]
+    names = cast(list[Name], list(dict.fromkeys(params.registers or default)))
     lang = kb.settings.lang or ctx.config.language or "en"
     if params.refresh:
         if params.folder is not None:
