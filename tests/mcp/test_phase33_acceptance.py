@@ -25,7 +25,7 @@ from telcontar.core.userconfig import update_user_config
 from telcontar.daemon.client import DaemonClient
 from tests.daemon.conftest import hard_kill
 from tests.daemon.test_acceptance import BIG, _base
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory, server_params
 from tests.support.corpora import copy_corpus
 from tests.support.scan import base_of, open_client, scan_result, start
 from tests.support.scripted_runtime import ScriptedRuntime
@@ -136,7 +136,7 @@ async def test_sirh_goes_to_l3_and_a_second_run_offers_nothing_and_search_finds_
 
 async def test_household_goes_to_l2_on_an_excerpt(daemon_home: TctHome, tmp_path: Path) -> None:
     household = await make_base(daemon_home, tmp_path, "household", "personal_files")
-    async with Client(server_params(daemon_home, cwd=household.root)) as client:
+    async with Client(in_memory(daemon_home, cwd=household.root)) as client:
         runtime = ScriptedRuntime(client)
         run = await runtime.analyse("L2", titles=titles_of(household.truth))
         assert run.result["items"] > 100 and {b["source"] for b in run.batches} == {"excerpt"}
@@ -177,7 +177,7 @@ async def test_an_edited_slide_offers_one_fragment(daemon_home: TctHome, tmp_pat
     doc, number = chosen
     locator = doc["fragment_list"][number]["locator"]
     only = {"docs": [doc["path"]]}
-    async with Client(server_params(daemon_home, cwd=sirh.root)) as client:
+    async with Client(in_memory(daemon_home, cwd=sirh.root)) as client:
         runtime = ScriptedRuntime(client)
         first = await runtime.analyse("L3", selection=only)
         assert len(first.offered) == doc["fragments"]
@@ -202,7 +202,7 @@ async def test_an_edited_slide_offers_one_fragment(daemon_home: TctHome, tmp_pat
 async def test_local_only_mode_blocks_every_fragment(daemon_home: TctHome, tmp_path: Path) -> None:
     update_user_config(daemon_home, {"egress": {"mode": "local_only"}})
     sirh = await make_base(daemon_home, tmp_path, "sirh", "is_it_project")
-    async with Client(server_params(daemon_home, cwd=sirh.root)) as client:
+    async with Client(in_memory(daemon_home, cwd=sirh.root)) as client:
         runtime = ScriptedRuntime(client)
         run = await runtime.analyse("L3")
         assert run.result["items"] == 0 and run.result["counts"]["blocked"] > 100

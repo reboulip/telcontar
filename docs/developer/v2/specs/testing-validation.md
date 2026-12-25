@@ -73,7 +73,10 @@ failure tests the overflow path. Only `ci-windows.yml` exercises the real Window
 
 ### MCP facade startup
 
-`tests/mcp/test_server.py` drives `tct mcp` through a real stdio client and a real daemon. Two rules
+The MCP tests use the SDK client and a real daemon. Most run the facade in the test process
+(`in_memory` in `tests/mcp/conftest.py`), because each `tct mcp` process costs about 3 seconds. The tests
+about its start, arguments, folder and streams, and one journey per family, drive the real process over
+stdio (`server_params`). Two rules
 protect the start time:
 
 - importing `telcontar.mcp.server` loads no engine, `duckdb`, `lxml`, `openpyxl`, `pypdfium2` or

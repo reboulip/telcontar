@@ -71,7 +71,8 @@ def test_kb_dir_accepts_a_ulid(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "kb_id", ["../outside", "..", "", "a/b", "C:\\evil", new_ulid().lower(), "x" * 26]
+    "kb_id",
+    ["../outside", "..", "", "a/b", "C:\\evil", "01hzzzzzzzzzzzzzzzzzzzzzzz", "x" * 26],
 )
 def test_kb_dir_refuses_anything_that_is_not_a_ulid(tmp_path: Path, kb_id: str) -> None:
     with pytest.raises(TctError) as caught:

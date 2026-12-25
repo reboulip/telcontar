@@ -9,7 +9,7 @@ from typing import Any
 from mcp import Client
 
 from telcontar.core.home import TctHome
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory
 from tests.mcp.test_approval import Form, accept
 from tests.mcp.test_server import _scanned_base
 
@@ -25,7 +25,7 @@ async def test_the_resources_serve_the_glossary_and_a_concept(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         made = await client.call_tool(
             "graph_upsert", {"nodes": [concept("Risk", aliases=["Hazard"], status="validated")]}
         )
@@ -43,7 +43,7 @@ async def test_a_weak_merge_is_the_users_word_and_asks_no_form(
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
     form = Form(accept())
-    async with Client(server_params(daemon_home, cwd=base), elicitation_callback=form) as client:
+    async with Client(in_memory(daemon_home, cwd=base), elicitation_callback=form) as client:
         ids = []
         for label in ("A", "B", "C"):
             made = await client.call_tool("graph_upsert", {"nodes": [concept(label)]})

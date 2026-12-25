@@ -22,6 +22,7 @@ on:
       - "tests/install/test_explorer_windows.py"
       - "tests/install/test_folders_windows.py"
       - "tests/conftest.py"
+      - "tests/core/**"
       - "tests/agent/**"
       - "tests/web/**"
       - "tests/daemon/**"
@@ -32,6 +33,12 @@ on:
       - "uv.lock"
       - ".github/workflows/ci-windows.yml"
   workflow_dispatch:
+
+# A push to a branch with an open pull request starts two runs of the same code: the pull request's run
+# cancels the other. The group names the owner too, so a fork's `develop` never cancels ours.
+concurrency:
+  group: ci-windows-${{ github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   core-windows:
@@ -71,7 +78,7 @@ jobs:
         run: uv sync --group dev --group test --python-preference only-managed
 
       - name: Test the 2.x core, daemon, MCP and contract suites
-        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_folders_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py --tb=short -q
+        run: uv run pytest tests/core tests/daemon tests/mcp tests/contract tests/web tests/agent tests/install/test_explorer_windows.py tests/install/test_folders_windows.py tests/install/test_update.py tests/packaging/test_clean_test_machine.py -n 4 --dist worksteal --tb=short -q
 
       - name: Smoke test the tct entry point
         run: |

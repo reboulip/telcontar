@@ -14,7 +14,7 @@ from telcontar.core.userconfig import update_user_config
 from telcontar.mcp import prompts
 from telcontar.mcp.run import LANGUAGES, resolve_language
 from telcontar.mcp.strings import INSTRUCTIONS
-from tests.mcp.conftest import server_params
+from tests.mcp.conftest import in_memory, server_params
 from tests.mcp.test_server import TOOLS, _scanned_base
 
 IDS = {"discover", "ask", "taxonomy", "ventilate", "bundles", "capitalise", "check", "profile"}
@@ -119,7 +119,7 @@ async def test_check_and_discover_are_listed_and_check_embeds_the_status(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         listed = (await client.list_prompts()).prompts
         assert [p.name for p in listed] == [
             "ask",
@@ -173,7 +173,7 @@ async def test_the_taxonomy_prompt_lists_the_folders_as_untrusted_data(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:
     base = await _scanned_base(daemon_home, tmp_path)
-    async with Client(server_params(daemon_home, cwd=base)) as client:
+    async with Client(in_memory(daemon_home, cwd=base)) as client:
         got = await client.get_prompt("taxonomy", {})
         text = got.messages[0].content.text
         assert "tct-taxonomy" in text and "placement_suggest" in text

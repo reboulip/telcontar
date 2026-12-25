@@ -227,6 +227,7 @@ def test_everything_connected_then_uninstalled_leaves_no_trace(
     keyring = InMemoryKeyring({("other-app", "token"): "theirs"})
     monkeypatch.setattr(providers, "make_keystore", lambda: KeyStore(keyring))
     monkeypatch.setenv("TCT_TEST_PROVIDER_KEY", KEY)
+    monkeypatch.setenv("COLUMNS", "300")  # a long temporary path stays on one line
     reg.set("HKCU", rf"{OTHER_MENU}\command", "", "other.exe")
     reg.set(*MACHINE, "approval.mode", "always")  # an administrator's: never touched
     registry_before = {key: dict(values) for key, values in reg.keys.items()}
