@@ -136,6 +136,10 @@ N fichiers**. Elle liste ensuite les noms les moins sûrs, à vérifier, et la f
 Dans les deux cas, quand vos réglages demandent votre accord pour chaque plan (mode `always`, ou règle de
 votre administrateur), les renommages vous attendent comme tout autre plan.
 
+**Depuis le tableau de bord.** Une fois la convention approuvée, le **Tableau de bord** de l'application dit
+combien de fichiers ne la suivent pas. **Appliquer la convention de nommage** les renomme, puis propose
+**Annuler**. Quand le plan doit vous attendre, le bouton l'ouvre.
+
 **En ligne de commande.** Donnez la convention une fois :
 
 ```bash
@@ -151,8 +155,8 @@ En mode `always`, le plan vous attend.
 **Les documents ajoutés ensuite** reçoivent leur nom quand ils sont classés : le plan de `tct ventilate`, ou
 de l'assistant, les déplace et les renomme ensemble. Un document dont un champ manque ou n'est pas sûr est
 classé et garde son nom. Un nouveau document qui reste à classer reçoit aussi son nom, et un document classé
-avant son analyse le reçoit au classement suivant. Les documents plus anciens gardent le leur : `tct rename`
-applique la convention à toute la base.
+avant son analyse le reçoit au classement suivant. Les documents plus anciens gardent le leur : `tct rename`,
+ou le bouton du tableau de bord, applique la convention à toute la base.
 
 **Une limite.** Deux versions d'un document avec le même titre reçoivent le même nom de la convention : la
 seconde reçoit « (2) ». Une marque de version présente dans l'ancien nom est perdue, sauf si le motif a un

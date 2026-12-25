@@ -115,7 +115,8 @@ operations: on a larger base, run the command again after each plan.
 also renames each document it files, and the new ones it cannot file yet. A document with a missing or unsure field is filed and keeps its
 name. In the plan, a document moved and renamed is one line. Take it out, and its move, category and new
 name are dropped together; send it to another folder, and it keeps the new name. The command counts both
-("12 moves, 9 renames"). For the whole base, use `tct rename`.
+("12 moves, 9 renames"). For the whole base, use `tct rename`, or **Apply the naming convention** on the
+app's dashboard.
 
 **Registers.** Then `tct ventilate` looks at the [registers](#registers) you exported before and adds what
 the new documents bring. It names the ones it leaves to you: those you edited, and those in a folder of the

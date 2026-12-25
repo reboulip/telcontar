@@ -27,7 +27,8 @@ vorzuschlagen. Was telcontar lernt, bleibt in einem Ordner `.tct/` neben Ihren D
 
 - **MCP-Server** (`tct mcp`): für KI-Assistenten. `tct install <assistent>` verbindet einen.
 - **Befehlszeile** (`tct`): Zustand, Scans, Pläne, Rücknahme, Einrichtung.
-- **Lokale App** (`tct app`): eine Seite in Ihrem Browser, nur auf `127.0.0.1`.
+- **Lokale App** (`tct app`): unter Windows ein eigenes Fenster (Microsoft Edge), sonst eine Seite in Ihrem
+  Browser; nur auf `127.0.0.1`.
 
 Alle drei sprechen mit demselben lokalen Dienst. Er startet bei Bedarf und endet, wenn ihn niemand braucht.
 
@@ -64,4 +65,5 @@ Alle drei sprechen mit demselben lokalen Dienst. Er startet bei Bedarf und endet
 - **Nie überschreiben.** Ein vergebener Name bekommt eine Nummer, oder die Operation entfällt.
 - **Sie entscheiden.** Kein KI-Werkzeug stimmt allein einem Plan zu, nimmt zurück, stellt wieder her oder leert den Papierkorb.
 - **Lokal zuerst.** Index, Graph und Zwischenspeicher bleiben auf Ihrem Computer. Ein Assistent erhält den
-  Text der Dokumente nur über `doc_text`. Das wendet Ihre Einstellungen an und protokolliert jedes Lesen.
+  Text der Dokumente nur über `doc_text` und eine Seite als Bild nur über `doc_image`. Beide wenden Ihre
+  Einstellungen an und protokollieren jedes Lesen.

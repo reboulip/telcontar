@@ -8,8 +8,9 @@ Nothing leaves the machine.
 `telcontar/core/analysis/stages.py`, `telcontar/cli/commands/models.py`. For users: [Local
 inference](../../../user-guide/local-inference.md).*
 
-Tier 0 is what exists: two small models, on the CPU. Tier 1 (larger local models, for knowledge units and
-summaries) is after 2.0. Embeddings and a reranker do not exist.
+Tier 0 is what exists: three small models, on the CPU (two for entities and classification, one for
+[scanned pages](#scanned-pages)). Tier 1 (larger local models, for knowledge units and summaries) is after
+2.0. Embeddings and a reranker do not exist.
 
 ## Models and downloads
 
@@ -19,8 +20,11 @@ summaries) is after 2.0. Embeddings and a reranker do not exist.
 |---|---|---|
 | `gliner25-multi-int4` | `entities`, `pii` | GLiNER2.5-multi, int4. Kinds: `person`, `organisation`, `date`, `email`, `phone`, `iban` |
 | `gliner25-decide-q8` | `classify`, `prequalify` | GLiNER2.5-multi-Decide, int8, classification only |
+| `ppocrv5-latin` | `ocr` | PP-OCRv5 mobile: a line detector and a `latin` recogniser, about 13 MB |
 
-Both are under Apache-2.0, from Fastino (US) on a Microsoft (US) base.
+All are under Apache-2.0. The GLiNER models are from Fastino (US) on a Microsoft (US) base; PP-OCRv5 is by
+PaddlePaddle, on a Baidu (China) base (`chinese_origin = true`,
+[ADR-45](../decisions.md#adr-45-scanned-pages-are-read-on-this-machine-by-pp-ocrv5)).
 
 - **Manifest.** Each model is pinned by a `revision` and by the size and SHA-256 of each file. The entry
   also holds the licence, the publisher, the origin (`chinese_origin`), the measured speed (`docs_per_s`)
@@ -29,7 +33,7 @@ Both are under Apache-2.0, from Fastino (US) on a Microsoft (US) base.
 - **Producer.** Each value records `tct-tier0/<key>@<version>`. New weights mean a new key or a new
   version.
 - **Extra.** `telcontar[local]` adds `onnxruntime`, `tokenizers` and `numpy`; no PyTorch. The weights are
-  never in a package.
+  never in a package. Text recognition also uses Pillow, a base dependency.
 - **Store.** `<TCT_HOME>/models/<repo, with / as -->/<first 12 characters of the revision>/`. A file
   counts as installed when it has its pinned size; `tct models verify` hashes it again (`missing`,
   `hash_mismatch`).
@@ -53,13 +57,14 @@ per document or by a tool.
 | Task | Default | Local means |
 |---|---|---|
 | `entities`, `pii` | `local` | the entity model |
+| `ocr` | `local` | PP-OCRv5; `runtime` means that scanned pages are not read |
 | `pair_presort` | `local` | lexical similarity, no weights. Nothing uses it yet |
 | `classify`, `prequalify` | `runtime` | the classifier (opt-in, because its accuracy is lower) |
 | `summarise`, `extract_ku` | `runtime` | no local model: falls back to the runtime |
 
 `route(task, config, home)` returns `{task, where, model, warning}` and never raises. When the model, the
 extra or the weights are missing, the task falls back to `runtime`, with a warning in the report of the
-job.
+job. For `ocr` the fallback means that scans are not read, and the report has no warning.
 
 ## Inference
 
@@ -71,6 +76,23 @@ at most two models in memory, and use the CPU with two threads.
 - `classifier(home, key).classify(text, task, labels, descriptions?, budget=512)` returns one logit per
   label.
 
+## Scanned pages
+
+*As built (ADR-45). Code: `core/inference/ocr.py`, `core/extraction/scans.py`.*
+
+- **Which pages.** PNG, JPEG and TIFF files, and the pages of a PDF with no text layer. Not the pictures
+  inside Office files.
+- **When.** At the next analysis, or when the text is opened (`doc.text`); never in the background. A
+  `doc.text` call starts no new page after 20 s and answers `job_running` while pages are left.
+- **Where.** In the reader process ([ADR-42](../decisions.md#adr-42-files-are-parsed-in-a-reader-process)):
+  one page at a time, 180 s at most for a page.
+- **Cache.** The text goes into the cached text of the content, so fragments, search and analysis work as
+  for any document. `<hex>.ocr.json` keeps each page read, so no page is read twice. The person sidecar is
+  dropped when pages are added.
+- **Result.** `doc.text` names these pages in `scanned_pages`: they can hold mistakes.
+- **Limits** (marked shortcuts). A page with a text layer is never read. A page on its side, side-by-side
+  columns and handwriting are read badly or in the wrong order.
+
 ## Integration points
 
 | Consumer | Uses |
@@ -79,6 +101,8 @@ at most two models in memory, and use the CPU with two threads.
 | Analysis, `classify` | the classifier, for the document type |
 | Ventilation, stage 3 | the classifier, one choice per level of the taxonomy |
 | Sensitivity (MEC-16) | the person sidecar |
+| Analysis, `doc.text` | the OCR model, for scanned pages |
+| `doc.image` under a `mask` or `block` rule | the OCR model and the entity model, to check the page |
 
 - **Entities.** The stage writes `<hex>.pii.json` for each document, from its **whole** text: a partial
   sidecar would let a name through unmasked. An existing sidecar is kept.

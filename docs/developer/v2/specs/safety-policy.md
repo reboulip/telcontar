@@ -434,11 +434,13 @@ documents wait for the user in the review view, which uses the same rule (`sure_
 show them as filed. With none sure `placement.plan` raises `invalid_argument` (`nothing_to_do`,
 `data.unsure`).
 
-**Renames by the convention.** `naming.apply` (`tct rename`) makes a plan of renames only, with the names
+**Renames by the convention.** `naming.apply` (`tct rename`, the tool `naming_apply`, the dashboard of the app) makes a plan of renames only, with the names
 that the convention in force gives and whose fields are sure enough, and applies it when the approval mode
 asks for no approval. Else the plan waits. A placement plan carries these renames too, with its moves
 and for the new documents it does not file (`placement.plan`): such a mixed plan runs alone only in `policy` mode, when every operation conforms. Two acts of a person call it right after they approve a naming:
 the form of `policy_propose` with no `structure`, and *Approve and rename N files* on the policy view.
+Later, the dashboard's **Apply the naming convention** button runs it on the whole base
+(`naming.survey` gives its counts).
 
 **Control sample.** `control_sample` times the number of conforming operations, rounded up, at least 3 (0 turns it
 off). The field default is 5 %; the default policy sets 10 %. The sample is chosen from the plan id and revision.
@@ -469,7 +471,7 @@ the local state of the machine, so a file that travels with the folder cannot gr
 
 ## Egress (DEP-03)
 
-The core decides, at each `doc_text` call, whether document text may leave the machine
+The core decides, at each `doc_text` and `doc_image` call, whether document content may leave the machine
 (`telcontar.core.safety.egress`). There is no telemetry, ever.
 
 - **Local actors** (`in-process`, `cli`, `app`, `daemon`) get the raw text, and nothing is logged.
@@ -496,6 +498,10 @@ The checks, in order:
   `pii_unchecked` or `label_unreadable`. The row has the same reason, `decision` `blocked` and 0 characters.
 - A block is computed at each call and never stored on the document, so a policy change takes effect at once.
 - **A mask** gives `decision` `masked`. The core wraps the text in the injection delimiter after masking.
+- **A page image** (`doc.image`) passes the same checks and gets one row. An image cannot be masked: when a
+  rule masks or blocks, the local recognition reads the page first (ADR-45). The call is refused when the
+  text holds such data (`pii:<class>`) or cannot be checked (`pii_unchecked`: no recognition model, or no
+  model for the names). Faces, signatures and handwriting are not seen.
 
 **Work that sends nothing.** The local inference stages and `kb.analyze` run on the machine and write no `egress`
 row. `kb.analyze` asks for the same decision for each document, and leaves out of the worklist (`blocked`) what the
@@ -519,7 +525,8 @@ When enabled, a call from an actor that is not local goes through two checks:
 - **Label**, only when `default` or a label rule is not `allow`. The core reads the label of the live Office file
   (`docProps/custom.xml`, `MSIP_Label_*_Name`). An unreadable file is blocked (`label_unreadable`). `block`
   refuses the text; `mask` masks **every** class.
-- **Personal data**, per class. E-mails, phones and IBANs (checked mod 97) are found by pattern and replaced by
+- **Personal data**, per class. E-mails, phones and IBANs (checked mod 97; in a document with scanned pages
+  the shape is enough, because one misread character breaks the check) are found by pattern and replaced by
   `[EMAIL]`, `[PHONE]`, `[IBAN]`. Persons (`[PERSON]`) come from the sidecar
   `cache/text/<xx>/<hex>.pii.json`, which the entity stage of `kb.analyze` writes when `entities` is routed local.
   A `person` rule `mask` or `block` with no sidecar fails closed (`pii_unchecked`).

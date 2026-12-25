@@ -286,13 +286,18 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
   `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
   `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`,
-  `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`,
+  `naming.survey`, `naming.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
   provider commands, AL5b added the three `setup.*`, Phase 39 `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the
   dashboard, and `kb.pick_folder`, which takes no parameter: nothing from the page reaches its PowerShell
   script). `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
   or `bridge` token cannot call it. A relative `path` or `kb` is refused, as on the IPC.
+- **The window token is worth an app session.** The page of the app's own window (2.3) holds a `link`
+  token of view `window` (12 hours, in `sessionStorage`, valid after a daemon restart). With it,
+  `POST /api/window` gives the address of the next launch, which holds a boot code. `app.show`, which
+  sends that address, refuses every `mcp:*` client and takes only an address of `app.link`.
 - **Host and Origin.** Every request needs the server's own `Host` (DNS rebinding). A write needs the
   page's own `Origin`, so another web page cannot post to it; a read takes no `Origin` or its own.
   The server listens on `127.0.0.1` only.
@@ -554,9 +559,9 @@ daemon per user owns the open bases (ARCH-01, ARCH-05, ADR-01, ADR-06).
 | Daemon | `telcontar/daemon/` (`tct daemon`) | One process per user and `TCT_HOME`, started on demand by the first client, stopped after 15 minutes with no client and no job. The single writer of every open base. Hosts the jobs, the file watcher, the local web server and the embedded runtime. | Facades over IPC; the browser over loopback HTTP. |
 | MCP facade | `telcontar/mcp/` (`tct mcp`) | A stdio MCP server that each AI runtime starts. It holds no state and relays every call to the daemon. Its actor is always `mcp:<client>`. | The AI runtime. |
 | CLI | `telcontar/cli/` (`tct`) | The person's command line. Actor `cli`. | The person, scripts, the Explorer verbs. |
-| Local web app | `telcontar/web/`, `views/` | Screens and MCP Apps views, served by the daemon on `127.0.0.1`. Actor `app`. | The person's browser or pywebview window. |
+| Local web app | `telcontar/web/`, `views/` | Screens and MCP Apps views, served by the daemon on `127.0.0.1`. Actor `app`. | The person's Microsoft Edge window (Windows) or browser. |
 | Embedded runtime | `telcontar/agent/` | Optional. A Pydantic AI agent for a user with no AI runtime. It calls the user's OpenAI-compatible provider and has only the telcontar tools (no shell, file or web tool). Actors `mcp:tct-embedded-job` and `mcp:tct-embedded-chat`. | Started only by the person (`runtime.serve`, `runtime.chat`). |
-| Local inference (tier 0) | `telcontar/core/inference/` (`telcontar[local]`) | Optional ONNX models in the daemon process (entities, personal data, classification). They send nothing out. | The analysis and ventilation jobs. |
+| Local inference (tier 0) | `telcontar/core/inference/` (`telcontar[local]`) | Optional ONNX models in the daemon process (entities, personal data, classification), and the text recognition of scanned pages in the reader process (ADR-45, with Pillow). They send nothing out. | The analysis and ventilation jobs, `doc.text`, `doc.image`. |
 | Installer | `telcontar/install/` (`tct install`, `tct setup`, `tct uninstall`) | Writes the MCP entry and the skills into each runtime's config, the Explorer verbs (HKCU) and the provider key (OS keyring), and records each change. | The person. |
 | Windows packages | `packaging/windows/`, `.github/workflows/windows-build.yml` | Unsigned zip and per-user MSI (WiX, no admin) for x64 and ARM64, and an MCPB extension for Claude Desktop (`server/tct.exe mcp`). | Downloaded by the person. |
 | Machine policy | `telcontar/core/machinepolicy.py` | Rules an administrator imposes (HKLM, an administrator-owned `policy.toml`), applied by every config load (DEP-04, ADR-41). | Read only. |
@@ -571,7 +576,7 @@ does with it next.
 
 ```
  Person at the keyboard
-   │ tct <command>    │ browser or pywebview              │ chat
+   │ tct <command>    │ window or browser                 │ chat
    │ (actor cli)      │ (actor app)                       ▼
    │                  │ 127.0.0.1:<port>     ┌─────────────────────────┐
    │                  │ + view or app token  │ AI runtime (Claude Code,│ HTTPS [B5a]
@@ -589,7 +594,7 @@ does with it next.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ tct daemon: one per user and TCT_HOME; on demand; no service; no admin       │
 │  core: confine · no-overwrite · plan → approve → apply → journal · undo      │
-│        actor gates · egress and sensitivity at doc.text · delimiter          │
+│        actor gates · egress at doc.text and doc.image · delimiter            │
 │  web server: 127.0.0.1 only, random port, signed token per view or session   │
 │  embedded runtime (optional) ── HTTPS [B5b] ──▶ the user's provider          │
 │  tier-0 models (optional, in process) ◀── download, SHA-256 pinned [B5c]     │
@@ -612,7 +617,8 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 [2.x architecture](v2/architecture.md). Seven boundaries matter:
 
 1. **B1 — Documents are untrusted input.** Their text reaches a model only through `doc.text`, after
-   the egress and sensitivity checks, inside the injection delimiter. Extraction is bounded by size,
+   the egress and sensitivity checks, inside the injection delimiter. A page image reaches it only
+   through `doc.image`, after the same checks; an image cannot be wrapped. Extraction is bounded by size,
    time and compression ratio (`telcontar/core/extraction/text.py`). File changes stay inside the
    base (`confine`). The base folder may be synced to other machines, so its `.tct/` records are data
    too: a record synced in can claim any source (section 8). The approved policy's anchor and the
@@ -628,7 +634,7 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
    every call (9.4 #11). Another OS user can reach the port but holds no token.
 5. **B5 — Data that leaves the machine.** (a) What telcontar hands to the AI runtime may go to that
    runtime's model provider, which telcontar does not choose; the egress policy decides at
-   `doc.text`. (b) The embedded runtime sends prompts and tool results to the provider the user
+   `doc.text` and `doc.image`. (b) The embedded runtime sends prompts and tool results to the provider the user
    configured, with a key from the OS keyring. (c) Tier-0 model downloads come in from the default
    source or the configured mirror and are checked against pinned hashes. (d) The look for a newer
    release asks GitHub for a public list and sends no user data.
@@ -670,6 +676,10 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
   labels in Office files, e-mails, phone numbers and IBANs by pattern, persons from the tier-0
   sidecar; `allow`, `mask` or `block` per label and per class. A block is computed on each call
   (`egress_blocked`, with the reason).
+- **Page images** (`doc.image`). Same `local_only`, `allowlist_dirs` and label checks. An image cannot be
+  masked: when a rule masks or blocks, the local recognition reads the page first (ADR-45), and the call
+  is refused if it finds such data or cannot check (`pii_unchecked`). The check reads text only: it does
+  not see a face, a signature or handwriting.
 - **To the embedded runtime's provider.** The same text and tool results, logged as
   `embedded_runtime`, plus one short request when the user runs `runtime.check` or the setup
   wizard's check.
@@ -722,12 +732,13 @@ service, E elevation of privilege. Controls refer to 9.4.
 - **Windows checks that wait for gate G5 (a clean Windows 11 VM).** Verified so far only in CI dry
   runs, on runners where the user is an administrator: the MSI install, upgrade and uninstall
   (`msi_check.ps1`), the Explorer keys in the real registry under a disposable test key
-  (`tests/install/test_explorer_windows.py`), and the machine-policy registry reads and owner check
-  with a replaced owner SID (`tests/core/test_machine_policy_windows.py`). Not verified at all: a
+  (`tests/install/test_explorer_windows.py`), and, in `ci-windows.yml`, the machine-policy registry
+  reads under a disposable test key and the owner check with the real owners of the file and of its
+  folder (`tests/core/test_machine_policy_windows.py`). Not verified at all: a
   standard user installing the MSI; the MSI's `StopDaemon` and `RemoveIntegrations` custom actions
   (`tct uninstall --all --keep-data`) for a standard user, stopping a daemon through the named pipe
   and Credential Manager from a custom action; the submenu in Windows 11 Explorer; Claude Desktop
-  installing the MCPB; a policy file that a standard user created being ignored. The check that
+  installing the MCPB. The check that
   `msiexec /x` leaves the runtime config byte-identical is written in `msi_check.ps1` but not yet
   run ([Integration and deployment](v2/specs/integration-deployment.md)).
 - **`pii_unchecked`.** A sensitivity `person` rule of `mask` or `block` needs the spans that the

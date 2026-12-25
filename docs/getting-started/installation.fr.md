@@ -206,7 +206,7 @@ Chaque version porte aussi des fichiers SBOM CycloneDX, chacun avec son `.sha256
 
 **Depuis l'application :** Réglages → **Version** → **Chercher une nouvelle version**. Avec le MSI, un clic de
 plus télécharge la nouvelle version, vérifie son SHA-256 et l'installe : telcontar s'arrête, puis s'ouvre à
-nouveau dans un autre onglet. `tct update` fait la même chose dans un terminal.
+nouveau dans sa fenêtre. `tct update` fait la même chose dans un terminal.
 
 L'application cherche une nouvelle version à chaque ouverture, et montre un bouton en haut quand il y en a
 une. Elle n'installe rien sans votre clic. Elle demande à GitHub la liste des versions, et n'envoie rien sur

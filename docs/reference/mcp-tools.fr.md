@@ -14,8 +14,8 @@ MCP](../developer/v2/specs/mcp-surface.md) (en anglais).
 - **Résultat.** Chaque outil déclare un schéma de sortie et renvoie un contenu structuré. La partie
   texte contient une courte ligne de résumé, puis le même résultat en JSON.
 - **Annotations.** Ci-dessous, « lecture seule » veut dire `readOnlyHint` vrai, « écriture » veut
-  dire faux, et « idempotent » veut dire `idempotentHint` vrai. `plan_apply` est le seul outil avec
-  `destructiveHint` vrai. `openWorldHint` est toujours faux.
+  dire faux, et « idempotent » veut dire `idempotentHint` vrai. Seuls `plan_apply` et
+  `naming_apply` ont `destructiveHint` vrai. `openWorldHint` est toujours faux.
 - **Les listes** sont paginées : renvoyez `next_cursor` (ou `offset`) pour obtenir la page suivante.
 - **Tâches.** Une opération longue renvoie tout de suite un `job_id`. Suivez-la avec `job_status`.
 - **Les erreurs** sont un résultat `isError` avec un contenu structuré

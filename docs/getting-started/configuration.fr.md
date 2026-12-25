@@ -58,6 +58,7 @@ pii = {}                         # email, phone, iban, person → action
 [routing]                        # où tourne chaque tâche : local (ce processeur) ou runtime (un modèle)
 entities = "local"
 pii = "local"
+ocr = "local"                    # le texte des pages numérisées ; runtime : elles ne sont pas lues
 pair_presort = "local"
 prequalify = "runtime"
 classify = "runtime"
@@ -128,9 +129,9 @@ propre modèle.
 
 ## Texte envoyé et données sensibles {#egress-and-sensitivity}
 
-**L'envoi** (*egress*) est du texte de document qui quitte telcontar pour un modèle. Un assistant n'obtient du
-texte que par `doc_text`. Telcontar contrôle chaque lecture et la note, par passage, dans l'index local de la
-base. Les commandes locales (`tct`, l'application) et les modèles locaux ne sont pas un envoi.
+**L'envoi** (*egress*) est du contenu de document qui quitte telcontar pour un modèle. Un assistant obtient le
+texte par `doc_text`, et une page en image par `doc_image`. Telcontar contrôle chaque lecture et la note (par
+passage pour le texte), dans l'index local de la base. Les commandes locales (`tct`, l'application) et les modèles locaux ne sont pas un envoi.
 
 - `[egress] mode = "local_only"` refuse le texte à tout assistant, sauf ceux de `local_runtimes`. Le nom d'un
   client est `mcp:` suivi du nom qu'il se donne (par exemple `mcp:claude-code`) ; `tct log` le montre dans la
@@ -149,13 +150,18 @@ base. Les commandes locales (`tct`, l'application) et les modèles locaux ne son
   `block` refuse le document.
 - Une règle `person` qui masque ou bloque exige que le modèle local ait lu le document (`tct analyze`, avec
   `entities` en `local`). Sinon la lecture est refusée (`pii_unchecked`) : dans le doute, telcontar refuse.
+- Une page en image ne peut pas être masquée. Quand une règle masque ou bloque, telcontar lit d'abord la page
+  avec la [reconnaissance de texte locale](../user-guide/local-inference.md#scanned-pages), et refuse l'image
+  s'il y trouve ces données ou s'il ne peut pas la vérifier. Il ne vérifie que le texte : ni visages, ni
+  signatures, ni écriture manuscrite.
 - Les étiquettes des PDF ne sont pas encore lues.
 
 ## Où tourne chaque tâche
 
 Chaque tâche d'analyse tourne sur le processeur de cette machine (`local`, avec les
 [modèles locaux](../user-guide/local-inference.md)) ou par un modèle (`runtime`). Vous le réglez une fois, pour
-toutes les bases. Une tâche `local` dont le modèle n'est pas installé passe par l'assistant, et le rapport le dit.
+toutes les bases. Une tâche `local` dont le modèle n'est pas installé passe par l'assistant, et le rapport le dit
+(sauf `ocr` : les pages numérisées ne sont alors pas lues).
 
 ## Réglages d'une base : `.tct/kb.toml`
 

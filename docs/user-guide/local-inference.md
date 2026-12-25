@@ -31,15 +31,27 @@ telcontar. It warns when the machine has less than twice the RAM a model needs.
 |---|---|---|
 | `gliner25-multi-int4` | `entities` (people, organisations, dates) and `pii` (e-mail, phone, IBAN, person) | about 260 MB |
 | `gliner25-decide-q8` | `classify` (document type, ventilation stage 3) and `prequalify` | about 365 MB |
+| `ppocrv5-latin` | `ocr` (the text of scanned pages) | about 13 MB |
 
-Both are GLiNER2.5 models by Fastino (US) on a Microsoft (US) base, under the Apache-2.0 licence.
+All are under the Apache-2.0 licence. The two GLiNER2.5 models are by Fastino (US) on a Microsoft (US)
+base. `ppocrv5-latin` is PP-OCRv5 by PaddlePaddle, on a Baidu (China) base: Chinese origin.
 They run on the CPU only, with two threads, on Windows ARM64 too. There is no embedding model and no larger local
-model (tier 1) in 2.0.
+model (tier 1).
 
 **Speed and quality** (measured on synthetic corpora, so take them as a guide): the entity model
 reads about 0.25 to 0.5 documents of 1,000 tokens per second on a laptop CPU, with a micro-F1 of
 0.88 to 0.94 for entities. Peak memory with both models stays under 2 GB. Document-type
 classification by the local model is weaker: it is off by default.
+
+## Scanned pages
+
+The model `ppocrv5-latin` reads images (PNG, JPEG, TIFF) and the PDF pages that have no text layer. Not the
+pictures inside Office files. A scan is read by the next analysis, or when its text is opened, never in the
+background. Then search and analysis see it like any document. A page takes a few seconds.
+
+The text of a scan can hold mistakes: check a name or a figure on the page. A page on its side, several
+columns side by side and handwriting are read badly. Without the model, or with `ocr` set to `runtime`,
+scans are not read: no image goes to a service for its text.
 
 ## Routing
 
@@ -50,6 +62,7 @@ never per document.
 |---|---|---|
 | `entities` | `local` | `gliner25-multi-int4`; it also finds the person names that sensitivity masking needs |
 | `pii` | `local` | `gliner25-multi-int4` |
+| `ocr` | `local` | `ppocrv5-latin` |
 | `pair_presort` | `local` | none needed (no consumer yet) |
 | `classify` | `runtime` | `gliner25-decide-q8`: the document type in analysis, and ventilation stage 3 (opt-in) |
 | `prequalify` | `runtime` | `gliner25-decide-q8` |
@@ -62,7 +75,7 @@ classify = "local"     # opt in to the local classifier
 ```
 
 A task routed `local` whose model or packages are missing runs on the runtime instead, and the job
-report says so. Every field records which model produced it, so a later change of routing redoes
+report says so. `ocr` is the exception: the scans are then not read, and nothing says so. Every field records which model produced it, so a later change of routing redoes
 only what the old producer made.
 
 ## Downloads and mirrors

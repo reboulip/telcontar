@@ -57,6 +57,7 @@ pii = {}                         # email, phone, iban, person → Aktion
 [routing]                        # wo jede Aufgabe läuft: local (dieser Prozessor) oder runtime (ein Modell)
 entities = "local"
 pii = "local"
+ocr = "local"                    # der Text gescannter Seiten; runtime: Scans werden nicht gelesen
 pair_presort = "local"
 prequalify = "runtime"
 classify = "runtime"
@@ -122,8 +123,8 @@ Claude Code, VS Code oder einem anderen Assistenten brauchen Sie keinen: Die hab
 
 ## Gesendeter Text und sensible Daten {#egress-and-sensitivity}
 
-**Senden** (*egress*) heißt: Text eines Dokuments verlässt telcontar zu einem Modell. Ein Assistent bekommt Text nur über `doc_text`.
-Telcontar prüft jedes Lesen und protokolliert es, je Passage, im lokalen Index der Basis. Lokale Befehle (`tct`, die App) und lokale
+**Senden** (*egress*) heißt: Inhalt eines Dokuments verlässt telcontar zu einem Modell. Ein Assistent bekommt Text über `doc_text` und eine Seite als Bild über `doc_image`.
+Telcontar prüft jedes Lesen und protokolliert es (beim Text je Passage) im lokalen Index der Basis. Lokale Befehle (`tct`, die App) und lokale
 Modelle zählen nicht als Senden.
 
 - `[egress] mode = "local_only"` verweigert Text jedem Assistenten, außer denen in `local_runtimes`. Ein Client heißt `mcp:` und dann so,
@@ -142,13 +143,16 @@ Modelle zählen nicht als Senden.
   gefunden). `mask` ersetzt sie (`[EMAIL]`, `[PHONE]`, `[IBAN]`, `[PERSON]`); `block` verweigert das Dokument.
 - Eine Regel `person`, die verdeckt oder sperrt, verlangt, dass das lokale Modell das Dokument gelesen hat (`tct analyze`, mit
   `entities` auf `local`). Sonst wird das Lesen verweigert (`pii_unchecked`): Im Zweifel sagt telcontar nein.
+- Ein Seitenbild lässt sich nicht verdecken. Wenn eine Regel verdeckt oder sperrt, liest telcontar die Seite zuerst mit der
+  [lokalen Texterkennung](../user-guide/local-inference.md#scanned-pages) und verweigert das Bild, wenn es solche Daten findet oder nicht prüfen kann.
+  Geprüft wird nur Text, keine Gesichter, Unterschriften oder Handschrift.
 - Bezeichnungen in PDF-Dateien werden noch nicht gelesen.
 
 ## Wo jede Aufgabe läuft
 
 Jede Aufgabe läuft auf dem Prozessor dieses Computers (`local`, mit den [lokalen Modellen](../user-guide/local-inference.md)) oder über ein
 Modell (`runtime`). Sie legen das einmal fest, für alle Basen. Fehlt das Modell einer Aufgabe auf `local`, läuft sie über den Assistenten,
-und der Bericht sagt es.
+und der Bericht sagt es (außer bei `ocr`: Dann werden Scans nicht gelesen).
 
 ## Einstellungen einer Basis: `.tct/kb.toml`
 

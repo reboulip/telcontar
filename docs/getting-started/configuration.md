@@ -59,6 +59,7 @@ pii = {}                         # email, phone, iban, person → action
 [routing]                        # where each task runs: local (on this CPU) or runtime (a model)
 entities = "local"
 pii = "local"
+ocr = "local"                    # the text of scanned pages; runtime: scans are not read
 pair_presort = "local"
 prequalify = "runtime"
 classify = "runtime"
@@ -128,8 +129,9 @@ another runtime: those use their own model.
 
 ## Egress and sensitivity
 
-**Egress** is document text leaving telcontar for a model. An AI client gets text only through
-`doc_text`. Telcontar checks each read and logs it, per fragment, in the base's local index.
+**Egress** is document content leaving telcontar for a model. An AI client gets text through
+`doc_text`, and a page as an image through `doc_image`. Telcontar checks each read and logs it (per
+fragment for text), in the base's local index.
 Local commands (`tct`, the app) and the local models are not egress.
 
 - `[egress] mode = "local_only"` refuses text to every runtime, except the clients you list in
@@ -151,13 +153,17 @@ Local commands (`tct`, the app) and the local models are not egress.
 - A `person` rule that masks or blocks needs the local entity model to have read the document
   (`tct analyze` with `entities` routed `local`). Without it the read is refused
   (`pii_unchecked`): telcontar fails closed.
+- A page image cannot be masked. When a rule masks or blocks, telcontar first reads the page with the
+  [local text recognition](../user-guide/local-inference.md#scanned-pages), and refuses the image if it
+  finds such data or cannot check it. It checks text only, not faces, signatures or handwriting.
 - PDF labels are not read yet.
 
 ## Routing
 
 Each analysis task runs either on this machine's CPU (`local`, with the
 [local models](../user-guide/local-inference.md)) or through a model (`runtime`). You set it once,
-for all bases. A task routed `local` whose model is not installed runs on the runtime, and the job
+for all bases. A task routed `local` whose model is not installed runs on the runtime (except `ocr`:
+scans are then not read), and the job
 report says so.
 
 ## Base settings: `.tct/kb.toml`

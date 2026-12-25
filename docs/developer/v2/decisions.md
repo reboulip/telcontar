@@ -338,6 +338,10 @@ chosen by Phase 0 POC-5.
 shell to restrain); writing our own agent loop (the 1.x maintenance trap); keeping NiceGUI
 (nothing reusable as MCP Apps).
 
+**Amendment (2026-12-25):** pywebview is not used: its .NET loader has no ARM64 build (clr_loader 0.3.1).
+On Windows, `tct app` opens one Microsoft Edge window in app mode (`--app`) and the next launch reuses it;
+elsewhere, or without Edge, it opens the browser. Code: `telcontar.web.window`.
+
 **Phase 0 outcome (POC-4, 2026-11-29, provisional):** go with workarounds
 ([report](poc/embedded-runtime.md)). `pydantic-ai-slim[openai,mcp]` 2.77.0 installs with `mcp` 2.3.0
 and covers tools, prompts, resources, subscription, form elicitation, streaming and deferred

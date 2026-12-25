@@ -243,6 +243,9 @@ from the live file.
 | `.msg` | `extract_msg` |
 | others | plain text when the bytes are text; an image or a sound has no text; else `unsupported` |
 
+Scanned pages (PNG, JPEG and TIFF files, and PDF pages with no text layer) get their text later, from the
+local recognition: see [Local inference](local-inference.md#scanned-pages).
+
 **The reader process.** Only `.txt`, `.md` and `.csv` are decoded in the daemon. Every other file is parsed in a
 separate process (`telcontar.core.extraction.process`, readers in `formats.py`; [ADR-42](../decisions.md#adr-42-files-are-parsed-in-a-reader-process)).
 The daemon sends the bytes that it opened and checked, not a path. A parse that hangs is stopped with its process. A

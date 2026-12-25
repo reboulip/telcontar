@@ -14,8 +14,8 @@ Befehl des Kerns; der Server behält keinen Zustand. Entwurf und vollständige R
 - **Ergebnis.** Jedes Werkzeug gibt ein Ausgabeschema an und liefert strukturierten Inhalt. Der
   Textteil enthält eine kurze Zusammenfassung in einer Zeile, danach dasselbe Ergebnis als JSON.
 - **Annotationen.** Unten bedeutet „nur lesend“, dass `readOnlyHint` wahr ist, „schreibend“, dass es
-  falsch ist, und „idempotent“, dass `idempotentHint` wahr ist. `plan_apply` ist das einzige
-  Werkzeug, bei dem `destructiveHint` wahr ist. `openWorldHint` ist immer falsch.
+  falsch ist, und „idempotent“, dass `idempotentHint` wahr ist. Nur bei `plan_apply`
+  und `naming_apply` ist `destructiveHint` wahr. `openWorldHint` ist immer falsch.
 - **Listen** sind in Seiten geteilt: Geben Sie `next_cursor` (oder `offset`) zurück, um die nächste
   Seite zu erhalten.
 - **Aufgaben.** Ein langer Vorgang liefert sofort eine `job_id`. Verfolgen Sie ihn mit `job_status`.

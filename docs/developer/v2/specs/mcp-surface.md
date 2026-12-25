@@ -49,8 +49,8 @@ import alone takes 0.95 s. The budget of 1.5 s is therefore missed at the median
 
 ## Tool catalogue
 
-The server has 42 tools for a model. "Read" is `readOnlyHint` true; the others write. `plan_apply` is
-the only destructive tool. A **job** returns a `job_id` at once.
+The server has 46 tools for a model. "Read" is `readOnlyHint` true; the others write. `plan_apply` and
+`naming_apply` are the destructive tools. A **job** returns a `job_id` at once.
 
 | Tool | Role | Kind | Section |
 |---|---|---|---|
@@ -64,6 +64,7 @@ the only destructive tool. A **job** returns a `job_id` at once.
 | `kb_duplicates` | Groups of identical files | read | [below](#documents-and-duplicates) |
 | `doc_list`, `doc_get` | List documents; one record with its provenance | read | |
 | `doc_text` | Extracted text, by fragment; applies the egress and sensitivity policy | read | [below](#documents-and-duplicates) |
+| `doc_image` | One page of a PDF or image file, as a JPEG; applies the egress and sensitivity policy | read | [below](#documents-and-duplicates) |
 | `doc_set_metadata` | Write profile fields with their provenance | write, idempotent | [Elicitation](#the-users-word-in-the-chat) |
 | `doc_set_state` | Exclude, quarantine, include, release, validate | write, idempotent | [Elicitation](#the-other-forms) |
 | `note_save` | Save a note or a durable instruction | write | |
@@ -82,6 +83,7 @@ the only destructive tool. A **job** returns a `job_id` at once.
 | `placement_set`, `placement_plan` | Record categories; draft the plan | write | [Placement tools](#placement-tools) |
 | `placement_review` | Show the user the proposals of a run | read, view | [Placement tools](#placement-tools) |
 | `policy_propose` | Propose an approval policy | write, idempotent, view | [Policy tool](#policy-tool) |
+| `naming_apply` | Rename by the approved naming convention | **destructive**, idempotent, job | [Safety and policy](safety-policy.md#policy-mec-21) |
 | `bundle_candidates` | Candidate groups of documents | write, idempotent, job | [Bundle candidates](#bundle-candidates-and-registers) |
 | `bundle_upsert`, `bundle_review`, `contradiction_resolve` | Record, review and settle bundles | write / read / write | [Bundle tools](#bundle-tools) |
 | `capitalise_list`, `capitalise_set`, `capitalise_plan` | Value documents; draft the plan | read / write / write | [Capitalisation tools](#capitalisation-tools) |
@@ -103,6 +105,14 @@ open a file.
 
 It answers `invalid_argument` when the document is unknown, missing, changed since the scan or has no
 text, when a fragment is unknown, and when the cursor belongs to another document.
+
+On a scan it first reads the pages with no text ([Local inference](local-inference.md#scanned-pages)):
+about 20 s a call, then `job_running` with `data.scanned_pages_left`. `scanned_pages` names the pages
+read from an image.
+
+**`doc_image`** gives one page (`page`, from 1) as an image content, for a drawing, a chart, a table or a
+doubtful scan. It takes PDF, PNG, JPEG and TIFF files. The egress rules are in [Safety and
+policy](safety-policy.md#egress-dep-03).
 
 For an actor that is not local (every `mcp:<client>`; `in-process`, `cli`, `app` and `daemon` are
 local), the core also does this:

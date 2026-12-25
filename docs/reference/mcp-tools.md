@@ -13,8 +13,8 @@ state. The design and the full rules are in the
 - **Result.** Each tool declares an output schema and returns structured content. The text part
   holds a short summary line, then the same result as JSON.
 - **Annotations.** Below, "read-only" means `readOnlyHint` true, "write" means false, and
-  "idempotent" means `idempotentHint` true. `plan_apply` is the only tool with `destructiveHint`
-  true. `openWorldHint` is always false.
+  "idempotent" means `idempotentHint` true. Only `plan_apply` and `naming_apply` have
+  `destructiveHint` true. `openWorldHint` is always false.
 - **Lists** are paginated: pass `next_cursor` (or `offset`) back to get the next page.
 - **Jobs.** A long operation returns a `job_id` at once. Follow it with `job_status`.
 - **Errors** are an `isError` result with structured content `{code, message, hint, data?}`. The

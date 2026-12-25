@@ -1,9 +1,9 @@
 # Performance backlog (after 2.0)
 
 This page holds the performance work that was put off until after 2.0, with what is needed to start it:
-the measurements, the target, the steps, the risks and the tests that say it is done. Nothing on this
-page is built. The user decided the order on 2026-12-22: the two cheap steps before 2.0, the change of
-architecture after.
+the measurements, the target, the steps, the risks and the tests that say it is done. Steps 1 to 3 of P1
+are built (2.1); the rest of this page is not. The user decided the order on 2026-12-22: the two cheap
+steps before 2.0, the change of architecture after.
 
 **Done before 2.0:** the index follows only what changed, one write per record, one read of the taxonomy
 per plan ([Repository](specs/repository.md#local-state)), and fast readers in a process of their own

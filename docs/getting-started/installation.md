@@ -200,8 +200,8 @@ Each release also carries CycloneDX SBOM files, each with its `.sha256` and its 
 ## Update
 
 **From the app:** Settings → **Version** → **Look for a new version**. With the MSI, one more click
-downloads the new version, checks its SHA-256 and installs it: telcontar stops, then opens again in a
-new tab. `tct update` does the same in a terminal.
+downloads the new version, checks its SHA-256 and installs it: telcontar stops, then opens again in its
+window. `tct update` does the same in a terminal.
 
 The app looks for a new version each time it opens, and shows a button at the top when there is one. It
 installs nothing until you click. It asks GitHub for the list of releases, and sends nothing about you.

@@ -26,7 +26,8 @@ garde ce qu'il apprend dans un dossier `.tct/`, à côté de vos documents.
 
 - **Serveur MCP** (`tct mcp`) : pour les assistants d'IA. `tct install <assistant>` en connecte un.
 - **Ligne de commande** (`tct`) : état, scans, plans, annulation, configuration.
-- **Application locale** (`tct app`) : une page dans votre navigateur, sur `127.0.0.1` seulement.
+- **Application locale** (`tct app`) : sa propre fenêtre sous Windows (Microsoft Edge), sinon une page dans
+  votre navigateur ; sur `127.0.0.1` seulement.
 
 Les trois parlent à un même service local, qui démarre au besoin et s'arrête quand il ne sert plus.
 
@@ -63,4 +64,5 @@ Les trois parlent à un même service local, qui démarre au besoin et s'arrête
 - **Ne jamais écraser.** Un nom déjà pris reçoit un numéro, ou l'opération est ignorée.
 - **Vous décidez.** Aucun outil d'IA n'approuve un plan seul, n'annule, ne restaure ni ne purge.
 - **Local d'abord.** L'index, le graphe et les caches restent sur votre machine. Un assistant ne reçoit le
-  texte des documents que par `doc_text`, qui applique vos réglages et note chaque lecture.
+  texte des documents que par `doc_text`, et une page en image que par `doc_image`. Les deux appliquent vos
+  réglages et notent chaque lecture.

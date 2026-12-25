@@ -29,15 +29,28 @@ prévient quand la machine a moins de deux fois la mémoire qu'un modèle demand
 |---|---|---|
 | `gliner25-multi-int4` | `entities` (personnes, organisations, dates) et `pii` (e-mail, téléphone, IBAN, personne) | environ 260 Mo |
 | `gliner25-decide-q8` | `classify` (type de document, étape 3 du rangement) et `prequalify` | environ 365 Mo |
+| `ppocrv5-latin` | `ocr` (le texte des pages numérisées) | environ 13 Mo |
 
-Ce sont des modèles GLiNER2.5 de Fastino (États-Unis) sur une base de Microsoft (États-Unis), sous licence Apache-2.0. Ils
-tournent sur le processeur seulement, avec deux fils, aussi sous Windows ARM64. La version 2.0 n'a ni modèle d'*embedding*
+Tous sont sous licence Apache-2.0. Les deux modèles GLiNER2.5 sont de Fastino (États-Unis) sur une base de Microsoft
+(États-Unis). `ppocrv5-latin` est PP-OCRv5 de PaddlePaddle, sur une base de Baidu (Chine) : origine chinoise. Ils
+tournent sur le processeur seulement, avec deux fils, aussi sous Windows ARM64. Il n'y a ni modèle d'*embedding*
 ni modèle local plus grand.
 
 **Vitesse et qualité** (mesurées sur des documents de synthèse : prenez-les comme un ordre de grandeur) : le modèle
 d'entités lit environ 0,25 à 0,5 document de 1 000 jetons par seconde sur un portable, avec un micro-F1 de 0,88 à 0,94. Les
 deux modèles ensemble restent sous 2 Go de mémoire. Le modèle local reconnaît moins bien le type des documents : cette tâche
 est désactivée par défaut.
+
+## Les pages numérisées {#scanned-pages}
+
+Le modèle `ppocrv5-latin` lit les images (PNG, JPEG, TIFF) et les pages de PDF sans couche de texte. Pas les images
+placées dans les fichiers Office. Un document numérisé est lu à l'analyse suivante, ou quand son texte est ouvert,
+jamais en arrière-plan. La recherche et l'analyse le voient ensuite comme tout document. Une page prend quelques
+secondes.
+
+Le texte d'une page numérisée peut contenir des erreurs : vérifiez un nom ou un chiffre sur la page. Une page
+couchée, des colonnes côte à côte et l'écriture manuscrite sont mal lues. Sans le modèle, ou avec `ocr` réglé sur
+`runtime`, ces pages ne sont pas lues : aucune image ne part vers un service pour son texte.
 
 ## Où tourne chaque tâche
 
@@ -48,6 +61,7 @@ jamais par document.
 |---|---|---|
 | `entities` | `local` | `gliner25-multi-int4` ; il trouve aussi les noms que le masquage demande |
 | `pii` | `local` | `gliner25-multi-int4` |
+| `ocr` | `local` | `ppocrv5-latin` |
 | `pair_presort` | `local` | aucun (pas encore utilisée) |
 | `classify` | `runtime` | `gliner25-decide-q8` : le type à l'analyse, et l'étape 3 du rangement (à activer) |
 | `prequalify` | `runtime` | `gliner25-decide-q8` |
@@ -59,7 +73,8 @@ jamais par document.
 classify = "local"     # activer le classeur local
 ```
 
-Une tâche `local` dont le modèle ou le complément manque passe par l'assistant, et le rapport le dit. Chaque champ note le
+Une tâche `local` dont le modèle ou le complément manque passe par l'assistant, et le rapport le dit. `ocr` fait
+exception : les pages numérisées ne sont alors pas lues, et rien ne le dit. Chaque champ note le
 modèle qui l'a produit : un changement ne refait que le travail de l'ancien.
 
 ## Téléchargements et miroirs

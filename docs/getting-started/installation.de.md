@@ -202,7 +202,7 @@ Jede Version hat auch CycloneDX-SBOM-Dateien, jede mit `.sha256` und Bescheinigu
 ## Aktualisieren {#update}
 
 **In der App:** Einstellungen → **Version** → **Nach einer neuen Version suchen**. Mit dem MSI lädt ein weiterer Klick die neue
-Version, prüft ihre SHA-256 und installiert sie: Telcontar endet und öffnet sich wieder in einem neuen Tab. `tct update` tut
+Version, prüft ihre SHA-256 und installiert sie: Telcontar endet und öffnet sich wieder in seinem Fenster. `tct update` tut
 dasselbe im Terminal.
 
 Die App sucht bei jedem Öffnen nach einer neuen Version und zeigt oben einen Knopf, wenn es eine gibt. Ohne Ihren Klick
