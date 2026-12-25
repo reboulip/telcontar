@@ -189,7 +189,7 @@ TOOLS = {
     "graph_query", "graph_show", "graph_upsert", "ku_upsert", "discovery_sample", "discovery_save",
     "taxonomy_save",
     "placement_suggest",
-    "placement_plan",
+    "placement_plan", "naming_apply",
     "policy_propose",
     "placement_set",
     "placement_review",
@@ -233,9 +233,8 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "profile_draft", "placement_review", "capitalise_review",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
-        assert destructive == {
-            "plan_apply"
-        }  # the only tool that changes files, and only an approved plan
+        # the tools that change files: an approved plan, or the renames of an approved convention
+        assert destructive == {"plan_apply", "naming_apply"}
         templates = {
             t.uri_template for t in (await client.list_resource_templates()).resource_templates
         }

@@ -499,6 +499,22 @@ wird aufbewahrt und ändert nichts.
   `approval_required` wartet der Plan.
 - **Spezifikation (englisch):** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
+### `naming_apply`
+
+Alle Dokumente der Basis umbenennen, die nicht der vom Benutzer genehmigten Namenskonvention folgen.
+Dokumente, denen ein Feld fehlt oder deren Felder nicht sicher genug sind, behalten ihren Namen.
+
+- **Eingaben:** `kb?`.
+- **Annotationen:** schreibend, destruktiv, idempotent.
+- **Benutzer:** keine Frage: Die Genehmigung der Konvention ist die Entscheidung. Verlangt der
+  Genehmigungsmodus des Benutzers oder der Basis eine Zustimmung zu jedem Plan, ist `approval_required`
+  wahr und der Plan wartet: `plan_preview`, dann `plan_apply`. Ohne genehmigte Konvention lehnt das
+  Werkzeug ab (`no_naming_convention`).
+- **Ergebnis:** `{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
+  approval_required, state, job_id}`. `job_id` mit `job_status` verfolgen. Der Benutzer kann die
+  Umbenennungen rückgängig machen.
+- **Spezifikation (englisch):** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
 ## Bündel und Register
 
 ### `bundle_candidates`

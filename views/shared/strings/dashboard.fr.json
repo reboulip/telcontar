@@ -35,5 +35,9 @@
   "step_analyse": "Analyser {count:le|les} {count} {count:nouveau document|nouveaux documents}.",
   "step_stale": "Analyser à nouveau {count:le|les} {count} {count:document modifié|documents modifiés}.",
   "step_duplicates": "Regardez les doublons ({count}).",
-  "step_resume": "Terminez le scan interrompu."
+  "step_resume": "Terminez le scan interrompu.",
+  "to_rename": "{count} {count:fichier ne suit|fichiers ne suivent} pas la convention de nommage",
+  "apply_naming": "Appliquer la convention de nommage",
+  "renaming": "Renommage : {done} sur {total}",
+  "renamed": "{count} {count:fichier renommé|fichiers renommés}"
 }

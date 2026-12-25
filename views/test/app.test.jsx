@@ -124,6 +124,7 @@ function fakeSession(language, calls) {
     "job.status": () => ({ job_id: "J1", state: "succeeded", result: { steps: [{ name: "check", changes: [], notes: ["egress mode: allowed"] }] } }),
     "kb.list": () => ({ bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true, open: false }] }),
     "kb.open": () => ({ kb_id: "K1" }),
+    "naming.survey": () => ({ to_rename: 0, left_aside: {} }),
     "plan.list": () => ({ plans: [{ plan_id: plan.plan_id, title: "Tidy", state: "previewed", ops: 3 }], skipped: 0 }),
     "kb.policy": () => ({ versions: [{ version: 1, status: "approved" }, { version: 2, status: "proposed" }] }),
     "view.load": (params) => ({ view: params.view, id: params.id, kb: params.kb, lang: "en", data: plan }),

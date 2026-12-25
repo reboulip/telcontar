@@ -35,5 +35,9 @@
   "step_analyse": "Analyse the {count} new {count:document|documents}.",
   "step_stale": "Analyse again the {count} {count:document that has|documents that have} changed.",
   "step_duplicates": "Look at the duplicates ({count}).",
-  "step_resume": "Finish the interrupted scan."
+  "step_resume": "Finish the interrupted scan.",
+  "to_rename": "{count} {count:file does|files do} not follow the naming convention",
+  "apply_naming": "Apply the naming convention",
+  "renaming": "Renaming: {done} of {total}",
+  "renamed": "{count} {count:file|files} renamed"
 }

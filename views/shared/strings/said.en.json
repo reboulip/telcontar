@@ -1,5 +1,6 @@
 {
   "plan_place": "File the documents by the filing plan, version {version}",
+  "plan_rename": "Rename the documents by the naming convention",
   "plan_capitalise": "Archive {archived} {archived:document|documents} and put {trashed} in the trash",
   "plan_export": "Write the registers in {folder}",
   "plan_quarantine": "Move the files that version 1 set aside to the trash",

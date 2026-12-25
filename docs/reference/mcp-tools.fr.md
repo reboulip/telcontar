@@ -495,6 +495,22 @@ gardée et ne change rien.
   plan attend.
 - **Spécification (en anglais) :** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
+### `naming_apply`
+
+Renommer tous les documents de la base qui ne suivent pas la convention de nommage approuvée par
+l'utilisateur. Les documents dont un champ manque ou n'est pas assez sûr gardent leur nom.
+
+- **Entrées :** `kb?`.
+- **Annotations :** écriture, destructif, idempotent.
+- **Utilisateur :** aucune question : l'approbation de la convention est la décision. Quand le mode
+  d'approbation de l'utilisateur ou de la base demande un accord pour chaque plan, `approval_required`
+  est vrai et le plan attend : `plan_preview`, puis `plan_apply`. Sans convention approuvée, l'outil
+  refuse (`no_naming_convention`).
+- **Résultat :** `{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
+  approval_required, state, job_id}`. Suivre `job_id` avec `job_status`. L'utilisateur peut annuler les
+  renommages.
+- **Spécification (en anglais) :** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
 ## Lots et registres
 
 ### `bundle_candidates`

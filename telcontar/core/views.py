@@ -145,6 +145,7 @@ APP_METHODS = frozenset(
         "runtime.check", "runtime.chat", "runtime.answer", "runtime.chat_events", "runtime.chats",
         "runtime.chat_get", "kb.analyze", "runtime.serve", "job.cancel", "setup.facts", "setup.check", "setup.plan", "setup.apply",
         "update.check", "update.apply", "kb.allow_folders", "kb.pick_folder",
+        "naming.survey", "naming.apply",
     }
 )  # fmt: skip
 """What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the

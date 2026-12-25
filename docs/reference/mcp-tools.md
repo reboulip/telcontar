@@ -464,6 +464,20 @@ the policy names must be validated. A declined proposal is kept and changes noth
   `least_sure`, `plan_id`, `approval_required` and `job_id`. With `approval_required`, the plan waits.
 - **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
 
+### `naming_apply`
+
+Rename every document of the base that does not follow the naming convention the user approved. The
+documents whose fields are missing or not sure enough keep their name.
+
+- **Inputs:** `kb?`.
+- **Annotations:** write, destructive, idempotent.
+- **User:** no question: the approval of the convention is the decision. When the approval mode of the
+  user or of the base asks for each plan, `approval_required` is true and the plan waits: `plan_preview`,
+  then `plan_apply`. With no approved convention, the tool refuses (`no_naming_convention`).
+- **Result:** `{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required,
+  state, job_id}`. Follow `job_id` with `job_status`. The user can undo the renames.
+- **Spec:** [Policy tool](../developer/v2/specs/mcp-surface.md#policy-tool).
+
 ## Bundles and registers
 
 ### `bundle_candidates`

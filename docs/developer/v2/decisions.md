@@ -1085,9 +1085,12 @@ A different name, a missing field, or a field below the threshold always waits f
 
 **As built.** `policy.propose` with a naming also returns `examples`, `to_rename` and `left_aside`. The command
 `naming.apply` and `tct rename` rename the documents by the convention in force ([Daemon and
-CLI](specs/daemon-cli.md#tct-rename)). No MCP tool is `naming.apply` itself; it runs right after a person
-approves the naming, in the form of `policy_propose` (a proposal with no `structure`) or with the *Approve
-and rename* button of the policy view ([MCP surface](specs/mcp-surface.md#mcp-apps)). `placement.plan` also
+CLI](specs/daemon-cli.md#tct-rename)). It also runs right after a person approves the naming, in the form of
+`policy_propose` (a proposal with no `structure`) or with the *Approve and rename* button of the policy view
+([MCP surface](specs/mcp-surface.md#mcp-apps)). Since 2.3.0 the dashboard of the app has a button for the whole
+base, and an assistant has the tool `naming_apply`. The tool gives a model no new power: a plan of conforming
+renames (`plan_create`, then `plan_apply`) already ran without another approval, and the modes that make such
+a plan wait hold here too. `placement.plan` also
 adds the rename of each document it files, and of the new ones it does not file, when the fields are sure enough.
 
 **Known limits.** A model states the confidence of the fields it reads: a wrong value at or above the

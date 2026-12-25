@@ -1,5 +1,6 @@
 {
   "plan_place": "Dokumente nach dem Ablageplan einordnen, Version {version}",
+  "plan_rename": "Dokumente nach der Namenskonvention umbenennen",
   "plan_capitalise": "{archived} {archived:Dokument|Dokumente} archivieren und {trashed} in den Papierkorb legen",
   "plan_export": "Register nach {folder} schreiben",
   "plan_quarantine": "Die von Version 1 beiseitegelegten Dateien in den Papierkorb legen",

@@ -90,6 +90,26 @@ def shown(ctx: CallContext, kb: KnowledgeBase, names: list[NewName]) -> list[New
     return [n.model_copy(update={"name": ""}) for n in names]
 
 
+class SurveyParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SurveyResult(BaseModel):
+    to_rename: int = 0
+    left_aside: dict[Reason, int] = {}
+
+
+@command("naming.survey", params=SurveyParams, result=SurveyResult, read_only=True)
+def naming_survey(ctx: CallContext, params: SurveyParams) -> SurveyResult:
+    """How many documents the approved convention would rename: none when no convention is in force."""
+    kb = _kb(ctx)
+    policy = approved_policy(kb)
+    if policy is None or policy.naming is None:
+        return SurveyResult()
+    found = survey(kb, policy)
+    return SurveyResult(to_rename=len(found.doc_ids), left_aside=found.left_aside)
+
+
 class ApplyParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

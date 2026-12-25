@@ -76,6 +76,7 @@ from telcontar.core.commands.ku import (
     KuUpsertResult,
 )
 from telcontar.core.commands.job import JobInfo
+from telcontar.core.commands.naming import ApplyResult
 from telcontar.core.commands.notes import NoteSaved
 from telcontar.core.commands.kb import KbInitResult
 from telcontar.core.commands.plan import PlanInfo, PlanWaited, PreviewResult
@@ -872,6 +873,17 @@ def build_server(
         placement_review with the run_id. The sure ones are in the plan."""
         wire = {"kb": kb, "run_id": run_id, "rationale": rationale}
         return await relay.call(ctx, "placement.plan", wire)
+
+    @mcp.tool(title="Rename by the naming convention", annotations=DESTRUCTIVE_IDEMPOTENT)
+    async def naming_apply(
+        ctx: Context, kb: str | None = None
+    ) -> Annotated[CallToolResult, ApplyResult]:
+        """Rename every document of the base that does not follow the naming convention the user
+        approved (none approved: propose one with policy_propose). It starts at once: follow `job_id`
+        with job_status, then report `renames`, `left_aside` and `least_sure`.
+        With `approval_required`, the user decides on the plan: plan_preview, then plan_apply.
+        `remaining` > 0: call it again after this one."""
+        return await relay.call(ctx, "naming.apply", {"kb": kb})
 
     @mcp.tool(title="Create a plan", annotations=WRITE)
     async def plan_create(
