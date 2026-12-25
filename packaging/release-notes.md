@@ -17,6 +17,9 @@ again. Your documents and the records of the base do not change.
 
 **To read scans, download the model first** (13 MB, PP-OCRv5, Chinese origin): `tct models pull ppocrv5-latin`, or the setup in the app. Without it, scans have no text, as before. A page on its side, columns side by side and handwriting are read badly.
 
+**Python 3.14 or later** is now needed to install from PyPI. `uv tool install telcontar` gets it for you, and the Windows
+files below contain it.
+
 ## Windows downloads
 
 Each Windows file exists for **x64** and **ARM64**: take the one that matches your PC
