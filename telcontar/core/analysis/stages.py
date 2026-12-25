@@ -72,12 +72,18 @@ class LocalStages:
         path = _cache_path(kb, content_id).with_suffix(".pii.json")
         if not self.runs_entities or pii.load_person_spans(path) is not None:
             return False
+        spans = self.people(text) or []
+        pii.write_person_spans(path, spans, self.producer(self.entities_route))
+        return True
+
+    def people(self, text: str) -> list[tuple[int, int, float]] | None:
+        """``(start, end, score)`` of each person named in ``text``; ``None`` without a model."""
+        if not self.runs_entities:
+            return None
         if self._extractor is None:
             self._extractor = ENTITIES_FACTORY(self.home, self.entities_route.model or "")
         found = self._extractor.extract(text, max_windows=sys.maxsize)
-        spans = [(s.start, s.end, s.score) for s in found if s.kind == "person"]
-        pii.write_person_spans(path, spans, self.producer(self.entities_route))
-        return True
+        return [(s.start, s.end, s.score) for s in found if s.kind == "person"]
 
     def category_path(
         self, text: str, tree: list[tuple[str, str, str | None]], beam: int = 3

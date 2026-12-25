@@ -1097,6 +1097,46 @@ adds the rename of each document it files, and of the new ones it does not file,
 threshold renames a file with no person. The control sample (`policy` mode only), `tct undo` and the history
 remain.
 
+### ADR-45 — Scanned pages are read on this machine, by PP-OCRv5
+
+**Status:** Accepted 2026-12-25 (user decisions), implemented in `telcontar.core.inference.ocr`,
+`core.extraction.scans` and `core.commands.doc_image`. Amends ADR-14 (a model of Chinese origin with no
+alternative at its tier) and ADR-42 (`pillow` is a dependency again, in the reader process only).
+**Context.** A scan had no text: neither search nor analysis saw it. The user asked for a comparison of
+PP-OCRv5 and docTR, and for the non-Chinese model at close quality.
+**Measure.** 60 pages made from the text PDFs of the corpora, 20 per language, half clean and half poor (tilt, blur,
+noise, JPEG), 2 vCPU. Share of wrong characters, French / English / German:
+
+| Model | Size | Clean | Poor | Median per page |
+|---|---|---|---|---|
+| PP-OCRv5 mobile, `latin` (RapidOCR code) | 13 MB | 0.00 / 0.03 / 0.00 % | 0.43 / 4.61 / 0.84 % | 3.8 s |
+| docTR (OnnxTR, multilingual PARSeq) | 97 MB and a detector | 0.78 / 0.22 / 2.52 % | 9.83 / 5.13 / 12.71 % | 12.6 s |
+| PP-OCRv5 with our code (kept) | 13 MB | 0.09 / 0.03 / 0.05 % | 0.00 / 0.02 / 0.09 % | 4.4 s |
+
+The only multilingual docTR model does not know `ß`, `œ`, the French quotation marks nor the dashes. The times were taken
+while other work ran on the machine. The last line comes from `python -m benchmarks.run ocr --pages 20`, with
+pages made in the same way.
+**Decision.**
+
+1. **PP-OCRv5** (Apache-2.0, official ONNX files, pinned by SHA-256). The setup wizard says "Chinese origin". The
+   weights are data for `onnxruntime`: no code of the publisher runs, and nothing leaves the machine.
+2. **Our own code around it**, on `numpy` and Pillow. The usual libraries need OpenCV, shapely and pyclipper, which
+   has no Windows ARM64 build.
+3. **When.** A scan is read by the next analysis, or when its text is opened (`doc.text`), never in the background. A
+   call reads for 20 s, keeps what it read and answers `job_running` while pages are left.
+4. **Which pages.** PNG, JPEG and TIFF files, and the pages of a PDF with no text layer. Not the pictures inside
+   Office files.
+5. **`[routing] ocr`** is `local` or `runtime`; `runtime` means that scans are not read. No image goes to a service
+   for its text.
+6. **Personal data.** The list of names found in the text before is dropped when scanned pages are added, so a person
+   rule refuses the document until an analysis looks for names again. In such a text the shape of an IBAN is
+   enough: one misread character breaks its checksum.
+7. **An image for a model that sees** (`doc.image`) follows the egress rules. It cannot be masked: when a rule
+   masks or blocks, the recognition reads it first, and it is refused if it shows such data or cannot be checked.
+
+**Known limits.** Pages on their side, columns side by side and handwriting are read badly. A page with a poor text
+layer keeps that layer. The check of an image reads text: it sees no face and no signature.
+
 ---
 
 ## Minor decisions from the register

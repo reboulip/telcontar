@@ -7,7 +7,10 @@ export function useNaming(session, kb) {
   const [found, setFound] = useState(null);
   useEffect(() => {
     let live = true;
-    session.call("naming.survey", { kb }).then((survey) => live && setFound(survey), () => {});
+    session.call("naming.survey", { kb }).then(
+      (survey) => live && setFound(survey),
+      () => live && setFound({ to_rename: 0, left_aside: {} }),
+    );
     return () => {
       live = false;
     };

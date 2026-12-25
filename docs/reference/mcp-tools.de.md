@@ -167,8 +167,27 @@ wird im Versandprotokoll vermerkt; eine Ablehnung ist `egress_blocked`.
 - **Eingaben:** `doc`, `kb?`, `fragments?` (Kennungen oder Fundstellen von Fragmenten), `cursor?`,
   `max_chars?` (1.000 bis 200.000; Vorgabe 40.000).
 - **Annotationen:** nur lesend, idempotent.
-- **Ergebnis:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
-  ist die `file://`-Adresse der Datei, um aus einer Antwort darauf zu verweisen.
+- **Ergebnis:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}`. `uri`
+  ist die `file://`-Adresse der Datei, um aus einer Antwort darauf zu verweisen. `scanned_pages`: Seiten, die
+  aus einem Bild gelesen wurden; ein Wort kann falsch sein. Ein langer Scan antwortet `job_running`, solange
+  Seiten fehlen: Fragen Sie erneut.
+- **Spezifikation (englisch):** [Rules for every
+  tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
+
+### `doc_image`
+
+Eine Seite einer PDF-Datei oder einer PNG-, JPEG- oder TIFF-Datei als JPEG-Bild, für ein Modell, das sieht:
+eine Zeichnung, ein Diagramm, eine Tabelle oder ein Scan, dessen Text zweifelhaft ist. Die Bilder in
+Office-Dateien werden nicht gegeben.
+
+- **Eingaben:** `doc`, `page?` (ab 1; Vorgabe 1), `kb?`.
+- **Annotationen:** nur lesend, idempotent.
+- **Prüfungen:** die von `doc_text`, und jeder Aufruf wird im Versandprotokoll vermerkt. Ein Bild lässt sich
+  nicht maskieren: Wenn eine Vertraulichkeitsregel personenbezogene Daten maskiert oder sperrt, liest zuerst
+  die Texterkennung dieses Rechners das Bild. Es wird abgelehnt (`egress_blocked`), wenn es solche Daten
+  zeigt (`pii:<class>`) oder nicht geprüft werden kann (`pii_unchecked`: Ein Modell ist nicht installiert).
+  Ein Gesicht, eine Unterschrift oder Handschrift sieht diese Prüfung nicht.
+- **Ergebnis:** das Bild und `{doc_id, uri, content_id, page, pages, mime, width, height}`.
 - **Spezifikation (englisch):** [Rules for every
   tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
 

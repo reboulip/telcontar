@@ -252,7 +252,8 @@ th, td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-ali
 :is(th, td).number { width: 9rem; padding-right: 0; text-align: end; }
 .steps li { padding: 3px 0; }
 .steps code { margin-left: 6px; }
-[data-testid="suggestions"].rows > li > .what { padding: 0 10px; }
+[data-testid="suggestions"].rows > li > .what, [data-testid="naming"].rows > li > .what { padding: 0 10px; }
+[data-testid="naming"].rows { margin-top: 28px; }
 .rules { max-width: 46rem; margin: 18px 0 0; border-top: 1px solid var(--line); }
 .rules > div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .rules dt { color: var(--quiet); }

@@ -46,10 +46,13 @@ def _phone_ok(value: str) -> bool:
     return 9 <= sum(char.isdigit() for char in value) <= 15
 
 
-def find(text: str) -> list[Span]:
-    """The e-mail, IBAN (mod-97 checked) and phone spans of ``text``, without overlaps."""
+def find(text: str, scanned: bool = False) -> list[Span]:
+    """The e-mail, IBAN (mod-97 checked) and phone spans of ``text``, without overlaps. In a
+    ``scanned`` text one misread character breaks the check: the shape of an IBAN is enough."""
     found = [Span("email", m.start(), m.end()) for m in _EMAIL.finditer(text)]
-    found += [Span("iban", m.start(), m.end()) for m in _IBAN.finditer(text) if _iban_ok(m[0])]
+    found += [
+        Span("iban", m.start(), m.end()) for m in _IBAN.finditer(text) if scanned or _iban_ok(m[0])
+    ]
     found += [Span("phone", m.start(), m.end()) for m in _PHONE.finditer(text) if _phone_ok(m[0])]
     return disjoint(found)
 

@@ -18,6 +18,8 @@ class ModelFile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(min_length=1)
+    source: str | None = None
+    """``<repo>/resolve/<revision>/<file>``, for a file of another repository than the entry's."""
     size: int = Field(gt=0)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
@@ -29,7 +31,7 @@ class ModelEntry(BaseModel):
 
     key: str
     version: int = Field(ge=1)
-    arch: Literal["gliner2-boundary", "gliner2-decide"]
+    arch: Literal["gliner2-boundary", "gliner2-decide", "ppocr"]
     tasks: list[str]
     repo: str
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
@@ -41,6 +43,7 @@ class ModelEntry(BaseModel):
     quantisation: str
     provenance: str
     docs_per_s: float
+    """Documents of 1,000 tokens per second; pages per second for ``ocr``."""
     ram_mb: int
     quality: str = ""
     """The measured quality, in one line (``""``: not measured). The setup wizard shows it."""

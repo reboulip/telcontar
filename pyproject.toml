@@ -22,6 +22,7 @@ classifiers = [
 dependencies = [
     "mcp>=2.3,<2.4",         # MCP Python SDK v2, pinned to one minor (ADR-02)
     "pypdfium2>=5.11",       # PDF text and properties, read in the reader process
+    "pillow>=12",            # page images: scanned pages and `doc_image` (win_arm64 wheels)
     "openpyxl>=3.1",         # .xlsx text
     "xlrd>=2.0",             # .xls text
     "pydantic>=2.13",        # config + data validation

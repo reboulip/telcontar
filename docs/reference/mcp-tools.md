@@ -158,8 +158,24 @@ log; a refusal is `egress_blocked`.
 - **Inputs:** `doc`, `kb?`, `fragments?` (fragment ids or locators), `cursor?`, `max_chars?`
   (1,000 to 200,000; default 40,000).
 - **Annotations:** read-only, idempotent.
-- **Result:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}`. `uri`
-  is the `file://` address of the file, to link to it from an answer.
+- **Result:** `{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}`. `uri`
+  is the `file://` address of the file, to link to it from an answer. `scanned_pages`: pages read from an
+  image, where a word may be wrong. A long scan answers `job_running` while pages are left: ask again.
+- **Spec:** [Rules for every tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
+
+### `doc_image`
+
+One page of a PDF, or of a PNG, JPEG or TIFF file, as a JPEG image, for a model that sees: a drawing, a
+chart, a table, or a scan whose text is doubtful. The pictures inside Office files are not given.
+
+- **Inputs:** `doc`, `page?` (from 1; default 1), `kb?`.
+- **Annotations:** read-only, idempotent.
+- **Checks:** those of `doc_text`, and each call is written to the egress log. An image cannot be masked:
+  when a sensitivity rule masks or blocks personal data, the text recognition of this machine reads the
+  image first. The image is refused (`egress_blocked`) when it shows such data (`pii:<class>`) or when it
+  cannot be checked (`pii_unchecked`: a model is not installed). A face, a signature or handwriting is
+  not seen by this check.
+- **Result:** the image, and `{doc_id, uri, content_id, page, pages, mime, width, height}`.
 - **Spec:** [Rules for every tool](../developer/v2/specs/mcp-surface.md#rules-for-every-tool).
 
 ### `doc_set_metadata`

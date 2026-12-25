@@ -31,6 +31,8 @@ const PHRASES = {
   machine: /^this machine: (?<arch>\S+), (?<ram>\d+) MB RAM, AVX2 \w+, (?<free>\d+) MB free$/,
   model:
     /^(?<model>[^:]+): [^;]+; (?<size>[\d.]+) MB; (?<speed>[\d.]+) documents\/s at 1,000 tokens on a 2 vCPU host; quality: (?<quality>.+); licence (?<licence>[^;]+); (?<origin>[^;]+)$/,
+  model_ocr:
+    /^(?<model>[^:]+): [^;]+; (?<size>[\d.]+) MB; (?<speed>[\d.]+) pages\/s on a 2 vCPU host; quality: (?<quality>.+); licence (?<licence>[^;]+); (?<origin>[^;]+)$/,
   model_short: /^(?<model>[^:]+): this machine is short for it \(needs (?<ram>\d+) MB RAM, AVX2\)$/,
   model_intact: /^(?<model>[^:]+): intact$/,
   local_missing: /^the local extra is not installed \(missing: (?<names>.+)\): reinstall with (?<command>.+)$/,
@@ -39,6 +41,8 @@ const PHRASES = {
   discovery: /^a first discovery reads about (?<read>\d+) of its (?<documents>\d+) documents: about (?<tokens>\d+) tokens$/,
   quality_entities:
     /^entity micro-F1 (?<fr>[\d.]+) \(French\), (?<en>[\d.]+ to [\d.]+) \(English\), (?<de>[\d.]+) \(German\) on synthetic corpora \(POC-3\)$/,
+  quality_ocr:
+    /^wrong characters: (?<clean>[\d.]+) % on clean pages, (?<poor>[\d.]+) % on poor ones \(French, English, German\) on synthetic scans \(ADR-45\)$/,
   quality_types:
     /^document type macro-F1 (?<de>[\d.]+) \(German labels\), (?<en>[\d.]+ and [\d.]+) \(English labels\) on synthetic corpora \(POC-3\): weak on types that differ by function$/,
   range: /^(?<low>[\d.]+) to (?<high>[\d.]+)$/,
@@ -67,6 +71,7 @@ const PHRASES = {
   key_empty: /^the key is empty$/,
   gone: /^(?:there is no bundle|no concept has the id|no contradiction has the id) .+$/,
   doc_gone: /^no document has the id or the path .+$/,
+  scan_left: /^(?<file>.+) is a scan: (?<count>\d+) pages are still to be read$/,
   file_gone: /^(?<file>.+) is missing from the folder$/,
   file_no_text: /^(?<file>.+) has no text: it changed since the last scan, or it cannot be read$/,
   file_changed: /^(?<file>.+) changed since the last scan$/,

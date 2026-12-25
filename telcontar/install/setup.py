@@ -251,9 +251,10 @@ def model_facts(home: TctHome) -> tuple[list[str], dict[str, bool]]:
         origin = f"{e.publisher} (base {e.base_model}, {e.base_publisher})"
         if e.chinese_origin:
             origin += ", Chinese origin"
+        speed = "pages/s" if "ocr" in e.tasks else "documents/s at 1,000 tokens"
         lines.append(
-            f"{key}: {', '.join(e.tasks)}; {e.size_mb} MB; {e.docs_per_s} documents/s at 1,000 "
-            f"tokens on a 2 vCPU host; quality: {e.quality or 'not measured'}; licence "
+            f"{key}: {', '.join(e.tasks)}; {e.size_mb} MB; {e.docs_per_s} {speed} "
+            f"on a 2 vCPU host; quality: {e.quality or 'not measured'}; licence "
             f"{e.licence}; {origin}"
         )
         fits[key] = (

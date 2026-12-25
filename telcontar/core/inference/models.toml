@@ -64,3 +64,27 @@ files = [
   { path = "onnx/model_q8b.onnx", size = 348835929, sha256 = "c20a3d17b117322cd1f8562f3b38026fa75a85c272a1d19d4bd5ebbe82625634" },
   { path = "tokenizer.json", size = 16035853, sha256 = "c62446df87ae18ec98b133f8f84fc449a07cc89bbf8ef192a4cb5f9c53777a7a" },
 ]
+
+# Text of scanned pages (ADR-45). `docs_per_s` counts pages. The detector is in another repository.
+[[model]]
+key = "ppocrv5-latin"
+version = 1
+arch = "ppocr"
+tasks = ["ocr"]
+repo = "PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx"
+revision = "89d3a50e2c27e2e7cceeab0e944c25c807d5db4f"
+licence = "apache-2.0"
+publisher = "PaddlePaddle"
+base_model = "PP-OCRv5 mobile"
+base_publisher = "Baidu (China)"
+chinese_origin = true
+quantisation = "none"
+provenance = "official ONNX files of PaddlePaddle/latin_PP-OCRv5_mobile_rec and PaddlePaddle/PP-OCRv5_mobile_det"
+docs_per_s = 0.25
+ram_mb = 900
+quality = "wrong characters: 0.1 % on clean pages, 0.1 % on poor ones (French, English, German) on synthetic scans (ADR-45)"
+files = [
+  { path = "detector.onnx", size = 4826518, sha256 = "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d", source = "PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx" },
+  { path = "inference.onnx", size = 8042023, sha256 = "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498" },
+  { path = "inference.yml", size = 6817, sha256 = "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84" },
+]

@@ -25,6 +25,7 @@ import openpyxl
 import pypdfium2
 from keyring.backends.fail import Keyring as NoKeyring
 from mcp import Client, StdioServerParameters
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root, for tests/
 from tests.support.fake_llm import FINAL_TEXT, FakeLLM, Step, Turn  # noqa: E402
@@ -51,11 +52,18 @@ def _reads(exe: Path, env: dict[str, str]) -> None:
     pdf = pypdfium2.PdfDocument.new()
     pdf.new_page(100, 100)
     pdf.save(page)
+    picture = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(picture, "PNG")
     files = {".xlsx": book.getvalue(), ".pdf": page.getvalue(), ".html": b"<p>a</p>", ".xls": b"x"}
     asked = b"".join(
         json.dumps({"job": "text", "suffix": suffix, "size": len(data)}).encode() + b"\n" + data
         for suffix, data in files.items()
     )
+    image = {"job": "image", "suffix": ".png", "size": picture.tell(), "page": 1}
+    asked += json.dumps(image).encode() + b"\n" + picture.getvalue()
+    # No such model: "corrupt" says that numpy, yaml and onnxruntime are there, "broken" that one is not.
+    scan = {**image, "job": "ocr", "model": ["none"] * 3}
+    asked += json.dumps(scan).encode() + b"\n" + picture.getvalue()
     out = subprocess.run(
         [str(exe), "_read-files"],
         input=asked,
@@ -66,9 +74,14 @@ def _reads(exe: Path, env: dict[str, str]) -> None:
     )
     ready, *answers = [json.loads(line) for line in out.stdout.splitlines()]
     # The .xls is not one: "corrupt" says that its library is there, "broken" that it is not.
-    if ready != {"ready": True} or [next(iter(a)) for a in answers] != ["result"] * 3 + ["failed"]:
+    if ready != {"ready": True} or [next(iter(a)) for a in answers] != [
+        *["result"] * 3,
+        "failed",
+        "result",
+        "failed",
+    ]:
         sys.exit(f"FAIL: the reader process answered {out.stdout!r}")
-    print("ok: the reader process reads Office, PDF and HTML files")
+    print("ok: the reader process reads Office, PDF, HTML and image files")
 
 
 async def _handshake(exe: Path, env: dict[str, str], cwd: Path) -> tuple[set[str], set[str]]:

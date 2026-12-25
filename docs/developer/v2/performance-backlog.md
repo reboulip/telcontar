@@ -27,6 +27,7 @@ measured on Windows, where the antivirus and forced disk writes often weigh more
 | `tct <command>`: time before the command starts | 0.73 s | 0.39 s with the daemon client loaded |
 | `doc.text` of a known document | 28 ms at 2,000 documents, 150 ms at 10,000 | the same at both sizes |
 | `kb.status` | 0.24 s, then 1.2 s | – |
+| First search of a session, 2,000 documents (2026-12-25) | 0.5 s in the container, 0.3 s on Windows x64, 0.2 s on ARM64 | – |
 | One page of `doc.list` | 0.1 s, then 0.5 s | the same at both sizes |
 
 A plan of 1,700 renames in one folder (`python -m benchmarks.renames`, run by `ci-windows.yml` too), 2026-12-25:

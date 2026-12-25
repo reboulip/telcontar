@@ -8,22 +8,27 @@ import pytest
 from pydantic import ValidationError
 
 from telcontar.core.home import TctHome
-from telcontar.core.inference import manifest, routing
+from telcontar.core.inference import manifest, routing, store
 from telcontar.core.inference.manifest import load_manifest, model_for, parse_manifest
 from telcontar.core.userconfig import UserConfig
 from tests.support.tier0 import install, tiny_entry
 
 
-def test_the_manifest_pins_the_two_g0_models() -> None:
+def test_the_manifest_pins_its_models_and_says_which_come_from_china() -> None:
     models = load_manifest()
-    assert set(models) == {"gliner25-multi-int4", "gliner25-decide-q8"}
+    assert set(models) == {"gliner25-multi-int4", "gliner25-decide-q8", "ppocrv5-latin"}
     entities = models["gliner25-multi-int4"]
     assert entities.producer == "tct-tier0/gliner25-multi-int4@1"
     assert len(entities.revision) == 40 and all(len(f.sha256) == 64 for f in entities.files)
     assert entities.labels["email address"] == "email"
     assert entities.thresholds["organisation"] == 0.85
     assert models["gliner25-decide-q8"].arch == "gliner2-decide"
-    assert not any(m.chinese_origin for m in models.values())  # base mdeberta: Microsoft (US)
+    assert [m.key for m in models.values() if m.chinese_origin] == ["ppocrv5-latin"]
+    detector = models["ppocrv5-latin"].files[0]  # in another repository than the entry
+    assert store.url_for(models["ppocrv5-latin"], detector, "https://mirror/") == (
+        "https://mirror/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/"
+        "e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx"
+    )
 
 
 def test_a_task_finds_its_model_and_some_tasks_have_none() -> None:

@@ -32,6 +32,7 @@ from telcontar.core.commands.job import RESUMABLE
 from telcontar.core.context import EMBEDDED_JOB_CLIENT, CallContext
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.extraction import scans
 from telcontar.core.extraction.fragments import content_fragments
 from telcontar.core.jobs import JobContext, JobHandler, JobState
 from telcontar.core.profiles import load_profile
@@ -207,6 +208,7 @@ def analyze_handler(engine: Engine) -> JobHandler:
         reader = f"mcp:{EMBEDDED_JOB_CLIENT}" if params.embedded else actor  # who gets the text
         profile = load_profile(kb.settings.profile, root=kb.root)
         local = stages.LocalStages(engine.home, engine.config)
+        ocr_model = scans.model_files(engine.home, engine.config)
         worklist_id = f"wl-{ctx.job_id}"
         state: dict[str, Any] | None = ctx.resume_state
         if state is None:
@@ -238,7 +240,19 @@ def analyze_handler(engine: Engine) -> JobHandler:
         docs = state["docs"]
         for i in range(state["i"], len(docs)):
             ctx.raise_if_cancelled()
-            _prepare(engine, kb, ctx, profile, local, params, reader, worklist_id, docs[i], state)
+            _prepare(
+                engine,
+                kb,
+                ctx,
+                profile,
+                local,
+                ocr_model,
+                params,
+                reader,
+                worklist_id,
+                docs[i],
+                state,
+            )
             state["i"] = i + 1
             ctx.checkpoint(state, i + 1, len(docs))
         return _finish(engine, kb, ctx, local, params, worklist_id, state)
@@ -252,6 +266,7 @@ def _prepare(
     ctx: JobContext,
     profile: Any,
     local: stages.LocalStages,
+    ocr_model: list[str] | None,
     params: AnalyzeParams,
     actor: str,
     worklist_id: str,
@@ -270,6 +285,7 @@ def _prepare(
         # (a category is not: each copy is placed on its own)
         counts["duplicate"] = counts.get("duplicate", 0) + 1
         return
+    scans.read_scans(kb, content_id, ctx.write_lock(), ocr_model, check=ctx.raise_if_cancelled)
     fragmented = content_fragments(kb, content_id, ctx.write_lock(), retry=sel.retry_failed)
     if fragmented is None:
         counts["failed"] += 1

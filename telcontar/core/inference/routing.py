@@ -17,7 +17,7 @@ from telcontar.core.inference.manifest import model_for
 from telcontar.core.userconfig import UserConfig
 
 Task = Literal[
-    "prequalify", "classify", "entities", "pii", "pair_presort", "summarise", "extract_ku"
+    "prequalify", "classify", "entities", "pii", "ocr", "pair_presort", "summarise", "extract_ku"
 ]
 TASKS: tuple[str, ...] = get_args(Task)
 

@@ -1,4 +1,4 @@
-"""``uv run python -m benchmarks.run status|tier0|graph|dialogue|ventilation|capitalisation|bundles``: run one benchmark, write its report."""
+"""``uv run python -m benchmarks.run status|tier0|ocr|graph|dialogue|ventilation|capitalisation|bundles``: run one benchmark, write its report."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=[
             "status",
             "tier0",
+            "ocr",
             "graph",
             "dialogue",
             "ventilation",
@@ -26,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
         from benchmarks import tier0  # imported late: it needs the `local` extra
 
         return tier0.main(args.rest)
+    if args.name == "ocr":
+        from benchmarks import ocr  # imported late: it needs the `local` extra
+
+        return ocr.main(args.rest)
     if args.name == "graph":
         from benchmarks import graph
 

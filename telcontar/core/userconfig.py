@@ -105,6 +105,8 @@ class RoutingSettings(BaseModel):
 
     entities: Where = "local"
     pii: Where = "local"
+    ocr: Where = "local"
+    """``runtime`` means that scanned pages are not read: no text recognition runs elsewhere."""
     pair_presort: Where = "local"
     prequalify: Where = "runtime"
     classify: Where = "runtime"
