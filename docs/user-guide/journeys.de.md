@@ -190,7 +190,7 @@ und stimmen zu oder verlangen eine andere Form; dann laufen die Umbenennungen so
 Der Assistent liest den Steckbrief und eine kleine Stichprobe und entwirft ein [Profil](profiles.md). Speichern können
 nur Sie: siehe [Ein Profil mit dem Assistenten vorbereiten](profiles.md#prepare-with-assistant).
 
-## Register
+## Register {#registers}
 
 `tct export` schreibt vier Register aus dem Gedächtnis der Basis, ohne Modell: **Entscheidungen**, **Glossar** (bestätigte Konzepte), **Beteiligte** und
 **Zeitfolge**, auf Wunsch auch `INDEX.md` und `manifest.json`. Sie kommen nach `.tct/notes/registers/`; mit `--to <ordner>` kommen sie durch einen Plan in

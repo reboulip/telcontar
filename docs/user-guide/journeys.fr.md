@@ -201,7 +201,7 @@ exemples, puis vous approuvez ou demandez une autre forme ; les renommages parte
 L'assistant lit la fiche d'identité et un petit échantillon, puis rédige un brouillon de [profil](profiles.md). Vous seul
 pouvez l'enregistrer : voir [Préparer un profil avec l'assistant](profiles.md#prepare-with-assistant).
 
-## Registres
+## Registres {#registers}
 
 `tct export` écrit quatre registres d'après la mémoire de la base, sans modèle : **décisions**, **glossaire** (concepts
 validés), **acteurs** et **chronologie**, plus `INDEX.md` et `manifest.json` à la demande. Ils vont dans
