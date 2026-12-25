@@ -212,6 +212,11 @@ The full suite takes about 8 minutes with `-n 2` on two cores (2,996 tests, meas
 - `openai` is a dependency without its `[openai]` extra, which pulls `tiktoken`, with no ARM64 wheel.
 - On Windows ARM64, uv builds `relate-db` from source: the machine needs Rust and LLVM.
 
+At each new release of these two, look again at what they made us accept:
+
+- **`mcpb` packer:** `npm audit` lists 6 advisories in its dependencies (build time only, on our own manifest).
+- **MCP SDK v2:** our workarounds (error codes, subscriptions, approval path, startup). Keep their list current (D-02).
+
 ### Synthetic corpus factory
 
 `benchmarks/corpusgen/` generates synthetic document corpora with ground truth. Its writer libraries are in the `corpus` dependency group, which the `dev` and `test` groups include.
