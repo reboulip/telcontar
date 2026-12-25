@@ -16,7 +16,7 @@ runs:
         if (-not $found) { throw 'relate-db is not pinned in pyproject.toml' }
         "version=$($found.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
 
-    - uses: actions/cache@v4
+    - uses: actions/cache/restore@v4
       id: wheel
       with:
         path: .relate-wheel
@@ -36,6 +36,13 @@ runs:
         $built = Get-ChildItem (uv cache dir) -Recurse -File -Filter 'relate_db-${{ steps.pin.outputs.version }}-*win_arm64.whl'
         if (-not $built) { throw 'uv kept no relate-db wheel' }
         Copy-Item $built[0].FullName .relate-wheel
+
+    # Saved here and not at the end of the job, so that a failed test does not lose the wheel.
+    - uses: actions/cache/save@v4
+      if: steps.wheel.outputs.cache-hit != 'true'
+      with:
+        path: .relate-wheel
+        key: ${{ steps.wheel.outputs.cache-primary-key }}
 
     - name: Install the wheel
       if: steps.wheel.outputs.cache-hit == 'true'
