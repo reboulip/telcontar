@@ -4,6 +4,7 @@ import { appTransport } from "../shared/adapter.js";
 import { talkOf } from "./talk.js";
 
 const KEY = "tct.app.token";
+const WINDOW = "tct.app.window"; // only in the window `tct app` opens: the token to wait with
 
 function fail(body, status) {
   const error = new Error(body?.message || `HTTP ${status}`);
@@ -13,7 +14,8 @@ function fail(body, status) {
 }
 
 export async function openSession({ location, history, fetch, storage }) {
-  const code = new URLSearchParams(location.search).get("t");
+  const asked = new URLSearchParams(location.search);
+  const code = asked.get("t");
   if (history) history.replaceState(null, "", location.pathname + location.hash);
   let token = storage.getItem(KEY);
   if (code) {
@@ -26,6 +28,7 @@ export async function openSession({ location, history, fetch, storage }) {
     if (response.ok) {
       token = body.token;
       storage.setItem(KEY, token);
+      if (asked.get("w")) storage.setItem(WINDOW, body.window);
     } else if (!token) {
       throw fail(body, response.status); // a used or old link, and no session in this tab
     }
@@ -46,9 +49,20 @@ export async function openSession({ location, history, fetch, storage }) {
     return body;
   }
 
+  // The window waits here for the address of the next `tct app` or right-click.
+  async function nextAddress() {
+    const response = await fetch("/api/window", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Tct-Token": storage.getItem(WINDOW) },
+    });
+    const body = await response.json();
+    if (!response.ok) throw fail(body, response.status);
+    return body.url;
+  }
+
   // One transport per view object, so a screen that renders again keeps its own.
   const transports = new Map();
-  const session = { call, view, onRefused: null };
+  const session = { call, view, nextAddress: storage.getItem(WINDOW) ? nextAddress : null, onRefused: null };
   function view(name, id, kb) {
     const key = `${kb}/${name}/${id}`;
     // What a decision tells the conversation waits there, written but not sent: a turn is paid.

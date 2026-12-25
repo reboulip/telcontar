@@ -50,6 +50,16 @@ def in_job_object() -> bool | None:
     return _win32.in_job_object()
 
 
+def _refuse_ai(client: str) -> None:
+    if client.startswith("mcp:"):
+        raise TctError(
+            ErrorCode.approval_required,
+            f"the app is for the user: it is not available to {client}",
+            "Ask the user to run `tct app`.",
+            {"actor": client},
+        )
+
+
 def _client_name(raw: object) -> str:
     """The actor of a session: short, printable, never trusted."""
     if isinstance(raw, str) and raw.strip():
@@ -190,6 +200,8 @@ class Daemon:
             return await self.view_link(params)
         if method == "app.link":
             return self.app_link(session["client"])
+        if method == "app.show":
+            return await self.app_show(session["client"], params)
         command = commands.get(method)
         if self.draining and command is not None and command.task_capable:
             raise TctError(
@@ -213,19 +225,21 @@ class Daemon:
     def app_link(self, client: str) -> dict[str, Any]:
         """The URL ``tct app`` opens: the app page with a boot code (60 s, used once) that the page
         trades for its session. For the user's own programs only, never an AI client."""
-        if client.startswith("mcp:"):
-            raise TctError(
-                ErrorCode.approval_required,
-                f"the app is for the user: it is not available to {client}",
-                "Ask the user to run `tct app`.",
-                {"actor": client},
-            )
+        _refuse_ai(client)
         from telcontar.core import views
 
         if self.views is None:
             self.views = self._start_views()
         code = views.mint("boot", "app", "", "", time.time(), ttl=views.BOOT_TTL_SECONDS)
         return {"url": f"{self.views.origin}/app?t={code}"}
+
+    async def app_show(self, client: str, params: dict[str, Any]) -> dict[str, Any]:
+        """Send the app's open window to an address of ``app.link``. ``shown``: one took it."""
+        _refuse_ai(client)
+        url = params.get("url")
+        if self.views is None or not str(url).startswith(f"{self.views.origin}/app?"):
+            raise TctError(ErrorCode.invalid_argument, "not an address of `app.link`", "")
+        return {"shown": await asyncio.to_thread(self.views.show, url)}
 
     def _start_views(self) -> Any:
         """Start the view server on the port it had, with the key it had, so the links given before a

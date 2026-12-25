@@ -25,6 +25,6 @@
   "allow_about": "Windows guards Documents, Desktop and Pictures against ransomware, and does not know telcontar yet. Allow it once: Windows asks you to confirm as an administrator.",
   "allow": "Allow telcontar",
   "allow_asking": "Windows asks you to confirm. If you see no window, look at the taskbar.",
-  "allow_closing": "Allowed. telcontar opens again in a new tab, on this folder. You can close this one.",
+  "allow_closing": "Allowed. telcontar opens again on this folder.",
   "allow_other": "Not an administrator of this computer? Pick a folder outside these ones: telcontar needs no permission there."
 }

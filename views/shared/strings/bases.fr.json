@@ -25,6 +25,6 @@
   "allow_about": "Windows protège Documents, Bureau et Images contre les ransomwares, et ne connaît pas encore telcontar. Autorisez-le une fois : Windows vous demande de confirmer en tant qu'administrateur.",
   "allow": "Autoriser telcontar",
   "allow_asking": "Windows vous demande de confirmer. Si vous ne voyez pas de fenêtre, regardez la barre des tâches.",
-  "allow_closing": "C'est autorisé. telcontar se rouvre dans un nouvel onglet, sur ce dossier. Vous pouvez fermer celui-ci.",
+  "allow_closing": "C'est autorisé. telcontar se rouvre sur ce dossier.",
   "allow_other": "Vous n'êtes pas administrateur de cet ordinateur ? Choisissez un dossier ailleurs : telcontar n'y a besoin d'aucune autorisation."
 }

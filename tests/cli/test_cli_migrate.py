@@ -122,6 +122,7 @@ def test_the_app_offers_it_too_and_opens_whatever_the_answer(
         return "http://127.0.0.1:1/app"
 
     monkeypatch.setattr(cli_app, "_url", url)
+    monkeypatch.setattr(cli_app, "window_possible", lambda: False)
     monkeypatch.setattr(cli_app, "open_browser", lambda _: True)
     monkeypatch.setattr(cli, "_in_process", False)
     monkeypatch.setattr("typer.confirm", lambda *_, **__: False)

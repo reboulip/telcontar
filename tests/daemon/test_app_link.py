@@ -3,6 +3,7 @@ and the page's session reaches the engine as the user, with absolute paths only.
 
 from __future__ import annotations
 
+import asyncio
 import http.client
 import json
 import socket
@@ -59,7 +60,26 @@ async def test_an_ai_client_gets_no_app_link(daemon_home: TctHome) -> None:
     async with DaemonClient(daemon_home, client="mcp:claude-desktop") as client:
         with pytest.raises(TctError) as caught:
             await client.call("app.link", {})
+        with pytest.raises(TctError) as other:
+            await client.call("app.show", {"url": "http://127.0.0.1:1/app?t=x"})
+    assert other.value.code == ErrorCode.approval_required
     assert caught.value.code == ErrorCode.approval_required
+
+
+async def test_a_launch_after_a_restart_reaches_the_open_window(daemon_home: TctHome) -> None:
+    async with DaemonClient(daemon_home, client="cli") as client:
+        url = (await client.call("app.link", {}))["url"]
+        with pytest.raises(TctError) as caught:  # only our own pages
+            await client.call("app.show", {"url": "https://evil.example/app?t=x"})
+        assert caught.value.code == ErrorCode.invalid_argument
+    code = parse_qs(urlsplit(url).query)["t"][0]
+    waits = post(url, "/api/session", {"code": code})[1]["window"]
+    kill_daemon(daemon_home)
+    async with DaemonClient(daemon_home, client="cli") as client:
+        again = (await client.call("app.link", {}))["url"]
+        waiting = asyncio.create_task(asyncio.to_thread(post, again, "/api/window", {}, waits))
+        assert await client.call("app.show", {"url": again}) == {"shown": True}
+    assert await waiting == (200, {"url": again})
 
 
 def get(url: str) -> int:

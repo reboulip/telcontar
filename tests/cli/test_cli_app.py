@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from types import TracebackType
 from typing import Any
 
@@ -15,6 +16,8 @@ from telcontar.core.errors import ErrorCode, TctError
 
 URL = "http://127.0.0.1:5/app?t=boot-code"
 runner = CliRunner()
+shown: list[str] = []
+takes = [True]
 
 
 class FakeClient:
@@ -22,6 +25,9 @@ class FakeClient:
         self.kb_id = kb_id
 
     async def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        if method == "app.show":
+            shown.append((params or {})["url"])
+            return {"shown": takes[0]}
         assert method == "app.link"
         return {"url": URL}
 
@@ -91,7 +97,7 @@ def test_a_window_that_fails_falls_back_to_the_browser(
     opened: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def broken(url: str) -> None:
-        raise RuntimeError("no WebView2")
+        raise OSError("no Edge")
 
     monkeypatch.setattr(app_cli, "window_possible", lambda: True)
     monkeypatch.setattr(app_cli, "open_window", broken)
@@ -107,3 +113,27 @@ def test_a_window_that_fails_falls_back_to_the_browser(
 def test_it_needs_the_daemon(opened: list[tuple[str, str]]) -> None:
     result = runner.invoke(app, ["--in-process", "app", "--json"])
     assert result.exit_code == 1 and "not_supported" in result.stdout and opened == []
+
+
+def test_the_open_window_is_used_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    done: list[Any] = []
+    shown.clear()
+    monkeypatch.setattr(app_cli, "make_client", lambda: FakeClient(None))
+    monkeypatch.setattr(app_cli.window, "start", done.append)
+    monkeypatch.setattr(app_cli.window, "bring_to_front", done.append)
+    monkeypatch.setattr(app_cli.window, "windows", lambda: [])
+    app_cli.open_window(f"{URL}#/01KB/plans")
+    address = f"{URL}&w=1#/01KB/plans"
+    assert done == [address] and shown == []  # the first window
+    monkeypatch.setattr(app_cli.window, "windows", lambda: [7])
+    app_cli.open_window(f"{URL}#/01KB/plans")
+    assert done == [address, 7] and shown == [address]
+    monkeypatch.setattr(sys.modules[__name__], "takes", [False])
+    app_cli.open_window(f"{URL}#/01KB/plans")
+    assert done == [address, 7, address]  # its page no longer answers
+
+
+def test_a_tab_of_the_browser_is_not_our_window() -> None:
+    ours = app_cli.window.is_ours
+    assert ours("telcontar") and ours("Projet SIRH - telcontar")
+    assert not ours("Projet SIRH - telcontar - Profile 1 - Microsoft Edge")

@@ -3,7 +3,7 @@ import { problem } from "../shared/i18n.js";
 import { runJob } from "./jobs.js";
 
 // Windows protects the folder of a new base: ask it for the permission. telcontar then stops and
-// opens again on the base, in a new tab.
+// opens again on the base.
 export function AllowFolders({ session, base, t }) {
   const [state, setState] = useState(""); // "" | asking | closing
   const [failure, setFailure] = useState("");

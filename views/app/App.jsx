@@ -9,6 +9,8 @@ import { SCREENS, screenOf } from "./screens.js";
 const NO_KB = "-";
 export const KEEP_ALIVE_MS = 60_000; // well under the daemon's idle timeout (15 minutes)
 
+const RETRY_MS = 1000;
+
 // Route: #/<kb_id or ->/<screen>/<object>.
 export function parseRoute(hash) {
   const [kb = NO_KB, screen = "", ...rest] = hash.replace(/^#\/?/, "").split("/");
@@ -56,6 +58,30 @@ export function App({ open, env = window }) {
       env.removeEventListener("hashchange", follow);
     };
   }, []);
+
+  // The app's own window: the next `tct app` or right-click shows its screen here.
+  useEffect(() => {
+    if (!session?.nextAddress) return;
+    let live = true;
+    (async () => {
+      while (live) {
+        try {
+          const url = await session.nextAddress();
+          if (!live || !url) continue;
+          // The hash alone keeps what is typed and not sent. A daemon that restarted needs a new session.
+          const over = await session.call("settings.get").then(() => false, (failure) => failure.code === "bad_token");
+          if (over) env.location.replace(url);
+          else env.location.hash = new URL(url).hash || env.location.hash;
+        } catch (failure) {
+          if (failure.code === "bad_token") return; // after 12 hours: the next launch opens a window
+          await new Promise((next) => setTimeout(next, RETRY_MS)); // the daemon is starting again
+        }
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [session]);
 
   // The daemon stops after a quiet while with no client: an open app is a client, even on a
   // screen that calls nothing for minutes (a long read, a draft).
