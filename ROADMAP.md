@@ -101,7 +101,7 @@ phase in progress, then the backlog.
 - [x] AO20 · After a filing, `tct ventilate` and the `ventilate` journey complete the registers exported before with what the new documents add (`kb.export`, `refresh`); a register edited by hand, or exported into a folder of the base, is only reported, with its number of missing lines. The command says how many new documents are not analysed.
 - [x] AO21 · The dashboard map is browsed folder by folder, with the mouse on the map and with the keyboard in the table, and a path to go back; the titles take several lines. (requires: AO6) [#92]
 
-- [ ] AO13 · Phase 40 acceptance: the criteria of issues #92, #94, #95, #96 and #97 as tests, with the fake provider. Time a large plan of renames in `ci-windows.yml` and write the figure in the performance backlog page: `plan.apply` took 15 minutes for 1707 moves on a Windows PC at Gate G4, and its fix of 2026-12-24 was never measured there. (requires: AO2, AO3, AO4, AO6, AO7, AO9, AO11, AO12, AO15, AO16, AO17, AO18)
+- [x] AO13 · Phase 40 acceptance: the criteria of issues #92, #94, #95, #96 and #97 as tests, with the fake provider. Time a large plan of renames in `ci-windows.yml` and write the figure in the performance backlog page: `plan.apply` took 15 minutes for 1707 moves on a Windows PC at Gate G4, and its fix of 2026-12-24 was never measured there. (requires: AO2, AO3, AO4, AO6, AO7, AO9, AO11, AO12, AO15, AO16, AO17, AO18)
 - [ ] AO14 · ◆ Gate G7 — release 2.2.0: light user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G7 — release 2.2.0
