@@ -110,10 +110,15 @@ contrôler et la commande `tct undo`. Un plan contient au plus 10 000 opération
 la commande après chaque plan.
 
 **Les noms.** Avec une [convention de nommage](approval-policy.md#rename-by-a-convention) approuvée, le plan
-renomme aussi chaque document qu'il classe. Un document dont un champ manque ou n'est pas sûr est classé et
+renomme aussi chaque document qu'il classe, et les nouveaux qu'il ne peut pas encore classer. Un document dont un champ manque ou n'est pas sûr est classé et
 garde son nom. Dans le plan, un document déplacé et renommé tient sur une ligne. Retirez-le : son
 déplacement, sa catégorie et son nouveau nom sont retirés ensemble. Envoyez-le dans un autre dossier : il
-garde le nouveau nom. La commande compte les deux (« 12 moves, 9 renames »).
+garde le nouveau nom. La commande compte les deux (« 12 moves, 9 renames »). Pour toute la base, utilisez `tct rename`.
+
+**Les registres.** Ensuite, `tct ventilate` regarde les [registres](#registers) que vous avez déjà exportés et y ajoute
+ce que les nouveaux documents apportent. Il nomme ceux qu'il vous laisse : ceux que vous avez modifiés, et ceux
+d'un dossier de la base. Il dit aussi combien de nouveaux documents ne sont pas analysés : seule une analyse
+remplit les noms et les registres.
 
 **L'étalonnage** compare chaque étape aux rangements que vous avez choisis. Le seuil d'une étape devient la plus basse
 confiance à partir de laquelle elle a raison au moins 95 fois sur 100, sur 20 cas au moins.

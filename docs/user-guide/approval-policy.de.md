@@ -142,8 +142,9 @@ ihren Namen, und der Befehl sagt, wie viele. Einen Lauf nehmen Sie mit `tct undo
 
 **Später hinzugefügte Dokumente** bekommen ihren Namen beim Ablegen: Der Plan von `tct ventilate` oder des
 Assistenten verschiebt und benennt sie zusammen. Ein Dokument mit fehlendem oder unsicherem Feld wird
-abgelegt und behält seinen Namen. Ein Ablageplan benennt kein Dokument um, das schon abgelegt ist:
-das tut `tct rename`.
+abgelegt und behält seinen Namen. Ein neues Dokument, das noch keinen Platz hat, bekommt seinen Namen auch,
+und eines, das vor seiner Analyse abgelegt wurde, bekommt ihn bei der nächsten Ablage. Ältere Dokumente
+behalten ihren: `tct rename` wendet die Regel auf die ganze Basis an.
 
 **Eine Grenze.** Zwei Fassungen eines Dokuments mit demselben Titel bekommen nach der Regel denselben Namen,
 die zweite erhält deshalb „ (2)“. Ein Versionsvermerk im alten Dateinamen geht verloren, außer das Muster

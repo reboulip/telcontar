@@ -713,13 +713,22 @@ def build_server(
         ctx: Context,
         registers: list[RegisterName] | None = None,
         folder: str | None = None,
+        refresh: bool = False,
         rationale: str = "",
         kb: str | None = None,
     ) -> Annotated[CallToolResult, ExportResult]:
         """Write the decisions log, glossary, actors directory, chronology (the default), index or
         manifest, built from the records. Into .tct/notes/registers/; a file edited by hand is
-        left as it is. With folder: a plan the user must approve (plan_preview, then plan_apply)."""
-        wire = {"kb": kb, "registers": registers, "folder": folder, "rationale": rationale}
+        left as it is. With folder: a plan the user must approve (plan_preview, then plan_apply).
+        With refresh, after new documents: only the registers written before are completed; `added`
+        is the lines each one lacked, `edited` and `outdated` ones are for the user to decide."""
+        wire = {
+            "kb": kb,
+            "registers": registers,
+            "folder": folder,
+            "refresh": refresh,
+            "rationale": rationale,
+        }
         return await relay.call(ctx, "kb.export", wire)
 
     # No view: the model pages through the list, and each call would show it empty (gate G4, R-09).

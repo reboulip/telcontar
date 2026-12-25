@@ -691,7 +691,8 @@ $ids`, `LIMIT`. When the user corrects something:
   exact, jaccard, name, shared_fragments, kus}`.
 
 **`kb_export`** writes registers (`kb.export`): `decisions`, `glossary`, `actors` and `chronology` by
-default, `index` and `manifest` on request. The result is `{files [{name, path, outcome}], plan_id}`.
+default, `index` and `manifest` on request. The result is `{files [{name, path, outcome, added}], plan_id}`; `added` counts the
+  lines, new or changed, that the file on disk did not have.
 
 - **Without `folder`** the files go to `.tct/notes/registers/`, with no plan and no approval (user
   decision). `outcome` is `created`, `updated`, `unchanged`, `edited` (changed by hand since the last
@@ -699,6 +700,9 @@ default, `index` and `manifest` on request. The result is `{files [{name, path, 
 - **With `folder`**, a sub-folder of the base outside `.tct/`, a plan is drafted and nothing is written:
   one `write_file` per changed register, after a `trash` of the file it replaces. `outcome` is
   `planned`, `unchanged` or `edited`. A register above 1 MiB is `invalid_argument`.
+- **With `refresh`** (no `folder`), only the registers exported before: those of `.tct/notes/registers/` are
+  written as above; one exported into a folder of the base is only reported, when it lacks lines: `outdated`,
+  or `edited` when someone changed it. It drafts no plan.
 
 ## Bundle tools
 
@@ -915,7 +919,8 @@ documents. A `validated` placement wins over the run's guess. The plan holds `mk
 folders (a folder that differs only in letter case is used again), `move` for a document that is not in
 its category's folder, and `set_category`. With a naming convention in an approved policy, it also holds a
 `rename` for each of these documents whose fields are sure enough (the rule of `naming.apply`); the others
-are filed and keep their name. A document already filed (in its folder, its category applied) gets none.
+are filed and keep their name. A document not filed yet, or first seen after the convention was approved, gets its name even when the plan
+does not file it; an older one, already filed, gets none (`tct rename`).
 
 - A plan takes at most 10,000 operations. `remaining` counts the documents left: call again with the same
   `run_id` once the plan is applied.

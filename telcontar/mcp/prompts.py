@@ -337,7 +337,9 @@ VENTILATE = {
         "says when it is done.\n"
         "5. placement_plan, then plan_preview. Tell what moves, what is renamed (when a naming "
         "convention is approved), what stays and why. The user "
-        "approves the plan."
+        "approves the plan.\n"
+        "6. Once it is applied, kb_export with refresh: tell which registers the new documents "
+        "completed, and which ones wait for the user."
     ),
     "fr": (
         "Suivre la skill {skill} si elle est installée. Sinon :\n"
@@ -351,7 +353,9 @@ VENTILATE = {
         "et dit quand c'est fini.\n"
         "5. placement_plan, puis plan_preview. Dire ce qui bouge, ce qui change de nom (si une "
         "convention de nommage est approuvée), ce qui reste et pourquoi. "
-        "L'utilisateur approuve le plan."
+        "L'utilisateur approuve le plan.\n"
+        "6. Une fois le plan appliqué, kb_export avec refresh : dire quels registres les nouveaux "
+        "documents complètent, et lesquels attendent l'utilisateur."
     ),
     "de": (
         "Der Skill {skill} folgen, wenn er installiert ist. Sonst:\n"
@@ -365,7 +369,9 @@ VENTILATE = {
         "dort und sagt, wenn er fertig ist.\n"
         "5. placement_plan, dann plan_preview. Sagen, was verschoben wird, was umbenannt wird "
         "(wenn eine Namensregel genehmigt ist), was bleibt und warum. "
-        "Der Benutzer genehmigt den Plan."
+        "Der Benutzer genehmigt den Plan.\n"
+        "6. Ist er ausgeführt, kb_export mit refresh: sagen, welche Register die neuen Dokumente "
+        "ergänzen und welche auf den Benutzer warten."
     ),
 }
 PROFILE = {

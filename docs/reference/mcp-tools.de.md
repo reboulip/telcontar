@@ -553,9 +553,11 @@ oder dass beide bleiben. Erst aufrufen, nachdem der Benutzer entschieden hat.
 Register schreiben, die aus den gespeicherten Daten entstehen: Entscheidungsprotokoll, Glossar,
 Verzeichnis der Beteiligten, Chronologie (die Vorgabe), Index oder Manifest. Sie kommen nach
 `.tct/notes/registers/`; eine von Hand bearbeitete Datei bleibt, wie sie ist. Mit `folder` ist das
-Ergebnis ein Plan, den der Benutzer genehmigen muss.
+Ergebnis ein Plan, den der Benutzer genehmigen muss. Mit `refresh` werden nur die schon geschriebenen
+Register ergänzt: `added` zählt die Zeilen, die jedem fehlten; ein Register `edited`, oder `outdated` in einem
+Ordner der Basis, bleibt dem Benutzer überlassen.
 
-- **Eingaben:** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Eingaben:** `registers?`, `folder?`, `refresh?`, `rationale?`, `kb?`.
 - **Annotationen:** schreibend, idempotent.
 - **Ergebnis:** `{files, plan_id}`.
 - **Spezifikation (englisch):** [Bundle candidates and

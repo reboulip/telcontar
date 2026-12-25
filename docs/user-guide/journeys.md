@@ -112,10 +112,14 @@ prints the operations to check by hand and the `tct undo` hint. A plan holds at 
 operations: on a larger base, run the command again after each plan.
 
 **Names.** With an approved [naming convention](approval-policy.md#rename-by-a-convention), the plan
-also renames each document it files. A document with a missing or unsure field is filed and keeps its
+also renames each document it files, and the new ones it cannot file yet. A document with a missing or unsure field is filed and keeps its
 name. In the plan, a document moved and renamed is one line. Take it out, and its move, category and new
 name are dropped together; send it to another folder, and it keeps the new name. The command counts both
-("12 moves, 9 renames").
+("12 moves, 9 renames"). For the whole base, use `tct rename`.
+
+**Registers.** Then `tct ventilate` looks at the [registers](#registers) you exported before and adds what
+the new documents bring. It names the ones it leaves to you: those you edited, and those in a folder of the
+base. It also says how many new documents are not analysed: only an analysis fills the names and the registers.
 
 **Calibration** compares each stage with the filings you chose. A stage's threshold becomes the
 lowest confidence from which it is right at least 95 % of the time, over at least 20 cases.

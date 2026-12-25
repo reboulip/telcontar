@@ -437,7 +437,7 @@ show them as filed. With none sure `placement.plan` raises `invalid_argument` (`
 **Renames by the convention.** `naming.apply` (`tct rename`) makes a plan of renames only, with the names
 that the convention in force gives and whose fields are sure enough, and applies it when the approval mode
 asks for no approval. Else the plan waits. A placement plan carries these renames too, with its moves
-(`placement.plan`): such a mixed plan runs alone only in `policy` mode, when every operation conforms. Two acts of a person call it right after they approve a naming:
+and for the new documents it does not file (`placement.plan`): such a mixed plan runs alone only in `policy` mode, when every operation conforms. Two acts of a person call it right after they approve a naming:
 the form of `policy_propose` with no `structure`, and *Approve and rename N files* on the policy view.
 
 **Control sample.** `control_sample` times the number of conforming operations, rounded up, at least 3 (0 turns it

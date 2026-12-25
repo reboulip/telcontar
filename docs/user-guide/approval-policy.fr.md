@@ -150,8 +150,9 @@ En mode `always`, le plan vous attend.
 
 **Les documents ajoutés ensuite** reçoivent leur nom quand ils sont classés : le plan de `tct ventilate`, ou
 de l'assistant, les déplace et les renomme ensemble. Un document dont un champ manque ou n'est pas sûr est
-classé et garde son nom. Un plan de classement ne renomme pas un document déjà classé : c'est
-`tct rename` qui le fait.
+classé et garde son nom. Un nouveau document qui reste à classer reçoit aussi son nom, et un document classé
+avant son analyse le reçoit au classement suivant. Les documents plus anciens gardent le leur : `tct rename`
+applique la convention à toute la base.
 
 **Une limite.** Deux versions d'un document avec le même titre reçoivent le même nom de la convention : la
 seconde reçoit « (2) ». Une marque de version présente dans l'ancien nom est perdue, sauf si le motif a un

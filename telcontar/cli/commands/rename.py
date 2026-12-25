@@ -68,7 +68,7 @@ def rename(
     kb: KbOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
-    """Rename the documents by the naming convention of the base. Undo it with `tct undo`."""
+    """Rename all the documents of the base by its naming convention. Undo it with `tct undo`."""
 
     async def work(client: KbClient) -> dict[str, Any]:
         kb_id = (await open_kb(client, kb))["kb_id"]

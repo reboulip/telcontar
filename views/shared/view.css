@@ -235,6 +235,11 @@ button.more { margin-top: 12px; }
 .heading { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; justify-content: space-between; }
 .map { display: block; width: 100%; border-radius: 3px; }
 .map text { font: 500 12.5px var(--body); }
+.map .goes, tr.goes { cursor: pointer; }
+.map .goes:hover > rect { stroke: var(--gold); }
+tr.goes:hover td { background: var(--lifted); }
+.crumbs { display: flex; flex-wrap: wrap; margin: 0 0 8px; overflow-wrap: anywhere; }
+.crumbs > :not(:first-child)::before { display: inline-block; margin: 0 8px; color: var(--quiet); content: "/"; }
 .sizes { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; }
 .sizes legend { float: left; margin-right: 20px; color: var(--quiet); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 8px 0 0; color: var(--quiet); font-size: 14px; }

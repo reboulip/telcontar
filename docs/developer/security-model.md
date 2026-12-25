@@ -165,7 +165,7 @@ Recorded in Phase 35 (the shared views and the local view server):
   `destructive_only`); it stays journaled and undoable. Since 2.2, a person's approval of a naming (the
   `policy_propose` form with no `structure`, or *Approve and rename N files* on the policy view) starts
   these renames at once, after showing the number and at most three examples; and `placement.plan` adds the
-  rename of each document it files.
+  rename of each document it files, and of the new ones it does not file.
 - **A naming proposal brings no other rule.** For a proposal with no `structure`, the approval form
   shows the naming only, so `policy.propose` keeps the caller's `naming` and `rename_min_confidence`
   and leaves out any other rule sent; the other rules are those in force, else none.

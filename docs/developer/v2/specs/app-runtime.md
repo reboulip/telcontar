@@ -93,10 +93,11 @@ only ticks it, and one button at the bottom saves; see [MCP surface](mcp-surface
 `kb.status`, has the id `current` and no action.* It shows the base's name, the live documents, the last scan, the running jobs, the reliability of the whole base, a treemap of the folders
 (d3-hierarchy `stratify` and `treemap`: a folder's own value is its documents minus those of the
 sub-folders shown; the documents at the root of the base have their own box, "Not in a folder", from
-`reliability.at_root`; depth capped at 3; colour from dark at 0 to silver at 1, an empty dashed box when not measured; no
+`reliability.at_root`; two levels at a time; colour from dark at 0 to silver at 1, an empty dashed box when not measured; a title takes as many lines as its box allows; no
 map with no live document or with more than 500 rows), a table of the same rows, folded under the map
 (the accessible path: the first 500 rows, with a warning beyond) and the next-step suggestions with
-their command, in the user's language. When the map is drawn and a folder has knowledge units, a "Size of
+their command, in the user's language. A click on a folder of the map, or on its row, shows the inside of that folder in
+both (a folder that holds none opens the one it is in), and a path above the map leads back. When the map is drawn and a folder has knowledge units, a "Size of
 the boxes" switch makes the areas follow the documents (the default) or the units; a folder with none of
 what is counted has no box. With units, the table also has their column. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts `kb.scan` and waits for the job (`job_running` gives a "try

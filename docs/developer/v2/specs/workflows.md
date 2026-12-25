@@ -123,7 +123,7 @@ With a runtime, the model opens that review once per run (`placement_review`), a
 - **Autonomous run (Q-14).** `tct ventilate` runs from the right-click menu or a scheduled task, inside
   the approved policy, with a report and an undo. `--llm` also gives the undecided documents to the
   embedded runtime ([headless runs](app-runtime.md#headless-runs)).
-- **Names.** With a naming convention in an approved policy, the plan also renames each document it files,
+- **Names.** With a naming convention in an approved policy, the plan also renames each document it files, and the new ones it does not file,
   when the fields of the name are sure enough; else the document keeps its name. In `policy` mode the plan
   runs alone only when every operation conforms; in `destructive_only` and `always` it waits.
 - **Large runs.** A plan holds at most 10,000 operations, a rename counting as one. A larger run is filed in several passes, each
@@ -232,7 +232,8 @@ Four registers are views of the records, built on demand without a model:
 
 The index of the tree (`INDEX.md`) and the manifest are exported the same way. They go to
 `.tct/notes/registers/`, or into a folder of the base by a plan. The file rules are in
-[Repository](repository.md#derived-registers-tctnotesregisters).
+[Repository](repository.md#derived-registers-tctnotesregisters). `tct ventilate` and the `ventilate` skill
+complete the ones already exported (`kb.export`, `refresh`).
 
 ## Health check — `tct check` / prompt `check`
 

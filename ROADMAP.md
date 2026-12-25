@@ -95,6 +95,12 @@ phase in progress, then the backlog.
 - [x] AO18 · Rename journey, for the assistants and the app, on AO11: the assistant proposes a convention with before / after examples from the base, the user approves or corrects it, telcontar renames. The plan stays internal (journal, undo) and is not shown. The report says how many files are renamed, which are left aside and why, the least sure names, and how to undo. A taken name gets a suffix; `tct undo` gives all the old names back. The `tct-check` skill proposes the convention instead of a "rename plan". User docs in three languages. (requires: AO9, AO11) [#97]
 - [x] AO12 · `tct ventilate` and `placement_plan` also rename the documents they file, with the approved convention, in the same plan: this is how documents added later get their name. A document whose fields are missing or not sure enough is filed and keeps its name. (requires: AO10, AO18) [#97]
 
+**New documents and map** *(asked by the user on 2026-12-25)*
+
+- [x] AO19 · `tct ventilate` gives the new documents their conventional name even when it cannot file them, or when their fields came after they were filed; `tct rename` stays the command for the whole base. (requires: AO12) [#97]
+- [x] AO20 · After a filing, `tct ventilate` and the `ventilate` journey complete the registers exported before with what the new documents add (`kb.export`, `refresh`); a register edited by hand, or exported into a folder of the base, is only reported, with its number of missing lines. The command says how many new documents are not analysed.
+- [x] AO21 · The dashboard map is browsed folder by folder, with the mouse on the map and with the keyboard in the table, and a path to go back; the titles take several lines. (requires: AO6) [#92]
+
 - [ ] AO13 · Phase 40 acceptance: the criteria of issues #92, #94, #95, #96 and #97 as tests, with the fake provider. Time a large plan of renames in `ci-windows.yml` and write the figure in the performance backlog page: `plan.apply` took 15 minutes for 1707 moves on a Windows PC at Gate G4, and its fix of 2026-12-24 was never measured there. (requires: AO2, AO3, AO4, AO6, AO7, AO9, AO11, AO12, AO15, AO16, AO17, AO18)
 - [ ] AO14 · ◆ Gate G7 — release 2.2.0: light user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 

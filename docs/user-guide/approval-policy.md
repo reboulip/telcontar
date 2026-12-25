@@ -155,7 +155,9 @@ says how many. Take a run back with `tct undo <plan id>`. In `always` mode the p
 
 **Documents added later** get their name when they are filed: the plan of `tct ventilate`, or of the
 assistant, moves and renames them together. A document with a missing or unsure field is filed and keeps
-its name. A filing plan does not rename a document that is already filed: `tct rename` does that.
+its name. A new document that stays unfiled gets its name too, and one filed before it was analysed gets
+it at the next filing. The older documents keep theirs: `tct rename` applies the convention to the whole
+base.
 
 **One limit.** Two versions of a document with the same title get the same name from the convention, so
 the second one gets " (2)". A version mark that was in the old file name is lost, unless the pattern has

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Container, Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -540,10 +540,12 @@ def plan_ops(
     items: list[dict[str, Any]],
     sure: Callable[[str, str], bool] | None = None,
     names: Mapping[str, str] | None = None,
+    arrived: Container[str] = (),
 ) -> tuple[list[Op], int, int]:
     """Folders to create, then a move and a category per decided document. A document already in
-    its folder is not moved, and one already applied to its category is left alone. A document
-    filed here also takes its new name, when ``names`` has one.
+    its folder is not moved, and one already applied to its category is left alone. When ``names``
+    has a new name for it, a document takes it if it is filed here, is not filed yet, or is in
+    ``arrived`` (``tct rename`` does the others).
 
     A plan holds at most ``MAX_OPS_PER_PLAN`` operations: the documents that do not fit are
     counted, and the next plan, after this one is applied, takes them. With ``sure``, a document
@@ -560,20 +562,23 @@ def plan_ops(
         record = records.get(doc_id) or {}
         if record.get("status") == "validated":  # the user's answer beats the run's guess
             category, decided = record.get("category"), True
-        if not decided or category not in folders or doc_id not in paths:
+        if doc_id not in paths:
             continue
+        applied = bool(record) and placements.status_of(record) == "applied"
         mine: list[Op] = []
-        if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
-            mine.append(Move(doc=doc_id, dest_dir=folders[category]))
-        moved = bool(mine)
-        if record.get("category") != category or placements.status_of(record) != "applied":
-            mine.append(SetCategory(doc=doc_id, category=category))
-        if not mine:  # already filed there: nothing to run, nothing to ask
-            continue
-        if names and doc_id in names:
+        moved = False
+        if decided and category in folders:
+            if tax.physical and placements.location_of(paths[doc_id], by_key) != category:
+                mine.append(Move(doc=doc_id, dest_dir=folders[category]))
+                moved = True
+            if record.get("category") != category or not applied:
+                mine.append(SetCategory(doc=doc_id, category=category))
+            if mine and sure is not None and not sure(doc_id, category):
+                unsure += 1
+                mine, moved = [], False
+        if names and doc_id in names and (mine or not applied or doc_id in arrived):
             mine.append(Rename(doc=doc_id, new_name=names[doc_id]))
-        if sure is not None and not sure(doc_id, category):
-            unsure += 1
+        if not mine:  # already filed there: nothing to run, nothing to ask
             continue
         folder_ops = len(used | {folders[category]} if moved else used)  # at most one mkdir each
         if len(ops) + len(mine) + folder_ops > MAX_OPS_PER_PLAN:
@@ -602,13 +607,17 @@ def placement_plan(ctx: CallContext, params: PlanParams) -> PlacementPlan:
     tax = taxonomy.get(kb.layout, run["taxonomy_version"])
     sure = sure_filing(ctx, kb, tax.version, run["run_id"])
     names: dict[str, str] = {}
+    arrived: set[str] = set()
     in_force = approved_policy(kb)
     if in_force is not None and in_force.naming is not None:
         from telcontar.core.commands.naming import survey  # it imports this module
 
         found = survey(kb, in_force)
         names = {doc: new.name for doc, new in zip(found.doc_ids, found.names, strict=True)}
-    ops, remaining, unsure = plan_ops(kb, tax, _items(kb, run["run_id"]), sure, names)
+        since = in_force.approved_at or ""
+        rows = kb.state.query("SELECT doc_id FROM documents WHERE first_seen_at > ?", (since,))
+        arrived = {row["doc_id"] for row in rows}
+    ops, remaining, unsure = plan_ops(kb, tax, _items(kb, run["run_id"]), sure, names, arrived)
     if not ops:
         if unsure:
             raise TctError(

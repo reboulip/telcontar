@@ -370,7 +370,7 @@ edit by hand, not records.
 ## Derived registers (`.tct/notes/registers/`)
 
 `kb.export` writes `decisions.md`, `glossary.md`, `actors.md`, `chronology.md`, `INDEX.md` and `manifest.json` (`{v: 1,
-kb, scan, documents}`), only when asked. *Code: `telcontar.core.registers`.*
+kb, scan, documents}`), when asked, or when `tct ventilate` completes the ones already there. *Code: `telcontar.core.registers`.*
 
 - **Same base, same bytes.** The content comes only from the records and the latest scan. The headings are in the base's
   language, else the user's, else `en`.

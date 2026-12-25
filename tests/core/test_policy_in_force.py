@@ -219,3 +219,50 @@ async def test_a_filing_plan_also_gives_the_sure_names(client: InProcessClient, 
     assert {p.name for p in folder.iterdir()} == {"invoice-1.txt", "letter.txt", "The receipt.txt"}
     with pytest.raises(TctError):  # filed and named: nothing left to do
         await client.call("placement.plan", filing)
+
+
+async def test_a_new_file_gets_its_name_even_when_it_is_not_filed(
+    client: InProcessClient, kb: str
+) -> None:
+    async def titled(path: str, title: str) -> None:
+        value = {"value": title, "source": "excerpt", "confidence": 0.9, "producer": "m@1"}
+        doc = await doc_id(client, kb, path)
+        await client.call("doc.set_metadata", {"kb": kb, "doc": doc, "fields": {"title": value}})
+
+    async def filed(**sure: float) -> dict[str, int]:
+        if sure:
+            run_id = await placed_by_the_model(client, kb, **sure)
+        else:
+            job = await client.call("placement.suggest", {"kb": kb})
+            run_id = (await client.job_wait(job["job_id"]))["result"]["run_id"]
+        wire = {"kb": kb, "run_id": run_id, "rationale": "file"}
+        plan = await client.call("placement.plan", wire)
+        shown = await preview(client, kb, plan["plan_id"])
+        assert shown["approval"]["required"] is False
+        token = {"kb": kb, "plan_id": plan["plan_id"], "confirm_token": shown["confirm_token"]}
+        await client.job_wait((await client.call("plan.apply", token))["job_id"])
+        ops: dict[str, int] = shown["counts"]["ops"]
+        return ops
+
+    await validate(client, kb)
+    root = Path(base_of(client, kb).root)
+    await filed(letter=0.95, receipt=0.95)
+    [bills] = {p.parent for p in root.rglob("letter.txt")}
+    wire = {"kb": kb, "policy": {"naming": {"pattern": "{title}"}}, "rationale": "names"}
+    made = await client.call("policy.propose", wire)
+    await client.call("policy.approve", {"kb": kb, "digest": made["digest"]})
+
+    # filed before the convention: `tct rename` renames it, not a filing
+    await titled(f"{bills.relative_to(root).as_posix()}/letter.txt", "An old letter")
+    client.engine.clock.advance(minutes=1)  # type: ignore[attr-defined]
+    put(root, "in/unsure.txt", "nobody knows where this goes")
+    put(root, "in/late.txt", "its title is read after it is filed")
+    await scan_result(client, kb)
+    await titled("in/unsure.txt", "A new note")
+    ops = await filed(unsure=0.3, late=0.95)
+    assert (ops["move"], ops["rename"]) == (1, 1)
+    assert (root / "in/A new note.txt").is_file()
+
+    await titled(f"{bills.relative_to(root).as_posix()}/late.txt", "A late title")
+    assert (await filed())["rename"] == 1
+    assert {p.name for p in bills.iterdir()} >= {"letter.txt", "A late title.txt"}

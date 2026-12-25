@@ -552,9 +552,11 @@ les deux. À appeler seulement après la décision de l'utilisateur.
 Écrire des registres construits à partir des enregistrements : journal des décisions, glossaire,
 annuaire des acteurs, chronologie (par défaut), index ou manifeste. Ils vont dans
 `.tct/notes/registers/` ; un fichier modifié à la main reste tel quel. Avec `folder`, le résultat
-est un plan que l'utilisateur doit approuver.
+est un plan que l'utilisateur doit approuver. Avec `refresh`, seuls les registres déjà écrits sont
+complétés : `added` compte les lignes qui manquaient à chacun ; un registre `edited`, ou `outdated` dans un
+dossier de la base, est laissé à l'utilisateur.
 
-- **Entrées :** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Entrées :** `registers?`, `folder?`, `refresh?`, `rationale?`, `kb?`.
 - **Annotations :** écriture, idempotent.
 - **Résultat :** `{files, plan_id}`.
 - **Spécification (en anglais) :** [Bundle candidates and

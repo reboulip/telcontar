@@ -515,9 +515,11 @@ only after the user decided.
 
 Write registers built from the records: decisions log, glossary, actors directory, chronology (the
 default), index or manifest. They go to `.tct/notes/registers/`; a file edited by hand is left as it
-is. With `folder`, the result is a plan the user must approve.
+is. With `folder`, the result is a plan the user must approve. With `refresh`, only the registers written
+before are completed: `added` counts the lines each one lacked; an `edited` one, or an `outdated` one in a
+folder of the base, is left to the user.
 
-- **Inputs:** `registers?`, `folder?`, `rationale?`, `kb?`.
+- **Inputs:** `registers?`, `folder?`, `refresh?`, `rationale?`, `kb?`.
 - **Annotations:** write, idempotent.
 - **Result:** `{files, plan_id}`.
 - **Spec:** [Bundle candidates and registers](../developer/v2/specs/mcp-surface.md#bundle-candidates-and-registers).

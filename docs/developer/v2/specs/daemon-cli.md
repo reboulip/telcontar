@@ -232,7 +232,7 @@ Modules: `bundle_candidates.py`, `bundles.py`, `capitalise.py`, `export.py`. The
 | `capitalise.review` | `offset`, `limit` (1 to 2,000, default 200) | the shape of `review.get`, `kind` `capitalisation` |
 | `capitalise.decide` | `decisions` (1 to 2,000 of `{doc_id, action, value}`), `via` | the same as `capitalise.set` (write; a person, a form or a view; a form takes at most 20) |
 | `capitalise.plan` | `rationale` (1 to 500 characters) | the same as `plan.create`, with `remaining` and `guarded` (write) |
-| `kb.export` | `registers`, `folder`, `rationale` (at most 500 characters) | `files` (each `{name, path, outcome}`), `plan_id` (write) |
+| `kb.export` | `registers`, `folder`, `refresh`, `rationale` (at most 500 characters) | `files` (each `{name, path, outcome, added}`), `plan_id` (write) |
 
 ### Views
 
@@ -605,6 +605,10 @@ approves: otherwise it exits 3 (`person_needed`, `data.plan_id`) and the plan wa
 moves and renames of the plan, the
 counts, the operations to check by hand and the `tct undo` hint. When the plan could not take every
 document, it says how many are left.
+
+Once the plan is applied, or waits, it calls `kb.export` with `refresh` and prints each register that got lines
+or lacks some, then the number of new documents not analysed (`kb.status`, state `new`, level `L0` or `L1`).
+In `--json`: `registers` and `not_analysed`, under `error.data` when the plan waits.
 
 - `--calibrate` only measures the thresholds of the stages (`placement.calibrate`).
 - `--llm` also serves the undecided documents with the embedded runtime, as `tct analyze --run` does.

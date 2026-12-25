@@ -128,9 +128,13 @@ def _scan(kb: KnowledgeBase) -> tuple[str | None, str]:
     return scan_id if isinstance(scan_id, str) else None, last.at[:10]
 
 
-def _page(kb: KnowledgeBase, words: dict[str, str], name: str, body: str) -> str:
-    as_of = words["as_of"].format(date=_scan(kb)[1])
-    return f"# {words[name]}\n\n{as_of}\n\n{body}"
+def as_of(kb: KnowledgeBase, lang: str) -> str:
+    """The line that dates a register."""
+    return _words(lang)["as_of"].format(date=_scan(kb)[1])
+
+
+def _page(kb: KnowledgeBase, lang: str, name: str, body: str) -> str:
+    return f"# {_words(lang)[name]}\n\n{as_of(kb, lang)}\n\n{body}"
 
 
 def documents(kb: KnowledgeBase) -> list[dict[str, Any]]:
@@ -225,7 +229,7 @@ def render_decisions(kb: KnowledgeBase, lang: str) -> str:
         for ku_id, data in _decision_units(kb)
     ]
     headers = [words[k] for k in ("date", "statement", "by", "validity", "source")]
-    return _page(kb, words, "decisions", _table(headers, rows, words["none"]))
+    return _page(kb, lang, "decisions", _table(headers, rows, words["none"]))
 
 
 def render_glossary(kb: KnowledgeBase, lang: str) -> str:
@@ -246,7 +250,7 @@ def render_glossary(kb: KnowledgeBase, lang: str) -> str:
     )
     if proposed:
         body += f"\n{words['proposed'].format(n=proposed)}\n"
-    return _page(kb, words, "glossary", body)
+    return _page(kb, lang, "glossary", body)
 
 
 def render_actors(kb: KnowledgeBase, lang: str) -> str:
@@ -277,7 +281,7 @@ def render_actors(kb: KnowledgeBase, lang: str) -> str:
         )
     rows.sort(key=lambda r: (r[0].casefold(), r))
     headers = [words[k] for k in ("name", "kind", "aliases", "member", "documents")]
-    return _page(kb, words, "actors", _table(headers, rows, words["none"]))
+    return _page(kb, lang, "actors", _table(headers, rows, words["none"]))
 
 
 def render_chronology(kb: KnowledgeBase, lang: str) -> str:
@@ -296,11 +300,10 @@ def render_chronology(kb: KnowledgeBase, lang: str) -> str:
     lines.sort(key=lambda line: (not line[0], line))
     rows = [[_cell(date, 20), kind, _cell(text, 500)] for date, kind, text in lines]
     headers = [words[k] for k in ("date", "kind", "event")]
-    return _page(kb, words, "chronology", _table(headers, rows, words["none"]))
+    return _page(kb, lang, "chronology", _table(headers, rows, words["none"]))
 
 
 def render_index(kb: KnowledgeBase, lang: str) -> str:
-    words = _words(lang)
     lines = [
         "  ".join(
             filter(
@@ -318,7 +321,7 @@ def render_index(kb: KnowledgeBase, lang: str) -> str:
     longest = max((len(run) for run in re.findall(r"`+", "\n".join(lines))), default=0)
     fence = "`" * max(3, longest + 1)
     body = f"{fence}text\n" + "".join(f"{line}\n" for line in lines) + f"{fence}\n"
-    return _page(kb, words, "index", body)
+    return _page(kb, lang, "index", body)
 
 
 def render_manifest(kb: KnowledgeBase, lang: str) -> str:

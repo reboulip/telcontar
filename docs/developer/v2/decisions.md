@@ -1088,7 +1088,7 @@ A different name, a missing field, or a field below the threshold always waits f
 CLI](specs/daemon-cli.md#tct-rename)). No MCP tool is `naming.apply` itself; it runs right after a person
 approves the naming, in the form of `policy_propose` (a proposal with no `structure`) or with the *Approve
 and rename* button of the policy view ([MCP surface](specs/mcp-surface.md#mcp-apps)). `placement.plan` also
-adds the rename of each document it files, when the fields are sure enough.
+adds the rename of each document it files, and of the new ones it does not file, when the fields are sure enough.
 
 **Known limits.** A model states the confidence of the fields it reads: a wrong value at or above the
 threshold renames a file with no person. The control sample (`policy` mode only), `tct undo` and the history

@@ -103,10 +103,15 @@ des Plans, und der Plan wartet auf Sie. Er nennt die Operationen, die Sie prüfe
 Operationen: Starten Sie den Befehl auf einer größeren Basis nach jedem Plan neu.
 
 **Namen.** Mit einer genehmigten [Namensregel](approval-policy.md#rename-by-a-convention) benennt der Plan auch
-jedes Dokument um, das er ablegt. Ein Dokument mit fehlendem oder unsicherem Feld wird abgelegt und behält
+jedes Dokument um, das er ablegt, und die neuen, die er noch nicht ablegen kann. Ein Dokument mit fehlendem oder unsicherem Feld wird abgelegt und behält
 seinen Namen. Im Plan ist ein verschobenes und umbenanntes Dokument eine Zeile. Nehmen Sie es heraus, entfallen
 Verschiebung, Kategorie und neuer Name zusammen; schicken Sie es in einen anderen Ordner, behält es den neuen
-Namen. Der Befehl zählt beides („12 moves, 9 renames“).
+Namen. Der Befehl zählt beides („12 moves, 9 renames“). Für die ganze Basis nehmen Sie `tct rename`.
+
+**Register.** Danach sieht `tct ventilate` die [Register](#registers) an, die Sie schon exportiert haben, und ergänzt, was
+die neuen Dokumente bringen. Der Befehl nennt die, die er Ihnen überlässt: von Ihnen geänderte und solche in einem
+Ordner der Basis. Er sagt auch, wie viele neue Dokumente nicht analysiert sind: Nur eine Analyse füllt die Namen und
+die Register.
 
 **Die Eichung** vergleicht jede Stufe mit den Ablagen, die Sie gewählt haben. Die Schwelle einer Stufe wird die niedrigste Sicherheit, ab der sie in
 mindestens 95 von 100 Fällen recht hat, bei mindestens 20 Fällen.

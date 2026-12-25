@@ -80,3 +80,37 @@ async def test_another_folder_goes_through_a_plan(client: InProcessClient, kb: s
     for folder in (".tct/notes", "../up", "/abs"):
         with pytest.raises(TctError):
             await client.call("kb.export", {"kb": kb, "folder": folder})
+
+
+async def test_a_refresh_completes_what_was_exported_and_names_the_rest(
+    client: InProcessClient, kb: str
+) -> None:
+    async def refresh() -> dict[str, tuple[str, int]]:
+        done = await client.call("kb.export", {"kb": kb, "refresh": True})
+        assert done["plan_id"] is None
+        return {item["path"]: (item["outcome"], item["added"]) for item in done["files"]}
+
+    assert await refresh() == {}  # nothing was exported: nothing to complete
+    base = base_of(client, kb)
+    ours = ".tct/notes/registers"
+    await client.call("kb.export", {"kb": kb, "registers": ["decisions", "chronology", "index"]})
+    made = await client.call("kb.export", {"kb": kb, "registers": ["decisions"], "folder": "out"})
+    shown = await client.call("plan.preview", {"kb": kb, "plan_id": made["plan_id"]})
+    apply = {"kb": kb, "plan_id": made["plan_id"], "confirm_token": shown["confirm_token"]}
+    await client.call("plan.approve", apply)
+    await client.job_wait((await client.call("plan.apply", apply))["job_id"])
+    chronology = base.root / ours / "chronology.md"
+    chronology.write_text(chronology.read_text("utf-8") + "\nmy own words\n", "utf-8")
+
+    unit = {"type": "decision", "statement": "Buy the boat", "date": "2026-05-01"}
+    base.records.upsert("ku", "K1", {**unit, "provenance": {"fragment": "sha256:0#0"}})
+    found = await refresh()
+    assert found[f"{ours}/decisions.md"][0] == "updated" and found[f"{ours}/decisions.md"][1] >= 1
+    assert found[f"{ours}/chronology.md"][0] == "edited" and found[f"{ours}/chronology.md"][1] >= 1
+    assert found["out/decisions.md"][0] == "outdated"
+    assert "Buy the boat" in (base.root / ours / "decisions.md").read_text("utf-8")
+    assert "Buy the boat" not in (base.root / "out/decisions.md").read_text("utf-8")
+    assert "Buy the boat" not in chronology.read_text("utf-8")
+    assert (await refresh())[f"{ours}/decisions.md"] == ("unchanged", 0)
+    with pytest.raises(TctError):
+        await client.call("kb.export", {"kb": kb, "refresh": True, "folder": "out"})

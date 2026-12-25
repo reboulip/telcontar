@@ -7,6 +7,7 @@
   "base_value": "Whole base: {value}.",
   "not_measured": "not measured",
   "folder": "Folder",
+  "shown": "Folder shown",
   "at_root": "Not in a folder",
   "count": "Documents",
   "value": "Reliability",
