@@ -61,7 +61,7 @@ def _load(path: Any) -> dict[str, Any]:
 def scanned_pages(kb: Any, content_id: str) -> list[int]:
     """The pages whose text comes from an image: it may hold mistakes."""
     pages = _load(_sidecar(kb, content_id))["pages"]
-    return sorted(int(number) for number, text in pages.items() if text.strip())
+    return sorted(int(number) for number, text in pages.items() if (text or "").strip())
 
 
 def read_scans(
@@ -71,10 +71,11 @@ def read_scans(
     model: list[str] | None,
     seconds: float | None = None,
     check: Callable[[], None] = lambda: None,
+    retry: bool = False,
 ) -> int:
     """Read the scanned pages of a content and return how many are left (0: all are read, or there is
     nothing to read). ``seconds``: start no new page after that time. ``check`` runs before each
-    page: it raises to stop."""
+    page: it raises to stop. ``retry``: read again the pages whose reading failed."""
     rows = kb.state.query(
         "SELECT path FROM documents WHERE content_id = ? AND missing_since IS NULL AND ignored = 0 "
         "ORDER BY doc_id",
@@ -89,6 +90,8 @@ def read_scans(
     layer = text.split("\f")[:-1] if "\f" in text else []
     sidecar = _sidecar(kb, content_id)
     done = _load(sidecar)
+    if retry:
+        done["pages"] = {n: page for n, page in done["pages"].items() if page is not None}
     count = len(layer) or done["count"]
 
     def left() -> list[int]:  # with no page count yet, the first page gives it
@@ -114,10 +117,11 @@ def read_scans(
                             found, count = process.read_scan(
                                 stream, _suffix(path), pages[0], model, PAGE_TIMEOUT
                             )
+                            found = found.replace("\f", " ")
                         except ExtractionFailed:  # do not try this page at each reading
-                            found, count = "", count or 1
+                            found, count = None, count or 1
                         done["count"] = count
-                        done["pages"][str(pages[0])] = found.replace("\f", " ")
+                        done["pages"][str(pages[0])] = found
                         write_atomic(sidecar, json.dumps(done, ensure_ascii=False).encode("utf-8"))
                     break
             except OSError:  # the file became unreadable: another copy may do
@@ -126,7 +130,7 @@ def read_scans(
         return 0  # no live file has this content any more
     whole = layer or [""] * count
     merged = "".join(
-        (page if page.strip() else done["pages"].get(str(n), "")) + "\f"
+        (page if page.strip() else done["pages"].get(str(n)) or "") + "\f"
         for n, page in enumerate(whole, start=1)
     )
     if merged.strip() and merged != text:

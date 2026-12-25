@@ -285,7 +285,14 @@ def _prepare(
         # (a category is not: each copy is placed on its own)
         counts["duplicate"] = counts.get("duplicate", 0) + 1
         return
-    scans.read_scans(kb, content_id, ctx.write_lock(), ocr_model, check=ctx.raise_if_cancelled)
+    scans.read_scans(
+        kb,
+        content_id,
+        ctx.write_lock(),
+        ocr_model,
+        check=ctx.raise_if_cancelled,
+        retry=sel.retry_failed,
+    )
     fragmented = content_fragments(kb, content_id, ctx.write_lock(), retry=sel.retry_failed)
     if fragmented is None:
         counts["failed"] += 1

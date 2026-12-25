@@ -68,6 +68,18 @@ def test_a_photo_is_turned_and_a_transparent_page_is_white() -> None:
     assert formats.page_image(out, ".png", 1, 800)[0].getpixel((5, 5)) == (255, 255, 255)
 
 
+@pytest.mark.parametrize("mode", ["1", "I;16"])
+def test_a_black_and_white_or_16_bit_scan_keeps_its_greys(mode: str) -> None:
+    levels = np.tile(np.array([[0, 255]], dtype=np.uint8), (200, 100))  # a fine pattern: mid grey
+    if mode == "1":
+        scan = Image.fromarray(levels).convert("1")
+    else:
+        scan = Image.fromarray(levels.astype(np.uint16) * 257)
+    image, _ = formats.page_image(io.BytesIO(saved([scan], "TIFF")), ".tif", 1, 100)
+    assert 110 < np.asarray(image).mean() < 145
+    assert np.asarray(image).std() < 60  # smoothed, not one pixel out of two
+
+
 # -- the lines of a page ---------------------------------------------------------------------------
 
 
@@ -217,6 +229,11 @@ async def test_a_page_that_cannot_be_read_is_not_tried_for_ever(
     for _ in range(2):
         assert (await text_of(client, kb, "bad.png"))["fragments"] == []
     assert tried == [1]
+
+    asked = {"kb": kb, "selection": {"retry_failed": True}}  # the user's way to try again
+    started = await client.engine.call("kb.analyze", asked, actor="mcp:claude")
+    done = await client.job_wait(started["job_id"], 60)
+    assert done["state"] == "succeeded" and tried == [1, 1]
 
 
 async def test_without_the_model_a_scan_has_no_text_as_before(

@@ -369,11 +369,14 @@ def page_image(stream: BinaryIO, suffix: str, number: int, side: int) -> tuple[A
             raise ExtractionFailed(NO_PAGE)
         file.seek(number - 1)
         image: Image.Image = ImageOps.exif_transpose(file)
-        image.thumbnail((side, side))
         if image.has_transparency_data:  # a transparent page is white paper, not black
             image = image.convert("RGBA")
             image = Image.alpha_composite(Image.new("RGBA", image.size, "white"), image)
-        return image.convert("RGB"), pages
+        if image.mode.startswith("I;16"):  # Pillow would cut the values over 255: a white page
+            image = image.point(lambda value: value * (1 / 256)).convert("L")
+        image = image.convert("RGB")  # before: a black and white page is not smoothed otherwise
+        image.thumbnail((side, side))
+        return image, pages
 
 
 def page_jpeg(stream: BinaryIO, suffix: str, number: int) -> tuple[bytes, int, int, int]:
