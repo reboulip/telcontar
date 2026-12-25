@@ -295,6 +295,15 @@ If an item depends on a later-listed item, annotate it:
 
 `/dev-pipeline` handles prerequisite inversion automatically.
 
+Backlog items have no checkbox. They sit under the heading of their type, and keep their label when they move
+into a phase:
+
+```markdown
+- BL7 · Short description of the item
+```
+
+The maintainer decides on a private page. `scripts/roadmap_sync.py` compares it with `ROADMAP.md`.
+
 ---
 
 ## Documentation
