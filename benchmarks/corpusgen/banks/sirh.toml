@@ -161,12 +161,12 @@ choices = [
   "le paramétrage standard sans développement spécifique",
   "l'option B de l'architecture cible",
   "un double calcul pendant deux mois",
-  "la reprise de trois années d'historique",
+  "la désignation d'un correspondant par direction",
   "un hébergement dédié en France",
   "le report du démarrage au trimestre suivant",
   "une interface par fichiers déposés chaque nuit",
   "une interface par services web",
-  "un déploiement pilote sur deux établissements",
+  "un glossaire partagé par les équipes",
   "la saisie décentralisée par les managers",
   "une gestion centralisée par le service du personnel",
 ]
@@ -318,10 +318,10 @@ choices = [
   "the standard configuration without custom code",
   "option B of the target architecture",
   "a two-month parallel payroll run",
-  "a three-year history migration",
+  "a shared project glossary",
   "a dedicated hosting platform in France",
   "a nightly file-based interface",
-  "a pilot rollout on two sites",
+  "a named contact in each department",
 ]
 ku_decision = [
   "Decision approved by {decider}: for {subject}, the committee selects {choice}.",

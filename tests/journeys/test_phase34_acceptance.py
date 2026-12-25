@@ -177,7 +177,7 @@ async def discover(
 def check_discovery(rounds: list[dict[str, Any]], done: dict[str, Any], expected: int) -> None:
     assert 2 <= len(rounds) <= 3
     population = rounds[0]["population"]  # one per content, clutter included
-    assert expected <= population <= expected + 20
+    assert population == expected
     limit = min(30, math.ceil(0.10 * population))
     seen: list[str] = []
     for found in rounds:
@@ -197,7 +197,7 @@ async def test_the_discovery_samples_covers_and_survives_a_restart(
     (root / "README.md").write_text(
         f"# Valmère\n\n{BEGIN_MARKER}\n{END_MARKER}\n", encoding="utf-8"
     )
-    population = len({d["content_id"] for d in gt["documents"]})
+    population = len({d["content_id"] for d in (*gt["documents"], *gt["clutter"])})
     contexts = [open_client(tct_home), open_client(tct_home)]
     first = await contexts[0].__aenter__()
     kb = await start(first, root, "is_it_project")

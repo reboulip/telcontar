@@ -276,3 +276,19 @@ def test_sentences_planted_as_facts_are_unique(truth: dict) -> None:
     planted = [k for k in truth["knowledge_units"] if k["id"].startswith(("ku:q", "ku:x"))]
     for first, second in itertools.combinations(planted, 2):
         assert first["statement"] != second["statement"], (first["id"], second["id"])
+
+
+def test_an_ordinary_decision_never_answers_a_planted_question() -> None:
+    words = re.compile(r"histor|pilot", re.IGNORECASE)
+    for language in bank().values():
+        if isinstance(language, dict):
+            assert not [c for c in language.get("choices", []) if words.search(c)]
+
+
+def test_the_units_of_a_committee_document_have_its_date(truth: dict) -> None:
+    docs = documents(truth)
+    rewritten = {r["from"] for r in kinds(truth, "supersedes")}  # dated later than the meeting
+    for unit in truth["knowledge_units"]:
+        document = docs[unit["fragment"].split("#")[0]]
+        if document["template"].startswith("copil_") and document["path"] not in rewritten:
+            assert unit["date"] == document["date"], unit["id"]

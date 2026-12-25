@@ -4,7 +4,9 @@ the disposable HKCU key of ``tests/conftest.py`` (``TCT_REGISTRY_ROOT``), never 
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,7 @@ from telcontar.core.errors import ErrorCode, TctError
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows registry and ACLs")
 
 if sys.platform == "win32":
+    import ctypes
     import winreg
 
     def write(kind: int, name: str, value: object) -> None:
@@ -61,3 +64,32 @@ if sys.platform == "win32":
         assert machinepolicy.load().note == f"ignored: {path} is not owned by an administrator"
         monkeypatch.setattr(machinepolicy, "owner_sid", lambda found: "S-1-5-32-544")
         assert machinepolicy.load().rules == {"approval.mode": "always"}
+
+    # A runner is an administrator. Without the CI condition, a change there would hide the proof.
+    @pytest.mark.skipif(
+        not ctypes.windll.shell32.IsUserAnAdmin() and not os.environ.get("CI"),
+        reason="only an administrator can give a file to another owner",
+    )
+    def test_the_real_owners_of_the_file_and_of_its_folder_decide(tmp_path: Path) -> None:
+        def give(path: Path, sid: str) -> None:
+            subprocess.run(
+                ["icacls", str(path), "/setowner", f"*{sid}"], check=True, capture_output=True
+            )
+
+        administrators, users = "S-1-5-32-544", "S-1-5-32-545"
+        path = tmp_path / "policy.toml"
+        path.write_text("", encoding="utf-8")
+        give(path, administrators)
+        give(tmp_path, administrators)
+        assert machinepolicy.untrusted(path) is None
+        give(tmp_path, users)
+        assert machinepolicy.untrusted(path) == "sits in a folder an administrator does not own"
+        give(path, users)
+        assert machinepolicy.untrusted(path) == "is not owned by an administrator"
+
+    def test_a_value_changed_in_an_existing_key_changes_the_stamp() -> None:
+        write(winreg.REG_SZ, "approval.mode", "always")
+        before = machinepolicy.stamp()
+        time.sleep(0.05)  # the key's time moves by clock ticks of about 15 ms
+        write(winreg.REG_SZ, "approval.mode", "destructive_only")
+        assert machinepolicy.stamp() != before
