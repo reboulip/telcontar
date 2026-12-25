@@ -91,6 +91,19 @@ jobs:
           $out
           $out | Add-Content $env:GITHUB_STEP_SUMMARY
 
+      # Gates G3 and G4: the first search of a session took minutes on a Windows PC. By hand only: it fills a
+      # base of 2000 documents first.
+      - name: Time the first search of a session
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 60
+        shell: pwsh
+        run: |
+          $out = uv run python -m benchmarks.run dialogue --size M
+          $code = $LASTEXITCODE
+          $out
+          $out | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $code
+
       # The cross-user proof of the pipe (S8, other user): the real daemon, a new local account that
       # is not an administrator. A runner is an admin on a server SKU, so a client PC at Gate G2 repeats it.
       - name: Cross-user pipe check (the daemon refuses another OS user)
