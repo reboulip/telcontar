@@ -102,7 +102,7 @@ phase in progress, then the backlog.
 - [x] AO21 · The dashboard map is browsed folder by folder, with the mouse on the map and with the keyboard in the table, and a path to go back; the titles take several lines. (requires: AO6) [#92]
 
 - [x] AO13 · Phase 40 acceptance: the criteria of issues #92, #94, #95, #96 and #97 as tests, with the fake provider. Time a large plan of renames in `ci-windows.yml` and write the figure in the performance backlog page: `plan.apply` took 15 minutes for 1707 moves on a Windows PC at Gate G4, and its fix of 2026-12-24 was never measured there. (requires: AO2, AO3, AO4, AO6, AO7, AO9, AO11, AO12, AO15, AO16, AO17, AO18)
-- [ ] AO14 · ◆ Gate G7 — release 2.2.0: light user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+- [x] AO14 · ◆ Gate G7 — release 2.2.0: light user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
 
 > #### ◆ Gate G7 — release 2.2.0
 >
@@ -110,7 +110,7 @@ phase in progress, then the backlog.
 > - In the same session: make an MCP form fail and keep `mcp-server-telcontar.log` (backlog, "MCP forms in Claude Desktop").
 > - Optional, at the same time: the points "Not checked at Gate G6" of the backlog.
 >
-> **Outcome:**
+> **Outcome:** closed 2026-12-25 by the user, without the test run of this block: "no need for a manual gate, go for the release". What was not checked by hand is in the backlog ("Not checked at Gate G7").
 
 ---
 
@@ -119,6 +119,7 @@ phase in progress, then the backlog.
 *(From the specification's sections 6.7, 11, annex C and the register. Move an item into a numbered phase to schedule it.)*
 
 - Apply the naming convention to the whole base without a terminal (user request, 2026-12-25): today only `tct rename` does it (`naming.apply`). A small button on the dashboard, such as "Apply the naming convention", shown only when a convention is approved and documents do not follow it (`survey`, `telcontar/core/commands/naming.py`, gives the count); the result says how many files are renamed or left aside, and offers Undo. The assistant gets the same as an MCP tool; ADR-44 says today that no tool is `naming.apply`, so update it.
+- Not checked at Gate G7 (the user skipped the run, 2026-12-25): in Claude Desktop, how often reading a base asks for approval (#94) and one review view for a filing in several batches (#96); on a real base, the names and the registers after `tct ventilate`. The screenshots `dashboard.png`, `dialogue.png` and `plan.png` of the docs show the screens of 2.1.
 - Not checked at Gate G6 (the user skipped the run, 2026-12-24): with a real provider, the time and the refusals with `[runtime] parallel` 1 and 4 (AN12), and the assistant's answers on the app and on a profile (AN5, AN7); on a Windows PC, the folder dialog in front of the browser, the Explorer menu offered by the setup, a base in a protected folder.
 - OneNote (issue #80, ADR-43 accepted 2026-12-24): today the user exports sections to Word or PDF. Reading `.one` files is taken up when the occasion comes; the ADR lists what a proof of concept must show first (licence, both storage formats, the reader process on Windows x64 and ARM64).
 - Two slow tests fail (seen on 2026-12-24, before Phase 39 too): `test_the_discovery_samples_covers_and_survives_a_restart[M]` counts 1,989 documents where it allows 1,940; `test_twenty_starts_stay_near_the_budget` has a median of 2.2 to 2.5 s for 2 s in the dev container.
@@ -133,7 +134,7 @@ phase in progress, then the backlog.
   - P2: load the CLI commands on demand (0.73 s before a command starts, 0.39 s possible). Small.
   - P3: the MCP server inside the daemon, `tct mcp` as a light relay (80 MB and 2.3 s a session today). Large, high risk: a Windows proof of concept and an ADR first.
   - P4: MinHash signatures in Rust, only if they take more than half of a `bundle.candidates` run on a real base (19 % on the synthetic corpus).
-- MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`, collected at Gate G7). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
+- MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`, not collected at Gate G7). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
 - Capitalisation agreement 0.518 on `sirh` M with Claude (Gate G4 second run): contextual and no_value are confused both ways; review the value guidance.
 - Discovery: one correction round cost 210 tool calls on `sirh` M (Gate G4 first run); bound it.
 - `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced three (Gate G4 first run, R-05 Q3); check the generator's dates.
