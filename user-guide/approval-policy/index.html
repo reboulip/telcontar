@@ -824,6 +824,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-naming-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A naming convention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rename-by-a-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rename by a convention
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2083,7 +2105,7 @@
 <h1 id="approval-and-policy">Approval and Policy<a class="headerlink" href="#approval-and-policy" title="Permanent link">&para;</a></h1>
 <p>Every change to your folder is a <a href="../how-it-works/#plans">plan</a>. This page says when a plan waits
 for you, how you approve it, and how a <strong>policy</strong> lets the filings you agreed to run on their own.
-Whatever runs is journaled, deletes nothing, and can be taken back with <code>tct undo</code>.</p>
+Whatever runs is journaled, deletes nothing, and can be taken back with <code>tct undo</code>, or in the app with the <strong>Undo</strong> button of the applied plan.</p>
 <h2 id="approval-modes">Approval modes<a class="headerlink" href="#approval-modes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2184,7 +2206,7 @@ approve it.</p>
 </tr>
 <tr>
 <td><code>rename</code></td>
-<td>the new name is what the naming pattern gives, from fields telcontar is sure of</td>
+<td>the new name is what the naming pattern gives, from fields that are sure enough (see <a href="#a-naming-convention">A naming convention</a>)</td>
 </tr>
 <tr>
 <td><code>trash</code></td>
@@ -2212,6 +2234,50 @@ you chose, and sets its floor from that.</p>
 <p><strong>Control sample.</strong> For every plan that runs under the policy, telcontar lists a few operations
 for you to check afterwards (10 % by default, at least 3). <code>tct plan preview</code> and the plan's
 approval record show them. The sample blocks nothing.</p>
+<h3 id="a-naming-convention">A naming convention<a class="headerlink" href="#a-naming-convention" title="Permanent link">&para;</a></h3>
+<p>You can approve a naming convention on its own, with no folder plan. A model proposes it and only
+you approve it. If a policy is already in force, only its naming and its rename confidence change:
+its other rules stay. When you later validate a taxonomy, your convention stays, with the default
+policy.</p>
+<p>From then on:</p>
+<ul>
+<li>A field counts from a confidence of 0.8 (by default), even when a model read it in the document.</li>
+<li><code>{type}</code> is written as the name of the type, in the language of the base (else yours, else
+  English) at the time of the proposal.</li>
+<li>A plan of renames only, all following the convention, does not wait for you in <code>policy</code> or
+  <code>destructive_only</code> mode. It waits in <code>always</code> mode, and when your administrator imposes <code>always</code>
+  or <code>destructive_only</code>.</li>
+<li>Another name, a missing field or a field below the threshold always waits for you.</li>
+</ul>
+<p>A convention you approved before keeps its old rules: <code>{type}</code> is the id of the type, and a field a
+model filled never counts. Approve it again to get the new ones.</p>
+<h3 id="rename-by-a-convention">Rename by a convention<a class="headerlink" href="#rename-by-a-convention" title="Permanent link">&para;</a></h3>
+<p><strong>From a conversation.</strong> Ask the assistant to check the base, or to tidy the names. It proposes one
+convention. The form says how many documents would be renamed, shows up to three names before and
+after, and how many documents keep their name. Once you approve, telcontar renames at once: you have no
+plan to read. To get another form of name, say so, and the assistant proposes again. A proposal that also
+names a folder plan renames nothing when you approve it in the form.</p>
+<p><strong>From the app.</strong> In <strong>Conversations</strong>, choose <strong>See how the base is doing</strong>. A proposal that is not
+approved yet is also under <strong>Plans</strong>. The page of the proposal (also shown by Claude Desktop) lists
+examples and how many documents keep their name. Its button is <strong>Approve and rename N files</strong>. It then
+lists the least sure names to check, and how to undo.</p>
+<p>In both cases, when your settings ask you about each plan (<code>always</code> mode, or your administrator's
+rule), the renames wait for you like any other plan.</p>
+<p><strong>From the command line.</strong> Give the convention once:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>rename<span class="w"> </span>--pattern<span class="w"> </span><span class="s2">&quot;{date:%Y-%m-%d} {title}&quot;</span>
+</code></pre></div>
+<p>It shows some new names and how many documents change, asks you to approve the convention, then
+renames. It needs you at a terminal and has no <code>--yes</code>. Afterwards, <code>tct rename</code> alone renames what
+does not follow the convention yet. Documents with a missing or unsure field keep their name, and it
+says how many. Take a run back with <code>tct undo &lt;plan id&gt;</code>. In <code>always</code> mode the plan waits for you.</p>
+<p><strong>Documents added later</strong> get their name when they are filed: the plan of <code>tct ventilate</code>, or of the
+assistant, moves and renames them together. A document with a missing or unsure field is filed and keeps
+its name. A new document that stays unfiled gets its name too, and one filed before it was analysed gets
+it at the next filing. The older documents keep theirs: <code>tct rename</code> applies the convention to the whole
+base.</p>
+<p><strong>One limit.</strong> Two versions of a document with the same title get the same name from the convention, so
+the second one gets " (2)". A version mark that was in the old file name is lost, unless the pattern has
+a field for it. <code>tct undo</code> puts the old names back.</p>
 <h2 id="plans-that-carry-out-your-own-decisions">Plans that carry out your own decisions<a class="headerlink" href="#plans-that-carry-out-your-own-decisions" title="Permanent link">&para;</a></h2>
 <p>In every mode except <code>always</code>, a plan needs no other approval when it only carries out decisions
 you already took:</p>

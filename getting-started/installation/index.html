@@ -2254,9 +2254,15 @@ or to approve the zip. On a PC of your own, use the zip.</p>
 <a href="https://github.com/modelcontextprotocol/mcpb">format is open</a>, so other programs can read it. We test
 ours in Claude Desktop only: for the other runtimes, use <code>tct install</code>
 (<a href="../../user-guide/runtimes/">Runtimes</a>).</p>
-<p>In Claude Desktop: <strong>Settings → Extensions → Advanced settings → Install extension</strong>, then pick
-the <code>.mcpb</code> file of your architecture. The extension runs <code>tct.exe mcp</code> from its own copy of
-telcontar. It does not put <code>tct</code> on your PATH: for the command line and the app, install the MSI
+<p>Take the <code>.mcpb</code> file of your architecture, then use one of these ways:</p>
+<ul>
+<li>double-click the file (the simplest);</li>
+<li>or drag it into the Claude Desktop window;</li>
+<li>or in Claude Desktop, open <strong>Settings → Extensions → Advanced settings → Install Extension</strong>. In
+  recent versions: <strong>Settings → Desktop app</strong>, then <strong>Manage</strong> next to <strong>Extensions</strong>.</li>
+</ul>
+<p>Then see <a href="../../user-guide/runtimes/#approve-tools">Approve telcontar's tools once</a>. The extension
+runs <code>tct.exe mcp</code> from its own copy of telcontar. It does not put <code>tct</code> on your PATH: for the command line and the app, install the MSI
 or the zip too.</p>
 <p>Use the extension <strong>or</strong> <code>tct install claude-desktop</code>, not both, or Claude Desktop gets two
 telcontar servers.</p>

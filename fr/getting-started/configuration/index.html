@@ -2202,7 +2202,7 @@ service local : deux valeurs donnent deux installations séparées. Elle ne dép
 <a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="k">[daemon]</span>
 <a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="n">idle_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">900</span><span class="w">               </span><span class="c1"># secondes sans client ni tâche avant l&#39;arrêt du service local</span>
 <a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="n">watch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                     </span><span class="c1"># scanner à nouveau une base quand ses fichiers changent</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="n">watch_debounce</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w">             </span><span class="c1"># secondes de calme qui ferment une série de changements</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="n">watch_debounce</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w">             </span><span class="c1"># durée maximale d&#39;une série de changements, en secondes ; une demi-seconde de calme la ferme</span>
 </code></pre></div>
 <p>Vous changez le mode d'accord dans les Réglages de l'application ou dans ce fichier. Aucune variable
 d'environnement, aucun outil et aucun modèle d'IA ne le change. Voir
@@ -2219,7 +2219,7 @@ d'environnement, aucun outil et aucun modèle d'IA ne le change. Voir
 <p>Un réglage imposé par les règles machine est montré comme verrouillé. L'écran relance aussi l'assistant de
 configuration.</p>
 <h2 id="services-de-modele-et-cles">Services de modèle et clés<a class="headerlink" href="#services-de-modele-et-cles" title="Permanent link">&para;</a></h2>
-<p>L'assistant intégré (le dialogue de l'application, <code>tct analyze --run</code>, <code>tct ventilate --llm</code>) demande un service
+<p>L'assistant intégré (les conversations de l'application, <code>tct analyze --run</code>, <code>tct ventilate --llm</code>) demande un service
 compatible OpenAI. Vous n'en avez pas besoin avec Claude Code, VS Code ou un autre assistant : ils ont leur
 propre modèle.</p>
 <ul>

@@ -1891,6 +1891,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#placement_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        placement_review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#placement_plan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2754,13 +2765,19 @@ the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> 
 <tr>
 <td><code>placement_suggest</code></td>
 <td>Propose a category per document</td>
-<td>write, idempotent, job, view</td>
+<td>write, idempotent, job</td>
 <td><a href="#placement-tools">Placement tools</a></td>
 </tr>
 <tr>
 <td><code>placement_set</code>, <code>placement_plan</code></td>
 <td>Record categories; draft the plan</td>
 <td>write</td>
+<td><a href="#placement-tools">Placement tools</a></td>
+</tr>
+<tr>
+<td><code>placement_review</code></td>
+<td>Show the user the proposals of a run</td>
+<td>read, view</td>
 <td><a href="#placement-tools">Placement tools</a></td>
 </tr>
 <tr>
@@ -2785,6 +2802,12 @@ the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> 
 <td><code>capitalise_list</code>, <code>capitalise_set</code>, <code>capitalise_plan</code></td>
 <td>Value documents; draft the plan</td>
 <td>read / write / write</td>
+<td><a href="#capitalisation-tools">Capitalisation tools</a></td>
+</tr>
+<tr>
+<td><code>capitalise_review</code></td>
+<td>Show the user the values to decide</td>
+<td>read, view</td>
 <td><a href="#capitalisation-tools">Capitalisation tools</a></td>
 </tr>
 <tr>
@@ -2930,7 +2953,8 @@ characters) is kept in the history.</p>
 </table>
 <p>The <code>kb</code> resources are one template, <code>tct://kb/{view}</code>. The SDK refuses a <code>Context</code> on a static
 resource, and the <code>Context</code> is how a resource knows the client name and reaches the subscriptions.</p>
-<p><strong><code>kb_read(view, kb?)</code></strong> is the way for a client that shows no resource to the model. It returns
+<p><strong><code>kb_read(view, kb?)</code></strong> is the first way to read a view, because most clients show no resource to the
+model; the resource is the other one. It returns
 <code>{view, content}</code>, where <code>content</code> is the JSON of <code>tct://kb/&lt;view&gt;</code>. The views are <code>profile</code>,
 <code>taxonomy</code>, <code>readme</code>, <code>glossary</code>, <code>memory</code>, <code>check</code> and <code>policy</code>; the status and the log have
 <code>kb_status</code> and <code>kb_log</code>. The server instructions, the prompts and the skills name it.</p>
@@ -3005,8 +3029,9 @@ notifications come from the daemon events <code>job.state</code>, <code>kb.dirty
 <p>The code is <code>telcontar/mcp/prompts.py</code>. The id is English and stable (ADR-29); title, description and
 text are translated. Every prompt takes optional <code>instructions</code>; <code>ask</code> also takes <code>question</code>.</p>
 <p><strong>What a prompt says.</strong> Follow the skill if it is installed; otherwise follow the steps written in the
-prompt, which are those of the <a href="#skills">skill</a>. Then two shared lines: call <code>kb_read</code> when a
-<code>tct://kb/&lt;view&gt;</code> resource cannot be read (<code>prompts.VIEWS</code>), and (<code>prompts.SHORT</code>) answer
+prompt, which are those of the <a href="#skills">skill</a>; they read a view with <code>kb_read</code>. Then two shared lines:
+what <code>kb_read</code> gives for a view is also the resource <code>tct://kb/&lt;view&gt;</code> (<code>prompts.VIEWS</code>), and
+(<code>prompts.SHORT</code>) answer
 briefly, a short summary first, details on request, and say in one line what waits for the user and
 where. The <code>check</code> prompt also tells the model never to say that a file is removed, since it goes to
 the trash.</p>
@@ -3067,8 +3092,8 @@ the resource.</p>
 <tbody>
 <tr>
 <td><code>tct-check</code></td>
-<td><code>kb_read</code> <code>check</code>; point each finding to its journey; deal with what the user chooses; for exact copies <code>kb_duplicates</code>, then a plan of <code>trash</code> ops with the reason <code>exact_duplicate_non_canonical</code></td>
-<td>for long paths and names, offer a rename plan</td>
+<td><code>kb_read</code> <code>check</code>; point each finding to its journey; deal with what the user chooses; for exact copies <code>kb_duplicates</code>, then a plan of <code>trash</code> ops with the reason <code>exact_duplicate_non_canonical</code>; for names, <code>policy_propose</code> with <code>naming</code> only (the renames then run)</td>
+<td>one naming convention, not a rename plan</td>
 </tr>
 <tr>
 <td><code>tct-analyse-document</code></td>
@@ -3087,12 +3112,12 @@ the resource.</p>
 </tr>
 <tr>
 <td><code>tct-taxonomy</code></td>
-<td><code>kb_read</code> <code>taxonomy</code>; read varied documents; ask how the user looks for documents; save a draft; the user validates; <code>placement_suggest</code>, <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
+<td><code>kb_read</code> <code>taxonomy</code>; read varied documents; ask how the user looks for documents; save a draft; the user validates; <code>placement_suggest</code>, <code>placement_plan</code>, <code>plan_preview</code>, <code>placement_review</code> if <code>unsure</code> is above 0, <code>plan_apply</code></td>
 <td>5 to 15 categories, at most 3 levels</td>
 </tr>
 <tr>
 <td><code>tct-ventilate</code></td>
-<td><code>kb_read</code> <code>taxonomy</code> (unless the categories are in the instructions); <code>placement_suggest</code>; for the undecided documents <code>analyze</code> with <code>selection {placement_run}</code>, <code>doc_text</code>, <code>placement_set</code>; <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
+<td><code>kb_read</code> <code>taxonomy</code> (unless the categories are in the instructions); <code>placement_suggest</code>; for the undecided documents <code>analyze</code> with <code>selection {placement_run}</code>, <code>doc_text</code>, <code>placement_set</code>; <code>placement_review</code> once, after the last batch (skipped when no document is left to confirm); <code>placement_plan</code>, <code>plan_preview</code>, <code>plan_apply</code></td>
 <td>an honest <code>confidence</code></td>
 </tr>
 <tr>
@@ -3102,7 +3127,7 @@ the resource.</p>
 </tr>
 <tr>
 <td><code>tct-capitalise</code></td>
-<td><code>capitalise_list</code> with <code>pending_only</code>; record the units of a document that has none (<code>analyze</code> at <code>L3</code>); <code>capitalise_set</code>; the user decides in the view; <code>capitalise_plan</code> again while <code>remaining</code> is above 0</td>
+<td><code>capitalise_list</code> with <code>pending_only</code>; record the units of a document that has none (<code>analyze</code> at <code>L3</code>); <code>capitalise_set</code>; <code>capitalise_review</code> once, after the last batch; the user decides in the view; <code>capitalise_plan</code> again while <code>remaining</code> is above 0</td>
 <td>judge a document for the future reader, not for its type</td>
 </tr>
 <tr>
@@ -3143,7 +3168,7 @@ exist. It says:</p>
 <li>pass ids and cursors back as received;</li>
 <li>the names of the main skills and graph tools;</li>
 <li>how to answer: a short summary first; do not explain tokens, modes, policies or forms;</li>
-<li>read the hint of an error; use <code>kb_read</code> when the client has no resources.</li>
+<li>read the hint of an error; the views of the base are read with <code>kb_read</code>, or as <code>tct://kb/&lt;view&gt;</code>.</li>
 </ul>
 <h2 id="elicitation">Elicitation<a class="headerlink" href="#elicitation" title="Permanent link">&para;</a></h2>
 <p>An elicitation is a <strong>form</strong> that the client shows to the user while a tool runs. The server uses it
@@ -3641,7 +3666,8 @@ $ids</code>, <code>LIMIT</code>. When the user corrects something:</p>
   exact, jaccard, name, shared_fragments, kus}</code>.</li>
 </ul>
 <p><strong><code>kb_export</code></strong> writes registers (<code>kb.export</code>): <code>decisions</code>, <code>glossary</code>, <code>actors</code> and <code>chronology</code> by
-default, <code>index</code> and <code>manifest</code> on request. The result is <code>{files [{name, path, outcome}], plan_id}</code>.</p>
+default, <code>index</code> and <code>manifest</code> on request. The result is <code>{files [{name, path, outcome, added}], plan_id}</code>; <code>added</code> counts the
+  lines, new or changed, that the file on disk did not have.</p>
 <ul>
 <li><strong>Without <code>folder</code></strong> the files go to <code>.tct/notes/registers/</code>, with no plan and no approval (user
   decision). <code>outcome</code> is <code>created</code>, <code>updated</code>, <code>unchanged</code>, <code>edited</code> (changed by hand since the last
@@ -3649,6 +3675,9 @@ default, <code>index</code> and <code>manifest</code> on request. The result is 
 <li><strong>With <code>folder</code></strong>, a sub-folder of the base outside <code>.tct/</code>, a plan is drafted and nothing is written:
   one <code>write_file</code> per changed register, after a <code>trash</code> of the file it replaces. <code>outcome</code> is
   <code>planned</code>, <code>unchanged</code> or <code>edited</code>. A register above 1 MiB is <code>invalid_argument</code>.</li>
+<li><strong>With <code>refresh</code></strong> (no <code>folder</code>), only the registers exported before: those of <code>.tct/notes/registers/</code> are
+  written as above; one exported into a folder of the base is only reported, when it lacks lines: <code>outdated</code>,
+  or <code>edited</code> when someone changed it. It drafts no plan.</li>
 </ul>
 <h2 id="bundle-tools">Bundle tools<a class="headerlink" href="#bundle-tools" title="Permanent link">&para;</a></h2>
 <p><em>Code: <code>telcontar.core.bundles</code>, <code>telcontar.core.commands.bundles</code>. The journey is in
@@ -3726,7 +3755,10 @@ the decision and the full justification. Without forms, the user runs <code>tct 
 <li><strong><code>capitalise_set</code></strong> takes 1 to 200 <code>{doc, value, justification}</code> (0 to 1; 1 to 300 characters) and
   returns <code>{written, unchanged, guarded, dropped}</code> (<code>unknown_doc</code>; <code>confirmed</code> when the user already
   chose). The disposition (<code>reference</code>, <code>useful</code>, <code>contextual</code>, <code>no_value</code>) comes from the
-  <a href="../profiles/#rules">profile's thresholds</a>.</li>
+  <a href="../profiles/#rules">profile's thresholds</a>. It opens no view.</li>
+<li><strong><code>capitalise_review</code></strong> (<code>offset</code>, <code>limit</code> 1 to 200, default 50) is read-only and opens the batch review
+  where the user decides. The model calls it once, after the last batch. The result is a <code>Review</code>:
+  <code>{batch_id: "current", kind, total, rows, options}</code>.</li>
 <li><strong>Deciding</strong> has no MCP tool. The view or the app calls <code>capitalise.decide</code>. An <code>accept</code> carries the
   disposition the user saw, and is dropped (<code>changed</code>) if the proposal changed since. The user can
   change a disposition until the plan is made.</li>
@@ -3855,7 +3887,8 @@ default 100).</p>
 <h3 id="placement_set"><code>placement_set</code><a class="headerlink" href="#placement_set" title="Permanent link">&para;</a></h3>
 <p>It records categories: 1 to 200 <code>{doc, category, confidence, evidence}</code> (<code>confidence</code> 0.5 by default).
 The result is <code>{written, unchanged, dropped [{doc, reason}]}</code>, with the reasons <code>unknown_doc</code>,
-<code>unknown_category</code> and <code>confirmed</code>. The taxonomy version is that of <code>run_id</code>, else the default above.</p>
+<code>unknown_category</code> and <code>confirmed</code>. The taxonomy version is that of <code>run_id</code>, else the default above.
+It opens no view.</p>
 <ul>
 <li><strong><code>source</code> <code>model</code></strong> (default) records the stage <code>llm</code>, the status <code>proposed</code> and the producer <code>&lt;model&gt;
   / tct-ventilate@1</code>. It never replaces a confirmed placement. With <code>run_id</code>, the run takes the answers.</li>
@@ -3864,29 +3897,46 @@ The result is <code>{written, unchanged, dropped [{doc, reason}]}</code>, with t
   ground truth for a calibration. With <code>via</code> <code>elicitation</code> the core takes at most 20; a chat relay has
   no cap.</li>
 </ul>
+<h3 id="placement_review"><code>placement_review</code><a class="headerlink" href="#placement_review" title="Permanent link">&para;</a></h3>
+<p>It opens the batch review of a run, where the user confirms or changes the proposals. It is read-only. The
+model calls it once per run, after the last batch of <code>placement_set</code>; it is not needed when every
+document is <code>sure</code>. The input is <code>run_id</code> (required), <code>offset</code> and <code>limit</code> (1 to 200, default 50). The
+result is a <code>Review</code>: <code>{batch_id, kind, total, rows, options}</code>, the least sure first.</p>
 <h3 id="placement_plan"><code>placement_plan</code><a class="headerlink" href="#placement_plan" title="Permanent link">&para;</a></h3>
 <p>It drafts the plan of a run (<code>rationale</code> 1 to 500 characters; the newest run by default), from the decided
 documents. A <code>validated</code> placement wins over the run's guess. The plan holds <code>mkdir</code> for the missing
 folders (a folder that differs only in letter case is used again), <code>move</code> for a document that is not in
-its category's folder, and <code>set_category</code>.</p>
+its category's folder, and <code>set_category</code>. With a naming convention in an approved policy, it also holds a
+<code>rename</code> for each of these documents whose fields are sure enough (the rule of <code>naming.apply</code>); the others
+are filed and keep their name. A document not filed yet, or first seen after the convention was approved, gets its name even when the plan
+does not file it; an older one, already filed, gets none (<code>tct rename</code>).</p>
 <ul>
 <li>A plan takes at most 10,000 operations. <code>remaining</code> counts the documents left: call again with the same
   <code>run_id</code> once the plan is applied.</li>
 <li>In the <code>policy</code> mode with a policy in force, only the sure filings are in the plan. <code>unsure</code> counts the
-  others, which wait for the user in the review view.</li>
+  others, which wait for the user in the review view (<code>placement_review</code>, or <em>Reviews</em> in the app).</li>
 <li>With nothing to do it is <code>invalid_argument</code> (<code>data.reason</code> <code>nothing_to_do</code>, <code>data.unsure</code>).</li>
 </ul>
 <h2 id="policy-tool">Policy tool<a class="headerlink" href="#policy-tool" title="Permanent link">&para;</a></h2>
 <p><strong><code>policy_propose(policy, rationale, kb?)</code></strong> stores a proposal, then asks the user to approve it. The
 rules are in <a href="../safety-policy/#policy-mec-21">Safety and policy</a>.</p>
 <ul>
-<li><code>policy</code> is <code>{structure {taxonomy_version}, naming?, trash_criteria, quarantine_criteria,
-  archive_criteria, thresholds, control_sample}</code>. <code>rationale</code> has 1 to 500 characters.</li>
-<li>The result is <code>{version, digest, status, created, approval}</code>, with <code>approval</code> <code>approved</code>, <code>declined</code>,
+<li><code>policy</code> is <code>{structure? {taxonomy_version}, naming?, trash_criteria, quarantine_criteria,
+  archive_criteria, thresholds, control_sample}</code>, with <code>structure</code>, <code>naming</code> or both. <code>rationale</code> has 1 to 500
+  characters. <code>naming.lang</code> is not an input. With no <code>structure</code>, only <code>naming</code> and
+  <code>thresholds.rename_min_confidence</code> are taken: any other rule sent is left out.</li>
+<li>The result is <code>{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}</code>;
+  <code>examples</code>, <code>to_rename</code> and <code>left_aside</code> are filled for a proposal with a <code>naming</code> (some new names, the
+  number of documents to rename, and those that keep another name, by reason). With no <code>structure</code>, an
+  approval in the form starts the renames at once (<code>naming.apply</code>), and <code>renamed</code> is its result; with a
+  <code>structure</code>, approving in the form starts none. <code>approval</code> is <code>approved</code>, <code>declined</code>,
   <code>cancelled</code> or <code>not_asked</code>. A refusal keeps the proposal, and the user can run <code>tct policy approve</code>.</li>
 <li>The form is asked when the taxonomy version is validated or applied. It shows every rule of the
   policy: the taxonomy version, the confidences, the naming pattern and its <code>max_length</code>, the trash,
   quarantine and archive criteria, the share to check by hand, and the reason.</li>
+<li>For a proposal with no <code>structure</code>, the form shows the number of documents renamed, up to three names
+  before and after, the number that keep their name, the naming pattern, its <code>max_length</code>, the rename
+  confidence and the reason.</li>
 <li>No tool approves a stored proposal by itself, or revokes a policy.</li>
 </ul>
 <h2 id="mcp-apps">MCP Apps<a class="headerlink" href="#mcp-apps" title="Permanent link">&para;</a></h2>
@@ -3915,8 +3965,8 @@ the local app it calls the daemon over HTTP. <em>Code: <code>telcontar/mcp/apps.
 <td><code>policy</code></td>
 <td><code>plan</code></td>
 <td>policy version</td>
-<td><code>kb.policy</code></td>
-<td><code>approve</code> (<code>digest</code>)</td>
+<td><code>kb.policy</code>, <code>effect</code> true</td>
+<td><code>approve</code> (<code>digest</code>), <code>rename</code> (<code>digest</code>: <code>policy.approve</code>, then <code>naming.apply</code>)</td>
 </tr>
 <tr>
 <td><code>taxonomy</code></td>
@@ -3973,7 +4023,11 @@ the local app it calls the daemon over HTTP. <em>Code: <code>telcontar/mcp/apps.
 empty, so the view keeps its graph. The <code>app</code> page, the shell of <code>tct app</code>, is not a view: it has no
 <code>ui://</code> resource and no tool.</p>
 <ul>
-<li><strong>Which tool opens which view.</strong> These ten tools carry <code>_meta.ui.resourceUri</code>:</li>
+<li><strong>The policy view of a naming</strong> lists examples and the documents that keep their name. When the proposal
+  renames files, its button is <em>Approve and rename N files</em> (<code>rename</code>). It then lists the least sure names
+  and how to undo, and tells the conversation the number and the job. When the approval mode asks for each
+  plan, it says that the renames wait in the plans. <code>ViewData.then</code> holds what <code>naming.apply</code> answered.</li>
+<li><strong>Which tool opens which view.</strong> These nine tools carry <code>_meta.ui.resourceUri</code>:</li>
 </ul>
 <table>
 <thead>
@@ -3996,11 +4050,11 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
 <td><code>taxonomy</code></td>
 </tr>
 <tr>
-<td><code>placement_suggest</code>, <code>placement_set</code> (both with a <code>run_id</code>)</td>
+<td><code>placement_review</code></td>
 <td><code>review</code></td>
 </tr>
 <tr>
-<td><code>capitalise_set</code></td>
+<td><code>capitalise_review</code></td>
 <td><code>capitalisation</code></td>
 </tr>
 <tr>
@@ -4022,7 +4076,9 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
 </tbody>
 </table>
 <p><code>capitalise_list</code> opens none: the model pages through it, and Claude Desktop showed an empty view at
-  each call. A result with nothing to show leaves the page at "Nothing to review here".
+  each call. The tools that record batches (<code>placement_suggest</code>, <code>placement_set</code>, <code>capitalise_set</code>) open
+  none either, so one run shows one review. A result with nothing to show leaves the page at "Nothing to
+  review here".
 - <strong>How a view opens.</strong> The result gets <code>_meta["telcontar/view"]</code>, <code>{view, id, token, kb, lang}</code>, which
   the view reads and the model is not meant to. For a client without MCP Apps, the text gets one more
   line with a browser link (<code>http://127.0.0.1:&lt;port&gt;/ui/&lt;view&gt;/&lt;id&gt;?t=&lt;token&gt;</code>), and the structured
@@ -4041,11 +4097,16 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
   Validating a taxonomy in its view also sends one. The local page cannot reach the conversation.
 - <strong>What the pages do.</strong> Plan: approve, reject with a note, remove an operation, or send a move to
   another category folder (by a list and a button, or, outside an MCP client, by dragging onto that folder: Claude Desktop passes no drag to a view); the controls to
-  amend are hidden when the preview is truncated. Taxonomy: rename, re-parent, add and remove
+  amend are hidden when the preview is truncated. A document moved and renamed is one row: removing it
+  drops its move, category and rename, and sending it elsewhere keeps the new name. Taxonomy: rename, re-parent, add and remove
   categories, save, discard, validate; definitions are shown, and are edited in the YAML file. A
-  save or a validation of a taxonomy written since it was read is refused. Review: the least sure
-  first, what the user already chose last; accept the proposals of the selected documents, or choose
-  another value. In a list, choosing does nothing until the button is pressed. Bundle: each member with
+  save or a validation of a taxonomy written since it was read is refused. Review (placements,
+  capitalisation, bundles): the least sure first, what the user already chose last. The proposed value is
+  preselected in the row; ticking the row, clicking its text or picking another value only ticks it. A
+  group has its own list, which sets and ticks all its rows, and there is "Select all". One button at the
+  bottom saves ("Confirm 12 placements"); from the first gesture to the save the list does not move.
+  Every decision carries the value that was on screen; the page says how many the server left out because
+  the proposal had changed. After a save, a view in a conversation tells it to go on. Bundle: each member with
   its date, version, role and action, the relations with their quotes, the contradictions; change the
   roles, then save, validate or reject, with exactly one <code>canonical</code>. Validating adds the missing
   <code>SUPERSEDES</code> links from the canonical to each <code>superseded</code> member. Validating and settling are

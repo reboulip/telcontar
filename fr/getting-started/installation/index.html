@@ -2259,9 +2259,16 @@ Lancez <code>tct.exe</code> depuis ce dossier, ou ajoutez vous-même le dossier 
 <a href="https://github.com/modelcontextprotocol/mcpb">format est ouvert</a> : d'autres programmes peuvent le lire. Nous
 testons le nôtre dans Claude Desktop seulement. Pour les autres assistants, utilisez <code>tct install</code>
 (<a href="../../user-guide/runtimes/">Assistants</a>).</p>
-<p>Dans Claude Desktop : <strong>Paramètres → Extensions → Paramètres avancés → Installer l'extension</strong>, puis
-choisissez le <code>.mcpb</code> de votre architecture. L'extension lance <code>tct.exe mcp</code> depuis sa propre copie de
-telcontar. Elle n'ajoute pas <code>tct</code> à votre PATH : pour la ligne de commande et l'application, installez aussi
+<p>Prenez le <code>.mcpb</code> de votre architecture, puis, au choix :</p>
+<ul>
+<li>double-cliquez sur le fichier (le plus simple) ;</li>
+<li>ou faites-le glisser dans la fenêtre de Claude Desktop ;</li>
+<li>ou passez par les menus de Claude Desktop, donnés ici sous leur nom anglais : <strong>Settings →
+  Extensions → Advanced settings → Install Extension</strong>. Dans les versions récentes : <strong>Settings →
+  Desktop app</strong>, puis <strong>Manage</strong> à côté de <strong>Extensions</strong>.</li>
+</ul>
+<p>Voyez ensuite <a href="../../user-guide/runtimes/#approve-tools">Autoriser les outils de telcontar une fois</a>.
+L'extension lance <code>tct.exe mcp</code> depuis sa propre copie de telcontar. Elle n'ajoute pas <code>tct</code> à votre PATH : pour la ligne de commande et l'application, installez aussi
 le MSI ou le zip.</p>
 <p>Prenez l'extension <strong>ou</strong> <code>tct install claude-desktop</code>, pas les deux : sinon Claude Desktop a deux serveurs
 telcontar.</p>

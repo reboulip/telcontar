@@ -2269,9 +2269,22 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   <code>validated</code> counts as a person's, and a calibration run on this machine measures against such
   records. The calibration result itself is kept per machine (<code>calibration.json</code>), so a file that
   travels with the folder cannot grant it.</li>
-<li><strong>Field sources are declarations.</strong> An automatic rename needs every field of the pattern to come
-  from <code>human</code>, <code>embedded</code>, <code>filename</code> or <code>path</code>, so a model-written value waits for a person. The
-  check reads the recorded source. A field record synced in can claim any source.</li>
+<li><strong>An automatic rename can rest on a model's reading.</strong> Under a naming convention approved since
+  ADR-44 (it has a <code>lang</code>), a field counts from <code>rename_min_confidence</code> whoever filled it, and the
+  confidence is the one that the writer states. A prompt injection in a document can raise it: the
+  person accepted this by approving the convention. A plan of such renames runs with no person in the
+  <code>policy</code> and <code>destructive_only</code> modes (not when the machine policy sets <code>always</code> or
+  <code>destructive_only</code>); it stays journaled and undoable. Since 2.2, a person's approval of a naming (the
+  <code>policy_propose</code> form with no <code>structure</code>, or <em>Approve and rename N files</em> on the policy view) starts
+  these renames at once, after showing the number and at most three examples; and <code>placement.plan</code> adds the
+  rename of each document it files, and of the new ones it does not file.</li>
+<li><strong>A naming proposal brings no other rule.</strong> For a proposal with no <code>structure</code>, the approval form
+  shows the naming only, so <code>policy.propose</code> keeps the caller's <code>naming</code> and <code>rename_min_confidence</code>
+  and leaves out any other rule sent; the other rules are those in force, else none.</li>
+<li><strong>Field sources are declarations.</strong> Under a convention approved before ADR-44, an automatic rename
+  needs every field of the pattern to come from <code>human</code>, <code>embedded</code>, <code>filename</code> or <code>path</code>, so a
+  model-written value waits for a person. The check reads the recorded source. A field record synced
+  in can claim any source.</li>
 </ul>
 <p>Recorded in Phase 36 (bundle candidates and registers):</p>
 <ul>
@@ -2465,8 +2478,8 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   it. <code>tct analyze --run</code> and <code>tct ventilate --llm</code> show the estimate and ask (default no), or take
   <code>--yes</code> for a scheduled task or a right-click action: with <code>--yes</code> nothing asks, so the limit is
   the only brake. The job stops at twice the estimate, or at the base's <code>cap_tokens</code>, and a run
-  in progress is cut there. The estimate is a fixed figure per depth (<code>budget.runtime_tokens</code>), not a
-  measure, so the real spend may differ; the stop does not.</li>
+  in progress is cut there. The estimate assumes a fixed overhead and number of requests per depth
+  (<code>budget.runtime_tokens</code>), so the real spend may differ; the stop does not.</li>
 <li><strong>Each document gets only the tools of its journey.</strong> The driver serves the batches itself and
   runs one agent per document with an allow-list (L2 <code>doc_text</code>, <code>doc_set_metadata</code>; L3 adds
   <code>graph_query</code>, <code>graph_upsert</code>, <code>ku_upsert</code>; placement <code>doc_text</code>, <code>placement_set</code>). No <code>analyze</code>,
@@ -2534,7 +2547,7 @@ AL3c):</p>
   user-only (<code>approval_required</code> for any <code>mcp:*</code> actor). A request that sends the user to a URL is
   declined without asking, so a server cannot send the user to a page of its choice. An unanswered
   form is cancelled after 15 minutes, and a cancelled turn answers <code>cancel</code>. A plan approved in this
-  way is recorded with <code>via</code> <code>elicitation</code>. The app's dialogue screen (AL12) answers it as the user, see the AL12 block below.</li>
+  way is recorded with <code>via</code> <code>elicitation</code>. The app's Conversations screen (AL12) answers it as the user, see the AL12 block below.</li>
 <li><strong>The conversations are files of the user's local state</strong> (changed on 2026-12-23, at the user's
   request; they were in memory only). <code>TCT_HOME/kbs/&lt;id&gt;/chats/</code> (a private folder, <code>0700</code> on POSIX)
   holds what was said and the messages for the model. They include tool results, so document text, like
@@ -2604,7 +2617,7 @@ the AL5a block above):</p>
   and <code>tct uninstall setup</code> takes it back. The job's nested calls (<code>kb.init</code>, <code>kb.open</code>, <code>kb.scan</code>,
   <code>kb.status</code>) run as the actor that started it (the app), not as a more powerful one.</li>
 </ul>
-<p>Recorded in Phase 37 (the dialogue screen in the app, AL12, Gate G4 D-02):</p>
+<p>Recorded in Phase 37 (the Conversations screen in the app, AL12, Gate G4 D-02):</p>
 <ul>
 <li><strong>The app can start paid turns and answer forms, as the user.</strong> <code>runtime.chat</code>, <code>runtime.answer</code>
   and <code>runtime.chat_events</code> are on <code>APP_METHODS</code>. A program that holds an <code>app</code> token can now start a

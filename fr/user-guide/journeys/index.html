@@ -729,7 +729,7 @@
   <a href="#dialogue" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dialogue
+        Conversations
       
     </span>
   </a>
@@ -803,7 +803,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#registres" class="md-nav__link">
+  <a href="#registers" class="md-nav__link">
     <span class="md-ellipsis">
       
         Registres
@@ -2105,7 +2105,7 @@ Chaque parcours a un <strong>prompt</strong> (pour le lancer), une <strong>comp�
 <ul>
 <li>dans votre assistant d'IA : demandez avec vos mots, ou lancez son prompt (dans Claude Code, une commande comme
   <code>/mcp__telcontar__discover</code>) ;</li>
-<li>dans l'application : <strong>Dialogue</strong>, choisissez le parcours, puis <strong>Envoyer</strong> (avec l'assistant intégré). Vous pouvez
+<li>dans l'application : <strong>Conversations</strong> (ou un parcours sur le <strong>Tableau de bord</strong>), choisissez le parcours, puis <strong>Envoyer</strong> (avec l'assistant intégré). Vous pouvez
   ajouter vos mots ; seule une question en a besoin. Ctrl+Entrée (Cmd+Entrée sur un Mac) envoie aussi ;</li>
 <li>pour certains, depuis la ligne de commande ou le clic droit de Windows.</li>
 </ul>
@@ -2128,7 +2128,7 @@ par un <a href="../how-it-works/#plans">plan</a>.</p>
 <td><code>tct sample</code></td>
 </tr>
 <tr>
-<td><a href="#dialogue">Dialogue</a></td>
+<td><a href="#dialogue">Conversations</a></td>
 <td><code>ask</code></td>
 <td><code>tct-dialogue</code></td>
 <td>—</td>
@@ -2191,8 +2191,8 @@ s'arrête d'elle-même au double de l'estimation, et continue si vous quittez la
 soyez d'accord. Le résultat est la <strong>fiche d'identité</strong> de la base, dans un bloc marqué du <code>README.md</code> à la racine.
 Une session peut reprendre plus tard.</p>
 <p>Sous Windows, <strong>Telcontar → Découvrir ce dossier</strong> (clic droit) fait du dossier une base au besoin, le scanne, et
-ouvre le dialogue de l'application sur ce parcours.</p>
-<h2 id="dialogue">Dialogue<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
+ouvre les conversations de l'application sur ce parcours.</p>
+<h2 id="dialogue">Conversations<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
 <p><strong>But :</strong> interroger la base avec vos mots et obtenir des réponses avec leurs sources.</p>
 <p>Le modèle relie votre question à des concepts, des personnes et des périodes, suit le graphe de connaissances, et lit
 les passages utiles. Chaque réponse cite ses documents et ses passages, et signale les doutes et les contradictions.
@@ -2268,8 +2268,24 @@ catégories avec leurs documents.</p>
 s'applique seul. Sinon la commande s'arrête avec l'id du plan, et le plan vous attend. Elle affiche les opérations à
 contrôler et la commande <code>tct undo</code>. Un plan contient au plus 10 000 opérations : sur une base plus grande, relancez
 la commande après chaque plan.</p>
+<p><strong>Les noms.</strong> Avec une <a href="../approval-policy/#rename-by-a-convention">convention de nommage</a> approuvée, le plan
+renomme aussi chaque document qu'il classe, et les nouveaux qu'il ne peut pas encore classer. Un document dont un champ manque ou n'est pas sûr est classé et
+garde son nom. Dans le plan, un document déplacé et renommé tient sur une ligne. Retirez-le : son
+déplacement, sa catégorie et son nouveau nom sont retirés ensemble. Envoyez-le dans un autre dossier : il
+garde le nouveau nom. La commande compte les deux (« 12 moves, 9 renames »). Pour toute la base, utilisez <code>tct rename</code>.</p>
+<p><strong>Les registres.</strong> Ensuite, <code>tct ventilate</code> regarde les <a href="#registers">registres</a> que vous avez déjà exportés et y ajoute
+ce que les nouveaux documents apportent. Il nomme ceux qu'il vous laisse : ceux que vous avez modifiés, et ceux
+d'un dossier de la base. Il dit aussi combien de nouveaux documents ne sont pas analysés : seule une analyse
+remplit les noms et les registres.</p>
 <p><strong>L'étalonnage</strong> compare chaque étape aux rangements que vous avez choisis. Le seuil d'une étape devient la plus basse
 confiance à partir de laquelle elle a raison au moins 95 fois sur 100, sur 20 cas au moins.</p>
+<p>Avec un assistant, la revue s'ouvre une seule fois par passage, après le dernier lot de propositions. Dans
+l'application, la page d'un plan appliqué a un bouton <strong>Annuler</strong>.</p>
+<p><strong>Dans la revue</strong>, chaque ligne a le dossier proposé déjà choisi. Cochez les lignes qui vous conviennent, ou
+choisissez un autre dossier, ce qui coche aussi la ligne ; un groupe a sa propre liste pour toutes ses lignes.
+Rien n'est enregistré avant le bouton du bas (<strong>Confirmer 12 classements</strong>). Si une proposition a changé entre
+temps, la page dit combien de décisions ne sont pas enregistrées. La revue de la capitalisation et celle des
+groupes fonctionnent de même.</p>
 <p>Sous Windows, <strong>Telcontar → Classer les nouveaux fichiers</strong> (clic droit) scanne la base et lance les étapes locales
 sur ce dossier. Quand un plan vous attend, l'application s'ouvre sur l'écran Plans.</p>
 <h2 id="bundles">Regroupement<a class="headerlink" href="#bundles" title="Permanent link">&para;</a></h2>
@@ -2357,7 +2373,7 @@ contenu. Il ne change rien.</p>
 </tr>
 <tr>
 <td>noms non portables, ou hors de la convention de nommage</td>
-<td>—</td>
+<td>le prompt <code>check</code> ou <a href="../approval-policy/#rename-by-a-convention"><code>tct rename</code></a>, pour la convention</td>
 </tr>
 <tr>
 <td>dossiers peu fiables</td>
@@ -2365,11 +2381,14 @@ contenu. Il ne change rien.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Les noms.</strong> L'assistant propose une convention de nommage, pas une liste de renommages. Vous voyez des
+exemples, puis vous approuvez ou demandez une autre forme ; les renommages partent alors aussitôt. Voir
+<a href="../approval-policy/#rename-by-a-convention">Renommer selon une convention</a>.</p>
 <h2 id="prepare-profile">Préparer un profil<a class="headerlink" href="#prepare-profile" title="Permanent link">&para;</a></h2>
 <p><strong>But :</strong> des types de documents et des champs adaptés à vos documents.</p>
 <p>L'assistant lit la fiche d'identité et un petit échantillon, puis rédige un brouillon de <a href="../profiles/">profil</a>. Vous seul
 pouvez l'enregistrer : voir <a href="../profiles/#prepare-with-assistant">Préparer un profil avec l'assistant</a>.</p>
-<h2 id="registres">Registres<a class="headerlink" href="#registres" title="Permanent link">&para;</a></h2>
+<h2 id="registers">Registres<a class="headerlink" href="#registers" title="Permanent link">&para;</a></h2>
 <p><code>tct export</code> écrit quatre registres d'après la mémoire de la base, sans modèle : <strong>décisions</strong>, <strong>glossaire</strong> (concepts
 validés), <strong>acteurs</strong> et <strong>chronologie</strong>, plus <code>INDEX.md</code> et <code>manifest.json</code> à la demande. Ils vont dans
 <code>.tct/notes/registers/</code> ; avec <code>--to &lt;dossier&gt;</code>, ils entrent dans la base par un plan. Un fichier que vous avez modifié

@@ -2664,7 +2664,7 @@ under a trashed folder).</p>
 </tr>
 <tr>
 <td><code>destructive_only</code></td>
-<td>when it holds a <code>move</code>, <code>rename</code>, <code>archive</code>, <code>trash</code> or <code>quarantine</code></td>
+<td>when it holds a <code>move</code>, <code>rename</code>, <code>archive</code>, <code>trash</code> or <code>quarantine</code>, unless it is <a href="#decided-plans">decided</a></td>
 </tr>
 <tr>
 <td><code>never</code></td>
@@ -2702,6 +2702,11 @@ each operation is one of these:</p>
 <p>A document that another bundle keeps (<code>canonical</code> or <code>complementary</code>, in a bundle that is not rejected) is never
 decided away. The approval is recorded as <code>by</code> <code>decisions</code>, <code>via</code> <code>decided</code>, for one run. The <code>confirm_token</code> is
 still required, so a decision changed after the preview stops the apply.</p>
+<p><strong>Renames under an approved convention</strong> (<a href="../../decisions/#adr-44-a-naming-convention-approved-is-a-decision-taken">ADR-44</a>).
+In <code>destructive_only</code>, a plan is also decided when it holds renames only, a convention with a <code>lang</code> is in
+force, and every operation <a href="#conformance">conforms</a>. It is not when the machine policy sets <code>approval.mode</code> to
+<code>always</code> or <code>destructive_only</code>. In <code>policy</code> mode such a plan needs no decided approval: it conforms, so the
+policy runs it, with its control sample.</p>
 <h3 id="who-approves-and-how">Who approves, and how<a class="headerlink" href="#who-approves-and-how" title="Permanent link">&para;</a></h3>
 <p><code>plan.approve {plan_id, confirm_token, via?}</code> is the only way from <code>previewed</code> to <code>approved</code>. It stores
 <code>approval</code> <code>{by, via, at, revision}</code> in the plan and records <code>plan.approved</code>.</p>
@@ -2820,11 +2825,20 @@ form.</p>
 (<a href="../repository/#approval-policy">format</a>). The agent proposes it; only the user approves it.</p>
 <p><em>Code: <code>telcontar.core.policy</code>, <code>telcontar.core.conformance</code>, <code>telcontar.core.calibration</code>.</em></p>
 <ul>
+<li><strong>Rules.</strong> A policy has a <code>structure</code> (the taxonomy version), a <code>naming</code> convention, or both. A convention
+  alone files nothing (ADR-44).</li>
 <li><strong>Propose.</strong> <code>policy.propose</code> is open to every caller and puts nothing in force. The taxonomy version that it
-  names must exist. The same rules, already <code>proposed</code> or <code>approved</code>, give that version back.</li>
-<li><strong>Approve.</strong> <code>policy.approve</code> needs a person, a form or the policy view. The taxonomy must be validated or
-  applied (<code>taxonomy_draft</code>), and <code>digest</code> must match the rules now in the file (<code>stale_digest</code>). The version
-  approved before becomes <code>superseded</code>.</li>
+  names, if any, must exist. The same rules, already <code>proposed</code> or <code>approved</code>, give that version back.</li>
+<li>With a <code>naming</code>, the server sets <code>naming.lang</code> (the base's language, else the user's, else <code>en</code>): the
+    language of the labels that <code>{type}</code> gives. The caller cannot set it.</li>
+<li>With a <code>naming</code> and no <code>structure</code>, only the <code>naming</code> and <code>rename_min_confidence</code> sent are kept; any
+    other rule sent is left out, because the form shows the naming only. With a policy in force, the
+    proposal is that policy with these two replaced; its other rules stay. With none, the other rules are the
+    field defaults (no criteria).</li>
+<li><strong>Approve.</strong> <code>policy.approve</code> needs a person, a form or the policy view. The taxonomy, if any, must be
+  validated or applied (<code>taxonomy_draft</code>), and <code>digest</code> must match the rules now in the file (<code>stale_digest</code>).
+  A proposal with no <code>structure</code> is refused when filing rules are in force (<code>filing_rules_in_force</code>): propose
+  again. The version approved before becomes <code>superseded</code>.</li>
 <li><strong>In force.</strong> The approval writes an anchor <code>{version, digest, taxonomy, approved_at, by}</code> in the local state of
   this machine. <code>taxonomy</code> is a digest of <code>physical</code>, <code>root</code> and <code>categories</code>. A policy is in force only when the
   anchor names it, its file says <code>approved</code>, and both digests match. So a policy edited since, or approved on
@@ -2839,6 +2853,7 @@ form.</p>
 <ul>
 <li>if the policy in force names that version already, nothing changes;</li>
 <li>if it names another version, its rules are carried over;</li>
+<li>if it holds a naming convention alone, the default applies, with that naming and its thresholds;</li>
 <li>with none, the default applies: quarantine of failed extractions, nothing to the trash, placements from a
   confidence of 0.9, and a control sample of 10 %;</li>
 <li>if the user revoked the newest policy, nothing is put in force: an explicit revocation wins.</li>
@@ -2849,7 +2864,8 @@ nothing to the trash; <code>tct undo</code> puts a change back)".</p>
 <h3 id="conformance">Conformance<a class="headerlink" href="#conformance" title="Permanent link">&para;</a></h3>
 <p>Each operation gets <code>conforms</code>, <code>below_threshold</code> or <code>deviation:&lt;why&gt;</code>. A plan conforms when every operation does
 and the preview has no error. A <code>skipped</code> operation conforms; a <code>failed</code> one is <code>deviation:invalid</code>. If the
-taxonomy version of the policy cannot be read, every operation deviates.</p>
+taxonomy version of the policy cannot be read, every operation deviates. Under a naming convention alone,
+<code>move</code>, <code>set_category</code> and <code>mkdir</code> deviate.</p>
 <table>
 <thead>
 <tr>
@@ -2893,16 +2909,25 @@ taxonomy version of the policy cannot be read, every operation deviates.</p>
   record). It is sure enough when its stage is <code>human</code>, or when its confidence reaches both
   <code>placement_min_confidence</code> and the floor of its stage. A plan of another taxonomy version deviates; so does a
   folder move, or a move outside the category folders of a physical taxonomy.</li>
-<li><strong>Renames</strong> are <code>below_threshold</code> when a field has a confidence under <code>rename_min_confidence</code>, or a source other
-  than <code>human</code>, <code>embedded</code>, <code>filename</code> or <code>path</code>: a model states its own confidence.</li>
+<li><strong>Renames</strong> are <code>below_threshold</code> when a field has a confidence under <code>rename_min_confidence</code>. Under a
+  convention with a <code>lang</code>, the source of the field does not count, and <code>{type}</code> renders as the label of the type
+  in that language (ADR-44). A convention approved before has no <code>lang</code>: <code>{type}</code> is the type's id, and a source
+  other than <code>human</code>, <code>embedded</code>, <code>filename</code> or <code>path</code> is also <code>below_threshold</code>. A missing field, or another
+  name than the rendered one, is <code>deviation:naming</code>.</li>
 <li><strong>Trash criteria:</strong> <code>exact_duplicate_non_canonical</code> (the plan leaves the kept copy alone, and that copy is on
   disk with the same content), <code>empty_file</code>, <code>temp_office_file</code> (<code>~$*</code>, <code>~wrl*.tmp</code>) and <code>system_file</code>
   (<code>thumbs.db</code>, <code>ehthumbs.db</code>, <code>desktop.ini</code>, <code>.ds_store</code>).</li>
 </ul>
 <p><strong>Sure and unsure filings.</strong> In the <code>policy</code> mode, with a policy in force for the run's taxonomy version,
 <code>placement.plan</code> keeps only the filings that conform and returns the number of the others as <code>unsure</code>. Those
-documents wait for the user in the review view. With none sure it raises <code>invalid_argument</code> (<code>nothing_to_do</code>,
+documents wait for the user in the review view, which uses the same rule (<code>sure_filing</code>): <code>review.get</code> does not
+show them as filed. With none sure <code>placement.plan</code> raises <code>invalid_argument</code> (<code>nothing_to_do</code>,
 <code>data.unsure</code>).</p>
+<p><strong>Renames by the convention.</strong> <code>naming.apply</code> (<code>tct rename</code>) makes a plan of renames only, with the names
+that the convention in force gives and whose fields are sure enough, and applies it when the approval mode
+asks for no approval. Else the plan waits. A placement plan carries these renames too, with its moves
+and for the new documents it does not file (<code>placement.plan</code>): such a mixed plan runs alone only in <code>policy</code> mode, when every operation conforms. Two acts of a person call it right after they approve a naming:
+the form of <code>policy_propose</code> with no <code>structure</code>, and <em>Approve and rename N files</em> on the policy view.</p>
 <p><strong>Control sample.</strong> <code>control_sample</code> times the number of conforming operations, rounded up, at least 3 (0 turns it
 off). The field default is 5 %; the default policy sets 10 %. The sample is chosen from the plan id and revision.
 It blocks nothing: <code>tct plan preview</code> and the approval record list the operations to check by hand.</p>

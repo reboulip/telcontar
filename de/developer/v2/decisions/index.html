@@ -1654,6 +1654,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adr-44-a-naming-convention-approved-is-a-decision-taken" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-44 — A naming convention approved is a decision taken
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3603,6 +3614,50 @@ found on 2026-12-24:</p>
 </ol>
 <p><strong>Known limits.</strong> No reader was run in this study: what is said of them comes from their own pages. An export is a copy:
 it does not follow the notebook, and it must be made again after a change.</p>
+<hr />
+<h3 id="adr-44-a-naming-convention-approved-is-a-decision-taken">ADR-44 — A naming convention approved is a decision taken<a class="headerlink" href="#adr-44-a-naming-convention-approved-is-a-decision-taken" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-24 (user decision, issue #97), implemented in <code>telcontar.core.policy</code>,
+<code>telcontar.core.conformance</code>, <code>telcontar.core.decided</code> and <code>telcontar.core.naming</code>. It amends ADR-40
+(plans that run without another approval) and ADR-30 (the <code>policy</code> mode).
+<strong>Context.</strong> A naming convention could be approved only with a folder plan. Even then, a rename waited for a
+person as soon as a model had read one of its fields.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>A convention alone.</strong> <code>structure</code> is optional in a policy: a person can approve a naming convention with
+   no folder plan. Only a person approves.</li>
+<li><strong>No other rule comes with it.</strong> <code>policy.propose</code> with a <code>naming</code> and no <code>structure</code> keeps only the
+   <code>naming</code> and the <code>rename_min_confidence</code> sent (not sent: the approved one stays); any other rule is left out, with or without a policy in
+   force, because the approval form shows the naming only. While a policy is in force, the proposal is that
+   policy with these two replaced: the filing, trash, quarantine and archive rules stay. With none, there are
+   no criteria. If filing rules came in force after a naming-only proposal was made, approving it is refused
+   (<code>filing_rules_in_force</code>): propose again.</li>
+<li><strong>Validating a taxonomy keeps a convention approved alone:</strong> the default policy, with that naming and its
+   thresholds.</li>
+<li><strong>The language of the labels.</strong> The proposal stores <code>naming.lang</code> (the base's language, else the user's,
+   else English), set by the server, never by the caller. <code>{type}</code> renders as the label of the type in that
+   language, so the wanted names do not change with the reader's language.</li>
+<li><strong>What a model read counts.</strong> With <code>naming.lang</code>, any field counts from <code>rename_min_confidence</code> (0.8 by
+   default), whoever filled it, also in a plan that mixes renames with moves: such a plan runs alone in
+   <code>policy</code> mode when every operation conforms.</li>
+<li><strong>Plans of renames only, all conforming,</strong> need no approval in <code>policy</code> mode (recorded as run by the
+   policy, with its sample to check by hand) nor in <code>destructive_only</code> (recorded as decided). They wait in
+   <code>always</code> mode, and when the machine policy sets <code>always</code> or <code>destructive_only</code>. In <code>destructive_only</code>, a
+   plan that mixes renames with anything else waits.</li>
+<li><strong>Earlier conventions.</strong> A convention approved before has no <code>lang</code>: same digest, still approved, same
+   narrow rules (<code>{type}</code> is the id, a field a model filled never counts). Approving again gives the new rules.</li>
+<li><code>kb.check</code> does not report a name that is the wanted one plus the number that a collision added
+   (<code>name (2).pdf</code>).</li>
+</ol>
+<p>A different name, a missing field, or a field below the threshold always waits for a person.</p>
+<p><strong>As built.</strong> <code>policy.propose</code> with a naming also returns <code>examples</code>, <code>to_rename</code> and <code>left_aside</code>. The command
+<code>naming.apply</code> and <code>tct rename</code> rename the documents by the convention in force (<a href="../specs/daemon-cli/#tct-rename">Daemon and
+CLI</a>). No MCP tool is <code>naming.apply</code> itself; it runs right after a person
+approves the naming, in the form of <code>policy_propose</code> (a proposal with no <code>structure</code>) or with the <em>Approve
+and rename</em> button of the policy view (<a href="../specs/mcp-surface/#mcp-apps">MCP surface</a>). <code>placement.plan</code> also
+adds the rename of each document it files, and of the new ones it does not file, when the fields are sure enough.</p>
+<p><strong>Known limits.</strong> A model states the confidence of the fields it reads: a wrong value at or above the
+threshold renames a file with no person. The control sample (<code>policy</code> mode only), <code>tct undo</code> and the history
+remain.</p>
 <hr />
 <h2 id="minor-decisions-from-the-register">Minor decisions from the register<a class="headerlink" href="#minor-decisions-from-the-register" title="Permanent link">&para;</a></h2>
 <table>

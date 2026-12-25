@@ -776,6 +776,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#claude-desktop-config-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop sous Windows : où est la configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approve-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Autoriser les outils de telcontar une fois
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2158,7 +2180,7 @@ garde-fous.</p>
 </tr>
 <tr>
 <td>Claude Desktop</td>
-<td><code>claude_desktop_config.json</code> dans le dossier <code>Claude</code> de vos données d'application (<code>%APPDATA%</code> sous Windows, <code>~/Library/Application Support</code> sous macOS)</td>
+<td><code>claude_desktop_config.json</code> dans le dossier <code>Claude</code> de vos données d'application (<code>%APPDATA%</code> sous Windows, <code>~/Library/Application Support</code> sous macOS ; certaines installations Windows utilisent <a href="#claude-desktop-config-windows">un autre dossier</a>)</td>
 </tr>
 <tr>
 <td>VS Code</td>
@@ -2194,6 +2216,21 @@ suppression (<code>rm</code>, <code>rmdir</code>, <code>del</code>, <code>Remove
 <li>Les formats viennent de la documentation de chaque éditeur. Celui d'opencode est confirmé sous Windows ; une première
   installation réelle confirme les autres.</li>
 </ul>
+<h3 id="claude-desktop-config-windows">Claude Desktop sous Windows : où est la configuration<a class="headerlink" href="#claude-desktop-config-windows" title="Permanent link">&para;</a></h3>
+<p>Certaines installations Windows de Claude Desktop, dont la version du Microsoft Store, ne lisent pas
+<code>%APPDATA%\Claude</code>. <code>tct install</code> trouve le dossier seul : il prend le premier qui existe.</p>
+<ol>
+<li><code>%LOCALAPPDATA%\Claude-Data\claude_&lt;id&gt;\</code></li>
+<li><code>%LOCALAPPDATA%\Packages\Claude_&lt;id&gt;\LocalCache\Roaming\Claude\</code></li>
+<li>sinon <code>%APPDATA%\Claude\</code></li>
+</ol>
+<h3 id="approve-tools">Autoriser les outils de telcontar une fois<a class="headerlink" href="#approve-tools" title="Permanent link">&para;</a></h3>
+<p>Claude Desktop demande avant d'utiliser un outil pour la première fois. Dans les réglages de
+l'extension ou du connecteur, vous pouvez toujours autoriser chaque outil. Nous le conseillons pour
+les outils qui ne font que lire (telcontar les marque en lecture seule). Pour les autres, c'est votre
+choix : ce réglage ne change pas l'<a href="../approval-policy/">accord sur les plans</a> de telcontar, et un
+plan qui demande votre accord l'attend toujours. Dans Claude Code, une règle de permission de ses
+réglages nomme un outil <code>mcp__telcontar__&lt;tool&gt;</code>.</p>
 <h2 id="deconnecter-un-assistant">Déconnecter un assistant<a class="headerlink" href="#deconnecter-un-assistant" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>claude-code
 </code></pre></div>
@@ -2234,7 +2271,7 @@ dans <strong>Afficher d'autres options</strong>. La commande écrit des clés da
 </tr>
 <tr>
 <td><strong>Découvrir ce dossier</strong></td>
-<td>fait du dossier une base si aucune ne le contient, le scanne, et ouvre le dialogue sur la découverte</td>
+<td>fait du dossier une base si aucune ne le contient, le scanne, et ouvre les conversations sur la découverte</td>
 </tr>
 <tr>
 <td><strong>Classer les nouveaux fichiers</strong></td>

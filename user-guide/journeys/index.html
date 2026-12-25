@@ -727,7 +727,7 @@
   <a href="#dialogue" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dialogue
+        Conversations
       
     </span>
   </a>
@@ -2103,7 +2103,7 @@ and <strong>tools</strong> (to act). You can start one:</p>
 <ul>
 <li>in your AI runtime: ask for it in your own words, or start its prompt (in Claude Code, prompts
   are slash commands such as <code>/mcp__telcontar__discover</code>);</li>
-<li>in the local app: <strong>Dialogue</strong>, pick the journey, then <strong>Send</strong> (this uses the
+<li>in the local app: <strong>Conversations</strong> (or a journey on the <strong>Dashboard</strong>), pick the journey, then <strong>Send</strong> (this uses the
   built-in runtime). You can add your own words; only a question needs them.
   Ctrl+Enter (Cmd+Enter on a Mac) also sends;</li>
 <li>for some journeys, from the command line or the Windows right-click menu.</li>
@@ -2127,7 +2127,7 @@ through a <a href="../how-it-works/#plans">plan</a>.</p>
 <td><code>tct sample</code></td>
 </tr>
 <tr>
-<td><a href="#dialogue">Dialogue</a></td>
+<td><a href="#dialogue">Conversations</a></td>
 <td><code>ask</code></td>
 <td><code>tct-dialogue</code></td>
 <td>—</td>
@@ -2191,8 +2191,8 @@ estimate, and goes on if you leave the page.</p>
 you agree. The result is the base's <strong>identity sheet</strong>, in a marked block of the root
 <code>README.md</code>. A session can be resumed later.</p>
 <p>On Windows, <strong>Telcontar → Discover this folder</strong> in the right-click menu makes the folder a base
-if needed, scans it, and opens the app's dialogue on this journey.</p>
-<h2 id="dialogue">Dialogue<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
+if needed, scans it, and opens the app's conversations on this journey.</p>
+<h2 id="dialogue">Conversations<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
 <p><strong>Goal:</strong> ask the base questions in plain language and get answers with their sources.</p>
 <p>The model maps your question to concepts, people and periods, follows the knowledge graph from
 there, and reads the passages it needs. Each answer cites its documents and passages, and flags
@@ -2268,8 +2268,23 @@ with their documents.</p>
 filings applies alone. Otherwise the command stops with the plan id, and the plan waits for you. It
 prints the operations to check by hand and the <code>tct undo</code> hint. A plan holds at most 10,000
 operations: on a larger base, run the command again after each plan.</p>
+<p><strong>Names.</strong> With an approved <a href="../approval-policy/#rename-by-a-convention">naming convention</a>, the plan
+also renames each document it files, and the new ones it cannot file yet. A document with a missing or unsure field is filed and keeps its
+name. In the plan, a document moved and renamed is one line. Take it out, and its move, category and new
+name are dropped together; send it to another folder, and it keeps the new name. The command counts both
+("12 moves, 9 renames"). For the whole base, use <code>tct rename</code>.</p>
+<p><strong>Registers.</strong> Then <code>tct ventilate</code> looks at the <a href="#registers">registers</a> you exported before and adds what
+the new documents bring. It names the ones it leaves to you: those you edited, and those in a folder of the
+base. It also says how many new documents are not analysed: only an analysis fills the names and the registers.</p>
 <p><strong>Calibration</strong> compares each stage with the filings you chose. A stage's threshold becomes the
 lowest confidence from which it is right at least 95 % of the time, over at least 20 cases.</p>
+<p>With an assistant, the review opens once per run, after the last batch of proposals. In the app, the
+page of an applied plan has an <strong>Undo</strong> button.</p>
+<p><strong>In the review view</strong> each row has the proposed folder selected. Tick the rows you agree with, or
+pick another folder, which ticks the row too; a group has its own list for all its rows. Nothing is
+saved until you press the button at the bottom (<strong>Confirm 12 placements</strong>). If a proposal changed
+meanwhile, the view says how many decisions were not saved. The review of capitalisation and of
+bundles works the same way.</p>
 <p>On Windows, <strong>Telcontar → Ventilate new files</strong> in the right-click menu scans the base and runs
 the local stages on that folder. When a plan waits for you, the app opens on its plans screen.</p>
 <h2 id="bundles">Bundles<a class="headerlink" href="#bundles" title="Permanent link">&para;</a></h2>
@@ -2360,7 +2375,7 @@ without reading any content again. It changes nothing.</p>
 </tr>
 <tr>
 <td>names that are not portable or do not follow the naming convention</td>
-<td>—</td>
+<td>the <code>check</code> prompt or <a href="../approval-policy/#rename-by-a-convention"><code>tct rename</code></a>, for the convention</td>
 </tr>
 <tr>
 <td>folders with low reliability</td>
@@ -2368,6 +2383,9 @@ without reading any content again. It changes nothing.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Names.</strong> The assistant proposes one naming convention, not a list of renames. You see examples, then
+approve or ask for another form; the renames then run at once. See
+<a href="../approval-policy/#rename-by-a-convention">Rename by a convention</a>.</p>
 <h2 id="prepare-a-profile">Prepare a profile<a class="headerlink" href="#prepare-a-profile" title="Permanent link">&para;</a></h2>
 <p><strong>Goal:</strong> document types and fields that fit your documents.</p>
 <p>The assistant reads the identity sheet and a small sample, then drafts a <a href="../profiles/">profile</a>. Only you

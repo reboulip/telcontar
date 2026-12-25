@@ -2269,7 +2269,7 @@ Archivordner), <code>quarantine</code> (nur eine Marke), <code>write_file</code>
 <li>Sie <strong>stimmen zu</strong>, außer Ihr Modus oder Ihre Regeln lassen ihn laufen (<a href="../approval-policy/">Zustimmung und Regeln</a>).</li>
 <li>Telcontar <strong>wendet ihn an</strong> und schreibt jeden Schritt vor dem nächsten ins Rücknahme-Journal. Ein Plan, der auf halbem Weg stehen blieb,
    macht dort weiter, wenn Sie ihn erneut anwenden.</li>
-<li>Sie können ihn <strong>zurücknehmen</strong>: <code>tct undo</code>, oder das Journal der App. Dateien kehren zurück; ein inzwischen vergebener Name bekommt eine
+<li>Sie können ihn <strong>zurücknehmen</strong>: <code>tct undo</code>, das Journal der App, oder die Seite des angewendeten Plans in der App. Dateien kehren zurück; ein inzwischen vergebener Name bekommt eine
    Nummer.</li>
 </ol>
 <p>Zwei Regeln gelten für jede Operation:</p>
@@ -2359,7 +2359,7 @@ schreiben zwei Clients nie zugleich.</p>
 <p>Wenn Sie keinen KI-Assistenten haben, bringt telcontar einen mit: einen Agenten im lokalen Dienst, mit Ihrem Modelldienst und Ihrem Schlüssel. Er
 sieht nur die Werkzeuge von telcontar (kein Terminal, kein Dateizugriff) und hat nicht mehr Rechte als ein anderer.</p>
 <ul>
-<li>Der <strong>Dialog</strong> der App spricht mit ihm, für jeden Ablauf. Er behält Ihre Gespräche auf diesem Computer: Sie können eines wieder aufnehmen.</li>
+<li>Der Bereich <strong>Gespräche</strong> der App spricht mit ihm, für jeden Ablauf. Er behält Ihre Gespräche auf diesem Computer: Sie können eines wieder aufnehmen.</li>
 <li><code>tct analyze --run</code> und <code>tct ventilate --llm</code> starten ihn ohne Gespräch, ein Dokument nach dem anderen. Sie zeigen die Schätzung und fragen
   zuerst (<code>--yes</code> für eine geplante Aufgabe). Ein Lauf endet beim Doppelten der Schätzung, oder beim <code>cap_tokens</code> der Basis.</li>
 </ul>

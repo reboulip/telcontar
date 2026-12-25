@@ -731,7 +731,7 @@
   <a href="#dialogue" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dialog
+        Gespräche
       
     </span>
   </a>
@@ -805,7 +805,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#register" class="md-nav__link">
+  <a href="#registers" class="md-nav__link">
     <span class="md-ellipsis">
       
         Register
@@ -2106,7 +2106,7 @@ Starten), einen <strong>Skill</strong> (das Vorgehen des Modells) und <strong>We
 <ul>
 <li>in Ihrem KI-Assistenten: Bitten Sie in eigenen Worten, oder starten Sie den Prompt (in Claude Code ein Befehl wie
   <code>/mcp__telcontar__discover</code>);</li>
-<li>in der App: <strong>Dialog</strong>, den Ablauf wählen, dann <strong>Senden</strong> (mit dem eingebauten Assistenten). Eigene Worte sind
+<li>in der App: <strong>Gespräche</strong> (oder ein Ablauf in der <strong>Übersicht</strong>), den Ablauf wählen, dann <strong>Senden</strong> (mit dem eingebauten Assistenten). Eigene Worte sind
   möglich; nötig sind sie nur für eine Frage. Strg+Eingabe (Cmd+Eingabe auf einem Mac) sendet ebenfalls;</li>
 <li>einige auch über die Befehlszeile oder das Rechtsklick-Menü von Windows.</li>
 </ul>
@@ -2129,7 +2129,7 @@ Starten), einen <strong>Skill</strong> (das Vorgehen des Modells) und <strong>We
 <td><code>tct sample</code></td>
 </tr>
 <tr>
-<td><a href="#dialogue">Dialog</a></td>
+<td><a href="#dialogue">Gespräche</a></td>
 <td><code>ask</code></td>
 <td><code>tct-dialogue</code></td>
 <td>—</td>
@@ -2190,9 +2190,9 @@ Schätzung von selbst an und läuft weiter, wenn Sie die Seite verlassen.</p>
 </ol>
 <p>Die Runden gehen weiter, bis jeder Bereich ein gelesenes Dokument hat, die Annahmen eine Runde lang halten und Sie zustimmen. Das Ergebnis ist
 der <strong>Steckbrief</strong> der Basis, in einem markierten Block der <code>README.md</code> an der Wurzel. Eine Sitzung kann später weitergehen.</p>
-<p>Unter Windows macht <strong>Telcontar → Diesen Ordner erkunden</strong> (Rechtsklick) den Ordner bei Bedarf zur Basis, scannt ihn und öffnet den Dialog der App
+<p>Unter Windows macht <strong>Telcontar → Diesen Ordner erkunden</strong> (Rechtsklick) den Ordner bei Bedarf zur Basis, scannt ihn und öffnet die Gespräche der App
 mit diesem Ablauf.</p>
-<h2 id="dialogue">Dialog<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
+<h2 id="dialogue">Gespräche<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
 <p><strong>Ziel:</strong> die Basis in eigenen Worten befragen und Antworten mit Quellen bekommen.</p>
 <p>Das Modell verbindet Ihre Frage mit Konzepten, Personen und Zeiträumen, folgt dem Wissensgraphen und liest die nötigen Passagen. Jede Antwort nennt
 ihre Dokumente und Passagen und zeigt Zweifel und Widersprüche. Ein Dokument, das ein neueres ersetzt hat, gilt nie als aktuell.</p>
@@ -2263,8 +2263,24 @@ ihre Dokumente und Passagen und zeigt Zweifel und Widersprüche. Ein Dokument, d
 <p><code>tct ventilate</code> stimmt nie zu. Mit <a href="../approval-policy/#the-policy">Regeln</a> läuft ein Plan sicherer Ablagen allein. Sonst endet der Befehl mit der Id
 des Plans, und der Plan wartet auf Sie. Er nennt die Operationen, die Sie prüfen sollten, und den Befehl <code>tct undo</code>. Ein Plan fasst höchstens 10.000
 Operationen: Starten Sie den Befehl auf einer größeren Basis nach jedem Plan neu.</p>
+<p><strong>Namen.</strong> Mit einer genehmigten <a href="../approval-policy/#rename-by-a-convention">Namensregel</a> benennt der Plan auch
+jedes Dokument um, das er ablegt, und die neuen, die er noch nicht ablegen kann. Ein Dokument mit fehlendem oder unsicherem Feld wird abgelegt und behält
+seinen Namen. Im Plan ist ein verschobenes und umbenanntes Dokument eine Zeile. Nehmen Sie es heraus, entfallen
+Verschiebung, Kategorie und neuer Name zusammen; schicken Sie es in einen anderen Ordner, behält es den neuen
+Namen. Der Befehl zählt beides („12 moves, 9 renames“). Für die ganze Basis nehmen Sie <code>tct rename</code>.</p>
+<p><strong>Register.</strong> Danach sieht <code>tct ventilate</code> die <a href="#registers">Register</a> an, die Sie schon exportiert haben, und ergänzt, was
+die neuen Dokumente bringen. Der Befehl nennt die, die er Ihnen überlässt: von Ihnen geänderte und solche in einem
+Ordner der Basis. Er sagt auch, wie viele neue Dokumente nicht analysiert sind: Nur eine Analyse füllt die Namen und
+die Register.</p>
 <p><strong>Die Eichung</strong> vergleicht jede Stufe mit den Ablagen, die Sie gewählt haben. Die Schwelle einer Stufe wird die niedrigste Sicherheit, ab der sie in
 mindestens 95 von 100 Fällen recht hat, bei mindestens 20 Fällen.</p>
+<p>Mit einem Assistenten öffnet sich die Prüfung einmal je Lauf, nach dem letzten Stapel der Vorschläge. In der
+App hat die Seite eines angewendeten Plans eine Schaltfläche <strong>Rückgängig</strong>.</p>
+<p><strong>In der Prüfung</strong> ist in jeder Zeile der vorgeschlagene Ordner gewählt. Haken Sie die Zeilen an, denen Sie zustimmen,
+oder wählen Sie einen anderen Ordner, was die Zeile auch anhakt; eine Gruppe hat eine eigene Liste für alle ihre
+Zeilen. Gespeichert wird erst mit der Schaltfläche unten (<strong>12 Einordnungen bestätigen</strong>). Hat sich ein Vorschlag
+inzwischen geändert, sagt die Seite, wie viele Entscheidungen nicht gespeichert wurden. Die Prüfung der Bewertung und
+der Gruppen geht ebenso.</p>
 <p>Unter Windows scannt <strong>Telcontar → Neue Dateien ablegen</strong> (Rechtsklick) die Basis und startet die lokalen Stufen für diesen Ordner. Wartet ein Plan auf
 Sie, öffnet sich die App bei den Plänen.</p>
 <h2 id="bundles">Gruppen<a class="headerlink" href="#bundles" title="Permanent link">&para;</a></h2>
@@ -2348,7 +2364,7 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 </tr>
 <tr>
 <td>Namen, die nicht überall gehen oder der Schreibweise nicht folgen</td>
-<td>—</td>
+<td>der Prompt <code>check</code> oder <a href="../approval-policy/#rename-by-a-convention"><code>tct rename</code></a>, für die Namensregel</td>
 </tr>
 <tr>
 <td>Ordner mit geringer Verlässlichkeit</td>
@@ -2356,11 +2372,14 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 </tr>
 </tbody>
 </table>
+<p><strong>Namen.</strong> Der Assistent schlägt eine Namensregel vor, keine Liste von Umbenennungen. Sie sehen Beispiele
+und stimmen zu oder verlangen eine andere Form; dann laufen die Umbenennungen sofort. Siehe
+<a href="../approval-policy/#rename-by-a-convention">Nach einer Namensregel umbenennen</a>.</p>
 <h2 id="prepare-profile">Ein Profil vorbereiten<a class="headerlink" href="#prepare-profile" title="Permanent link">&para;</a></h2>
 <p><strong>Ziel:</strong> Dokumenttypen und Felder, die zu Ihren Dokumenten passen.</p>
 <p>Der Assistent liest den Steckbrief und eine kleine Stichprobe und entwirft ein <a href="../profiles/">Profil</a>. Speichern können
 nur Sie: siehe <a href="../profiles/#prepare-with-assistant">Ein Profil mit dem Assistenten vorbereiten</a>.</p>
-<h2 id="register">Register<a class="headerlink" href="#register" title="Permanent link">&para;</a></h2>
+<h2 id="registers">Register<a class="headerlink" href="#registers" title="Permanent link">&para;</a></h2>
 <p><code>tct export</code> schreibt vier Register aus dem Gedächtnis der Basis, ohne Modell: <strong>Entscheidungen</strong>, <strong>Glossar</strong> (bestätigte Konzepte), <strong>Beteiligte</strong> und
 <strong>Zeitfolge</strong>, auf Wunsch auch <code>INDEX.md</code> und <code>manifest.json</code>. Sie kommen nach <code>.tct/notes/registers/</code>; mit <code>--to &lt;ordner&gt;</code> kommen sie durch einen Plan in
 die Basis. Eine Datei, die Sie von Hand geändert haben, wird nie ersetzt.</p>

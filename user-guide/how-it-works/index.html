@@ -2273,7 +2273,7 @@ marker only), <code>write_file</code> (a new file, never over an existing one) a
    (<a href="../approval-policy/">Approval and policy</a>).</li>
 <li>Telcontar <strong>applies</strong> it and writes each step to the undo journal before the next one. A plan
    that stopped half-way continues where it stopped when you apply it again.</li>
-<li>You can <strong>undo</strong> it: <code>tct undo</code>, or the app's Journal screen. Files go back; a name that is
+<li>You can <strong>undo</strong> it: <code>tct undo</code>, the app's Journal screen, or the page of the applied plan in the app. Files go back; a name that is
    taken meanwhile gets a suffix.</li>
 </ol>
 <p>Two rules hold for every operation:</p>
@@ -2368,7 +2368,7 @@ leaves it.</p>
 the daemon with your model provider and key. It sees only telcontar's tools (no shell, no file
 access) and has no more rights than any other AI client.</p>
 <ul>
-<li>The app's <strong>Dialogue</strong> screen chats with it over every journey. It keeps your conversations on this
+<li>The app's <strong>Conversations</strong> screen chats with it over every journey. It keeps your conversations on this
   computer, so you can come back to one.</li>
 <li><code>tct analyze --run</code> and <code>tct ventilate --llm</code> run it headless, one document at a time. They show
   the estimate and ask first (<code>--yes</code> for a scheduled task). A run stops at twice the estimate, or

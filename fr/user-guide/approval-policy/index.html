@@ -826,6 +826,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-naming-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Une convention de nommage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rename-by-a-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renommer selon une convention
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2085,7 +2107,7 @@
 <h1 id="accord-et-regles">Accord et règles<a class="headerlink" href="#accord-et-regles" title="Permanent link">&para;</a></h1>
 <p>Tout changement de votre dossier est un <a href="../how-it-works/#plans">plan</a>. Cette page dit quand un plan vous attend,
 comment vous l'approuvez, et comment des <strong>règles</strong> laissent passer seuls les rangements que vous acceptez. Tout ce qui
-s'exécute est noté au journal, ne supprime rien, et se reprend avec <code>tct undo</code>.</p>
+s'exécute est noté au journal, ne supprime rien, et se reprend avec <code>tct undo</code>, ou dans l'application avec le bouton <strong>Annuler</strong> du plan appliqué.</p>
 <h2 id="modes-daccord">Modes d'accord<a class="headerlink" href="#modes-daccord" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2182,7 +2204,7 @@ règles modifié, ou approuvé sur une autre machine, n'est pas en vigueur ici a
 </tr>
 <tr>
 <td><code>rename</code></td>
-<td>le nouveau nom est celui que donne le motif de nommage, d'après des champs sûrs</td>
+<td>le nouveau nom est celui que donne le motif de nommage, d'après des champs assez sûrs (voir <a href="#a-naming-convention">Une convention de nommage</a>)</td>
 </tr>
 <tr>
 <td><code>trash</code></td>
@@ -2209,6 +2231,50 @@ chaque étape sur les rangements que vous avez choisis, et en tire son plancher.
 <p><strong>Échantillon de contrôle.</strong> Pour chaque plan qui passe par les règles, telcontar liste quelques opérations à contrôler
 ensuite (10 % par défaut, 3 au moins). <code>tct plan preview</code> et la trace d'accord du plan les montrent. L'échantillon ne bloque
 rien.</p>
+<h3 id="a-naming-convention">Une convention de nommage<a class="headerlink" href="#a-naming-convention" title="Permanent link">&para;</a></h3>
+<p>Vous pouvez approuver une convention de nommage seule, sans plan de classement. Un modèle la propose, et vous seul
+l'approuvez. Si des règles sont déjà en vigueur, seuls le nommage et la confiance de renommage changent : le reste ne
+bouge pas. Quand vous validez ensuite un plan de classement, votre convention reste, avec les règles par défaut.</p>
+<p>Ensuite :</p>
+<ul>
+<li>Un champ compte à partir d'une confiance de 0,8 (par défaut), même si un modèle l'a lu dans le document.</li>
+<li><code>{type}</code> s'écrit avec le nom du type, dans la langue de la base (sinon la vôtre, sinon l'anglais) au moment de la
+  proposition.</li>
+<li>Un plan fait seulement de renommages, tous conformes, ne vous attend pas en mode <code>policy</code> ou <code>destructive_only</code>. Il
+  attend en mode <code>always</code>, et quand votre administrateur impose <code>always</code> ou <code>destructive_only</code>.</li>
+<li>Un autre nom, un champ absent ou un champ sous le seuil vous attend toujours.</li>
+</ul>
+<p>Une convention approuvée auparavant garde ses anciennes règles : <code>{type}</code> est l'id du type, et un champ rempli par un
+modèle ne compte jamais. Approuvez-la à nouveau pour avoir les nouvelles.</p>
+<h3 id="rename-by-a-convention">Renommer selon une convention<a class="headerlink" href="#rename-by-a-convention" title="Permanent link">&para;</a></h3>
+<p><strong>Depuis une conversation.</strong> Demandez à l'assistant de faire le bilan de la base, ou de mettre de l'ordre
+dans les noms. Il propose une seule convention. Le formulaire dit combien de documents seraient renommés,
+montre jusqu'à trois noms avant et après, et combien gardent leur nom. Dès que vous approuvez, telcontar
+renomme aussitôt : vous n'avez pas de plan à lire. Pour une autre forme de nom, dites-le, et l'assistant
+propose à nouveau. Une proposition qui nomme aussi un plan de classement ne renomme rien quand vous
+l'approuvez dans le formulaire.</p>
+<p><strong>Depuis l'application.</strong> Dans <strong>Conversations</strong>, choisissez <strong>Voir l'état de la base</strong>. Une proposition pas
+encore approuvée est aussi sous <strong>Plans</strong>. La page de la proposition (que Claude Desktop montre aussi)
+donne des exemples et le nombre de documents qui gardent leur nom. Son bouton est <strong>Approuver et renommer
+N fichiers</strong>. Elle liste ensuite les noms les moins sûrs, à vérifier, et la façon d'annuler.</p>
+<p>Dans les deux cas, quand vos réglages demandent votre accord pour chaque plan (mode <code>always</code>, ou règle de
+votre administrateur), les renommages vous attendent comme tout autre plan.</p>
+<p><strong>En ligne de commande.</strong> Donnez la convention une fois :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>rename<span class="w"> </span>--pattern<span class="w"> </span><span class="s2">&quot;{date:%Y-%m-%d} {title}&quot;</span>
+</code></pre></div>
+<p>La commande montre quelques nouveaux noms et combien de documents changent, vous demande d'approuver la
+convention, puis renomme. Elle a besoin de vous devant un terminal et n'a pas d'option <code>--yes</code>. Ensuite,
+<code>tct rename</code> seul renomme ce qui ne suit pas encore la convention. Les documents dont un champ manque ou
+n'est pas sûr gardent leur nom, et la commande dit combien. Annulez un passage avec <code>tct undo &lt;plan id&gt;</code>.
+En mode <code>always</code>, le plan vous attend.</p>
+<p><strong>Les documents ajoutés ensuite</strong> reçoivent leur nom quand ils sont classés : le plan de <code>tct ventilate</code>, ou
+de l'assistant, les déplace et les renomme ensemble. Un document dont un champ manque ou n'est pas sûr est
+classé et garde son nom. Un nouveau document qui reste à classer reçoit aussi son nom, et un document classé
+avant son analyse le reçoit au classement suivant. Les documents plus anciens gardent le leur : <code>tct rename</code>
+applique la convention à toute la base.</p>
+<p><strong>Une limite.</strong> Deux versions d'un document avec le même titre reçoivent le même nom de la convention : la
+seconde reçoit « (2) ». Une marque de version présente dans l'ancien nom est perdue, sauf si le motif a un
+champ pour elle. <code>tct undo</code> remet les anciens noms.</p>
 <h2 id="plans-that-carry-out-your-own-decisions">Les plans qui suivent vos propres décisions<a class="headerlink" href="#plans-that-carry-out-your-own-decisions" title="Permanent link">&para;</a></h2>
 <p>Dans tous les modes sauf <code>always</code>, un plan n'a pas besoin d'un autre accord quand il ne fait que suivre des décisions déjà
 prises par vous :</p>

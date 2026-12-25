@@ -1449,6 +1449,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#placement_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        placement_review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#placement_plan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1575,6 +1586,17 @@
     <span class="md-ellipsis">
       
         capitalise_set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#capitalise_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        capitalise_review
       
     </span>
   </a>
@@ -2785,8 +2807,8 @@ Benutzer die Basis sehen möchte; für die eigenen Antworten des Modells ist <co
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#mcp-apps">MCP Apps</a>.</li>
 </ul>
 <h3 id="kb_read"><code>kb_read</code><a class="headerlink" href="#kb_read" title="Permanent link">&para;</a></h3>
-<p>Was die Ressource <code>tct://kb/&lt;view&gt;</code> liefert, als Werkzeug: Die meisten Clients zeigen dem Modell
-keine Ressourcen. Zustand und Verlauf haben eigene Werkzeuge, <code>kb_status</code> und <code>kb_log</code>.</p>
+<p>Eine Sicht der Basis lesen. Das ist der erste Weg, weil die meisten Clients dem Modell keine
+Ressourcen zeigen; die Ressource <code>tct://kb/&lt;view&gt;</code> ist der andere. Zustand und Verlauf haben eigene Werkzeuge, <code>kb_status</code> und <code>kb_log</code>.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>view</code> (<code>profile</code>, <code>taxonomy</code>, <code>readme</code>, <code>glossary</code>, <code>memory</code>, <code>check</code> oder
   <code>policy</code>), <code>kb?</code>.</li>
@@ -3087,11 +3109,11 @@ ergibt den nächsten Entwurf. Öffnet die Ansicht des Ablageplans (<code>ui://tc
 <h3 id="placement_suggest"><code>placement_suggest</code><a class="headerlink" href="#placement_suggest" title="Permanent link">&para;</a></h3>
 <p>Für jedes Dokument eine Kategorie des Ablageplans vorschlagen; nichts wird verschoben. Ohne <code>run_id</code>
 startet das Werkzeug eine Aufgabe, deren Ergebnis die <code>run_id</code> enthält. Mit <code>run_id</code> liefert es eine
-Seite der Vorschläge und öffnet die Prüfansicht (<code>ui://tct/review</code>).</p>
+Seite der Vorschläge.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>run_id?</code>, <code>selection?</code>, <code>taxonomy_version?</code>, <code>undecided_only?</code>, <code>offset?</code>, <code>limit?</code>
   (Vorgabe 100), <code>kb?</code>.</li>
-<li><strong>Annotationen:</strong> schreibend, idempotent. Eine Aufgabe ohne <code>run_id</code>. Öffnet eine Ansicht.</li>
+<li><strong>Annotationen:</strong> schreibend, idempotent. Eine Aufgabe ohne <code>run_id</code>.</li>
 <li><strong>Ergebnis:</strong> <code>{job_id}</code> oder <code>{page}</code>.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement
   tools</a>.</li>
@@ -3101,16 +3123,27 @@ Seite der Vorschläge und öffnet die Prüfansicht (<code>ui://tct/review</code>
 Vertrauenswert. Eine bestätigte Zuordnung wird nie ersetzt.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>placements</code>, <code>source?</code> (<code>model</code> oder <code>human</code>), <code>run_id?</code>, <code>model?</code>, <code>kb?</code>.</li>
-<li><strong>Annotationen:</strong> schreibend, idempotent. Öffnet die Prüfansicht mit einer <code>run_id</code>.</li>
+<li><strong>Annotationen:</strong> schreibend, idempotent.</li>
 <li><strong>Benutzer:</strong> Senden Sie <code>source: human</code> nur für eine Wahl, die der Benutzer gerade in diesem
   Gespräch getroffen hat. Sie wird als seine Aussage gespeichert.</li>
 <li><strong>Ergebnis:</strong> <code>{written, unchanged, dropped}</code>.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement
   tools</a>.</li>
 </ul>
+<h3 id="placement_review"><code>placement_review</code><a class="headerlink" href="#placement_review" title="Permanent link">&para;</a></h3>
+<p>Wenn der letzte Stapel eines Laufs festgehalten ist: die Prüfansicht öffnen (<code>ui://tct/review</code>), in
+der der Benutzer die Vorschläge bestätigt oder ändert. Ein Aufruf je Lauf, dann <code>placement_plan</code>.</p>
+<ul>
+<li><strong>Eingaben:</strong> <code>run_id</code>, <code>offset?</code>, <code>limit?</code> (1 bis 200; Vorgabe 50), <code>kb?</code>.</li>
+<li><strong>Annotationen:</strong> nur lesend, idempotent. Öffnet eine Ansicht.</li>
+<li><strong>Ergebnis:</strong> <code>{batch_id, kind, total, rows, options}</code>, die unsichersten zuerst.</li>
+<li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement
+  tools</a>.</li>
+</ul>
 <h3 id="placement_plan"><code>placement_plan</code><a class="headerlink" href="#placement_plan" title="Permanent link">&para;</a></h3>
 <p>Den Plan eines Ablagelaufs entwerfen (standardmäßig des neuesten): Ordner, Verschiebungen und
-Kategorien der entschiedenen Dokumente. Nichts ändert sich: Zeigen Sie ihn mit <code>plan_preview</code>. Liegt
+Kategorien der entschiedenen Dokumente, dazu ihre neuen Namen, wenn eine genehmigte Namensregel gilt und
+die Felder des Namens sicher sind. Nichts ändert sich: Zeigen Sie ihn mit <code>plan_preview</code>. Liegt
 <code>remaining</code> über 0: erneut aufrufen, sobald dieser Plan ausgeführt ist.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>rationale</code>, <code>run_id?</code>, <code>kb?</code>.</li>
@@ -3121,14 +3154,22 @@ Kategorien der entschiedenen Dokumente. Nichts ändert sich: Zeigen Sie ihn mit 
 </ul>
 <h3 id="policy_propose"><code>policy_propose</code><a class="headerlink" href="#policy_propose" title="Permanent link">&para;</a></h3>
 <p>Vorschlagen, welche Vorgänge ohne Rückfrage beim Benutzer laufen dürfen (Genehmigungsmodus
-<code>policy</code>). Der Ablageplan muss bestätigt sein. Ein abgelehnter Vorschlag wird aufbewahrt und ändert
-nichts.</p>
+<code>policy</code>). Ein Ablageplan, den die Richtlinie nennt, muss bestätigt sein. Ein abgelehnter Vorschlag
+wird aufbewahrt und ändert nichts.</p>
 <ul>
-<li><strong>Eingaben:</strong> <code>policy</code>, <code>rationale</code> (1 bis 500 Zeichen), <code>kb?</code>.</li>
+<li><strong>Eingaben:</strong> <code>policy</code>, <code>rationale</code> (1 bis 500 Zeichen), <code>kb?</code>. <code>policy</code> hat <code>structure</code>, <code>naming</code>
+  oder beides. Ohne <code>structure</code> ändert sich nur die Benennung: Jede andere gesendete Regel entfällt,
+  und die geltenden Regeln bleiben.</li>
 <li><strong>Annotationen:</strong> schreibend, idempotent. Öffnet die Richtlinien-Ansicht (<code>ui://tct/plan</code>).</li>
 <li><strong>Benutzer:</strong> Der Server fragt den Benutzer in einem Formular. Ohne Formular ist <code>approval</code> gleich
-  <code>not_asked</code>; der Benutzer kann <code>tct policy approve</code> ausführen.</li>
-<li><strong>Ergebnis:</strong> <code>{version, digest, status, created, approval}</code>.</li>
+  <code>not_asked</code>; der Benutzer kann <code>tct policy approve</code> ausführen. Mit <code>naming</code> ohne <code>structure</code> zeigt das
+  Formular, wie viele Dokumente umbenannt werden, bis zu drei Namen vorher und nachher und wie viele ihren
+  Namen behalten; sobald der Benutzer zustimmt, starten die Umbenennungen sofort.</li>
+<li><strong>Ergebnis:</strong> <code>{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}</code>.
+  Mit einem <code>naming</code>: einige Dokumente und der Name, den jedes bekäme, wie viele umbenannt würden, und wie
+  viele einen anderen Namen behalten, nach Grund. <code>renamed</code>, nach einer solchen Zustimmung im Formular:
+  <code>renames</code>, <code>left_aside</code>, <code>least_sure</code>, <code>plan_id</code>, <code>approval_required</code> und <code>job_id</code>. Bei
+  <code>approval_required</code> wartet der Plan.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
 <h2 id="bundel-und-register">Bündel und Register<a class="headerlink" href="#bundel-und-register" title="Permanent link">&para;</a></h2>
@@ -3179,9 +3220,11 @@ oder dass beide bleiben. Erst aufrufen, nachdem der Benutzer entschieden hat.</p
 <p>Register schreiben, die aus den gespeicherten Daten entstehen: Entscheidungsprotokoll, Glossar,
 Verzeichnis der Beteiligten, Chronologie (die Vorgabe), Index oder Manifest. Sie kommen nach
 <code>.tct/notes/registers/</code>; eine von Hand bearbeitete Datei bleibt, wie sie ist. Mit <code>folder</code> ist das
-Ergebnis ein Plan, den der Benutzer genehmigen muss.</p>
+Ergebnis ein Plan, den der Benutzer genehmigen muss. Mit <code>refresh</code> werden nur die schon geschriebenen
+Register ergänzt: <code>added</code> zählt die Zeilen, die jedem fehlten; ein Register <code>edited</code>, oder <code>outdated</code> in einem
+Ordner der Basis, bleibt dem Benutzer überlassen.</p>
 <ul>
-<li><strong>Eingaben:</strong> <code>registers?</code>, <code>folder?</code>, <code>rationale?</code>, <code>kb?</code>.</li>
+<li><strong>Eingaben:</strong> <code>registers?</code>, <code>folder?</code>, <code>refresh?</code>, <code>rationale?</code>, <code>kb?</code>.</li>
 <li><strong>Annotationen:</strong> schreibend, idempotent.</li>
 <li><strong>Ergebnis:</strong> <code>{files, plan_id}</code>.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-candidates-and-registers">Bundle candidates and
@@ -3205,9 +3248,19 @@ daraus die Einstufung ab: <code>reference</code>, <code>useful</code>, <code>con
 einer geltenden Entscheidung wird nie <code>no_value</code>. Nichts wird verschoben.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>items</code>, <code>model?</code>, <code>kb?</code>.</li>
-<li><strong>Annotationen:</strong> schreibend, idempotent. Öffnet die Prüfansicht.</li>
-<li><strong>Benutzer:</strong> Der Benutzer entscheidet in der Ansicht.</li>
+<li><strong>Annotationen:</strong> schreibend, idempotent.</li>
+<li><strong>Benutzer:</strong> Der Benutzer entscheidet in der Ansicht, die <code>capitalise_review</code> öffnet.</li>
 <li><strong>Ergebnis:</strong> <code>{written, unchanged, guarded, dropped}</code>.</li>
+<li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation
+  tools</a>.</li>
+</ul>
+<h3 id="capitalise_review"><code>capitalise_review</code><a class="headerlink" href="#capitalise_review" title="Permanent link">&para;</a></h3>
+<p>Wenn der letzte Stapel festgehalten ist: die Prüfansicht öffnen (<code>ui://tct/review</code>), in der der
+Benutzer entscheidet, was jedes Dokument wert ist. Ein Aufruf, dann <code>capitalise_plan</code>.</p>
+<ul>
+<li><strong>Eingaben:</strong> <code>offset?</code>, <code>limit?</code> (1 bis 200; Vorgabe 50), <code>kb?</code>.</li>
+<li><strong>Annotationen:</strong> nur lesend, idempotent. Öffnet eine Ansicht.</li>
+<li><strong>Ergebnis:</strong> <code>{batch_id, kind, total, rows, options}</code>.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation
   tools</a>.</li>
 </ul>

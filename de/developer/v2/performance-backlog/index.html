@@ -2085,8 +2085,8 @@ per plan (<a href="../specs/repository/#local-state">Repository</a>), and fast r
 <p>The cost of an action must follow what it changes or reads, not the size of the base. The items
 below are the places where telcontar still breaks this rule, or pays a start-up cost many times.</p>
 <h2 id="measurements-to-start-from">Measurements to start from<a class="headerlink" href="#measurements-to-start-from" title="Permanent link">&para;</a></h2>
-<p>Linux container, 2 cores, 4 GB, synthetic corpora, 2026-12-22. <strong>Nothing was measured on Windows</strong>, where
-the antivirus and forced disk writes often weigh more: measure there first.</p>
+<p>Linux container, 2 cores, 4 GB, synthetic corpora, 2026-12-22. Only the plan of renames below was
+measured on Windows, where the antivirus and forced disk writes often weigh more: measure there first.</p>
 <table>
 <thead>
 <tr>
@@ -2133,6 +2133,39 @@ the antivirus and forced disk writes often weigh more: measure there first.</p>
 </tr>
 </tbody>
 </table>
+<p>A plan of 1,700 renames in one folder (<code>python -m benchmarks.renames</code>, run by <code>ci-windows.yml</code> too), 2026-12-25:</p>
+<table>
+<thead>
+<tr>
+<th>Machine</th>
+<th><code>plan.preview</code></th>
+<th><code>plan.apply</code></th>
+<th><code>plan.undo</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux container</td>
+<td>3.5 s</td>
+<td>9.3 s</td>
+<td>8.1 s</td>
+</tr>
+<tr>
+<td>Windows x64, GitHub runner</td>
+<td>5.2 s</td>
+<td>17.7 s</td>
+<td>17.1 s</td>
+</tr>
+<tr>
+<td>Windows ARM64, GitHub runner</td>
+<td>6.0 s</td>
+<td>18.3 s</td>
+<td>15.9 s</td>
+</tr>
+</tbody>
+</table>
+<p>At Gate G4, before the fix of 2026-12-24, 1,707 moves took 15 minutes on a Windows PC. The runners exclude <code>C:\</code>
+from the antivirus: a PC can be slower.</p>
 <h2 id="p1-reads-that-do-not-load-the-whole-base">P1 — Reads that do not load the whole base<a class="headerlink" href="#p1-reads-that-do-not-load-the-whole-base" title="Permanent link">&para;</a></h2>
 <p>Start here: small, no process or protocol changes, and useful to every facade.</p>
 <p><strong>Why it is slow.</strong></p>

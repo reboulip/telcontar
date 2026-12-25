@@ -2286,6 +2286,7 @@ applied one; a full undo restores the tree byte for byte.</p>
 </tr>
 </tbody>
 </table>
+<p>With a runtime, the model opens that review once per run (<code>placement_review</code>), after the last batch.</p>
 <ul>
 <li><strong>Thresholds.</strong> A stage decides from 0.6, or from its measured threshold. <code>tct ventilate --calibrate</code>
   measures it on the documents that the user validated
@@ -2293,7 +2294,10 @@ applied one; a full undo restores the tree byte for byte.</p>
 <li><strong>Autonomous run (Q-14).</strong> <code>tct ventilate</code> runs from the right-click menu or a scheduled task, inside
   the approved policy, with a report and an undo. <code>--llm</code> also gives the undecided documents to the
   embedded runtime (<a href="../app-runtime/#headless-runs">headless runs</a>).</li>
-<li><strong>Large runs.</strong> A plan holds at most 10,000 operations. A larger run is filed in several passes, each
+<li><strong>Names.</strong> With a naming convention in an approved policy, the plan also renames each document it files, and the new ones it does not file,
+  when the fields of the name are sure enough; else the document keeps its name. In <code>policy</code> mode the plan
+  runs alone only when every operation conforms; in <code>destructive_only</code> and <code>always</code> it waits.</li>
+<li><strong>Large runs.</strong> A plan holds at most 10,000 operations, a rename counting as one. A larger run is filed in several passes, each
   plan made after the one before is applied.</li>
 </ul>
 <p>See <a href="../mcp-surface/#placement-tools">Placement tools</a>.</p>
@@ -2404,7 +2408,8 @@ steering deck, then the deck may go to the archive.</p>
 </table>
 </li>
 <li>
-<p>The user decides in the review view, by batch.</p>
+<p>The user decides in the review view, by batch. The model opens it once (<code>capitalise_review</code>), after
+   the last batch of values.</p>
 </li>
 <li>
 <p>The plan is built from the user's choices only.</p>
@@ -2430,7 +2435,8 @@ holds a decision in force is proposed for the trash.</p>
 </ul>
 <p>The index of the tree (<code>INDEX.md</code>) and the manifest are exported the same way. They go to
 <code>.tct/notes/registers/</code>, or into a folder of the base by a plan. The file rules are in
-<a href="../repository/#derived-registers-tctnotesregisters">Repository</a>.</p>
+<a href="../repository/#derived-registers-tctnotesregisters">Repository</a>. <code>tct ventilate</code> and the <code>ventilate</code> skill
+complete the ones already exported (<code>kb.export</code>, <code>refresh</code>).</p>
 <h2 id="health-check-tct-check-prompt-check">Health check — <code>tct check</code> / prompt <code>check</code><a class="headerlink" href="#health-check-tct-check-prompt-check" title="Permanent link">&para;</a></h2>
 <p><code>kb.check</code> lists what deserves attention, from the records and the state. It reads no content, proposes
 nothing and writes nothing. <em>Code: <code>telcontar.core.commands.check</code>.</em></p>
@@ -2471,7 +2477,7 @@ nothing and writes nothing. <em>Code: <code>telcontar.core.commands.check</code>
 <tr>
 <td><code>nonconforming_names</code></td>
 <td>names that are not portable, end with a space or a dot, hold decomposed accents, or break the naming convention</td>
-<td>–</td>
+<td><code>check</code> (<code>tct rename</code>)</td>
 </tr>
 <tr>
 <td><code>low_reliability</code></td>
@@ -2485,12 +2491,20 @@ nothing and writes nothing. <em>Code: <code>telcontar.core.commands.check</code>
   <code>{ref, path, detail, expected}</code>.</li>
 <li><code>status</code> is <code>ok</code>, <code>found</code> or <code>not_checked</code>. <code>reason</code> says why it was not checked, or only in part:
   <code>no_scan</code>, <code>no_taxonomy</code>, <code>no_naming_convention</code>.</li>
-<li>The naming convention is that of the approved policy, else of the taxonomy, else of the profile.</li>
+<li>The naming convention is that of the approved policy, else of the taxonomy, else of the profile. <code>{type}</code> is
+  the label of the type in the policy's <code>naming.lang</code> (the type's id when a policy has none), else in the base's
+  language. A name that is the wanted one plus the number that a collision added (<code>name (2).pdf</code>) is not
+  reported.</li>
 <li><code>why</code> and <code>expected</code> are empty when the policy withholds the text from the caller.</li>
 </ul>
 <p><strong>The clean-up of duplicates</strong> is the journey of the prompt <code>check</code>: status, scan if needed,
 <code>kb_duplicates</code>, then a plan with one <code>trash</code> per extra copy (reason <code>exact_duplicate_non_canonical</code>).
 The user approves it. The copies go to the trash, and <code>tct undo</code> brings them back.</p>
+<p><strong>Names.</strong> The same journey proposes one naming convention (<code>policy_propose</code>, <code>naming</code> only), not a list of
+renames. The user sees names before and after and approves or corrects it; the renames then run, or wait
+as a plan when the approval mode asks for each one. <code>tct undo</code> puts the old names back. Two versions of a
+document with the same title get the same name, so the second gets <code>(2)</code>: a version mark of the old file
+name is lost unless the pattern has a field for it.</p>
 <p><strong>Which copy to keep.</strong> The first one in this order; the same scan always gives the same answer:</p>
 <ol>
 <li>not set aside by the user (excluded, quarantined), and without a copy-like name ("Copie de x", "Copy

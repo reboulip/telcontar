@@ -828,6 +828,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-naming-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eine Namensregel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rename-by-a-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nach einer Namensregel umbenennen
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2086,7 +2108,7 @@
 
 <h1 id="zustimmung-und-regeln">Zustimmung und Regeln<a class="headerlink" href="#zustimmung-und-regeln" title="Permanent link">&para;</a></h1>
 <p>Jede Änderung an Ihrem Ordner ist ein <a href="../how-it-works/#plans">Plan</a>. Diese Seite sagt, wann ein Plan auf Sie wartet, wie Sie zustimmen, und wie <strong>Regeln</strong> die
-Ablagen allein laufen lassen, die Sie erlauben. Was läuft, steht im Journal, löscht nichts und lässt sich mit <code>tct undo</code> zurücknehmen.</p>
+Ablagen allein laufen lassen, die Sie erlauben. Was läuft, steht im Journal, löscht nichts und lässt sich mit <code>tct undo</code> zurücknehmen, oder in der App mit der Schaltfläche <strong>Rückgängig</strong> des angewendeten Plans.</p>
 <h2 id="zustimmungsmodi">Zustimmungsmodi<a class="headerlink" href="#zustimmungsmodi" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2177,7 +2199,7 @@ Regeln und ihres Ablageplans. Eine geänderte Datei, oder Regeln von einem ander
 </tr>
 <tr>
 <td><code>rename</code></td>
-<td>der neue Name der ist, den das Namensmuster aus sicheren Feldern ergibt</td>
+<td>der neue Name der ist, den das Namensmuster aus ausreichend sicheren Feldern ergibt (siehe <a href="#a-naming-convention">Eine Namensregel</a>)</td>
 </tr>
 <tr>
 <td><code>trash</code></td>
@@ -2202,6 +2224,51 @@ Regeln und ihres Ablageplans. Eine geänderte Datei, oder Regeln von einem ander
 <code>tct ventilate --calibrate</code> misst jede Stufe an den Ablagen, die Sie gewählt haben, und setzt daraus ihre Untergrenze.</p>
 <p><strong>Kontrollstichprobe.</strong> Zu jedem Plan, der nach den Regeln läuft, nennt telcontar einige Operationen, die Sie danach prüfen sollten (Vorgabe 10 %, mindestens 3).
 <code>tct plan preview</code> und der Vermerk der Zustimmung zeigen sie. Die Stichprobe hält nichts auf.</p>
+<h3 id="a-naming-convention">Eine Namensregel<a class="headerlink" href="#a-naming-convention" title="Permanent link">&para;</a></h3>
+<p>Sie können eine Namensregel allein genehmigen, ohne Ablageplan. Ein Modell schlägt sie vor, und nur Sie stimmen zu.
+Gelten schon Regeln, ändern sich nur die Benennung und die Sicherheit für das Umbenennen: Der Rest bleibt. Bestätigen
+Sie danach einen Ablageplan, bleibt Ihre Namensregel, mit den Vorgaben.</p>
+<p>Von da an gilt:</p>
+<ul>
+<li>Ein Feld zählt ab einer Sicherheit von 0,8 (Vorgabe), auch wenn ein Modell es im Dokument gelesen hat.</li>
+<li><code>{type}</code> wird als Name des Typs geschrieben, in der Sprache der Basis (sonst Ihrer, sonst Englisch) zum Zeitpunkt
+  des Vorschlags.</li>
+<li>Ein Plan nur aus Umbenennungen, die alle der Regel folgen, wartet im Modus <code>policy</code> oder <code>destructive_only</code> nicht auf
+  Sie. Er wartet im Modus <code>always</code>, und wenn Ihr Administrator <code>always</code> oder <code>destructive_only</code> vorgibt.</li>
+<li>Ein anderer Name, ein fehlendes Feld oder ein Feld unter der Schwelle wartet immer auf Sie.</li>
+</ul>
+<p>Eine früher genehmigte Namensregel behält ihre alten Bedingungen: <code>{type}</code> ist die Id des Typs, und ein von einem
+Modell ausgefülltes Feld zählt nie. Genehmigen Sie sie erneut, um die neuen zu bekommen.</p>
+<h3 id="rename-by-a-convention">Nach einer Namensregel umbenennen<a class="headerlink" href="#rename-by-a-convention" title="Permanent link">&para;</a></h3>
+<p><strong>Aus einem Gespräch.</strong> Bitten Sie den Assistenten, den Zustand der Basis zu prüfen oder die Namen zu
+ordnen. Er schlägt eine einzige Regel vor. Das Formular sagt, wie viele Dokumente umbenannt würden, zeigt
+bis zu drei Namen vorher und nachher und wie viele ihren Namen behalten. Sobald Sie zustimmen, benennt
+telcontar sofort um: Sie müssen keinen Plan lesen. Wollen Sie eine andere Namensform, sagen Sie es, und
+der Assistent schlägt neu vor. Ein Vorschlag, der auch einen Ablageplan nennt, benennt beim Zustimmen im
+Formular nichts um.</p>
+<p><strong>Aus der App.</strong> Wählen Sie unter <strong>Gespräche</strong> den Eintrag <strong>Den Zustand der Basis sehen</strong>. Ein noch nicht
+genehmigter Vorschlag steht auch unter <strong>Pläne</strong>. Die Seite des Vorschlags (auch Claude Desktop zeigt sie)
+nennt Beispiele und wie viele Dokumente ihren Namen behalten. Ihre Schaltfläche heißt <strong>Genehmigen und N
+Dateien umbenennen</strong>. Danach listet sie die unsichersten Namen zum Prüfen auf und sagt, wie man es
+rückgängig macht.</p>
+<p>In beiden Fällen warten die Umbenennungen wie jeder andere Plan auf Sie, wenn Ihre Einstellungen bei jedem
+Plan fragen (Modus <code>always</code> oder eine Vorgabe Ihres Administrators).</p>
+<p><strong>In der Befehlszeile.</strong> Geben Sie die Regel einmal an:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>rename<span class="w"> </span>--pattern<span class="w"> </span><span class="s2">&quot;{date:%Y-%m-%d} {title}&quot;</span>
+</code></pre></div>
+<p>Der Befehl zeigt einige neue Namen und wie viele Dokumente sich ändern, bittet Sie, die Regel zu genehmigen,
+und benennt dann um. Er braucht Sie am Terminal; eine Option <code>--yes</code> gibt es nicht. Danach benennt
+<code>tct rename</code> allein um, was der Regel noch nicht folgt. Dokumente mit fehlendem oder unsicherem Feld behalten
+ihren Namen, und der Befehl sagt, wie viele. Einen Lauf nehmen Sie mit <code>tct undo &lt;plan id&gt;</code> zurück. Im Modus
+<code>always</code> wartet der Plan auf Sie.</p>
+<p><strong>Später hinzugefügte Dokumente</strong> bekommen ihren Namen beim Ablegen: Der Plan von <code>tct ventilate</code> oder des
+Assistenten verschiebt und benennt sie zusammen. Ein Dokument mit fehlendem oder unsicherem Feld wird
+abgelegt und behält seinen Namen. Ein neues Dokument, das noch keinen Platz hat, bekommt seinen Namen auch,
+und eines, das vor seiner Analyse abgelegt wurde, bekommt ihn bei der nächsten Ablage. Ältere Dokumente
+behalten ihren: <code>tct rename</code> wendet die Regel auf die ganze Basis an.</p>
+<p><strong>Eine Grenze.</strong> Zwei Fassungen eines Dokuments mit demselben Titel bekommen nach der Regel denselben Namen,
+die zweite erhält deshalb „ (2)“. Ein Versionsvermerk im alten Dateinamen geht verloren, außer das Muster
+hat ein Feld dafür. <code>tct undo</code> stellt die alten Namen wieder her.</p>
 <h2 id="plans-that-carry-out-your-own-decisions">Pläne, die Ihre eigenen Entscheidungen ausführen<a class="headerlink" href="#plans-that-carry-out-your-own-decisions" title="Permanent link">&para;</a></h2>
 <p>In jedem Modus außer <code>always</code> braucht ein Plan keine weitere Zustimmung, wenn er nur ausführt, was Sie schon entschieden haben:</p>
 <ul>

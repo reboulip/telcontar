@@ -778,6 +778,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#claude-desktop-config-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop unter Windows: wo die Konfiguration liegt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approve-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Die Werkzeuge von telcontar einmal erlauben
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2158,7 +2180,7 @@ telcontar bringt das Gedächtnis, die Werkzeuge und die Schutzregeln.</p>
 </tr>
 <tr>
 <td>Claude Desktop</td>
-<td><code>claude_desktop_config.json</code> im Ordner <code>Claude</code> Ihrer Anwendungsdaten (<code>%APPDATA%</code> unter Windows, <code>~/Library/Application Support</code> unter macOS)</td>
+<td><code>claude_desktop_config.json</code> im Ordner <code>Claude</code> Ihrer Anwendungsdaten (<code>%APPDATA%</code> unter Windows, <code>~/Library/Application Support</code> unter macOS; manche Windows-Installationen nutzen <a href="#claude-desktop-config-windows">einen anderen Ordner</a>)</td>
 </tr>
 <tr>
 <td>VS Code</td>
@@ -2191,6 +2213,21 @@ zeigt <code>tct install</code> Regeln, die Löschbefehle verbieten (<code>rm</co
 <li>Einen Skill, der da ist und vom eigenen abweicht, ändert telcontar nicht: Es meldet ihn.</li>
 <li>Die Formate stammen aus der Dokumentation der Anbieter. Das von opencode ist unter Windows bestätigt; eine erste echte Installation bestätigt die anderen.</li>
 </ul>
+<h3 id="claude-desktop-config-windows">Claude Desktop unter Windows: wo die Konfiguration liegt<a class="headerlink" href="#claude-desktop-config-windows" title="Permanent link">&para;</a></h3>
+<p>Manche Windows-Installationen von Claude Desktop, darunter die Version aus dem Microsoft Store, lesen
+nicht <code>%APPDATA%\Claude</code>. <code>tct install</code> findet den Ordner selbst: Es nimmt den ersten, den es gibt.</p>
+<ol>
+<li><code>%LOCALAPPDATA%\Claude-Data\claude_&lt;id&gt;\</code></li>
+<li><code>%LOCALAPPDATA%\Packages\Claude_&lt;id&gt;\LocalCache\Roaming\Claude\</code></li>
+<li>sonst <code>%APPDATA%\Claude\</code></li>
+</ol>
+<h3 id="approve-tools">Die Werkzeuge von telcontar einmal erlauben<a class="headerlink" href="#approve-tools" title="Permanent link">&para;</a></h3>
+<p>Claude Desktop fragt, bevor es ein Werkzeug zum ersten Mal nutzt. In den Einstellungen der
+Erweiterung oder des Konnektors können Sie jedes Werkzeug immer erlauben. Wir empfehlen das für die
+Werkzeuge, die nur lesen (telcontar kennzeichnet sie als nur lesend). Bei den anderen entscheiden
+Sie: Diese Einstellung ändert die <a href="../approval-policy/">Zustimmung zu Plänen</a> von telcontar nicht,
+und ein Plan, der Ihre Zustimmung braucht, wartet weiter darauf. In Claude Code nennt eine
+Berechtigungsregel in dessen Einstellungen ein Werkzeug <code>mcp__telcontar__&lt;tool&gt;</code>.</p>
 <h2 id="einen-assistenten-trennen">Einen Assistenten trennen<a class="headerlink" href="#einen-assistenten-trennen" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>claude-code
 </code></pre></div>
@@ -2228,7 +2265,7 @@ Optionen anzeigen</strong>. Der Befehl schreibt Schlüssel in die Registrierung 
 </tr>
 <tr>
 <td><strong>Diesen Ordner erkunden</strong></td>
-<td>macht den Ordner zur Basis, wenn keine ihn enthält, scannt ihn und öffnet den Dialog bei der Erkundung</td>
+<td>macht den Ordner zur Basis, wenn keine ihn enthält, scannt ihn und öffnet die Gespräche bei der Erkundung</td>
 </tr>
 <tr>
 <td><strong>Neue Dateien ablegen</strong></td>

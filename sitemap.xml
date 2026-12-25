@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
         <loc>https://reboulip.github.io/telcontar/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/"/>
@@ -10,7 +10,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/contributing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/contributing/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/contributing/"/>
@@ -18,7 +18,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/security-model/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/security-model/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/security-model/"/>
@@ -26,7 +26,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/"/>
@@ -34,7 +34,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/architecture/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/architecture/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/architecture/"/>
@@ -42,7 +42,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/decisions/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/decisions/"/>
@@ -50,7 +50,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/performance-backlog/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/performance-backlog/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/performance-backlog/"/>
@@ -58,7 +58,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/daemon-ipc/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/daemon-ipc/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/daemon-ipc/"/>
@@ -66,7 +66,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/embedded-runtime/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/embedded-runtime/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/embedded-runtime/"/>
@@ -74,7 +74,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/graph-engine/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/graph-engine/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/graph-engine/"/>
@@ -82,7 +82,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/local-inference/"/>
@@ -90,7 +90,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/mcp-sdk-v2/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/mcp-sdk-v2/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/mcp-sdk-v2/"/>
@@ -98,7 +98,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/view-toolchain/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/view-toolchain/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/view-toolchain/"/>
@@ -106,7 +106,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/poc/windows-packaging/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/windows-packaging/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/windows-packaging/"/>
@@ -114,7 +114,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/app-runtime/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/app-runtime/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/app-runtime/"/>
@@ -122,7 +122,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/daemon-cli/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/daemon-cli/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/daemon-cli/"/>
@@ -130,7 +130,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/document-state/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/document-state/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/document-state/"/>
@@ -138,7 +138,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/integration-deployment/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/integration-deployment/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/integration-deployment/"/>
@@ -146,7 +146,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/knowledge-model/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/knowledge-model/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/knowledge-model/"/>
@@ -154,7 +154,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/local-inference/"/>
@@ -162,7 +162,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/mcp-surface/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/mcp-surface/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/mcp-surface/"/>
@@ -170,7 +170,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/migration-1x/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/migration-1x/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/migration-1x/"/>
@@ -178,7 +178,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/poc-plan/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/poc-plan/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/poc-plan/"/>
@@ -186,7 +186,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/profiles/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/profiles/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/profiles/"/>
@@ -194,7 +194,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/repository/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/repository/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/repository/"/>
@@ -202,7 +202,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/safety-policy/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/safety-policy/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/safety-policy/"/>
@@ -210,7 +210,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/testing-validation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/testing-validation/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/testing-validation/"/>
@@ -218,7 +218,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/developer/v2/specs/workflows/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/workflows/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/workflows/"/>
@@ -226,7 +226,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/getting-started/configuration/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/getting-started/configuration/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/configuration/"/>
@@ -234,7 +234,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/getting-started/installation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/installation/"/>
@@ -242,7 +242,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/getting-started/quickstart/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/getting-started/quickstart/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/quickstart/"/>
@@ -250,7 +250,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/reference/mcp-tools/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/reference/mcp-tools/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/reference/mcp-tools/"/>
@@ -258,7 +258,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/reference/profile-schema/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/reference/profile-schema/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/reference/profile-schema/"/>
@@ -266,7 +266,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/approval-policy/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/approval-policy/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/approval-policy/"/>
@@ -274,7 +274,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/enterprise/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/enterprise/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/enterprise/"/>
@@ -282,7 +282,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/how-it-works/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/how-it-works/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/how-it-works/"/>
@@ -290,7 +290,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/journeys/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/journeys/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/journeys/"/>
@@ -298,7 +298,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/local-inference/"/>
@@ -306,7 +306,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/profiles/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/profiles/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/profiles/"/>
@@ -314,7 +314,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/user-guide/runtimes/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/runtimes/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/runtimes/"/>
@@ -322,7 +322,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/"/>
@@ -330,7 +330,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/contributing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/contributing/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/contributing/"/>
@@ -338,7 +338,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/security-model/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/security-model/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/security-model/"/>
@@ -346,7 +346,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/"/>
@@ -354,7 +354,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/architecture/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/architecture/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/architecture/"/>
@@ -362,7 +362,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/decisions/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/decisions/"/>
@@ -370,7 +370,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/performance-backlog/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/performance-backlog/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/performance-backlog/"/>
@@ -378,7 +378,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/daemon-ipc/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/daemon-ipc/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/daemon-ipc/"/>
@@ -386,7 +386,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/embedded-runtime/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/embedded-runtime/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/embedded-runtime/"/>
@@ -394,7 +394,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/graph-engine/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/graph-engine/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/graph-engine/"/>
@@ -402,7 +402,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/local-inference/"/>
@@ -410,7 +410,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/mcp-sdk-v2/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/mcp-sdk-v2/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/mcp-sdk-v2/"/>
@@ -418,7 +418,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/view-toolchain/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/view-toolchain/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/view-toolchain/"/>
@@ -426,7 +426,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/poc/windows-packaging/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/poc/windows-packaging/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/windows-packaging/"/>
@@ -434,7 +434,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/app-runtime/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/app-runtime/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/app-runtime/"/>
@@ -442,7 +442,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/daemon-cli/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/daemon-cli/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/daemon-cli/"/>
@@ -450,7 +450,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/document-state/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/document-state/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/document-state/"/>
@@ -458,7 +458,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/integration-deployment/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/integration-deployment/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/integration-deployment/"/>
@@ -466,7 +466,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/knowledge-model/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/knowledge-model/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/knowledge-model/"/>
@@ -474,7 +474,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/local-inference/"/>
@@ -482,7 +482,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/mcp-surface/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/mcp-surface/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/mcp-surface/"/>
@@ -490,7 +490,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/migration-1x/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/migration-1x/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/migration-1x/"/>
@@ -498,7 +498,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/poc-plan/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/poc-plan/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/poc-plan/"/>
@@ -506,7 +506,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/profiles/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/profiles/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/profiles/"/>
@@ -514,7 +514,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/repository/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/repository/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/repository/"/>
@@ -522,7 +522,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/safety-policy/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/safety-policy/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/safety-policy/"/>
@@ -530,7 +530,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/testing-validation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/testing-validation/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/testing-validation/"/>
@@ -538,7 +538,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/developer/v2/specs/workflows/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/developer/v2/specs/workflows/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/workflows/"/>
@@ -546,7 +546,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/getting-started/configuration/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/getting-started/configuration/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/configuration/"/>
@@ -554,7 +554,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/getting-started/installation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/installation/"/>
@@ -562,7 +562,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/getting-started/quickstart/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/getting-started/quickstart/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/quickstart/"/>
@@ -570,7 +570,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/reference/mcp-tools/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/reference/mcp-tools/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/reference/mcp-tools/"/>
@@ -578,7 +578,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/reference/profile-schema/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/reference/profile-schema/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/reference/profile-schema/"/>
@@ -586,7 +586,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/approval-policy/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/approval-policy/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/approval-policy/"/>
@@ -594,7 +594,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/enterprise/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/enterprise/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/enterprise/"/>
@@ -602,7 +602,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/how-it-works/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/how-it-works/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/how-it-works/"/>
@@ -610,7 +610,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/journeys/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/journeys/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/journeys/"/>
@@ -618,7 +618,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/local-inference/"/>
@@ -626,7 +626,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/profiles/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/profiles/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/profiles/"/>
@@ -634,7 +634,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/fr/user-guide/runtimes/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="fr" href="https://reboulip.github.io/telcontar/fr/user-guide/runtimes/"/>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/runtimes/"/>
@@ -642,7 +642,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/"/>
@@ -650,7 +650,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/contributing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/contributing/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/contributing/"/>
@@ -658,7 +658,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/security-model/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/security-model/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/security-model/"/>
@@ -666,7 +666,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/"/>
@@ -674,7 +674,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/architecture/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/architecture/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/architecture/"/>
@@ -682,7 +682,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/decisions/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/decisions/"/>
@@ -690,7 +690,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/performance-backlog/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/performance-backlog/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/performance-backlog/"/>
@@ -698,7 +698,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/daemon-ipc/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/daemon-ipc/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/daemon-ipc/"/>
@@ -706,7 +706,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/embedded-runtime/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/embedded-runtime/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/embedded-runtime/"/>
@@ -714,7 +714,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/graph-engine/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/graph-engine/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/graph-engine/"/>
@@ -722,7 +722,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/local-inference/"/>
@@ -730,7 +730,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/mcp-sdk-v2/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/mcp-sdk-v2/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/mcp-sdk-v2/"/>
@@ -738,7 +738,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/view-toolchain/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/view-toolchain/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/view-toolchain/"/>
@@ -746,7 +746,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/poc/windows-packaging/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/poc/windows-packaging/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/poc/windows-packaging/"/>
@@ -754,7 +754,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/app-runtime/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/app-runtime/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/app-runtime/"/>
@@ -762,7 +762,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/daemon-cli/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/daemon-cli/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/daemon-cli/"/>
@@ -770,7 +770,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/document-state/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/document-state/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/document-state/"/>
@@ -778,7 +778,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/integration-deployment/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/integration-deployment/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/integration-deployment/"/>
@@ -786,7 +786,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/knowledge-model/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/knowledge-model/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/knowledge-model/"/>
@@ -794,7 +794,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/local-inference/"/>
@@ -802,7 +802,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/mcp-surface/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/mcp-surface/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/mcp-surface/"/>
@@ -810,7 +810,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/migration-1x/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/migration-1x/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/migration-1x/"/>
@@ -818,7 +818,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/poc-plan/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/poc-plan/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/poc-plan/"/>
@@ -826,7 +826,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/profiles/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/profiles/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/profiles/"/>
@@ -834,7 +834,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/repository/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/repository/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/repository/"/>
@@ -842,7 +842,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/safety-policy/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/safety-policy/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/safety-policy/"/>
@@ -850,7 +850,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/testing-validation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/testing-validation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/testing-validation/"/>
@@ -858,7 +858,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/developer/v2/specs/workflows/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/developer/v2/specs/workflows/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/developer/v2/specs/workflows/"/>
@@ -866,7 +866,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/getting-started/configuration/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/configuration/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/getting-started/configuration/"/>
@@ -874,7 +874,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/getting-started/installation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/installation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/getting-started/installation/"/>
@@ -882,7 +882,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/getting-started/quickstart/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/getting-started/quickstart/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/getting-started/quickstart/"/>
@@ -890,7 +890,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/reference/mcp-tools/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/reference/mcp-tools/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/reference/mcp-tools/"/>
@@ -898,7 +898,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/reference/profile-schema/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/reference/profile-schema/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/reference/profile-schema/"/>
@@ -906,7 +906,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/approval-policy/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/approval-policy/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/approval-policy/"/>
@@ -914,7 +914,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/enterprise/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/enterprise/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/enterprise/"/>
@@ -922,7 +922,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/how-it-works/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/how-it-works/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/how-it-works/"/>
@@ -930,7 +930,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/journeys/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/journeys/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/journeys/"/>
@@ -938,7 +938,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/local-inference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/local-inference/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/local-inference/"/>
@@ -946,7 +946,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/profiles/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/profiles/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/profiles/"/>
@@ -954,7 +954,7 @@
     </url>
     <url>
         <loc>https://reboulip.github.io/telcontar/de/user-guide/runtimes/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="de" href="https://reboulip.github.io/telcontar/de/user-guide/runtimes/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://reboulip.github.io/telcontar/user-guide/runtimes/"/>

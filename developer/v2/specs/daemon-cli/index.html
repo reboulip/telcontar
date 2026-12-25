@@ -1739,6 +1739,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tct-rename" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tct rename
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tct-app" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2721,7 +2732,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>plan.amend</code></td>
 <td><code>plan_id</code>, <code>revision</code>, <code>remove</code> (operation numbers), <code>retarget</code> (<code>{seq, dest_dir}</code>, moves only), <code>via</code></td>
-<td><code>plan_id</code>, <code>revision</code>, <code>state</code> (write; a person or a view)</td>
+<td><code>plan_id</code>, <code>revision</code>, <code>state</code> (write; a person or a view). In a placement plan, removing a document's move also drops its rename</td>
 </tr>
 <tr>
 <td><code>plan.reject</code></td>
@@ -2765,7 +2776,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <code>rejected</code>, <code>folders</code>, <code>approval</code> and <code>intents</code>.</p>
 <ul>
 <li><code>approval</code> is <code>{mode, required, decided}</code>. <code>decided</code> is true when every operation carries out a
-  decision the user took.</li>
+  decision the user took (see <a href="../safety-policy/#decided-plans">Decided plans</a>).</li>
 <li><code>intents</code> describes a plan under a taxonomy: per category <code>{category, name, folder, definition, why,
   unless, documents}</code>, the largest first.</li>
 </ul>
@@ -2793,7 +2804,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>policy.propose</code></td>
 <td><code>policy</code>, <code>rationale</code> (1 to 500 characters)</td>
-<td><code>version</code>, <code>digest</code>, <code>status</code>, <code>created</code> (write, any caller)</td>
+<td><code>version</code>, <code>digest</code>, <code>status</code>, <code>created</code> (write, any caller). <code>policy.structure</code> is optional; the server sets <code>policy.naming.lang</code>. With a naming, also <code>examples</code> (at most 3 <code>{path, name, confidence}</code>; <code>name</code> empty when the text is withheld from the caller), <code>to_rename</code> and <code>left_aside</code> (counts of <code>missing_field</code>, <code>not_sure</code>, <code>invalid_name</code>)</td>
 </tr>
 <tr>
 <td><code>policy.approve</code></td>
@@ -2806,9 +2817,14 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <td><code>revoked</code>, the version numbers (write, any caller)</td>
 </tr>
 <tr>
+<td><code>naming.apply</code></td>
+<td><code>limit</code> (0 to 50, default 10: the least sure names listed)</td>
+<td><code>pattern</code>, <code>version</code>, <code>renames</code>, <code>left_aside</code>, <code>remaining</code>, <code>least_sure</code>, <code>plan_id</code>, <code>approval_required</code>, <code>state</code>, <code>job_id</code> (write, any caller). Makes a plan of renames for the documents whose name does not follow the convention in force and whose fields are sure enough, archive folders left out; it applies the plan when the approval mode allows, else the plan waits. <code>invalid_argument</code> (<code>no_naming_convention</code>) with none in force</td>
+</tr>
+<tr>
 <td><code>kb.policy</code></td>
-<td><code>version</code> (default: in force, else newest)</td>
-<td><code>version</code> (0: none), <code>mode</code>, <code>approved</code> (the version in force here, or null), <code>digest</code>, <code>policy</code>, <code>versions</code>, <code>problems</code>, <code>note</code></td>
+<td><code>version</code> (default: in force, else newest), <code>effect</code> (default false)</td>
+<td><code>version</code> (0: none), <code>mode</code>, <code>approved</code> (the version in force here, or null), <code>digest</code>, <code>policy</code>, <code>versions</code>, <code>problems</code>, <code>note</code>. With <code>effect</code>, for a proposed policy with a naming, also <code>examples</code>, <code>to_rename</code> and <code>left_aside</code>, as in <code>policy.propose</code></td>
 </tr>
 </tbody>
 </table>
@@ -2842,7 +2858,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>review.get</code></td>
 <td><code>batch_id</code> (a run id), <code>offset</code>, <code>limit</code> (1 to 2,000, default 200)</td>
-<td><code>batch_id</code>, <code>kind</code> (<code>ventilation</code>), <code>total</code>, <code>rows</code> (each <code>{doc_id, path, title, proposal, alternatives, decided, sure, note}</code>, <code>sure</code> when the run filed it without the user, the undecided and least sure first, what the user already chose last), <code>options</code>. Read-only; the review view calls it</td>
+<td><code>batch_id</code>, <code>kind</code> (<code>ventilation</code>), <code>total</code>, <code>rows</code> (each <code>{doc_id, path, title, proposal, alternatives, decided, sure, note}</code>, <code>sure</code> by the same rule as <code>placement.plan</code> (under the filing rules in force, a filing that does not conform is not sure; without them, the stage of the run decides), the rows that are not sure and the least sure first, what the user already chose last), <code>options</code>. Read-only; the review view calls it</td>
 </tr>
 <tr>
 <td><code>review.decide</code></td>
@@ -2857,7 +2873,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>placement.plan</code></td>
 <td><code>run_id</code> (default: the newest), <code>rationale</code> (1 to 500 characters)</td>
-<td>the same as <code>plan.create</code>, <code>remaining</code> and <code>unsure</code> (write; a plan of the decided documents, at most 10,000 operations; <code>remaining</code> counts the documents left for the next plan, made after this one is applied; <code>unsure</code> counts the decided documents left out because they are below the policy threshold, in <code>policy</code> mode with a policy in force for the run's taxonomy version, Phase 37; with nothing sure, <code>invalid_argument</code> with <code>data.reason</code> <code>nothing_to_do</code> and <code>data.unsure</code>)</td>
+<td>the same as <code>plan.create</code>, <code>remaining</code> and <code>unsure</code> (write; a plan of the decided documents, at most 10,000 operations, with a <code>rename</code> for each filed document when the approved policy has a naming and its fields are sure enough; <code>remaining</code> counts the documents left for the next plan, made after this one is applied; <code>unsure</code> counts the decided documents left out because they are below the policy threshold, in <code>policy</code> mode with a policy in force for the run's taxonomy version, Phase 37; with nothing sure, <code>invalid_argument</code> with <code>data.reason</code> <code>nothing_to_do</code> and <code>data.unsure</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -2930,8 +2946,8 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 </tr>
 <tr>
 <td><code>kb.export</code></td>
-<td><code>registers</code>, <code>folder</code>, <code>rationale</code> (at most 500 characters)</td>
-<td><code>files</code> (each <code>{name, path, outcome}</code>), <code>plan_id</code> (write)</td>
+<td><code>registers</code>, <code>folder</code>, <code>refresh</code>, <code>rationale</code> (at most 500 characters)</td>
+<td><code>files</code> (each <code>{name, path, outcome, added}</code>), <code>plan_id</code> (write)</td>
 </tr>
 </tbody>
 </table>
@@ -2959,7 +2975,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>view.act</code></td>
 <td><code>view</code>, <code>id</code>, <code>action</code>, <code>args</code>, <code>token</code></td>
-<td>the same, after the act (write). An <code>mcp:*</code> actor needs the bridge token to act</td>
+<td>the same, after the act (write), plus <code>then</code>: what the second command of an action answered (the policy view's <code>rename</code>), else null. An <code>mcp:*</code> actor needs the bridge token to act</td>
 </tr>
 </tbody>
 </table>
@@ -3077,7 +3093,7 @@ model never chooses where its own calls go or with which key, and never starts a
 <tr>
 <td><code>runtime.chats</code></td>
 <td>—</td>
-<td><code>chats</code>: <code>chat_id</code>, <code>title</code> (the user's first line), <code>updated_at</code>, the last 30, newest first</td>
+<td><code>chats</code>: <code>chat_id</code>, <code>title</code> (the user's first line), <code>updated_at</code>, <code>running</code>; the last 30, newest first, preceded by the conversations with a turn running (<code>running</code> true), a new one whose first turn still runs included</td>
 </tr>
 <tr>
 <td><code>runtime.chat_get</code></td>
@@ -3091,8 +3107,9 @@ local-only and the embedded client is not declared local. <code>model_unavailabl
 For <code>runtime.serve</code> also <code>kb_read_only</code>, and <code>job_running</code> while an <code>analyze</code>, <code>scan</code>, <code>plan_apply</code> or
 <code>runtime_serve</code> job runs; <code>kb.analyze</code> and <code>plan.apply</code> also wait for a <code>runtime_serve</code> job.</p>
 <p><strong><code>runtime.serve</code></strong> stops at <code>min(2 × budget_tokens, cap_tokens)</code>; a <code>cap_tokens</code> of 0 is no cap. The
-<code>ServeReport</code> is <code>worklist_id</code>, <code>batches</code>, <code>items</code>, <code>remaining</code>, <code>failed</code> (documents the model could not
-finish, offered again by the next run), <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>total_tokens</code>,
+<code>ServeReport</code> is <code>worklist_id</code>, <code>batches</code>, <code>items</code> (documents the model is done with, the failed ones
+included; one that a stop cut is not), <code>remaining</code>, <code>failed</code> (distinct documents the model could not
+finish), <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>total_tokens</code>,
 <code>limit_tokens</code>, <code>stopped</code> (<code>done</code>, <code>limit</code>, <code>error</code> when the provider keeps refusing, or <code>cancelled</code>)
 and <code>price_usd</code> (at the user's price, else null). The language of a run is the base's pin, else the
 user's, else <code>en</code>. The job reports its progress (<code>done</code>, <code>total</code>: documents, each counted once). After
@@ -3156,7 +3173,7 @@ reads, because the app polls:</p>
 <tr>
 <td><code>setup.apply</code></td>
 <td><code>answers</code>, <code>key</code>, <code>digest</code></td>
-<td>exclusive job <code>setup</code>; its result is <code>{steps}</code> (write, user only)</td>
+<td>exclusive job <code>setup</code>; its result is <code>{steps, kb_id}</code>, <code>kb_id</code> being the base of the answers that the job opened, else null (write, user only)</td>
 </tr>
 </tbody>
 </table>
@@ -3347,7 +3364,8 @@ because it has win_arm64 wheels and raises no noise on reads). A base opened lat
 the next 0.2 s tick.</p>
 <ul>
 <li><code>.tct/</code> is filtered out: a scan writes there, and watching it would be a loop.</li>
-<li>A batch of changes closes after <code>[daemon] watch_debounce</code> seconds of quiet (default 2.0). It marks the
+<li>A batch of changes closes after half a second of quiet, or about <code>[daemon] watch_debounce</code> seconds (default 2.0) after its first
+  change. It marks the
   base dirty (<code>dirty_kbs</code> in <code>daemon.status</code>) and emits <code>kb.dirty {kb, at, changes, reason}</code>. The MCP
   facade turns it into an update of <code>tct://kb/status</code>.</li>
 <li>It then starts <code>kb.scan</code> with the actor <code>daemon</code>, unless the base's <code>kb.toml</code> says
@@ -3488,6 +3506,10 @@ with "no" as the default, and have no <code>--yes</code>. Without a terminal, or
 <td>file documents with the local stages (below)</td>
 </tr>
 <tr>
+<td><code>tct rename [--pattern P]</code></td>
+<td>rename the documents by the naming convention of the base (below)</td>
+</tr>
+<tr>
 <td><code>tct export [register]... [--to FOLDER]</code></td>
 <td>write the registers (<code>kb.export</code>); <code>--to</code> drafts a plan. See <a href="../repository/#derived-registers-tctnotesregisters">Repository</a></td>
 </tr>
@@ -3616,7 +3638,8 @@ skill <code>tct-analyse-document</code>.</p>
 the <code>blocked</code> count are those of that runtime (<code>tct ventilate --llm</code> does the same). The command prints on stderr how many
 documents the model will read, the tokens, the price, and where it stops (twice that, or the cap of the
 base), then asks "Run the model now?" (default no). It calls <code>runtime.serve</code>, waits and prints what the
-model read. When the limit stopped it, run the command again to go on. <code>--json</code> gains <code>served</code>, the
+model read (<code>items</code> less <code>failed</code>), then how many documents could not be finished. When the limit
+stopped it, run the command again to go on. <code>--json</code> gains <code>served</code>, the
 <code>ServeReport</code>.</p>
 <ul>
 <li><code>--yes</code> answers the question, for scheduled tasks. Without a terminal and without <code>--yes</code>, it exits 3
@@ -3627,12 +3650,22 @@ model read. When the limit stopped it, run the command again to go on. <code>--j
 <p><code>tct ventilate [--path PREFIX] [--calibrate] [--llm] [--yes]</code> runs <code>placement.suggest</code>, drafts
 <code>placement.plan</code>, previews it, and applies it <strong>only when the preview needs no approval</strong>. It never
 approves: otherwise it exits 3 (<code>person_needed</code>, <code>data.plan_id</code>) and the plan waits. It prints the
+moves and renames of the plan, the
 counts, the operations to check by hand and the <code>tct undo</code> hint. When the plan could not take every
 document, it says how many are left.</p>
+<p>Once the plan is applied, or waits, it calls <code>kb.export</code> with <code>refresh</code> and prints each register that got lines
+or lacks some, then the number of new documents not analysed (<code>kb.status</code>, state <code>new</code>, level <code>L0</code> or <code>L1</code>).
+In <code>--json</code>: <code>registers</code> and <code>not_analysed</code>, under <code>error.data</code> when the plan waits.</p>
 <ul>
 <li><code>--calibrate</code> only measures the thresholds of the stages (<code>placement.calibrate</code>).</li>
 <li><code>--llm</code> also serves the undecided documents with the embedded runtime, as <code>tct analyze --run</code> does.</li>
 </ul>
+<h3 id="tct-rename"><code>tct rename</code><a class="headerlink" href="#tct-rename" title="Permanent link">&para;</a></h3>
+<p><code>tct rename [--pattern PATTERN]</code> calls <code>naming.apply</code>, waits, and prints the documents renamed, those left as
+they are and why, the least sure names and the <code>tct undo &lt;plan_id&gt;</code> hint. When the plan waits, it exits 3
+(<code>person_needed</code>, <code>data.plan_id</code>). With <code>--pattern</code>, unless that pattern is already in force, it first
+proposes the convention, shows examples and counts, asks "Approve this naming convention?" (default no) and
+approves it. That needs a terminal (else exit 3, <code>person_needed</code>); there is no <code>--yes</code>.</p>
 <h3 id="tct-app"><code>tct app</code><a class="headerlink" href="#tct-app" title="Permanent link">&para;</a></h3>
 <p>It calls <code>app.link</code>, so it needs the daemon (<code>not_supported</code> with <code>--in-process</code>). With a base (the
 current folder or <code>--kb</code>), the app opens on its dashboard; else on the list of bases.</p>

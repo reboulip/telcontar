@@ -2203,15 +2203,16 @@ click opens the record or the passage. It is read-only. See <a href="../mcp-surf
 <li>the cost and the duration are announced before any bulk action (APP-05).</li>
 </ul>
 <p><strong>Bases.</strong> The list of <code>kb.list</code>; a base whose folder is missing is shown but cannot be opened. "New
-base" takes an absolute folder path, a name and a built-in profile, then runs <code>kb.init</code>, <code>kb.open</code> and
-<code>kb.scan</code>. A 1.x folder gets an offer to migrate it (<code>kb.migrate</code>), then the scan.
+base" takes an absolute folder path, a name and a built-in profile, then runs <code>kb.init</code>, <code>kb.open</code> (by
+the folder: an id is known only once its base was opened) and <code>kb.scan</code>. A 1.x folder gets an offer to
+migrate it (<code>kb.migrate</code>), then the scan.
 On Windows, "Choose the folder…" under the path field opens the system's folder dialog
 (<code>kb.pick_folder</code>) and fills the path; the setup wizard has the same button. Elsewhere, or when the dialog
 fails, the user types the path.</p>
 <p><strong>Protected folder.</strong> When a call, or the job it asks about, fails with <code>write_refused</code> and
 <code>can_allow</code>, the app shows the panel that runs <code>kb.allow_folders</code> (see <a href="../daemon-cli/#install-and-run"><code>tct
 allow-folders</code></a>). It shows at the top of any screen of an open base,
-until the user goes to another base; the bases screen shows its own, for a new base.</p>
+until the user goes to another screen or another base; the bases screen shows its own, for a new base.</p>
 <p><strong>Journal.</strong> The applied plans with an Undo button, the trash batches with a Restore button, and the base
 history, 50 events a page. There is no purge: it stays in the terminal, with its confirmation.</p>
 <p><strong>Settings</strong> (route <code>#/&lt;kb or -&gt;/settings</code>) holds:</p>
@@ -2235,7 +2236,10 @@ generated from the header schema (<code>profile.get</code>'s <code>json_schema</
 for the fields and with folded lists, and a Markdown text area for the
 body, with Save (<code>profile.save</code>). It says whether the base uses its own profile or that saving
 creates <code>.tct/profile.md</code> extending the built-in one, and shows a <code>stale_digest</code> message or the list
-of <code>profile_validation</code> errors (pointer and message). Details:
+of <code>profile_validation</code> errors (pointer and message). Text not saved is kept when the user leaves the
+screen, and is back on the next visit, as long as the app's page is not reloaded. It keeps the digest
+of the file it was written on, so a file changed since is not overwritten (<code>stale_digest</code>; the next
+visit then shows the new file). Details:
 <a href="../profiles/#rules">Profiles</a>. The placeholder screen is gone: every screen is built.</p>
 <h2 id="shared-views-app-02">Shared views (APP-02)<a class="headerlink" href="#shared-views-app-02" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2253,18 +2257,26 @@ approval (on the plan page), the taxonomy editor and the batch review of a place
 choice and a button sends it, so a keyboard user passing through the options sends nothing. On the local page every act counts as the user's (an
 accepted risk, see the <a href="../../../security-model/">security model</a>, section 8). The check of the
 views in Claude Desktop is left to gate G4.</em></p>
+<p><em>The review page (<code>views/review/</code>) serves a placement run, capitalisation and bundles. A gesture on a row
+only ticks it, and one button at the bottom saves; see <a href="../mcp-surface/#mcp-apps">MCP surface</a>.</em></p>
 <p><em>The dashboard (Phase 37, AL2a; <code>views/dashboard/</code>) is a page of its own: <code>VIEWS["dashboard"]</code> loads
 <code>kb.status</code>, has the id <code>current</code> and no action.</em> It shows the base's name, the live documents, the last scan, the running jobs, the reliability of the whole base, a treemap of the folders
 (d3-hierarchy <code>stratify</code> and <code>treemap</code>: a folder's own value is its documents minus those of the
-sub-folders shown; depth capped at 3; colour from dark at 0 to silver at 1, an empty dashed box when not measured; no
-map with no folder or with more than 500 rows), a table of the same folders, folded under the map
+sub-folders shown; the documents at the root of the base have their own box, "Not in a folder", from
+<code>reliability.at_root</code>; two levels at a time; colour from dark at 0 to silver at 1, an empty dashed box when not measured; a title takes as many lines as its box allows; no
+map with no live document or with more than 500 rows), a table of the same rows, folded under the map
 (the accessible path: the first 500 rows, with a warning beyond) and the next-step suggestions with
-their command, in the user's language. In the app only, the plans and the policy that wait for the
+their command, in the user's language. A click on a folder of the map, or on its row, shows the inside of that folder in
+both (a folder that holds none opens the one it is in), and a path above the map leads back. When the map is drawn and a folder has knowledge units, a "Size of
+the boxes" switch makes the areas follow the documents (the default) or the units; a folder with none of
+what is counted has no box. With units, the table also has their column. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts <code>kb.scan</code> and waits for the job (<code>job_running</code> gives a "try
-again" message); a view in a conversation has no scan button.</p>
+again" message); a view in a conversation has no scan button. In the app only, between the next steps and
+the map, "Ask the assistant" lists the eight journeys by title (<code>views/app/journeys.jsx</code>, the list the
+Conversations screen uses too); each opens that screen on the journey.</p>
 <p><strong>Analysis panel</strong> (app only, <code>views/app/Analysis.jsx</code>). "Analyse the documents", beside "Scan now",
 opens it at <code>#/&lt;kb&gt;/dashboard/analyse</code>; so do the analysis suggestions (<code>tct analyze</code>) and an entry
-in the dialogue's list of journeys.</p>
+in the list of journeys of the Conversations screen.</p>
 <ol>
 <li><strong>Choose</strong> an excerpt (<code>L2</code>) or the full documents (<code>L3</code>). Without an active provider that has a key,
    the panel sends the user to the settings.</li>
@@ -2272,9 +2284,10 @@ in the dialogue's list of journeys.</p>
 <li><strong>Agree:</strong> the documents to read, the tokens, the price at the user's price if set, and the counts
    left out (<code>blocked</code>, <code>failed</code>, <code>skipped</code>, <code>duplicate</code>, <code>current</code>). Nothing is sent before "Start".</li>
 <li><strong>Run:</strong> <code>runtime.serve</code> with <code>budget_tokens</code> = the estimate, so the run stops at twice that or at
-   the cap. The panel shows the progress, and "Stop" calls <code>job.cancel</code>.</li>
-<li><strong>Report:</strong> how it ended, the documents read and left, the tokens and price spent, and "Go on" when
-   it did not finish or a document failed.</li>
+   the cap. The panel shows the progress, and "Stop" calls <code>job.cancel</code>; if that call fails, the user
+   can press it again.</li>
+<li><strong>Report:</strong> how it ended, the documents read, not finished and left, the tokens and price spent, and
+   "Go on" when the run did not end by itself (<code>stopped</code> is not <code>done</code>).</li>
 </ol>
 <p>The jobs run in the daemon: on coming back, or after a reload while one runs, the panel finds them.
 An analysis prepared elsewhere (it may serve a placement) shows its progress only. The dashboard
@@ -2338,11 +2351,14 @@ CLI</a>; the command in <a href="../daemon-cli/#tct-app"><code>tct app</code></a
   <code>kb.open</code> of the route's base.</li>
 <li><strong>Built screens.</strong> <em>Plans</em> lists draft and previewed plans (<code>plan.list</code>) and the newest proposed
   policy, and opens them in the existing plan or policy view; the plans the user rejected are in a
-  fold, for they do not wait any more. <em>Reviews</em> lists placement runs and
+  fold, for they do not wait any more. With nothing to approve, a button starts the filing journey. The
+  page of an applied or partly applied plan has an <strong>Undo</strong> button (<code>plan.undo</code>; a refusal is shown on the
+  page). Only the app has it: a view inside a conversation, or opened from a link, cannot undo, which is a
+  user-only command. <em>Reviews</em> lists placement runs and
   bundles (from <code>kb.log</code>), the capitalisation choices and the bundles to validate in one batch, and
   opens the existing review, batch or bundle view. A placement run shows how many of its documents
   still wait; a run whose documents are all in newer runs is in a fold. A long group shows its first
-  eight rows, so that the buttons stay near when a conversation unrolls the whole view. <em>Taxonomy</em> embeds the taxonomy editor. <em>Bases</em>, <em>Dashboard</em> and <em>Journal</em> are built in AL2a
+  eight rows, so that the buttons stay near when a conversation unrolls the whole view. <em>Taxonomy</em> embeds the taxonomy editor; with no taxonomy yet, a button starts the taxonomy journey. <em>Bases</em>, <em>Dashboard</em> and <em>Journal</em> are built in AL2a
   and <em>Settings</em> with the profile editor in AL2b (see <a href="#seven-screens-app-01">Seven screens</a>); no
   placeholder is left. The dialogue screen is built in AL12; <code>SCREENS</code> is now bases, dashboard,
   dialogue, plans, taxonomy, reviews, journal, settings (the dialogue needs a base).</li>
@@ -2369,7 +2385,9 @@ deployment</a>). <em>Code: <code>views/app/Setup.jsx</code>.</em></p>
   with what the form holds. Nothing is stored.</li>
 <li><strong>Progress.</strong> While the job runs, the page lists the steps that change something: done, in progress or
   to do (<code>progress</code> of the job counts them).</li>
-<li><strong>Done.</strong> The last screen shows the estimate of the discovery and the notes of the final check.</li>
+<li><strong>Done.</strong> The last screen shows the estimate of the discovery and the notes of the final check.
+  Finishing opens the dashboard of the base of the answers (<code>kb_id</code> in the job's result); without one,
+  a run started from Settings goes back to Settings.</li>
 </ul>
 <h2 id="languages-app-06-q-25">Languages (APP-06, Q-25)<a class="headerlink" href="#languages-app-06-q-25" title="Permanent link">&para;</a></h2>
 <p>The interface, the prompts, the messages and the generated texts exist in English, French and German. The
@@ -2478,9 +2496,10 @@ parameters, the refusals and the <code>ServeReport</code> are in <a href="../dae
   begins. In a trial with a fake provider that takes 0.3 s an answer (<code>sirh</code> S, a limit of 200,000 tokens,
   15 documents), 4 at once took 7.0 s against 14.8 s, with the same tokens per document. No real provider
   has been measured yet (Gate G6).</li>
-<li><strong>Estimate.</strong> <code>(requests − 1) × input_tokens + requests × items × 4,000 + output_tokens</code>, with 3
-  requests per document (8 at <code>L3</code>). The 4,000 tokens cover the skill, the profile (or the categories), the
-  server instructions and the tool schemas: about 3,300 measured with the shipped skills and profiles.
+<li><strong>Estimate.</strong> <code>(requests − 1) × input_tokens + requests × items × (3,500 + reference) + output_tokens</code>,
+  with 3 requests per document (8 at <code>L3</code>). The 3,500 tokens cover the skill, the server instructions and
+  the tool schemas (about 3,450 measured at <code>L2</code>). <code>reference</code> is the real length of the profile or the
+  categories that each request sends (characters / 4).
   <code>kb.analyze</code> with <code>embedded</code> puts the figure (<code>runtime_tokens</code>) and its price (<code>runtime_price_usd</code>) in
   the job's estimate; <code>tct analyze --run</code>, <code>tct ventilate --llm</code> and the app's panel use them.</li>
 <li><strong>Limit.</strong> The job stops at twice the agreed estimate, or at <code>cap_tokens</code>, whichever is lower. Run the
@@ -2491,7 +2510,9 @@ parameters, the refusals and the <code>ServeReport</code> are in <a href="../dae
   are in flight: they are stopped, what they spent is counted, and the job ends <code>succeeded</code> with <code>stopped</code>
   <code>cancelled</code>.</li>
 <li><strong>Errors.</strong> A document that the model cannot finish, or that loops past its own request limit, is
-  counted in <code>failed</code>; the worklist offers it again and the run goes on. An error of the provider (rate
+  counted in <code>failed</code>, once whatever the number of tries; the worklist offers it again and the run goes
+  on. <code>items</code> counts the documents the model is done with, the failed ones included; a document that a
+  stop cut is in neither. An error of the provider (rate
   limit, outage, refused key) starts no other document and stops the run with <code>stopped</code> <code>error</code> and the
   report of what was spent. A document that a stop cut off (cancel, limit, provider) gets its reading
   back, so stops never leave it out; one whose request the provider rejected does not.</li>
@@ -2505,7 +2526,7 @@ parameters, the events and the <code>ChatReport</code> are in <a href="../daemon
   <code>discover</code>, <code>taxonomy</code>, <code>ventilate</code>, <code>bundles</code>, <code>capitalise</code>, <code>profile</code>): the turn opens with that prompt, and the
   user's text is its extra instructions. That text may be empty for every journey but <code>ask</code>; the
   conversation then shows the journey's title as the user's words.</li>
-<li><strong>What the turn is told</strong> (<code>chat.INSTRUCTIONS</code>): it is the assistant of the app's Dialogue screen; the
+<li><strong>What the turn is told</strong> (<code>chat.INSTRUCTIONS</code>): it is the assistant of the app's Conversations screen; the
   base is chosen and open, so it leaves <code>kb</code> out and never asks for it; before a question about telcontar
   itself, it loads the skill <code>tct-help</code> and names only the screens and commands listed there (menu and
   settings in the app's language, the screens of the base in the base's); it says that it did something
@@ -2516,14 +2537,16 @@ parameters, the events and the <code>ChatReport</code> are in <a href="../daemon
 <li><strong>Views.</strong> A tool that opens a view gives the browser link, as for any client without views.</li>
 <li><strong>Profile draft.</strong> A <code>profile.check</code> that passes has no page of its own: it travels as the view
   <code>{view: "profile", id: "draft", draft: {header, body, digest}}</code>, in the event and the kept turn. A turn keeps
-  the last one. "Open the profile" fills the editor with it once; only the user's Save writes it.</li>
+  the last one. "Open the profile" fills the editor with it; it then stays as unsaved text (see the
+  profile editor above), and only the user's Save writes it.</li>
 <li><strong>Questions.</strong> A form of the server goes to the user and waits for <code>runtime.answer</code>, 15 minutes at
   most; then it is cancelled. For example, <code>plan_apply</code> sends its approval form: the user accepts, and
   the plan is approved with <code>via</code> <code>elicitation</code>.</li>
 <li><strong>History.</strong> Each conversation is a file, <code>TCT_HOME/kbs/&lt;id&gt;/chats/&lt;chat_id&gt;.json</code>: what the user said
   and saw, and the messages the model needs to go on. The model sees the last 10 whole turns. The files
   hold document text (tool results), so they stay in the user's local state, never in <code>.tct/</code>.
-  <code>runtime.chats</code> lists the last 30, <code>runtime.chat_get</code> gives one back, with its running turn. Nothing
+  <code>runtime.chats</code> lists the last 30, and first those with a turn running, a new conversation whose file
+  is not written yet included; <code>runtime.chat_get</code> gives one back, with its running turn. Nothing
   removes a conversation but <code>tct uninstall --all --remove-data</code>. <em>Code: <code>telcontar/core/chats.py</code>.</em></li>
 <li><strong>Events for a page that polls.</strong> <code>runtime.chat_events {chat_id, since}</code> returns the events from
   <code>since</code> on, and <code>next</code>. The buffer keeps the last 20 chats and 5,000 events per chat. A page that falls
@@ -2531,7 +2554,8 @@ parameters, the events and the <code>ChatReport</code> are in <a href="../daemon
   are in the buffer before its job ends.</li>
 </ul>
 <h3 id="the-dialogue-screen-al12">The dialogue screen (AL12)<a class="headerlink" href="#the-dialogue-screen-al12" title="Permanent link">&para;</a></h3>
-<p>A text box, a "Start from" list (the user's text only, or one of the eight journeys), Send and New chat.
+<p>The screen is named "Conversations" ("Gespräche" in German); its route, ids and skill stay <code>dialogue</code>.
+A text box, a "Start from" list (the user's text only, or one of the eight journeys), Send and New chat.
 The list of journeys also has "Analyse the documents", which opens the dashboard's <a href="#shared-views-app-02">analysis
 panel</a> instead of starting a turn.
 It needs a base. <em>Code: <code>views/app/Dialogue.jsx</code>, <code>SchemaForm.jsx</code>.</em></p>
@@ -2549,10 +2573,18 @@ It needs a base. <em>Code: <code>views/app/Dialogue.jsx</code>, <code>SchemaForm
 <li><strong>Views</strong> open their own screen; the subgraph opens in place, with a Back button. A link in the answer
   to a view of the local page opens the same screen. Any other address stays text: a document can make a
   model write one.</li>
-<li><strong>Back to the conversation.</strong> The other screens of the base have this button while a conversation is
-  open. The screen shows it again as it was, its running turn included. A decision (a taxonomy validated,
-  a plan approved or rejected) leaves its sentence in the text box: the user sends it, because a turn is
-  paid. With no conversation open, the screen lists the past ones.</li>
+<li><strong>Address.</strong> A conversation is at <code>#/&lt;kb&gt;/dialogue/&lt;chat_id&gt;</code>; a new one gets it with its first turn.
+  A journey name in the same place (<code>#/&lt;kb&gt;/dialogue/discover</code>) preselects that journey instead. So the
+  browser's Back returns to the list, and a reload keeps the conversation.</li>
+<li><strong>The list.</strong> Without an id, the screen starts a new conversation and lists the past ones; a row whose
+  turn runs says "Answering now". In a conversation, "All conversations" stays in sight under the header,
+  and it and New chat lead back to the list.</li>
+<li><strong>Leaving</strong> a conversation does not stop its turn. Opening it again shows it as it was, follows the
+  running turn and shows a question that waits.</li>
+<li><strong>Back to the conversation.</strong> A screen reached from a conversation, on the same base, has this button;
+  it stays while the user remains on that screen.</li>
+<li><strong>A decision</strong> (a taxonomy validated, a plan approved or rejected) leaves its sentence in the text box
+  of the last open conversation only: the user sends it, because a turn is paid.</li>
 <li><strong>Questions</strong> show a form built from the schema of the server. A field starts from its <code>default</code>, so
   the box of an approval form starts ticked. Accept sends the form; Decline and Cancel send nothing.</li>
 </ul>

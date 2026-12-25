@@ -774,6 +774,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#claude-desktop-config-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop on Windows: where the config is
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approve-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approve telcontar's tools once
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2155,7 +2177,7 @@ memory, the tools and the guardrails.</p>
 </tr>
 <tr>
 <td>Claude Desktop</td>
-<td><code>claude_desktop_config.json</code> in the <code>Claude</code> folder of your app-data folder (<code>%APPDATA%</code> on Windows, <code>~/Library/Application Support</code> on macOS)</td>
+<td><code>claude_desktop_config.json</code> in the <code>Claude</code> folder of your app-data folder (<code>%APPDATA%</code> on Windows, <code>~/Library/Application Support</code> on macOS; some Windows installs use <a href="#claude-desktop-config-windows">another folder</a>)</td>
 </tr>
 <tr>
 <td>VS Code</td>
@@ -2191,6 +2213,22 @@ through it. For Claude Code and opencode, <code>tct install</code> prints deny r
 <li>The config formats come from each vendor's documentation. opencode's is confirmed on Windows; a
   first real install confirms the others.</li>
 </ul>
+<h3 id="claude-desktop-config-windows">Claude Desktop on Windows: where the config is<a class="headerlink" href="#claude-desktop-config-windows" title="Permanent link">&para;</a></h3>
+<p>Some Windows installs of Claude Desktop, the Microsoft Store version among them, do not read
+<code>%APPDATA%\Claude</code>. <code>tct install</code> finds the folder by itself: it takes the first of these that
+exists.</p>
+<ol>
+<li><code>%LOCALAPPDATA%\Claude-Data\claude_&lt;id&gt;\</code></li>
+<li><code>%LOCALAPPDATA%\Packages\Claude_&lt;id&gt;\LocalCache\Roaming\Claude\</code></li>
+<li>else <code>%APPDATA%\Claude\</code></li>
+</ol>
+<h3 id="approve-tools">Approve telcontar's tools once<a class="headerlink" href="#approve-tools" title="Permanent link">&para;</a></h3>
+<p>Claude Desktop asks before it uses a tool for the first time. In the settings of the extension or
+connector, you can set each tool to always be allowed. We recommend it for the tools that only read
+(telcontar marks them as read-only). For the others, the choice is yours: this setting does not
+change telcontar's own <a href="../approval-policy/">approval of plans</a>, so a plan that needs your approval
+still waits for it. In Claude Code, a permission rule in its settings names a tool as
+<code>mcp__telcontar__&lt;tool&gt;</code>.</p>
 <h2 id="disconnect-a-runtime">Disconnect a runtime<a class="headerlink" href="#disconnect-a-runtime" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>tct<span class="w"> </span>uninstall<span class="w"> </span>claude-code
 </code></pre></div>
@@ -2232,7 +2270,7 @@ rights.</p>
 </tr>
 <tr>
 <td><strong>Discover this folder</strong></td>
-<td>makes the folder a base if no base holds it, scans it, and opens the app's dialogue on discovery</td>
+<td>makes the folder a base if no base holds it, scans it, and opens the app's conversations on discovery</td>
 </tr>
 <tr>
 <td><strong>Ventilate new files</strong></td>

@@ -1445,6 +1445,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#placement_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        placement_review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#placement_plan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1571,6 +1582,17 @@
     <span class="md-ellipsis">
       
         capitalise_set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#capitalise_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        capitalise_review
       
     </span>
   </a>
@@ -2774,8 +2796,8 @@ to see the base; for the model's own answers, <code>kb_status</code> is the tool
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#mcp-apps">MCP Apps</a>.</li>
 </ul>
 <h3 id="kb_read"><code>kb_read</code><a class="headerlink" href="#kb_read" title="Permanent link">&para;</a></h3>
-<p>What the resource <code>tct://kb/&lt;view&gt;</code> gives, as a tool: most clients do not show resources to the
-model. The status and the history have their own tools, <code>kb_status</code> and <code>kb_log</code>.</p>
+<p>Read one view of the base. This is the first way to read it, because most clients show no resource
+to the model; the resource <code>tct://kb/&lt;view&gt;</code> is the other one. The status and the history have their own tools, <code>kb_status</code> and <code>kb_log</code>.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>view</code> (<code>profile</code>, <code>taxonomy</code>, <code>readme</code>, <code>glossary</code>, <code>memory</code>, <code>check</code> or <code>policy</code>),
   <code>kb?</code>.</li>
@@ -3054,12 +3076,11 @@ view (<code>ui://tct/taxonomy</code>).</p>
 </ul>
 <h3 id="placement_suggest"><code>placement_suggest</code><a class="headerlink" href="#placement_suggest" title="Permanent link">&para;</a></h3>
 <p>Propose a category of the taxonomy for each document; nothing moves. Without <code>run_id</code>, it starts a
-job whose result has the <code>run_id</code>. With <code>run_id</code>, it returns a page of the proposals and opens the
-review view (<code>ui://tct/review</code>).</p>
+job whose result has the <code>run_id</code>. With <code>run_id</code>, it returns a page of the proposals.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>run_id?</code>, <code>selection?</code>, <code>taxonomy_version?</code>, <code>undecided_only?</code>, <code>offset?</code>, <code>limit?</code>
   (default 100), <code>kb?</code>.</li>
-<li><strong>Annotations:</strong> write, idempotent. A job without <code>run_id</code>. Opens a view.</li>
+<li><strong>Annotations:</strong> write, idempotent. A job without <code>run_id</code>.</li>
 <li><strong>Result:</strong> <code>{job_id}</code> or <code>{page}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
 </ul>
@@ -3068,15 +3089,25 @@ review view (<code>ui://tct/review</code>).</p>
 confirmed placement is never replaced.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>placements</code>, <code>source?</code> (<code>model</code> or <code>human</code>), <code>run_id?</code>, <code>model?</code>, <code>kb?</code>.</li>
-<li><strong>Annotations:</strong> write, idempotent. Opens the review view with a <code>run_id</code>.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
 <li><strong>User:</strong> send <code>source: human</code> only for a choice the user just made in this conversation. It is
   stored as their word.</li>
 <li><strong>Result:</strong> <code>{written, unchanged, dropped}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
 </ul>
+<h3 id="placement_review"><code>placement_review</code><a class="headerlink" href="#placement_review" title="Permanent link">&para;</a></h3>
+<p>Once the last batch of a run is recorded: open the review (<code>ui://tct/review</code>), where the user
+confirms the proposals or changes them. Call it once per run, then <code>placement_plan</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>run_id</code>, <code>offset?</code>, <code>limit?</code> (1 to 200; default 50), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. Opens a view.</li>
+<li><strong>Result:</strong> <code>{batch_id, kind, total, rows, options}</code>, the least sure first.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
+</ul>
 <h3 id="placement_plan"><code>placement_plan</code><a class="headerlink" href="#placement_plan" title="Permanent link">&para;</a></h3>
 <p>Draft the plan of a placement run (the newest by default): folders, moves and categories for the
-decided documents. Nothing changes: show it with <code>plan_preview</code>. <code>remaining</code> above 0: call again
+decided documents, and their new names when an approved naming convention is in force and the fields of
+the name are sure. Nothing changes: show it with <code>plan_preview</code>. <code>remaining</code> above 0: call again
 after this plan is applied.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>rationale</code>, <code>run_id?</code>, <code>kb?</code>.</li>
@@ -3085,14 +3116,21 @@ after this plan is applied.</p>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#placement-tools">Placement tools</a>.</li>
 </ul>
 <h3 id="policy_propose"><code>policy_propose</code><a class="headerlink" href="#policy_propose" title="Permanent link">&para;</a></h3>
-<p>Propose which operations may run without asking the user (approval mode <code>policy</code>). The taxonomy must
-be validated. A declined proposal is kept and changes nothing.</p>
+<p>Propose which operations may run without asking the user (approval mode <code>policy</code>). A taxonomy that
+the policy names must be validated. A declined proposal is kept and changes nothing.</p>
 <ul>
-<li><strong>Inputs:</strong> <code>policy</code>, <code>rationale</code> (1 to 500 characters), <code>kb?</code>.</li>
+<li><strong>Inputs:</strong> <code>policy</code>, <code>rationale</code> (1 to 500 characters), <code>kb?</code>. <code>policy</code> has a <code>structure</code>, a
+  <code>naming</code>, or both. With no <code>structure</code>, only the naming changes: any other rule sent is left out,
+  and the rules in force stay.</li>
 <li><strong>Annotations:</strong> write, idempotent. Opens the policy view (<code>ui://tct/plan</code>).</li>
 <li><strong>User:</strong> the server asks the user in a form. Without a form, <code>approval</code> is <code>not_asked</code>; the user
-  can run <code>tct policy approve</code>.</li>
-<li><strong>Result:</strong> <code>{version, digest, status, created, approval}</code>.</li>
+  can run <code>tct policy approve</code>. With <code>naming</code> and no <code>structure</code>, the form shows how many documents are
+  renamed, up to three names before and after, and how many keep their name; once the user approves,
+  the renames start at once.</li>
+<li><strong>Result:</strong> <code>{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}</code>.
+  With a <code>naming</code>: some documents and the name each would get, how many would be renamed, and how many
+  keep another name, by reason. <code>renamed</code>, after such an approval in the form: <code>renames</code>, <code>left_aside</code>,
+  <code>least_sure</code>, <code>plan_id</code>, <code>approval_required</code> and <code>job_id</code>. With <code>approval_required</code>, the plan waits.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
 <h2 id="bundles-and-registers">Bundles and registers<a class="headerlink" href="#bundles-and-registers" title="Permanent link">&para;</a></h2>
@@ -3140,9 +3178,11 @@ only after the user decided.</p>
 <h3 id="kb_export"><code>kb_export</code><a class="headerlink" href="#kb_export" title="Permanent link">&para;</a></h3>
 <p>Write registers built from the records: decisions log, glossary, actors directory, chronology (the
 default), index or manifest. They go to <code>.tct/notes/registers/</code>; a file edited by hand is left as it
-is. With <code>folder</code>, the result is a plan the user must approve.</p>
+is. With <code>folder</code>, the result is a plan the user must approve. With <code>refresh</code>, only the registers written
+before are completed: <code>added</code> counts the lines each one lacked; an <code>edited</code> one, or an <code>outdated</code> one in a
+folder of the base, is left to the user.</p>
 <ul>
-<li><strong>Inputs:</strong> <code>registers?</code>, <code>folder?</code>, <code>rationale?</code>, <code>kb?</code>.</li>
+<li><strong>Inputs:</strong> <code>registers?</code>, <code>folder?</code>, <code>refresh?</code>, <code>rationale?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations:</strong> write, idempotent.</li>
 <li><strong>Result:</strong> <code>{files, plan_id}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#bundle-candidates-and-registers">Bundle candidates and registers</a>.</li>
@@ -3163,9 +3203,18 @@ disposition: <code>reference</code>, <code>useful</code>, <code>contextual</code
 force never becomes <code>no_value</code>. Nothing moves.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>items</code>, <code>model?</code>, <code>kb?</code>.</li>
-<li><strong>Annotations:</strong> write, idempotent. Opens the review view.</li>
-<li><strong>User:</strong> the user decides in the view.</li>
+<li><strong>Annotations:</strong> write, idempotent.</li>
+<li><strong>User:</strong> the user decides in the view that <code>capitalise_review</code> opens.</li>
 <li><strong>Result:</strong> <code>{written, unchanged, guarded, dropped}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation tools</a>.</li>
+</ul>
+<h3 id="capitalise_review"><code>capitalise_review</code><a class="headerlink" href="#capitalise_review" title="Permanent link">&para;</a></h3>
+<p>Once the last batch is recorded: open the review (<code>ui://tct/review</code>), where the user decides what
+each document is worth. Call it once, then <code>capitalise_plan</code>.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>offset?</code>, <code>limit?</code> (1 to 200; default 50), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. Opens a view.</li>
+<li><strong>Result:</strong> <code>{batch_id, kind, total, rows, options}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#capitalisation-tools">Capitalisation tools</a>.</li>
 </ul>
 <h3 id="capitalise_plan"><code>capitalise_plan</code><a class="headerlink" href="#capitalise_plan" title="Permanent link">&para;</a></h3>

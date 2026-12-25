@@ -2744,6 +2744,10 @@ weighted by the importance <code>i(f)</code> that the profile gives each field:<
 <li>A missing required field scores 0. A missing optional field counts for nothing. A stale value still counts.</li>
 <li>A folder counts every document below it. The result has <code>base</code>, <code>by_field</code>, <code>by_type</code> and <code>by_folder</code>, as fractions
   from 0 to 1, or null when there is nothing to measure.</li>
+<li><code>at_root</code> holds the live documents that are in no folder, as <code>{key: ".", value, documents}</code>, or null when there are
+  none. <code>by_folder</code> has no entry for them.</li>
+<li>Each entry of <code>by_folder</code>, and <code>at_root</code>, also has <code>units</code>: the knowledge units of its documents, the rejected ones
+  left out. Two copies of one content each count its units, so both folders do. In <code>by_type</code>, <code>units</code> is 0.</li>
 </ul>
 <h2 id="budget-mec-12">Budget (MEC-12)<a class="headerlink" href="#budget-mec-12" title="Permanent link">&para;</a></h2>
 <p><em>Code: <code>telcontar.core.budget</code>.</em></p>
@@ -2842,7 +2846,9 @@ schema is the model <code>KbStatus</code> (<code>v</code> 1).</p>
 </ul>
 <p>An unknown value is <code>invalid_argument</code>; the hint lists the values.</p>
 <p><strong>Suggestions</strong> are fixed rules, in this order: an interrupted scan (<code>tct scan</code>), new documents to analyse, stale
-documents to produce again, duplicates (<code>tct duplicates</code>). A command is named only where the rule has one.</p>
+documents to produce again, duplicates (<code>tct duplicates</code>). A command is named only where the rule has one.
+The documents to analyse are those in the file state <code>new</code>, at level <code>L0</code> or <code>L1</code>, and not marked <code>failed</code>: a file
+stays <code>new</code> until the next scan even once analysed, and one whose text could not be read is left out.</p>
 <p><strong>Human output:</strong> a title line, three tables (<code>Files</code>, <code>Knowledge</code>, <code>Reliability</code>), then one line per pending job, per
 suggestion, and for the README when tct leaves it alone.</p>
 <h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>
