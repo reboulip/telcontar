@@ -1,0 +1,27 @@
+name: relate-db wheel (Windows ARM64)
+
+# Keeps the wheel of .github/actions/relate-wheel in the cache of main, the only one that every branch,
+# tag and pull request can read. GitHub drops a cache that nobody read for 7 days: hence the schedule.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pyproject.toml"
+      - ".github/actions/relate-wheel/**"
+      - ".github/workflows/relate-wheel.yml"
+  schedule:
+    - cron: "0 5 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    name: Wheel in the cache
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/relate-wheel

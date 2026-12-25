@@ -52,9 +52,10 @@ smoke test follows: `tct --version`, and an import of `lxml`, `openpyxl`, `pypdf
 
 - `uv.lock` holds one `onnxruntime` for all platforms, so `[tool.uv] required-environments` asks for a
   Windows ARM64 resolution (Python below 3.15).
-- `relate-db` has no ARM64 wheel: the job installs Rust and LLVM, and uv builds the sdist (about 6 minutes
-  the first time; the cache keeps the wheel).
-- x64 installs with `--python-preference only-managed`, because LadybugDB needs OpenSSL DLLs that a
+- `relate-db` has no ARM64 wheel: `.github/actions/relate-wheel` builds the sdist once (about 5 minutes) and
+  keeps the wheel in its own cache, by version. `relate-wheel.yml` fills the cache of `main`, which every
+  branch, tag and pull request can read.
+- Both install with `UV_PYTHON_PREFERENCE=only-managed`, because LadybugDB needs OpenSSL DLLs that a
   uv-managed Python ships ([POC-1](../poc/graph-engine.md)).
 - A broken install does not mark documents corrupt: an `ImportError` in the reader process becomes
   `TctError(internal)`.
