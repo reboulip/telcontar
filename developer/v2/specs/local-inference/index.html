@@ -1596,6 +1596,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scanned-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scanned pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#integration-points" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2084,8 +2095,9 @@ Nothing leaves the machine.</p>
 <p><em>References: specification 6.5, Q-31, ADR-05, ADR-14. Code: <code>telcontar/core/inference/</code>,
 <code>telcontar/core/analysis/stages.py</code>, <code>telcontar/cli/commands/models.py</code>. For users: <a href="../../../../user-guide/local-inference/">Local
 inference</a>.</em></p>
-<p>Tier 0 is what exists: two small models, on the CPU. Tier 1 (larger local models, for knowledge units and
-summaries) is after 2.0. Embeddings and a reranker do not exist.</p>
+<p>Tier 0 is what exists: three small models, on the CPU (two for entities and classification, one for
+<a href="#scanned-pages">scanned pages</a>). Tier 1 (larger local models, for knowledge units and summaries) is after
+2.0. Embeddings and a reranker do not exist.</p>
 <h2 id="models-and-downloads">Models and downloads<a class="headerlink" href="#models-and-downloads" title="Permanent link">&para;</a></h2>
 <p><code>telcontar/core/inference/models.toml</code>, shipped in the package, lists the models:</p>
 <table>
@@ -2107,9 +2119,16 @@ summaries) is after 2.0. Embeddings and a reranker do not exist.</p>
 <td><code>classify</code>, <code>prequalify</code></td>
 <td>GLiNER2.5-multi-Decide, int8, classification only</td>
 </tr>
+<tr>
+<td><code>ppocrv5-latin</code></td>
+<td><code>ocr</code></td>
+<td>PP-OCRv5 mobile: a line detector and a <code>latin</code> recogniser, about 13 MB</td>
+</tr>
 </tbody>
 </table>
-<p>Both are under Apache-2.0, from Fastino (US) on a Microsoft (US) base.</p>
+<p>All are under Apache-2.0. The GLiNER models are from Fastino (US) on a Microsoft (US) base; PP-OCRv5 is by
+PaddlePaddle, on a Baidu (China) base (<code>chinese_origin = true</code>,
+<a href="../../decisions/#adr-45-scanned-pages-are-read-on-this-machine-by-pp-ocrv5">ADR-45</a>).</p>
 <ul>
 <li><strong>Manifest.</strong> Each model is pinned by a <code>revision</code> and by the size and SHA-256 of each file. The entry
   also holds the licence, the publisher, the origin (<code>chinese_origin</code>), the measured speed (<code>docs_per_s</code>)
@@ -2118,7 +2137,7 @@ summaries) is after 2.0. Embeddings and a reranker do not exist.</p>
 <li><strong>Producer.</strong> Each value records <code>tct-tier0/&lt;key&gt;@&lt;version&gt;</code>. New weights mean a new key or a new
   version.</li>
 <li><strong>Extra.</strong> <code>telcontar[local]</code> adds <code>onnxruntime</code>, <code>tokenizers</code> and <code>numpy</code>; no PyTorch. The weights are
-  never in a package.</li>
+  never in a package. Text recognition also uses Pillow, a base dependency.</li>
 <li><strong>Store.</strong> <code>&lt;TCT_HOME&gt;/models/&lt;repo, with / as --&gt;/&lt;first 12 characters of the revision&gt;/</code>. A file
   counts as installed when it has its pinned size; <code>tct models verify</code> hashes it again (<code>missing</code>,
   <code>hash_mismatch</code>).</li>
@@ -2152,6 +2171,11 @@ per document or by a tool.</p>
 <td>the entity model</td>
 </tr>
 <tr>
+<td><code>ocr</code></td>
+<td><code>local</code></td>
+<td>PP-OCRv5; <code>runtime</code> means that scanned pages are not read</td>
+</tr>
+<tr>
 <td><code>pair_presort</code></td>
 <td><code>local</code></td>
 <td>lexical similarity, no weights. Nothing uses it yet</td>
@@ -2170,7 +2194,7 @@ per document or by a tool.</p>
 </table>
 <p><code>route(task, config, home)</code> returns <code>{task, where, model, warning}</code> and never raises. When the model, the
 extra or the weights are missing, the task falls back to <code>runtime</code>, with a warning in the report of the
-job.</p>
+job. For <code>ocr</code> the fallback means that scans are not read, and the report has no warning.</p>
 <h2 id="inference">Inference<a class="headerlink" href="#inference" title="Permanent link">&para;</a></h2>
 <p><code>gliner.py</code> has two factories. They load <code>onnxruntime</code>, <code>numpy</code> and <code>tokenizers</code> only when called, keep
 at most two models in memory, and use the CPU with two threads.</p>
@@ -2179,6 +2203,22 @@ at most two models in memory, and use the CPU with two threads.</p>
   text}</code>. A long text is read in windows.</li>
 <li><code>classifier(home, key).classify(text, task, labels, descriptions?, budget=512)</code> returns one logit per
   label.</li>
+</ul>
+<h2 id="scanned-pages">Scanned pages<a class="headerlink" href="#scanned-pages" title="Permanent link">&para;</a></h2>
+<p><em>As built (ADR-45). Code: <code>core/inference/ocr.py</code>, <code>core/extraction/scans.py</code>.</em></p>
+<ul>
+<li><strong>Which pages.</strong> PNG, JPEG and TIFF files, and the pages of a PDF with no text layer. Not the pictures
+  inside Office files.</li>
+<li><strong>When.</strong> At the next analysis, or when the text is opened (<code>doc.text</code>); never in the background. A
+  <code>doc.text</code> call starts no new page after 20 s and answers <code>job_running</code> while pages are left.</li>
+<li><strong>Where.</strong> In the reader process (<a href="../../decisions/#adr-42-files-are-parsed-in-a-reader-process">ADR-42</a>):
+  one page at a time, 180 s at most for a page.</li>
+<li><strong>Cache.</strong> The text goes into the cached text of the content, so fragments, search and analysis work as
+  for any document. <code>&lt;hex&gt;.ocr.json</code> keeps each page read, so no page is read twice. The person sidecar is
+  dropped when pages are added.</li>
+<li><strong>Result.</strong> <code>doc.text</code> names these pages in <code>scanned_pages</code>: they can hold mistakes.</li>
+<li><strong>Limits</strong> (marked shortcuts). A page with a text layer is never read. A page on its side, side-by-side
+  columns and handwriting are read badly or in the wrong order.</li>
 </ul>
 <h2 id="integration-points">Integration points<a class="headerlink" href="#integration-points" title="Permanent link">&para;</a></h2>
 <table>
@@ -2204,6 +2244,14 @@ at most two models in memory, and use the CPU with two threads.</p>
 <tr>
 <td>Sensitivity (MEC-16)</td>
 <td>the person sidecar</td>
+</tr>
+<tr>
+<td>Analysis, <code>doc.text</code></td>
+<td>the OCR model, for scanned pages</td>
+</tr>
+<tr>
+<td><code>doc.image</code> under a <code>mask</code> or <code>block</code> rule</td>
+<td>the OCR model and the entity model, to check the page</td>
 </tr>
 </tbody>
 </table>

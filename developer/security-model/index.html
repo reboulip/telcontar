@@ -2398,13 +2398,18 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>, <code>runtime.key_set</code>,
   <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>, <code>runtime.chats</code>,
   <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>,
-  <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code>, <code>kb.pick_folder</code>; AL12 added the three dialogue commands, AL2a added <code>kb.init</code>, <code>kb.scan</code>,
+  <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code>, <code>kb.pick_folder</code>,
+  <code>naming.survey</code>, <code>naming.apply</code>; AL12 added the three dialogue commands, AL2a added <code>kb.init</code>, <code>kb.scan</code>,
   <code>plan.undo</code>, <code>trash.list</code> and <code>trash.restore</code>, AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and the four
   provider commands, AL5b added the three <code>setup.*</code>, Phase 39 <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the
   dashboard, and <code>kb.pick_folder</code>, which takes no parameter: nothing from the page reaches its PowerShell
   script). <code>trash.purge</code> is not on it, and <code>plan.approve</code> and <code>policy.approve</code> are not
   either: an approval goes through <code>view.act</code>, from the view that showed what is approved. A <code>link</code>
   or <code>bridge</code> token cannot call it. A relative <code>path</code> or <code>kb</code> is refused, as on the IPC.</li>
+<li><strong>The window token is worth an app session.</strong> The page of the app's own window (2.3) holds a <code>link</code>
+  token of view <code>window</code> (12 hours, in <code>sessionStorage</code>, valid after a daemon restart). With it,
+  <code>POST /api/window</code> gives the address of the next launch, which holds a boot code. <code>app.show</code>, which
+  sends that address, refuses every <code>mcp:*</code> client and takes only an address of <code>app.link</code>.</li>
 <li><strong>Host and Origin.</strong> Every request needs the server's own <code>Host</code> (DNS rebinding). A write needs the
   page's own <code>Origin</code>, so another web page cannot post to it; a read takes no <code>Origin</code> or its own.
   The server listens on <code>127.0.0.1</code> only.</li>
@@ -2695,7 +2700,7 @@ daemon per user owns the open bases (ARCH-01, ARCH-05, ADR-01, ADR-06).</p>
 <td>Local web app</td>
 <td><code>telcontar/web/</code>, <code>views/</code></td>
 <td>Screens and MCP Apps views, served by the daemon on <code>127.0.0.1</code>. Actor <code>app</code>.</td>
-<td>The person's browser or pywebview window.</td>
+<td>The person's Microsoft Edge window (Windows) or browser.</td>
 </tr>
 <tr>
 <td>Embedded runtime</td>
@@ -2706,8 +2711,8 @@ daemon per user owns the open bases (ARCH-01, ARCH-05, ADR-01, ADR-06).</p>
 <tr>
 <td>Local inference (tier 0)</td>
 <td><code>telcontar/core/inference/</code> (<code>telcontar[local]</code>)</td>
-<td>Optional ONNX models in the daemon process (entities, personal data, classification). They send nothing out.</td>
-<td>The analysis and ventilation jobs.</td>
+<td>Optional ONNX models in the daemon process (entities, personal data, classification), and the text recognition of scanned pages in the reader process (ADR-45, with Pillow). They send nothing out.</td>
+<td>The analysis and ventilation jobs, <code>doc.text</code>, <code>doc.image</code>.</td>
 </tr>
 <tr>
 <td>Installer</td>
@@ -2736,7 +2741,7 @@ own tools (shell, files, web): telcontar controls what it hands to the runtime, 
 does with it next.</p>
 <h3 id="92-trust-boundaries-and-data-flow">9.2 Trust boundaries and data flow<a class="headerlink" href="#92-trust-boundaries-and-data-flow" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a> Person at the keyboard
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>   │ tct &lt;command&gt;    │ browser or pywebview              │ chat
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>   │ tct &lt;command&gt;    │ window or browser                 │ chat
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   │ (actor cli)      │ (actor app)                       ▼
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>   │                  │ 127.0.0.1:&lt;port&gt;     ┌─────────────────────────┐
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>   │                  │ + view or app token  │ AI runtime (Claude Code,│ HTTPS [B5a]
@@ -2754,7 +2759,7 @@ does with it next.</p>
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>┌──────────────────────────────────────────────────────────────────────────────┐
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│ tct daemon: one per user and TCT_HOME; on demand; no service; no admin       │
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│  core: confine · no-overwrite · plan → approve → apply → journal · undo      │
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│        actor gates · egress and sensitivity at doc.text · delimiter          │
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│        actor gates · egress at doc.text and doc.image · delimiter            │
 <a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│  web server: 127.0.0.1 only, random port, signed token per view or session   │
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│  embedded runtime (optional) ── HTTPS [B5b] ──▶ the user&#39;s provider          │
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│  tier-0 models (optional, in process) ◀── download, SHA-256 pinned [B5c]     │
@@ -2776,7 +2781,8 @@ does with it next.</p>
 <a href="../v2/architecture/">2.x architecture</a>. Seven boundaries matter:</p>
 <ol>
 <li><strong>B1 — Documents are untrusted input.</strong> Their text reaches a model only through <code>doc.text</code>, after
-   the egress and sensitivity checks, inside the injection delimiter. Extraction is bounded by size,
+   the egress and sensitivity checks, inside the injection delimiter. A page image reaches it only
+   through <code>doc.image</code>, after the same checks; an image cannot be wrapped. Extraction is bounded by size,
    time and compression ratio (<code>telcontar/core/extraction/text.py</code>). File changes stay inside the
    base (<code>confine</code>). The base folder may be synced to other machines, so its <code>.tct/</code> records are data
    too: a record synced in can claim any source (section 8). The approved policy's anchor and the
@@ -2792,7 +2798,7 @@ does with it next.</p>
    every call (9.4 #11). Another OS user can reach the port but holds no token.</li>
 <li><strong>B5 — Data that leaves the machine.</strong> (a) What telcontar hands to the AI runtime may go to that
    runtime's model provider, which telcontar does not choose; the egress policy decides at
-   <code>doc.text</code>. (b) The embedded runtime sends prompts and tool results to the provider the user
+   <code>doc.text</code> and <code>doc.image</code>. (b) The embedded runtime sends prompts and tool results to the provider the user
    configured, with a key from the OS keyring. (c) Tier-0 model downloads come in from the default
    source or the configured mirror and are checked against pinned hashes. (d) The look for a newer
    release asks GitHub for a public list and sends no user data.</li>
@@ -2912,6 +2918,10 @@ does with it next.</p>
   labels in Office files, e-mails, phone numbers and IBANs by pattern, persons from the tier-0
   sidecar; <code>allow</code>, <code>mask</code> or <code>block</code> per label and per class. A block is computed on each call
   (<code>egress_blocked</code>, with the reason).</li>
+<li><strong>Page images</strong> (<code>doc.image</code>). Same <code>local_only</code>, <code>allowlist_dirs</code> and label checks. An image cannot be
+  masked: when a rule masks or blocks, the local recognition reads the page first (ADR-45), and the call
+  is refused if it finds such data or cannot check (<code>pii_unchecked</code>). The check reads text only: it does
+  not see a face, a signature or handwriting.</li>
 <li><strong>To the embedded runtime's provider.</strong> The same text and tool results, logged as
   <code>embedded_runtime</code>, plus one short request when the user runs <code>runtime.check</code> or the setup
   wizard's check.</li>
@@ -3131,12 +3141,13 @@ service, E elevation of privilege. Controls refer to 9.4.</p>
 <li><strong>Windows checks that wait for gate G5 (a clean Windows 11 VM).</strong> Verified so far only in CI dry
   runs, on runners where the user is an administrator: the MSI install, upgrade and uninstall
   (<code>msi_check.ps1</code>), the Explorer keys in the real registry under a disposable test key
-  (<code>tests/install/test_explorer_windows.py</code>), and the machine-policy registry reads and owner check
-  with a replaced owner SID (<code>tests/core/test_machine_policy_windows.py</code>). Not verified at all: a
+  (<code>tests/install/test_explorer_windows.py</code>), and, in <code>ci-windows.yml</code>, the machine-policy registry
+  reads under a disposable test key and the owner check with the real owners of the file and of its
+  folder (<code>tests/core/test_machine_policy_windows.py</code>). Not verified at all: a
   standard user installing the MSI; the MSI's <code>StopDaemon</code> and <code>RemoveIntegrations</code> custom actions
   (<code>tct uninstall --all --keep-data</code>) for a standard user, stopping a daemon through the named pipe
   and Credential Manager from a custom action; the submenu in Windows 11 Explorer; Claude Desktop
-  installing the MCPB; a policy file that a standard user created being ignored. The check that
+  installing the MCPB. The check that
   <code>msiexec /x</code> leaves the runtime config byte-identical is written in <code>msi_check.ps1</code> but not yet
   run (<a href="../v2/specs/integration-deployment/">Integration and deployment</a>).</li>
 <li><strong><code>pii_unchecked</code>.</strong> A sensitivity <code>person</code> rule of <code>mask</code> or <code>block</code> needs the spans that the

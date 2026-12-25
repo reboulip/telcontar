@@ -2040,7 +2040,7 @@ computer. It is an <strong>MCP server</strong>: the AI runtime you already use c
 analyse documents, answer questions with sources and propose a better filing. Telcontar keeps what
 it learns in a <code>.tct/</code> folder beside your documents.</p>
 <div class="admonition note">
-<p class="admonition-title">2.2 is a beta</p>
+<p class="admonition-title">2.3 is a beta</p>
 <p>It is complete, and a small group of people is trying it on real folders. Keep a copy of the
 documents that matter, and <a href="https://github.com/reboulip/telcontar/issues/new/choose">tell us</a> what goes
 wrong.</p>
@@ -2085,7 +2085,8 @@ wrong.</p>
 <ul>
 <li><strong>MCP server</strong> (<code>tct mcp</code>): for AI runtimes. <code>tct install &lt;runtime&gt;</code> connects one.</li>
 <li><strong>Command line</strong> (<code>tct</code>): status, scans, plans, undo, setup.</li>
-<li><strong>Local app</strong> (<code>tct app</code>): a page in your browser, on <code>127.0.0.1</code> only.</li>
+<li><strong>Local app</strong> (<code>tct app</code>): its own window on Windows (Microsoft Edge), else a page in your
+  browser; on <code>127.0.0.1</code> only.</li>
 </ul>
 <p>All three talk to one local daemon, which starts when needed and stops when idle.</p>
 <hr />
@@ -2117,7 +2118,8 @@ wrong.</p>
 <li><strong>Never overwrite.</strong> A name that is taken gets a numbered suffix, or the operation is skipped.</li>
 <li><strong>You decide.</strong> No AI tool approves a plan by itself, undoes, restores or purges.</li>
 <li><strong>Local first.</strong> The index, the graph and the caches stay on your machine. An AI client gets
-  document text only through <code>doc_text</code>, which applies your egress settings and logs each read.</li>
+  document text only through <code>doc_text</code>, and a page as an image only through <code>doc_image</code>. Both apply
+  your egress settings and log each read.</li>
 </ul>
 
 

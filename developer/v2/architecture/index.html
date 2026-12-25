@@ -2087,8 +2087,8 @@ line are thin facades over it.</p>
 <p>Each spec gives the details of its part. Where this page and a spec differ, the spec is the rule. The
 <a href="../">overview</a> gives the status.</p>
 <h2 id="component-overview">Component overview<a class="headerlink" href="#component-overview" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>  Agentic runtimes          Browser / pywebview          Explorer right-click,
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  (Claude Code, Desktop,    window                       scheduled tasks, shell
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>  Agentic runtimes          App window (Edge, on         Explorer right-click,
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  (Claude Code, Desktop,    Windows) or browser          scheduled tasks, shell
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   VS Code, opencode, Vibe)
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>        │ stdio                    │ HTTP 127.0.0.1 + token        │ command
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        ▼                          ▼                               ▼
@@ -2209,7 +2209,7 @@ Explorer right-click menu. See <a href="../specs/integration-deployment/">Integr
 </tr>
 <tr>
 <td>reader (<code>tct _read-files</code>)</td>
-<td>the daemon, at the first Office, PDF or HTML file to read</td>
+<td>the daemon, at the first Office, PDF or HTML file to read, or the first page to show or recognise</td>
 <td>until 60 s without work, or a parse that hangs</td>
 <td>daemon (pipes); see <a href="../decisions/#adr-42-files-are-parsed-in-a-reader-process">ADR-42</a></td>
 </tr>
@@ -2226,7 +2226,7 @@ Explorer right-click menu. See <a href="../specs/integration-deployment/">Integr
 <td>daemon (IPC)</td>
 </tr>
 <tr>
-<td>browser / pywebview</td>
+<td>Edge window (Windows) or browser</td>
 <td><code>tct app</code> or the right-click</td>
 <td>user</td>
 <td>daemon (HTTP 127.0.0.1)</td>

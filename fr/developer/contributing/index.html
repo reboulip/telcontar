@@ -2507,6 +2507,11 @@
 <li><code>openai</code> is a dependency without its <code>[openai]</code> extra, which pulls <code>tiktoken</code>, with no ARM64 wheel.</li>
 <li>On Windows ARM64, uv builds <code>relate-db</code> from source: the machine needs Rust and LLVM.</li>
 </ul>
+<p>At each new release of these two, look again at what they made us accept:</p>
+<ul>
+<li><strong><code>mcpb</code> packer:</strong> <code>npm audit</code> lists 6 advisories in its dependencies (build time only, on our own manifest).</li>
+<li><strong>MCP SDK v2:</strong> our workarounds (error codes, subscriptions, approval path, startup). Keep their list current (D-02).</li>
+</ul>
 <h3 id="synthetic-corpus-factory">Synthetic corpus factory<a class="headerlink" href="#synthetic-corpus-factory" title="Permanent link">&para;</a></h3>
 <p><code>benchmarks/corpusgen/</code> generates synthetic document corpora with ground truth. Its writer libraries are in the <code>corpus</code> dependency group, which the <code>dev</code> and <code>test</code> groups include.</p>
 <table>
@@ -2629,17 +2634,22 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">- [ ]</span> C3 · execute_plan — ... (requires: C5)
 </code></pre></div>
 <p><code>/dev-pipeline</code> handles prerequisite inversion automatically.</p>
+<p>Backlog items have no checkbox. They sit under the heading of their type, and keep their label when they move
+into a phase:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">-</span><span class="w"> </span>BL7 · Short description of the item
+</code></pre></div>
+<p>The maintainer decides on a private page. <code>scripts/roadmap_sync.py</code> compares it with <code>ROADMAP.md</code>.</p>
 <hr />
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
 <p>Docs are built with MkDocs Material and deployed to GitHub Pages on every push to <code>main</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Local preview</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>mkdocs<span class="w"> </span>serve
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Build (strict — fails on warnings)</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># Then check that every page links to its three languages</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/check_docs_languages.py<span class="w"> </span>site
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Local preview</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>mkdocs<span class="w"> </span>serve
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># Build (strict — fails on warnings)</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># Then check that every page links to its three languages</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/check_docs_languages.py<span class="w"> </span>site
 </code></pre></div>
 <p>Every page under <code>docs/</code> needs an entry in the <code>nav:</code> of <code>mkdocs.yml</code> (only <code>ROADMAP-ARCHIVE.md</code> is excluded), or the strict build fails.</p>
 <p><strong>Translations.</strong> The home page, <code>getting-started/</code>, <code>user-guide/</code> and <code>reference/</code> exist in French and German: <code>page.fr.md</code> and <code>page.de.md</code> beside <code>page.md</code> (<code>mkdocs-static-i18n</code>). English is the source: change the three files together. A page without a translation is shown in English. A translated heading that other pages link to keeps the English anchor (<code>## Les plans {#plans}</code>). The developer pages stay in English. On the reference pages the code spans (tools, parameters, codes) are the same in the three languages: <code>tests/packaging/test_docs_languages.py</code> checks it.</p>

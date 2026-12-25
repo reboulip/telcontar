@@ -823,6 +823,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scanned-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gescannte Seiten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#wo-jede-aufgabe-lauft" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2082,13 +2093,24 @@ Speichers hat, den ein Modell braucht.</p>
 <td><code>classify</code> (Dokumenttyp, Stufe 3 der Ablage) und <code>prequalify</code></td>
 <td>etwa 365 MB</td>
 </tr>
+<tr>
+<td><code>ppocrv5-latin</code></td>
+<td><code>ocr</code> (der Text gescannter Seiten)</td>
+<td>etwa 13 MB</td>
+</tr>
 </tbody>
 </table>
-<p>Beide sind GLiNER2.5-Modelle von Fastino (USA) auf einer Grundlage von Microsoft (USA), unter der Lizenz Apache-2.0. Sie laufen nur auf dem Prozessor, mit zwei Threads, auch
-unter Windows ARM64. In 2.0 gibt es kein Embedding-Modell und kein größeres lokales Modell.</p>
+<p>Alle stehen unter der Lizenz Apache-2.0. Die beiden GLiNER2.5-Modelle sind von Fastino (USA) auf einer Grundlage von Microsoft (USA). <code>ppocrv5-latin</code> ist PP-OCRv5 von PaddlePaddle, auf einer
+Grundlage von Baidu (China): chinesischer Herkunft. Sie laufen nur auf dem Prozessor, mit zwei Threads, auch
+unter Windows ARM64. Es gibt kein Embedding-Modell und kein größeres lokales Modell.</p>
 <p><strong>Tempo und Qualität</strong> (an künstlichen Dokumenten gemessen, also nur ein Anhalt): Das Modell für Entitäten liest auf einem Laptop etwa 0,25 bis 0,5 Dokumente zu 1.000 Token je
 Sekunde, mit einem Micro-F1 von 0,88 bis 0,94. Beide Modelle zusammen bleiben unter 2 GB Speicher. Den Typ eines Dokuments erkennt das lokale Modell schlechter: Diese Aufgabe ist
 als Vorgabe aus.</p>
+<h2 id="scanned-pages">Gescannte Seiten<a class="headerlink" href="#scanned-pages" title="Permanent link">&para;</a></h2>
+<p>Das Modell <code>ppocrv5-latin</code> liest Bilder (PNG, JPEG, TIFF) und PDF-Seiten ohne Textebene. Nicht die Bilder in Office-Dateien. Ein Scan wird bei der nächsten Analyse gelesen oder wenn sein Text
+geöffnet wird, nie im Hintergrund. Danach sehen Suche und Analyse ihn wie jedes Dokument. Eine Seite braucht einige Sekunden.</p>
+<p>Der Text eines Scans kann Fehler enthalten: Prüfen Sie einen Namen oder eine Zahl auf der Seite. Eine quer liegende Seite, nebeneinander stehende Spalten und Handschrift werden schlecht
+gelesen. Ohne das Modell, oder mit <code>ocr</code> auf <code>runtime</code>, werden Scans nicht gelesen: Kein Bild geht für seinen Text an einen Dienst.</p>
 <h2 id="wo-jede-aufgabe-lauft">Wo jede Aufgabe läuft<a class="headerlink" href="#wo-jede-aufgabe-lauft" title="Permanent link">&para;</a></h2>
 <p>Jede Aufgabe ist <code>local</code> oder <code>runtime</code>. Sie legen das einmal fest, in <code>config.toml</code> oder in den Einstellungen der App, nie je Dokument.</p>
 <table>
@@ -2109,6 +2131,11 @@ als Vorgabe aus.</p>
 <td><code>pii</code></td>
 <td><code>local</code></td>
 <td><code>gliner25-multi-int4</code></td>
+</tr>
+<tr>
+<td><code>ocr</code></td>
+<td><code>local</code></td>
+<td><code>ppocrv5-latin</code></td>
 </tr>
 <tr>
 <td><code>pair_presort</code></td>
@@ -2140,7 +2167,7 @@ als Vorgabe aus.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[routing]</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">classify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span><span class="w">     </span><span class="c1"># den lokalen Sortierer einschalten</span>
 </code></pre></div>
-<p>Eine Aufgabe auf <code>local</code>, deren Modell oder Zusatz fehlt, läuft über den Assistenten, und der Bericht sagt es. Jedes Feld nennt das Modell, das es erzeugt hat: Ein Wechsel macht
+<p>Eine Aufgabe auf <code>local</code>, deren Modell oder Zusatz fehlt, läuft über den Assistenten, und der Bericht sagt es. <code>ocr</code> ist die Ausnahme: Dann werden die Scans nicht gelesen, und nichts sagt es. Jedes Feld nennt das Modell, das es erzeugt hat: Ein Wechsel macht
 nur die Arbeit des alten neu.</p>
 <h2 id="downloads-und-spiegel">Downloads und Spiegel<a class="headerlink" href="#downloads-und-spiegel" title="Permanent link">&para;</a></h2>
 <p>Die Gewichte kommen von Hugging Face, in einer festen Fassung. Eine Firma kann einen internen Spiegel nutzen, der wie Hugging Face aufgebaut ist (ein Ordner <code>file://</code> geht auch):</p>

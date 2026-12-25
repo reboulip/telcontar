@@ -2044,7 +2044,7 @@ zu befragen und zu ordnen. Es ist ein <strong>MCP-Server</strong>: Der Assistent
 den Ordner zu scannen, Dokumente zu analysieren, mit Quellen zu antworten und eine bessere Ablage
 vorzuschlagen. Was telcontar lernt, bleibt in einem Ordner <code>.tct/</code> neben Ihren Dokumenten.</p>
 <div class="admonition note">
-<p class="admonition-title">Version 2.2 ist eine Beta</p>
+<p class="admonition-title">Version 2.3 ist eine Beta</p>
 <p>Sie ist vollständig, und eine kleine Gruppe erprobt sie an echten Ordnern. Behalten Sie eine Kopie
 wichtiger Dokumente, und <a href="https://github.com/reboulip/telcontar/issues/new/choose">sagen Sie uns</a>, was nicht
 klappt.</p>
@@ -2089,7 +2089,8 @@ klappt.</p>
 <ul>
 <li><strong>MCP-Server</strong> (<code>tct mcp</code>): für KI-Assistenten. <code>tct install &lt;assistent&gt;</code> verbindet einen.</li>
 <li><strong>Befehlszeile</strong> (<code>tct</code>): Zustand, Scans, Pläne, Rücknahme, Einrichtung.</li>
-<li><strong>Lokale App</strong> (<code>tct app</code>): eine Seite in Ihrem Browser, nur auf <code>127.0.0.1</code>.</li>
+<li><strong>Lokale App</strong> (<code>tct app</code>): unter Windows ein eigenes Fenster (Microsoft Edge), sonst eine Seite in Ihrem
+  Browser; nur auf <code>127.0.0.1</code>.</li>
 </ul>
 <p>Alle drei sprechen mit demselben lokalen Dienst. Er startet bei Bedarf und endet, wenn ihn niemand braucht.</p>
 <hr />
@@ -2122,7 +2123,8 @@ Plan auf Sie wartet.</p>
 <li><strong>Nie überschreiben.</strong> Ein vergebener Name bekommt eine Nummer, oder die Operation entfällt.</li>
 <li><strong>Sie entscheiden.</strong> Kein KI-Werkzeug stimmt allein einem Plan zu, nimmt zurück, stellt wieder her oder leert den Papierkorb.</li>
 <li><strong>Lokal zuerst.</strong> Index, Graph und Zwischenspeicher bleiben auf Ihrem Computer. Ein Assistent erhält den
-  Text der Dokumente nur über <code>doc_text</code>. Das wendet Ihre Einstellungen an und protokolliert jedes Lesen.</li>
+  Text der Dokumente nur über <code>doc_text</code> und eine Seite als Bild nur über <code>doc_image</code>. Beide wenden Ihre
+  Einstellungen an und protokollieren jedes Lesen.</li>
 </ul>
 
 

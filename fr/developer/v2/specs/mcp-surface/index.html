@@ -2606,8 +2606,8 @@ for it to end before it answers: each poll is a paid model request.</p>
 import alone takes 0.95 s. The budget of 1.5 s is therefore missed at the median; see
 <a href="../testing-validation/#mcp-facade-startup">Testing &amp; validation</a>.</p>
 <h2 id="tool-catalogue">Tool catalogue<a class="headerlink" href="#tool-catalogue" title="Permanent link">&para;</a></h2>
-<p>The server has 42 tools for a model. "Read" is <code>readOnlyHint</code> true; the others write. <code>plan_apply</code> is
-the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> at once.</p>
+<p>The server has 46 tools for a model. "Read" is <code>readOnlyHint</code> true; the others write. <code>plan_apply</code> and
+<code>naming_apply</code> are the destructive tools. A <strong>job</strong> returns a <code>job_id</code> at once.</p>
 <table>
 <thead>
 <tr>
@@ -2675,6 +2675,12 @@ the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> 
 <tr>
 <td><code>doc_text</code></td>
 <td>Extracted text, by fragment; applies the egress and sensitivity policy</td>
+<td>read</td>
+<td><a href="#documents-and-duplicates">below</a></td>
+</tr>
+<tr>
+<td><code>doc_image</code></td>
+<td>One page of a PDF or image file, as a JPEG; applies the egress and sensitivity policy</td>
 <td>read</td>
 <td><a href="#documents-and-duplicates">below</a></td>
 </tr>
@@ -2787,6 +2793,12 @@ the only destructive tool. A <strong>job</strong> returns a <code>job_id</code> 
 <td><a href="#policy-tool">Policy tool</a></td>
 </tr>
 <tr>
+<td><code>naming_apply</code></td>
+<td>Rename by the approved naming convention</td>
+<td><strong>destructive</strong>, idempotent, job</td>
+<td><a href="../safety-policy/#policy-mec-21">Safety and policy</a></td>
+</tr>
+<tr>
 <td><code>bundle_candidates</code></td>
 <td>Candidate groups of documents</td>
 <td>write, idempotent, job</td>
@@ -2830,6 +2842,12 @@ shows the document's record instead (<code>graph.subgraph</code> takes the addre
 open a file.</p>
 <p>It answers <code>invalid_argument</code> when the document is unknown, missing, changed since the scan or has no
 text, when a fragment is unknown, and when the cursor belongs to another document.</p>
+<p>On a scan it first reads the pages with no text (<a href="../local-inference/#scanned-pages">Local inference</a>):
+about 20 s a call, then <code>job_running</code> with <code>data.scanned_pages_left</code>. <code>scanned_pages</code> names the pages
+read from an image.</p>
+<p><strong><code>doc_image</code></strong> gives one page (<code>page</code>, from 1) as an image content, for a drawing, a chart, a table or a
+doubtful scan. It takes PDF, PNG, JPEG and TIFF files. The egress rules are in <a href="../safety-policy/#egress-dep-03">Safety and
+policy</a>.</p>
 <p>For an actor that is not local (every <code>mcp:&lt;client&gt;</code>; <code>in-process</code>, <code>cli</code>, <code>app</code> and <code>daemon</code> are
 local), the core also does this:</p>
 <ol>

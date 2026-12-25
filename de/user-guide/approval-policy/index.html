@@ -2253,6 +2253,9 @@ Dateien umbenennen</strong>. Danach listet sie die unsichersten Namen zum Prüfe
 rückgängig macht.</p>
 <p>In beiden Fällen warten die Umbenennungen wie jeder andere Plan auf Sie, wenn Ihre Einstellungen bei jedem
 Plan fragen (Modus <code>always</code> oder eine Vorgabe Ihres Administrators).</p>
+<p><strong>Von der Übersicht aus.</strong> Ist die Regel genehmigt, sagt die <strong>Übersicht</strong> der App, wie viele Dateien ihr
+nicht folgen. <strong>Namenskonvention anwenden</strong> benennt sie um und bietet dann <strong>Rückgängig</strong> an. Muss der Plan
+auf Sie warten, öffnet die Schaltfläche ihn.</p>
 <p><strong>In der Befehlszeile.</strong> Geben Sie die Regel einmal an:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>rename<span class="w"> </span>--pattern<span class="w"> </span><span class="s2">&quot;{date:%Y-%m-%d} {title}&quot;</span>
 </code></pre></div>
@@ -2265,7 +2268,7 @@ ihren Namen, und der Befehl sagt, wie viele. Einen Lauf nehmen Sie mit <code>tct
 Assistenten verschiebt und benennt sie zusammen. Ein Dokument mit fehlendem oder unsicherem Feld wird
 abgelegt und behält seinen Namen. Ein neues Dokument, das noch keinen Platz hat, bekommt seinen Namen auch,
 und eines, das vor seiner Analyse abgelegt wurde, bekommt ihn bei der nächsten Ablage. Ältere Dokumente
-behalten ihren: <code>tct rename</code> wendet die Regel auf die ganze Basis an.</p>
+behalten ihren: <code>tct rename</code> oder die Schaltfläche der Übersicht wendet die Regel auf die ganze Basis an.</p>
 <p><strong>Eine Grenze.</strong> Zwei Fassungen eines Dokuments mit demselben Titel bekommen nach der Regel denselben Namen,
 die zweite erhält deshalb „ (2)“. Ein Versionsvermerk im alten Dateinamen geht verloren, außer das Muster
 hat ein Feld dafür. <code>tct undo</code> stellt die alten Namen wieder her.</p>

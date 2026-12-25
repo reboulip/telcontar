@@ -2679,6 +2679,8 @@ from the live file.</p>
 </tr>
 </tbody>
 </table>
+<p>Scanned pages (PNG, JPEG and TIFF files, and PDF pages with no text layer) get their text later, from the
+local recognition: see <a href="../local-inference/#scanned-pages">Local inference</a>.</p>
 <p><strong>The reader process.</strong> Only <code>.txt</code>, <code>.md</code> and <code>.csv</code> are decoded in the daemon. Every other file is parsed in a
 separate process (<code>telcontar.core.extraction.process</code>, readers in <code>formats.py</code>; <a href="../../decisions/#adr-42-files-are-parsed-in-a-reader-process">ADR-42</a>).
 The daemon sends the bytes that it opened and checked, not a path. A parse that hangs is stopped with its process. A

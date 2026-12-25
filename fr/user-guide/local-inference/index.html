@@ -821,6 +821,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scanned-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Les pages numérisées
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ou-tourne-chaque-tache" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2081,15 +2092,29 @@ prévient quand la machine a moins de deux fois la mémoire qu'un modèle demand
 <td><code>classify</code> (type de document, étape 3 du rangement) et <code>prequalify</code></td>
 <td>environ 365 Mo</td>
 </tr>
+<tr>
+<td><code>ppocrv5-latin</code></td>
+<td><code>ocr</code> (le texte des pages numérisées)</td>
+<td>environ 13 Mo</td>
+</tr>
 </tbody>
 </table>
-<p>Ce sont des modèles GLiNER2.5 de Fastino (États-Unis) sur une base de Microsoft (États-Unis), sous licence Apache-2.0. Ils
-tournent sur le processeur seulement, avec deux fils, aussi sous Windows ARM64. La version 2.0 n'a ni modèle d'<em>embedding</em>
+<p>Tous sont sous licence Apache-2.0. Les deux modèles GLiNER2.5 sont de Fastino (États-Unis) sur une base de Microsoft
+(États-Unis). <code>ppocrv5-latin</code> est PP-OCRv5 de PaddlePaddle, sur une base de Baidu (Chine) : origine chinoise. Ils
+tournent sur le processeur seulement, avec deux fils, aussi sous Windows ARM64. Il n'y a ni modèle d'<em>embedding</em>
 ni modèle local plus grand.</p>
 <p><strong>Vitesse et qualité</strong> (mesurées sur des documents de synthèse : prenez-les comme un ordre de grandeur) : le modèle
 d'entités lit environ 0,25 à 0,5 document de 1 000 jetons par seconde sur un portable, avec un micro-F1 de 0,88 à 0,94. Les
 deux modèles ensemble restent sous 2 Go de mémoire. Le modèle local reconnaît moins bien le type des documents : cette tâche
 est désactivée par défaut.</p>
+<h2 id="scanned-pages">Les pages numérisées<a class="headerlink" href="#scanned-pages" title="Permanent link">&para;</a></h2>
+<p>Le modèle <code>ppocrv5-latin</code> lit les images (PNG, JPEG, TIFF) et les pages de PDF sans couche de texte. Pas les images
+placées dans les fichiers Office. Un document numérisé est lu à l'analyse suivante, ou quand son texte est ouvert,
+jamais en arrière-plan. La recherche et l'analyse le voient ensuite comme tout document. Une page prend quelques
+secondes.</p>
+<p>Le texte d'une page numérisée peut contenir des erreurs : vérifiez un nom ou un chiffre sur la page. Une page
+couchée, des colonnes côte à côte et l'écriture manuscrite sont mal lues. Sans le modèle, ou avec <code>ocr</code> réglé sur
+<code>runtime</code>, ces pages ne sont pas lues : aucune image ne part vers un service pour son texte.</p>
 <h2 id="ou-tourne-chaque-tache">Où tourne chaque tâche<a class="headerlink" href="#ou-tourne-chaque-tache" title="Permanent link">&para;</a></h2>
 <p>Chaque tâche est <code>local</code> ou <code>runtime</code>. Vous le réglez une fois, dans <code>config.toml</code> ou dans les Réglages de l'application,
 jamais par document.</p>
@@ -2111,6 +2136,11 @@ jamais par document.</p>
 <td><code>pii</code></td>
 <td><code>local</code></td>
 <td><code>gliner25-multi-int4</code></td>
+</tr>
+<tr>
+<td><code>ocr</code></td>
+<td><code>local</code></td>
+<td><code>ppocrv5-latin</code></td>
 </tr>
 <tr>
 <td><code>pair_presort</code></td>
@@ -2142,7 +2172,8 @@ jamais par document.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[routing]</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">classify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span><span class="w">     </span><span class="c1"># activer le classeur local</span>
 </code></pre></div>
-<p>Une tâche <code>local</code> dont le modèle ou le complément manque passe par l'assistant, et le rapport le dit. Chaque champ note le
+<p>Une tâche <code>local</code> dont le modèle ou le complément manque passe par l'assistant, et le rapport le dit. <code>ocr</code> fait
+exception : les pages numérisées ne sont alors pas lues, et rien ne le dit. Chaque champ note le
 modèle qui l'a produit : un changement ne refait que le travail de l'ancien.</p>
 <h2 id="telechargements-et-miroirs">Téléchargements et miroirs<a class="headerlink" href="#telechargements-et-miroirs" title="Permanent link">&para;</a></h2>
 <p>Les poids viennent de Hugging Face, à une révision fixée. Une entreprise peut utiliser un miroir interne organisé comme

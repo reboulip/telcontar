@@ -2273,7 +2273,10 @@ both (a folder that holds none opens the one it is in), and a path above the map
 the boxes" switch makes the areas follow the documents (the default) or the units; a folder with none of
 what is counted has no box. With units, the table also has their column. In the app only, the plans and the policy that wait for the
 user come first, and a "Scan now" button starts <code>kb.scan</code> and waits for the job (<code>job_running</code> gives a "try
-again" message); a view in a conversation has no scan button. In the app only, between the next steps and
+again" message); a view in a conversation has no scan button. In the app only, when the approved naming
+convention would rename documents (<code>naming.survey</code>), a row says how many and has <strong>Apply the naming
+convention</strong> (<code>naming.apply</code>, <code>views/app/Naming.jsx</code>): it opens the plan when it waits for approval, else it
+follows the job and offers <strong>Undo</strong>. In the app only, between the next steps and
 the map, "Ask the assistant" lists the eight journeys by title (<code>views/app/journeys.jsx</code>, the list the
 Conversations screen uses too); each opens that screen on the journey.</p>
 <p><strong>Analysis panel</strong> (app only, <code>views/app/Analysis.jsx</code>). "Analyse the documents", beside "Scan now",
@@ -2346,6 +2349,8 @@ CLI</a>; the command in <a href="../daemon-cli/#tct-app"><code>tct app</code></a
 <li><strong>Session.</strong> The page reads the code <code>?t=</code> once, removes it from the address bar, and trades it for an
   <code>app</code> token (12 h, bound to no base), kept in <code>sessionStorage</code>. So a reload keeps the session. An old
   link says "run <code>tct app</code> again".</li>
+<li><strong>Window.</strong> On Windows the app has one window of its own; the next launch shows its screen there
+  (<a href="../daemon-cli/#tct-app"><code>tct app</code></a>).</li>
 <li><strong>Calls</strong> go to <code>POST /api/call/&lt;method&gt;</code> as the user (actor <code>app</code>), limited to <code>APP_METHODS</code>.</li>
 <li><strong>Routes</strong> are <code>#/&lt;kb_id or -&gt;/&lt;screen&gt;/&lt;object&gt;</code>. The screens are the <code>SCREENS</code> registry of
   <code>views/app/screens.js</code> (<code>{id, area, component, needsKb}</code>). A header base picker

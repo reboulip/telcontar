@@ -2927,11 +2927,13 @@ taxonomy version of the policy cannot be read, every operation deviates. Under a
 documents wait for the user in the review view, which uses the same rule (<code>sure_filing</code>): <code>review.get</code> does not
 show them as filed. With none sure <code>placement.plan</code> raises <code>invalid_argument</code> (<code>nothing_to_do</code>,
 <code>data.unsure</code>).</p>
-<p><strong>Renames by the convention.</strong> <code>naming.apply</code> (<code>tct rename</code>) makes a plan of renames only, with the names
+<p><strong>Renames by the convention.</strong> <code>naming.apply</code> (<code>tct rename</code>, the tool <code>naming_apply</code>, the dashboard of the app) makes a plan of renames only, with the names
 that the convention in force gives and whose fields are sure enough, and applies it when the approval mode
 asks for no approval. Else the plan waits. A placement plan carries these renames too, with its moves
 and for the new documents it does not file (<code>placement.plan</code>): such a mixed plan runs alone only in <code>policy</code> mode, when every operation conforms. Two acts of a person call it right after they approve a naming:
-the form of <code>policy_propose</code> with no <code>structure</code>, and <em>Approve and rename N files</em> on the policy view.</p>
+the form of <code>policy_propose</code> with no <code>structure</code>, and <em>Approve and rename N files</em> on the policy view.
+Later, the dashboard's <strong>Apply the naming convention</strong> button runs it on the whole base
+(<code>naming.survey</code> gives its counts).</p>
 <p><strong>Control sample.</strong> <code>control_sample</code> times the number of conforming operations, rounded up, at least 3 (0 turns it
 off). The field default is 5 %; the default policy sets 10 %. The sample is chosen from the plan id and revision.
 It blocks nothing: <code>tct plan preview</code> and the approval record list the operations to check by hand.</p>
@@ -2976,7 +2978,7 @@ the local state of the machine, so a file that travels with the folder cannot gr
 <p><code>tct ventilate</code> may run unattended inside the approved policy, always with a report and a full undo (Q-14,
 <a href="../../decisions/#adr-39-unattended-runs-may-apply-a-plan-that-conforms-to-the-approved-policy">ADR-39</a>).</p>
 <h2 id="egress-dep-03">Egress (DEP-03)<a class="headerlink" href="#egress-dep-03" title="Permanent link">&para;</a></h2>
-<p>The core decides, at each <code>doc_text</code> call, whether document text may leave the machine
+<p>The core decides, at each <code>doc_text</code> and <code>doc_image</code> call, whether document content may leave the machine
 (<code>telcontar.core.safety.egress</code>). There is no telemetry, ever.</p>
 <ul>
 <li><strong>Local actors</strong> (<code>in-process</code>, <code>cli</code>, <code>app</code>, <code>daemon</code>) get the raw text, and nothing is logged.</li>
@@ -3020,6 +3022,10 @@ the local state of the machine, so a file that travels with the folder cannot gr
   <code>pii_unchecked</code> or <code>label_unreadable</code>. The row has the same reason, <code>decision</code> <code>blocked</code> and 0 characters.</li>
 <li>A block is computed at each call and never stored on the document, so a policy change takes effect at once.</li>
 <li><strong>A mask</strong> gives <code>decision</code> <code>masked</code>. The core wraps the text in the injection delimiter after masking.</li>
+<li><strong>A page image</strong> (<code>doc.image</code>) passes the same checks and gets one row. An image cannot be masked: when a
+  rule masks or blocks, the local recognition reads the page first (ADR-45). The call is refused when the
+  text holds such data (<code>pii:&lt;class&gt;</code>) or cannot be checked (<code>pii_unchecked</code>: no recognition model, or no
+  model for the names). Faces, signatures and handwriting are not seen.</li>
 </ul>
 <p><strong>Work that sends nothing.</strong> The local inference stages and <code>kb.analyze</code> run on the machine and write no <code>egress</code>
 row. <code>kb.analyze</code> asks for the same decision for each document, and leaves out of the worklist (<code>blocked</code>) what the
@@ -3059,7 +3065,8 @@ local-only mode, and the runtime that reads it is still refused at each <code>do
 <li><strong>Label</strong>, only when <code>default</code> or a label rule is not <code>allow</code>. The core reads the label of the live Office file
   (<code>docProps/custom.xml</code>, <code>MSIP_Label_*_Name</code>). An unreadable file is blocked (<code>label_unreadable</code>). <code>block</code>
   refuses the text; <code>mask</code> masks <strong>every</strong> class.</li>
-<li><strong>Personal data</strong>, per class. E-mails, phones and IBANs (checked mod 97) are found by pattern and replaced by
+<li><strong>Personal data</strong>, per class. E-mails, phones and IBANs (checked mod 97; in a document with scanned pages
+  the shape is enough, because one misread character breaks the check) are found by pattern and replaced by
   <code>[EMAIL]</code>, <code>[PHONE]</code>, <code>[IBAN]</code>. Persons (<code>[PERSON]</code>) come from the sidecar
   <code>cache/text/&lt;xx&gt;/&lt;hex&gt;.pii.json</code>, which the entity stage of <code>kb.analyze</code> writes when <code>entities</code> is routed local.
   A <code>person</code> rule <code>mask</code> or <code>block</code> with no sidecar fails closed (<code>pii_unchecked</code>).</li>

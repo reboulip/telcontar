@@ -2170,38 +2170,39 @@ own daemon, so two values give two independent setups. It does not move the mach
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="k">[routing]</span><span class="w">                        </span><span class="c1"># where each task runs: local (on this CPU) or runtime (a model)</span>
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">entities</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">pii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">pair_presort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">prequalify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="n">classify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="n">summarise</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">extract_ku</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="k">[models]</span>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># mirror = &quot;https://mirror.example.com/hf&quot;   # an internal mirror for model downloads (unset: Hugging Face)</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="k">[updates]</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="n">check</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                     </span><span class="c1"># look for a new version each time the app opens</span>
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="k">[graph]</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="n">engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;relate&quot;</span><span class="w">                </span><span class="c1"># relate (default) | ladybug (needs the ladybug extra)</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="k">[runtime]</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="w">             </span><span class="c1"># the provider the built-in runtime uses</span>
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="n">parallel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="w">                     </span><span class="c1"># documents a headless run reads at once, 1 to 8; 1 for a local</span>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">                                 </span><span class="c1"># model or a strict rate limit (file only, no screen)</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="k">[providers.default]</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="n">base_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;https://api.mistral.ai/v1&quot;</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;mistral-5-nano&quot;</span>
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;chat_completions&quot;</span><span class="w">         </span><span class="c1"># chat_completions | responses</span>
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="c1"># api_version = &quot;2024-10-21&quot;     # Azure OpenAI only</span>
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="n">price_input_per_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.105</span><span class="w">        </span><span class="c1"># your price per million tokens, for cost estimates: check it</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="n">price_output_per_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.30</span><span class="w">        </span><span class="c1"># on your provider&#39;s page</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="k">[daemon]</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="n">idle_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">900</span><span class="w">               </span><span class="c1"># seconds with no client and no job before the daemon stops</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="n">watch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                     </span><span class="c1"># rescan a base when its files change</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="n">watch_debounce</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w">             </span><span class="c1"># longest time to group changes, in seconds; half a second of quiet ends a batch</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">ocr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span><span class="w">                    </span><span class="c1"># the text of scanned pages; runtime: scans are not read</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">pair_presort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="n">prequalify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="n">classify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">summarise</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">extract_ku</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;runtime&quot;</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="k">[models]</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="c1"># mirror = &quot;https://mirror.example.com/hf&quot;   # an internal mirror for model downloads (unset: Hugging Face)</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="k">[updates]</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="n">check</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                     </span><span class="c1"># look for a new version each time the app opens</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="k">[graph]</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="n">engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;relate&quot;</span><span class="w">                </span><span class="c1"># relate (default) | ladybug (needs the ladybug extra)</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="k">[runtime]</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="w">             </span><span class="c1"># the provider the built-in runtime uses</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="n">parallel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="w">                     </span><span class="c1"># documents a headless run reads at once, 1 to 8; 1 for a local</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">                                 </span><span class="c1"># model or a strict rate limit (file only, no screen)</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="k">[providers.default]</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="n">base_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;https://api.mistral.ai/v1&quot;</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;mistral-5-nano&quot;</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;chat_completions&quot;</span><span class="w">         </span><span class="c1"># chat_completions | responses</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="c1"># api_version = &quot;2024-10-21&quot;     # Azure OpenAI only</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="n">price_input_per_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.105</span><span class="w">        </span><span class="c1"># your price per million tokens, for cost estimates: check it</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="n">price_output_per_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.30</span><span class="w">        </span><span class="c1"># on your provider&#39;s page</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="k">[daemon]</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="n">idle_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">900</span><span class="w">               </span><span class="c1"># seconds with no client and no job before the daemon stops</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="n">watch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                     </span><span class="c1"># rescan a base when its files change</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="n">watch_debounce</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w">             </span><span class="c1"># longest time to group changes, in seconds; half a second of quiet ends a batch</span>
 </code></pre></div>
 <p>You change the approval mode in the app's Settings or in this file: no environment variable and no tool
 argument changes it, and no AI model can. See <a href="../../user-guide/approval-policy/">Approval and policy</a>.</p>
@@ -2233,8 +2234,9 @@ another runtime: those use their own model.</p>
 <li>Prices are yours, for estimates only. With no price, estimates give tokens only.</li>
 </ul>
 <h2 id="egress-and-sensitivity">Egress and sensitivity<a class="headerlink" href="#egress-and-sensitivity" title="Permanent link">&para;</a></h2>
-<p><strong>Egress</strong> is document text leaving telcontar for a model. An AI client gets text only through
-<code>doc_text</code>. Telcontar checks each read and logs it, per fragment, in the base's local index.
+<p><strong>Egress</strong> is document content leaving telcontar for a model. An AI client gets text through
+<code>doc_text</code>, and a page as an image through <code>doc_image</code>. Telcontar checks each read and logs it (per
+fragment for text), in the base's local index.
 Local commands (<code>tct</code>, the app) and the local models are not egress.</p>
 <ul>
 <li><code>[egress] mode = "local_only"</code> refuses text to every runtime, except the clients you list in
@@ -2256,12 +2258,16 @@ Local commands (<code>tct</code>, the app) and the local models are not egress.<
 <li>A <code>person</code> rule that masks or blocks needs the local entity model to have read the document
   (<code>tct analyze</code> with <code>entities</code> routed <code>local</code>). Without it the read is refused
   (<code>pii_unchecked</code>): telcontar fails closed.</li>
+<li>A page image cannot be masked. When a rule masks or blocks, telcontar first reads the page with the
+  <a href="../../user-guide/local-inference/#scanned-pages">local text recognition</a>, and refuses the image if it
+  finds such data or cannot check it. It checks text only, not faces, signatures or handwriting.</li>
 <li>PDF labels are not read yet.</li>
 </ul>
 <h2 id="routing">Routing<a class="headerlink" href="#routing" title="Permanent link">&para;</a></h2>
 <p>Each analysis task runs either on this machine's CPU (<code>local</code>, with the
 <a href="../../user-guide/local-inference/">local models</a>) or through a model (<code>runtime</code>). You set it once,
-for all bases. A task routed <code>local</code> whose model is not installed runs on the runtime, and the job
+for all bases. A task routed <code>local</code> whose model is not installed runs on the runtime (except <code>ocr</code>:
+scans are then not read), and the job
 report says so.</p>
 <h2 id="base-settings-tctkbtoml">Base settings: <code>.tct/kb.toml</code><a class="headerlink" href="#base-settings-tctkbtoml" title="Permanent link">&para;</a></h2>
 <p><code>tct init</code> writes this file. You can edit it by hand; telcontar keeps your comments and unknown

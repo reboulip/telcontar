@@ -1112,6 +1112,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#doc_image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        doc_image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#doc_set_metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1471,6 +1482,17 @@
     <span class="md-ellipsis">
       
         policy_propose
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#naming_apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        naming_apply
       
     </span>
   </a>
@@ -2730,8 +2752,8 @@ state. The design and the full rules are in the
 <li><strong>Result.</strong> Each tool declares an output schema and returns structured content. The text part
   holds a short summary line, then the same result as JSON.</li>
 <li><strong>Annotations.</strong> Below, "read-only" means <code>readOnlyHint</code> true, "write" means false, and
-  "idempotent" means <code>idempotentHint</code> true. <code>plan_apply</code> is the only tool with <code>destructiveHint</code>
-  true. <code>openWorldHint</code> is always false.</li>
+  "idempotent" means <code>idempotentHint</code> true. Only <code>plan_apply</code> and <code>naming_apply</code> have
+  <code>destructiveHint</code> true. <code>openWorldHint</code> is always false.</li>
 <li><strong>Lists</strong> are paginated: pass <code>next_cursor</code> (or <code>offset</code>) back to get the next page.</li>
 <li><strong>Jobs.</strong> A long operation returns a <code>job_id</code> at once. Follow it with <code>job_status</code>.</li>
 <li><strong>Errors</strong> are an <code>isError</code> result with structured content <code>{code, message, hint, data?}</code>. The
@@ -2858,8 +2880,23 @@ log; a refusal is <code>egress_blocked</code>.</p>
 <li><strong>Inputs:</strong> <code>doc</code>, <code>kb?</code>, <code>fragments?</code> (fragment ids or locators), <code>cursor?</code>, <code>max_chars?</code>
   (1,000 to 200,000; default 40,000).</li>
 <li><strong>Annotations:</strong> read-only, idempotent.</li>
-<li><strong>Result:</strong> <code>{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}</code>. <code>uri</code>
-  is the <code>file://</code> address of the file, to link to it from an answer.</li>
+<li><strong>Result:</strong> <code>{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}</code>. <code>uri</code>
+  is the <code>file://</code> address of the file, to link to it from an answer. <code>scanned_pages</code>: pages read from an
+  image, where a word may be wrong. A long scan answers <code>job_running</code> while pages are left: ask again.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#rules-for-every-tool">Rules for every tool</a>.</li>
+</ul>
+<h3 id="doc_image"><code>doc_image</code><a class="headerlink" href="#doc_image" title="Permanent link">&para;</a></h3>
+<p>One page of a PDF, or of a PNG, JPEG or TIFF file, as a JPEG image, for a model that sees: a drawing, a
+chart, a table, or a scan whose text is doubtful. The pictures inside Office files are not given.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>doc</code>, <code>page?</code> (from 1; default 1), <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent.</li>
+<li><strong>Checks:</strong> those of <code>doc_text</code>, and each call is written to the egress log. An image cannot be masked:
+  when a sensitivity rule masks or blocks personal data, the text recognition of this machine reads the
+  image first. The image is refused (<code>egress_blocked</code>) when it shows such data (<code>pii:&lt;class&gt;</code>) or when it
+  cannot be checked (<code>pii_unchecked</code>: a model is not installed). A face, a signature or handwriting is
+  not seen by this check.</li>
+<li><strong>Result:</strong> the image, and <code>{doc_id, uri, content_id, page, pages, mime, width, height}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#rules-for-every-tool">Rules for every tool</a>.</li>
 </ul>
 <h3 id="doc_set_metadata"><code>doc_set_metadata</code><a class="headerlink" href="#doc_set_metadata" title="Permanent link">&para;</a></h3>
@@ -3131,6 +3168,19 @@ the policy names must be validated. A declined proposal is kept and changes noth
   With a <code>naming</code>: some documents and the name each would get, how many would be renamed, and how many
   keep another name, by reason. <code>renamed</code>, after such an approval in the form: <code>renames</code>, <code>left_aside</code>,
   <code>least_sure</code>, <code>plan_id</code>, <code>approval_required</code> and <code>job_id</code>. With <code>approval_required</code>, the plan waits.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
+</ul>
+<h3 id="naming_apply"><code>naming_apply</code><a class="headerlink" href="#naming_apply" title="Permanent link">&para;</a></h3>
+<p>Rename every document of the base that does not follow the naming convention the user approved. The
+documents whose fields are missing or not sure enough keep their name.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> write, destructive, idempotent.</li>
+<li><strong>User:</strong> no question: the approval of the convention is the decision. When the approval mode of the
+  user or of the base asks for each plan, <code>approval_required</code> is true and the plan waits: <code>plan_preview</code>,
+  then <code>plan_apply</code>. With no approved convention, the tool refuses (<code>no_naming_convention</code>).</li>
+<li><strong>Result:</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required,
+  state, job_id}</code>. Follow <code>job_id</code> with <code>job_status</code>. The user can undo the renames.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
 <h2 id="bundles-and-registers">Bundles and registers<a class="headerlink" href="#bundles-and-registers" title="Permanent link">&para;</a></h2>

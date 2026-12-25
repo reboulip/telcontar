@@ -1661,6 +1661,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adr-45-scanned-pages-are-read-on-this-machine-by-pp-ocrv5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-45 — Scanned pages are read on this machine, by PP-OCRv5
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2871,6 +2882,9 @@ chosen by Phase 0 POC-5.
 <strong>Rejected.</strong> Embedding opencode, Goose or Hermes (heavy binaries, moving APIs, code agents with a
 shell to restrain); writing our own agent loop (the 1.x maintenance trap); keeping NiceGUI
 (nothing reusable as MCP Apps).</p>
+<p><strong>Amendment (2026-12-25):</strong> pywebview is not used: its .NET loader has no ARM64 build (clr_loader 0.3.1).
+On Windows, <code>tct app</code> opens one Microsoft Edge window in app mode (<code>--app</code>) and the next launch reuses it;
+elsewhere, or without Edge, it opens the browser. Code: <code>telcontar.web.window</code>.</p>
 <p><strong>Phase 0 outcome (POC-4, 2026-11-29, provisional):</strong> go with workarounds
 (<a href="../poc/embedded-runtime/">report</a>). <code>pydantic-ai-slim[openai,mcp]</code> 2.77.0 installs with <code>mcp</code> 2.3.0
 and covers tools, prompts, resources, subscription, form elicitation, streaming and deferred
@@ -3647,13 +3661,81 @@ person as soon as a model had read one of its fields.
 <p>A different name, a missing field, or a field below the threshold always waits for a person.</p>
 <p><strong>As built.</strong> <code>policy.propose</code> with a naming also returns <code>examples</code>, <code>to_rename</code> and <code>left_aside</code>. The command
 <code>naming.apply</code> and <code>tct rename</code> rename the documents by the convention in force (<a href="../specs/daemon-cli/#tct-rename">Daemon and
-CLI</a>). No MCP tool is <code>naming.apply</code> itself; it runs right after a person
-approves the naming, in the form of <code>policy_propose</code> (a proposal with no <code>structure</code>) or with the <em>Approve
-and rename</em> button of the policy view (<a href="../specs/mcp-surface/#mcp-apps">MCP surface</a>). <code>placement.plan</code> also
+CLI</a>). It also runs right after a person approves the naming, in the form of
+<code>policy_propose</code> (a proposal with no <code>structure</code>) or with the <em>Approve and rename</em> button of the policy view
+(<a href="../specs/mcp-surface/#mcp-apps">MCP surface</a>). Since 2.3.0 the dashboard of the app has a button for the whole
+base, and an assistant has the tool <code>naming_apply</code>. The tool gives a model no new power: a plan of conforming
+renames (<code>plan_create</code>, then <code>plan_apply</code>) already ran without another approval, and the modes that make such
+a plan wait hold here too. <code>placement.plan</code> also
 adds the rename of each document it files, and of the new ones it does not file, when the fields are sure enough.</p>
 <p><strong>Known limits.</strong> A model states the confidence of the fields it reads: a wrong value at or above the
 threshold renames a file with no person. The control sample (<code>policy</code> mode only), <code>tct undo</code> and the history
 remain.</p>
+<h3 id="adr-45-scanned-pages-are-read-on-this-machine-by-pp-ocrv5">ADR-45 — Scanned pages are read on this machine, by PP-OCRv5<a class="headerlink" href="#adr-45-scanned-pages-are-read-on-this-machine-by-pp-ocrv5" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-25 (user decisions), implemented in <code>telcontar.core.inference.ocr</code>,
+<code>core.extraction.scans</code> and <code>core.commands.doc_image</code>. Amends ADR-14 (a model of Chinese origin with no
+alternative at its tier) and ADR-42 (<code>pillow</code> is a dependency again, in the reader process only).
+<strong>Context.</strong> A scan had no text: neither search nor analysis saw it. The user asked for a comparison of
+PP-OCRv5 and docTR, and for the non-Chinese model at close quality.
+<strong>Measure.</strong> 60 pages made from the text PDFs of the corpora, 20 per language, half clean and half poor (tilt, blur,
+noise, JPEG), 2 vCPU. Share of wrong characters, French / English / German:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Size</th>
+<th>Clean</th>
+<th>Poor</th>
+<th>Median per page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PP-OCRv5 mobile, <code>latin</code> (RapidOCR code)</td>
+<td>13 MB</td>
+<td>0.00 / 0.03 / 0.00 %</td>
+<td>0.43 / 4.61 / 0.84 %</td>
+<td>3.8 s</td>
+</tr>
+<tr>
+<td>docTR (OnnxTR, multilingual PARSeq)</td>
+<td>97 MB and a detector</td>
+<td>0.78 / 0.22 / 2.52 %</td>
+<td>9.83 / 5.13 / 12.71 %</td>
+<td>12.6 s</td>
+</tr>
+<tr>
+<td>PP-OCRv5 with our code (kept)</td>
+<td>13 MB</td>
+<td>0.09 / 0.03 / 0.05 %</td>
+<td>0.00 / 0.02 / 0.09 %</td>
+<td>4.4 s</td>
+</tr>
+</tbody>
+</table>
+<p>The only multilingual docTR model does not know <code>ß</code>, <code>œ</code>, the French quotation marks nor the dashes. The times were taken
+while other work ran on the machine. The last line comes from <code>python -m benchmarks.run ocr --pages 20</code>, with
+pages made in the same way.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>PP-OCRv5</strong> (Apache-2.0, official ONNX files, pinned by SHA-256). The setup wizard says "Chinese origin". The
+   weights are data for <code>onnxruntime</code>: no code of the publisher runs, and nothing leaves the machine.</li>
+<li><strong>Our own code around it</strong>, on <code>numpy</code> and Pillow. The usual libraries need OpenCV, shapely and pyclipper, which
+   has no Windows ARM64 build.</li>
+<li><strong>When.</strong> A scan is read by the next analysis, or when its text is opened (<code>doc.text</code>), never in the background. A
+   call reads for 20 s, keeps what it read and answers <code>job_running</code> while pages are left.</li>
+<li><strong>Which pages.</strong> PNG, JPEG and TIFF files, and the pages of a PDF with no text layer. Not the pictures inside
+   Office files.</li>
+<li><strong><code>[routing] ocr</code></strong> is <code>local</code> or <code>runtime</code>; <code>runtime</code> means that scans are not read. No image goes to a service
+   for its text.</li>
+<li><strong>Personal data.</strong> The list of names found in the text before is dropped when scanned pages are added, so a person
+   rule refuses the document until an analysis looks for names again. In such a text the shape of an IBAN is
+   enough: one misread character breaks its checksum.</li>
+<li><strong>An image for a model that sees</strong> (<code>doc.image</code>) follows the egress rules. It cannot be masked: when a rule
+   masks or blocks, the recognition reads it first, and it is refused if it shows such data or cannot be checked.</li>
+</ol>
+<p><strong>Known limits.</strong> Pages on their side, columns side by side and handwriting are read badly. A page with a poor text
+layer keeps that layer. The check of an image reads text: it sees no face and no signature.</p>
 <hr />
 <h2 id="minor-decisions-from-the-register">Minor decisions from the register<a class="headerlink" href="#minor-decisions-from-the-register" title="Permanent link">&para;</a></h2>
 <table>

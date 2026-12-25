@@ -3326,19 +3326,32 @@ the user's own programs, never an AI client.</p>
 <td><code>POST /api/call/&lt;method&gt;</code></td>
 <td>body <code>{"params": {…}}</code>, header <code>X-Tct-Token</code> (an <code>app</code> token); runs <code>&lt;method&gt;</code> as the actor <code>app</code></td>
 </tr>
+<tr>
+<td><code>POST /api/window</code></td>
+<td>header <code>X-Tct-Token</code> (the window token); waits up to 20 s and answers <code>{"url": &lt;next address or null&gt;}</code></td>
+</tr>
 </tbody>
 </table>
 <ul>
-<li><strong>Tokens.</strong> Scopes are now <code>link</code>, <code>bridge</code>, <code>boot</code> and <code>app</code>. A <code>boot</code> token lives 60 s
+<li>
+<p><strong>The window.</strong> <code>tct app</code> adds <code>w=1</code> to the address of its own window. <code>POST /api/session</code> then also gives a
+  window token (a <code>link</code> token of view <code>window</code>, 12 hours, valid after a daemon restart), and the page waits at
+  <code>/api/window</code>. <code>app.show {url}</code> (a daemon method, never for <code>mcp:*</code>) gives an address of <code>app.link</code> to every
+  page that waits and returns <code>{shown}</code>. The page changes its screen only, and keeps what is typed; after a
+  restart of the daemon it loads the new address, for a new session.</p>
+</li>
+<li>
+<p><strong>Tokens.</strong> Scopes are now <code>link</code>, <code>bridge</code>, <code>boot</code> and <code>app</code>. A <code>boot</code> token lives 60 s
   (<code>BOOT_TTL_SECONDS</code>) and is spent once: the server keeps a locked set of used codes, so a URL seen
   later (history, a screen share) opens nothing. An <code>app</code> token lives 12 hours, is bound to no base,
-  and survives only until a daemon restart.</li>
+  and survives only until a daemon restart.</p>
+</li>
 <li><strong>Allow-list.</strong> <code>/api/call</code> accepts only <code>APP_METHODS</code>: <code>kb.list</code>, <code>kb.forget</code>, <code>kb.open</code>, <code>kb.init</code>,
   <code>kb.migrate</code>, <code>kb.scan</code>, <code>kb.status</code>, <code>kb.policy</code>, <code>kb.taxonomy</code>, <code>kb.log</code>, <code>kb.set_lang</code>, <code>plan.list</code>,
   <code>plan.undo</code>, <code>trash.list</code>, <code>trash.restore</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>,
   <code>settings.save</code>, <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>,
   <code>runtime.key_set</code>, <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>,
-  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code> and <code>kb.pick_folder</code> (42 methods; Phase 39 added <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the dashboard, and <code>kb.pick_folder</code> for the folder button; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
+  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code>, <code>kb.pick_folder</code>, <code>naming.survey</code> and <code>naming.apply</code> (44 methods; the last two are for the naming row of the dashboard; Phase 39 added <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the dashboard, and <code>kb.pick_folder</code> for the folder button; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three <code>setup.*</code>; AL2a added <code>kb.init</code>, <code>kb.scan</code>, <code>plan.undo</code>, <code>trash.list</code>
   and <code>trash.restore</code> for the bases and journal screens; AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and
   the four provider commands for the settings screen). Another method is <code>404 not_found</code>; a <code>link</code> or <code>bridge</code> token
@@ -3669,8 +3682,13 @@ approves it. That needs a terminal (else exit 3, <code>person_needed</code>); th
 <h3 id="tct-app"><code>tct app</code><a class="headerlink" href="#tct-app" title="Permanent link">&para;</a></h3>
 <p>It calls <code>app.link</code>, so it needs the daemon (<code>not_supported</code> with <code>--in-process</code>). With a base (the
 current folder or <code>--kb</code>), the app opens on its dashboard; else on the list of bases.</p>
-<p>It opens a pywebview window on Windows where <code>webview</code> is importable and <code>--browser</code> is absent, else the
-browser. On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
+<p>On Windows with Microsoft Edge, and without <code>--browser</code>, it opens a window of its own (<code>msedge --app</code>,
+<code>telcontar/web/window.py</code>); else the browser, also when the window cannot open. There is one window: the next
+launch or right-click sends it the new address through <a href="#the-app-phase-37-al1"><code>app.show</code></a> and brings it to the
+front. When no page takes the address, a new window opens. A launch while the first window still loads opens a
+second one (a marked shortcut). pywebview is not used
+(<a href="../../decisions/#adr-15-local-web-app-plus-a-minimal-embedded-runtime-q-15-q-16">ADR-15</a>).
+On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
 it is printed on stderr only at a terminal, and never in <code>--json</code> (<code>{"opened": bool, "how": "window",
 "browser" or null}</code>). When nothing opened and there is no terminal, it exits 1.</p>
 <h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>

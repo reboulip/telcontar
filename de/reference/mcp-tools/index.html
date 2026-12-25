@@ -1116,6 +1116,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#doc_image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        doc_image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#doc_set_metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1475,6 +1486,17 @@
     <span class="md-ellipsis">
       
         policy_propose
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#naming_apply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        naming_apply
       
     </span>
   </a>
@@ -2735,8 +2757,8 @@ Befehl des Kerns; der Server behält keinen Zustand. Entwurf und vollständige R
 <li><strong>Ergebnis.</strong> Jedes Werkzeug gibt ein Ausgabeschema an und liefert strukturierten Inhalt. Der
   Textteil enthält eine kurze Zusammenfassung in einer Zeile, danach dasselbe Ergebnis als JSON.</li>
 <li><strong>Annotationen.</strong> Unten bedeutet „nur lesend“, dass <code>readOnlyHint</code> wahr ist, „schreibend“, dass es
-  falsch ist, und „idempotent“, dass <code>idempotentHint</code> wahr ist. <code>plan_apply</code> ist das einzige
-  Werkzeug, bei dem <code>destructiveHint</code> wahr ist. <code>openWorldHint</code> ist immer falsch.</li>
+  falsch ist, und „idempotent“, dass <code>idempotentHint</code> wahr ist. Nur bei <code>plan_apply</code>
+  und <code>naming_apply</code> ist <code>destructiveHint</code> wahr. <code>openWorldHint</code> ist immer falsch.</li>
 <li><strong>Listen</strong> sind in Seiten geteilt: Geben Sie <code>next_cursor</code> (oder <code>offset</code>) zurück, um die nächste
   Seite zu erhalten.</li>
 <li><strong>Aufgaben.</strong> Ein langer Vorgang liefert sofort eine <code>job_id</code>. Verfolgen Sie ihn mit <code>job_status</code>.</li>
@@ -2871,8 +2893,26 @@ wird im Versandprotokoll vermerkt; eine Ablehnung ist <code>egress_blocked</code
 <li><strong>Eingaben:</strong> <code>doc</code>, <code>kb?</code>, <code>fragments?</code> (Kennungen oder Fundstellen von Fragmenten), <code>cursor?</code>,
   <code>max_chars?</code> (1.000 bis 200.000; Vorgabe 40.000).</li>
 <li><strong>Annotationen:</strong> nur lesend, idempotent.</li>
-<li><strong>Ergebnis:</strong> <code>{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor}</code>. <code>uri</code>
-  ist die <code>file://</code>-Adresse der Datei, um aus einer Antwort darauf zu verweisen.</li>
+<li><strong>Ergebnis:</strong> <code>{doc_id, uri, content_id, chars, fragment_count, fragments, next_cursor, scanned_pages}</code>. <code>uri</code>
+  ist die <code>file://</code>-Adresse der Datei, um aus einer Antwort darauf zu verweisen. <code>scanned_pages</code>: Seiten, die
+  aus einem Bild gelesen wurden; ein Wort kann falsch sein. Ein langer Scan antwortet <code>job_running</code>, solange
+  Seiten fehlen: Fragen Sie erneut.</li>
+<li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#rules-for-every-tool">Rules for every
+  tool</a>.</li>
+</ul>
+<h3 id="doc_image"><code>doc_image</code><a class="headerlink" href="#doc_image" title="Permanent link">&para;</a></h3>
+<p>Eine Seite einer PDF-Datei oder einer PNG-, JPEG- oder TIFF-Datei als JPEG-Bild, für ein Modell, das sieht:
+eine Zeichnung, ein Diagramm, eine Tabelle oder ein Scan, dessen Text zweifelhaft ist. Die Bilder in
+Office-Dateien werden nicht gegeben.</p>
+<ul>
+<li><strong>Eingaben:</strong> <code>doc</code>, <code>page?</code> (ab 1; Vorgabe 1), <code>kb?</code>.</li>
+<li><strong>Annotationen:</strong> nur lesend, idempotent.</li>
+<li><strong>Prüfungen:</strong> die von <code>doc_text</code>, und jeder Aufruf wird im Versandprotokoll vermerkt. Ein Bild lässt sich
+  nicht maskieren: Wenn eine Vertraulichkeitsregel personenbezogene Daten maskiert oder sperrt, liest zuerst
+  die Texterkennung dieses Rechners das Bild. Es wird abgelehnt (<code>egress_blocked</code>), wenn es solche Daten
+  zeigt (<code>pii:&lt;class&gt;</code>) oder nicht geprüft werden kann (<code>pii_unchecked</code>: Ein Modell ist nicht installiert).
+  Ein Gesicht, eine Unterschrift oder Handschrift sieht diese Prüfung nicht.</li>
+<li><strong>Ergebnis:</strong> das Bild und <code>{doc_id, uri, content_id, page, pages, mime, width, height}</code>.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#rules-for-every-tool">Rules for every
   tool</a>.</li>
 </ul>
@@ -3170,6 +3210,21 @@ wird aufbewahrt und ändert nichts.</p>
   viele einen anderen Namen behalten, nach Grund. <code>renamed</code>, nach einer solchen Zustimmung im Formular:
   <code>renames</code>, <code>left_aside</code>, <code>least_sure</code>, <code>plan_id</code>, <code>approval_required</code> und <code>job_id</code>. Bei
   <code>approval_required</code> wartet der Plan.</li>
+<li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
+</ul>
+<h3 id="naming_apply"><code>naming_apply</code><a class="headerlink" href="#naming_apply" title="Permanent link">&para;</a></h3>
+<p>Alle Dokumente der Basis umbenennen, die nicht der vom Benutzer genehmigten Namenskonvention folgen.
+Dokumente, denen ein Feld fehlt oder deren Felder nicht sicher genug sind, behalten ihren Namen.</p>
+<ul>
+<li><strong>Eingaben:</strong> <code>kb?</code>.</li>
+<li><strong>Annotationen:</strong> schreibend, destruktiv, idempotent.</li>
+<li><strong>Benutzer:</strong> keine Frage: Die Genehmigung der Konvention ist die Entscheidung. Verlangt der
+  Genehmigungsmodus des Benutzers oder der Basis eine Zustimmung zu jedem Plan, ist <code>approval_required</code>
+  wahr und der Plan wartet: <code>plan_preview</code>, dann <code>plan_apply</code>. Ohne genehmigte Konvention lehnt das
+  Werkzeug ab (<code>no_naming_convention</code>).</li>
+<li><strong>Ergebnis:</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
+  approval_required, state, job_id}</code>. <code>job_id</code> mit <code>job_status</code> verfolgen. Der Benutzer kann die
+  Umbenennungen rückgängig machen.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
 <h2 id="bundel-und-register">Bündel und Register<a class="headerlink" href="#bundel-und-register" title="Permanent link">&para;</a></h2>

@@ -2073,9 +2073,9 @@
 
 <h1 id="performance-backlog-after-20">Performance backlog (after 2.0)<a class="headerlink" href="#performance-backlog-after-20" title="Permanent link">&para;</a></h1>
 <p>This page holds the performance work that was put off until after 2.0, with what is needed to start it:
-the measurements, the target, the steps, the risks and the tests that say it is done. Nothing on this
-page is built. The user decided the order on 2026-12-22: the two cheap steps before 2.0, the change of
-architecture after.</p>
+the measurements, the target, the steps, the risks and the tests that say it is done. Steps 1 to 3 of P1
+are built (2.1); the rest of this page is not. The user decided the order on 2026-12-22: the two cheap
+steps before 2.0, the change of architecture after.</p>
 <p><strong>Done before 2.0:</strong> the index follows only what changed, one write per record, one read of the taxonomy
 per plan (<a href="../specs/repository/#local-state">Repository</a>), and fast readers in a process of their own
 (<a href="../decisions/#adr-42-files-are-parsed-in-a-reader-process">ADR-42</a>).</p>
@@ -2122,6 +2122,11 @@ measured on Windows, where the antivirus and forced disk writes often weigh more
 <tr>
 <td><code>kb.status</code></td>
 <td>0.24 s, then 1.2 s</td>
+<td>–</td>
+</tr>
+<tr>
+<td>First search of a session, 2,000 documents (2026-12-25)</td>
+<td>0.5 s in the container, 0.3 s on Windows x64, 0.2 s on ARM64</td>
 <td>–</td>
 </tr>
 <tr>

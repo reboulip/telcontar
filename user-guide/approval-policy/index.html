@@ -2263,6 +2263,9 @@ examples and how many documents keep their name. Its button is <strong>Approve a
 lists the least sure names to check, and how to undo.</p>
 <p>In both cases, when your settings ask you about each plan (<code>always</code> mode, or your administrator's
 rule), the renames wait for you like any other plan.</p>
+<p><strong>From the dashboard.</strong> Once the convention is approved, the app's <strong>Dashboard</strong> says how many files do
+not follow it. <strong>Apply the naming convention</strong> renames them, then offers <strong>Undo</strong>. When the plan must
+wait for you, the button opens it.</p>
 <p><strong>From the command line.</strong> Give the convention once:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>tct<span class="w"> </span>rename<span class="w"> </span>--pattern<span class="w"> </span><span class="s2">&quot;{date:%Y-%m-%d} {title}&quot;</span>
 </code></pre></div>
@@ -2273,8 +2276,8 @@ says how many. Take a run back with <code>tct undo &lt;plan id&gt;</code>. In <c
 <p><strong>Documents added later</strong> get their name when they are filed: the plan of <code>tct ventilate</code>, or of the
 assistant, moves and renames them together. A document with a missing or unsure field is filed and keeps
 its name. A new document that stays unfiled gets its name too, and one filed before it was analysed gets
-it at the next filing. The older documents keep theirs: <code>tct rename</code> applies the convention to the whole
-base.</p>
+it at the next filing. The older documents keep theirs: <code>tct rename</code>, or the dashboard button, applies the
+convention to the whole base.</p>
 <p><strong>One limit.</strong> Two versions of a document with the same title get the same name from the convention, so
 the second one gets " (2)". A version mark that was in the old file name is lost, unless the pattern has
 a field for it. <code>tct undo</code> puts the old names back.</p>

@@ -819,6 +819,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scanned-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scanned pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#routing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2081,15 +2092,28 @@ telcontar. It warns when the machine has less than twice the RAM a model needs.<
 <td><code>classify</code> (document type, ventilation stage 3) and <code>prequalify</code></td>
 <td>about 365 MB</td>
 </tr>
+<tr>
+<td><code>ppocrv5-latin</code></td>
+<td><code>ocr</code> (the text of scanned pages)</td>
+<td>about 13 MB</td>
+</tr>
 </tbody>
 </table>
-<p>Both are GLiNER2.5 models by Fastino (US) on a Microsoft (US) base, under the Apache-2.0 licence.
+<p>All are under the Apache-2.0 licence. The two GLiNER2.5 models are by Fastino (US) on a Microsoft (US)
+base. <code>ppocrv5-latin</code> is PP-OCRv5 by PaddlePaddle, on a Baidu (China) base: Chinese origin.
 They run on the CPU only, with two threads, on Windows ARM64 too. There is no embedding model and no larger local
-model (tier 1) in 2.0.</p>
+model (tier 1).</p>
 <p><strong>Speed and quality</strong> (measured on synthetic corpora, so take them as a guide): the entity model
 reads about 0.25 to 0.5 documents of 1,000 tokens per second on a laptop CPU, with a micro-F1 of
 0.88 to 0.94 for entities. Peak memory with both models stays under 2 GB. Document-type
 classification by the local model is weaker: it is off by default.</p>
+<h2 id="scanned-pages">Scanned pages<a class="headerlink" href="#scanned-pages" title="Permanent link">&para;</a></h2>
+<p>The model <code>ppocrv5-latin</code> reads images (PNG, JPEG, TIFF) and the PDF pages that have no text layer. Not the
+pictures inside Office files. A scan is read by the next analysis, or when its text is opened, never in the
+background. Then search and analysis see it like any document. A page takes a few seconds.</p>
+<p>The text of a scan can hold mistakes: check a name or a figure on the page. A page on its side, several
+columns side by side and handwriting are read badly. Without the model, or with <code>ocr</code> set to <code>runtime</code>,
+scans are not read: no image goes to a service for its text.</p>
 <h2 id="routing">Routing<a class="headerlink" href="#routing" title="Permanent link">&para;</a></h2>
 <p>Each task runs <code>local</code> or <code>runtime</code>. You set it once, in <code>config.toml</code> or in the app's Settings,
 never per document.</p>
@@ -2111,6 +2135,11 @@ never per document.</p>
 <td><code>pii</code></td>
 <td><code>local</code></td>
 <td><code>gliner25-multi-int4</code></td>
+</tr>
+<tr>
+<td><code>ocr</code></td>
+<td><code>local</code></td>
+<td><code>ppocrv5-latin</code></td>
 </tr>
 <tr>
 <td><code>pair_presort</code></td>
@@ -2143,7 +2172,7 @@ never per document.</p>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">classify</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;local&quot;</span><span class="w">     </span><span class="c1"># opt in to the local classifier</span>
 </code></pre></div>
 <p>A task routed <code>local</code> whose model or packages are missing runs on the runtime instead, and the job
-report says so. Every field records which model produced it, so a later change of routing redoes
+report says so. <code>ocr</code> is the exception: the scans are then not read, and nothing says so. Every field records which model produced it, so a later change of routing redoes
 only what the old producer made.</p>
 <h2 id="downloads-and-mirrors">Downloads and mirrors<a class="headerlink" href="#downloads-and-mirrors" title="Permanent link">&para;</a></h2>
 <p>By default the weights come from Hugging Face, pinned to one revision. A company can use an
