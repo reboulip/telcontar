@@ -155,7 +155,7 @@ uv run --group test coverage report --fail-under=85
 uv run --group test coverage report --include="telcontar/core/*" --fail-under=90
 ```
 
-The full suite takes about 20 minutes (2,783 tests, measured 2026-12-20). `slow` marks a test on a medium or large corpus, or a long scenario; `ci.yml` does not run them. The strategy and what each suite proves are in [Testing & validation](v2/specs/testing-validation.md).
+The full suite takes about 8 minutes with `-n 2` on two cores (2,996 tests, measured 2026-12-25), and about 18 without it. `slow` marks a test on a medium or large corpus, or a long scenario; `ci.yml` does not run them. The strategy and what each suite proves are in [Testing & validation](v2/specs/testing-validation.md).
 
 **Conventions**
 
