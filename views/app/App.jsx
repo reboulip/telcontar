@@ -97,11 +97,16 @@ export function App({ open, env = window }) {
     if (session && looks) session.call("update.check").then((found) => found.latest && setUpdate(found), () => {});
   }, [session, looks]);
 
+  const refreshBases = () =>
+    session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   // The engine knows a base once it is open: open the route's base (by id) once.
   useEffect(() => {
     if (!session || !route.kb || (route.kb in opened && !(opened[route.kb] instanceof Error))) return;
     session.call("kb.open", { path: route.kb }).then(
-      (found) => setOpened((before) => ({ ...before, [route.kb]: found })),
+      (found) => {
+        setOpened((before) => ({ ...before, [route.kb]: found }));
+        if (!bases.some((base) => base.kb_id === route.kb)) refreshBases(); // made since the page opened
+      },
       (failure) => setOpened((before) => ({ ...before, [route.kb]: failure })),
     );
   }, [session, route.kb]);
@@ -145,8 +150,6 @@ export function App({ open, env = window }) {
       setOpened((before) => ({ ...before, [route.kb]: again }));
     }
   };
-  const refreshBases = () =>
-    session.call("kb.list").then((listed) => setState((before) => ({ ...before, bases: listed.bases })));
   // The first run: the setup wizard, its first step the language (AL5b).
   if (!settings.language) {
     return (

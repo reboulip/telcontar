@@ -207,6 +207,19 @@ describe("app", () => {
     }
   });
 
+  it("names a base made since the page opened", async () => {
+    const session = fakeSession("en", []);
+    const base = session.call;
+    let listed = [];
+    session.call = (method, params) => (method === "kb.list" ? Promise.resolve({ bases: listed }) : base(method, params));
+    const where = env("#/-/bases");
+    render(<App open={async () => session} env={where} />);
+    await waitFor(() => screen.getByTestId("nav-plans"));
+    listed = [{ kb_id: "K1", name: "New", root: "/n", exists: true, open: true }];
+    where.location.hash = "#/K1/plans";
+    await waitFor(() => expect(document.title).toBe("New - telcontar"));
+  });
+
   it("starts a screen again on another base, one already open too", async () => {
     const calls = [];
     const session = fakeSession("en", calls);
