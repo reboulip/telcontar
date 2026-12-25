@@ -10,7 +10,7 @@ Intelligence comes from an **agentic runtime** that calls the MCP server (Claude
 
 ## Telcontar 2.x status
 
-2.0.0 was released on 2026-12-24 (Phases 28–38, gates G0 to G5 passed; see `docs/ROADMAP-ARCHIVE.md`). Phases 39 and 40 (2.1.0, 2.2.0) are archived there too. Open work is in `ROADMAP.md`. Rules:
+2.0.0 was released on 2026-12-24 (Phases 28–38, gates G0 to G5 passed; see `docs/ROADMAP-ARCHIVE.md`). Phases 39 to 41 (2.1.0 to 2.3.0) are archived there too. Open work is in `ROADMAP.md`. Rules:
 
 - **Read `docs/developer/v2/` before any 2.x work** — `index.md` (overview, phase map), `decisions.md` (ADRs), `architecture.md`, and the detailed `specs/*.md` that each ROADMAP item cites. The French functional spec is the Claude Doc <https://claude.ai/artifact/X2ypj1YtFTgQt6V4WtNY3q>; requirement IDs (`ARCH-`, `MEC-`, `UC-`, `APP-`, `INT-`, `DEP-`, `Q-`) come from it.
 - **Code goes in the `telcontar/` package.** 1.x is no longer maintained (2026-12-24): only the migration of its folders stays (`tct migrate`). Pre-releases (`2.0.0a1`, `2.0.0b1`) go `develop` → `main` as usual.

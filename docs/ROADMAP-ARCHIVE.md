@@ -1,6 +1,6 @@
 # Roadmap Archive
 
-Finished phases of Telcontar 2.x (28 to 40: from the first proofs of concept to release 2.2.0), as they were
+Finished phases of Telcontar 2.x (28 to 41: from the first proofs of concept to release 2.3.0), as they were
 written then. Open work is in [ROADMAP.md](../ROADMAP.md). The plan of 1.x (Phases 1 to 27) was removed on
 2026-12-24; it is in the git history.
 
@@ -402,3 +402,29 @@ written then. Open work is in [ROADMAP.md](../ROADMAP.md). The plan of 1.x (Phas
 > - Optional, at the same time: the points "Not checked at Gate G6" of the backlog.
 >
 > **Outcome:** closed 2026-12-25 by the user, without the test run of this block: "no need for a manual gate, go for the release". What was not checked by hand is in the backlog ("Not checked at Gate G7").
+
+---
+
+## Phase 41 — One window, local OCR and reliability (2.3.0)
+
+*(Scope and order chosen by the user on the roadmap page, 2026-12-25.)*
+
+- [x] BL1 · Apply the naming convention to the whole base without a terminal (user request, 2026-12-25): today only `tct rename` does it (`naming.apply`). A small button on the dashboard, such as "Apply the naming convention", shown only when a convention is approved and documents do not follow it (`survey`, `telcontar/core/commands/naming.py`, gives the count); the result says how many files are renamed or left aside, and offers Undo. The assistant gets the same as an MCP tool; ADR-44 says today that no tool is `naming.apply`, so update it.
+- [x] BL2 · One tab for the app (Gate G5 second run, R-03): `tct app` and the right-click menu open a new browser tab each time. A program cannot bring a browser tab to the front, and a page cannot either without a click in it. The way is a window of our own, one instance that the next launch reuses: Microsoft Edge in app mode, on x64 and ARM64 (user decision, 2026-12-25; the .NET loader of pywebview has no ARM64 build). The shared views that other runtimes show (MCP Apps, `ui://tct/...`) and the review links must work as before: the window is only another place for the pages of the daemon. (user comment, 2026-12-25)
+- [x] BL4 · First `search` of a session takes minutes on `sirh` M (Gates G3 and G4). Measure again first: the index work of 2026-12-22 (`search_row`) removed the slow part of an index refill. Measured on 2026-12-25 on `sirh` M, in a new session: first search 0.5 s in the dev container, 0.3 s on Windows x64 and 0.2 s on ARM64 (CI runners). Closed with no more change.
+- [x] BL18 · Local OCR for scanned PDFs and images (user decision, 2026-12-25; it replaces Docling, which needs PyTorch): an ONNX model listed in `telcontar/core/inference/models.toml` and downloaded like the other local models, so that `doc.text` gives the text of pages that have no text layer. First a measured comparison on synthetic scanned pages in French, English and German: PP-OCRv5 (Latin) and docTR through OnnxTR; at close quality, the one that is not of Chinese origin. Text, speed, memory, licence, and Windows ARM64 (no dependency without a `win_arm64` wheel). An ADR records the choice. Without the model, today's behaviour stays. Result: PP-OCRv5, because docTR made ten times more mistakes (ADR-45).
+- [x] BL45 · Images for a model that sees: a read-only way (MCP and the embedded runtime) to get a page of a PDF, or an image file, as image content (not the pictures inside Office files). It follows the egress and sensitivity policy and is logged like `doc.text`. An image cannot be masked: when a rule masks or blocks, OCR reads it first and it is refused if personal data is found, or if it cannot be checked (no OCR model). (user decision, 2026-12-25) (requires: BL18)
+- [x] BL29 · Machine policy on Windows: prove on a real registry, in `ci-windows.yml` and with no manual test, the change stamp, the folder-owner check and the refusal of subkeys. `tests/install/test_review_fixes_p38.py` is not in the files that this workflow runs.
+- [x] BL36 · Two slow tests fail (seen on 2026-12-24, before Phase 39 too): `test_the_discovery_samples_covers_and_survives_a_restart[M]` counts 1,989 documents where it allows 1,940; `test_twenty_starts_stay_near_the_budget` has a median of 2.2 to 2.5 s for 2 s in the dev container.
+- [x] BL39 · Test changes approved by the user (2026-12-25): `test_the_app_wizard_applies_the_plan_it_showed_and_keeps_the_key_out_of_jobs` fails on Windows with `PermissionError` (reads a file the daemon holds); the Phase 38 pruning review lists 7 redundant tests, no coverage loss (review leftover of Phase 38, 2026-12-20).
+- [x] BL40 · `sirh` M truth, payroll history years: a document dated 12 November 2026 still says three years while the truth says five replaced two (Gate G4 first run, R-05 Q3): an ordinary generated decision answered the planted question. The generator no longer draws such a decision, and a unit of a committee document has the date of its meeting.
+- [x] AP1 · Phase 41 acceptance: the criteria of the items above as tests, on synthetic corpora, with the fake provider. Take again the screenshots `dashboard.png`, `dialogue.png` and `plan.png` of the docs, which show the screens of 2.1. (requires: BL1, BL2, BL4, BL18, BL45, BL29, BL36, BL39, BL40)
+- [x] AP2 · ◆ Gate G8 — release 2.3.0: light user validation per the gate block below; only the user ticks it and fills its Outcome. [gate]
+
+> #### ◆ Gate G8 — release 2.3.0
+>
+> - On Windows: the right-click menu and `tct app` open one telcontar window, and a second launch uses the same one.
+> - In the app: apply the naming convention to a base, then undo it.
+> - A scanned PDF: after the download of the OCR model, its text is found once it is analysed or opened by the assistant.
+>
+> **Outcome:** closed 2026-12-25 by the user, without the test run of this block: no manual gate for what the tests already prove, release now.

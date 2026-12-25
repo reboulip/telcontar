@@ -9,7 +9,7 @@ It keeps the safety base of 1.x (content identity, plan → approve → execute,
 journal, path guards, egress log), but not its host process.
 
 !!! info "Status (2026-12-25)"
-    Release 2.2.0 is out: roadmap Phases 28 to 40 are done and gates G0 to G7 are closed. The open work
+    Release 2.3.0 is out: roadmap Phases 28 to 41 are done and gates G0 to G8 are closed. The open work
     is in `ROADMAP.md`.
 
 !!! note "How to read the specs"
