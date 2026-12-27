@@ -2519,7 +2519,7 @@
 </tbody>
 </table>
 <p><strong>Daemon tests.</strong> The <code>daemon_home</code> fixture (<code>tests/daemon/conftest.py</code>) unsets <code>TCT_IN_PROCESS</code>, uses a short temporary <code>TCT_HOME</code> and kills the daemon at the end. The path is short because a Unix socket path is limited to about 100 bytes. A test that must not see the file watcher sets <code>[daemon] watch = false</code>.</p>
-<p><strong>MCP tests.</strong> An SDK bump must keep <code>tests/mcp</code> green first: the 2025-11-25 <code>resources/subscribe</code> handler uses a private hook of the SDK. <code>tests/mcp/test_sdk_v1_client.py</code> runs an SDK 1.28 client from its own environment (<code>tests/mcp/client_v1/</code>), so it needs <code>uv</code> and the network.</p>
+<p><strong>MCP tests.</strong> An SDK bump must keep <code>tests/mcp</code> green first: the 2025-11-25 <code>resources/subscribe</code> handler uses a private hook of the SDK. <code>tests/mcp/test_sdk_v1_client.py</code> runs an SDK 1.30 client from its own environment (<code>tests/mcp/client_v1/</code>), so it needs <code>uv</code> and the network.</p>
 <p><strong>Embedded runtime tests.</strong> <code>tests/support/fake_llm.py</code> is a local OpenAI-compatible provider. Any socket to another machine is refused. <code>tests/agent/test_contract.py</code> pins the exact version of <code>pydantic-ai-slim</code>: run <code>tests/agent</code> first when you change it. See <a href="../v2/specs/testing-validation/#fake-provider-and-runtime-tests">Testing &amp; validation</a>.</p>
 <p><strong>Scanner tests.</strong> <code>tests/support/scan.py</code> builds trees, fake file systems, fake cloud files and crashes: <code>install</code> replaces the scan's handler factory, and <code>CrashAt</code> stops a scan at a named boundary, like a process kill. Its <code>scan()</code> skips the L1 pre-qualification unless you pass <code>prequalify=True</code>. <code>tests/support/prequal.py</code> builds Office, PDF and <code>.eml</code> files from bytes, so no binary file is committed.</p>
 <p><strong>Graph engines.</strong> <code>tests/core/test_graph_engines.py</code> runs one suite on both engines, <code>relate-db</code> and LadybugDB. A test skips when its engine is not installed, unless <code>TCT_REQUIRE_GRAPH_ENGINES=1</code> is set (CI sets it). See <a href="../v2/specs/testing-validation/#graph-engines">Testing &amp; validation</a>.</p>
@@ -2535,7 +2535,7 @@
 </ul>
 <p>At each new release of these two, look again at what they made us accept:</p>
 <ul>
-<li><strong><code>mcpb</code> packer:</strong> <code>npm audit</code> lists 6 advisories in its dependencies (build time only, on our own manifest).</li>
+<li><strong><code>mcpb</code> packer:</strong> 2.1.2 asks for versions of <code>zod</code> and <code>tmp</code> that have advisories. The <code>overrides</code> of <code>packaging/windows/mcpb-tools/package.json</code> force fixed ones. Remove them when a release of <code>mcpb</code> no longer needs them.</li>
 <li><strong>MCP SDK v2:</strong> our workarounds (error codes, subscriptions, approval path, startup). Keep their list current (D-02).</li>
 </ul>
 <h3 id="synthetic-corpus-factory">Synthetic corpus factory<a class="headerlink" href="#synthetic-corpus-factory" title="Permanent link">&para;</a></h3>

@@ -2678,7 +2678,7 @@ use <code>pytest -m slow</code>.</p>
 processes: <code>patch = ["subprocess"]</code>, <code>parallel = true</code>, and <code>sigterm = true</code>, so that a daemon stopped by
 <code>SIGTERM</code> still writes its data. <code>telcontar/daemon/_win32.py</code> is left out: only the Windows job runs it.</p>
 <p>A second step runs <code>pytest tests/mcp -m slow</code>: the startup gate of the facade, and
-<code>tests/mcp/test_sdk_v1_client.py</code>. That test starts an SDK 1.28 client that has its own <code>pyproject.toml</code>
+<code>tests/mcp/test_sdk_v1_client.py</code>. That test starts an SDK 1.30 client that has its own <code>pyproject.toml</code>
 and lock (<code>tests/mcp/client_v1/</code>). It needs <code>uv</code> and the network, and is skipped without <code>uv</code>.</p>
 <h3 id="windows-x64-and-arm64">Windows x64 and ARM64<a class="headerlink" href="#windows-x64-and-arm64" title="Permanent link">&para;</a></h3>
 <p><code>ci-windows.yml</code> runs <code>tests/core</code>, <code>tests/daemon</code>, <code>tests/mcp</code>, <code>tests/contract</code>, <code>tests/web</code>,
