@@ -214,7 +214,7 @@ The full suite takes about 8 minutes with `-n 2` on two cores (2,996 tests, meas
 
 At each new release of these two, look again at what they made us accept:
 
-- **`mcpb` packer:** `npm audit` lists 6 advisories in its dependencies (build time only, on our own manifest).
+- **`mcpb` packer:** 2.1.2 asks for versions of `zod` and `tmp` that have advisories. The `overrides` of `packaging/windows/mcpb-tools/package.json` force fixed ones. Remove them when a release of `mcpb` no longer needs them.
 - **MCP SDK v2:** our workarounds (error codes, subscriptions, approval path, startup). Keep their list current (D-02).
 
 ### Synthetic corpus factory

@@ -16,7 +16,7 @@ runs:
         if (-not $found) { throw 'relate-db is not pinned in pyproject.toml' }
         "version=$($found.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
 
-    - uses: actions/cache/restore@v4
+    - uses: actions/cache/restore@v6
       id: wheel
       with:
         path: .relate-wheel
@@ -38,7 +38,7 @@ runs:
         Copy-Item $built[0].FullName .relate-wheel
 
     # Saved here and not at the end of the job, so that a failed test does not lose the wheel.
-    - uses: actions/cache/save@v4
+    - uses: actions/cache/save@v6
       if: steps.wheel.outputs.cache-hit != 'true'
       with:
         path: .relate-wheel
@@ -50,5 +50,5 @@ runs:
       run: |
         $ErrorActionPreference = 'Stop'
         $PSNativeCommandUseErrorActionPreference = $true
-        uv venv --allow-existing  # setup-uv made one already when it was given a Python version
+        uv venv --allow-existing
         uv pip install --no-index --no-deps --find-links .relate-wheel relate-db==${{ steps.pin.outputs.version }}

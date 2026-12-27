@@ -40,17 +40,17 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: "3.14"  # the newest one with onnxruntime wheels
 
       # WiX 7 is a .NET 8 tool (it rolls forward to a later .NET).
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
 
@@ -142,7 +142,7 @@ jobs:
       # Lets a user (or their IT team) check a file came from this repository's workflow:
       #   gh attestation verify <file> --repo reboulip/telcontar
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/${{ steps.package.outputs.name }}.zip
@@ -150,7 +150,7 @@ jobs:
             dist/*.cdx.json
 
       - name: Upload packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: |
@@ -164,7 +164,7 @@ jobs:
 
       - name: Upload the MSI check evidence
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: msi-check-${{ matrix.arch }}
           path: ${{ runner.temp }}/msi-check/
@@ -184,14 +184,14 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
       - name: Download the zips
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: windows-*
           path: bundles
@@ -243,12 +243,12 @@ jobs:
           }
 
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*.mcpb
 
       - name: Upload the extensions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-mcpb
           path: |

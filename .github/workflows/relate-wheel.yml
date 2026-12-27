@@ -22,6 +22,6 @@ jobs:
     name: Wheel in the cache
     runs-on: windows-11-arm
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - uses: ./.github/actions/relate-wheel

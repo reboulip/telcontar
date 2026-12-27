@@ -14,8 +14,8 @@ jobs:
     name: Text extraction with the newest dependencies
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Upgrade every dependency, then run the extraction tests
         run: |
           uv sync --upgrade --group test
