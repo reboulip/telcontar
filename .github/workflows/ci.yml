@@ -9,16 +9,22 @@ jobs:
   # The locked runtime closure (every extra) against the advisory databases. A finding fails the
   # job unless .github/pip-audit-exceptions.txt names it with a reason and a review date.
   audit:
-    name: Dependency audit (pip-audit)
+    name: Dependency audit (pip-audit, npm audit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
 
       - name: Audit the locked dependencies
         run: bash scripts/pip-audit.sh
+
+      # The views and the extension packer. No exceptions file: pin a fixed version in `overrides`.
+      - name: Audit the npm lockfiles
+        run: |
+          npm audit --package-lock-only --prefix views
+          npm audit --package-lock-only --prefix packaging/windows/mcpb-tools
 
   ci:
     name: Lint, type-check & test
@@ -28,10 +34,10 @@ jobs:
       TCT_REQUIRE_BROWSER: "1"  # the view page test runs in the runner's Chrome, never skipped
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -69,7 +75,7 @@ jobs:
           unzip -Z1 dist/*.whl | grep -q '^telcontar/web/views/plan.html$'
 
       - name: Upload dist artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -82,10 +88,10 @@ jobs:
       UV_PYTHON: "3.15"
       TCT_REQUIRE_GRAPH_ENGINES: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -100,12 +106,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # full history for mkdocs git-revision-date plugin
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 

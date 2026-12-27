@@ -41,7 +41,7 @@ processes: `patch = ["subprocess"]`, `parallel = true`, and `sigterm = true`, so
 `SIGTERM` still writes its data. `telcontar/daemon/_win32.py` is left out: only the Windows job runs it.
 
 A second step runs `pytest tests/mcp -m slow`: the startup gate of the facade, and
-`tests/mcp/test_sdk_v1_client.py`. That test starts an SDK 1.28 client that has its own `pyproject.toml`
+`tests/mcp/test_sdk_v1_client.py`. That test starts an SDK 1.30 client that has its own `pyproject.toml`
 and lock (`tests/mcp/client_v1/`). It needs `uv` and the network, and is skipped without `uv`.
 
 ### Windows x64 and ARM64

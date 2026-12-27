@@ -1119,7 +1119,7 @@ Details:
 3. No tool name or description contains "delete", "purge" or "undo" as an action.
 4. Server instructions stay under 400 tokens in all three languages.
 
-`tests/mcp/test_server.py` runs the SDK v2 client. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.28
+`tests/mcp/test_server.py` runs the SDK v2 client. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.30
 client from its own environment (`tests/mcp/client_v1/`): it is `slow`, and needs `uv` and the network.
 
 ## Notes from gate G0 (2026-12-05)

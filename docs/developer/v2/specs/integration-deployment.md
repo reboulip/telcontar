@@ -342,7 +342,8 @@ after 2.0, with MSIX.
 
 - `uv.lock` locks the dependencies. The `audit` job of `ci.yml` runs a pinned `pip-audit` on the locked
   runtime closure, every extra included. `.github/pip-audit-exceptions.txt` names each accepted advisory,
-  with a reason and a review date.
+  with a reason and a review date. The same job runs `npm audit` on the lockfiles of `views/` and
+  `packaging/windows/mcpb-tools/`, with no exceptions.
 - Each release has CycloneDX SBOMs: one for the source, and one per Windows architecture (it also lists
   the build tools).
 - The wheel, the sdist, the Windows files and the SBOMs have a `.sha256` and a build provenance

@@ -75,6 +75,12 @@ more, check again and add a comment with the date and the result. When it works,
 
 - **BL22**: does the newest `relate-db` on PyPI have a `win_arm64` wheel?
 - **BL43**: does the newest `pydantic-ai-skills` still build `LocalWorkspaceBackend` on Windows (`capability.py`)?
+- **BL47**: do VS Code, Mistral Vibe and Claude Desktop speak MCP 2026-07-28 to a local (stdio) server by default? Read
+  the code of the latest release, not only its notes:
+  - VS Code: `LATEST_PROTOCOL_VERSION` in `src/vs/platform/mcp/common/modelContextProtocol.ts`.
+  - Vibe: `_mcp_transport.py` and `vibe/core/tools/mcp/tools.py` still call `session.initialize()`, the old handshake,
+    whatever the version of the `mcp` package.
+  - Claude Desktop is not open source: its release notes, else a trace of `tct mcp` on the user's machine.
 
 ## 5. Report
 
