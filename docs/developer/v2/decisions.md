@@ -92,6 +92,7 @@ is served by the SDK, and the 2025-11-25 `resources/subscribe` handlers are regi
 private `_lowlevel_server.add_request_handler` hook, which `tests/mcp` checks first on every SDK
 bump. The `kb` resources are one template, `tct://kb/{view}`, because the SDK injects a `Context`
 only into templates and the facade needs it for the client name and the listen bus.
+Since 2026-12-27 the pin is `mcp>=2.4,<2.5`.
 
 **Phase 0 outcome (POC-2, 2026-11-28, provisional):** go with workarounds
 ([report](poc/mcp-sdk-v2.md)). `mcp` 2.3.0 covers tools with output schemas, resources and
@@ -257,6 +258,8 @@ LadybugDB has no full text. On the maintainer's ARM64 laptop, `sirh` M gives a 3
 needs a `relate-db` wheel built by us from the pinned sdist. The graph stays a projection
 rebuilt from `.tct/records/`, so swapping engines costs an adapter. AI1 pins both and measures
 both again on Windows before it does.
+
+**Update (2026-12-27):** Relate 1.7.0 and LadybugDB 0.24.1 are pinned.
 
 ### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
 

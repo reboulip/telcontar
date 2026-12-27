@@ -192,8 +192,8 @@ migration imports the 1.x events as `proposed`, with the source `migrated_1x`.
 
 | Engine | Status | Notes |
 |---|---|---|
-| `relate` (Relate, `relate-db` 1.5.0) | default, a dependency | its `EXPLAIN` tells a read from a write |
-| `ladybug` (LadybugDB 0.23.0) | the `ladybug` extra | typed tables; no such `EXPLAIN`; more memory ([benchmark](testing-validation.md#graph-benchmark)) |
+| `relate` (Relate, `relate-db` 1.7.0) | default, a dependency | its `EXPLAIN` tells a read from a write |
+| `ladybug` (LadybugDB 0.24.1) | the `ladybug` extra | typed tables; no such `EXPLAIN`; more memory ([benchmark](testing-validation.md#graph-benchmark)) |
 
 - The files are in `kbs/<kb_id>/graph/<engine>/`, so a change of engine costs one rebuild.
 - An engine package is imported only when a store opens. A missing one raises `not_supported`; an unknown

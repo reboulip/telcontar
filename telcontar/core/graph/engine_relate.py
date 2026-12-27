@@ -1,4 +1,4 @@
-"""The default engine: Relate 1.5.0, an in-memory property graph with Neo4j Cypher.
+"""The default engine: Relate 1.7.0, an in-memory property graph with Neo4j Cypher.
 
 The handle is writable and thread-affine: the store calls every method on one thread. The
 read-only boundary is not the handle but the allow-list checker plus ``explain`` (a read-only

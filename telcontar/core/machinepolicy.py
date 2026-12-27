@@ -83,7 +83,7 @@ class _Pii(PiiRules):
 
 class _Sensitivity(SensitivitySettings):
     model_config = _FORBID
-    pii: _Pii = Field(default_factory=_Pii)
+    pii: _Pii = Field(default_factory=_Pii)  # ty: ignore[incompatible-mutable-override]
 
 
 class _Routing(RoutingSettings):

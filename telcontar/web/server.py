@@ -95,7 +95,7 @@ class ViewServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server: ViewServer
+    server: ViewServer  # ty: ignore[incompatible-mutable-override]
     timeout = 30
 
     def log_message(self, format: str, *args: object) -> None:

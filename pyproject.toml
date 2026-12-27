@@ -20,7 +20,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "mcp>=2.3,<2.4",         # MCP Python SDK v2, pinned to one minor (ADR-02)
+    "mcp>=2.4,<2.5",         # MCP Python SDK v2, pinned to one minor (ADR-02)
     "pypdfium2>=5.11",       # PDF text and properties, read in the reader process
     "pillow>=12",            # page images: scanned pages and `doc_image` (win_arm64 wheels)
     "openpyxl>=3.1",         # .xlsx text
@@ -38,13 +38,13 @@ dependencies = [
     "tomlkit>=0.13",         # 2.x kb.toml / config.toml round-trip
     "pyyaml>=6.0",           # 2.x profiles (Markdown + YAML front matter)
     "pathvalidate>=3.3.1",
-    "relate-db==1.5.0",      # 2.x knowledge graph engine, default (D-01); native wheel built by us for win_arm64 (AM3)
+    "relate-db==1.7.0",      # 2.x knowledge graph engine, default (D-01); native wheel built by us for win_arm64 (AM3)
     "rapidfuzz>=3.9",
     "numpy>=2",              # MinHash of the bundle candidates
     "networkx>=3.4",         # communities of the knowledge graph, run as a job
     # 2.x embedded runtime (AL3a, D-05): exact pin, re-run tests/agent/test_contract.py on a bump.
     # Not the [openai] extra: it adds tiktoken (embeddings/realtime only), with no win_arm64 wheel.
-    "pydantic-ai-slim[mcp]==2.82.0",
+    "pydantic-ai-slim[mcp]==2.84.0",
     "openai>=3.67,<4",
 ]
 
@@ -52,12 +52,12 @@ dependencies = [
 # Tier-0 local inference (ADR-14): ONNX exports of GLiNER, no PyTorch at run time.
 local = [
     "onnxruntime>=1.22",  # no wheel for Python 3.15 yet (1.32)
-    "tokenizers>=0.21",
+    "tokenizers>=1.0",
     "numpy>=2",
 ]
 # Fallback graph engine (D-01), used with `[graph] engine = "ladybug"`. No extension is loaded.
 ladybug = [
-    "ladybug==0.23.0",
+    "ladybug==0.24.1",
 ]
 
 [project.urls]
@@ -89,10 +89,10 @@ dev = [
     "pre-commit>=4.0",
     "hypothesis>=6.100",
     "types-PyYAML>=6.0",
-    "tokenizers>=0.21",
+    "tokenizers>=1.0",
     "numpy>=2",
     "playwright>=1.65",
-    "ladybug==0.23.0",
+    "ladybug==0.24.1",
 ]
 test = [
     { include-group = "corpus" },
@@ -101,10 +101,10 @@ test = [
     "pytest-asyncio>=0.25",
     "hypothesis>=6.100",
     "pytest-cov>=7.1.0",
-    "tokenizers>=0.21",
+    "tokenizers>=1.0",
     "numpy>=2",
     "playwright>=1.65",
-    "ladybug==0.23.0",
+    "ladybug==0.24.1",
 ]
 build = [
     "pyinstaller>=6.10",
@@ -128,6 +128,9 @@ exclude = ["/benchmarks", "/tests/fixtures/corpora", "/tests/fixtures/organizer-
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]  # ruff 0.17 turned on many more by default
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

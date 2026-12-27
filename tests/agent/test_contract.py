@@ -15,9 +15,9 @@ from tests.mcp.test_server import TOOLS
 
 
 def test_the_installed_versions_are_the_pinned_ones() -> None:
-    assert version("pydantic-ai-slim") == "2.82.0"
+    assert version("pydantic-ai-slim") == "2.84.0"
     assert version("openai").split(".")[0] == "3"
-    assert version("mcp").startswith("2.3.")
+    assert version("mcp").startswith("2.4.")
     assert version("fastmcp-slim").startswith("4.2.")
 
 

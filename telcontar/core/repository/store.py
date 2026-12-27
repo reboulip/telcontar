@@ -24,7 +24,7 @@ import copy
 import os
 import re
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -310,7 +310,7 @@ class RecordStore:
             return True
 
     @contextmanager
-    def batch(self) -> Iterator[None]:
+    def batch(self) -> Generator[None]:
         """Buffer writes and append each touched file once on exit. Not a transaction: whatever
         was applied before an error is still written, so memory and disk stay in step."""
         with self._lock:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -150,3 +151,25 @@ def test_the_real_entity_model_finds_a_person_and_an_email() -> None:
         "Contact Marie Durand at marie.durand@example.org about the invoice."
     )
     assert {"person", "email"} <= {s.kind for s in found}
+
+
+def test_the_real_tokenizer_library_reads_a_file_and_ignores_its_padding(tmp_path: Path) -> None:
+    """The other tests fake the tokenizer: this one fails when the library changes its functions."""
+    source = {
+        "version": "1.0",
+        "truncation": {"direction": "Right", "max_length": 1, "strategy": "LongestFirst", "stride": 0},
+        "padding": {
+            "strategy": {"Fixed": 4}, "direction": "Right", "pad_to_multiple_of": None,
+            "pad_id": 0, "pad_type_id": 0, "pad_token": "[UNK]",
+        },
+        "added_tokens": [],
+        "normalizer": None,
+        "pre_tokenizer": {"type": "Whitespace"},
+        "post_processor": None,
+        "decoder": None,
+        "model": {"type": "WordLevel", "vocab": {"[UNK]": 0, "a": 1, "b": 2}, "unk_token": "[UNK]"},
+    }  # fmt: skip
+    path = tmp_path / "tokenizer.json"
+    path.write_text(json.dumps(source), encoding="utf-8")
+    tok = gliner._tokenizer(path)
+    assert list(tok.encode("a b", add_special_tokens=False).ids) == [1, 2]
