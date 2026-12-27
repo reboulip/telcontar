@@ -10,6 +10,18 @@ phase in progress, then the backlog.
 
 ---
 
+## Phase 42 — Manual review, value rules and health check (2.4.0)
+
+*(User decisions of 2026-12-27, in this order.)*
+
+- [ ] BL3 · Load the CLI commands on demand (P2) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`): 0.73 s before a command starts, 0.39 s possible. Small.
+- [ ] BL46 · Review by hand the documents telcontar could not read well (user idea, 2026-12-26): a dedicated view lists the documents without text or at a low knowledge level (L0 to L2), one at a time. The user opens the file in its own application, reads it, and types the metadata (`doc_set_metadata`, source `human`, which already counts as L4 and outranks a model's reading). Discovery, taxonomy, filing and the health check lead to this view where it helps.
+- [ ] BL7 · Value of documents: agreement 0.518 on `sirh` M with Claude (Gate G4 second run), contextual and no_value confused both ways. Likely cause (2026-12-27): the skill `tct-capitalise` sends "a draft replaced since" to no_value, while the corpus and the bundles archive an old version. Rule to put in the skill and in the `capitalise_set` description, asked in this order: (1) would someone open it again in ordinary work, or does it prove a commitment or a decision: keep (reference, useful); (2) is its phase over and its result recorded elsewhere in the base, while it still holds details found nowhere else (calculation, old version, exchange): archive (contextual); (3) does it hold nothing of its own (copy, empty file, export that can be made again): trash (no_value). In doubt between 2 and 3, archive; when the result is recorded nowhere, extract it first. The justification names the reason and, for an archive, the document that holds the result. The model proposes, for one document or a group; the user accepts or changes. Measure again on `sirh` M, and check the corpus class of raw meeting notes (no_value today) against the rule.
+- [ ] BL11 · Health check when the app opens a base: `kb.check` in the background, after the scan, never blocking the screen. It reads records only: 0.7 to 1.3 s on 2,069 documents (Linux container, 2026-12-27). The dashboard shows one line, only when a finding is new since the last check. Add one finding: documents to read by hand. No schedule and no notification. (requires: BL46)
+- [ ] AQ1 · Acceptance of Phase 42: the criteria of the items above as tests, on synthetic corpora; the new agreement of BL7 goes to `specs/testing-validation.md`.
+
+---
+
 ## Backlog (not scheduled)
 
 *(Every item has a label that never changes, also when it moves into a phase. The user decides on the [roadmap page](https://claude.ai/artifact/SVP9C3KXhKvjWQE1qAaB7f): see `CLAUDE.md`, "Roadmap page".)*
@@ -18,16 +30,13 @@ phase in progress, then the backlog.
 
 ### Performance
 
-- BL3 · Load the CLI commands on demand (P2) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`): 0.73 s before a command starts, 0.39 s possible. Small.
 - BL5 · The MCP server inside the daemon (P3) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`): `tct mcp` as a light relay (80 MB and 2.3 s a session today). Large, high risk: a Windows proof of concept and an ADR first.
 - BL6 · MinHash signatures in Rust (P4) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`), only if they take more than half of a `bundle.candidates` run on a real base (19 % on the synthetic corpus).
 
 ### Analysis and organisation
 
-- BL7 · Capitalisation agreement 0.518 on `sirh` M with Claude (Gate G4 second run): contextual and no_value are confused both ways; review the value guidance.
-- BL9 · Semantic search (vector index in the graph engine or sqlite-vec), Q-20.
+- BL9 · Semantic search, Q-20. Studied on 2026-12-27 (`docs/developer/v2/semantic-search.md`): feasible on this machine, not needed today (user decision). Take it up when a real search by words fails.
 - BL10 · Continuous feeding: watched drop box with automatic ventilation and a digest of proposals (MEC-17).
-- BL11 · Scheduled health check of a base.
 - BL14 · Preparation of the final archiving of a base.
 - BL16 · Nested bases composing search, graph and dashboards (MEC-20).
 - BL17 · Merging a bundle into a consolidated document (Q-11).
@@ -35,7 +44,7 @@ phase in progress, then the backlog.
 
 ### Windows and installation
 
-- BL22 · Windows ARM64, install from PyPI only (`uv tool install`): `relate-db` has no `win_arm64` wheel there, so uv builds it and the machine needs the Rust tools (the procedure is on the installation page). The MSI, the zip and the Claude Desktop extension already contain it. Nothing to do but wait for the upstream wheel.
+- BL22 · Windows ARM64, install from PyPI only (`uv tool install`): `relate-db` has no `win_arm64` wheel there, so uv builds it and the machine needs the Rust tools (the procedure is on the installation page). The MSI, the zip and the Claude Desktop extension already contain it. Nothing to do but wait for the upstream wheel: checked every two weeks, dates on the roadmap page.
 - BL23 · Code signing of Windows builds through SignPath Foundation, and the MSIX package with it. The application was refused on 2026-11-29: the project is not yet adopted widely enough. Apply again when adoption has grown; the steps are in the SignPath setup checklist of `specs/integration-deployment.md` (ADR-20, Q-17).
 - BL24 · Windows 11 modern right-click menu (Gate G5 second run, R-03): the entry is under "Show more options". The first level needs an `IExplorerCommand` DLL in a signed MSIX package, so code signing first (ADR-20).
 - BL25 · winget manifest for the unsigned Windows package: needs a published stable URL and an external review, so it comes after the 2.0.0 release (moved out of AM3).
@@ -44,12 +53,11 @@ phase in progress, then the backlog.
 
 ### Integrations
 
-- BL31 · MCP forms in Claude Desktop (Gate G4 second run, R-04): the only form tried failed; find why (Claude Desktop's `mcp-server-telcontar.log`, not collected at Gate G7). Trust writes outside the views (`graph_upsert` validated, `placement_set` human, `doc_set_metadata` human, `bundle_upsert` validated, `contradiction_resolve`) still depend on forms.
 - BL32 · OneNote (issue #80, ADR-43 accepted 2026-12-24): today the user exports sections to Word or PDF. Reading `.one` files is taken up when the occasion comes; the ADR lists what a proof of concept must show first (licence, both storage formats, the reader process on Windows x64 and ARM64). [#80]
 - BL34 · Remote sources through their MCP servers (MediaWiki, EDMS), read-only first — annex C, ADR-19.
 - BL35 · Mistral Vibe Work (Gate G5 second run, R-02): it takes remote MCP servers only (HTTPS). It would need an HTTP transport, authentication and a public address for a server that reads local files: an ADR on the "all local" principle first. Wait until it supports local MCP servers (user decision, 2026-12-25).
 
 ### Quality, tests and docs
 
-- BL43 · Retry `pydantic-ai-skills` if the package is patched and starts on Windows (D-05).
+- BL43 · Retry `pydantic-ai-skills` if the package is patched and starts on Windows (D-05). It still builds a POSIX-only `LocalWorkspaceBackend` (2.1.3), while Pydantic AI 2.84 has a `WindowsWorkspaceBackend`: checked every two weeks, dates on the roadmap page.
 - BL44 · Presentation video of telcontar (Gate G5, R-11): the user gives the instructions later.

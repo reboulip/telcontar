@@ -143,6 +143,7 @@ nav:
     - Architecture Decisions: developer/v2/decisions.md
     - Architecture: developer/v2/architecture.md
     - Performance Backlog: developer/v2/performance-backlog.md
+    - Semantic Search Study: developer/v2/semantic-search.md
     - Specifications:
       - Repository: developer/v2/specs/repository.md
       - Document State: developer/v2/specs/document-state.md

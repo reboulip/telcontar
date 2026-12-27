@@ -24,6 +24,7 @@ journal, path guards, egress log), but not its host process.
 | [Architecture decisions](decisions.md) | Every structural decision taken in the specification, with context and consequences. |
 | [Architecture](architecture.md) | Components, process model, storage, data flow. |
 | [Performance backlog](performance-backlog.md) | The performance work put off until after 2.0: measurements, target, steps, risks. |
+| [Semantic search study](semantic-search.md) | Feasibility, measurements and cost of a search by meaning. Not built. |
 | `specs/*.md` (below) | Detailed, implementable specifications per subsystem. Sprint planners read these. |
 | `ROADMAP.md` and `docs/ROADMAP-ARCHIVE.md` | The delivery plan: one roadmap phase per sprint, with validation gates. Finished phases are in the archive. |
 
