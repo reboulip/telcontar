@@ -313,9 +313,8 @@ def _tokenizer(path: Any) -> Any:
     from tokenizers import Tokenizer
 
     tok = Tokenizer.from_file(str(path))
-    tok.no_padding()
-    tok.no_truncation()
-    return tok
+    tok.padding = tok.truncation = None
+    return tok.compile()
 
 
 def _file(home: TctHome, entry: ModelEntry, suffix: str) -> Any:

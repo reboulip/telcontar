@@ -139,14 +139,19 @@ def main() -> None:
         print(
             f"{len(behind)} cards are behind ROADMAP.md: give {args.out / 'files.json'} to db_write_files."
         )
-    labels = [
-        int(n) for name in [*file, *names_of(items)] if (n := name.removeprefix("BL")).isdigit()
-    ]
-    print(f"Next free label: BL{max(labels, default=0) + 1}")
+    archive = (ROOT / "docs" / "ROADMAP-ARCHIVE.md").read_text(encoding="utf-8")
+    used = [*file, *names_of(items), *re.findall(r"^- \[x\] (BL\d+) · ", archive, re.M)]
+    print(f"Next free label: {next_label(used)}")
 
 
 def names_of(items: dict[str, Doc]) -> list[str]:
     return [row["data"].get("label") or "" for row in items.values()]
+
+
+def next_label(used: list[str]) -> str:
+    """A label is never used twice, so ``used`` holds those of the archived phases too."""
+    numbers = [int(n) for name in used if (n := name.removeprefix("BL")).isdigit()]
+    return f"BL{max(numbers, default=0) + 1}"
 
 
 if __name__ == "__main__":

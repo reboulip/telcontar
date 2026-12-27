@@ -266,7 +266,7 @@ policy](safety-policy.md#embedded-runtime).
   name the MCP session gives, the calls run as `mcp:tct-embedded-job` or `mcp:tct-embedded-chat`.
 - **Skills** are those of the other runtimes. They load through the deferred `Capability` of Pydantic AI:
   the model sees the name and the description, and loads the body when it needs it.
-- **Dependencies.** `pydantic-ai-slim[mcp]==2.82.0` and `openai` are core dependencies, imported only
+- **Dependencies.** `pydantic-ai-slim[mcp]==2.84.0` and `openai` are core dependencies, imported only
   when the runtime runs. The pin is exact; `tests/agent/test_contract.py` runs on each bump. fast-agent
   is the alternative if the MCP client of Pydantic AI lags behind.
 

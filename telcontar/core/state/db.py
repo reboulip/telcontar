@@ -43,7 +43,7 @@ import math
 import os
 import sqlite3
 import threading
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC
@@ -141,7 +141,7 @@ def _to_tct(exc: sqlite3.Error) -> TctError:
 
 
 @contextmanager
-def _mapped() -> Iterator[None]:
+def _mapped() -> Generator[None]:
     """Turn a raw ``sqlite3`` error into a ``TctError``."""
     try:
         yield
@@ -288,7 +288,7 @@ class StateDB:
         return self._conn
 
     @contextmanager
-    def _txn(self) -> Iterator[sqlite3.Connection]:
+    def _txn(self) -> Generator[sqlite3.Connection]:
         """``BEGIN IMMEDIATE`` ... ``COMMIT``; a nested use on the same thread joins the outer one.
         Raw ``sqlite3`` errors; the public wrappers map them."""
         with self._lock:
@@ -316,7 +316,7 @@ class StateDB:
                 self._depth = 0
 
     @contextmanager
-    def _snapshot(self) -> Iterator[sqlite3.Connection]:
+    def _snapshot(self) -> Generator[sqlite3.Connection]:
         """A read transaction: several queries that see one consistent state."""
         with self._lock:
             conn = self._connection()
@@ -333,7 +333,7 @@ class StateDB:
     # -- public access for the scanner and other state modules ---------------------------------
 
     @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Connection]:
+    def transaction(self) -> Generator[sqlite3.Connection]:
         """Hold the lock and run a write transaction; commit on exit, roll back on an error.
 
         Yields the shared connection (rows are ``sqlite3.Row``). A transaction opened inside

@@ -1,4 +1,4 @@
-"""The fallback engine: LadybugDB 0.23.0, a typed property graph with Cypher.
+"""The fallback engine: LadybugDB 0.24.1, a typed property graph with Cypher.
 
 No extension is loaded (no ``fts``): entry points come from ``state.db``. Rows load by ``UNWIND``
 parameter batches, not ``COPY``. A parameter list needs one type per field, so a missing string

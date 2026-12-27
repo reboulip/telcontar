@@ -396,8 +396,8 @@ The embedded runtime is tested against a fake model provider, never a real one.
 - **No real network.** An autouse fixture in `tests/agent/conftest.py` makes a connection fail for any
   address outside `127.0.0.1`, `::1` and `localhost`. A test that tries to reach a real provider fails
   instead of spending money.
-- **Contract test** (`tests/agent/test_contract.py`). `pydantic-ai-slim` is exactly 2.82.0 (`openai` 3.x,
-  `mcp` 2.3.x, `fastmcp-slim` 4.2.x). The model sees exactly the tools of any MCP client. The core and the
+- **Contract test** (`tests/agent/test_contract.py`). `pydantic-ai-slim` is exactly 2.84.0 (`openai` 3.x,
+  `mcp` 2.4.x, `fastmcp-slim` 4.2.x). The model sees exactly the tools of any MCP client. The core and the
   CLI import none of `pydantic_ai`, `openai`, `fastmcp`, `keyring` or `telcontar.agent.model`. When you bump
   `pydantic-ai-slim`, run `tests/agent` and update the versions.
 - **Tool errors** (`tests/agent/test_runtime.py`). A tool that the model invents never reaches the server.

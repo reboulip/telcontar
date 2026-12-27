@@ -1,5 +1,10 @@
-**2.2 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
+**2.3 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
 documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes wrong.
+
+## Fixed in 2.3.1
+
+- **Local models work again after a new install.** Since 24 December, `uv tool install "telcontar[local]"` got a new version of a library that telcontar 2.3.0 cannot use to find names and types on your PC. If you installed that way, run `uv tool upgrade telcontar`. The Windows files of 2.3.0 are not affected.
+- **Security:** the libraries telcontar uses are up to date, among them two in the app's pages that had serious advisories.
 
 ## Before you update from 2.0
 
@@ -7,6 +12,18 @@ The first time 2.1 or later opens a base, it updates telcontar's index of that b
 refuses to open the base. To go back to 2.0, stop telcontar (`tct daemon --stop`) and move the file `state.db` of the
 base out of `%LOCALAPPDATA%\telcontar\kbs\<base id>` (Linux: `~/.local/share/telcontar/kbs/<base id>`): 2.0 builds it
 again. Your documents and the records of the base do not change.
+
+## What is new in 2.3
+
+- **One window:** on Windows, `tct app` and the right-click menu open one window, and the next launch uses the same one. It needs Microsoft Edge; without it, your browser opens as before.
+- **Names:** the dashboard says how many files do not follow the naming convention you approved. One button renames them, and Undo gives the old names back.
+- **Scans:** telcontar reads the text of scanned PDFs and of PNG, JPEG and TIFF files on your PC, when a document is analysed or opened. It takes about 4 seconds a page.
+- **Images:** an assistant that sees images can look at a page. When your rules protect personal data, telcontar checks the page first, and refuses it if it shows such data or cannot be checked. The check reads printed text only: not faces, signatures or handwriting.
+
+**To read scans, download the model first** (13 MB, PP-OCRv5, Chinese origin): `tct models pull ppocrv5-latin`, or the setup in the app. Without it, scans have no text, as before. A page on its side, columns side by side and handwriting are read badly.
+
+**Python 3.14 or later** is now needed to install from PyPI. `uv tool install telcontar` gets it for you, and the Windows
+files below contain it.
 
 ## Windows downloads
 

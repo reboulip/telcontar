@@ -29,7 +29,7 @@ import json
 import logging
 import os
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -301,7 +301,7 @@ def _refused(root: Path) -> TctError:
 
 
 @contextmanager
-def creating_in(root: Path) -> Iterator[None]:
+def creating_in(root: Path) -> Generator[None]:
     """Name the cause when the system refuses the first write in an existing folder.
 
     Defender's controlled folder access protects Documents, Desktop and Pictures, OneDrive included.

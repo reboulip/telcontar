@@ -9,7 +9,7 @@ It keeps the safety base of 1.x (content identity, plan → approve → execute,
 journal, path guards, egress log), but not its host process.
 
 !!! info "Status (2026-12-25)"
-    Release 2.3.0 is out: roadmap Phases 28 to 41 are done and gates G0 to G8 are closed. The open work
+    Release 2.3.1 is out: roadmap Phases 28 to 41 are done and gates G0 to G8 are closed. The open work
     is in `ROADMAP.md`.
 
 !!! note "How to read the specs"
@@ -24,6 +24,7 @@ journal, path guards, egress log), but not its host process.
 | [Architecture decisions](decisions.md) | Every structural decision taken in the specification, with context and consequences. |
 | [Architecture](architecture.md) | Components, process model, storage, data flow. |
 | [Performance backlog](performance-backlog.md) | The performance work put off until after 2.0: measurements, target, steps, risks. |
+| [Semantic search study](semantic-search.md) | Feasibility, measurements and cost of a search by meaning. Not built. |
 | `specs/*.md` (below) | Detailed, implementable specifications per subsystem. Sprint planners read these. |
 | `ROADMAP.md` and `docs/ROADMAP-ARCHIVE.md` | The delivery plan: one roadmap phase per sprint, with validation gates. Finished phases are in the archive. |
 

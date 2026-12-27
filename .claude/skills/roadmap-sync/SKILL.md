@@ -68,7 +68,15 @@ its scope: a decision taken since then goes to the next phase, unless the user s
 When a finished phase goes to `docs/ROADMAP-ARCHIVE.md`, set its `phases/{n}` to `done` and delete its cards:
 the page's history shows the phase's `points`.
 
-## 4. Report
+## 4. Checks every two weeks
+
+The user asked for these on 2026-12-27. Read the item's comments: when the last check written there is 14 days old or
+more, check again and add a comment with the date and the result. When it works, say so and stop.
+
+- **BL22**: does the newest `relate-db` on PyPI have a `win_arm64` wheel?
+- **BL43**: does the newest `pydantic-ai-skills` still build `LocalWorkspaceBackend` on Windows (`capability.py`)?
+
+## 5. Report
 
 In French, in a few lines: what the page changed in the roadmap, what you answered, what waits for the user.
 `ROADMAP.md` is changed but not committed, unless the skill that called this one commits it.

@@ -8,7 +8,7 @@ Imported only when the runtime runs: ``pydantic_ai`` and ``openai`` stay out of 
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any, cast
 
@@ -92,7 +92,7 @@ class ReasoningEffortCompat(WrapperModel):
         model_settings: ModelSettings | None,
         model_request_parameters: ModelRequestParameters,
         run_context: RunContext[Any] | None = None,
-    ) -> AsyncIterator[StreamedResponse]:
+    ) -> AsyncGenerator[StreamedResponse]:
         async with AsyncExitStack() as stack:
             while True:
                 sent = self._sent()
