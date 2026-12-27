@@ -191,7 +191,7 @@ The full suite takes about 8 minutes with `-n 2` on two cores (2,996 tests, meas
 
 **Daemon tests.** The `daemon_home` fixture (`tests/daemon/conftest.py`) unsets `TCT_IN_PROCESS`, uses a short temporary `TCT_HOME` and kills the daemon at the end. The path is short because a Unix socket path is limited to about 100 bytes. A test that must not see the file watcher sets `[daemon] watch = false`.
 
-**MCP tests.** An SDK bump must keep `tests/mcp` green first: the 2025-11-25 `resources/subscribe` handler uses a private hook of the SDK. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.28 client from its own environment (`tests/mcp/client_v1/`), so it needs `uv` and the network.
+**MCP tests.** An SDK bump must keep `tests/mcp` green first: the 2025-11-25 `resources/subscribe` handler uses a private hook of the SDK. `tests/mcp/test_sdk_v1_client.py` runs an SDK 1.30 client from its own environment (`tests/mcp/client_v1/`), so it needs `uv` and the network.
 
 **Embedded runtime tests.** `tests/support/fake_llm.py` is a local OpenAI-compatible provider. Any socket to another machine is refused. `tests/agent/test_contract.py` pins the exact version of `pydantic-ai-slim`: run `tests/agent` first when you change it. See [Testing & validation](v2/specs/testing-validation.md#fake-provider-and-runtime-tests).
 
