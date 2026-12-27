@@ -60,4 +60,5 @@ phase in progress, then the backlog.
 ### Quality, tests and docs
 
 - BL43 · Retry `pydantic-ai-skills` if the package is patched and starts on Windows (D-05). It still builds a POSIX-only `LocalWorkspaceBackend` (2.1.3), while Pydantic AI 2.84 has a `WindowsWorkspaceBackend`: checked every two weeks, dates on the roadmap page.
+- BL47 · Drop the code for the old MCP protocol (2025-11-25: our `resources/subscribe` handler on a private SDK hook) and its SDK 1.x test client (`tests/mcp/client_v1/`), once the six supported runtimes speak 2026-07-28 to local servers. On 2026-12-27: Claude Code (2.1.292), opencode (2.4.0) and Hermes Agent (1.0.0) do by default; VS Code (1.151.1) and Mistral Vibe (3.2.9) do not; Claude Desktop is not confirmed. Checked every two weeks, dates on the roadmap page.
 - BL44 · Presentation video of telcontar (Gate G5, R-11): the user gives the instructions later.
