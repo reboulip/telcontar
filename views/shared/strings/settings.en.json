@@ -21,7 +21,7 @@
   "use": "Use",
   "check": "Check",
   "checked": "{provider} answers with {model}.",
-  "new_provider": "Add or replace a service",
+  "new_provider": "Add a service",
   "new_provider_hint": "The key comes next: its field appears above once the service is saved.",
   "id": "Short name (a-z, 0-9, _)",
   "base_url": "Address (https)",
@@ -74,5 +74,11 @@
   "update_closing": "The installer is running. telcontar opens again when it is done.",
   "check_updates": "Look each time the app opens",
   "check_updates_hint": "telcontar asks GitHub for its list of versions. It sends nothing about you or your documents.",
-  "approval_hint": "A base can ask for more approval than this, never for less."
+  "approval_hint": "A base can ask for more approval than this, never for less.",
+  "edit": "Edit",
+  "edit_provider": "Edit {id}",
+  "cancel": "Cancel",
+  "remove_provider": "Remove this service and its key",
+  "removed": "{id} is removed, with its key.",
+  "id_taken": "{id} is already in the list: edit it there, or choose another name."
 }

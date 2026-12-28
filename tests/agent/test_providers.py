@@ -85,6 +85,7 @@ async def test_a_provider_is_set_listed_and_keyed_by_the_user_only(
     [
         ("runtime.providers", {}),
         ("runtime.provider_set", {"id": "x", "base_url": "https://x"}),
+        ("runtime.provider_remove", {"id": "x"}),
         ("runtime.key_set", {"provider": "x", "key": KEY}),
         ("runtime.check", {}),
     ],
@@ -97,6 +98,37 @@ async def test_no_model_touches_the_providers(
             await call(client, method, actor, **params)
         assert caught.value.code == ErrorCode.approval_required
     assert keyring_backend.writes() == [] and not client.engine.home.config_file.exists()
+
+
+async def test_a_removed_provider_takes_its_key_and_leaves_none_in_use(
+    client: InProcessClient, keyring_backend: InMemoryKeyring
+) -> None:
+    for name in ("one", "two"):
+        await call(client, "runtime.provider_set", id=name, base_url="https://x", use=True)
+        await call(client, "runtime.key_set", provider=name, key=KEY)
+    left = await call(client, "runtime.provider_remove", id="one")
+    assert [p["id"] for p in left["providers"]] == ["two"] and left["active"] == "two"
+    left = await call(client, "runtime.provider_remove", id="two")
+    assert left == {"providers": [], "active": None}  # never another endpoint in its place
+    assert not [service for service, _ in keyring_backend.entries if ".provider." in service]
+    with pytest.raises(TctError) as caught:
+        await call(client, "runtime.provider_remove", id="two")
+    assert caught.value.code == ErrorCode.invalid_argument
+    # an id written by hand that no key can have
+    client.engine.home.config_file.write_text('[providers.Azure]\nbase_url = "https://x"\n')
+    client.engine.config = load_user_config(client.engine.home)
+    assert (await call(client, "runtime.provider_remove", id="Azure"))["providers"] == []
+
+
+async def test_without_a_keyring_the_provider_stays(
+    client: InProcessClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await call(client, "runtime.provider_set", id="one", base_url="https://x")
+    monkeypatch.setattr(providers, "make_keystore", lambda: KeyStore(FailingKeyring()))
+    with pytest.raises(TctError) as caught:
+        await call(client, "runtime.provider_remove", id="one")
+    assert caught.value.code == ErrorCode.keyring_unavailable
+    assert "one" in load_user_config(client.engine.home).providers  # its key is not lost
 
 
 async def test_a_key_needs_https_or_this_machine(client: InProcessClient) -> None:

@@ -1,4 +1,4 @@
-"""``uv run python -m benchmarks.run status|tier0|ocr|graph|dialogue|ventilation|capitalisation|bundles``: run one benchmark, write its report."""
+"""``uv run python -m benchmarks.run status|tier0|ocr|graph|dialogue|ventilation|capitalisation|bundles|compare``: run one benchmark, write its report."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
             "ventilation",
             "capitalisation",
             "bundles",
+            "compare",
         ],
     )
     parser.add_argument("rest", nargs=argparse.REMAINDER, help="options of the benchmark")
@@ -51,6 +52,10 @@ def main(argv: list[str] | None = None) -> int:
         from benchmarks import bundles
 
         return bundles.main(args.rest)
+    if args.name == "compare":
+        from benchmarks import compare
+
+        return compare.main(args.rest)
     from benchmarks import status  # imported late: it needs the test support helpers
 
     return status.main()

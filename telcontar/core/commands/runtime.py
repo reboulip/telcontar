@@ -1,4 +1,4 @@
-"""``runtime.providers``, ``runtime.provider_set``, ``runtime.key_set``, ``runtime.check``: the
+"""``runtime.providers``, ``runtime.provider_set``, ``runtime.provider_remove``, ``runtime.key_set``, ``runtime.check``: the
 embedded runtime's providers (AL3a).
 
 For the user only (``tct`` and the app): the model never chooses where its own calls go, nor
@@ -92,6 +92,41 @@ def runtime_provider_set(ctx: CallContext, params: ProviderSetParams) -> Provide
     changes: dict[str, Any] = {"providers": {params.id: entry}}
     if params.use:
         changes["runtime"] = {"provider": params.id}
+    update_user_config(ctx.engine.home, changes)
+    ctx.engine.config = load_user_config(ctx.engine.home)
+    return runtime_providers(ctx, NoParams())
+
+
+class ProviderRemoveParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+
+
+@command(
+    "runtime.provider_remove",
+    params=ProviderRemoveParams,
+    result=ProviderList,
+    read_only=False,
+    needs_kb=False,
+)
+def runtime_provider_remove(ctx: CallContext, params: ProviderRemoveParams) -> ProviderList:
+    """Remove a provider and its key. When it was in use, none is: another one would send the
+    documents to an endpoint the user did not choose."""
+    ctx.require_user("removing a model provider")
+    from telcontar.agent import providers
+
+    if params.id not in ctx.config.providers:
+        raise TctError(
+            ErrorCode.invalid_argument,
+            f"there is no [providers.{params.id}] entry",
+            "Use an id of the list.",
+        )
+    # The key first: a provider without a key can be removed again, a key without its provider is lost.
+    providers.delete_key(params.id)
+    changes: dict[str, Any] = {"providers": {params.id: None}}
+    if ctx.config.runtime.provider == params.id:
+        changes["runtime"] = {"provider": None}
     update_user_config(ctx.engine.home, changes)
     ctx.engine.config = load_user_config(ctx.engine.home)
     return runtime_providers(ctx, NoParams())

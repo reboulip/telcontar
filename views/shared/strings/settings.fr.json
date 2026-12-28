@@ -21,7 +21,7 @@
   "use": "Utiliser",
   "check": "Vérifier",
   "checked": "{provider} répond avec {model}.",
-  "new_provider": "Ajouter ou remplacer un service",
+  "new_provider": "Ajouter un service",
   "new_provider_hint": "La clé vient ensuite : son champ apparaît au-dessus, une fois le service enregistré.",
   "id": "Nom court (a-z, 0-9, _)",
   "base_url": "Adresse (https)",
@@ -74,5 +74,11 @@
   "update_closing": "L'installation est en cours. telcontar se rouvre à la fin.",
   "check_updates": "Chercher à chaque ouverture de l'application",
   "check_updates_hint": "telcontar demande à GitHub la liste de ses versions. Il n'envoie rien sur vous ni sur vos documents.",
-  "approval_hint": "Une base peut demander plus d'approbations, jamais moins."
+  "approval_hint": "Une base peut demander plus d'approbations, jamais moins.",
+  "edit": "Modifier",
+  "edit_provider": "Modifier {id}",
+  "cancel": "Annuler",
+  "remove_provider": "Retirer ce service et sa clé",
+  "removed": "{id} est retiré, avec sa clé.",
+  "id_taken": "{id} est déjà dans la liste : modifiez-le là, ou choisissez un autre nom."
 }

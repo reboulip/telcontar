@@ -181,6 +181,39 @@ describe("settings", () => {
     expect(screen.getByTestId("remove-note").textContent).toContain("tct uninstall --all");
   });
 
+  it("edits a service from what it is, and removes it", async () => {
+    const calls = [];
+    const row = { id: "mine", base_url: "https://old.example", model: "m-1", api: "responses", api_version: null, price_input_per_m: 1.5, price_output_per_m: null, has_key: true, active: true };
+    const session = world(calls, {
+      "runtime.providers": { providers: [row], active: "mine" },
+      "runtime.provider_set": (p) => ({ providers: [{ ...row, ...p }], active: "mine" }),
+      "runtime.provider_remove": { providers: [], active: null },
+    });
+    render(<App open={async () => session} env={env("#/-/settings")} />);
+    fireEvent.input(await waitFor(() => screen.getByTestId("provider-id")), { target: { value: "mine" } });
+    fireEvent.input(screen.getByTestId("provider-url"), { target: { value: "https://x" } });
+    fireEvent.submit(screen.getByTestId("provider-form"));
+    expect(screen.getByTestId("result").textContent).toContain("mine is already in the list"); // not replaced unseen
+    fireEvent.click(screen.getByTestId("edit-mine"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("provider-url")));
+    expect(screen.queryByTestId("provider-id")).toBe(null);
+    expect(screen.getByTestId("provider-url").value).toBe("https://old.example");
+    fireEvent.input(screen.getByTestId("provider-url"), { target: { value: "https://new.example" } });
+    fireEvent.submit(screen.getByTestId("provider-form"));
+    await waitFor(() => expect(screen.getByTestId("providers").textContent).toContain("https://new.example"));
+    expect(calls.filter((c) => c.method === "runtime.provider_set").map((c) => c.params)).toEqual([
+      { id: "mine", base_url: "https://new.example", api: "responses", use: false, model: "m-1", price_input_per_m: 1.5 },
+    ]);
+    fireEvent.click(screen.getByTestId("edit-mine"));
+    fireEvent.click(screen.getByTestId("provider-cancel"));
+    await waitFor(() => expect(screen.getByTestId("provider-url").value).toBe(""));
+    fireEvent.click(screen.getByTestId("edit-mine"));
+    fireEvent.click(await waitFor(() => screen.getByTestId("provider-remove")));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("mine is removed, with its key."));
+    expect(calls).toContainEqual({ method: "runtime.provider_remove", params: { id: "mine" } });
+    expect(screen.getByTestId("providers").hidden).toBe(true);
+  });
+
   it("adds a provider, stores its key without keeping it, and checks it", async () => {
     const calls = [];
     render(<App open={async () => world(calls)} env={env("#/-/settings")} />);
