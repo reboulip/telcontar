@@ -3,22 +3,24 @@ import { BundleCompare } from "../bundle/BundleCompare.jsx";
 import { BatchReview } from "../review/BatchReview.jsx";
 import { problem } from "../shared/i18n.js";
 import { Star, Waiting } from "../shared/parts.jsx";
+import { ByHand } from "./ByHand.jsx";
 import { Opened } from "./Opened.jsx";
 
-// Route object: <view>-<id>, for the views this screen opens.
+// Route object: `hand`, or <view>-<id> for the views this screen opens.
 const OPENERS = { review: BatchReview, capitalisation: BatchReview, bundles: BatchReview, bundle: BundleCompare };
 const WHOLE = ["bundles", "capitalisation"]; // the lists of the whole base
 
-// Screen 5: the placement runs and the bundles to review, and the capitalisation choices.
+// Screen 5: the placement runs and the bundles to review, the capitalisation choices, and the documents
+// to read by hand.
 export function Reviews(props) {
   const { session, kb, route, navigate, t } = props;
   const cut = route.obj.indexOf("-");
   const [view, id] = [route.obj.slice(0, cut), route.obj.slice(cut + 1)];
   const View = cut > 0 && OPENERS[view];
-  if (!View) return <ReviewList {...props} />;
+  if (!View && route.obj !== "hand") return <ReviewList {...props} />;
   return (
     <Opened t={t} navigate={navigate} to={t("app.reviews")}>
-      <View key={route.obj} transport={session.view(view, id, kb)} />
+      {View ? <View key={route.obj} transport={session.view(view, id, kb)} /> : <ByHand {...props} />}
     </Opened>
   );
 }
@@ -26,8 +28,13 @@ export function Reviews(props) {
 function ReviewList({ session, kb, navigate, t }) {
   const [items, setItems] = useState(null);
   const [rows, setRows] = useState({}); // <view>-<id> -> its rows, once read: how many wait, and the bundles' names
+  const [hand, setHand] = useState(null);
   useEffect(() => {
     let live = true;
+    session.call("doc.by_hand", { kb }).then(
+      (found) => live && setHand(found.total),
+      () => {}, // as for the counts below
+    );
     const read = (view, id) =>
       session.view(view, id, kb).load().then(
         ({ data }) => live && setRows((before) => ({ ...before, [`${view}-${id}`]: data.rows || [] })),
@@ -59,7 +66,7 @@ function ReviewList({ session, kb, navigate, t }) {
   if (!items || items.error) return <Waiting message={items?.error} />;
   const line = ({ view, id }, title, about, waits) => (
     <li key={`${view}-${id}`}>
-      <button type="button" class="open" onClick={() => navigate({ obj: `${view}-${id}` })}>
+      <button type="button" class="open" onClick={() => navigate({ obj: id ? `${view}-${id}` : view })}>
         {waits && <Star />}
         <span class="what">
           <strong>{title}</strong>
@@ -97,6 +104,7 @@ function ReviewList({ session, kb, navigate, t }) {
       <p class="lead">{t("app.reviews_about")}</p>
       <ul class="rows" data-testid="reviews">
         {WHOLE.map((view) => counted({ view, id: "current" }, t(`app.review_${view}`), t(`app.about_${view}`)))}
+        {line({ view: "hand" }, t("hand.title"), hand === null ? "" : t(hand ? "app.about_hand" : "hand.empty", { count: hand }), hand > 0)}
         {runs.filter((run) => !older.includes(run)).map(runLine)}
       </ul>
       {older.length > 0 && (

@@ -87,3 +87,6 @@ every limit; you never choose which documents to read.
    how many were left out and why (and at `L3`, how many graph items and units you wrote). Say that
    the user can ask for a deeper pass (`L3`) or run `tct analyze` again later: unchanged documents
    are not read again.
+
+For documents without readable text, or read twice without a result, more reading changes nothing: the
+user can describe them one by one in the app, in Reviews, then Documents to read yourself.

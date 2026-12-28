@@ -5,6 +5,7 @@ import { talkOf } from "./talk.js";
 
 const DEPTHS = ["L2", "L3"];
 const LEFT_OUT = ["blocked", "failed", "skipped", "duplicate", "current"];
+const BY_HAND = ["failed", "skipped"]; // a model can do nothing more for these: the user can
 export const TIMING = { pause: 500 }; // tests set it lower
 
 // The analysis of the documents by the model of the user, in the dashboard: choose the depth, see
@@ -206,7 +207,15 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
         {left.length > 0 && (
           <ul class="muted" data-testid="analysis-left">
             {left.map((why) => (
-              <li key={why}>{t(`analysis.left_${why}`, { count: result.counts[why] })}</li>
+              <li key={why}>
+                {BY_HAND.includes(why) ? (
+                  <button type="button" class="plain" onClick={() => navigate({ screen: "reviews", obj: "hand" })}>
+                    {t(`analysis.left_${why}`, { count: result.counts[why] })}
+                  </button>
+                ) : (
+                  t(`analysis.left_${why}`, { count: result.counts[why] })
+                )}
+              </li>
             ))}
           </ul>
         )}

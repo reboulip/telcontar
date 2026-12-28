@@ -36,5 +36,6 @@
   "rejected": "Rejetés ({count})",
   "older_runs": "Classements plus anciens ({count})",
   "to_dialogue": "Revenir à la conversation",
-  "newer": "Version {version} disponible"
+  "newer": "Version {version} disponible",
+  "about_hand": "{count} {count:document|documents} que telcontar connaît trop peu."
 }

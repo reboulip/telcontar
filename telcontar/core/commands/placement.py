@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable, Container, Mapping
+from collections.abc import Callable, Container, Iterator, Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -154,20 +154,29 @@ def _taxonomy(kb: KnowledgeBase, version: int | None) -> taxonomy.Taxonomy:
     return versions[max(versions)]
 
 
-def documents(kb: KnowledgeBase) -> list[placement.Doc]:
-    """The live documents the engine places: not the ones set aside."""
+def live_rows(kb: KnowledgeBase) -> Iterator[tuple[dict[str, Any], dict[str, Any]]]:
+    """The state row and the field rows of each live document that is not set aside."""
     last = kb.history.last("scan")
     latest = last.data.get("scan_id") if last is not None else None
     fields = kb.state.field_rows()
-    out = []
     for row in kb.state.documents_with_state(latest if isinstance(latest, str) else None):
         if row["missing_since"] or row["ignored"] or row["excluded"] or row["quarantined"]:
             continue
         if placements.archived(row["path"]):  # archived: nothing left to file or value
             continue
-        merged = merged_field_rows(
-            fields.get(("doc", row["doc_id"]), {}), fields.get(("content", row["content_id"]), {})
+        yield (
+            row,
+            merged_field_rows(
+                fields.get(("doc", row["doc_id"]), {}),
+                fields.get(("content", row["content_id"]), {}),
+            ),
         )
+
+
+def documents(kb: KnowledgeBase) -> list[placement.Doc]:
+    """The live documents the engine places: not the ones set aside."""
+    out = []
+    for row, merged in live_rows(kb):
         kind = json.loads(merged["type"]["value_json"]) if "type" in merged else ""
         out.append(placement.Doc(row["doc_id"], row["path"], row["content_id"], str(kind or "")))
     return sorted(out, key=lambda d: d.path)

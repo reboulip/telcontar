@@ -60,3 +60,6 @@ whole base.
    `discovery_save` answers `no_markers`, `missing` or `damaged` for `readme`, say that README.md
    is left alone, and give the user the `readme_hint` of the answer word for word: it names the
    two lines the user can add to README.md. The user adds them, not you.
+
+Name the documents nobody could read in one line: the user can describe them one by one in the app,
+in Reviews, then Documents to read yourself.

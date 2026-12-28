@@ -148,3 +148,9 @@
 .analysis [role="status"]:empty { display: none; }
 
 .actions.pick { margin: -4px 0 16px; }
+
+/* The documents to read by hand: the file, then what the user says of it. */
+.by-hand .rows { margin-bottom: 22px; }
+.by-hand .act { flex: none; color: var(--gold-bright); }
+.by-hand .choice { max-width: 40rem; }
+.by-hand .origin { display: block; min-height: 20px; font-size: 14px; } /* its place is kept: saving or typing moves nothing */
