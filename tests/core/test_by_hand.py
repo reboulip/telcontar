@@ -140,6 +140,9 @@ async def test_what_never_opens(
         assert caught.value.code == code
 
     await refused("a/read.txt", "approval_required", actor="mcp:model")
+    with pytest.raises(TctError) as caught:
+        await client.engine.call("doc.by_hand", {"kb": kb}, actor="mcp:model")
+    assert caught.value.code == "approval_required"
     await refused("a/setup.exe", "not_supported")
     (root / "a/read.txt").unlink()  # since the scan
     await refused("a/read.txt", "invalid_argument")

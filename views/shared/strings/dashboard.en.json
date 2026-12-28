@@ -39,5 +39,15 @@
   "to_rename": "{count} {count:file does|files do} not follow the naming convention",
   "apply_naming": "Apply the naming convention",
   "renaming": "Renaming: {done} of {total}",
-  "renamed": "{count} {count:file|files} renamed"
+  "renamed": "{count} {count:file|files} renamed",
+  "health": "New in this base:",
+  "health_read_by_hand": "{count} {count:document|documents} to read yourself",
+  "health_duplicates": "{count} {count:duplicate|duplicates}",
+  "health_superseded_in_reference": "{count} {count:old version|old versions} among the documents in use",
+  "health_open_contradictions": "{count} {count:contradiction|contradictions}",
+  "health_outside_plan": "{count} {count:document|documents} outside the classification",
+  "health_long_paths": "{count} {count:path|paths} too long",
+  "health_nonconforming_names": "{count} {count:name|names} to correct",
+  "health_low_reliability": "{count} {count:folder|folders} to analyse again",
+  "health_others": "{count} more {count:point|points}"
 }

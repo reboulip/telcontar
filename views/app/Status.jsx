@@ -1,5 +1,7 @@
+import { useState } from "preact/hooks";
 import { Dashboard } from "../dashboard/Dashboard.jsx";
 import { Analysis } from "./Analysis.jsx";
+import { Health, forgetHealth } from "./Health.jsx";
 import { runJob } from "./jobs.js";
 import { JourneyRows } from "./journeys.jsx";
 import { Naming, useNaming } from "./Naming.jsx";
@@ -12,6 +14,7 @@ export const ANALYSE = "analyse"; // #/<kb>/dashboard/analyse opens the analysis
 export function Status({ session, kb, lang, route, navigate, t }) {
   const found = usePending(session, kb);
   const naming = useNaming(session, kb); // both sections come together: the page moves once
+  const [scans, setScans] = useState(0); // a scan of this page ended: the health check starts again
   const some = found && naming && (found.plans.length > 0 || found.proposed.length > 0);
   const analyse = () => navigate({ screen: "dashboard", obj: ANALYSE });
   return (
@@ -19,7 +22,11 @@ export function Status({ session, kb, lang, route, navigate, t }) {
       key={kb}
       transport={session.view("dashboard", "current", kb)}
       pages={{ "tct duplicates": () => navigate({ screen: "reviews" }), "tct analyze": analyse }}
-      scan={() => runJob(session.call, "kb.scan", { kb })}
+      scan={async () => {
+        await runJob(session.call, "kb.scan", { kb });
+        forgetHealth(session, kb);
+        setScans((count) => count + 1);
+      }}
       analyse={analyse}
       journeys={
         <section>
@@ -28,8 +35,9 @@ export function Status({ session, kb, lang, route, navigate, t }) {
         </section>
       }
     >
-      {(reload) => (
+      {(reload, status) => (
         <>
+          <Health key={scans} ready={Boolean(found && naming)} jobs={status.jobs} named={naming?.to_rename > 0} {...{ session, kb, navigate, t }} />
           <Analysis session={session} kb={kb} lang={lang} asked={route?.obj === ANALYSE} navigate={navigate} reload={reload} t={t} />
           {found && naming?.to_rename > 0 && <Naming session={session} kb={kb} found={naming} navigate={navigate} t={t} />}
           {some && (

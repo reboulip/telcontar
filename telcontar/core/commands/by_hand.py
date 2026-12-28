@@ -132,6 +132,7 @@ def unread(items: list[ByHandItem]) -> list[ByHandItem]:
 @command("doc.by_hand", params=ByHandParams, result=ByHand, read_only=True)
 def doc_by_hand(ctx: CallContext, params: ByHandParams) -> ByHand:
     """The documents to read by hand, and the fields the user can fill."""
+    ctx.require_user("the list of documents to read by hand")
     kb = _kb(ctx)
     profile = load_profile(kb.settings.profile, root=kb.root)
     required = set(profile.required_fields())

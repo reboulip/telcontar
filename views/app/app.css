@@ -154,3 +154,7 @@
 .by-hand .act { flex: none; color: var(--gold-bright); }
 .by-hand .choice { max-width: 40rem; }
 .by-hand .origin { display: block; min-height: 20px; font-size: 14px; } /* its place is kept: saving or typing moves nothing */
+
+/* What the health check found: its line is kept from the start, so nothing moves when it comes. */
+.health { min-height: 28px; margin: 8px 0 12px; }
+@media (max-width: 720px) { .health { min-height: 56px; } }
