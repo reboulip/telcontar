@@ -749,7 +749,21 @@ and built-in tools, and one new session for each question.
   repository. The sessions count on the Claude plan of the person who runs it.
 
 **Limits:** a synthetic corpus of this project, short questions in French, a cleaning at `L2` only, and every
-proposal accepted. Not measured yet.
+proposal accepted.
+
+**Pilot, 2026-12-28** (`sirh` S, `claude-sonnet-5-6`, 4 questions of 28: the plan limit stopped the fifth). Too
+few questions to conclude. All 16 answers were right and cited the source.
+
+| Cell | Median time | Tokens, cache included | API equivalent |
+|---|---|---|---|
+| messy, without telcontar | 24 s | 476,000 | $0.56 |
+| messy, with telcontar | 28 s | 1,560,000 | $0.82 |
+| clean, without telcontar | 34 s | 768,000 | $0.69 |
+| clean, with telcontar | 16 s | 831,000 | $0.67 |
+
+The cleaning took 9 sessions, 13 minutes and $6.75, and lost no source. On these questions it does not pay for
+itself: the answers on the clean folder cost more. A test suite ran during the cleaning, not during the
+questions. The full S and the M base are not measured.
 
 ## Gates
 
