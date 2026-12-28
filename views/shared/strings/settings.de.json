@@ -80,5 +80,14 @@
   "cancel": "Abbrechen",
   "remove_provider": "Diesen Dienst und seinen Schlüssel entfernen",
   "removed": "{id} ist entfernt, mit dem Schlüssel.",
-  "id_taken": "{id} steht schon in der Liste: Bearbeiten Sie ihn dort, oder wählen Sie einen anderen Namen."
+  "id_taken": "{id} steht schon in der Liste: Bearbeiten Sie ihn dort, oder wählen Sie einen anderen Namen.",
+  "errors": "Fehler",
+  "errors_see": "Fehler ansehen",
+  "errors_none": "Kein Fehler aufgezeichnet.",
+  "errors_copy": "Kopieren",
+  "errors_copied": "Kopiert.",
+  "errors_selected": "Der Text ist markiert: Kopieren Sie ihn mit Strg+C.",
+  "errors_form": "Formular öffnen",
+  "errors_public": "Das Formular ist öffentlich. Lesen Sie den Text und fügen Sie ihn dort ein.",
+  "errors_file": "Vollständiges Protokoll auf diesem Computer:"
 }

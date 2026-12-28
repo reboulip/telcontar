@@ -31,7 +31,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from telcontar.core.clock import Clock, now_iso, utc_now
-from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.errors import INTERNAL_HINT, ErrorCode, TctError
 from telcontar.core.ids import new_ulid
 
 logger = logging.getLogger(__name__)
@@ -404,13 +404,15 @@ class JobRunner:
         except JobInterrupted:
             self._finish(job, JobState.interrupted)
         except TctError as exc:
+            if exc.code == ErrorCode.internal:
+                logger.exception("job %s (%s) failed", job.job_id, job.kind)
             self._finish(job, JobState.failed, error=_error_record(exc))
         except Exception as exc:
             logger.exception("job %s (%s) failed", job.job_id, job.kind)
             named = self._explain(job.kb, exc) or TctError(
                 ErrorCode.internal,
                 f"{type(exc).__name__} in {job.kind} job",
-                "See the log for the traceback.",
+                INTERNAL_HINT,
             )
             self._finish(job, JobState.failed, error=_error_record(named))
         else:

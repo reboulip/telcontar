@@ -80,5 +80,14 @@
   "cancel": "Cancel",
   "remove_provider": "Remove this service and its key",
   "removed": "{id} is removed, with its key.",
-  "id_taken": "{id} is already in the list: edit it there, or choose another name."
+  "id_taken": "{id} is already in the list: edit it there, or choose another name.",
+  "errors": "Errors",
+  "errors_see": "See the errors",
+  "errors_none": "No error is recorded.",
+  "errors_copy": "Copy",
+  "errors_copied": "Copied.",
+  "errors_selected": "The text is selected: copy it with Ctrl+C.",
+  "errors_form": "Open the report form",
+  "errors_public": "The form is public. Read the text, then paste it there.",
+  "errors_file": "Full log on this computer:"
 }

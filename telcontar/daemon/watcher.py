@@ -103,7 +103,7 @@ class Watchers:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # inotify out of watches, a buffer overflow, a gone folder ...
-            log.warning("watcher of %s failed: %r", kb_id, exc)
+            log.warning("watcher of %s failed", kb_id, exc_info=True)
             self._failed_at[kb_id] = time.monotonic()
             self._tasks.pop(kb_id, None)
             await self._changed(kb_id, root, 0, f"watcher_failed: {type(exc).__name__}")
@@ -117,7 +117,7 @@ class Watchers:
         if not _holds_files(root):
             # An unmounted drive or a wiped folder looks like "everything was deleted": a scan
             # would mark every document missing. The mark stays; a person decides (tct scan).
-            log.warning("no auto scan of %s: its folder is empty or gone", root)
+            log.warning("no auto scan of %s: its folder is empty or gone", kb_id)
             return
         await self._scan(kb_id)
 
@@ -128,7 +128,7 @@ class Watchers:
             if exc.code == ErrorCode.job_running:
                 self._follow_up.add(kb_id)  # one more scan when the running one ends
             elif exc.code != ErrorCode.kb_not_found:
-                log.warning("auto scan of %s refused: %s", kb_id, exc.message)
+                log.warning("auto scan of %s refused: %s", kb_id, exc.code)
 
     def _on_event(self, event: dict[str, Any]) -> None:
         """Called from the engine's loop for every event: follow the scans of the bases."""

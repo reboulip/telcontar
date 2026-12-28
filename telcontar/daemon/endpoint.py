@@ -47,7 +47,7 @@ class Endpoint:
 
     @property
     def log_file(self) -> Path:
-        return self.daemon_dir / "daemon.log"
+        return self.home.log_file
 
     @property
     def err_file(self) -> Path:

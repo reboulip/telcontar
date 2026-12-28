@@ -52,6 +52,10 @@ class TctHome:
     def daemon_dir(self) -> Path:
         return self.root / "daemon"
 
+    @property
+    def log_file(self) -> Path:
+        return self.daemon_dir / "daemon.log"
+
     def kb_dir(self, kb_id: str) -> Path:
         """The local state directory of one base.
 

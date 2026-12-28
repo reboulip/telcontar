@@ -1,6 +1,6 @@
 // The settings screen, the base's language pin, the providers and the profile editor.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App.jsx";
 import { talkOf } from "../app/talk.js";
 import { SchemaForm } from "../shared/SchemaForm.jsx";
@@ -71,6 +71,38 @@ function world(calls, more = {}) {
     calls,
   );
 }
+
+describe("the errors", () => {
+  const found = { text: "telcontar 2.4.0\n\nERROR x", problems: 1, log_file: "/h/daemon.log", url: "https://github.com/x/y" };
+
+  it("shows the text, copies exactly that, and leads to the public form", async () => {
+    const copied = [];
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: async (text) => copied.push(text) } });
+    render(<App open={async () => world([], { "logs.report": found })} env={env("#/-/settings")} />);
+    fireEvent.click(await waitFor(() => screen.getByTestId("see-errors")));
+    fireEvent.click(await waitFor(() => screen.getByTestId("copy-errors")));
+    await waitFor(() => screen.getByText("Copied."));
+    expect(copied).toEqual([found.text]);
+    expect(screen.getByTestId("errors").textContent).toBe(found.text);
+    expect(screen.getByText("Open the report form").getAttribute("href")).toBe(found.url);
+    vi.unstubAllGlobals();
+    cleanup();
+    render(<App open={async () => world([], { "logs.report": { ...found, problems: 0 } })} env={env("#/-/settings/errors")} />);
+    await waitFor(() => screen.getByText("No error is recorded."));
+    expect(screen.queryByTestId("copy-errors")).toBe(null);
+  });
+
+  it("an internal error lights the way to them, once", async () => {
+    const session = world([], { "logs.report": found });
+    render(<App open={async () => session} env={env("#/-/settings")} />);
+    await waitFor(() => screen.getByTestId("see-errors"));
+    expect(screen.queryByTestId("to-errors")).toBe(null);
+    session.onInternal();
+    fireEvent.click(await waitFor(() => screen.getByTestId("to-errors")));
+    await waitFor(() => screen.getByTestId("errors"));
+    expect(screen.queryByTestId("to-errors")).toBe(null);
+  });
+});
 
 describe("the version", () => {
   const release = { current: "2.0.0", latest: "2.1.0", url: "https://github.com/x/y", how: "msi", command: null };

@@ -51,7 +51,7 @@ from pathlib import Path
 from typing import Any
 
 from telcontar.core.clock import Clock, now_iso
-from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.errors import INTERNAL_HINT, ErrorCode, TctError
 from telcontar.core.repository.ignore import IgnoreMatcher
 from telcontar.core.repository.layout import SHARDED_DIRS, Layout
 from telcontar.core.repository.store import RecordStore
@@ -136,7 +136,7 @@ def _to_tct(exc: sqlite3.Error) -> TctError:
     return TctError(
         ErrorCode.internal,
         f"the index of this base (state.db) failed: {exc}",
-        "See the log. kb.rebuild recreates the index from .tct/.",
+        f"{INTERNAL_HINT} kb.rebuild recreates the index from .tct/.",
     )
 
 

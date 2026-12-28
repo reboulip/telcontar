@@ -394,7 +394,7 @@ class History:
                         )
                         done.append(copy)
                 except OSError:
-                    logger.warning("could not merge history copies of %s", canonical, exc_info=True)
+                    logger.warning("could not merge the history copies", exc_info=True)
                 merged += [self._name(copy) for copy in done]
                 unmerged += [self._name(copy) for copy in mergeable if copy not in done]
             if batch is not None and entries:
@@ -406,7 +406,7 @@ class History:
                         entries=entries,
                     )
                 except OSError:
-                    logger.warning("could not write the manifest of %s", batch, exc_info=True)
+                    logger.warning("could not write a trash manifest", exc_info=True)
             return HistoryMerge(tuple(merged), tuple(unmerged))
 
     # -- reading ------------------------------------------------------------------------------

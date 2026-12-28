@@ -5,7 +5,8 @@ It is a thin JSON-RPC shell around ``Engine``: ``rpc.hello`` starts a session, `
 ``engine.call``. It stops when no client is connected and no job runs for ``idle_timeout``.
 
 Logs (``daemon.log``, rotated) hold the method, the duration, the error code and sizes: never the
-parameters or the results, which carry document content.
+parameters or the results, which carry document content. An error keeps its type and its lines of
+code; ``core/logs.py`` says which of its words may stay.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from telcontar.core.home import TctHome, ensure_private_dir
 from telcontar.core.ids import is_ulid
 from telcontar.core.jobs import JobState
 from telcontar.core.locks import FileLock
+from telcontar.core.logs import LogFormatter
 from telcontar.core.state.jobstore import RoutingJobStore
 from telcontar.daemon import protocol, transport
 from telcontar.daemon.endpoint import Endpoint, resolve
@@ -409,12 +411,11 @@ def run(home: TctHome, *, user_home: Path | None = None, idle_timeout: float | N
     """Run the daemon of ``home`` in this process until it stops. Return the exit code."""
     endpoint = resolve(home)
     ensure_private_dir(endpoint.daemon_dir)
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(process)d %(levelname)s %(name)s %(message)s",
-        handlers=[RotatingFileHandler(endpoint.log_file, maxBytes=1_000_000, backupCount=3)],
-        force=True,
+    handler = RotatingFileHandler(
+        endpoint.log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
     )
+    handler.setFormatter(LogFormatter())
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
     lock = FileLock(endpoint.daemon_lock)
     # Wait a little: the previous daemon may still be checkpointing.
     if not lock.acquire(timeout=3):

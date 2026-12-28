@@ -63,6 +63,23 @@ describe("session", () => {
     expect(session.onRefused.mock.calls).toEqual([["/d"], ["/d"]]);
   });
 
+  it("tells the app of an internal error, in a call or in a job, and of no other", async () => {
+    const answers = {
+      "/api/session": reply(200, { token: "x" }),
+      "/api/call/kb.check": reply(409, { code: "internal", message: "no" }),
+      "/api/call/kb.scan": reply(409, { code: "job_running", message: "no" }),
+      "/api/call/job.status": reply(200, { state: "failed", error: { code: "internal" } }),
+    };
+    const location = { search: "?t=boot", pathname: "/app", hash: "" };
+    const session = await openSession({ location, history: null, fetch: async (url) => answers[url], storage: storage() });
+    session.onInternal = vi.fn();
+    await expect(session.call("kb.scan")).rejects.toMatchObject({ code: "job_running" });
+    expect(session.onInternal).not.toHaveBeenCalled();
+    await expect(session.call("kb.check")).rejects.toMatchObject({ code: "internal" });
+    await session.call("job.status");
+    expect(session.onInternal).toHaveBeenCalledTimes(2);
+  });
+
   it("waits for the next address in the app's own window only", async () => {
     const sent = [];
     const fetch = async (url, init) => {

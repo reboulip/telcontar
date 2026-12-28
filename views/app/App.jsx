@@ -3,6 +3,7 @@ import { problem, speak, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
 import { AllowFolders } from "./AllowFolders.jsx";
 import { chatOf } from "./Dialogue.jsx";
+import { ERRORS } from "./Errors.jsx";
 import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
 
@@ -36,10 +37,13 @@ export function App({ open, env = window }) {
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
   const [update, setUpdate] = useState(null); // a newer release, unless the user turned the look off
   const [refused, setRefused] = useState(""); // the folder of a base where the system refused a write
+  const [broken, setBroken] = useState(false); // an internal error came: the log says more
   const { session, settings, bases, error } = state;
 
   useEffect(() => {
-    if (session) session.onRefused = setRefused;
+    if (!session) return;
+    session.onRefused = setRefused;
+    session.onInternal = () => setBroken(true);
   }, [session]);
   useEffect(() => setRefused(""), [route.kb, route.screen]);
 
@@ -250,6 +254,19 @@ export function App({ open, env = window }) {
         {/* the base's own screens, then what concerns them all */}
         <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb).map(link)}</nav>
         <nav aria-label="telcontar">{SCREENS.filter((screen) => !screen.needsKb).map(link)}</nav>
+        {broken && (
+          <button
+            type="button"
+            class="newer"
+            data-testid="to-errors"
+            onClick={() => {
+              setBroken(false);
+              navigate({ screen: "settings", obj: ERRORS });
+            }}
+          >
+            {t("settings.errors_see")}
+          </button>
+        )}
         {update && (
           <button type="button" class="newer" data-testid="to-update" onClick={() => navigate({ screen: "settings" })}>
             {t("app.newer", { version: update.latest })}

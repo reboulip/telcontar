@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { problem } from "../shared/i18n.js";
 import { Waiting } from "../shared/parts.jsx";
+import { ERRORS, Errors } from "./Errors.jsx";
 import { Profile } from "./Profile.jsx";
 import { LANGUAGES, Setup } from "./Setup.jsx";
 import { Version } from "./Version.jsx";
@@ -12,6 +13,7 @@ const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_ve
 // opens from here. A machine policy or a base may ask for more approval than the mode chosen here.
 export function Settings(props) {
   if (props.route.obj === "profile" && props.kb) return <Profile {...props} />;
+  if (props.route.obj === ERRORS) return <Errors {...props} />;
   if (props.route.obj === "setup") {
     const done = async (made) => {
       await Promise.all([props.refresh(), props.refreshBases()]);
@@ -435,6 +437,17 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
         save={save}
         t={t}
       />
+
+      <section class="section">
+        <header>
+          <h2>{t("settings.errors")}</h2>
+        </header>
+        <div class="fields">
+          <button type="button" data-testid="see-errors" onClick={() => navigate({ obj: ERRORS })}>
+            {t("settings.errors_see")}
+          </button>
+        </div>
+      </section>
 
       <section class="section">
         <header>

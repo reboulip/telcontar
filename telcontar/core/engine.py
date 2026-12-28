@@ -28,7 +28,7 @@ from telcontar.core import commands, machinepolicy
 from telcontar.core.clock import Clock, now_iso, utc_now
 from telcontar.core.commands import Command
 from telcontar.core.context import CallContext, KbHandle, Listener
-from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.errors import INTERNAL_HINT, ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.core.ids import is_ulid
 from telcontar.core.jobs import JobRunner, JobStore
@@ -264,7 +264,9 @@ class Engine:
             with lock:
                 value = cmd.handler(context, params)
             return _dump(cmd, value)
-        except TctError:
+        except TctError as exc:
+            if exc.code == ErrorCode.internal:
+                logger.exception("command %s failed", cmd.name)
             raise
         except Exception as exc:
             logger.exception("command %s failed", cmd.name)
@@ -273,7 +275,7 @@ class Engine:
             raise TctError(
                 ErrorCode.internal,
                 f"{type(exc).__name__} in {cmd.name}",
-                "See the log for the traceback.",
+                INTERNAL_HINT,
             ) from exc
 
     async def aclose(self, *, interrupt: bool = False) -> None:

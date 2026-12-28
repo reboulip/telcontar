@@ -172,8 +172,8 @@ class Handler(BaseHTTPRequestHandler):
                 status = 404 if str(exc.code).endswith("_not_found") else 409
             self._reply(status, exc.to_dict())
         except Exception:
-            log.exception("a view call failed")
-            self._refuse("internal", "The call failed: see the log.", 500)
+            log.exception("the call %s failed", method)
+            self._refuse("internal", "The call failed.", 500)
 
     def do_GET(self) -> None:
         url = urlsplit(self.path)

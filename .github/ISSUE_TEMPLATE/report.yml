@@ -91,4 +91,4 @@ body:
     id: details
     attributes:
       label: Error message and other details
-      description: The full message, the model used, a company PC with restrictions, a screenshot…
+      description: "For an error in the app: Settings, Errors, Copy, then paste here. The full message, the model used, a company PC with restrictions, a screenshot…"

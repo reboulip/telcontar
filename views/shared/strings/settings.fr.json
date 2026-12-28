@@ -80,5 +80,14 @@
   "cancel": "Annuler",
   "remove_provider": "Retirer ce service et sa clé",
   "removed": "{id} est retiré, avec sa clé.",
-  "id_taken": "{id} est déjà dans la liste : modifiez-le là, ou choisissez un autre nom."
+  "id_taken": "{id} est déjà dans la liste : modifiez-le là, ou choisissez un autre nom.",
+  "errors": "Erreurs",
+  "errors_see": "Voir les erreurs",
+  "errors_none": "Aucune erreur enregistrée.",
+  "errors_copy": "Copier",
+  "errors_copied": "Copié.",
+  "errors_selected": "Le texte est sélectionné : copiez-le avec Ctrl+C.",
+  "errors_form": "Ouvrir le formulaire",
+  "errors_public": "Le formulaire est public. Lisez le texte, puis collez-le dedans.",
+  "errors_file": "Journal complet sur cet ordinateur :"
 }
