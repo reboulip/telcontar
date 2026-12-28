@@ -278,7 +278,7 @@ The factory's tests are in `tests/corpusgen/`; its slow ones run with `-m slow`.
 uv run python -m benchmarks.run <name> [options]
 ```
 
-`<name>` is `status`, `tier0`, `graph`, `dialogue`, `ventilation`, `capitalisation` or `bundles`. The benchmarks run from a source checkout only. The first four write a report to `benchmarks/reports/` (gitignored) and exit 1 when a target is missed; the other three print JSON. Do not run them next to the test suite.
+`<name>` is `status`, `tier0`, `graph`, `dialogue`, `ventilation`, `capitalisation`, `bundles` or `compare`. The benchmarks run from a source checkout only. The first four write a report to `benchmarks/reports/` (gitignored) and exit 1 when a target is missed; the other four print JSON. Do not run them next to the test suite.
 
 What each one measures, its options and its targets: [Testing & validation](v2/specs/testing-validation.md#benchmarks).
 

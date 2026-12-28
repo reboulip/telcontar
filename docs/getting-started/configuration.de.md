@@ -24,7 +24,7 @@ Telcontar hält seine eigenen Dateien in einem Datenordner, außerhalb Ihrer Dok
 | `config.toml` | Ihre Einstellungen |
 | `kbs/<id der basis>/` | je Basis: der lokale Index, der Wissensgraph, der Textspeicher, das Protokoll gesendeter Texte, der Nachweis Ihrer Zustimmung zu Regeln und die Eichung. `tct rebuild --all` baut Index und Graph aus der Basis neu |
 | `models/` | die Gewichte der lokalen Modelle (`tct models pull`) |
-| `daemon/` | Sperre, Prozessnummer und Protokolle des lokalen Dienstes (ohne Dokumentinhalte) |
+| `daemon/` | Sperre, Prozessnummer und Protokolle des lokalen Dienstes (telcontar schreibt keine Namen, Ordner oder Inhalte von Dokumenten hinein) |
 | `updates/` | die zuletzt geladene Aktualisierung und ihr Protokoll |
 | `install/` | die Liste des Installierten und die Sicherungen der von `tct install` geänderten Dateien |
 
@@ -102,10 +102,14 @@ Die **Einstellungen** von `tct app` ändern:
 - die Sprache der App und die feste Sprache einer Basis;
 - den Zustimmungsmodus;
 - wo jede Aufgabe läuft, das Senden von Text nach außen und die Liste der lokalen Assistenten;
-- die Modelldienste: einen hinzufügen, seinen Schlüssel ablegen, den genutzten wählen, prüfen, ob er antwortet;
+- die Modelldienste: einen hinzufügen, bearbeiten oder entfernen, seinen Schlüssel ablegen, den genutzten wählen, prüfen, ob er antwortet;
 - das Profil der Basis (ein Formular, siehe [Profile](../user-guide/profiles.md)).
 
 Was die Computerregeln vorgeben, ist als gesperrt gezeigt. Von hier starten Sie auch den Einrichtungsassistenten neu.
+
+**Fehler.** **Einstellungen**, **Fehler** (**Fehler ansehen**) zeigt die Fehler des Protokolls. **Kopieren**, dann
+**Formular öffnen**: Das Formular auf GitHub ist öffentlich, lesen Sie den Text also, bevor Sie ihn einfügen. Die App sendet nichts.
+Die Seite nennt den Pfad des vollständigen Protokolls, wie auch `tct daemon --status`.
 
 ## Modelldienste und Schlüssel
 
@@ -119,6 +123,9 @@ Claude Code, VS Code oder einem anderen Assistenten brauchen Sie keinen: Die hab
   Linux): ein Eintrag je Dienst, `telcontar.provider.<id>`, Benutzer `api_key`. Geben Sie ihn mit `tct setup` oder der App ein. Ohne
   nutzbaren Schlüsselbund weigert sich telcontar, einen Schlüssel abzulegen oder zu lesen: Es gibt keinen Rückfall in Klartext.
 - Nur Sie setzen Dienst und Schlüssel. Kein MCP-Werkzeug kann sie ändern: Ein Modell wählt nie, wohin seine eigenen Aufrufe gehen.
+- Zum Ändern oder Entfernen eines Dienstes öffnen Sie **Einstellungen**, **Ihr Modell**, dann **Bearbeiten** daneben.
+  **Diesen Dienst und seinen Schlüssel entfernen** löscht beides sofort. War er der genutzte, wird keiner genutzt, bis Sie einen wählen.
+  Ohne erreichbaren Schlüsselbund wird nichts entfernt.
 - Preise sind Ihre Angaben, nur für Schätzungen. Ohne Preis nennt die Schätzung nur Token.
 
 ## Gesendeter Text und sensible Daten {#egress-and-sensitivity}

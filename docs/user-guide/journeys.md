@@ -162,8 +162,17 @@ Validating, rejecting and settling are yours. Once you validated a bundle, its p
 **Goal:** decide what each document is still worth, keep its knowledge, and set the rest aside.
 
 The value of a document lies in its knowledge units: a steering deck's decisions can outlive the
-deck. The model extracts them, then states a value and one reason per document. The profile's
-thresholds turn the value into a disposition:
+deck. The model extracts them, then states a value and one reason per document. It asks these
+questions in order and stops at the first yes:
+
+1. Would someone open it again in ordinary work, or does it prove a commitment or a decision?
+   Keep it: a value of about 0.9 (reference) or 0.6 (useful).
+2. Is its phase over and its result recorded elsewhere, while it holds details found nowhere else
+   (a calculation, an old version, an exchange, raw notes)? Archive it: about 0.35.
+3. Does it hold nothing of its own (an extra copy, an empty file, an export that can be made again)?
+   Trash it: about 0.05.
+
+In doubt between 2 and 3, it archives. The profile's thresholds turn the value into a disposition:
 
 | Disposition | Plan |
 |---|---|
@@ -187,6 +196,7 @@ without reading any content again. It changes nothing.
 
 | Finding | Fixed by |
 |---|---|
+| documents whose text could not be read | [Documents to read yourself](#documents-to-read), in the app |
 | duplicates | `tct duplicates`, the `check` prompt |
 | superseded documents outside an archive folder | the `bundles` journey |
 | open contradictions that change which document to read | `bundles`, `tct contradictions` |
@@ -195,9 +205,27 @@ without reading any content again. It changes nothing.
 | names that are not portable or do not follow the naming convention | the `check` prompt or [`tct rename`](approval-policy.md#rename-by-a-convention), for the convention |
 | folders with low reliability | analysis (`tct analyze`) |
 
+**In the app.** When you open a base, the **Dashboard** says in one line what the health check found new
+since the last time, for example "New in this base:" with the number of duplicates. Click a part to go
+where you deal with it. Each thing is new only once; `tct check` still lists everything. Opening a base
+starts no scan: before the first scan, the line stays empty.
+
 **Names.** The assistant proposes one naming convention, not a list of renames. You see examples, then
 approve or ask for another form; the renames then run at once. See
 [Rename by a convention](approval-policy.md#rename-by-a-convention).
+
+## Documents to read yourself {#documents-to-read}
+
+Some documents telcontar cannot read well: a scan, a protected or damaged file, or a document it
+knows only in part. In the app, open **Reviews**, then **Documents to read yourself**.
+
+The documents come one at a time, those that could not be read first, each with its reason. **Open
+the file** shows it in the application your computer has for it (telcontar never opens a program or
+a script). Say what it is in the fields, then **Save and next**, or **Skip**.
+
+Every field that shows a value is saved as your answer, also the ones telcontar filled: check them
+first. Your answer outranks what a model reads. When every field marked "needed" has a value, the
+document leaves the list the next time you open it.
 
 ## Prepare a profile
 

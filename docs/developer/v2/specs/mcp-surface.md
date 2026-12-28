@@ -804,7 +804,9 @@ The model states a value and one reason. The server derives the disposition. Onl
 - **`capitalise_set`** takes 1 to 200 `{doc, value, justification}` (0 to 1; 1 to 300 characters) and
   returns `{written, unchanged, guarded, dropped}` (`unknown_doc`; `confirmed` when the user already
   chose). The disposition (`reference`, `useful`, `contextual`, `no_value`) comes from the
-  [profile's thresholds](profiles.md#rules). It opens no view.
+  [profile's thresholds](profiles.md#rules). It opens no view. Its description, like the `tct-capitalise`
+  skill, gives [three ordered questions](workflows.md#uc-cap-working-documents-vs-documents-to-capitalise)
+  and the values to use: about 0.9 (`reference`), 0.6 (`useful`), 0.35 (`contextual`), 0.05 (`no_value`).
 - **`capitalise_review`** (`offset`, `limit` 1 to 200, default 50) is read-only and opens the batch review
   where the user decides. The model calls it once, after the last batch. The result is a `Review`:
   `{batch_id: "current", kind, total, rows, options}`.
@@ -1087,7 +1089,7 @@ receives a code it does not know keeps it as a string; an error with no code bec
 | `keyring_unavailable` | The OS keyring cannot be used. There is no plaintext fallback | |
 | `daemon_unavailable` | The daemon does not answer and cannot start, or the connection was lost during a write, which may or may not have run; exit code 1 | |
 | `not_supported` | Unknown method, or a capability that is missing (below) | `engine` |
-| `internal` | An unexpected failure; the traceback goes to the log | |
+| `internal` | An unexpected failure; the traceback goes to the [log](daemon-cli.md#daemon-lifecycle). For an unexpected exception or an index failure, the `hint` says "The log says what happened: `tct app`, Settings, Errors." and never the path of the log, because a hint goes to the model | |
 
 Details:
 

@@ -197,7 +197,17 @@ steering deck, then the deck may go to the archive.
 
 **Steps**
 
-1. The model gives each document a value, with one reason.
+1. The model gives each document a value, with one reason. It asks these questions in order and stops at
+   the first yes:
+
+    | Question | Then | Value |
+    |---|---|---|
+    | Would someone open it again in ordinary work, or does it prove a commitment or a decision? | keep | about 0.9 (`reference`) or 0.6 (`useful`) |
+    | Is its phase over and its result recorded elsewhere, while it holds details found nowhere else (a calculation, an old version, an exchange, raw notes)? | archive | about 0.35 (`contextual`) |
+    | Does it hold nothing of its own (an extra copy, an empty file, an export that can be made again)? | trash | about 0.05 (`no_value`) |
+
+    In doubt between the last two, it archives; a result recorded nowhere is recorded first. The reason
+    names, for an archive, the document that holds the result.
 2. The thresholds of the profile turn the value into a disposition (Q-28):
 
     | Disposition | What the plan does |
@@ -242,6 +252,7 @@ nothing and writes nothing. *Code: `telcontar.core.commands.check`.*
 
 | `kind` | What it lists | Fixed by |
 |---|---|---|
+| `read_by_hand` | documents whose text could not be read (the reason is in `detail`), one for each content | [Documents to read by hand](app-runtime.md#documents-to-read-by-hand-bl46) (`tct app`) |
 | `duplicates` | the copies beyond the canonical one | `check` (`tct duplicates`) |
 | `superseded_in_reference` | superseded documents outside an archive folder (`_archive`, or a name that starts with `archiv`) | `bundles` |
 | `open_contradictions` | those that [change which document to read](knowledge-model.md#contradictions-q-29) | `bundles` (`tct contradictions`) |
@@ -259,6 +270,14 @@ nothing and writes nothing. *Code: `telcontar.core.commands.check`.*
   language. A name that is the wanted one plus the number that a collision added (`name (2).pdf`) is not
   reported.
 - `why` and `expected` are empty when the policy withholds the text from the caller.
+- `read_by_hand` leaves out the documents that were only read in part: else a base that was only scanned
+  would report all its files.
+
+**New since last time (BL11).** `kb.check_new`, for the user only, runs the same check and returns only the
+count, by kind, of the findings that its last call did not have. What it saw is kept in the local state of
+the base on this machine (`check.json`), never in the folder. Before a scan it returns nothing, and the
+first time all findings are new. A kind that is `not_checked` keeps what was known. The app's
+[dashboard](app-runtime.md#the-app-shell) shows it.
 
 **The clean-up of duplicates** is the journey of the prompt `check`: status, scan if needed,
 `kb_duplicates`, then a plan with one `trash` per extra copy (reason `exact_duplicate_non_canonical`).

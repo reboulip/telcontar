@@ -25,7 +25,7 @@ Telcontar garde ses propres fichiers dans un dossier de données, hors de vos do
 | `config.toml` | vos réglages |
 | `kbs/<id de la base>/` | pour chaque base : l'index local, le graphe de connaissances, le cache du texte, le journal des textes envoyés, la preuve de votre accord sur des règles, et l'étalonnage. `tct rebuild --all` refait l'index et le graphe depuis la base |
 | `models/` | les poids des modèles locaux (`tct models pull`) |
-| `daemon/` | le verrou, le numéro de processus et les journaux du service local (sans contenu de document) |
+| `daemon/` | le verrou, le numéro de processus et les journaux du service local (telcontar n'y écrit ni nom, ni dossier, ni contenu de document) |
 | `updates/` | la dernière mise à jour téléchargée, et son journal |
 | `install/` | la liste de ce qui est installé, et les copies des fichiers que `tct install` a changés |
 
@@ -104,11 +104,16 @@ L'écran **Réglages** de `tct app` change :
 - la langue de l'application, et la langue fixée pour une base ;
 - le mode d'accord ;
 - où tourne chaque tâche, l'envoi de texte à l'extérieur et la liste des assistants locaux ;
-- les services de modèle : en ajouter un, enregistrer sa clé, choisir celui qui sert, vérifier qu'il répond ;
+- les services de modèle : en ajouter, modifier ou retirer un, enregistrer sa clé, choisir celui qui sert, vérifier
+  qu'il répond ;
 - le profil de la base (un formulaire, voir [Profils](../user-guide/profiles.md)).
 
 Un réglage imposé par les règles machine est montré comme verrouillé. L'écran relance aussi l'assistant de
 configuration.
+
+**Les erreurs.** **Réglages**, **Erreurs** (**Voir les erreurs**) montre les erreurs du journal. **Copier**, puis
+**Ouvrir le formulaire** : le formulaire sur GitHub est public, lisez donc le texte avant de le coller. L'application
+n'envoie rien. La page donne le chemin du journal complet, comme `tct daemon --status`.
 
 ## Services de modèle et clés
 
@@ -125,6 +130,9 @@ propre modèle.
   une clé : il n'y a pas de repli en clair.
 - Vous seul donnez le service et la clé. Aucun outil MCP ne peut les changer : un modèle ne choisit jamais où
   vont ses propres appels.
+- Pour modifier ou retirer un service, ouvrez **Réglages**, **Votre modèle**, puis **Modifier** à côté de lui.
+  **Retirer ce service et sa clé** supprime les deux tout de suite. S'il était celui qui sert, aucun service ne sert
+  tant que vous n'en avez pas choisi un. Sans trousseau accessible, rien n'est retiré.
 - Les prix sont les vôtres, pour les estimations. Sans prix, l'estimation donne les jetons seulement.
 
 ## Texte envoyé et données sensibles {#egress-and-sensitivity}

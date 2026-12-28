@@ -616,6 +616,11 @@ Dire ce que chaque document vaut encore (de 0 à 1), et pourquoi en une phrase. 
 la disposition : `reference`, `useful`, `contextual` ou `no_value`. Un document qui porte une
 décision en vigueur ne devient jamais `no_value`. Rien ne bouge.
 
+Le modèle se pose ces questions dans l'ordre et s'arrête au premier oui. Le document sera-t-il
+rouvert, ou prouve-t-il un engagement ou une décision (garder, environ 0,9 ou 0,6) ? Sa phase est-elle
+finie et son résultat noté ailleurs, avec des détails qui n'existent nulle part ailleurs (archiver,
+environ 0,35) ? Ne contient-il rien qui lui soit propre (corbeille, environ 0,05) ?
+
 - **Entrées :** `items`, `model?`, `kb?`.
 - **Annotations :** écriture, idempotent.
 - **Utilisateur :** l'utilisateur décide dans la vue qu'ouvre `capitalise_review`.

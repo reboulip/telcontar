@@ -25,7 +25,7 @@ Telcontar keeps its own files in one data folder, outside your documents:
 | `config.toml` | your settings |
 | `kbs/<base id>/` | for each base: the local index, the knowledge graph, the text cache, the egress log, the proof that you approved a policy, and the calibration. `tct rebuild --all` rebuilds the index and the graph from the base |
 | `models/` | local model weights (`tct models pull`) |
-| `daemon/` | the daemon's lock, pid and logs (the logs hold no document content) |
+| `daemon/` | the daemon's lock, pid and logs (telcontar writes no document name, folder or content in them) |
 | `updates/` | the last update the app or `tct update` downloaded, and its log |
 | `install/` | the install manifest and the backups of the config files `tct install` changed |
 
@@ -104,11 +104,15 @@ The **Settings** screen of `tct app` edits:
 - the language of the app, and the language a base is pinned to;
 - the approval mode;
 - the routing of each task, the egress mode and the list of local runtimes;
-- the model providers: add one, store its key, choose the one in use, check that it answers;
+- the model providers: add, edit or remove one, store its key, choose the one in use, check that it answers;
 - the base's profile (a form, see [Domain profiles](../user-guide/profiles.md)).
 
 A setting that the machine
 policy imposes is shown as locked. The screen also opens the setup wizard again.
+
+**Errors.** **Settings**, **Errors** (**See the errors**) shows the errors of the log. **Copy** them, then
+**Open the report form**: the form on GitHub is public, so read the text before you paste it. Nothing is
+sent from the app. The page gives the path of the full log, as `tct daemon --status` does.
 
 ## Model providers and keys
 
@@ -125,6 +129,9 @@ another runtime: those use their own model.
   is no plain-text fallback.
 - Only you set the provider and the key. No MCP tool can change them, so a model never chooses
   where its own calls go.
+- To change or remove a provider, open **Settings**, **Your model**, then **Edit** beside it.
+  **Remove this service and its key** deletes both at once. If it was the one in use, no provider is
+  in use until you choose one. Without a reachable keyring, nothing is removed.
 - Prices are yours, for estimates only. With no price, estimates give tokens only.
 
 ## Egress and sensitivity

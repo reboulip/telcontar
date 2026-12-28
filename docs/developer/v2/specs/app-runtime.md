@@ -14,7 +14,7 @@ their own. Both run in the daemon.
 | 2 | Dashboard: status, reliability map, suggestions | `ui://tct/dashboard` |
 | 3 | Plans: approve a policy, review a plan | `ui://tct/plan` |
 | 4 | Taxonomy editor | `ui://tct/taxonomy` |
-| 5 | Reviews: placements, bundles, capitalisation | `ui://tct/review`, `ui://tct/bundle` |
+| 5 | Reviews: placements, bundles, capitalisation, documents to read by hand | `ui://tct/review`, `ui://tct/bundle` (not the last) |
 | 6 | Journal and undo | – (undo is the user's only) |
 | 7 | Settings and profile editor | – |
 
@@ -52,11 +52,17 @@ history, 50 events a page. There is no purge: it stays in the terminal, with its
 - the routing per task, the egress mode and the list of local runtimes. A value that the [machine
   policy](safety-policy.md#enterprise-policy-dep-04) imposes is disabled and marked "locked", and a line
   names the source;
-- the providers, with the state of their key, a Use button and a Check button;
-- a form to add or replace a provider, and a key form. The key leaves the page as soon as it is sent,
-  goes to the system keyring, and is never shown again;
+- the providers, with the state of their key and the Use, Check and Edit buttons;
+- a form to add a provider (a name already in the list is refused), and a key form. The key leaves the page
+  as soon as it is sent, goes to the system keyring, and is never shown again;
+- "Edit" opens the same form filled in, with the focus on the address and without the name: save, cancel, or
+  remove the service and its key (`runtime.provider_remove`);
 
-- a "Run the setup wizard again" button (AL5b, see [The setup wizard](#the-setup-wizard-al5b)).
+- a "Run the setup wizard again" button (AL5b, see [The setup wizard](#the-setup-wizard-al5b));
+- "See the errors" (BL50): `#/<kb or ->/settings/errors` (`views/app/Errors.jsx`) shows the text of
+  `logs.report` with "Copy", a plain link to the public report form on GitHub, and the path of the full
+  log. Nothing is sent from the app, and the text is never in the link. When a call or a job fails with
+  `internal`, the header shows a "See the errors" button that opens this page.
 
 Errors show in the user's language, then their code in parentheses (`problem()` in `views/shared/i18n.js`): the sentence of that refusal when `phrases.js` knows it, else the one of its code; the engine's own words then go to the browser console. The **profile editor** (route `#/<kb>/settings/profile`) is a form
 generated from the header schema (`profile.get`'s `json_schema`), with the page's own names and order
@@ -108,6 +114,15 @@ follows the job and offers **Undo**. In the app only, between the next steps and
 the map, "Ask the assistant" lists the eight journeys by title (`views/app/journeys.jsx`, the list the
 Conversations screen uses too); each opens that screen on the journey.
 
+**Health line** (app only, `views/app/Health.jsx`, BL11). Above the analysis button's panel and the next
+steps, one line "New in this base: …" says what `kb.check_new` found
+([Workflows](workflows.md#health-check-tct-check-prompt-check)). It names two kinds and counts the others
+("N more points"); with exactly three, it names all three. Each part opens where the kind is dealt with, and
+is then not said again. Names are left out when the naming convention row shows. The line is empty when
+nothing is new or the check fails, and its height is kept, so nothing moves. The check runs once for each
+base while the app's page is open, after a scan that already runs, and again after "Scan now". Opening a
+base starts no scan.
+
 **Analysis panel** (app only, `views/app/Analysis.jsx`). "Analyse the documents", beside "Scan now",
 opens it at `#/<kb>/dashboard/analyse`; so do the analysis suggestions (`tct analyze`) and an entry
 in the list of journeys of the Conversations screen.
@@ -116,7 +131,8 @@ in the list of journeys of the Conversations screen.
    the panel sends the user to the settings.
 2. **Prepare:** `kb.analyze` with `embedded: true`. Nothing is sent to the model.
 3. **Agree:** the documents to read, the tokens, the price at the user's price if set, and the counts
-   left out (`blocked`, `failed`, `skipped`, `duplicate`, `current`). Nothing is sent before "Start".
+   left out (`blocked`, `failed`, `skipped`, `duplicate`, `current`). Nothing is sent before "Start". The
+   `failed` and `skipped` counts open the [documents to read by hand](#documents-to-read-by-hand-bl46).
 4. **Run:** `runtime.serve` with `budget_tokens` = the estimate, so the run stops at twice that or at
    the cap. The panel shows the progress, and "Stop" calls `job.cancel`; if that call fails, the user
    can press it again.
@@ -193,7 +209,8 @@ CLI](daemon-cli.md#the-app-phase-37-al1); the command in [`tct app`](daemon-cli.
   page of an applied or partly applied plan has an **Undo** button (`plan.undo`; a refusal is shown on the
   page). Only the app has it: a view inside a conversation, or opened from a link, cannot undo, which is a
   user-only command. *Reviews* lists placement runs and
-  bundles (from `kb.log`), the capitalisation choices and the bundles to validate in one batch, and
+  bundles (from `kb.log`), the capitalisation choices, the bundles to validate in one batch and the
+  [documents to read by hand](#documents-to-read-by-hand-bl46), and
   opens the existing review, batch or bundle view. A placement run shows how many of its documents
   still wait; a run whose documents are all in newer runs is in a fold. A long group shows its first
   eight rows, so that the buttons stay near when a conversation unrolls the whole view. *Taxonomy* embeds the taxonomy editor; with no taxonomy yet, a button starts the taxonomy journey. *Bases*, *Dashboard* and *Journal* are built in AL2a
@@ -205,6 +222,23 @@ CLI](daemon-cli.md#the-app-phase-37-al1); the command in [`tct app`](daemon-cli.
 - **Adapter.** `appTransport` gives a view the same envelope through the session, polls every 30 s, and
   has no conversation to tell. `onData` returns a stop function, which `useView` calls when the user
   leaves the screen.
+
+### Documents to read by hand (BL46)
+
+*Code: `views/app/ByHand.jsx`, `core/commands/by_hand.py`. Route `#/<kb>/reviews/hand`, in the app only.*
+
+- **The list** (`doc.by_hand`, user only): the documents below `L3`, one for each content, those that could not be read
+  first. Set-aside, missing and `_archive/` documents are left out. At most 500; it is read once, so it does
+  not move under the user.
+- **The reason** of each: the failure of the reader (`encrypted`, `corrupt`, `too_large`, `unsupported`, ...),
+  `no_text` (opened, nothing in it), `no_result` (a model was offered it twice without a result), else `weak`
+  (read, but not enough).
+- **One document at a time:** "Open the file" (`doc.open`), then the fields of the profile, filled with what
+  telcontar has (`doc.get`) and saying where each value comes from. "Save and next" sends every filled field
+  as `human` (`doc.set_metadata`), so it outranks a model's reading. "Skip" saves nothing.
+- **`doc.open`** is for the user only: a model never opens a window. It refuses programs and scripts (see the
+  [security model](../../security-model.md)), and answers `not_supported` when the computer has nothing to
+  open files with. Not proven on Windows.
 
 ### The setup wizard (AL5b)
 

@@ -150,7 +150,15 @@ geändert hat.
 **Ziel:** entscheiden, was jedes Dokument noch wert ist, sein Wissen behalten und den Rest beiseitelegen.
 
 Der Wert eines Dokuments liegt in seinen Wissenseinheiten: Die Entscheidungen einer Sitzung können ihre Präsentation überleben. Das Modell zieht sie
-heraus und nennt je Dokument einen Wert und einen Grund. Die Schwellen des Profils machen daraus eine Bestimmung:
+heraus und nennt je Dokument einen Wert und einen Grund. Es stellt diese Fragen der Reihe nach und hört beim ersten Ja auf:
+
+1. Wird das Dokument im Alltag wieder geöffnet, oder belegt es eine Zusage oder eine Entscheidung? Behalten: ein Wert von etwa 0,9 (Referenz) oder
+   0,6 (nützlich).
+2. Ist seine Phase vorbei und sein Ergebnis anderswo festgehalten, und es enthält Details, die es sonst nirgends gibt (eine Berechnung, eine alte
+   Fassung, ein Austausch, Rohnotizen)? Archivieren: etwa 0,35.
+3. Enthält es nichts Eigenes (eine überzählige Kopie, eine leere Datei, einen Export, den man neu erzeugen kann)? In den Papierkorb: etwa 0,05.
+
+Im Zweifel zwischen 2 und 3 archiviert es. Die Schwellen des Profils machen aus dem Wert eine Bestimmung:
 
 | Bestimmung | Plan |
 |---|---|
@@ -172,6 +180,7 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 
 | Befund | Hilfe |
 |---|---|
+| Dokumente, deren Text nicht gelesen werden konnte | [Dokumente zum Selbstlesen](#documents-to-read), in der App |
 | Kopien | `tct duplicates`, der Prompt `check` |
 | ersetzte Dokumente außerhalb eines Archivordners | der Ablauf `bundles` |
 | offene Widersprüche, die ändern, welches Dokument zu lesen ist | `bundles`, `tct contradictions` |
@@ -180,9 +189,26 @@ entwirft einen Plan, der die anderen Kopien in den Papierkorb legt. Sie stimmen 
 | Namen, die nicht überall gehen oder der Schreibweise nicht folgen | der Prompt `check` oder [`tct rename`](approval-policy.md#rename-by-a-convention), für die Namensregel |
 | Ordner mit geringer Verlässlichkeit | die Analyse (`tct analyze`) |
 
+**In der App.** Beim Öffnen einer Basis nennt die **Übersicht** in einer Zeile, was die Zustandsprüfung seit dem letzten
+Mal neu gefunden hat, zum Beispiel „Neu in dieser Basis:“ mit der Zahl der Duplikate. Ein Klick auf einen Teil führt
+dorthin, wo er erledigt wird. Jedes ist nur einmal neu; `tct check` nennt weiterhin alles. Das Öffnen startet keinen
+Scan: Vor dem ersten Scan bleibt die Zeile leer.
+
 **Namen.** Der Assistent schlägt eine Namensregel vor, keine Liste von Umbenennungen. Sie sehen Beispiele
 und stimmen zu oder verlangen eine andere Form; dann laufen die Umbenennungen sofort. Siehe
 [Nach einer Namensregel umbenennen](approval-policy.md#rename-by-a-convention).
+
+## Dokumente zum Selbstlesen {#documents-to-read}
+
+Manche Dokumente kann telcontar nicht gut lesen: einen Scan, eine geschützte oder beschädigte Datei oder ein Dokument, das es nur zum Teil kennt.
+Öffnen Sie in der App **Prüfungen**, dann **Dokumente zum Selbstlesen**.
+
+Die Dokumente kommen einzeln, zuerst die, die nicht gelesen werden konnten, jedes mit seinem Grund. **Datei öffnen** zeigt es in der Anwendung, die
+Ihr Computer dafür hat (telcontar öffnet nie ein Programm oder ein Skript). Sagen Sie in den Feldern, was es ist, dann **Speichern und weiter** oder
+**Überspringen**.
+
+Jedes Feld mit einem Wert wird als Ihre Antwort gespeichert, auch die von telcontar ausgefüllten: Prüfen Sie sie zuerst. Ihre Antwort geht vor dem,
+was ein Modell liest. Hat jedes als „nötig“ markierte Feld einen Wert, steht das Dokument beim nächsten Öffnen nicht mehr in der Liste.
 
 ## Ein Profil vorbereiten {#prepare-profile}
 

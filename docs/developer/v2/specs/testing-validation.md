@@ -308,7 +308,8 @@ relative to `tree/` (POSIX, NFC). A fragment reference is `<path>#<locator>`.
 - `expected_failure`: `null`, `encrypted`, `corrupt`. Such a file has `language`, `date` and
   `embedded_metadata` null, and no fragments.
 - `value_class`: `reference`, `useful`, `contextual`, `no_value`. A superseded version is `contextual`
-  (unless it was already `no_value`); a near-duplicate copy is `no_value`.
+  (unless it was already `no_value`); a near-duplicate copy and the extra file of an exact duplicate are
+  `no_value`. Raw meeting notes (`sirh`) are `contextual`.
 - `clutter.kind`: `system_file`, `lock_file`. Plan-check violations: `path_too_long`,
   `path_too_long_sharepoint`, `forbidden_character`, `reserved_name`, `trailing_dot_or_space`,
   `name_collision`.
@@ -586,6 +587,17 @@ and a price of the user.
 
 The docstring of the file names the tests of the other issues, beside their code.
 
+### Phase 42: what telcontar could not read
+
+`tests/journeys/test_phase42_acceptance.py` runs in process on a text file and a damaged PDF, by the
+commands the app calls. The health check of the scanned base names one document to read by hand. The user
+types its title, type and summary, and the document leaves the list. A model cannot write over the user's
+words, and the next check has nothing new.
+
+The docstring of the file names the tests of the other items, beside their code. A file that really opens on
+Windows is not proven by a test. The agreement of a real model on the value of a document, and the comparison
+with and without telcontar, are records, not tests.
+
 ## Benchmarks
 
 `uv run python -m benchmarks.run <name>` runs one benchmark, from a source checkout only. The scripted ones
@@ -600,6 +612,7 @@ measure the engine around a model, not the model.
 | `ventilation` | AMI, accuracy and decided share per stage | JSON |
 | `capitalisation` | agreement with the value classes; holders of a decision proposed for the trash | JSON |
 | `bundles` | precision, recall and F1 of the relations; exact duplicates found | JSON |
+| `compare` | answers of a real model with and without telcontar ([Comparison benchmark](#comparison-benchmark)) | JSON |
 
 A report is `benchmarks/reports/<name>-<date>.md` (gitignored). At a gate, a summary is committed under
 `docs/developer/v2/poc/` or attached to the gate's note in the roadmap.
@@ -668,8 +681,36 @@ truth says; `capitalise.plan` drafts the plan. The report holds the agreement, t
 `guarded`, `holders_proposed_for_trash` and `plan_guarded`.
 
 `--base` scores the proposals already recorded in a base made from that corpus, for example after a real
-client ran the journey there. It writes nothing. Result on `sirh` S: agreement 0.94, and no holder of a
-decision in force proposed for the trash.
+client ran the journey there. It writes nothing. Scripted result on `sirh` S with the classes of 2.4
+(2026-12-28): agreement 0.927, and no holder of a decision in force proposed for the trash.
+
+`--claude MODEL [--docs 60]` asks a real model through Claude Code (`benchmarks/headless.py`), with the skill
+and the tool description of this copy of telcontar, in sessions of 15 documents. It takes the same documents
+each time, as many of each class. The sessions count on the plan of the person who runs it.
+
+**Real model, 2026-12-28** (`benchmarks.run capitalisation --claude MODEL --docs 60`): `sirh` M,
+`claude-sonnet-5-6`, Claude Code 2.1.358, the same 60 documents (15 per class) and the same new classes for
+both runs.
+
+| | Before the ordered rule | After |
+|---|---|---|
+| Agreement | 0.383 | 0.65 |
+| Agreement on the action (keep / archive / trash) | 0.533 | 0.70 |
+| Guarded proposals | 3 | 0 |
+| API equivalent cost | 1.77 USD | 2.35 USD |
+
+Confusion after the rule (truth → proposal):
+
+| Truth | Proposals |
+|---|---|
+| `contextual` | contextual 10, reference 2, useful 3 |
+| `no_value` | contextual 8, no_value 5, useful 2 |
+| `reference` | reference 15 |
+| `useful` | contextual 3, reference 3, useful 9 |
+
+The margin is about ±12 points. These figures do not compare with the 0.518 of gate G4 (other classes, model
+and sample). The main miss left: extra exact copies are archived rather than trashed, because the model
+follows the guard about decisions.
 
 ### Bundles benchmark
 
@@ -687,6 +728,28 @@ Relations are compared pair by pair: duplicates (exact and near) and versions (t
 | `sirh` M | 0.92 | 0.88 | 0.90 | 80 of 80 |
 
 On M there are about 6,000 candidate groups, and all 53 planted contradictions are among them.
+
+### Comparison benchmark
+
+`… compare --work DIR --model MODEL [--size S|M] [--questions N] [--cells …]` (defaults `S`, 5 questions, all
+cells; BL49) asks Claude Code the same questions with and without telcontar. There are four cells: a messy
+`sirh` folder or the same folder cleaned with telcontar, each without or with telcontar. "With" adds the MCP
+server and the skills; "without" works on a copy that has no `.tct`. Every cell gets the same model, prompt
+and built-in tools, and one new session for each question.
+
+- **Questions.** On `sirh` S, 28: 24 facts, and 4 "which file is the version in force?".
+- **Cleaning.** By the skills, never from the ground truth: exact duplicates to the trash, analysis at `L2`,
+  bundles of versions, taxonomy, filing and naming. The harness plays the user and accepts every proposal
+  unchanged.
+- **Score**, from the ground truth only: right answer, replaced value given, source file cited (by its bytes,
+  whatever its name is now). The report compares the cells on the questions that all of them answered, with
+  time, tokens and the API equivalent cost. It also gives the cost of the cleaning, and the sources that the
+  cleaned folder lost.
+- **Resume.** Each session goes to `DIR/results.jsonl`, so a run that stops goes on. `DIR` must be outside the
+  repository. The sessions count on the Claude plan of the person who runs it.
+
+**Limits:** a synthetic corpus of this project, short questions in French, a cleaning at `L2` only, and every
+proposal accepted. Not measured yet.
 
 ## Gates
 

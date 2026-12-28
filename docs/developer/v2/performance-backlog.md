@@ -2,8 +2,8 @@
 
 This page holds the performance work that was put off until after 2.0, with what is needed to start it:
 the measurements, the target, the steps, the risks and the tests that say it is done. Steps 1 to 3 of P1
-are built (2.1); the rest of this page is not. The user decided the order on 2026-12-22: the two cheap
-steps before 2.0, the change of architecture after.
+(2.1) and P2 (2.4) are built; the rest of this page is not. The user decided the order on 2026-12-22: the two
+cheap steps before 2.0, the change of architecture after.
 
 **Done before 2.0:** the index follows only what changed, one write per record, one read of the taxonomy
 per plan ([Repository](specs/repository.md#local-state)), and fast readers in a process of their own
@@ -82,6 +82,11 @@ core modules each one needs, before Typer reads the arguments.
    the command name. A test must compare the full command tree with what the short path finds.
 
 **Done when** `tct status` starts in under 0.45 s on the machine above, and the CLI tests pass unchanged.
+
+**As built (2.4).** `cli/main.py` imports only the module that `commands.module_of()` names for the first
+argument (`uninstall` is in the module `install`). With no argument, an option first or an unknown name, it
+imports every module, as before. Measured: `tct status --help`, median 0.603 s against 0.843 s before, on a
+busy Linux container. A real command on a quiet machine was not measured yet.
 
 ## P3 — The MCP server inside the daemon
 

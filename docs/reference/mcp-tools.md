@@ -572,6 +572,11 @@ State what each document is still worth (0 to 1) and one sentence why. The serve
 disposition: `reference`, `useful`, `contextual` or `no_value`. A document that holds a decision in
 force never becomes `no_value`. Nothing moves.
 
+The model asks in this order and stops at the first yes: will it be opened again, or does it prove a
+commitment or a decision (keep, about 0.9 or 0.6)? Is its phase over, its result recorded elsewhere,
+with details found nowhere else (archive, about 0.35)? Does it hold nothing of its own (trash, about
+0.05)?
+
 - **Inputs:** `items`, `model?`, `kb?`.
 - **Annotations:** write, idempotent.
 - **User:** the user decides in the view that `capitalise_review` opens.

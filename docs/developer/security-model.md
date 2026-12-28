@@ -256,9 +256,10 @@ Recorded in Phase 37 (the embedded runtime core, AL3a, `telcontar.agent`; see
 - **The key stays in the keyring.** It is read only to build the model client, never returned by a
   command, logged or put in an error. With no OS keyring the store fails closed
   (`keyring_unavailable`). `runtime.key_set` takes the key as a secret value; the user types it in
-  a terminal or the app, and no MCP tool carries it.
-- **The endpoint is user-only and checked.** `runtime.provider_set`, `runtime.key_set`,
-  `runtime.check` and `runtime.providers` refuse every `mcp:*` actor (`approval_required`), so a
+  a terminal or the app, and no MCP tool carries it. `runtime.provider_remove` deletes the key before the
+  entry, and removes nothing when the keyring cannot be reached.
+- **The endpoint is user-only and checked.** `runtime.provider_set`, `runtime.provider_remove`,
+  `runtime.key_set`, `runtime.check` and `runtime.providers` refuse every `mcp:*` actor (`approval_required`), so a
   model cannot redirect its own calls or read a key. `base_url` must be https, or http to
   `localhost`, `127.0.0.1` or `::1` (`bad_base_url` otherwise, also when the file was edited by
   hand); that check looks at the URL's host only, so an https endpoint the user names receives the
@@ -283,17 +284,29 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
   `app` and accepts only `APP_METHODS` (`kb.list`, `kb.forget`, `kb.open`, `kb.init`, `kb.migrate`, `kb.scan`, `kb.status`,
   `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`, `plan.undo`, `trash.list`,
   `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
-  `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
+  `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.provider_remove`, `runtime.key_set`,
   `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
   `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`,
   `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`,
-  `naming.survey`, `naming.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `naming.survey`, `naming.apply`, `doc.by_hand`, `doc.open`, `doc.get`, `doc.set_metadata`, `kb.check_new`, `logs.report`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
   provider commands, AL5b added the three `setup.*`, Phase 39 `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the
   dashboard, and `kb.pick_folder`, which takes no parameter: nothing from the page reaches its PowerShell
   script). `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
   or `bridge` token cannot call it. A relative `path` or `kb` is refused, as on the IPC.
+- **The app can open a document (2.4).** `doc.open` hands one document of the base to the system's
+  application: it is for the user only, and the path is confined to the base. A program or a script is
+  refused, by its extension (also the one a link leads to), by `PATHEXT` on Windows, and elsewhere by the
+  execute bit of a file with no extension. This is a deny list, so it cannot name every type that runs
+  something. No shell is used. Not proven on Windows.
+- **The log can be passed on (2.4).** telcontar's records in `daemon.log` hold no document name, folder or
+  content: an exception keeps its type and lines of code, its words only when they cannot come from a
+  document (quoted parts become `'...'`), and a base is named by its id
+  ([Daemon and CLI](v2/specs/daemon-cli.md#daemon-lifecycle)). `logs.report` is for the user only, has no
+  MCP tool, gives only the `telcontar` loggers' warnings and errors, shows the home folder as `~`, and sends
+  nothing. Limits: a document name written without quotes in an internal or SQLite message would stay;
+  records of other libraries and `daemon.err` are not filtered, and the report leaves them out.
 - **The window token is worth an app session.** The page of the app's own window (2.3) holds a `link`
   token of view `window` (12 hours, in `sessionStorage`, valid after a daemon restart). With it,
   `POST /api/window` gives the address of the next launch, which holds a boot code. `app.show`, which
@@ -459,8 +472,8 @@ Recorded in Phase 37 (the settings screen and the profile editor, AL2b):
   token can set a key or change the provider's `base_url` (`runtime.provider_set`), and so choose where
   the runtime sends document text, as it could already choose the egress mode with `settings.save`.
   Since 2026-12-24 `settings.save` changes the approval mode too.
-- **The user-only commands stay user-only.** `kb.set_lang`, `profile.save`, `runtime.provider_set`
-  and `runtime.key_set` call `require_user` (`approval_required` for any `mcp:*` actor), and no MCP
+- **The user-only commands stay user-only.** `kb.set_lang`, `profile.save`, `runtime.provider_set`,
+  `runtime.provider_remove` and `runtime.key_set` call `require_user` (`approval_required` for any `mcp:*` actor), and no MCP
   tool exposes them: a model never changes a base's language or profile.
 - **The profile is checked before it is written.** `profile.save` runs the same checks as loading
   (header schema, `extends` a built-in with no cycle and a depth of at most 8, the merge, the
@@ -657,7 +670,7 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 | Provider keys (embedded runtime only) | OS keyring, service `telcontar.provider.<id>`, user `api_key`. | Only to the configured provider endpoint, as its credential. | No plaintext fallback; never returned, logged or put in an error. |
 | User config | `TCT_HOME/config.toml`. | No. | `settings.save` is user-only; machine floors and pins apply at load. |
 | Install manifest and runtime config backups | `TCT_HOME/install/manifest.json`, `TCT_HOME/install/backups/`. | No. | Read by `tct uninstall`. |
-| Logs | `TCT_HOME/daemon/daemon.log` (rotated, 1 MB × 3), `daemon.err`. | No. | Method, duration, error code and sizes only, never parameters or results; the web server logs no request. |
+| Logs | `TCT_HOME/daemon/daemon.log` (rotated, 1 MB × 3), `daemon.err`. | Only if the user copies the error text into a report (`logs.report`). | Method, duration, error code and sizes, never parameters or results; the web server logs no request. Errors keep their lines of code, not the words that can come from a document (see "The log can be passed on" above). |
 | Embedded dialogue history | `TCT_HOME/kbs/<id>/chats/`. | To the provider, as the chat's context (the last 10 turns). | Local, read by the user only; removed with the data folder. |
 | Embedded dialogue events | Daemon memory only (20 chats). | No. | Lost when the daemon stops. |
 | Tier-0 model weights | `TCT_HOME/models/`. | No (downloaded in). | Revision and SHA-256 pinned in a manifest shipped in the package (`telcontar/core/inference/manifest.py`). |

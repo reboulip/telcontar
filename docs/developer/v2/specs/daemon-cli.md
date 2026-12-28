@@ -50,10 +50,10 @@ Every core command is in the table below. The daemon also answers
 `rebuild.py`, `kb.scan` in `scan.py`, `kb.analyze` and `worklist.next` in `analyze.py`, `kb.diff` in `diff.py`, `kb.search` in `search.py`, `kb.profile` in `profile.py`, `kb.stats` in `stats.py`, `kb.status` in
 `status.py`, `kb.migrate` in `migrate.py`, `kb.duplicates` in `duplicates.py`, `kb.memory` and
 `note.save` in `notes.py`, `doc.list` and `doc.get` in `doc.py`, `doc.text` in `doc_text.py`,
-`doc.set_metadata` and `doc.set_state` in `doc_write.py`, `job.status` and `job.cancel` in `job.py`,
+`doc.set_metadata` and `doc.set_state` in `doc_write.py`, `doc.by_hand` and `doc.open` in `by_hand.py`, `job.status` and `job.cancel` in `job.py`,
 `plan.create`, `plan.add_ops` and `plan.preview` in `plan.py`, `plan.apply`, `plan.undo` and
-`plan.approve` in `plan_apply.py`, `plan.amend` and `plan.reject` in `plan_amend.py`, `plan.migrate_quarantine` in `migrate_plan.py`, `taxonomy.save` and `kb.taxonomy` in `taxonomy.py`, `view.token`, `view.load` and `view.act` in `view.py`, `placement.suggest`, `placement.page`, `placement.plan`, `placement.calibrate` and `placement.set` in `placement.py`, `review.get` and `review.decide` in `review.py`, `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy` in `policy.py`, `bundle.candidates` and `bundle.page` in `bundle_candidates.py`, `kb.export` in `export.py`, the five `capitalise.*` commands in `capitalise.py`, `bundle.upsert`, `bundle.get`, `bundle.review` and `bundle.decide` in `bundles.py`, `kb.check` in `check.py`, the five `runtime.*` commands in `runtime.py`, `graph.subgraph` in `subgraph.py`, and `trash.list`,
-`trash.restore` and `trash.purge` in `trash.py`. `open_kb` and `close_kb` wrap `kb.open` and
+`plan.approve` in `plan_apply.py`, `plan.amend` and `plan.reject` in `plan_amend.py`, `plan.migrate_quarantine` in `migrate_plan.py`, `taxonomy.save` and `kb.taxonomy` in `taxonomy.py`, `view.token`, `view.load` and `view.act` in `view.py`, `placement.suggest`, `placement.page`, `placement.plan`, `placement.calibrate` and `placement.set` in `placement.py`, `review.get` and `review.decide` in `review.py`, `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy` in `policy.py`, `bundle.candidates` and `bundle.page` in `bundle_candidates.py`, `kb.export` in `export.py`, the five `capitalise.*` commands in `capitalise.py`, `bundle.upsert`, `bundle.get`, `bundle.review` and `bundle.decide` in `bundles.py`, `kb.check` and `kb.check_new` in `check.py`, the `runtime.*` commands in `runtime.py`, `graph.subgraph` in `subgraph.py`, and `trash.list`,
+`trash.restore` and `trash.purge` in `trash.py`, `logs.report` in `logs.py`. `open_kb` and `close_kb` wrap `kb.open` and
 `kb.close`:
 
 "Write" means that the engine refuses the command on a base opened read-only (`kb_read_only`). "User
@@ -77,6 +77,7 @@ Modules: `kb.py`, `history.py`, `rebuild.py`, `scan.py`, `diff.py`, `stats.py`, 
 | `kb.diff` | `since`; `limit` (1 to 5,000, default 200) | `since` (a UTC instant), `new`, `modified`, `moved` (each `{from, to}`), `missing`, `truncated` |
 | `kb.stats` | `depth` (1 to 8, default 1) | `documents`, `by_state`, `duplicates`, `contents`, `size_bytes`, `formats`, `folders`, `years`, `coverage` |
 | `kb.check` | `limit` (1 to 500, default 50) | `v` (1), `last_scan`, `findings`. See [Workflows](workflows.md#health-check-tct-check-prompt-check) |
+| `kb.check_new` | none | `new`: the count, by kind, of the findings the last call did not have; `{}` before a scan (user only). Writes `check.json` in the base's local state |
 | `kb.duplicates` | none | `groups`, `files`, `extra`. See [MCP surface](mcp-surface.md#documents-and-duplicates) |
 | `kb.pick_folder` | none (no base needed) | job `pick_folder`; its result is `{path}`, `null` when the user cancels. Opens the Windows folder dialog; `not_supported` off Windows or when it cannot show (user only) |
 
@@ -107,6 +108,8 @@ Modules: `doc.py`, `doc_text.py`, `doc_write.py`, `notes.py`, `profile.py`.
 | `doc.text` | `doc`, `fragments`, `cursor`, `max_chars` | see [MCP surface](mcp-surface.md#documents-and-duplicates) |
 | `doc.set_metadata` | `doc`; `fields`: name to `{value, source, confidence?, evidence, producer?}`; `reason`; `via` | `doc_id`, `fields` (each `{field, changed}`) (write). See [Document state](document-state.md#provenance-per-field-mec-04) |
 | `doc.set_state` | `doc`; `state` (`exclude`, `quarantine`, `include`, `release`, `validate`); `reason`; `via` | `doc_id`, `state`, `changed` (write). See [trust rule](safety-policy.md#trust-rule) |
+| `doc.by_hand` | `lang` (`en`, `fr`, `de`) | `total`, `unread`, `items` (at most 500, each `{doc_id, path, level, reason}`), `fields` (each `{id, label, required}`), `types` (each `{id, label}`) (user only). See [Reviews](app-runtime.md#the-app-shell) |
+| `doc.open` | `doc`: an id or a base-relative path | `path`. Opens the file with the system's application; a program or a script is refused (user only) |
 | `note.save` | `kind` (`note` or `memory`), `text`, `name` (a note only) | `kind`, `path`, `chars` (write). See [Repository](repository.md#notes-and-memory-tctnotes-tctmemorymd) |
 | `kb.memory` | none | `text`, `chars` of `.tct/memory.md` |
 | `kb.profile` | none | the merged profile: see [Resources](mcp-surface.md#resources-tct) |
@@ -246,7 +249,7 @@ Module: `view.py`. No tool exposes `view.token`. See [MCP Apps](mcp-surface.md#m
 
 ### Status, app, settings and providers
 
-Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `runtime.py`.
+Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `runtime.py`, `logs.py`.
 
 | Command | Params | Result |
 |---|---|---|
@@ -259,13 +262,18 @@ Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `run
 | `settings.save` | `language` (`en`, `fr`, `de`; `null` clears it); `routing` (task name to `local` or `runtime`; an unknown task is `invalid_argument`); `egress` (`mode`, `local_runtimes`); `approval_mode` | the `settings.get` result after the change (write, user only, no base needed). It writes `config.toml` with `update_user_config` and reloads the engine's config. A mode below the floor of the machine policy is `policy_locked`. It never changes the model providers (those are `runtime.*`) |
 | `runtime.providers` | none | `providers` (each `{id, base_url, model, api, api_version, price_input_per_m, price_output_per_m, has_key, active}`; `has_key` is `null` when the OS keyring cannot tell), `active` (the `[runtime]` provider); never a key (read-only, user only, no base needed). See [App & runtime](app-runtime.md#embedded-runtime-adr-05-adr-15) |
 | `runtime.provider_set` | `id` (lower-case letters, digits, `-`, `_`), `base_url`, `model`, `api` (`chat_completions` default, or `responses`), `api_version` (Azure OpenAI only), `price_input_per_m`, `price_output_per_m`, `use` (also make it the active one) | the `runtime.providers` result (write, user only) |
+| `runtime.provider_remove` | `id` | the `runtime.providers` result (write, user only, no base needed). Removes the key, then the `[providers.<id>]` entry |
 | `runtime.key_set` | `provider`, `key` | `provider`, `stored` (write, user only). The key goes to the OS keyring and never comes back |
 | `runtime.check` | `provider` (default: the active one) | `provider`, `model`, `reasoning_effort` (the effort the endpoint accepted) (user only) |
+| `logs.report` | none | `text`, `problems` (different errors in `text`), `log_file`, `url` (the public report form; the text is never in it) (read-only, user only, no base needed). See [the log](#daemon-lifecycle) |
 
 - **`kb.status`** is the one schema of `tct status --json` and of the MCP tool `kb_status`. It holds no
   absolute path.
 - **`runtime.provider_set`** replaces the whole entry: a field left unset leaves `config.toml`.
   `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1`.
+- **`runtime.provider_remove`** removes the key from the keyring first. With no reachable keyring it fails
+  with `keyring_unavailable` and removes nothing, so no key stays behind unseen. When the provider was in
+  use, none is afterwards: another one would send the documents to an endpoint the user did not choose.
 - **`runtime.check`** sends one short request (16 tokens, 30 s). `model_unavailable` gives a
   `data.reason`: `no_provider`, `unknown_provider`, `bad_base_url`, `bad_config`, `no_model`, `no_key`,
   `bad_key`, `unknown_model`, `unreachable` or `refused`.
@@ -367,9 +375,24 @@ key reaches the job through the daemon's memory only.
    job runs again from the start. The others are marked `failed` ("cannot resume").
 
 **Files in `<home>/daemon/`:** `daemon.lock` (one daemon per home: a second one exits 0 at once),
-`start.lock`, `daemon.pid`, `daemon.log` (3 files of 1 MB: method, duration and error code only, never
-params or results) and `daemon.err`. telcontar deletes none of them (MEC-18): the pid file is emptied,
-and a stale socket is replaced by a rename.
+`start.lock`, `daemon.pid`, `daemon.log` (1 MB, with 3 older parts) and `daemon.err`. telcontar deletes
+none of them (MEC-18): the pid file is emptied, and a stale socket is replaced by a rename.
+
+**The log** (BL50, `core/logs.py`; UTF-8). Each record carries the version (`v2.4.0`). A request gives its
+method, duration and error code, never params or results. Every `internal` error of a command or a job
+leaves its traceback, also one raised on purpose (an index failure). The user can pass the log on, so
+telcontar's records hold no document name, folder or content:
+
+- a traceback keeps the lines of code and the type of each exception. Its words stay only when they cannot
+  come from a document: for `OSError`, `strerror`, `errno` and `winerror`, not the path; for SQLite and
+  `internal` errors, the message with its quoted parts as `'...'`; for another `TctError`, its code; for
+  import, attribute, type and name errors, the message; for the others, nothing;
+- a warning names a base by its id, never its folder.
+
+`logs.report` gives the user what to read and copy: the warnings and errors of the `telcontar` loggers, from
+`daemon.log.3` to `daemon.log`, each different one once at its last time, the newest 50,000 characters, the
+home folder as `~`, under one header line (version, kind of install, system, Python). Records without a
+version (2.3.1 and older) are never given. It sends nothing.
 
 ## IPC protocol
 
@@ -453,8 +476,8 @@ the user's own programs, never an AI client.
   `kb.migrate`, `kb.scan`, `kb.status`, `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`,
   `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
-  `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
-  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`, `naming.survey` and `naming.apply` (44 methods; the last two are for the naming row of the dashboard; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  `runtime.provider_remove`, `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`, `naming.survey`, `naming.apply`, `doc.by_hand`, `doc.open`, `doc.get`, `doc.set_metadata`, `kb.check_new` and `logs.report` (51 methods; `naming.survey` and `naming.apply` are for the naming row of the dashboard, the four `doc.*` for the documents to read by hand, `kb.check_new` for the health line of the dashboard; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
   and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
   the four provider commands for the settings screen). Another method is `404 not_found`; a `link` or `bridge` token
@@ -505,6 +528,10 @@ automatically comes after 2.0.
 Typer and Rich. Each command is a module of `telcontar/cli/commands/`, imported automatically: adding a
 command means adding a file. All share the Typer `app` of `telcontar/cli/app.py`. `telcontar` stays an
 alias of `tct` until 3.0 and prints a notice on stderr.
+
+To start fast, `tct` imports only the module of the command in its first argument (the module has the
+command's name, with `_` for `-`; `uninstall` is in `install`). With no argument, an option first or an
+unknown name, it imports them all, so `tct --help` stays complete.
 
 - **`--json`** prints the exact core result on stdout (UTF-8, indented by 2). An error is `{"error":
   {"code", "message", "hint", "data"?}}` on stdout. Without `--json`, the result is rendered with Rich,
@@ -582,7 +609,7 @@ with "no" as the default, and have no `--yes`. Without a terminal, or on a no, t
 | `tct update [--check] [--yes]` | a newer release: see [Updates](integration-deployment.md#updates) |
 | `tct models list\|pull\|verify [KEY...]` | the local models. See [Local inference](local-inference.md#models-and-downloads) |
 | `tct app [--browser]` | open the local app (below) |
-| `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | run the daemon in the foreground, or control it. `--status --json` prints `{"running": false}` and exits 0 when none runs |
+| `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | run the daemon in the foreground, or control it. `--status --json` prints `{"running": false}` and exits 0 when none runs. Without `--json`, a running daemon's status ends with the path of the log |
 | `tct mcp` | the MCP server, started by the runtimes |
 | `tct explorer <action> <folder>` | hidden: what the right-click verbs run. See [Right-click menu](integration-deployment.md#right-click-menu) |
 

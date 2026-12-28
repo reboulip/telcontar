@@ -618,6 +618,11 @@ Angeben, was jedes Dokument noch wert ist (0 bis 1), und in einem Satz, warum. D
 daraus die Einstufung ab: `reference`, `useful`, `contextual` oder `no_value`. Ein Dokument mit
 einer geltenden Entscheidung wird nie `no_value`. Nichts wird verschoben.
 
+Das Modell stellt diese Fragen der Reihe nach und hört beim ersten Ja auf. Wird das Dokument wieder
+geöffnet, oder belegt es eine Zusage oder eine Entscheidung (behalten, etwa 0,9 oder 0,6)? Ist seine
+Phase vorbei und sein Ergebnis anderswo festgehalten, und es enthält Details, die es sonst nirgends
+gibt (archivieren, etwa 0,35)? Enthält es nichts Eigenes (Papierkorb, etwa 0,05)?
+
 - **Eingaben:** `items`, `model?`, `kb?`.
 - **Annotationen:** schreibend, idempotent.
 - **Benutzer:** Der Benutzer entscheidet in der Ansicht, die `capitalise_review` öffnet.

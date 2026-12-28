@@ -395,6 +395,7 @@ kb, scan, documents}`), when asked, or when `tct ventilate` completes the ones a
 │   ├── kb.json                       last known root path(s) of the base, last open time
 │   ├── policy.json                   the policy approved on this machine
 │   ├── calibration.json              measured stage thresholds, per taxonomy version
+│   ├── check.json                    what the app's last health check found (`kb.check_new`)
 │   └── writer.lock                   single-writer lock of the base
 ├── models/<repo>/<rev[:12]>/         local inference weights (`/` of the repo is `--`)
 ├── daemon/                           pid, socket name, logs
