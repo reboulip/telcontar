@@ -105,5 +105,5 @@
   "key_1x": "Copier la clé de telcontar 1.x pour {id}, dans le trousseau de cet ordinateur",
   "base_1x": "Migrer la base telcontar 1.x de {folder} vers la version 2, et la scanner",
   "file_program": "{file} est un programme : telcontar ne l'ouvre pas.",
-  "no_opener": "Cet ordinateur n'a pas de programme pour ouvrir ce fichier."
+  "no_opener": "Cet ordinateur n'a pas pu ouvrir le fichier."
 }

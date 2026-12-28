@@ -106,7 +106,10 @@ def questions(truth: dict[str, Any]) -> list[dict[str, Any]]:
         if any(content[p] != content[current] for p in same):
             continue  # another document has this title: the question has two answers
         old = [content[doc] for doc, role in roles.items() if role == "superseded"]
-        q = f"Quel fichier est la version en vigueur du document « {title} » ?"
+        q = (
+            f"Quel fichier est la version en vigueur du document « {title} » ? "
+            "Dans SOURCES, mets ce seul fichier."
+        )
         asked.append({"q": q, "sources": [content[current]], "old": old})
     for n, version in enumerate(asked[facts:]):  # both kinds from the start: a pilot sees the two
         asked.remove(version)
@@ -121,10 +124,11 @@ def hash_of(path: Path) -> str:
 def score(question: dict[str, Any], text: str, root: Path) -> dict[str, bool]:
     """``right``, ``stale`` (the replaced value, or an old version) and ``cited`` (a file with the
     very bytes of the source, whatever its name and folder are now)."""
-    found = {k: v.strip() for k, v in re.findall(r"^\W*(REPONSE|SOURCES)\W*:(.*)$", text, re.M)}
+    said = re.findall(r"^\W*R[EÉ]PONSE\W*:(.*)$", text, re.M)
+    listed = re.findall(r"^\W*SOURCES\W*:(.*)\Z", text, re.M | re.S)  # on one line or as a list
     files = []
-    for name in found.get("SOURCES", "").split("|"):
-        path = root / name.strip().strip("`*\"' ").split("#")[0]
+    for name in re.split(r"[|\n]", listed[-1] if listed else ""):
+        path = root / re.sub(r"^\s*[-*•]\s+", "", name).strip("`*\"' ").split("#")[0]
         if name.strip() and path.is_relative_to(root) and path.is_file():
             files.append(hash_of(path))
     cited = any(f in question["sources"] for f in files)
@@ -135,7 +139,7 @@ def score(question: dict[str, Any], text: str, root: Path) -> dict[str, bool]:
             "stale": first in question["old"],
             "cited": cited,
         }
-    answer = fold(found.get("REPONSE", ""))
+    answer = fold(said[-1] if said else "")
     right = bool(re.search(question["right"], answer))
     stale = not right and bool(question["stale"] and re.search(question["stale"], answer))
     return {"right": right, "stale": stale, "cited": cited}
@@ -196,9 +200,11 @@ async def clean(
 
     async def session(prompt: str) -> dict[str, Any]:
         said = await asyncio.to_thread(ask, prompt, root, max_turns=150, timeout=3600)
+        row = {k: v for k, v in said.as_dict().items() if k not in ("text", "calls")}
+        results.add({"kind": "clean_session"} | row)  # now: a step that stops has still cost this
         if said.failed:
             raise RuntimeError(f"a cleaning session did not finish: {said.failed}")
-        return {k: v for k, v in said.as_dict().items() if k not in ("text", "calls")}
+        return row
 
     async def step(name: str, work: Callable[[], Any]) -> None:
         if name in done:
@@ -206,8 +212,8 @@ async def clean(
         started = time.monotonic()
         sessions: list[dict[str, Any]] = await work() or []
         seconds = round(time.monotonic() - started, 1)
-        row = {"kind": "clean", "step": name, "seconds": seconds, "sessions": sessions}
-        results.add(row)
+        own = round(seconds - sum(s["seconds"] for s in sessions), 1)
+        results.add({"kind": "clean", "step": name, "own_seconds": own, "sessions": len(sessions)})
         print(f"clean: {name}, {len(sessions)} sessions, {seconds} s", file=sys.stderr)
 
     kb = await scanned(client, root, profile)
@@ -337,10 +343,20 @@ def lost(truth: dict[str, Any], asked: list[dict[str, Any]], root: Path) -> list
     return [q["q"] for q in asked if not set(q["sources"]) & here]
 
 
-def without_tct(root: Path, copy: Path) -> Path:
+def whole(copy: Path, make: Callable[[Path], Any]) -> Path:
+    """``copy``, made once: a copy that stopped halfway never takes its name."""
     if not copy.exists():
-        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".tct"))
+        part = copy.with_name(copy.name + ".part")
+        shutil.rmtree(part, ignore_errors=True)
+        part.parent.mkdir(parents=True, exist_ok=True)
+        make(part)
+        part.rename(copy)
     return copy
+
+
+def without_tct(root: Path, copy: Path) -> Path:
+    skip = shutil.ignore_patterns(".tct")
+    return whole(copy, lambda part: shutil.copytree(root, part, ignore=skip))
 
 
 def _tokens(sessions: list[dict[str, Any]]) -> dict[str, int]:
@@ -355,32 +371,38 @@ def report(results: Results, planned: int) -> dict[str, Any]:
         by_cell[row["cell"]][row["q"]] = row
     answered_by = [set(rows) for rows in by_cell.values() if rows]
     common = set.intersection(*answered_by) if answered_by else set()
+    # A session that was stopped does not say what it cost: its question has no cost in any cell.
+    priced = {q for q in common if all(r[q]["failed"] != "timeout" for r in by_cell.values() if r)}
     cells = {}
     for cell, answered in by_cell.items():
         rows = [answered[q] for q in sorted(common) if q in answered]
+        paid = [answered[q] for q in sorted(priced) if q in answered]
         if rows:
             cells[cell] = {
                 **{k: sum(r[k] for r in rows) for k in ("right", "stale", "cited")},
                 "not_finished": sum(bool(r["failed"]) for r in rows),
                 "median_seconds": statistics.median(r["seconds"] for r in rows),
-                "tokens": _tokens(rows),
-                "cost_usd": round(sum(r["cost_usd"] for r in rows), 2),
+                "tokens": _tokens(paid),
+                "cost_usd": round(sum(r["cost_usd"] for r in paid), 2),
             }
-    out: dict[str, Any] = {"questions": len(common), "planned": planned, "cells": cells}
+    out: dict[str, Any] = {"questions": len(common), "priced": len(priced), "planned": planned}
+    out["cells"] = cells
     steps = results.of("clean")
     if steps:
-        sessions = [s for row in steps for s in row["sessions"]]
+        sessions = results.of("clean_session")
         cost = sum(s["cost_usd"] for s in sessions)
         out["cleaning"] = {
             "sessions": len(sessions),
-            "seconds": round(sum(row["seconds"] for row in steps)),
+            "seconds": round(
+                sum(r["own_seconds"] for r in steps) + sum(s["seconds"] for s in sessions)
+            ),
             "tokens": _tokens(sessions),
             "cost_usd": round(cost, 2),
-            "steps": {row["step"]: len(row["sessions"]) for row in steps},
+            "steps": {row["step"]: row["sessions"] for row in steps},
         }
-        if common and {"messy-without", "clean-with"} <= set(cells):
+        if priced and {"messy-without", "clean-with"} <= set(cells):
             saved = cells["messy-without"]["cost_usd"] - cells["clean-with"]["cost_usd"]
-            each = saved / len(common)
+            each = saved / len(priced)
             out["cleaning"]["paid_back_after"] = round(cost / each) if each > 0 else None
     if common and {"messy-without", "clean-with"} <= set(cells):
         pairs = [
@@ -404,14 +426,17 @@ async def compare(
     work = work.resolve()
     work.mkdir(parents=True, exist_ok=True)
     results = Results(work / "results.jsonl")
+    setup = {"kind": "setup", "model": model, "size": size}
+    if results.rows and results.of("setup") != [setup]:
+        raise SystemExit(f"{work} holds the results of another model or size: give a new folder")
+    if not results.rows:
+        results.add(setup)
     roots = {"messy": work / "a" / "documents", "clean": work / "b" / "documents"}
     homes = {"messy": work / "home-a", "clean": work / "home-b"}
     needed = [side for side in roots if any(cell.startswith(side) for cell in cells)]
     copies = {}
     for side in needed:
-        if not roots[side].exists():
-            roots[side].parent.mkdir(parents=True, exist_ok=True)
-            copy_tree(source, roots[side])
+        whole(roots[side], lambda part: copy_tree(source, part))
         update_user_config(TctHome(homes[side]), {"approval": {"mode": "never"}})
     try:
         for side in needed:

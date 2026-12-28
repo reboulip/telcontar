@@ -178,8 +178,10 @@ def test_the_prompt_never_names_telcontar_and_the_work_stays_outside() -> None:
 
 def test_the_report_compares_only_what_every_cell_answered(tmp_path: Path) -> None:
     results = Results(tmp_path / "r.jsonl")
-    sessions = [{"tokens": {"output": 5}, "cost_usd": 6.0}]
-    results.add({"kind": "clean", "step": "read", "seconds": 9, "sessions": sessions})
+    spent = {"tokens": {"output": 5}, "cost_usd": 3.0, "seconds": 4}
+    for _ in range(2):  # one of a step that stopped, one of its second run: both were paid
+        results.add({"kind": "clean_session"} | spent)
+    results.add({"kind": "clean", "step": "read", "own_seconds": 1, "sessions": 1})
     for cell, right, cost in (("messy-without", False, 3.0), ("clean-with", True, 1.0)):
         for q in ("a", "b")[: 2 if cell == "clean-with" else 1]:
             results.add(
@@ -189,5 +191,49 @@ def test_the_report_compares_only_what_every_cell_answered(tmp_path: Path) -> No
             )  # fmt: skip
     found = report(results, 28)
     assert found["questions"] == 1 and found["cleaning"]["paid_back_after"] == 3
+    assert (found["cleaning"]["cost_usd"], found["cleaning"]["seconds"]) == (6.0, 9)
     pairs = found["messy_without_against_clean_with"]
     assert pairs == {"both": 0, "only_without": 0, "only_with": 1, "none": 0}
+
+
+def test_a_session_that_was_stopped_is_not_a_free_one(tmp_path: Path) -> None:
+    results = Results(tmp_path / "r.jsonl")
+    for cell in ("messy-without", "clean-with"):
+        for q in ("a", "b"):
+            stopped = cell == "messy-without" and q == "b"
+            results.add(
+                {"kind": "answer", "cell": cell, "q": q, "right": not stopped, "stale": False,
+                 "cited": True, "failed": "timeout" if stopped else None, "seconds": 2,
+                 "tokens": {} if stopped else {"output": 1},
+                 "cost_usd": 0.0 if stopped else 2.0, "model": "m"}
+            )  # fmt: skip
+    found = report(results, 28)
+    assert (found["questions"], found["priced"]) == (2, 1)
+    assert [c["cost_usd"] for c in found["cells"].values()] == [2.0, 2.0]
+    assert found["cells"]["messy-without"]["not_finished"] == 1
+
+
+def test_an_answer_is_read_in_the_ways_a_model_writes_it(tmp_path: Path) -> None:
+    question = questions(TRUTH)[0]
+    paths = {d["content_id"]: d["path"] for d in TRUTH["documents"]}
+    listed = f"RÉPONSE : le 1er avril 2027\n\nSOURCES :\n- `{paths[question['sources'][0]]}`\n- x"
+    assert score(question, listed, SOURCE / "tree") == {
+        "right": True,
+        "stale": False,
+        "cited": True,
+    }
+
+
+async def test_a_folder_holds_one_model_and_no_half_copy(tmp_path: Path) -> None:
+    Results(tmp_path / "results.jsonl").add({"kind": "setup", "model": "a", "size": "S"})
+    with pytest.raises(SystemExit, match="another model"):
+        await compare.compare(tmp_path, "S", "b", 1, ["messy-without"])
+
+    def half(part: Path) -> None:
+        part.mkdir()
+        raise OSError
+
+    with pytest.raises(OSError):
+        compare.whole(tmp_path / "copy", half)
+    assert not (tmp_path / "copy").exists()
+    assert compare.whole(tmp_path / "copy", Path.mkdir).is_dir()

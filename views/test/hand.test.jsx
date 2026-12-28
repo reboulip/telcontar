@@ -47,6 +47,38 @@ const field = (name) => document.querySelector(`[name="${name}"]`);
 const ready = (name = "title") => waitFor(() => expect(field(name).disabled).toBe(false));
 
 describe("documents to read by hand", () => {
+  it("leaves out a type that the profile has no more, instead of refusing the rest", async () => {
+    const { sent } = show({ "doc.get": () => ({ fields: { type: { value: "gone", source: "migration" } } }) });
+    await waitFor(() => screen.getByTestId("hand-open"));
+    await ready();
+    expect(field("type").value).toBe("");
+    fireEvent.input(field("title"), { target: { value: "Lease" } });
+    fireEvent.click(screen.getByTestId("hand-save"));
+    await waitFor(() => expect(sent("doc.set_metadata").length).toBe(1));
+    expect(sent("doc.set_metadata")[0].fields).toEqual({ title: { value: "Lease", source: "human" } });
+  });
+
+  it("finds again what was typed and not saved, on the same document", async () => {
+    const answers = { "doc.by_hand": LIST, "doc.get": { fields: {} }, "doc.set_metadata": {} };
+    const session = { call: async (method) => answers[method] };
+    const open = () => render(<ByHand session={session} kb="K1" lang="en" t={translator("en")} />);
+    open();
+    fireEvent.click(await waitFor(() => screen.getByTestId("hand-skip")));
+    await waitFor(() => expect(screen.getByTestId("hand-open").textContent).toContain("plan.vsdx"));
+    await ready();
+    fireEvent.input(field("summary"), { target: { value: "A long text" } });
+    cleanup(); // another screen
+    open();
+    await waitFor(() => expect(field("summary")?.value).toBe("A long text"));
+    expect(screen.getByTestId("hand-open").textContent).toContain("plan.vsdx");
+    await ready();
+    fireEvent.click(screen.getByTestId("hand-save"));
+    await waitFor(() => screen.getByTestId("hand-end"));
+    cleanup();
+    open();
+    await waitFor(() => expect(screen.getByTestId("hand-open").textContent).toContain("scan 1.pdf"));
+  });
+
   it("opens the file, saves what the user sees as their word, then shows the next one", async () => {
     const { sent } = show();
     await waitFor(() => screen.getByTestId("hand-open"));
@@ -109,7 +141,7 @@ describe("documents to read by hand", () => {
 
   it("says when there is nothing to read", async () => {
     show({ "doc.by_hand": () => ({ ...LIST, total: 0, items: [] }) });
-    await waitFor(() => expect(screen.getByTestId("hand-end").textContent).toContain("every document"));
+    await waitFor(() => expect(screen.getByTestId("hand-end").textContent).toContain("No document"));
     expect(screen.queryByTestId("hand-again")).toBe(null);
   });
 });

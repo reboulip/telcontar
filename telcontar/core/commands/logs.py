@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import platform
+import re
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -18,6 +19,10 @@ from telcontar.install import update
 FORM = f"https://github.com/{update.REPO}/issues/new?template=report.yml"
 MOST = 50_000
 """Characters: the body of a GitHub issue holds 65,536."""
+LONGEST = 10_000
+"""Characters of one error: a deep recursion must not push out all the others."""
+IDS = re.compile(r"\b[0-9A-HJKMNP-TV-Z]{26}\b|sha256:[0-9a-f]+")
+"""A job or a document: the same error on another one is still the same error."""
 LEVELS = {"WARNING", "ERROR", "CRITICAL"}
 
 
@@ -51,19 +56,23 @@ def logs_report(ctx: CallContext, params: NoParams) -> LogReport:
     """The warnings and errors of the log, each one once, at the last time it came."""
     ctx.require_user("reading the log")
     log_file = ctx.engine.home.log_file
-    last: dict[str, str] = {}
+    last: dict[str, str] = {}  # the error without its ids -> its last record
     for record in _records(log_file):
         match = RECORD.match(record)
         if match and match["level"] in LEVELS and match["name"].startswith("telcontar"):
-            last.pop(match["rest"], None)
-            last[match["rest"]] = match["at"]
+            rest = match["rest"]
+            if len(rest) > LONGEST:
+                rest = f"{rest[:2000]}\n[...]\n{rest[2000 - LONGEST :]}"
+            same = IDS.sub("", rest)
+            last.pop(same, None)
+            last[same] = f"{match['at']} {rest}"
     kept: list[str] = []
     room = MOST
-    for rest, at in reversed(last.items()):  # the newest first in the room there is
-        room -= len(at) + len(rest) + 3
+    for record in reversed(last.values()):  # the newest first in the room there is
+        room -= len(record) + 2
         if room < 0:
             break
-        kept.insert(0, f"{at} {rest}")
+        kept.insert(0, record)
     head = (
         f"telcontar {__version__} ({update.how_installed()}), {platform.platform()}, "
         f"Python {platform.python_version()}"

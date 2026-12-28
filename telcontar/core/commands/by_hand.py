@@ -10,7 +10,7 @@ import shutil
 import stat
 import subprocess
 import sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -36,10 +36,11 @@ WEAK = "weak"
 # What a double click runs instead of showing. Not a list of what may open: unusual formats are the
 # reason for this screen.
 PROGRAMS = frozenset(
-    ".app .appimage .application .appref-ms .appx .bat .chm .cmd .com .command .cpl .desktop .diagcab "
-    ".exe .gadget .hta .inf .jar .js .jse .library-ms .lnk .msc .msi .msix .msp .mst .pif .ps1 .psm1 "
-    ".py .pyw .pyz .reg .run .scf .scr .sct .search-ms .settingcontent-ms .sh .tool .url .vb .vbe "
-    ".vbs .workflow .ws .wsf .wsh .xll".split()
+    ".app .appimage .appinstaller .application .appref-ms .appx .appxbundle .bat .chm .cmd .com "
+    ".command .cpl .desktop .diagcab .exe .fileloc .gadget .hta .inetloc .inf .jar .jnlp .js .jse "
+    ".library-ms .lnk .msc .msi .msix .msixbundle .msp .mst .pif .pkg .ps1 .psm1 .py .pyc .pyw .pyz "
+    ".pyzw .reg .run .scf .scpt .scr .sct .search-ms .settingcontent-ms .sh .terminal .tool .url .vb "
+    ".vbe .vbs .webloc .website .workflow .ws .wsb .wsf .wsh .xll".split()
 )
 
 
@@ -187,14 +188,15 @@ def doc_open(ctx: CallContext, params: OpenParams) -> Opened:
     if not launch(path):
         raise TctError(
             ErrorCode.not_supported,
-            "this computer has no program to open files",
+            "this computer could not open the file",
             "Open the file yourself.",
         )
     return Opened(path=row["path"])
 
 
 def _is_program(path: Path) -> bool:
-    suffix = PurePosixPath(path.name.rstrip(" .")).suffix.lower()  # Windows drops a final dot
+    _, dot, last = path.name.rstrip(" .").rpartition(".")  # Windows drops a final dot
+    suffix = (dot + last).lower() if dot else ""  # also of a file named only ".bat"
     if suffix in PROGRAMS:
         return True
     if sys.platform == "win32":
@@ -203,14 +205,12 @@ def _is_program(path: Path) -> bool:
 
 
 def launch(path: Path) -> bool:
-    """Hand the file to the system. False when it has nothing to open files with. Tests replace it."""
+    """Hand the file to the system. False when it cannot open it. Tests replace it."""
     if sys.platform == "win32":
         try:
             os.startfile(path)
-        except OSError as exc:
-            if exc.winerror == 1155:  # no application is associated with this kind of file
-                return False
-            raise
+        except OSError:  # no application for it, access denied, or the user said no
+            return False
         return True
     if sys.platform == "darwin":
         opener: str | None = "/usr/bin/open"

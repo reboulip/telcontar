@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { problem } from "../shared/i18n.js";
 import { Path, Waiting } from "../shared/parts.jsx";
+import { talkOf } from "./talk.js";
 
 const MODEL = ["excerpt", "fulltext", "local_classifier", "local_llm"];
 const text = (value) => (Array.isArray(value) ? value.join(", ") : String(value ?? ""));
@@ -12,12 +13,17 @@ export function ByHand({ session, kb, lang, t }) {
   const [list, setList] = useState(null); // doc.by_hand, read once: the list does not move under the user
   const [at, setAt] = useState(0);
   const [round, setRound] = useState(0);
+  const talk = talkOf(session, kb);
   useEffect(() => {
     let live = true;
     setList(null);
     setAt(0);
     session.call("doc.by_hand", { kb, lang }).then(
-      (found) => live && setList(found),
+      (found) => {
+        if (!live) return;
+        setAt(Math.max(0, found.items.findIndex((one) => one.doc_id === talk.byHand?.doc)));
+        setList(found);
+      },
       (error) => live && setList({ error: problem(error) }),
     );
     return () => {
@@ -30,7 +36,7 @@ export function ByHand({ session, kb, lang, t }) {
     <>
       <h1>{t("hand.title")}</h1>
       {item ? (
-        <OneDocument key={item.doc_id} {...{ session, kb, t, item, list, at }} next={() => setAt(at + 1)} />
+        <OneDocument key={item.doc_id} {...{ session, kb, t, item, list, at, talk }} next={() => setAt(at + 1)} />
       ) : (
         <>
           <p data-testid="hand-end">{t(list.items.length ? "hand.end" : "hand.empty")}</p>
@@ -45,9 +51,9 @@ export function ByHand({ session, kb, lang, t }) {
   );
 }
 
-function OneDocument({ session, kb, t, item, list, at, next }) {
+function OneDocument({ session, kb, t, item, list, at, talk, next }) {
   const [known, setKnown] = useState(null); // the fields telcontar has, once read
-  const [typed, setTyped] = useState({});
+  const [typed, setTyped] = useState(() => (talk.byHand?.doc === item.doc_id ? talk.byHand.typed : {}));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const file = useRef(null);
@@ -67,9 +73,21 @@ function OneDocument({ session, kb, t, item, list, at, next }) {
     };
   }, []);
 
-  // A date the field cannot show is not one the user confirms: it stays out, and as it was.
+  const type = (id, value) => {
+    const all = { ...typed, [id]: value };
+    talk.byHand = { doc: item.doc_id, typed: all }; // another screen and back finds it again
+    setTyped(all);
+  };
+  const leave = () => {
+    talk.byHand = null;
+    next();
+  };
+
+  // What the field cannot show is not what the user confirms: it stays out, and as it was. A date
+  // in words, a type that the profile has no more.
   const had = (id) => {
     const value = text(known?.[id]?.value);
+    if (id === "type") return list.types.some((one) => one.id === value) ? value : "";
     return id === "date" ? (/^\d{4}-\d{2}-\d{2}/.exec(value)?.[0] ?? "") : value;
   };
   const shown = (id) => typed[id] ?? had(id);
@@ -90,14 +108,14 @@ function OneDocument({ session, kb, t, item, list, at, next }) {
     const fields = Object.fromEntries(filled.map(({ id }) => [id, { value: value(id), source: "human" }]));
     try {
       await session.call("doc.set_metadata", { kb, doc: item.doc_id, fields });
-      next();
+      leave();
     } catch (error) {
       setMessage(problem(error));
       setBusy(false);
     }
   };
   const control = ({ id }) => {
-    const props = { name: id, value: shown(id), disabled: !known, onInput: (e) => setTyped({ ...typed, [id]: e.currentTarget.value }) };
+    const props = { name: id, value: shown(id), disabled: !known || busy, onInput: (e) => type(id, e.currentTarget.value) };
     if (id === "type")
       return (
         <select {...props}>
@@ -146,7 +164,7 @@ function OneDocument({ session, kb, t, item, list, at, next }) {
         <button type="submit" class="yes" data-testid="hand-save" disabled={busy || !known || !filled.length}>
           {t("hand.save")}
         </button>
-        <button type="button" data-testid="hand-skip" disabled={busy} onClick={next}>
+        <button type="button" data-testid="hand-skip" disabled={busy} onClick={leave}>
           {t("hand.skip")}
         </button>
         <p class="aside">{t("hand.place", { at: at + 1, count: list.total })}</p>

@@ -105,5 +105,5 @@
   "key_1x": "Den Schlüssel von telcontar 1.x für {id} in den Schlüsselbund dieses Computers kopieren",
   "base_1x": "Die telcontar-1.x-Basis in {folder} auf Version 2 migrieren und einlesen",
   "file_program": "{file} ist ein Programm: telcontar öffnet es nicht.",
-  "no_opener": "Dieser Computer hat kein Programm zum Öffnen dieser Datei."
+  "no_opener": "Dieser Computer konnte die Datei nicht öffnen."
 }

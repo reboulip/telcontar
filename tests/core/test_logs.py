@@ -135,6 +135,14 @@ async def test_a_long_log_keeps_the_newest_and_an_empty_one_says_so(tct_home: Pa
         found = await report(client)
         assert "number 199" in found["text"] and "number 1 " not in found["text"]
         assert len(found["text"]) < 51_000
+        ids = ("01MAZ8D7SCSWD14Q6W4B6CD31V", "01MAZ8D7SCSWD14Q6W4B6CD31W")
+        jobs = "".join(
+            line.replace("number {}", f"job {i} failed").replace("y" * 900, "") for i in ids
+        )
+        path.write_text(jobs + line.format("huge").replace("y" * 900, "y" * 90_000))
+        found = await report(client)
+        assert found["problems"] == 2 and ids[1] in found["text"]
+        assert "number huge" in found["text"] and len(found["text"]) < 11_000
         with pytest.raises(TctError) as caught:
             await client.engine.call("logs.report", {}, actor="mcp:model")
     assert caught.value.code == ErrorCode.approval_required

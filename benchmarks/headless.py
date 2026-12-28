@@ -21,6 +21,8 @@ import telcontar
 
 PACKAGE = Path(telcontar.__file__).resolve().parent
 READ_TOOLS = ["Read", "Glob", "Grep", "Bash"]
+ANSWERS = ("ground_truth", "corpusgen", "tests/fixtures")
+"""Where the answers are. A session has a shell, so it could find them."""
 TOKENS = {
     "fresh": "input_tokens",
     "cache_write": "cache_creation_input_tokens",
@@ -68,6 +70,8 @@ def parse(lines: list[str], servers: set[str]) -> Session:
             for block in event["message"]["content"]:
                 if block["type"] == "tool_use":
                     session.calls.append(block["name"])
+                    if any(word in json.dumps(block.get("input")) for word in ANSWERS):
+                        raise NotMeasured("the session looked at the ground truth")
         elif kind == "result":
             seen_end = True
             session.text = event.get("result") or ""

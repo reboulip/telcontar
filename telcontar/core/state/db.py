@@ -280,7 +280,7 @@ class StateDB:
                 try:
                     conn.close()
                 except sqlite3.Error:
-                    logger.warning("closing %s failed", self._path, exc_info=True)
+                    logger.warning("closing %s failed", self._path.parent.name, exc_info=True)
 
     def _connection(self) -> sqlite3.Connection:
         if self._conn is None:
@@ -310,7 +310,9 @@ class StateDB:
                     try:
                         conn.execute("ROLLBACK")
                     except sqlite3.Error:
-                        logger.warning("rollback failed on %s", self._path, exc_info=True)
+                        logger.warning(
+                            "rollback failed on %s", self._path.parent.name, exc_info=True
+                        )
                 raise
             finally:
                 self._depth = 0
@@ -771,5 +773,5 @@ def _set_aside(path: Path, clock: Clock) -> Path:
             f"the index of this base is damaged and could not be set aside: {exc}",
             f"Move {path.name} (and its -wal and -shm files) out of the way by hand.",
         ) from exc
-    logger.warning("%s was damaged; set aside as %s and rebuilt", path, target)
+    logger.warning("index of %s damaged; set aside, rebuilt", path.parent.name)
     return target

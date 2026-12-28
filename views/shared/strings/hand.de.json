@@ -1,6 +1,6 @@
 {
   "title": "Dokumente zum Selbstlesen",
-  "empty": "telcontar hat alle Dokumente gut gelesen.",
+  "empty": "Kein Dokument zum Selbstlesen.",
   "open": "Datei öffnen",
   "reason_weak": "telcontar hat nur einen Teil davon gelesen.",
   "reason_no_text": "Es enthält keinen Text: ein Scan oder ein Bild.",

@@ -69,6 +69,15 @@ def test_a_session_with_other_servers_is_not_counted(servers: dict[str, str]) ->
         headless.parse(lines(servers), {"telcontar"})
 
 
+def test_a_session_that_looks_at_the_answers_is_not_counted() -> None:
+    found = lines({})
+    found[2] = found[2].replace(
+        '"name": "Read"', '"name": "Read", "input": {"p": "/x/ground_truth.json"}'
+    )
+    with pytest.raises(headless.NotMeasured, match="ground truth"):
+        headless.parse(found, set())
+
+
 def test_an_unfinished_session_is_a_result_but_an_error_is_not() -> None:
     assert headless.parse(lines({}, "error_max_turns", True), set()).failed == "turns"
     assert headless.parse(lines({}, end=False), set()).failed == "timeout"

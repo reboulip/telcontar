@@ -105,5 +105,5 @@
   "key_1x": "Copy the telcontar 1.x key to {id}, in the keyring of this computer",
   "base_1x": "Migrate the telcontar 1.x base of {folder} to version 2, and scan it",
   "file_program": "{file} is a program: telcontar does not open it.",
-  "no_opener": "This computer has no program to open this file."
+  "no_opener": "This computer could not open the file."
 }

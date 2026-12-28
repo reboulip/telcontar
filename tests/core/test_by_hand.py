@@ -157,7 +157,9 @@ async def test_what_never_opens(
     assert opened == []
 
 
-@pytest.mark.parametrize("name", ["a.EXE", "a.pdf.lnk", "a.bat.", "a.ps1 ", "a.py"])
+@pytest.mark.parametrize(
+    "name", ["a.EXE", "a.pdf.lnk", "a.bat.", "a.ps1 ", "a.py", ".bat", "a.PYC"]
+)
 def test_a_program_is_known_by_its_last_suffix(name: str, tmp_path: Path) -> None:
     assert by_hand._is_program(tmp_path / name)
     assert not by_hand._is_program(tmp_path / "plan.vsdx")

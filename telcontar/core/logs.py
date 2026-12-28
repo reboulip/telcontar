@@ -32,6 +32,8 @@ CHAIN = 10
 def words(exc: BaseException) -> str:
     """The part of an exception's message that says nothing of a document."""
     if isinstance(exc, OSError):
+        if exc.errno is None:  # raised by the code, with words that may name a file
+            return ""
         windows = getattr(exc, "winerror", None)
         return f": {exc.strerror} (errno {exc.errno}{f', winerror {windows}' if windows else ''})"
     if isinstance(exc, TctError):

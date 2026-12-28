@@ -37,5 +37,5 @@
   "older_runs": "Ältere Einordnungen ({count})",
   "to_dialogue": "Zurück zum Gespräch",
   "newer": "Version {version} verfügbar",
-  "about_hand": "{count} {count:Dokument|Dokumente}, über die telcontar zu wenig weiß."
+  "about_hand": "{count} {count:Dokument, über das|Dokumente, über die} telcontar zu wenig weiß."
 }

@@ -74,7 +74,7 @@ const PHRASES = {
   scan_left: /^(?<file>.+) is a scan: (?<count>\d+) pages are still to be read$/,
   file_gone: /^(?<file>.+) is missing from the folder$/,
   file_program: /^(?<file>.+) is a program: telcontar does not open it$/,
-  no_opener: /^this computer has no program to open files$/,
+  no_opener: /^this computer could not open the file$/,
   file_no_text: /^(?<file>.+) has no text: it changed since the last scan, or it cannot be read$/,
   file_changed: /^(?<file>.+) changed since the last scan$/,
   file_taken: /^(?<file>.+) is (?:taken|a file)$/,

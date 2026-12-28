@@ -72,6 +72,7 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
   const lock = (key) => locked.has(key);
   const mark = (key) => lock(key) && <span class="muted"> {t("settings.locked")}</span>;
   const rows = providers?.providers ?? [];
+  const keyOf = key.provider || providers?.active || rows[0]?.id || ""; // the service the key is for
   const field = (name, type = "text") => ({
     type,
     value: form[name],
@@ -251,7 +252,7 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
             style={{ marginTop: "18px" }}
             onSubmit={(event) => {
               event.preventDefault();
-              const wire = { provider: key.provider || providers?.active || "", key: key.key };
+              const wire = { provider: keyOf, key: key.key };
               setKey({ provider: key.provider, key: "" }); // the key leaves the page's state at once
               act(() => session.call("runtime.key_set", wire), (done) => t("settings.stored", { provider: done.provider }));
             }}
@@ -261,7 +262,7 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
               <div class="with-key">
                 <select
                   aria-label={t("settings.key_provider")}
-                  value={key.provider || providers?.active || ""}
+                  value={keyOf}
                   onChange={(event) => setKey({ ...key, provider: event.currentTarget.value })}
                 >
                   {rows.map((row) => (
