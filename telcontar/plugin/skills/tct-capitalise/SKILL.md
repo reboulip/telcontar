@@ -25,10 +25,19 @@ description: Say what each document of a telcontar knowledge base is still worth
 4. Read what you need with `doc_get` or `doc_text`, then call `capitalise_set`: for each document
    a value from 0 to 1, one sentence why, and your `model` id. Go on until `capitalise_list` with
    `pending_only` is empty.
-   - High (reference): rules, contracts, decisions someone will look up.
-   - Middle (useful): still helps the work.
-   - Low (contextual): only explains how we got there; it will be archived.
-   - Near zero (no_value): an exact copy, a draft replaced since, an empty or passing file.
+   Ask these questions in this order and stop at the first yes:
+   1. Would someone open it again in ordinary work, or does it prove a commitment or a decision?
+      Keep it: about 0.9 when people look it up (reference), about 0.6 when it helps the work
+      (useful).
+   2. Is its phase over and its result recorded elsewhere in the base, while it still holds details
+      found nowhere else (a calculation, an old version, an exchange, raw notes)? Archive it: about
+      0.35 (contextual).
+   3. Does it hold nothing of its own (an extra copy, an empty file, an export that can be made
+      again)? Trash it: about 0.05 (no_value). Of identical copies, only the extra ones:
+      `kb_duplicates` names the one to keep.
+
+   In doubt between 2 and 3, archive. When the result is recorded nowhere, do step 3 for it first.
+   The sentence names the reason and, for an archive, the document that holds the result.
 5. After the last batch, call `capitalise_review` once: the user decides in the view (or with the
    link in the answer) and says when it is done. Only their choices count.
 6. Call `capitalise_plan` with a `rationale`, then `plan_preview`. Say how many documents go to

@@ -326,7 +326,7 @@ issuers = ["o:kestrel"]
 type = "notes"
 generic = "other"
 category = "personal/notes"
-value = "no_value"
+value = "contextual"
 folders = ["Notes", "Misc/Notes"]
 formats = { txt = 4, md = 5 }
 style = "document"

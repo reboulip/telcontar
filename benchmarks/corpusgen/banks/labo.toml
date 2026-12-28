@@ -258,7 +258,7 @@ rows = [20, 60]
 type = "notes"
 generic = "other"
 category = "notes/reading"
-value = "no_value"
+value = "contextual"
 folders = ["Notizen", "Lektüre"]
 formats = { md = 5, txt = 4 }
 style = "document"

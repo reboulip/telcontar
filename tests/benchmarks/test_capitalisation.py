@@ -3,6 +3,7 @@ in ``tests/journeys/test_phase36_acceptance.py``."""
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -29,3 +30,10 @@ def test_the_runner_knows_the_capitalisation_name(capsys: pytest.CaptureFixture[
     with pytest.raises(SystemExit) as caught:
         runner.main(["capitalisation", "--help"])
     assert caught.value.code == 0 and "--base" in capsys.readouterr().out
+
+
+def test_the_sample_is_the_same_each_time_and_balanced() -> None:
+    classes = {f"{name}/{n}": name for name in capitalisation.VALUE_OF for n in range(30)}
+    chosen = capitalisation.sample(classes, 60)
+    assert chosen == capitalisation.sample(dict(reversed(classes.items())), 60)
+    assert Counter(classes[path] for path in chosen) == dict.fromkeys(capitalisation.VALUE_OF, 15)

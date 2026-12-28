@@ -9,6 +9,9 @@ import pytest
 from mcp import Client
 
 from telcontar.core.home import TctHome
+from telcontar.core.profiles import load_profile
+from telcontar.core.profiles.loader import builtin_ids
+from telcontar.core.profiles.model import THRESHOLDS
 from telcontar.core.safety import DELIMITER_NOTICE
 from telcontar.core.userconfig import update_user_config
 from telcontar.mcp import prompts
@@ -210,3 +213,25 @@ def test_every_text_for_a_model_names_the_tool_before_the_resource() -> None:
     for path in SKILLS.rglob("*.md"):
         texts[str(path)] = path.read_text(encoding="utf-8")
     assert [name for name, text in texts.items() if not tool_first(text)] == []
+
+
+async def test_the_value_rule_is_asked_in_the_same_order_everywhere(daemon_home: TctHome) -> None:
+    """The skill and the tool description (all that Claude Desktop sees) hold one rule, and the
+    values they name mean what they say in every shipped profile (BL7)."""
+    skill = (SKILLS / "tct-capitalise/SKILL.md").read_text(encoding="utf-8")
+    async with Client(in_memory(daemon_home)) as client:
+        listed = (await client.list_tools()).tools
+    tool = next(t for t in listed if t.name == "capitalise_set")
+    steps = ["0.9", "reference", "0.6", "useful", "0.35", "contextual", "0.05", "no_value"]
+    for text in (skill[skill.index("1. Would") :], tool.description or ""):
+        flat = " ".join(text.split())
+        rule = flat[flat.index("Would someone") :]
+        assert [rule.index(word) for word in steps] == sorted(rule.index(word) for word in steps)
+        assert "In doubt between 2 and 3, archive" in rule and "kb_duplicates" in rule
+        assert "a draft replaced since" not in flat
+    named = {"reference": 0.9, "useful": 0.6, "contextual": 0.35, "no_value": 0.05}
+    for profile in builtin_ids():
+        said = load_profile(profile).doc.capitalisation
+        floors = {**THRESHOLDS, **(said.dispositions if said else {})}
+        for name, value in named.items():
+            assert next((n for n in floors if value >= floors[n]), "no_value") == name, profile

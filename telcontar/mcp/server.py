@@ -790,10 +790,17 @@ def build_server(
         model: str | None = None,
         kb: str | None = None,
     ) -> Annotated[CallToolResult, CapitaliseSaved]:
-        """For each document: how much it is still worth (0 to 1) and one sentence why. The server
-        turns the value into reference, useful, contextual or no_value; a document holding a
-        decision in force never becomes no_value. Nothing moves. Once every batch is recorded, call
-        capitalise_review: the user decides there."""
+        """For each document: how much it is still worth (0 to 1) and one sentence why. Ask in this
+        order, stop at the first yes. (1) Would someone open it again in ordinary work, or does it
+        prove a commitment or a decision? Keep: about 0.9 (reference) or 0.6 (useful). (2) Is its
+        phase over and its result recorded elsewhere, while it holds details found nowhere else (a
+        calculation, an old version, an exchange, raw notes)? Archive: about 0.35 (contextual).
+        (3) Does it hold nothing of its own (an extra copy, an empty file, an export that can be
+        made again)? Trash: about 0.05 (no_value); kb_duplicates names the copy to keep. In doubt
+        between 2 and 3, archive; when the result is recorded nowhere, record it first. The
+        sentence names the reason and, for an archive, the document that holds the result.
+        A document holding a decision in force never becomes no_value. Nothing moves. Once every
+        batch is recorded, call capitalise_review: the user decides there."""
         wire = {"kb": kb, "items": [i.model_dump(mode="json") for i in items], "model": model}
         return await relay.call(ctx, "capitalise.set", wire)
 
