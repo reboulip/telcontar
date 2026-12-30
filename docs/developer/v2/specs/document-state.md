@@ -34,7 +34,8 @@ anywhere else it reads `moved`.
 *Code: `telcontar.core.state.scan`, `classify`, `status`. The semantics and their limits are in
 [ADR-31](../decisions.md#adr-31-file-axis-state-semantics).*
 
-`kb.scan` is a job. Its phases are walk, fingerprint, classify, commit, prequalify and finish. Each is durable before
+`kb.scan` is a job. Its phases are walk, fingerprint, classify, commit, prequalify (then the texts are
+indexed for the search) and finish. Each is durable before
 the next starts.
 
 - **Fingerprints.** A cached hash is used again only when the path, size and mtime are the same and the file is not

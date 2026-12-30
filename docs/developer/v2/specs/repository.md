@@ -508,13 +508,16 @@ writer lock. With the in-memory store of the tests, jobs are not durable.
 | `kind` | `ref` | `locator` | Refreshed |
 |---|---|---|---|
 | `content` | content id | the field name | with the content records |
-| `fragment` | content id | the fragment locator | when a text is first cut, and when its fragments change |
+| `fragment` | content id | the fragment locator | by the scan, and when its fragments change |
 | `note` | path of `memory.md` or `notes/*.md` | size and mtime | at each search, when the file changed; symlinks and files over 256 KiB are skipped |
 | `ku` | content id of the source | the unit id | at each search of a writable base, when the record files changed |
 | `concept`, `entity` | node id | – | the same |
 
 - Rejected units and nodes, and merged nodes, are left out.
-- **A base is searchable by fragment only once its text was cut,** by `doc.text` or by an analysis.
+- **The scan indexes every text,** after the pre-qualification, without a model: 50 s for the 2,069 files of `sirh` M (2
+  cores), then only new or changed contents. It skips a file that is only in the cloud, unless the scan had to download
+  it. A scanned page has no text until an analysis or `doc.text` reads it. A base scanned by an older version gets its
+  index at its next scan.
 - `kb.rebuild` refills the whole index. The first search refills it too when the state was rebuilt from the records (a new
   machine). When the scans kept the index whole, the search skips that refill, which took minutes on a base of 2,000
   documents.

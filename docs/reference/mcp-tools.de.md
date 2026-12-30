@@ -336,8 +336,8 @@ liefert es den nächsten Stapel von Fragmenten zum Lesen (`doc_text`) und Felder
 ### `search`
 
 Volltextsuche, das Beste zuerst: Feldwerte, Fragmente, Notizen, Konzepte, Entitäten und
-Wissenseinheiten. Ein gefundenes Fragment liefert seine Kennung und seine Fundstelle, nicht seinen
-Text: Lesen Sie es mit `doc_text`. Ein Treffer mit gesetztem `superseded_by` oder eine Einheit, die
+Wissenseinheiten. Wortendungen spielen keine Rolle („Vertrag“ findet „Verträge“). Ein Treffer zeigt
+die Textstelle um die Wörter, außer die Freigaberegel hält sie zurück: Mehr lesen Sie mit `doc_text`. Ein Treffer mit gesetztem `superseded_by` oder eine Einheit, die
 nicht `in_force` ist, gehört zur Vergangenheit.
 
 - **Eingaben:** `query` (1 bis 500 Zeichen), `limit?` (Vorgabe 20), `mode?` (`all` oder `any`),

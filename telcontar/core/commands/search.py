@@ -1,9 +1,9 @@
 """``kb.search``: find documents, fragments, notes, concepts, entities and knowledge units by words
 (BM25 over the local index).
 
-A hit says where the words are; it never carries the text of a fragment (read it with ``doc.text``,
-which applies the egress policy). A content or note hit carries a one-line snippet, except for a
-runtime that local-only mode keeps from receiving text.
+A hit says where the words are and shows the passage around them on one line. The passage of a
+fragment follows the egress policy and is logged like ``doc.text``: where the policy refuses or
+masks the fragment, the hit has no passage. Local-only mode keeps every snippet from a runtime.
 
 Known limit: the number and order of hits tell a runtime which fragments match, even where
 ``doc.text`` would refuse it the text (a membership oracle, ``security-model.md``).
@@ -21,8 +21,10 @@ from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph import current
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import one_line
-from telcontar.core.safety.egress import text_withheld
+from telcontar.core.safety.egress import passage_allowed, text_withheld
 from telcontar.core.state import search as index
+
+PASSAGE_CHARS = 400
 
 
 class SearchParams(BaseModel):
@@ -51,6 +53,7 @@ class SearchHit(BaseModel):
     """The field name (content), the fragment locator (fragment) or the note's stamp."""
     fragment_id: str | None = None
     snippet: str | None = None
+    """The passage around the words. Null when the egress policy keeps it back."""
     score: float
 
 
@@ -79,7 +82,8 @@ def search(ctx: CallContext, params: SearchParams) -> SearchResult:
     hits = []
     for row in rows:
         kind = row["kind"]
-        snippet = None if kind == "fragment" or withheld else one_line(row["snippet"], 200)
+        long = PASSAGE_CHARS if kind == "fragment" else 200
+        snippet = None if withheld else one_line(row["snippet"], long)
         if kind == "note":
             hits.append(
                 SearchHit(
@@ -99,7 +103,7 @@ def search(ctx: CallContext, params: SearchParams) -> SearchResult:
             )
             continue
         found = kb.state.query(
-            "SELECT doc_id, path FROM documents WHERE content_id = ? AND missing_since IS NULL "
+            "SELECT doc_id, path, content_id FROM documents WHERE content_id = ? AND missing_since IS NULL "
             "AND trashed = 0 ORDER BY doc_id LIMIT 1",
             (row["ref"],),
         )
@@ -110,6 +114,8 @@ def search(ctx: CallContext, params: SearchParams) -> SearchResult:
         locator, fragment_id = row["locator"], None
         if kind == "fragment":
             fragment_id = f"{row['ref']}#{locator}"
+            if snippet and not passage_allowed(ctx, kb, doc, fragment_id, len(snippet)):
+                snippet = None
         elif kind == "ku":
             unit = kb.records.get("ku", row["locator"]) or {}
             validity, replacer = current.ku_state(unit)

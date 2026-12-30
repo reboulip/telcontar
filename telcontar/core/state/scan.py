@@ -17,6 +17,8 @@ phases, each durable before the next starts:
    lock, then the projection catches up. Every change is idempotent, so a replay after a crash
    gives the same records. From here on the job cannot be cancelled.
 5. **prequalify**: a hook for the L1 pre-qualification (AD7). Nothing runs by default.
+   Then the text of every content that has none in the search index is read and indexed: a document
+   is found by its words from the first scan on.
 6. **finish**: release the cloud copies this scan downloaded, count the result, append the one
    ``scan`` event (once: ``History.last("scan")`` says whether it exists), clear ``scan_work``.
 
@@ -341,6 +343,7 @@ class _Scan:
             else:
                 self.prequalified = int(resume.get("prequalified") or 0)
                 self.embedded_reads = int(resume.get("embedded_reads") or 0)
+            self._index_text()
             return self._finish()
         except JobCancelled:
             try:
@@ -677,6 +680,31 @@ class _Scan:
             },
             cancellable=False,
         )
+
+    def _index_text(self) -> None:
+        """Read and index the texts that are not in the search index yet. Replayable: an indexed
+        content is not selected again. A file that is only in the cloud is left alone, unless this
+        scan had to download it. A cancel stops the reading; the next scan goes on."""
+        from telcontar.core.extraction.fragments import content_fragments
+
+        away = {p for p, fp in self._work(_FP) if fp.get("offline") and not fp.get("hashed")}
+        paths: dict[str, list[str]] = {}
+        for row in self.state.query(
+            "SELECT d.content_id, d.path FROM documents d JOIN contents c USING(content_id) "
+            "WHERE d.missing_since IS NULL AND d.ignored = 0 AND d.trashed = 0 "
+            "AND c.failed_reason IS NULL "
+            "AND NOT EXISTS (SELECT 1 FROM meta WHERE key = 'sf:' || d.content_id)"
+        ):
+            paths.setdefault(row["content_id"], []).append(row["path"])
+        wanted = sorted(content for content, where in paths.items() if not away & set(where))
+        for done, content_id in enumerate(wanted):
+            try:
+                self.ctx.raise_if_cancelled()
+            except JobCancelled:
+                return
+            content_fragments(self.kb, content_id, self.ctx.write_lock())
+            self.ctx.progress(done + 1, len(wanted))
+        self._at("index_done")
 
     # -- phase 6: finish ------------------------------------------------------------------------
 

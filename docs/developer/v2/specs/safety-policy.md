@@ -540,20 +540,25 @@ never bypassed. DLP agents and SIEM export are out of scope.
 
 | Hit | Holds |
 |---|---|
-| fragment | `fragment_id` and `locator` only, no text: the text comes through `doc.text`, which applies the policy |
+| fragment | `fragment_id`, `locator`, and the passage around the words, on one line of at most 400 characters |
 | field value, note | a one-line snippet of at most 200 characters |
 | concept, entity | `node_id`, and a snippet of its labels, aliases and definition |
 | knowledge unit | `node_id`, the source fragment, `validity`, `superseded_by`, and a snippet of the statement and rationale |
 
 - In local-only mode, a caller that is not local gets no snippet.
+- The passage of a fragment follows the policy of `doc.text` for that caller. It is left out when the fragment would be
+  refused or masked (a piece of a text is never masked). Each passage shown to a runtime is an `egress` row with the
+  reason `search`; it does not count as a reading of the document.
 - Only live documents match (not missing, not trashed). A unit needs the document of its fragment to be live.
   Concepts, entities and notes need no document.
-- The query is the words given, each quoted, so FTS5 operators are plain words. `mode` is `all` (default) or `any`.
+- The query is the words given, each quoted, so FTS5 operators are plain words. A word of letters also finds the words
+  with the same start once its common French, English or German ending is removed (at least four letters stay); the word
+  as typed ranks first. A number, a code or a short word matches exactly. `mode` is `all` (default) or `any`.
   A query with no word character is `invalid_argument`.
 
 *Known limits.* The number and order of the hits tell a runtime which fragments match, even where `doc.text` would
-refuse the text. The sensitivity policy does not mask snippets, `egress` does not log them, and `allowlist_dirs`
-does not apply to search. See the [Security model](../../security-model.md), section 8.
+refuse the text. The sensitivity policy does not mask the snippets of the other hits, `egress` does not log them, and
+`allowlist_dirs` does not apply to them. The endings are a short list, not a stemmer: `sent` does not find `send`. See the [Security model](../../security-model.md), section 8.
 
 ## Enterprise policy (DEP-04)
 

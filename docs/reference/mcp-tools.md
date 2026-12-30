@@ -314,7 +314,8 @@ fragments to read (`doc_text`) and fields to write (`doc_set_metadata`). Skill:
 ### `search`
 
 Full-text search, best first: field values, fragments, notes, concepts, entities and knowledge units.
-A fragment hit gives its id and locator, not its text: read it with `doc_text`. A hit with
+Word endings do not matter ("contract" finds "contracts"). A hit shows the passage around the words,
+unless the egress policy keeps it back: read more with `doc_text`. A hit with
 `superseded_by` set, or a unit not `in_force`, is history.
 
 - **Inputs:** `query` (1 to 500 characters), `limit?` (default 20), `mode?` (`all` or `any`),

@@ -101,13 +101,14 @@ def test_the_cli_journey_on_an_s_corpus(name: str, tmp_path: Path) -> None:
     first = as_json("scan", *kb)
     assert first["counts"]["new"] == tracked and first["errors"] == []
 
-    # status after the first scan: everything is new, pre-qualified (L1), nothing stale or failed
+    # status after the first scan: everything is new, pre-qualified (L1), nothing stale. The scan read
+    # the texts: it knows the 6 encrypted or corrupt documents and the 6 system or lock files
     before = as_json("status", *kb)
     valid(KbStatus, before)
     assert before["documents"] == {"tracked": tracked, "live": tracked}
     assert before["files"]["new"] == tracked and before["knowledge"]["levels"]["L1"] == tracked
     assert before["knowledge"]["markers"] == {
-        "stale": 0, "failed": 0, "excluded": 0, "quarantined": 0, "trashed": 0,
+        "stale": 0, "failed": 12, "excluded": 0, "quarantined": 0, "trashed": 0,
     }  # fmt: skip
     assert before["last_scan"]["counts"]["new"] == tracked and before["jobs"] == []
 

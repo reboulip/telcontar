@@ -652,11 +652,12 @@ doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id
 | `kind` | Found in |
 |---|---|
 | `content`, `note` | the field values of a document; a note |
-| `fragment` | a passage. The hit gives its id and locator, never its text: read it with `doc_text` |
+| `fragment` | a passage. The hit gives its id, its locator and the text around the words: read more with `doc_text` |
 | `concept`, `entity` | a node, with `node_id` and no document |
 | `ku` | a unit, with its source fragment and its `validity`: `in_force`, `replaced` or `contradicted` |
 
-Under local-only mode the snippet is null for an actor that is not local. See
+Word endings do not matter. Under local-only mode the snippet is null for an actor that is not local, and the
+passage of a fragment follows the egress policy. See
 [Repository](repository.md#statedb) for the index and [Safety and policy](safety-policy.md#search) for
 the policy.
 

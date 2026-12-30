@@ -777,10 +777,23 @@ model, prompt and built-in tools (tool search and skills included), and one new 
 - On M the cleaning lost documents: of the 379 that the bundles called superseded, 251 were still valid (same title,
   other date), and 5 of the 28 questions lost their source. The harness accepted each proposal and used the trash
   where the skill archives.
-- Full-text search matches exact words only (`badgeuse` misses `badgeuses`), a hit on a fragment has no text, and a
-  document enters the full-text index only once something reads it (84 of 1,920 on the messy M).
+- Full-text search matched exact words only (`badgeuse` missed `badgeuses`), a hit on a fragment had no text, and a
+  document entered the full-text index only once something read it (84 of 1,920 on the messy M). BL51 changed the three.
 
-**Limits:** a synthetic corpus of this project, short questions in French, one pass, every proposal accepted.
+**The search of BL51, 2026-12-30** (Haiku 5.5, the same cleaned bases, `clean-with` only, 28 questions a pass):
+
+| Base | Search | Right | Source cited | Median time | Tokens, cache included | Cost | `search` / `doc_text` calls |
+|---|---|---|---|---|---|---|---|
+| M | before, two passes | 17, 16 | 16, 15 | 22.6, 20.4 s | 9.0, 9.3 M | $0.43, $0.42 | 158 / 101, 158 / 97 |
+| | BL51, two passes | 22, 22 | 21, 21 | 15.8, 15.2 s | 7.2, 6.2 M | $0.43, $0.34 | 125 / 55, 120 / 38 |
+| S | before, one pass | 26 | 26 | 13.0 s | 4.3 M | $0.22 | 94 / 36 |
+| | BL51, one pass | 28 | 28 | 12.9 s | 3.2 M | $0.18 | 66 / 18 |
+
+- On M, 5 of the 28 questions have no source left after the cleaning: 22 right answers of the 23 that were possible.
+- The bases were scanned once with the new code first (1,429 of 1,509 live contents indexed on M; the 80 others are
+  corrupt, encrypted or of an unsupported type).
+
+**Limits:** a synthetic corpus of this project, short questions in French, one or two passes, every proposal accepted.
 
 ## Gates
 

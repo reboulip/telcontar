@@ -21,6 +21,7 @@ phase in progress, then the backlog.
 - [x] BL48 · Edit and remove the API services in Settings (user idea, 2026-12-28): today a service that was added can only be used or checked. The user can change its configuration and remove it.
 - [x] BL49 · Benchmark with and without telcontar (user idea, 2026-12-28): measure, on a synthetic corpus, the difference in answer quality, response time and tokens used, on questions to a knowledge base as an agentic workflow would ask them. Two sizes, one small base and one large. Same questions and same model in Claude Code, run by a script (user decision, 2026-12-28: Claude Desktop cannot be scripted and shows no tokens): without telcontar on the messy base (bad names, bad filing, duplicates), then with the telcontar MCP server on the same base once telcontar has cleaned it. The result is objective, whatever it shows; it serves to present the value of the product. A pilot with Sonnet on the small base comes first; the user decides on the rest when its cost is known.
 - [x] BL50 · Read and send the logs from the app (user idea, 2026-12-28): an "internal" error in the app says nothing of where the logs are. The error leads to the logs; the user can read them in the app and pass them to the developers. Every internal error is written in the log, without document names or folders.
+- [x] BL51 · Search that finds more (user decision, 2026-12-30, after the results of BL49): the scan indexes the text of every document, without a model; the search by words (FTS5, BM25) ignores common word endings; a hit shows the passage around the words, under the egress policy. Then the questions of BL49 again on the cleaned bases.
 - [x] AQ1 · Acceptance of Phase 42: the criteria of the items above as tests, on synthetic corpora; the new agreement of BL7 goes to `specs/testing-validation.md`.
 
 ---
@@ -35,6 +36,7 @@ phase in progress, then the backlog.
 
 - BL5 · The MCP server inside the daemon (P3) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`): `tct mcp` as a light relay (80 MB and 2.3 s a session today). Large, high risk: a Windows proof of concept and an ADR first.
 - BL6 · MinHash signatures in Rust (P4) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`), only if they take more than half of a `bundle.candidates` run on a real base (19 % on the synthetic corpus).
+- BL53 · Emptying of the trash by age, set for each base (user idea, 2026-12-29): what has been in the trash for more than a number of days (60 proposed) is removed, so that it does not grow for ever. To decide first: today only `tct purge` deletes, on the user's command. A policy that deletes by itself changes that rule and needs an ADR; a reminder with one button does not.
 
 ### Analysis and organisation
 
@@ -44,6 +46,7 @@ phase in progress, then the backlog.
 - BL16 · Nested bases composing search, graph and dashboards (MEC-20).
 - BL17 · Merging a bundle into a consolidated document (Q-11).
 - BL19 · Local inference tier 1 (small local LLM for extraction and graph population via llama.cpp / Ollama / LM Studio) — scope cut from 2.0, see ADR-14.
+- BL52 · Identity sheet that is useful and easy to validate (user idea, 2026-12-29): (1) `README.md` tells people and agents how to use the base, closer to an `AGENTS.md`, and is no longer a dump of what telcontar believes; (2) a section with nothing useful to say is left out; (3) validation in a list like the one of a plan: accept an item with one click, or comment on what is vague so that it is written again.
 
 ### Windows and installation
 

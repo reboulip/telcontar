@@ -332,8 +332,9 @@ le lot suivant de fragments à lire (`doc_text`) et de champs à écrire (`doc_s
 ### `search`
 
 Recherche plein texte, le meilleur d'abord : valeurs de champs, fragments, notes, concepts, entités
-et unités de connaissance. Un fragment trouvé donne son identifiant et son repère, pas son texte :
-lisez-le avec `doc_text`. Un résultat dont `superseded_by` est rempli, ou une unité qui n'est pas
+et unités de connaissance. Les fins de mots ne comptent pas (« contrat » trouve
+« contrats »). Un résultat montre le passage autour des mots, sauf si la règle d'envoi le retient :
+lisez la suite avec `doc_text`. Un résultat dont `superseded_by` est rempli, ou une unité qui n'est pas
 `in_force`, appartient au passé.
 
 - **Entrées :** `query` (1 à 500 caractères), `limit?` (par défaut 20), `mode?` (`all` ou `any`),

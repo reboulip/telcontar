@@ -630,8 +630,8 @@ def build_server(
     ) -> Annotated[CallToolResult, SearchResult]:
         """Find things by words, best first: field values, fragments, notes, and also concepts,
         entities and knowledge units (a unit hit gives its id, validity and fragment). mode all:
-        every word must match; any: at least one. A fragment hit gives its id and locator, not its
-        text: read it with doc_text (fragments=[locator]). A hit with superseded_by set, or a unit
+        every word must match; any: at least one. Word endings do not matter. A hit shows the
+        passage around the words; read more with doc_text (fragments=[locator]). A hit with superseded_by set, or a unit
         whose validity is not in_force, is history: never cite it as current."""
         return await relay.call(
             ctx, "kb.search", {"kb": kb, "query": query, "limit": limit, "mode": mode}

@@ -29,13 +29,14 @@ code (egress, sensitivity, search, analysis) are known and on purpose:
   which the tier-0 entity stage of `kb.analyze` writes. A `person` rule that masks or blocks with no
   sidecar fails closed (`egress_blocked`, reason `pii_unchecked`). E-mails, phones and IBANs are found
   by pattern. PDF XMP labels are not read (Office labels only).
-- **Search is a membership oracle for fragments.** `kb.search` returns fragment ids and locators,
-  never fragment text, but the number and order of hits tell a runtime which fragments match, even
-  where `doc.text` would refuse it the text.
-- **Search snippets are not masked.** Content and note hits carry a one-line snippet that the
+- **Search is a membership oracle for fragments.** The number and order of the hits of `kb.search`
+  tell a runtime which fragments match, even where `doc.text` would refuse it the text. The passage
+  of a fragment hit (at most 400 characters) follows the policy of `doc.text`: it is left out where
+  the fragment would be refused or masked, and each one shown is an `egress` row (reason `search`).
+- **The other search snippets are not masked.** Content and note hits carry a one-line snippet that the
   sensitivity policy does not mask, and that is not logged in the `egress` table. The snippet is left
   out for a non-local actor only when local-only mode withholds text. `allowlist_dirs` is not applied
-  to search.
+  to them.
 - **Blocked documents are counted, not logged.** `kb.analyze` leaves out a document that the egress
   policy would refuse the runtime and counts it `blocked`; it writes no `egress` row (the later
   `doc.text` call logs its own). The decision is made for the actor that starts the job, or for the
@@ -100,7 +101,7 @@ Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
   runtime. These strings come from documents (a model proposed them from text it read). They are
   withheld from a non-local actor only under local-only mode (snippets of search are null, free-text
   properties are dropped from node objects, as above). There is no masking of person names by the
-  sensitivity policy, no `egress` row, and `allowlist_dirs` is not applied to search or to the graph.
+  sensitivity policy, no `egress` row, and `allowlist_dirs` is not applied to these hits or to the graph.
 - **A unit can outlive its fragment.** When a document changes, its tombstoned fragments stay
   referenced by the units that came from them. Search hides such a unit (a unit needs a live
   document), but `graph.query` can still return it, so a skill must not cite it. The `tct-dialogue`

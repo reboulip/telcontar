@@ -150,7 +150,7 @@ The rules of each command are in [MCP surface](mcp-surface.md).
 | `graph.subgraph` | `seed` | `seed`, `engine`, `seeds`, `nodes`, `relations`, `truncated` |
 
 - **`kb.search`** ranks by BM25 (a lower `score` is better) over live documents and notes. A `content` or
-  `note` hit has a snippet of at most 200 characters. A query with no word character is
+  `note` hit has a snippet of at most 200 characters, a `fragment` hit a passage of at most 400. A query with no word character is
   `invalid_argument`.
 - **`contradiction.list`**: `matters` is true when the contradiction changes which document to read.
   With `bundle_id`, `contradiction.resolve` takes only a contradiction of that bundle. The losing unit

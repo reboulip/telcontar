@@ -51,7 +51,7 @@ BATCHES = {"fingerprint_batch": 4, "commit_batch": 2}
 OFFLINE = ("docs/brand-new.txt", "docs/file-4.txt", "notes/file-0.txt")
 
 _AFTER_FINGERPRINTS = ["classify_done"]
-_AFTER_COMMIT = ["commit_done", "catch_up_done", "prequal_done"]
+_AFTER_COMMIT = ["commit_done", "catch_up_done", "prequal_done", "index_done"]
 _END = ["history_appended", "result_checkpointed", "scan_work_cleared"]
 
 

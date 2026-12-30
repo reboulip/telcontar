@@ -28,7 +28,7 @@ from telcontar.core.clock import now_iso
 from telcontar.core.context import EMBEDDED_ACTORS, CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.extraction.embedded import read_labels
-from telcontar.core.extraction.fragments import Fragment, Fragmented
+from telcontar.core.extraction.fragments import Fragment, Fragmented, content_fragments
 from telcontar.core.extraction.scans import scanned_pages
 from telcontar.core.extraction.text import _cache_path  # pyright: ignore[reportPrivateUsage]
 from telcontar.core.safety import pii
@@ -169,6 +169,26 @@ def serve(
     if blocked:
         raise _refusal(ctx, row, reason)
     return [wrap_untrusted(text) for text in texts]
+
+
+def passage_allowed(ctx: CallContext, kb: Any, row: Any, fragment_id: str, chars: int) -> bool:
+    """Whether ``search`` may show ``chars`` characters of this fragment to the actor, and log it.
+    Only when ``serve`` would give the whole fragment unmasked: a piece of a text is not masked."""
+    if ctx.actor in LOCAL_ACTORS:
+        return True
+    local = ctx.actor in ctx.config.egress.local_runtimes
+    refused, actions, _ = _rules(ctx.actor, ctx.config, kb, row, local)
+    if refused is not None:
+        return False
+    if any(action != "allow" for action in actions.values()):
+        found = content_fragments(kb, row["content_id"], ctx.write_lock())
+        page = [f for f in found.fragments if f.fragment_id == fragment_id] if found else []
+        if not found or not page:
+            return False
+        if _decide(ctx.actor, ctx.config, kb, row, found, page, local)[1] != "allowed":
+            return False
+    _log(ctx, kb, row, local, "allowed", "search", [(fragment_id, chars)])
+    return True
 
 
 def serve_image(

@@ -202,6 +202,11 @@ async def test_the_discovery_samples_covers_and_survives_a_restart(
     first = await contexts[0].__aenter__()
     kb = await start(first, root, "is_it_project")
     await scan_result(first, kb)
+    # the scan found the contents that cannot be read (encrypted, corrupt, system files): not sampled
+    unread = base_of(first, kb).state.query(
+        "SELECT content_id FROM contents WHERE failed_reason IS NOT NULL"
+    )
+    assert unread
     entered = [contexts[0]]
 
     async def restart() -> InProcessClient:
@@ -219,7 +224,7 @@ async def test_the_discovery_samples_covers_and_survives_a_restart(
     finally:
         for context in entered:
             await context.__aexit__(None, None, None)
-    check_discovery(rounds, done, population)
+    check_discovery(rounds, done, population - len(unread))
     sections = {s["name"]: s for s in shown["sections"]}
     assert {"theme_domain", "main_actors"} <= set(sections)
     assert gt["world"]["theme"] in shown["text"]

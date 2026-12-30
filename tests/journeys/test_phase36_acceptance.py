@@ -28,7 +28,7 @@ from tests.journeys.test_phase35_acceptance import applied, files, undo
 from tests.support.corpora import copy_corpus
 from tests.support.graph_truth import Truth, populate
 from tests.support.plans import apply_plan, approve, make_plan, preview
-from tests.support.scan import open_client, scan_result, start
+from tests.support.scan import base_of, open_client, scan_result, start
 
 
 async def read_corpus(
@@ -144,7 +144,10 @@ async def test_the_six_journeys_run_in_turn_on_one_base(tct_home: Path, tmp_path
         # the M corpus carries clutter the truth does not list: count what is really there
         present = set(files(root).values()) - {"folder"}
         rounds, done, _ = await discover(client, kb, gt, same)
-        check_discovery(rounds, done, len(present) - 20)
+        unread = base_of(client, kb).state.query(
+            "SELECT content_id FROM contents WHERE failed_reason IS NOT NULL"
+        )
+        check_discovery(rounds, done, len(present) - len(unread))
         read = await populate(client, kb, gt, contradictions=False)
         before = files(root)
 
