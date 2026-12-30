@@ -2,8 +2,9 @@
 with and without telcontar, on a messy folder and on the same folder cleaned with telcontar (BL49).
 
 Four cells: (messy or clean) x (without or with telcontar). Every cell gets the same model, prompt
-and built-in tools, and one new session per question. "With" adds the MCP server and the skills;
-"without" works on a copy that has no ``.tct``. Nothing but the ground truth scores the answers.
+and built-in tools, and one new session per question. "With" adds the MCP server, the skills and
+one sentence that says to use them; "without" works on a copy that has no ``.tct``. Nothing but the
+ground truth scores the answers.
 
 The cleaning is done by the skills, never from the ground truth. The harness plays the user and
 accepts every proposal unchanged.
@@ -32,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from benchmarks.corpusgen.cache import REPO_ROOT, copy_tree, ensure_corpus, load_ground_truth
-from benchmarks.headless import Session, run
+from benchmarks.headless import NotMeasured, Session, run
 from telcontar.core.client import ClientBase
 from telcontar.core.errors import TctError
 from telcontar.core.home import TctHome
@@ -40,6 +41,9 @@ from telcontar.core.userconfig import update_user_config
 from telcontar.daemon.client import DaemonClient
 
 CELLS = ("messy-without", "messy-with", "clean-without", "clean-with")
+ASKED = ("messy-without", "clean-without", "clean-with")
+"""Without ``messy-with``: telcontar on a base it has not read finds little, and is measured
+(user decision, 2026-12-29). ``--cells`` can still ask for it."""
 PROMPT = """Réponds à la question à partir des documents de ce dossier. Si un document en remplace un autre, seul le plus récent compte.
 
 Question : {question}
@@ -47,6 +51,10 @@ Question : {question}
 Termine par ces deux lignes, sans rien après :
 REPONSE: <la réponse, en une phrase>
 SOURCES: <les fichiers qui la donnent, chemins relatifs au dossier, séparés par " | ">"""
+
+TOLD = "Ce dossier est une base telcontar : sers-toi de telcontar pour répondre.\n\n"
+"""What the user of a "with" cell says first. Without it Haiku never called telcontar (4 sessions of
+4, 2026-12-29), and the cell measured nothing."""
 
 FACTS: dict[str, tuple[str, str | None]] = {
     # start of the question: (what a right answer holds, what the replaced one held)
@@ -76,7 +84,14 @@ FACTS: dict[str, tuple[str, str | None]] = {
     "Quel risque pèse": (r"doublons?", None),
 }
 VERSION_MARK = re.compile(r"([ _](v\d+|final|\d{4}-\d\d-\d\d))+$")
+SYSTEM_FILES = {"Thumbs.db", "desktop.ini", ".DS_Store"}
 MAX_TURNS, TIMEOUT = 40, 600
+BUDGET = 0.1
+"""Dollars at API prices for one question, for Haiku (a median one costs 0.01; one of Sonnet 0.2). A
+session that reaches them is stopped and has failed: on a large base nobody pays for a model that
+reads every document (user decision, 2026-12-29)."""
+GROUPS = 30
+"""Groups of versions in one session: a large base has hundreds."""
 BATCHES = 2
 """Batches of the analysis in one session: more of them fill its context."""
 
@@ -197,18 +212,30 @@ async def clean(
 ) -> None:
     """Clean ``root`` as the skills say. Each step is recorded: a new run goes on after the last."""
     done = {row["step"] for row in results.of("clean")}
+    now = ""
 
     async def session(prompt: str) -> dict[str, Any]:
-        said = await asyncio.to_thread(ask, prompt, root, max_turns=150, timeout=3600)
-        row = {k: v for k, v in said.as_dict().items() if k not in ("text", "calls")}
-        results.add({"kind": "clean_session"} | row)  # now: a step that stops has still cost this
-        if said.failed:
-            raise RuntimeError(f"a cleaning session did not finish: {said.failed}")
-        return row
+        def keep(said: Session) -> dict[str, Any]:  # at once: a step that stops has still cost this
+            row = {k: v for k, v in said.as_dict().items() if k not in ("text", "calls")}
+            results.add({"kind": "clean_session", "step": now} | row)
+            return row
+
+        try:
+            said = await asyncio.to_thread(ask, prompt, root, max_turns=150, timeout=3600)
+        except NotMeasured as stopped:  # the plan limit: the next run goes on with this step
+            if stopped.spent and stopped.spent.cost_usd:
+                stopped.spent.failed = "stopped"
+                keep(stopped.spent)
+            raise
+        return keep(
+            said
+        )  # not finished: what it did is in the base, the step looks at what is left
 
     async def step(name: str, work: Callable[[], Any]) -> None:
+        nonlocal now
         if name in done:
             return
+        now = name
         started = time.monotonic()
         sessions: list[dict[str, Any]] = await work() or []
         seconds = round(time.monotonic() - started, 1)
@@ -218,7 +245,7 @@ async def clean(
 
     kb = await scanned(client, root, profile)
 
-    async def duplicates() -> None:
+    async def paths() -> dict[str, str]:
         ids: dict[str, str] = {}
         cursor = None
         while True:
@@ -226,6 +253,10 @@ async def clean(
             ids |= {d["path"]: d["doc_id"] for d in page["items"]}
             if (cursor := page["next_cursor"]) is None:
                 break
+        return ids
+
+    async def duplicates() -> None:
+        ids = await paths()
         groups = (await client.call("kb.duplicates", {"kb": kb}))["groups"]
         ops = [
             {"op": "trash", "doc": ids[path], "reason": "exact_duplicate_non_canonical"}
@@ -238,14 +269,16 @@ async def clean(
             await client.call("plan.add_ops", {"kb": kb, "plan_id": plan["plan_id"], "ops": ops})
             await _apply(client, kb, plan["plan_id"])
 
-    async def read() -> list[dict[str, Any]]:
+    async def analysed(depth: str) -> list[dict[str, Any]]:
         sessions: list[dict[str, Any]] = []
-        left = None
+        left, idle = None, 0
         while True:
-            work = await _job(client, "kb.analyze", {"kb": kb, "depth": "L2", "model": model})
-            if not work["items"] or (left is not None and work["items"] >= left):
-                return sessions  # all read, or a session changed nothing
+            work = await _job(client, "kb.analyze", {"kb": kb, "depth": depth, "model": model})
+            idle = idle + 1 if left is not None and work["items"] >= left else 0
             left = work["items"]
+            print(f"clean: {depth}, {left} documents left", file=sys.stderr)
+            if not left or idle == 2:
+                return sessions  # all read, or two sessions in a row changed nothing
             sessions.append(
                 await session(
                     f"Use the skill telcontar:tct-analyse-document. The worklist {work['worklist_id']} "
@@ -254,22 +287,75 @@ async def clean(
                 )
             )
 
+    async def read() -> list[dict[str, Any]]:
+        return await analysed("L2")
+
+    async def knowledge() -> list[dict[str, Any]]:
+        return await analysed("L3")  # the only depth that writes concepts and knowledge units
+
+    async def tidy() -> None:
+        """The user wants no useless file: what a bundle replaced or repeats, and system files."""
+        here = await paths()
+        reasons = {
+            here[other["label"]]: f"bundle_{other['value']}"
+            for bundle in await reviewed()
+            if bundle["decided"] == "validated"
+            for other in bundle["alternatives"]
+            if other["value"] in ("superseded", "duplicate") and other["label"] in here
+        }
+        for path, doc_id in here.items():
+            name = Path(path).name
+            if name.startswith("~$"):
+                reasons[doc_id] = "temp_office_file"
+            elif name in SYSTEM_FILES:
+                reasons[doc_id] = "system_file"
+        ops = [{"op": "trash", "doc": d, "reason": r} for d, r in reasons.items()]
+        if ops:
+            plan = await client.call("plan.create", {"kb": kb, "title": "Useless files"})
+            await client.call("plan.add_ops", {"kb": kb, "plan_id": plan["plan_id"], "ops": ops})
+            await _apply(client, kb, plan["plan_id"])
+
+    async def reviewed() -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        while True:
+            page = await client.call("bundle.review", {"kb": kb, "offset": len(rows), "limit": 200})
+            rows += page["rows"]
+            if not page["rows"] or len(rows) >= page["total"]:
+                return rows
+
     async def bundles() -> list[dict[str, Any]]:
-        first = await session(
-            "Use the skill telcontar:tct-bundles, steps 2 and 3, for the versions of a same "
-            "document. Leave the groups whose only signal is ku_pairs. Record each bundle as "
-            "proposed, then stop: the user decides after you."
-        )
-        rows = (await client.call("bundle.review", {"kb": kb}))["rows"]
+        run_id = (await _job(client, "bundle.candidates", {"kb": kb}))["run_id"]
+        todo: list[bool] = []
+        while True:
+            wire = {"kb": kb, "run_id": run_id, "offset": len(todo), "limit": 500}
+            page = await client.call("bundle.page", wire)
+            todo += [
+                bool(set(g["signals"]) - {"ku_pairs"}) and not g["bundles"] for g in page["groups"]
+            ]
+            if not page["groups"] or len(todo) >= page["total"]:
+                break
+        sessions = [
+            await session(
+                f"Use the skill telcontar:tct-bundles, step 3, for the versions of a same document. "
+                f"The run {run_id} is ready: do only its page of offset {start} and limit {GROUPS}, "
+                "without the groups that a bundle holds and those whose only signal is ku_pairs. "
+                "Record each bundle as proposed, then stop: the user decides after you."
+            )
+            for start in range(0, len(todo), GROUPS)
+            if any(todo[start : start + GROUPS])
+        ]
+        rows = await reviewed()
         accepted = [{"doc_id": r["doc_id"], "action": "accept"} for r in rows if not r["decided"]]
-        if not accepted:
-            return [first]
-        await client.call("bundle.decide", {"kb": kb, "decisions": accepted})
+        for start in range(0, len(accepted), 200):
+            wire = {"kb": kb, "decisions": accepted[start : start + 200]}
+            await client.call("bundle.decide", wire)
+        if not rows:
+            return sessions
         second = await session(
             "Use the skill telcontar:tct-bundles, step 7: the user validated the bundles. Act on "
             "their roles in one plan and apply it, then stop."
         )
-        return [first, second]
+        return [*sessions, second]
 
     async def taxonomy() -> list[dict[str, Any]]:
         made = await session(
@@ -280,11 +366,14 @@ async def clean(
         return [made]
 
     async def filing() -> list[dict[str, Any]]:
-        run_id = (await _job(client, "placement.suggest", {"kb": kb}))["run_id"]
+        if not results.of("filing_run"):  # a run started again goes on with what is already filed
+            suggested = await _job(client, "placement.suggest", {"kb": kb})
+            results.add({"kind": "filing_run", "run_id": suggested["run_id"]})
+        run_id = results.of("filing_run")[-1]["run_id"]
         page = {"kb": kb, "run_id": run_id, "undecided_only": True, "limit": 1}
         sessions: list[dict[str, Any]] = []
-        left = (await client.call("placement.page", page))["total"]
-        while left:
+        left, idle = (await client.call("placement.page", page))["total"], 0
+        while left and idle < 2:
             sessions.append(
                 await session(
                     f"Use the skill telcontar:tct-ventilate, step 3 only, for the run {run_id}. Do "
@@ -292,8 +381,7 @@ async def clean(
                 )
             )
             before, left = left, (await client.call("placement.page", page))["total"]
-            if left >= before:
-                break
+            idle = idle + 1 if left >= before else 0
         rows = (await client.call("placement.page", {"kb": kb, "run_id": run_id, "limit": 5000}))[
             "rows"
         ]
@@ -324,6 +412,9 @@ async def clean(
     await step("taxonomy", taxonomy)
     await step("filing", filing)
     await step("names", names)
+    # Last: the whole text is read once, and only of what stays.
+    await step("tidy", tidy)
+    await step("knowledge", knowledge)
 
 
 async def _plan_of(client: ClientBase, kb: str, run_id: str) -> None:
@@ -354,6 +445,17 @@ def whole(copy: Path, make: Callable[[Path], Any]) -> Path:
     return copy
 
 
+def leftovers(work: Path, sides: list[Path]) -> set[Path]:
+    """What is beside the measured folders, where a session may write its scripts and extracts."""
+    return {p for folder in (work, *sides) for p in folder.iterdir()}
+
+
+def files_of(root: Path) -> dict[str, str]:
+    """The files a session sees in ``root``, without the records of telcontar."""
+    found = (p for p in root.rglob("*") if p.is_file() and ".tct" not in p.parts)
+    return {str(p.relative_to(root)): hash_of(p) for p in found}
+
+
 def without_tct(root: Path, copy: Path) -> Path:
     skip = shutil.ignore_patterns(".tct")
     return whole(copy, lambda part: shutil.copytree(root, part, ignore=skip))
@@ -364,10 +466,14 @@ def _tokens(sessions: list[dict[str, Any]]) -> dict[str, int]:
     return {k: sum(s["tokens"].get(k, 0) for s in sessions) for k in kinds}
 
 
-def report(results: Results, planned: int) -> dict[str, Any]:
-    """The figures of each cell on the questions that every cell answered, so they compare."""
+def report(results: Results, planned: int, budget: float = float("inf")) -> dict[str, Any]:
+    """The figures of each cell on the questions that every cell answered, so they compare. An answer
+    from a run with a larger budget is held to this one: the session never knew its limit."""
     by_cell: dict[str, dict[str, Any]] = {cell: {} for cell in CELLS}
     for row in results.of("answer"):
+        if row["cost_usd"] > budget and not row["failed"]:
+            over = {"failed": "budget", "cost_usd": budget}
+            row = row | over | dict.fromkeys(("right", "stale", "cited"), False)
         by_cell[row["cell"]][row["q"]] = row
     answered_by = [set(rows) for rows in by_cell.values() if rows]
     common = set.intersection(*answered_by) if answered_by else set()
@@ -398,7 +504,10 @@ def report(results: Results, planned: int) -> dict[str, Any]:
             ),
             "tokens": _tokens(sessions),
             "cost_usd": round(cost, 2),
-            "steps": {row["step"]: row["sessions"] for row in steps},
+            "steps": {  # of every run; a row without its step is older than this field
+                row["step"]: sum(s.get("step") == row["step"] for s in sessions) or row["sessions"]
+                for row in steps
+            },
         }
         if priced and {"messy-without", "clean-with"} <= set(cells):
             saved = cells["messy-without"]["cost_usd"] - cells["clean-with"]["cost_usd"]
@@ -416,7 +525,14 @@ def report(results: Results, planned: int) -> dict[str, Any]:
 
 
 async def compare(
-    work: Path, size: str, model: str, count: int, cells: list[str], *, claude: str = "claude"
+    work: Path,
+    size: str,
+    model: str,
+    count: int,
+    cells: list[str],
+    *,
+    budget: float = BUDGET,
+    claude: str = "claude",
 ) -> dict[str, Any]:
     if work.resolve().is_relative_to(REPO_ROOT):
         raise SystemExit("--work must be outside the repository: its CLAUDE.md would load")
@@ -446,12 +562,21 @@ async def compare(
                 else:
 
                     def ask(prompt: str, cwd: Path, **limits: Any) -> Session:
+                        name = f"clean-{len(results.of('clean_session')):02}.jsonl"
                         return run(
-                            prompt, cwd, model=model, home=homes["clean"], claude=claude, **limits
+                            prompt,
+                            cwd,
+                            model=model,
+                            home=homes["clean"],
+                            claude=claude,
+                            transcript=work / "transcripts" / name,
+                            **limits,
                         )
 
                     await clean(client, roots[side], truth["profile"], ask, results, model)
             copies[side] = without_tct(roots[side], work / f"{side[0]}-plain" / "documents")
+            if files_of(roots[side]) != files_of(copies[side]):
+                raise SystemExit(f"{copies[side]} is not the same folder as {roots[side]}")
         have = {(row["cell"], row["q"]) for row in results.of("answer")}
         for question in asked[:count]:
             for cell in cells:  # one after the other: they are timed
@@ -460,24 +585,36 @@ async def compare(
                 side, tools = cell.split("-")
                 root = roots[side] if tools == "with" else copies[side]
                 home = homes[side] if tools == "with" else None
+                beside = [folder.parent for folder in (*roots.values(), *copies.values())]
+                before = leftovers(work, [f for f in beside if f.exists()])
                 said = run(
-                    PROMPT.format(question=question["q"]),
+                    (TOLD if home else "") + PROMPT.format(question=question["q"]),
                     root,
                     model=model,
                     home=home,
                     max_turns=MAX_TURNS,
                     timeout=TIMEOUT,
+                    budget=budget,
                     claude=claude,
+                    transcript=work / "transcripts" / f"{asked.index(question):02}-{cell}.jsonl",
                 )
+                for left in leftovers(work, [f for f in beside if f.exists()]) - before:
+                    if left.name == "transcripts":
+                        continue
+                    shutil.rmtree(left) if left.is_dir() else left.unlink()
                 row = {"kind": "answer", "cell": cell, "q": question["q"], **said.as_dict()}
-                results.add(row | score(question, said.text, root))
+                scores = score(question, said.text, root)
+                if said.failed:  # not finished: a failure, whatever it had written
+                    scores = dict.fromkeys(scores, False)
+                results.add(row | scores)
                 print(f"{cell}: {results.rows[-1]['right']} {question['q']}", file=sys.stderr)
     finally:
         for side in needed:
             env = {**os.environ, "TCT_HOME": str(homes[side])}
             stop = [sys.executable, "-m", "telcontar", "daemon", "--stop"]
             subprocess.run(stop, stdout=subprocess.DEVNULL, env=env)
-    out = {"corpus": f"sirh-{size}", **report(results, len(asked))}
+    out = {"corpus": f"sirh-{size}", **report(results, len(asked), budget)}
+    out["files"] = {side: len(files_of(roots[side])) for side in needed}
     if "clean" in needed:
         out["sources_lost"] = lost(truth, asked, roots["clean"])
     return out
@@ -489,11 +626,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", default="S", choices=["S", "M"])
     parser.add_argument("--model", required=True)
     parser.add_argument("--questions", type=int, default=5, help="how many questions per cell")
-    parser.add_argument("--cells", default=",".join(CELLS), help="some of: " + ", ".join(CELLS))
+    parser.add_argument(
+        "--budget", type=float, default=BUDGET, help="dollars at API prices for one question"
+    )
+    parser.add_argument("--cells", default=",".join(ASKED), help="some of: " + ", ".join(CELLS))
     args = parser.parse_args(argv)
     cells = args.cells.split(",")
     if set(cells) - set(CELLS):
         parser.error("unknown cell")
-    found = asyncio.run(compare(args.work, args.size, args.model, args.questions, cells))
+    found = asyncio.run(
+        compare(args.work, args.size, args.model, args.questions, cells, budget=args.budget)
+    )
     print(json.dumps(found, indent=2, ensure_ascii=False))
     return 0

@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 
 from benchmarks import compare
-from benchmarks.compare import Results, clean, fold, lost, questions, report, score
+from benchmarks.compare import Results, clean, files_of, fold, lost, questions, report, score
 from benchmarks.corpusgen.cache import REPO_ROOT, ensure_corpus, load_ground_truth
-from benchmarks.headless import Session
+from benchmarks.headless import NotMeasured, Session, strays
 from telcontar.core.home import TctHome
 from telcontar.core.userconfig import update_user_config
 from tests.support.corpora import copy_corpus
@@ -77,6 +77,7 @@ async def test_the_cleaning_plays_the_user_and_goes_on_where_it_was(tmp_path: Pa
     copy_corpus(SOURCE, root)
     update_user_config(TctHome(tmp_path / "home"), {"approval": {"mode": "never"}})
     prompts: list[str] = []
+    cut: list[str] = []
     loop = asyncio.get_running_loop()
     results = Results(tmp_path / "results.jsonl")
     async with open_client(tmp_path / "home") as client:
@@ -87,13 +88,14 @@ async def test_the_cleaning_plays_the_user_and_goes_on_where_it_was(tmp_path: Pa
             async def call(method: str, **params: Any) -> Any:
                 return await client.engine.call(method, {"kb": kb, **params}, actor="mcp:model")
 
-            if "tct-bundles, steps 2" in prompt:
+            if "tct-bundles, step 3" in prompt:
                 docs = (await client.call("doc.list", {"kb": kb, "limit": 500}))["items"]
-                family = sorted(
-                    d["doc_id"]
+                versions = sorted(
+                    (d["path"], d["doc_id"])
                     for d in docs
                     if "Atelier formation" in d["path"] and " v" in d["path"]
                 )
+                family = [doc_id for _, doc_id in reversed(versions)]  # the newest is in force
                 roles = ["canonical"] + ["superseded"] * (len(family) - 1)
                 members = [
                     {"doc": d, "role": r, "why": "x"} for d, r in zip(family, roles, strict=True)
@@ -109,10 +111,17 @@ async def test_the_cleaning_plays_the_user_and_goes_on_where_it_was(tmp_path: Pa
 
         def ask(prompt: str, cwd: Path, **limits: Any) -> Session:
             prompts.append(prompt)
+            if "tct-ventilate" in prompt and not cut:  # the plan limit, in the middle of a session
+                cut.append(prompt)
+                limit = NotMeasured("You've hit your 5-hour limit")
+                limit.spent = Session(model="stub", tokens={"output": 1}, cost_usd=0.5)
+                raise limit
             asyncio.run_coroutine_threadsafe(act(prompt), loop).result(120)
             return Session(model="stub", tokens={"output": 1}, cost_usd=1.0)
 
-        await clean(client, root, TRUTH["profile"], ask, results, "stub")
+        with pytest.raises(NotMeasured):
+            await clean(client, root, TRUTH["profile"], ask, results, "stub")
+        await clean(client, root, TRUTH["profile"], ask, Results(results.path), "stub")
         first = len(prompts)
         await clean(client, root, TRUTH["profile"], ask, Results(results.path), "stub")
         kb = (await client.open_kb(root))["kb_id"]
@@ -120,18 +129,29 @@ async def test_the_cleaning_plays_the_user_and_goes_on_where_it_was(tmp_path: Pa
         names = [
             d["path"] for d in (await client.call("doc.list", {"kb": kb, "limit": 500}))["items"]
         ]
-    assert len(prompts) == first == 6  # nothing is done twice
+    results = Results(results.path)
+    assert len(prompts) == first  # nothing is done twice
+    runs = {p.split("for the run ")[1].split(".")[0] for p in prompts if "tct-ventilate" in p}
+    assert len(runs) == 1  # the run that was cut goes on with the same filing
+    cleaning = report(results, 28)["cleaning"]
+    assert cleaning["sessions"] == first and cleaning["cost_usd"] == first - 0.5
+    assert cleaning["steps"]["read"] == 2  # a session that changed nothing gets a second chance
+    assert cleaning["steps"]["filing"] == 3
     assert [row["step"] for row in results.of("clean")] == [
         "duplicates", "read", "bundles", "taxonomy", "filing", "names",
+        "tidy", "knowledge",
     ]  # fmt: skip
+    kept = {Path(name).name for name in files_of(root)}
+    assert not kept & compare.SYSTEM_FILES and not any(name.startswith("~$") for name in kept)
+    assert not any(name.startswith("_archive") for name in names)  # what a bundle replaced is gone
     assert any(name.startswith("Pilotage/") for name in names)
     assert lost(TRUTH, questions(TRUTH), root) == []
-    assert report(results, 28)["cleaning"]["sessions"] == 6
 
 
 STUB = """#!{python}
 import json, os, sys
 sys.stdin.read()
+open("../../notes.txt", "x").close()  # fails when the last session left its own
 servers = json.loads(sys.argv[sys.argv.index("--mcp-config") + 1])["mcpServers"]
 with open({log!r}, "a") as log:
     log.write(json.dumps([sorted(servers), os.getcwd()]) + "\\n")
@@ -139,7 +159,7 @@ found = [{{"name": name, "status": "connected"}} for name in servers]
 print(json.dumps({{"type": "system", "subtype": "init", "mcp_servers": found, "model": "stub",
                   "claude_code_version": "0"}}))
 print(json.dumps({{"type": "result", "subtype": "success", "is_error": False, "num_turns": 1,
-                  "result": "REPONSE: avril 2027\\nSOURCES: x", "total_cost_usd": 0.5,
+                  "result": "REPONSE: avril 2027\\nSOURCES: x", "total_cost_usd": 0.05,
                   "usage": {{"input_tokens": 3, "output_tokens": 2}}}}))
 """
 
@@ -166,6 +186,8 @@ async def test_a_run_started_again_repeats_nothing(
     plain = Path(sessions[0][1])
     assert not (plain / ".tct").exists() and (Path(sessions[1][1]) / ".tct").exists()
     assert found["questions"] == 2 and found["planned"] == 28
+    kept = sorted(p.name for p in (work / "transcripts").iterdir())
+    assert kept[0] == "00-messy-with.jsonl" and len(kept) == 4
     assert found["cells"]["messy-with"]["right"] == 1
     assert found["cells"]["messy-without"]["tokens"]["fresh"] == 6
 
@@ -191,6 +213,8 @@ def test_the_report_compares_only_what_every_cell_answered(tmp_path: Path) -> No
             )  # fmt: skip
     found = report(results, 28)
     assert found["questions"] == 1 and found["cleaning"]["paid_back_after"] == 3
+    held = report(results, 28, 0.9)["cells"]["clean-with"]  # it had cost 1.0
+    assert (held["right"], held["not_finished"], held["cost_usd"]) == (0, 1, 0.9)
     assert (found["cleaning"]["cost_usd"], found["cleaning"]["seconds"]) == (6.0, 9)
     pairs = found["messy_without_against_clean_with"]
     assert pairs == {"both": 0, "only_without": 0, "only_with": 1, "none": 0}
@@ -237,3 +261,28 @@ async def test_a_folder_holds_one_model_and_no_half_copy(tmp_path: Path) -> None
         compare.whole(tmp_path / "copy", half)
     assert not (tmp_path / "copy").exists()
     assert compare.whole(tmp_path / "copy", Path.mkdir).is_dir()
+
+
+def test_what_a_session_leaves_in_the_shared_folder_is_found(tmp_path: Path) -> None:
+    before = {tmp_path / "old.py"}
+    for name in ("old.py", "x.py", "x_42.py", "of-another-program"):
+        (tmp_path / name).write_text("")
+    said = [f"cat > {tmp_path}/x.py; cat {tmp_path}/old.py > {tmp_path}/x_$$.py"]
+    assert [p.name for p in strays(said, before, tmp_path)] == ["x.py", "x_42.py"]
+
+
+async def test_a_question_that_reaches_its_budget_has_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[float] = []
+
+    def stopped(*_: Any, budget: float, **__: Any) -> Session:
+        seen.append(budget)
+        text = "REPONSE: avril 2027\nSOURCES: x"
+        return Session(text=text, model="stub", cost_usd=budget, failed="budget")
+
+    monkeypatch.setattr(compare, "run", stopped)
+    found = await compare.compare(tmp_path / "w", "S", "stub", 1, ["messy-without"], budget=0.2)
+    cell = found["cells"]["messy-without"]
+    assert seen == [0.2] and (cell["right"], cell["not_finished"]) == (0, 1)
+    assert cell["cost_usd"] == 0.2  # it was paid

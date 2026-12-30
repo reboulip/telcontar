@@ -731,39 +731,56 @@ On M there are about 6,000 candidate groups, and all 53 planted contradictions a
 
 ### Comparison benchmark
 
-`… compare --work DIR --model MODEL [--size S|M] [--questions N] [--cells …]` (defaults `S`, 5 questions, all
-cells; BL49) asks Claude Code the same questions with and without telcontar. There are four cells: a messy
-`sirh` folder or the same folder cleaned with telcontar, each without or with telcontar. "With" adds the MCP
-server and the skills; "without" works on a copy that has no `.tct`. Every cell gets the same model, prompt
-and built-in tools, and one new session for each question.
+`… compare --work DIR --model MODEL [--size S|M] [--questions N] [--budget USD] [--cells …]` (defaults `S`, 5
+questions, $0.10 a question; BL49) asks Claude Code the same questions with and without telcontar, on a messy
+`sirh` folder and on the same folder cleaned with telcontar. "With" adds the MCP server and the skills, and one
+sentence that says the folder is a base; "without" works on a copy that has no `.tct`. Every cell gets the same
+model, prompt and built-in tools (tool search and skills included), and one new session for each question.
 
-- **Questions.** On `sirh` S, 28: 24 facts, and 4 "which file is the version in force?".
+- **Cells.** `messy-without`, `clean-without` and `clean-with` by default. `messy-with` is not asked unless
+  `--cells` names it: telcontar on a base it has not read finds little.
+- **Questions.** 28 on `sirh` S: 24 facts, and 4 "which file is the version in force?". 70 on M, of which the
+  first 28 were asked.
 - **Cleaning.** By the skills, never from the ground truth: exact duplicates to the trash, analysis at `L2`,
-  bundles of versions, taxonomy, filing and naming. The harness plays the user and accepts every proposal
-  unchanged.
+  bundles of versions, taxonomy, filing, naming, useless files to the trash (`tidy`: system files, and what a
+  bundle calls replaced or repeated), then analysis at `L3` (`knowledge`), the only depth that fills the graph.
+  The harness plays the user and accepts every proposal unchanged.
 - **Score**, from the ground truth only: right answer, replaced value given, source file cited (by its bytes,
-  whatever its name is now). The report compares the cells on the questions that all of them answered, with
-  time, tokens and the API equivalent cost. It also gives the cost of the cleaning, and the sources that the
-  cleaned folder lost.
-- **Resume.** Each session goes to `DIR/results.jsonl`, so a run that stops goes on. `DIR` must be outside the
-  repository. The sessions count on the Claude plan of the person who runs it.
+  whatever its name is now). The report compares the cells on the questions that all of them answered. It also
+  gives the cost of the cleaning, and the questions whose source the cleaned folder lost.
+- **Budget.** `--budget` caps one question, at API prices. A session that reaches it, the turn limit or the time
+  limit is a wrong answer. A Sonnet question costs about $0.20: give a larger budget for that model.
+- **Resume.** Each session goes to `DIR/results.jsonl`, so a run that stops (plan limit) goes on with the same
+  command. `DIR` must be outside the repository. The sessions count on the Claude plan of the person who runs it.
+- **Profile.** `… profile --work DIR [--sessions]` reads the transcripts kept in `DIR/transcripts` and says where
+  the tokens and the time went. No model runs.
 
-**Limits:** a synthetic corpus of this project, short questions in French, a cleaning at `L2` only, and every
-proposal accepted.
+**Result, 2026-12-30** (28 questions, one pass; costs are API equivalents):
 
-**Pilot, 2026-12-28** (`sirh` S, `claude-sonnet-5-6`, 4 questions of 28: the plan limit stopped the fifth). Too
-few questions to conclude. All 16 answers were right and cited the source.
+| Base and model | Cell | Right | Replaced value | Median time | Tokens, cache included | Cost |
+|---|---|---|---|---|---|---|
+| S, Haiku 5.5 | messy, without | 24 | 2 | 30.8 s | 9.5 M | $0.48 |
+| | clean, without | 26 | 1 | 36.5 s | 11.2 M | $0.49 |
+| | clean, with | 26 | 0 | 13.0 s | 4.3 M | $0.22 |
+| S, Sonnet 5.6 | messy, without | 26 | 0 | 28.2 s | 5.1 M | $4.68 |
+| | clean, without | 28 | 0 | 29.4 s | 5.6 M | $4.72 |
+| | clean, with | 28 | 0 | 16.6 s | 5.0 M | $5.32 |
+| M, Haiku 5.5 | messy, without | 15 | 4 | 51.9 s | 17.1 M | $0.69 |
+| | clean, without | 14 | 1 | 66.7 s | 21.5 M | $0.70 |
+| | clean, with | 17 | 1 | 22.6 s | 9.0 M | $0.43 |
 
-| Cell | Median time | Tokens, cache included | API equivalent |
-|---|---|---|---|
-| messy, without telcontar | 24 s | 476,000 | $0.56 |
-| messy, with telcontar | 28 s | 1,560,000 | $0.82 |
-| clean, without telcontar | 34 s | 768,000 | $0.69 |
-| clean, with telcontar | 16 s | 831,000 | $0.67 |
+`messy-with`: 11 of 28 (S, Haiku), 20 of 28 (S, Sonnet), 3 of 22 (M, Haiku, stopped). The cleaning cost $8.70 and
+34 minutes on S (Sonnet for `L2` to naming, Haiku for `L3`), $44.76 and 7 hours on M (Haiku).
 
-The cleaning took 9 sessions, 13 minutes and $6.75, and lost no source. On these questions it does not pay for
-itself: the answers on the clean folder cost more. A test suite ran during the cleaning, not during the
-questions. The full S and the M base are not measured.
+- Telcontar halves the time of an answer, and its cost with Haiku. The gaps in right answers on clean bases are too
+  small for one pass of 28 questions.
+- On M the cleaning lost documents: of the 379 that the bundles called superseded, 251 were still valid (same title,
+  other date), and 5 of the 28 questions lost their source. The harness accepted each proposal and used the trash
+  where the skill archives.
+- Full-text search matches exact words only (`badgeuse` misses `badgeuses`), a hit on a fragment has no text, and a
+  document enters the full-text index only once something reads it (84 of 1,920 on the messy M).
+
+**Limits:** a synthetic corpus of this project, short questions in French, one pass, every proposal accepted.
 
 ## Gates
 

@@ -80,9 +80,11 @@ def test_a_session_that_looks_at_the_answers_is_not_counted() -> None:
 
 def test_an_unfinished_session_is_a_result_but_an_error_is_not() -> None:
     assert headless.parse(lines({}, "error_max_turns", True), set()).failed == "turns"
+    assert headless.parse(lines({}, "error_max_budget_usd", True), set()).failed == "budget"
     assert headless.parse(lines({}, end=False), set()).failed == "timeout"
-    with pytest.raises(headless.NotMeasured, match="done"):  # a plan limit, the network
+    with pytest.raises(headless.NotMeasured, match="done") as stopped:  # a plan limit, the network
         headless.parse(lines({}, is_error=True), set())
+    assert stopped.value.spent and stopped.value.spent.cost_usd == 0.5  # the plan has paid for it
     with pytest.raises(headless.NotMeasured, match="did not start"):
         headless.parse(["Invalid API key"], set())
 
@@ -110,3 +112,10 @@ def test_the_child_gets_its_own_setup_and_no_variable_of_the_parent(
     assert "--strict-mcp-config" in argv and argv[argv.index("--setting-sources") + 1] == "project"
     config = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]
     assert config["telcontar"]["env"]["TCT_HOME"] == str(home)
+
+
+def test_a_session_that_ends_in_two_parts_counts_both() -> None:
+    whole = lines({})
+    one, two = headless.parse(whole, set()), headless.parse([*whole, whole[-1]], set())
+    assert (two.turns, two.tokens["output"]) == (2 * one.turns, 2 * one.tokens["output"])
+    assert two.cost_usd == one.cost_usd  # a running total
