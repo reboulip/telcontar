@@ -48,3 +48,23 @@ async def test_a_section_is_accepted_or_written_again_after_a_comment(
     # the user accepts the words they read, not those written since
     late = await client.call("sheet.decide", {"kb": kb, "decisions": [careful]})
     assert (late["saved"], late["dropped"]) == (0, ["careful"])
+
+
+async def test_a_decision_holds_on_a_part_edited_by_hand_however_long(
+    client: InProcessClient,  # noqa: F811
+    kb: str,  # noqa: F811
+) -> None:
+    first = await sample(client, kb)
+    await save(client, kb, first["session_id"], sections=[section("purpose", "## P\nRun it.")])
+    readme = root_of(client, kb) / "README.md"
+    readme.write_text(readme.read_text("utf-8").replace("Run it.", "Run it. " * 900), "utf-8")
+    text = (await client.call("sheet.review", {"kb": kb}))["rows"][0]["text"]
+    assert len(text) > 4000
+    asked = {"name": "purpose", "text": text, "comment": "Too long."}
+    await client.call("sheet.decide", {"kb": kb, "decisions": [asked]})
+    row = (await client.call("sheet.review", {"kb": kb}))["rows"][0]
+    assert (row["decided"], row["comment"]) == ("commented", "Too long.")
+
+    # a model that had not read the comment yet is told of it when its words replace the part
+    saved = await save(client, kb, first["session_id"], sections=[section("purpose", "Short.")])
+    assert saved["replaced_comments"] == [{"name": "purpose", "comment": "Too long."}]

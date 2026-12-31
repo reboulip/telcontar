@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
 import { Markdown } from "../shared/Markdown.jsx";
 
@@ -10,6 +10,10 @@ export function SheetReview({ view }) {
   const [comment, setComment] = useState("");
   const [seen, setSeen] = useState(""); // the message of the act before: not said again while one writes
   const title = useRef(null);
+  const box = useRef(null);
+  useEffect(() => {
+    if (writing) box.current?.focus();
+  }, [writing]);
   const say = translator(envelope.lang);
   const t = (key, values) => say(`sheet.${key}`, values);
   const rows = envelope.data.rows;
@@ -24,8 +28,10 @@ export function SheetReview({ view }) {
     if (!next || missed(next)) return;
     setWriting(null);
     title.current?.focus(); // the buttons clicked are gone
-    if (words) tell(t("told_comment", { section: t(chosen[0].name), comment: words }));
-    else if (next.data.rows.every((row) => row.decided)) tell(t("told_done"));
+    const again = next.data.rows.filter((row) => row.decided === "commented");
+    // the app keeps one message: it holds every comment
+    if (words) tell(again.map((row) => t("told_comment", { section: t(row.name), comment: row.comment })).join("\n"));
+    else if (next.data.rows.every((row) => row.decided === "confirmed")) tell(t("told_done"));
   };
   const write = (row) => {
     setWriting(row.name);
@@ -55,7 +61,7 @@ export function SheetReview({ view }) {
               rows={3}
               maxLength={2000}
               data-testid="comment"
-              ref={(box) => box && document.activeElement !== box && !comment && box.focus()}
+              ref={box}
               value={comment}
               onInput={(event) => setComment(event.currentTarget.value)}
             />
@@ -72,11 +78,11 @@ export function SheetReview({ view }) {
       ) : (
         <div class="actions">
           {row.decided !== "confirmed" && (
-            <button type="button" data-testid={`accept-${row.name}`} aria-label={`${t("accept")} ${t(row.name)}`} disabled={busy} onClick={() => decide([row])}>
+            <button type="button" data-testid={`accept-${row.name}`} aria-label={`${t("accept")} ${t(row.name)}`} disabled={busy || writing} onClick={() => decide([row])}>
               {t("accept")}
             </button>
           )}
-          <button type="button" data-testid={`comment-${row.name}`} aria-label={`${t("comment")} ${t(row.name)}`} disabled={busy} onClick={() => write(row)}>
+          <button type="button" data-testid={`comment-${row.name}`} aria-label={`${t("comment")} ${t(row.name)}`} disabled={busy || writing} onClick={() => write(row)}>
             {t("comment")}
           </button>
         </div>

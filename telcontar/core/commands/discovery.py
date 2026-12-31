@@ -314,7 +314,7 @@ class SectionItem(BaseModel):
     name: str = Field(
         max_length=50,
         description="; ".join(f"`{name}`: {what}" for name, what in GUIDE.items())
-        + ". An older sheet can hold other names: move what is useful, then send them with no text.",
+        + ". An older sheet can hold other names: move what is useful, then send them with no text (one the user confirmed stays).",
     )
     text: str = Field(
         max_length=4000,
@@ -358,6 +358,8 @@ class SaveResult(BaseModel):
     sections: list[SavedSection]
     dropped: list[str]
     """Items a model sent over what the user confirmed: left out."""
+    replaced_comments: list[SectionComment] = Field(default_factory=list)
+    """What the user had asked about the sections written now: the new words must answer it."""
     readme: str
     readme_hint: str | None = None
     """Why README.md was left alone, for the user. A model never edits README.md itself."""
@@ -432,7 +434,8 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
         )
         dropped: list[str] = []
         saved_h = _save_hypotheses(session, params, who, now, dropped)
-        sheet_version = _save_sections(kb, ctx, params, who, now, session_id, dropped)
+        answered: list[SectionComment] = []
+        sheet_version = _save_sections(kb, ctx, params, who, now, session_id, dropped, answered)
         for round_ in session["rounds"]:
             for pick in round_["picks"]:
                 if pick["doc_id"] in params.read:
@@ -468,6 +471,7 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
             SavedSection(name=s.name, changed=s.name not in dropped) for s in params.sections
         ],
         dropped=dropped,
+        replaced_comments=answered,
         readme=readme,
         readme_hint=(
             f"{README_NOTES[readme]} Tell the user. Never edit README.md yourself."
@@ -531,6 +535,7 @@ def _save_sections(
     now: str,
     session_id: str,
     dropped: list[str],
+    answered: list[SectionComment],
 ) -> int | None:
     if not params.sections:
         return None
@@ -554,6 +559,8 @@ def _save_sections(
         )
         if existing is not None and not human and existing.text == written.text:
             written.comment = existing.comment  # not written again yet
+        elif existing is not None and existing.comment:
+            answered.append(SectionComment(name=item.name, comment=existing.comment))
         if existing is None or existing.model_copy(update={"at": now}) != written:
             by_name[item.name] = written  # the same words again keep their date: no new version
     merged = IdentitySheet(sections=[by_name[n] for n in SECTION_NAMES if n in by_name])

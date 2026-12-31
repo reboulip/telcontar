@@ -8,5 +8,8 @@
   "waits": "Der Plan wartet auf der Seite „Pläne“.",
   "undone": "Rückgängig gemacht: Die Dateien sind wieder an ihrem Platz.",
   "kept_elsewhere": "{count} {count:Datei bleibt|Dateien bleiben} an ihrem Platz: Ein anderes Bündel behält sie.",
-  "told": "telcontar verschiebt die Dateien (Plan {plan}): Mach keinen weiteren Plan für diese Bündel."
+  "told": "telcontar verschiebt die Dateien (Plan {plan}): Mach keinen weiteren Plan für diese Bündel.",
+  "done_but": "Fertig, außer {count} {count:Datei, die|Dateien, die} nicht verschoben {count:wurde|wurden}. Vielleicht nutzt {count:sie|sie} ein anderes Programm.",
+  "undone_but": "Rückgängig gemacht, außer {count} {count:Datei, die nicht zurückkam|Dateien, die nicht zurückkamen}.",
+  "lead_gone": "{count} {count:Datei bleibt|Dateien bleiben} an ihrem Ort: Das zu lesende Dokument ist nicht mehr da."
 }

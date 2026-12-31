@@ -48,10 +48,11 @@ export function BundleCompare({ transport, moves }) {
   };
   const waits = data.status === "proposed";
   const changed = Object.keys(picked).length > 0;
-  // what validating moves: by the roles on screen; `gone` and the old versions already archived do not
+  // what validating moves: by the roles on screen; `gone`, the old versions already
+  // archived and what another bundle keeps do not
   const going = (name) =>
     data.members.filter(
-      (m) => role(m) === name && m.action !== "gone" && !(name === "superseded" && m.role === name && m.action === "keep"),
+      (m) => role(m) === name && m.action !== "gone" && !(m.role === name && m.action === "keep"),
     ).length;
   const [trash, archive] = [going("duplicate"), going("superseded")];
   const left = data.status === "validated" && trash + archive > 0; // validated before, or undone: its files wait
@@ -169,7 +170,7 @@ export function BundleCompare({ transport, moves }) {
         {button("validate", "validated", "yes")}
         {button("reject", "rejected", "no")}
         <span hidden={!changed || !waits}>{button("save", data.status)}</span>
-        {(waits || changed || left) && (
+        {(data.status !== "validated" || changed || left) && (
           <p class="aside">
             <Going say={say} trash={trash} archive={archive} />
           </p>

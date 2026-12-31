@@ -8,5 +8,8 @@
   "waits": "The plan waits on the Plans page.",
   "undone": "Undone: the files are back in their place.",
   "kept_elsewhere": "{count} {count:file stays|files stay} in place: another bundle keeps {count:it|them}.",
-  "told": "telcontar moves the files (plan {plan}): make no other plan for these bundles."
+  "told": "telcontar moves the files (plan {plan}): make no other plan for these bundles.",
+  "done_but": "Done, except {count} {count:file that|files that} did not move. Another program may be using {count:it|them}.",
+  "undone_but": "Undone, except {count} {count:file that|files that} did not come back.",
+  "lead_gone": "{count} {count:file stays|files stay} in place: the document to read is no longer there."
 }

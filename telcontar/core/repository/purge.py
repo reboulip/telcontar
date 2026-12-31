@@ -42,6 +42,11 @@ def purge_batch(layout: Layout, name: str) -> int:
             "List the batches with `tct purge --list`.",
         )
     count = count_files(layout, name)
+    # The list of the batch goes last: a file in use can stop this half way, and what is left must
+    # keep its date and its way back.
+    for entry in path.iterdir():
+        if entry.is_dir() and not entry.is_symlink() and not entry.is_junction():
+            shutil.rmtree(entry, onexc=_clear_read_only)
     shutil.rmtree(path, onexc=_clear_read_only)
     return count
 

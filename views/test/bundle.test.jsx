@@ -117,4 +117,21 @@ describe("a validated bundle moves its files", () => {
     await waitFor(() => expect(screen.getByTestId("moved").textContent).toMatch(/waits on the Plans page.*2 files stay/));
     expect(screen.queryByTestId("undo")).toBeNull();
   });
+
+  it("says how many files stayed when some could not move", async () => {
+    const moves = start({ plan_id: "P", job_id: "J", trashed: 3, archived: 0, kept_elsewhere: 0 });
+    moves.follow.mockResolvedValue({ counts: { done: 1, skipped: 0, failed: 2 } });
+    moves.undo.mockResolvedValue({ counts: { reverted: 0, kept: 1 } });
+    await waitFor(() => screen.getByTestId("validate"));
+    fireEvent.click(screen.getByTestId("validate"));
+    await waitFor(() => expect(screen.getByTestId("moved").textContent).toContain("except 2 files that did not move"));
+    fireEvent.click(screen.getByTestId("undo"));
+    await waitFor(() => expect(screen.getByTestId("moved").textContent).toContain("except 1 file that did not come back"));
+  });
+
+  it("says what validating a rejected bundle moves", async () => {
+    start({}, { ...data, status: "rejected" });
+    await waitFor(() => screen.getByTestId("validate"));
+    screen.getByText(/the files move at once|No file/);
+  });
 });

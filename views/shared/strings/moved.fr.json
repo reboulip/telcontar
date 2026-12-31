@@ -8,5 +8,8 @@
   "waits": "Le plan attend dans la page Plans.",
   "undone": "Annulé : les fichiers sont revenus à leur place.",
   "kept_elsewhere": "{count} {count:fichier reste|fichiers restent} en place : un autre lot {count:le|les} garde.",
-  "told": "telcontar range les fichiers (plan {plan}) : ne fais pas d'autre plan pour ces lots."
+  "told": "telcontar range les fichiers (plan {plan}) : ne fais pas d'autre plan pour ces lots.",
+  "done_but": "Fait, sauf pour {count} {count:fichier, resté|fichiers, restés} en place. Un autre programme {count:l'utilise|les utilise} peut-être.",
+  "undone_but": "Annulé, sauf pour {count} {count:fichier, qui n'est pas revenu|fichiers, qui ne sont pas revenus} à {count:sa|leur} place.",
+  "lead_gone": "{count} {count:fichier reste|fichiers restent} en place : le document à lire n'est plus là."
 }

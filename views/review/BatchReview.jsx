@@ -14,13 +14,14 @@ const PAGE = 200;
 // `data` is the result of review.get: the least sure rows first. The page groups them by what is
 // proposed, so that one tick answers for a whole group. A gesture on a row only ticks it: the one
 // button at the bottom saves. The app gives `open` (shows one bundle) and `moves` (Moved.jsx).
-export function BatchReview({ transport, open: openOne, moves }) {
+// It gives `kept` too, where the ticks wait while the user compares one bundle.
+export function BatchReview({ transport, open: openOne, moves, kept = {} }) {
   const view = useView(transport);
   const { envelope, message, busy: saving, act, tell, reload } = view;
   const moved = useMoved(moves, reload);
   const busy = saving || moved.moving;
-  const [ticks, setTicks] = useState(null); // null: what the list preselects
-  const [picks, setPicks] = useState({}); // the values chosen instead of the proposals
+  const [ticks, setTicks] = useState(kept.ticks ?? null); // null: what the list preselects
+  const [picks, setPicks] = useState(kept.picks ?? {}); // the values chosen instead of the proposals
   const [held, setHeld] = useState(null); // the list as it was at the first gesture: no row moves under the hand
 
   if (!envelope) return <Waiting message={message} />;
@@ -48,6 +49,7 @@ export function BatchReview({ transport, open: openOne, moves }) {
   const gesture = (nextTicks, nextPicks = picks) => {
     setTicks(nextTicks);
     setPicks(nextPicks);
+    Object.assign(kept, { ticks: nextTicks, picks: nextPicks });
     setHeld(nextTicks.size || Object.keys(nextPicks).length ? data : null);
   };
   const toggle = (rows, on) => {
@@ -65,7 +67,7 @@ export function BatchReview({ transport, open: openOne, moves }) {
   const confirm = async () => {
     const decisions = chosen.map((row) => {
       const value = valueOf(row); // always sent: the server records what was on screen
-      return { doc_id: row.doc_id, action: !row.decided && value === row.proposal?.value ? "accept" : "change", value };
+      return { doc_id: row.doc_id, action: !row.decided && value === row.proposal?.value ? "accept" : "change", value, seen: row.seen ?? undefined };
     });
     // The server leaves out a decision whose proposal changed since: the row comes back as it was.
     const lost = (next) =>
@@ -80,6 +82,7 @@ export function BatchReview({ transport, open: openOne, moves }) {
     if (!next) return;
     setTicks(null);
     setPicks({});
+    Object.assign(kept, { ticks: null, picks: {} });
     setHeld(null);
     if (bundles) moved.start(next.then);
     const count = decisions.length - lost(next);

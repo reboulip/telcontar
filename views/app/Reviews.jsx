@@ -6,6 +6,7 @@ import { Star, Waiting } from "../shared/parts.jsx";
 import { ByHand } from "./ByHand.jsx";
 import { followJob } from "./jobs.js";
 import { Opened } from "./Opened.jsx";
+import { talkOf } from "./talk.js";
 
 // Route object: `hand`, or <view>-<id> for the views this screen opens.
 const OPENERS = { review: BatchReview, capitalisation: BatchReview, bundles: BatchReview, sheet: BatchReview, bundle: BundleCompare };
@@ -27,7 +28,7 @@ export function Reviews(props) {
   const one = view === "bundle"; // it goes back to the list of the bundles
   return (
     <Opened t={t} navigate={navigate} to={t(one ? "app.review_bundles" : "app.reviews")} obj={one ? "bundles-current" : ""}>
-      {View ? <View key={route.obj} transport={session.view(view, id, kb)} open={open} moves={moves} /> : <ByHand {...props} />}
+      {View ? <View key={route.obj} transport={session.view(view, id, kb)} open={open} moves={moves} kept={view === "bundles" ? talkOf(session, kb).bundles : undefined} /> : <ByHand {...props} />}
     </Opened>
   );
 }

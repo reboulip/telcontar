@@ -57,3 +57,24 @@ async def test_only_what_is_over_the_limit_is_offered_and_deleted(
     assert (await client.call("trash.remind", {"kb": kb, "days": 0})) == {"days": 0}
     assert (await client.call("trash.old", {"kb": kb}))["batches"] == []
     assert "remind_days = 0" in base_of(client, kb).layout.kb_toml.read_text("utf-8")
+
+
+async def test_what_a_file_in_use_leaves_is_still_offered(
+    client: InProcessClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    put(tmp_path / "base", "in/a.txt", "the text of a")
+    kb = await start(client, tmp_path / "base")
+    await scan_result(client, kb)
+    now = client.engine.clock
+    old = await trashed(client, kb, "in/a.txt")
+    monkeypatch.setattr(client.engine, "clock", lambda: now() + timedelta(days=61))
+
+    def in_use(path: Path, **_: object) -> None:
+        raise PermissionError(f"{path} is open")
+
+    with monkeypatch.context() as held:
+        held.setattr("telcontar.core.repository.purge.shutil.rmtree", in_use)
+        with pytest.raises((PermissionError, TctError)):
+            await client.call("trash.empty_old", {"kb": kb, "batches": [old]})
+    assert (base_of(client, kb).layout.bin / old / "manifest.json").is_file()
+    assert (await client.call("trash.old", {"kb": kb}))["batches"] == [old]

@@ -67,9 +67,7 @@ class SheetDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(max_length=50)
-    text: str = Field(
-        max_length=4000, description="The words on screen: other words are not decided."
-    )
+    text: str = Field(description="The words on screen: other words are not decided.")
     comment: str = Field(
         default="", max_length=2000, description="What to write again. Empty: accepted."
     )
@@ -97,6 +95,14 @@ def sheet_decide(ctx: CallContext, params: SheetDecideParams) -> SheetDecided:
     now = to_iso(ctx.now())
     dropped: list[str] = []
     with ctx.write_lock():
+        # What the user wrote in README.md first: an edit read back later would undo a decision.
+        render_readme(kb, actor=ctx.actor, now=now)
+        if inspect(kb).state == "edited":
+            raise TctError(
+                ErrorCode.write_refused,
+                "README.md changed and is open in another program",
+                "Close it, then answer again.",
+            )
         sheet = _shown(kb)
         by_name = {s.name: s for s in sheet.sections}
         for item in params.decisions:

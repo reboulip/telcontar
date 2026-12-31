@@ -184,10 +184,14 @@ def _purge(ctx: CallContext, names: list[str]) -> TrashPurgeResult:
     files = 0
     try:
         for name in names:
-            files += purge_batch(kb.layout, name)
+            before = count_files(kb.layout, name)
+            try:
+                purge_batch(kb.layout, name)
+            finally:
+                files += before - count_files(kb.layout, name)
             purged.append(name)
     finally:  # a file in use can stop it half way: what is gone is still in the history
-        if purged:
+        if files or purged:
             kb.history.append(
                 "trash.purged",
                 actor=ctx.actor,

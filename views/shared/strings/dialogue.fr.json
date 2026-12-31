@@ -59,5 +59,6 @@
   "past": "Conversations passées",
   "older": "Plus anciennes ({count})",
   "fresh": "En commencer une nouvelle",
-  "start": "Demander à l'assistant"
+  "start": "Demander à l'assistant",
+  "open_sheet": "Lire la fiche de la base"
 }

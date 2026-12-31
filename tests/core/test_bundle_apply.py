@@ -132,3 +132,34 @@ async def test_always_asks_and_a_model_moves_nothing(client: InProcessClient, kb
     with pytest.raises(TctError) as caught:
         await client.engine.call("bundle.apply", {"kb": kb, "bundle_id": note}, actor="mcp:test")
     assert caught.value.code == ErrorCode.approval_required
+
+
+async def test_a_bundle_changed_since_it_was_shown_is_not_validated(
+    client: InProcessClient, kb: str
+) -> None:
+    before = left(client, kb)
+    note = await proposed(client, kb, note_bundle())
+    row = (await client.call("bundle.review", {"kb": kb}))["rows"][0]
+    wider = note_bundle()
+    wider["members"].append({"doc": "in/plan v2.txt", "role": "duplicate"})
+    await proposed(client, kb, {**wider, "bundle_id": note})
+    answer = {"doc_id": note, "action": "accept", "value": "validated", "seen": row["seen"]}
+    then = await act(client, kb, "bundles", "current", "decide", decisions=[answer])
+    assert then["plan_id"] is None and left(client, kb) == before
+    answer["seen"] = (await client.call("bundle.review", {"kb": kb}))["rows"][0]["seen"]
+    then = await act(client, kb, "bundles", "current", "decide", decisions=[answer])
+    assert then["trashed"] == 2
+
+
+@pytest.mark.parametrize("mode", ["never", "policy"])
+async def test_the_last_copy_never_goes_to_the_trash(
+    client: InProcessClient, kb: str, mode: str
+) -> None:
+    client.engine.config = UserConfig.model_validate({"approval": {"mode": mode}})
+    note = await proposed(client, kb, note_bundle())
+    (base_of(client, kb).root / "in/note.txt").unlink()  # by hand, and no scan since
+    shown = await client.call("bundle.get", {"kb": kb, "bundle_id": note})
+    assert {m["action"] for m in shown["members"]} == {"keep"}
+    then = await act(client, kb, "bundle", note, "save", status="validated")
+    assert (then["plan_id"], then["lead_gone"]) == (None, 1)
+    assert "in/note copy.txt" in left(client, kb)
