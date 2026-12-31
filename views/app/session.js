@@ -32,7 +32,27 @@ export async function openSession({ location, history, fetch, storage }) {
     storage.setItem(KEY, token);
     storage.setItem(RENEW, body.window);
   }
-  const renew = () => start({ "X-Tct-Token": storage.getItem(RENEW) || "" }, {});
+  // The token that renews outlives the daemon: it goes only to a program that proves it knows it already,
+  // not to one that took the port of a daemon that stopped.
+  async function checked() {
+    const held = storage.getItem(RENEW) || "";
+    const [payload, signature] = held.split(".");
+    if (!signature) throw fail({ code: "bad_token", message: "No session." }, 403);
+    const nonce = crypto.randomUUID();
+    const response = await fetch("/api/prove", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payload, nonce }),
+    });
+    const { proof = "" } = await response.json();
+    const bytes = (text) => new TextEncoder().encode(text);
+    const key = await crypto.subtle.importKey("raw", bytes(signature), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const wanted = new Uint8Array(await crypto.subtle.sign("HMAC", key, bytes(nonce)));
+    if (proof !== Array.from(wanted, (byte) => byte.toString(16).padStart(2, "0")).join(""))
+      throw fail({ code: "bad_token", message: "Not the daemon that opened this session." }, 403);
+    return held;
+  }
+  const renew = async () => start({ "X-Tct-Token": await checked() }, {});
   if (code) {
     try {
       await start({}, { code });
@@ -73,7 +93,7 @@ export async function openSession({ location, history, fetch, storage }) {
   async function nextAddress() {
     const response = await fetch("/api/window", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Tct-Token": storage.getItem(RENEW) },
+      headers: { "Content-Type": "application/json", "X-Tct-Token": await checked() },
     });
     const body = await response.json();
     if (!response.ok) throw fail(body, response.status);

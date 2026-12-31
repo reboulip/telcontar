@@ -17,7 +17,6 @@
   "validate": "Bestätigen",
   "reject": "Ablehnen",
   "saved": "Gespeichert.",
-  "by_plan": "Jetzt wird nichts verschoben. Das geschieht später in einem Plan, den Sie genehmigen.",
   "relations": "Warum telcontar sie zusammenfasst",
   "DUPLICATE_OF": "ist eine Kopie von",
   "VERSION_OF": "ist eine Fassung von",
@@ -32,5 +31,7 @@
   "settle": "Entscheiden",
   "withheld": "Der Text dieser Basis wird nicht an den Assistenten gesendet. Öffnen Sie die Ansicht über einen Browser-Link oder ein Terminal.",
   "which": "Welches Dokument ist zu lesen?",
-  "settled": "Ihre Entscheidung"
+  "settled": "Ihre Entscheidung",
+  "move": "Dateien verschieben",
+  "gone": "ist nicht mehr an diesem Platz"
 }

@@ -1,0 +1,12 @@
+{
+  "on_validate": "Wenn Sie bestätigen, werden die Dateien sofort verschoben.",
+  "nothing": "Keine Datei wird verschoben.",
+  "moving": "Die Dateien werden verschoben.",
+  "done": "Erledigt.",
+  "trash": "{count} {count:Kopie|Kopien} in den Papierkorb.",
+  "archive": "{count} alte {count:Version|Versionen} ins Archiv.",
+  "waits": "Der Plan wartet unter den Plänen auf Ihre Genehmigung.",
+  "undone": "Rückgängig gemacht: Die Dateien sind wieder an ihrem Platz.",
+  "kept_elsewhere": "{count} {count:Datei bleibt|Dateien bleiben} an ihrem Platz: Ein anderes Bündel behält sie.",
+  "told": "telcontar verschiebt die Dateien (Plan {plan}): Mach keinen weiteren Plan für diese Bündel."
+}

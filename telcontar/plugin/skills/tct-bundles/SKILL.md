@@ -1,6 +1,6 @@
 ---
 name: tct-bundles
-description: Gather the documents of a telcontar knowledge base that are about one subject, say which one to read, which are old versions or copies, and surface what they contradict. Use it when the user wants related documents grouped, versions sorted out, or runs the `bundles` prompt. Nothing moves until the user approves a plan.
+description: Gather the documents of a telcontar knowledge base that are about one subject, say which one to read, which are old versions or copies, and surface what they contradict. Use it when the user wants related documents grouped, versions sorted out, or runs the `bundles` prompt. Nothing moves until the user validates a bundle or approves a plan.
 ---
 
 # tct-bundles — the documents that belong together
@@ -36,7 +36,9 @@ description: Gather the documents of a telcontar knowledge base that are about o
 6. For each open contradiction, show both statements. When the user has decided, call
    `contradiction_resolve`: the user confirms it. If the answer is `approval_required`, say in one
    line that it waits in the view or the app, or for `tct contradictions` in a terminal.
-7. Acting on the roles goes by plan: `plan_create`, then `plan_add_ops` (`trash` for `duplicate`
+7. A bundle the user validates in the view or the app moves its files at once: their message says
+   so, with the plan; make no other plan for it. For a bundle validated here, acting on the roles
+   goes by plan: `plan_create`, then `plan_add_ops` (`trash` for `duplicate`
    members with reason `bundle_duplicate`, `archive` for `superseded` members with `dest`
    `_archive/<the folder it is in>`, e.g. `_archive/contracts` for `contracts/v1.docx`), then
    `plan_preview`. When `approval.required` is false, call `plan_apply` at once; otherwise the

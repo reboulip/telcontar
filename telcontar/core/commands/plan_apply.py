@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from telcontar.core.approval import effective_mode, needs_approval
 from telcontar.core.commands import command
 from telcontar.core.commands.job import RESUMABLE
+from telcontar.core.commands.plan import PlanPreviewParams, plan_preview
 from telcontar.core.clock import to_iso
 from telcontar.core.conformance import assess
 from telcontar.core.decided import decided as already_decided
@@ -144,6 +145,24 @@ def plan_apply(ctx: CallContext, params: PlanApplyParams) -> ApplyStarted:
             KIND, kb=kb.kb_id, params={"plan_id": plan.plan_id, "actor": ctx.actor}
         )
     return ApplyStarted(plan_id=plan.plan_id, job_id=started.job_id, state=PlanState.applying)
+
+
+def start(ctx: CallContext, plan: Plan) -> tuple[PlanState, str | None]:
+    """Run a new plan at once when the approval mode allows it: its state and its job. Without a job
+    the plan waits for the user (or for the scan that runs)."""
+    PlanStore(_kb(ctx).layout).save(plan)
+    preview = plan_preview(ctx, PlanPreviewParams(plan_id=plan.plan_id, limit=1))
+    if preview.approval.required or not preview.ok:
+        return preview.state, None
+    try:
+        started = plan_apply(
+            ctx, PlanApplyParams(plan_id=plan.plan_id, confirm_token=preview.confirm_token)
+        )
+    except TctError as exc:
+        if exc.code != ErrorCode.job_running:
+            raise
+        return preview.state, None  # say where the plan is, not "refused"
+    return started.state, started.job_id
 
 
 class PlanUndoParams(BaseModel):

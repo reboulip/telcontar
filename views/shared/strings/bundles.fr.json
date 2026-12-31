@@ -15,8 +15,8 @@
   "unsure": "À vérifier",
   "no_proposal": "Sans proposition",
   "decided": "Déjà tranchés ({count})",
-  "after": "Rien ne bouge maintenant. Le plan des déplacements vient ensuite.",
   "cut": "Les {shown} premiers sur {total} sont affichés.",
   "move_all": "Décider pour tous…",
-  "told": "J'ai tranché {count} {count:lot|lots} dans la vue. Poursuis la tâche."
+  "told": "J'ai tranché {count} {count:lot|lots} dans la vue. Poursuis la tâche.",
+  "open": "Comparer"
 }

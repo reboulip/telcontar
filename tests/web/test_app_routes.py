@@ -3,6 +3,7 @@ the app's commands, and the view links and the app session never stand in for ea
 
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 import time
@@ -161,6 +162,22 @@ def test_an_open_page_renews_its_session_also_after_a_long_sleep_or_a_restart(
         assert renew(tok).status == 403
     monkeypatch.setattr("telcontar.web.server.time.time", lambda: now + 60 * 24 * 3600)
     assert renew(again["window"]).status == 403
+
+
+def test_the_daemon_proves_itself_before_it_gets_the_lasting_token(
+    server: ViewServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def proof(payload: Any, **headers: str) -> Any:
+        body = json.dumps({"payload": payload, "nonce": "n"})
+        return ask(server, "POST", "/api/prove", json_headers(server) | headers, body)
+
+    payload, signature = json.loads(session(server, boot()).payload)["window"].split(".")
+    wanted = hmac.new(signature.encode(), b"n", "sha256").hexdigest()
+    assert json.loads(proof(payload).payload) == {"proof": wanted}
+    assert proof(payload, Origin="http://evil.example").status == 403
+    assert proof(1).status == 400
+    monkeypatch.setattr(views, "_link_key", b"another program's")
+    assert json.loads(proof(payload).payload)["proof"] != wanted
 
 
 def test_only_the_page_of_a_window_may_wait_for_an_address(server: ViewServer) -> None:

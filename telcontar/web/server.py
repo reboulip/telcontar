@@ -201,6 +201,8 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path).path.strip("/").split("/")
         if parts == ["api", "session"]:
             return self._session()
+        if parts == ["api", "prove"]:
+            return self._prove()
         if parts == ["api", "window"]:
             return self._window()
         if len(parts) == 3 and parts[:2] == ["api", "call"]:
@@ -242,6 +244,15 @@ class Handler(BaseHTTPRequestHandler):
                 "window": views.mint("link", "window", "", "", now, ttl=ttl),
             },
         )
+
+    def _prove(self) -> None:
+        """The page checks that the daemon answers, before it sends the window token."""
+        if not self._same_site(write=True) or (body := self._body()) is None:
+            return None
+        payload, nonce = body.get("payload"), body.get("nonce")
+        if not isinstance(payload, str) or not isinstance(nonce, str) or not nonce:
+            return self._refuse("bad_request", "Invalid body.", 400)
+        self._reply(200, {"proof": views.prove(payload, nonce)})
 
     def _is_window(self, now: float) -> bool:
         found = views.claims(self.headers.get("X-Tct-Token", ""), now)

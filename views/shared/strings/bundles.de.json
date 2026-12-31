@@ -15,8 +15,8 @@
   "unsure": "Zu prüfen",
   "no_proposal": "Ohne Vorschlag",
   "decided": "Bereits entschieden ({count})",
-  "after": "Jetzt wird nichts verschoben. Danach kommt der Plan der Verschiebungen.",
   "cut": "Die ersten {shown} von {total} werden angezeigt.",
   "move_all": "Für alle entscheiden…",
-  "told": "Ich habe in der Ansicht über {count} Bündel entschieden. Mach mit der Aufgabe weiter."
+  "told": "Ich habe in der Ansicht über {count} Bündel entschieden. Mach mit der Aufgabe weiter.",
+  "open": "Vergleichen"
 }

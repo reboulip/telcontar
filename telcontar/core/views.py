@@ -119,14 +119,16 @@ VIEWS: dict[str, View] = {
         load="bundle.review",
         id_param=None,  # the id is "current": the proposed bundles of the base
         load_params={"limit": 2000},
-        actions={"decide": Action("bundle.decide", ("decisions",))},
+        actions={"decide": Action("bundle.decide", ("decisions",), then="bundle.apply")},
     ),
     "bundle": View(
         page="bundle",
         load="bundle.get",
         id_param="bundle_id",
         actions={
-            "save": Action("bundle.upsert", ("members", "relations", "status")),
+            "save": Action(
+                "bundle.upsert", ("members", "relations", "status"), then="bundle.apply"
+            ),
             "resolve": Action(
                 "contradiction.resolve", ("id", "outcome", "winner", "justification")
             ),
@@ -163,6 +165,13 @@ def mint(
     claims = {"s": scope, "v": view, "kb": kb_id, "id": obj_id, "exp": int(now) + ttl}
     payload = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":")).encode())
     return f"{payload.decode()}.{_sign(payload, scope)}"
+
+
+def prove(payload: str, nonce: str) -> str:
+    """Show the holder of a ``link`` token that this process knows its signature, without it: another
+    program on the daemon's port cannot, so the page does not send it the token."""
+    signature = _sign(payload.encode(), "link")
+    return hmac.new(signature.encode(), nonce.encode(), hashlib.sha256).hexdigest()
 
 
 def claims(token: str, now: float) -> dict[str, Any] | None:

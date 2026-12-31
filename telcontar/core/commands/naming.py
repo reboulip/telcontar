@@ -14,13 +14,13 @@ from telcontar.core import placements
 from telcontar.core.clock import to_iso
 from telcontar.core.commands import command
 from telcontar.core.commands.placement import documents
-from telcontar.core.commands.plan import PlanPreviewParams, _kb, plan_preview
-from telcontar.core.commands.plan_apply import PlanApplyParams, plan_apply
+from telcontar.core.commands.plan import _kb
+from telcontar.core.commands.plan_apply import start
 from telcontar.core.conformance import name_sure
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.naming import field_values, follows, placeholders, render
-from telcontar.core.plans.model import MAX_OPS_PER_PLAN, Plan, PlanState, PlanStore, Rename
+from telcontar.core.plans.model import MAX_OPS_PER_PLAN, Plan, PlanState, Rename
 from telcontar.core.policy import PolicyBody, approved_policy
 from telcontar.core.profiles.loader import type_labels
 from telcontar.core.repository.base import KnowledgeBase
@@ -169,20 +169,7 @@ def naming_apply(ctx: CallContext, params: ApplyParams) -> ApplyResult:
         updated_at=now,
         ops=[Rename(doc=doc_id, new_name=n.name) for doc_id, n in zip(ids, names, strict=True)],
     )
-    PlanStore(kb.layout).save(plan)
-    preview = plan_preview(ctx, PlanPreviewParams(plan_id=plan.plan_id, limit=1))
-    result.plan_id, result.state = plan.plan_id, preview.state
-    if preview.approval.required or not preview.ok:
-        result.approval_required = True
-        return result
-    try:
-        started = plan_apply(
-            ctx, PlanApplyParams(plan_id=plan.plan_id, confirm_token=preview.confirm_token)
-        )
-    except TctError as exc:
-        if exc.code != ErrorCode.job_running:
-            raise
-        result.approval_required = True  # a scan runs: say where the plan is, not "refused"
-        return result
-    result.state, result.job_id = started.state, started.job_id
+    result.plan_id = plan.plan_id
+    result.state, result.job_id = start(ctx, plan)
+    result.approval_required = result.job_id is None
     return result

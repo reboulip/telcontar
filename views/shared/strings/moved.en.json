@@ -1,0 +1,12 @@
+{
+  "on_validate": "When you validate, the files move at once.",
+  "nothing": "No file will move.",
+  "moving": "Moving the files.",
+  "done": "Done.",
+  "trash": "{count} {count:copy|copies} to the trash.",
+  "archive": "{count} old {count:version|versions} to the archive.",
+  "waits": "The plan waits for your approval, in the plans.",
+  "undone": "Undone: the files are back in their place.",
+  "kept_elsewhere": "{count} {count:file stays|files stay} in place: another bundle keeps {count:it|them}.",
+  "told": "telcontar moves the files (plan {plan}): make no other plan for these bundles."
+}

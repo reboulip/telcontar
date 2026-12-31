@@ -1,0 +1,12 @@
+{
+  "on_validate": "Si vous validez, les fichiers sont rangés aussitôt.",
+  "nothing": "Aucun fichier ne sera déplacé.",
+  "moving": "Rangement en cours.",
+  "done": "C'est fait.",
+  "trash": "{count} {count:copie|copies} à la corbeille.",
+  "archive": "{count} {count:ancienne version|anciennes versions} aux archives.",
+  "waits": "Le plan attend votre accord, dans les plans.",
+  "undone": "Annulé : les fichiers sont revenus à leur place.",
+  "kept_elsewhere": "{count} {count:fichier reste|fichiers restent} en place : un autre lot {count:le|les} garde.",
+  "told": "telcontar range les fichiers (plan {plan}) : ne fais pas d'autre plan pour ces lots."
+}

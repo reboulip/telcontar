@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
+import { Going, Moved, useMoved } from "../shared/Moved.jsx";
 import { Path, Waiting } from "../shared/parts.jsx";
 import { useView } from "../shared/useView.js";
 
@@ -11,9 +12,11 @@ const PAGE = 200;
 
 // `data` is the result of review.get: the least sure rows first. The page groups them by what is
 // proposed, so that one tick answers for a whole group. A gesture on a row only ticks it: the one
-// button at the bottom saves.
-export function BatchReview({ transport }) {
-  const { envelope, message, busy, act, tell } = useView(transport);
+// button at the bottom saves. The app gives `open` (shows one bundle) and `moves` (Moved.jsx).
+export function BatchReview({ transport, open: openOne, moves }) {
+  const { envelope, message, busy: saving, act, tell, reload } = useView(transport);
+  const moved = useMoved(moves, reload);
+  const busy = saving || moved.moving;
   const [ticks, setTicks] = useState(null); // null: what the list preselects
   const [picks, setPicks] = useState({}); // the values chosen instead of the proposals
   const [held, setHeld] = useState(null); // the list as it was at the first gesture: no row moves under the hand
@@ -75,8 +78,9 @@ export function BatchReview({ transport }) {
     setTicks(null);
     setPicks({});
     setHeld(null);
+    if (bundles) moved.start(next.then);
     const count = decisions.length - lost(next);
-    if (count) tell(t("told", { count }));
+    if (count) tell([t("told", { count }), next.then?.job_id && say("moved.told", { plan: next.then.plan_id })].filter(Boolean).join(" "));
   };
 
   const choose = (rows, value, testid, name, placeholder) => (
@@ -180,11 +184,19 @@ export function BatchReview({ transport }) {
           {changeable(row)
             ? choose([row], valueOf(row), `change-${row.doc_id}`, `${t("move_to")} ${row.path}`, t("move_to"))
             : <span>{bundles ? say(`bundle.${row.decided}`) : label(row.decided)}</span>}
+          {bundles && openOne && (
+            <button type="button" data-testid={`open-${row.doc_id}`} aria-label={`${t("open")} ${row.title || row.path}`} onClick={() => openOne(row.doc_id)}>
+              {t("open")}
+            </button>
+          )}
         </div>
       </li>
     );
   };
 
+  // the other members of the bundles about to be validated, by role; an old version in the archive stays
+  const others = bundles ? chosen.filter((row) => valueOf(row) === "validated").flatMap((row) => row.alternatives) : [];
+  const going = (role) => others.filter((o) => o.value === role && !(role === "superseded" && /^_archive\//i.test(o.label))).length;
   const acting = open.length > 0 || chosen.length > 0;
   return (
     <>
@@ -222,10 +234,13 @@ export function BatchReview({ transport }) {
             {chosen.length ? t("accept", { count: chosen.length }) : t("accept_none")}
           </button>
         )}
-        {(acting || message) && <p class="aside">{t("after")}</p>}
+        {(acting || message) && !(bundles && !chosen.length) && (
+          <p class="aside">{bundles ? <Going say={say} trash={going("duplicate")} archive={going("superseded")} /> : t("after")}</p>
+        )}
         <p role="status" data-testid="result">
           {message}
         </p>
+        <Moved say={say} moved={moved} moves={moves} />
       </div>
     </>
   );

@@ -17,7 +17,6 @@
   "validate": "Valider",
   "reject": "Rejeter",
   "saved": "Enregistré.",
-  "by_plan": "Rien ne bouge maintenant. Les déplacements viendront dans un plan, soumis à votre accord.",
   "relations": "Pourquoi telcontar les regroupe",
   "DUPLICATE_OF": "est une copie de",
   "VERSION_OF": "est une version de",
@@ -32,5 +31,7 @@
   "settle": "Trancher",
   "withheld": "Le texte de cette base n'est pas envoyé à l'assistant. Ouvrez la vue par un lien navigateur ou un terminal pour le lire.",
   "which": "Quel document faut-il lire ?",
-  "settled": "votre décision"
+  "settled": "votre décision",
+  "move": "Ranger les fichiers",
+  "gone": "n'est plus à cette place"
 }

@@ -6,6 +6,7 @@ const PHRASES = {
   plan_place: /^Place documents in the taxonomy, version (?<version>\d+)$/,
   plan_rename: /^Rename documents by the naming convention$/,
   plan_capitalise: /^Capitalisation: archive (?<archived>\d+), trash (?<trashed>\d+)$/,
+  plan_bundles: /^Bundles: archive (?<archived>\d+), trash (?<trashed>\d+)$/,
   plan_export: /^Export registers into (?<folder>.+)$/,
   plan_quarantine: /^Move the 1\.x _quarantine\/ files into the trash$/,
   policy_default: /^The default policy, put in force when taxonomy v(?<version>\d+) was validated\.$/,

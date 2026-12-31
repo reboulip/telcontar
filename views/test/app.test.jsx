@@ -1,4 +1,5 @@
 // The app page: its session, its first run, its screens, and the views it opens as the user.
+import { createHmac } from "node:crypto";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, KEEP_ALIVE_MS, after, parseRoute, routeOf } from "../app/App.jsx";
@@ -17,6 +18,10 @@ import taxonomy from "./fixtures/taxonomy.json";
 afterEach(cleanup);
 
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+
+// The daemon's answer to /api/prove: it knows the signature "sign" of the tokens "….sign".
+const proves = (init, signature = "sign") =>
+  reply(200, { proof: createHmac("sha256", signature).update(JSON.parse(init.body).nonce).digest("hex") });
 
 function storage() {
   const items = new Map();
@@ -83,8 +88,9 @@ describe("session", () => {
   it("waits for the next address in the app's own window only", async () => {
     const sent = [];
     const fetch = async (url, init) => {
+      if (url === "/api/prove") return proves(init);
       sent.push([url, init.headers["X-Tct-Token"]]);
-      return reply(200, url === "/api/window" ? { url: "/next" } : { token: "x", window: "w-token" });
+      return reply(200, url === "/api/window" ? { url: "/next" } : { token: "x", window: "w.sign" });
     };
     const tab = await openSession({ location: { search: "?t=boot", pathname: "/app", hash: "" }, history: null, fetch, storage: storage() });
     expect(tab.nextAddress).toBe(null);
@@ -92,17 +98,20 @@ describe("session", () => {
     const location = { search: "?t=boot&w=1", pathname: "/app", hash: "" };
     const own = await openSession({ location, history: null, fetch, storage: kept });
     expect(await own.nextAddress()).toBe("/next");
-    expect(sent.at(-1)).toEqual(["/api/window", "w-token"]);
+    expect(sent.at(-1)).toEqual(["/api/window", "w.sign"]);
   });
 
-  it("renews its session after a restart of the daemon, and says when it cannot", async () => {
+  it("renews its session after a restart of the daemon, and only with the daemon that knows it", async () => {
     let key = 1; // the daemon that answers
-    let refused = false;
+    let signature = "sign";
+    const got = [];
     const fetch = async (url, init) => {
+      if (url === "/api/prove") return proves(init, signature);
       const given = init.headers["X-Tct-Token"];
+      got.push(given);
       if (url === "/api/session") {
-        if (refused || (given !== undefined && given !== "w-token")) return reply(403, { code: "bad_token" });
-        return reply(200, { token: `app-${key}`, window: "w-token" });
+        if (given !== undefined && given !== "w.sign") return reply(403, { code: "bad_token" });
+        return reply(200, { token: `app-${key}`, window: "w.sign" });
       }
       return given === `app-${key}` ? reply(200, { bases: [] }) : reply(403, { code: "bad_token" });
     };
@@ -111,8 +120,10 @@ describe("session", () => {
     key = 2;
     expect(await session.call("kb.list")).toEqual({ bases: [] });
     key = 3;
-    refused = true;
+    signature = "another program on its port";
+    got.length = 0;
     await expect(session.call("kb.list")).rejects.toMatchObject({ code: "bad_token" });
+    expect(got).toEqual(["app-2"]); // void with that daemon; the lasting token was not sent
   });
 
   it("refuses a spent code in a new tab", async () => {
@@ -335,24 +346,26 @@ describe("app", () => {
     await waitFor(() => screen.getByTestId("plans"));
   });
 
-  it("opens a bundle from the reviews and the taxonomy, each view on the app transport", async () => {
+  it("opens a bundle from the list of the bundles, comes back to it, and opens the taxonomy", async () => {
     const calls = [];
     const base = fakeSession("en", calls);
-    const shown = { bundle, taxonomy };
+    const shown = { bundle, bundles, taxonomy };
     const call = async (method, params = {}) => {
-      if (method === "kb.log") return { events: [{ kind: "bundle.upsert", data: { bundle_id: "B1" } }] };
       if (method !== "view.load" || !shown[params.view]) return base.call(method, params);
       calls.push({ method, params });
       return { view: params.view, id: params.id, kb: params.kb, lang: "en", data: shown[params.view] };
     };
     const session = { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
-    const where = env("#/K1/reviews");
+    const where = env("#/K1/reviews/bundles-current");
     render(<App open={async () => session} env={where} />);
-    await waitFor(() => screen.getByText("Bundle B1"));
-    fireEvent.click(screen.getByText("Bundle B1"));
-    expect(where.location.hash).toBe("#/K1/reviews/bundle-B1");
+    const id = bundles.rows[0].doc_id;
+    await waitFor(() => screen.getByTestId(`open-${id}`));
+    fireEvent.click(screen.getByTestId(`open-${id}`));
+    expect(where.location.hash).toBe(`#/K1/reviews/bundle-${id}`);
     await waitFor(() => screen.getByTestId("role-D2"));
-    expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundle", id: "B1" } });
+    expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundle", id } });
+    fireEvent.click(screen.getByTestId("back"));
+    expect(where.location.hash).toBe("#/K1/reviews/bundles-current");
     fireEvent.click(screen.getByTestId("nav-taxonomy"));
     await waitFor(() => screen.getByTestId("count-bills"));
     expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "taxonomy", id: "current" } });
