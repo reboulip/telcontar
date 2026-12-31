@@ -14,13 +14,14 @@ their own. Both run in the daemon.
 | 2 | Dashboard: status, reliability map, suggestions | `ui://tct/dashboard` |
 | 3 | Plans: approve a policy, review a plan | `ui://tct/plan` |
 | 4 | Taxonomy editor | `ui://tct/taxonomy` |
-| 5 | Reviews: placements, bundles, capitalisation | `ui://tct/review`, `ui://tct/bundle` |
+| 5 | Reviews: the identity sheet, placements, bundles, capitalisation, documents to read by hand | `ui://tct/review`, `ui://tct/bundle` (not the last) |
 | 6 | Journal and undo | – (undo is the user's only) |
 | 7 | Settings and profile editor | – |
 
-An eighth screen, the [dialogue](#the-dialogue-screen-al12), came later. The **subgraph view**
+An eighth screen, the [dialogue](#the-dialogue-screen-al12), came later, then the
+[explore screen](#browsing-the-graph-bl56-a-trial), a trial with no tab. The **subgraph view**
 (`ui://tct/subgraph`) has no screen of its own: it opens in the dialogue, on the nodes that an answer
-cited. It draws these nodes and their direct neighbours with Cytoscape, and lists them as buttons too. A
+cited, and in the explore screen. It draws these nodes and their direct neighbours with Cytoscape, and lists them as buttons too. A
 click opens the record or the passage. It is read-only. See [MCP surface](mcp-surface.md#graph_show).
 
 Every screen follows three rules:
@@ -43,20 +44,29 @@ allow-folders`](daemon-cli.md#install-and-run)). It shows at the top of any scre
 until the user goes to another screen or another base; the bases screen shows its own, for a new base.
 
 **Journal.** The applied plans with an Undo button, the trash batches with a Restore button, and the base
-history, 50 events a page. There is no purge: it stays in the terminal, with its confirmation.
+history, 50 events a page. There is no purge here: only the dashboard offers to [empty old trash](#old-trash),
+and `tct purge` does the rest.
 
 **Settings** (route `#/<kb or ->/settings`) holds:
 
 - the language of the app and, with a base open, the language pin of the base;
 - the approval mode (`settings.save`, for the user only);
+- with a base open, after how many days in the trash the dashboard offers to delete files (`trash.remind`:
+  30, 60, 90, 180, 365, the current value, or never);
 - the routing per task, the egress mode and the list of local runtimes. A value that the [machine
   policy](safety-policy.md#enterprise-policy-dep-04) imposes is disabled and marked "locked", and a line
   names the source;
-- the providers, with the state of their key, a Use button and a Check button;
-- a form to add or replace a provider, and a key form. The key leaves the page as soon as it is sent,
-  goes to the system keyring, and is never shown again;
+- the providers, with the state of their key and the Use, Check and Edit buttons;
+- a form to add a provider (a name already in the list is refused), and a key form. The key leaves the page
+  as soon as it is sent, goes to the system keyring, and is never shown again;
+- "Edit" opens the same form filled in, with the focus on the address and without the name: save, cancel, or
+  remove the service and its key (`runtime.provider_remove`);
 
-- a "Run the setup wizard again" button (AL5b, see [The setup wizard](#the-setup-wizard-al5b)).
+- a "Run the setup wizard again" button (AL5b, see [The setup wizard](#the-setup-wizard-al5b));
+- "See the errors" (BL50): `#/<kb or ->/settings/errors` (`views/app/Errors.jsx`) shows the text of
+  `logs.report` with "Copy", a plain link to the public report form on GitHub, and the path of the full
+  log. Nothing is sent from the app, and the text is never in the link. When a call or a job fails with
+  `internal`, the header shows a "See the errors" button that opens this page.
 
 Errors show in the user's language, then their code in parentheses (`problem()` in `views/shared/i18n.js`): the sentence of that refusal when `phrases.js` knows it, else the one of its code; the engine's own words then go to the browser console. The **profile editor** (route `#/<kb>/settings/profile`) is a form
 generated from the header schema (`profile.get`'s `json_schema`), with the page's own names and order
@@ -86,8 +96,10 @@ choice and a button sends it, so a keyboard user passing through the options sen
 accepted risk, see the [security model](../../security-model.md), section 8). The check of the
 views in Claude Desktop is left to gate G4.*
 
-*The review page (`views/review/`) serves a placement run, capitalisation and bundles. A gesture on a row
-only ticks it, and one button at the bottom saves; see [MCP surface](mcp-surface.md#mcp-apps).*
+*The review page (`views/review/`) serves a placement run, capitalisation, bundles and the identity sheet
+(`SheetReview.jsx`, section by section: [ADR-48](../decisions.md#adr-48-the-identity-sheet-is-for-its-readers)). A gesture on a row
+only ticks it, and one button at the bottom saves; see [MCP surface](mcp-surface.md#mcp-apps). Validating
+a bundle moves its files at once ([ADR-46](../decisions.md#adr-46-a-reviewed-bundle-acts-at-once)).*
 
 *The dashboard (Phase 37, AL2a; `views/dashboard/`) is a page of its own: `VIEWS["dashboard"]` loads
 `kb.status`, has the id `current` and no action.* It shows the base's name, the live documents, the last scan, the running jobs, the reliability of the whole base, a treemap of the folders
@@ -108,6 +120,22 @@ follows the job and offers **Undo**. In the app only, between the next steps and
 the map, "Ask the assistant" lists the eight journeys by title (`views/app/journeys.jsx`, the list the
 Conversations screen uses too); each opens that screen on the journey.
 
+**Health line** (app only, `views/app/Health.jsx`, BL11). Above the analysis button's panel and the next
+steps, one line "New in this base: …" says what `kb.check_new` found
+([Workflows](workflows.md#health-check-tct-check-prompt-check)). It names two kinds and counts the others
+("N more points"); with exactly three, it names all three. Each part opens where the kind is dealt with, and
+is then not said again. Names are left out when the naming convention row shows. The line is empty when
+nothing is new or the check fails, and its height is kept, so nothing moves. The check runs once for each
+base while the app's page is open, after a scan that already runs, and again after "Scan now". Opening a
+base starts no scan.
+
+<a id="old-trash"></a>
+**Old trash** (app only, `views/app/Trash.jsx`, BL53,
+[ADR-47](../decisions.md#adr-47-the-app-may-empty-old-trash)). One row, only when `trash.old` finds files
+that have been in the trash for longer than the base's limit. "Empty…" asks a question with the number of
+files, then "Delete N files" calls `trash.empty_old` with the batches that were counted; "Keep" leaves them.
+Nothing is deleted without that second click, and nothing brings the files back.
+
 **Analysis panel** (app only, `views/app/Analysis.jsx`). "Analyse the documents", beside "Scan now",
 opens it at `#/<kb>/dashboard/analyse`; so do the analysis suggestions (`tct analyze`) and an entry
 in the list of journeys of the Conversations screen.
@@ -116,7 +144,8 @@ in the list of journeys of the Conversations screen.
    the panel sends the user to the settings.
 2. **Prepare:** `kb.analyze` with `embedded: true`. Nothing is sent to the model.
 3. **Agree:** the documents to read, the tokens, the price at the user's price if set, and the counts
-   left out (`blocked`, `failed`, `skipped`, `duplicate`, `current`). Nothing is sent before "Start".
+   left out (`blocked`, `failed`, `skipped`, `duplicate`, `current`). Nothing is sent before "Start". The
+   `failed` and `skipped` counts open the [documents to read by hand](#documents-to-read-by-hand-bl46).
 4. **Run:** `runtime.serve` with `budget_tokens` = the estimate, so the run stops at twice that or at
    the cap. The panel shows the progress, and "Stop" calls `job.cancel`; if that call fails, the user
    can press it again.
@@ -178,13 +207,15 @@ stack ([report](../poc/view-toolchain.md)).
 CLI](daemon-cli.md#the-app-phase-37-al1); the command in [`tct app`](daemon-cli.md#tct-app).*
 
 - **Session.** The page reads the code `?t=` once, removes it from the address bar, and trades it for an
-  `app` token (12 h, bound to no base), kept in `sessionStorage`. So a reload keeps the session. An old
-  link says "run `tct app` again".
+  `app` token (bound to no base), kept in `sessionStorage`. So a reload keeps the session. An open page
+  renews it every minute, also after a restart of the daemon, so it does not expire while it is open
+  ([renewal](daemon-cli.md#the-app-phase-37-al1), BL57). An old link says "run `tct app` again".
 - **Window.** On Windows the app has one window of its own; the next launch shows its screen there
   ([`tct app`](daemon-cli.md#tct-app)).
 - **Calls** go to `POST /api/call/<method>` as the user (actor `app`), limited to `APP_METHODS`.
 - **Routes** are `#/<kb_id or ->/<screen>/<object>`. The screens are the `SCREENS` registry of
-  `views/app/screens.js` (`{id, area, component, needsKb}`). A header base picker
+  `views/app/screens.js` (`{id, area, component, needsKb}`, and `tab: false` for a screen with no
+  tab). A header base picker
   lists the bases `kb.list` knows (those that still exist), and a screen that needs a base waits for
   `kb.open` of the route's base.
 - **Built screens.** *Plans* lists draft and previewed plans (`plan.list`) and the newest proposed
@@ -192,19 +223,52 @@ CLI](daemon-cli.md#the-app-phase-37-al1); the command in [`tct app`](daemon-cli.
   fold, for they do not wait any more. With nothing to approve, a button starts the filing journey. The
   page of an applied or partly applied plan has an **Undo** button (`plan.undo`; a refusal is shown on the
   page). Only the app has it: a view inside a conversation, or opened from a link, cannot undo, which is a
-  user-only command. *Reviews* lists placement runs and
-  bundles (from `kb.log`), the capitalisation choices and the bundles to validate in one batch, and
-  opens the existing review, batch or bundle view. A placement run shows how many of its documents
+  user-only command. *Reviews* lists the identity sheet
+  ("What this base is", first), one entry for the bundles (the batch review), the capitalisation choices, placement
+  runs (from `kb.log`) and the
+  [documents to read by hand](#documents-to-read-by-hand-bl46), and
+  opens the existing review or batch view. In the batch of bundles, "Compare" opens one bundle, and Back
+  returns to the batch. After a validation moves files, these two views follow the job and offer **Undo**
+  (`views/shared/Moved.jsx`). A placement run shows how many of its documents
   still wait; a run whose documents are all in newer runs is in a fold. A long group shows its first
   eight rows, so that the buttons stay near when a conversation unrolls the whole view. *Taxonomy* embeds the taxonomy editor; with no taxonomy yet, a button starts the taxonomy journey. *Bases*, *Dashboard* and *Journal* are built in AL2a
   and *Settings* with the profile editor in AL2b (see [Seven screens](#seven-screens-app-01)); no
   placeholder is left. The dialogue screen is built in AL12; `SCREENS` is now bases, dashboard,
-  dialogue, plans, taxonomy, reviews, journal, settings (the dialogue needs a base).
+  dialogue, plans, taxonomy, reviews, journal, explore (no tab), settings (the dialogue needs a base).
 - **First run.** When `settings.get` shows no language, the app shows the [setup
   wizard](#the-setup-wizard-al5b). Until a language is chosen, it uses the one of the browser.
 - **Adapter.** `appTransport` gives a view the same envelope through the session, polls every 30 s, and
   has no conversation to tell. `onData` returns a stop function, which `useView` calls when the user
   leaves the screen.
+
+### Documents to read by hand (BL46)
+
+*Code: `views/app/ByHand.jsx`, `core/commands/by_hand.py`. Route `#/<kb>/reviews/hand`, in the app only.*
+
+- **The list** (`doc.by_hand`, user only): the documents below `L3`, one for each content, those that could not be read
+  first. Set-aside, missing and `_archive/` documents are left out. At most 500; it is read once, so it does
+  not move under the user.
+- **The reason** of each: the failure of the reader (`encrypted`, `corrupt`, `too_large`, `unsupported`, ...),
+  `no_text` (opened, nothing in it), `no_result` (a model was offered it twice without a result), else `weak`
+  (read, but not enough).
+- **One document at a time:** "Open the file" (`doc.open`), then the fields of the profile, filled with what
+  telcontar has (`doc.get`) and saying where each value comes from. "Save and next" sends every filled field
+  as `human` (`doc.set_metadata`), so it outranks a model's reading. "Skip" saves nothing.
+- **`doc.open`** is for the user only: a model never opens a window. It refuses programs and scripts (see the
+  [security model](../../security-model.md)), and answers `not_supported` when the computer has nothing to
+  open files with. Not proven on Windows.
+
+### Browsing the graph (BL56, a trial)
+
+*Code: `views/app/Explore.jsx`, `graph.names` in `core/commands/subgraph.py`. Route `#/<kb>/explore`, in the app
+only, reached from the dashboard ("Browse the graph (trial)").*
+
+- **Search** a concept, a person or an organisation by name or alias (case and accents are ignored). The
+  first 50 matches are listed.
+- **Open** one: it is the middle of the subgraph view, and the view's panel says what it is. A click on a
+  neighbour makes it the new middle. The breadcrumbs go back.
+- **Limits.** The way is lost on a reload. Events, documents and folders are reached as neighbours but not
+  searched.
 
 ### The setup wizard (AL5b)
 
@@ -249,7 +313,7 @@ policy](safety-policy.md#embedded-runtime).
 | Module of `telcontar/agent/` | Role |
 |---|---|
 | `providers.py` | which endpoint, and its key |
-| `model.py` | the model client, the check request, the `reasoning_effort` retry |
+| `model.py` | the model client, the check request, the `reasoning_effort` retry, the rate-limit waits |
 | `runtime.py`, `client.py` | the tools: the telcontar server in process, under one fixed actor |
 | `driver.py` | headless runs |
 | `chat.py` | the dialogue |
@@ -262,6 +326,12 @@ policy](safety-policy.md#embedded-runtime).
 - **`reasoning_effort`.** When the endpoint refuses it with a 400, the client steps down once and stays
   down: to `"none"` when the request has tools and the error names a tool, else by leaving the parameter
   out. Pydantic AI's own refusal of tools with reasoning is switched off, so the endpoint decides.
+- **Rate limits (BL58).** On a 429 that comes before any token, the client waits and sends the request
+  again: the provider's `Retry-After`, else 10, 20, 40, then 60 s each time, at most 300 s in all for one
+  request; a longer wait is an error at once. Requests that share the model (the documents of an analysis)
+  wait together. A spent quota is not waited for, and the OpenAI SDK's own 429 retries are off. A cancel
+  works during a wait, and the job shows the wait in [`waiting`](daemon-cli.md#jobs-plans-and-trash).
+  `runtime.check` does not wait.
 - **Tools.** The in-process server is the only source of tools (`tool_error_behavior="failed"`). Whatever
   name the MCP session gives, the calls run as `mcp:tct-embedded-job` or `mcp:tct-embedded-chat`.
 - **Skills** are those of the other runtimes. They load through the deferred `Capability` of Pydantic AI:
@@ -313,10 +383,11 @@ parameters, the refusals and the `ServeReport` are in [Daemon & CLI](daemon-cli.
 - **Errors.** A document that the model cannot finish, or that loops past its own request limit, is
   counted in `failed`, once whatever the number of tries; the worklist offers it again and the run goes
   on. `items` counts the documents the model is done with, the failed ones included; a document that a
-  stop cut is in neither. An error of the provider (rate
-  limit, outage, refused key) starts no other document and stops the run with `stopped` `error` and the
-  report of what was spent. A document that a stop cut off (cancel, limit, provider) gets its reading
-  back, so stops never leave it out; one whose request the provider rejected does not.
+  stop cut is in neither. An error of the provider (outage,
+  refused key, spent quota) starts no other document and stops the run with `stopped` `error` and the
+  report of what was spent; a rate limit that outlasts the waits does the same with `rate_limit`. A
+  document that a stop cut off (cancel, limit, provider) gets its reading back, so stops never leave it
+  out; one whose request the provider rejected does not.
 - **Price.** It is the price that the user gave for the provider, never one shown as verified.
 
 ### Dialogue
@@ -336,6 +407,9 @@ parameters, the events and the `ChatReport` are in [Daemon & CLI](daemon-cli.md#
 - **The turn** has all the tools of the MCP server. It stops at 30 requests or at `cap_tokens`. A turn
   cut by a limit is not kept in the history, because its last tool call has no answer. Each message the
   model writes in a turn is its own paragraph, in the stream, the result and the kept conversation.
+- **Rate limit that lasts.** The job fails with `model_unavailable`, `data.reason` `rate_limited`. The
+  conversation keeps the messages of the turn (every tool call has its result), so the user can say "go
+  on".
 - **Views.** A tool that opens a view gives the browser link, as for any client without views.
 - **Profile draft.** A `profile.check` that passes has no page of its own: it travels as the view
   `{view: "profile", id: "draft", draft: {header, body, digest}}`, in the event and the kept turn. A turn keeps
@@ -361,6 +435,8 @@ The screen is named "Conversations" ("Gespräche" in German); its route, ids and
 A text box, a "Start from" list (the user's text only, or one of the eight journeys), Send and New chat.
 The list of journeys also has "Analyse the documents", which opens the dashboard's [analysis
 panel](#shared-views-app-02) instead of starting a turn.
+While a turn runs, "Stop" calls `job.cancel`, and during a rate limit the line says how long telcontar
+waits (the analysis panel says it too).
 It needs a base. *Code: `views/app/Dialogue.jsx`, `SchemaForm.jsx`.*
 
 - **The composer.** Ctrl+Enter (Cmd+Enter on a Mac) sends and Enter adds a line. The shortcut is shown

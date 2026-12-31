@@ -76,3 +76,6 @@ When the user has approved a convention already, call `naming_apply` for the who
    user asks.
 7. Follow the job with `job_status`. Report how many files moved to the trash. Tell the user
    that `tct undo` puts everything back.
+
+When documents have no text or stay badly known, say that the user can read and describe them one by one
+in the app: Reviews, then Documents to read yourself.

@@ -29,7 +29,7 @@ export function step(text, t) {
 
 // `data` is the result of kb.status. `scan` (the app only) starts a scan and resolves when it
 // ends, and `analyse` opens the analysis, which shows its own jobs; `pages` (the app only) opens the
-// page that does what a command does; `children(reload)` (the app only) is what waits for the user in
+// page that does what a command does; `children(reload, status)` (the app only) is what waits for the user in
 // this base, and `journeys` (the app only) what a conversation can start from.
 const ANALYSIS_JOBS = ["analyze", "runtime_serve"];
 
@@ -113,7 +113,7 @@ export function Dashboard({ transport, scan, analyse, pages, journeys, children 
           {t("job", { kind: say.code("dashboard.job_", job.kind), done: job.progress?.done ?? 0 })}
         </p>
       ))}
-      {children?.(reload)}
+      {children?.(reload, status)}
       {status.suggestions.length > 0 && (
         <>
           <h2>{t("suggestions")}</h2>

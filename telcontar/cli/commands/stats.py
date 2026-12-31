@@ -14,7 +14,7 @@ from telcontar.core.client import KbClient
 @app.command()
 def stats(
     kb: KbOpt = None,
-    depth: Annotated[int, typer.Option(min=1, max=8, help="Folder levels to group by.")] = 1,
+    depth: Annotated[int, typer.Option(ge=1, le=8, help="Folder levels to group by.")] = 1,
     as_json: JsonOpt = False,
 ) -> None:
     """Count the documents by state, format, folder, year and metadata coverage."""

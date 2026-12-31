@@ -42,15 +42,100 @@ async def find(client: InProcessClient, kb: str, query: str, actor: str = "mcp:t
     return await client.engine.call("kb.search", {"kb": kb, "query": query}, actor=actor)
 
 
-async def test_a_text_is_found_after_it_was_read_and_the_hit_has_no_text(
+async def test_a_text_is_found_after_the_scan_and_the_hit_shows_the_passage(
     client: InProcessClient, kb: str
 ) -> None:
-    assert (await find(client, kb, "zebra"))["hits"] == []  # never fragmented: not indexed yet
+    (first,) = (await find(client, kb, "zebra"))["hits"]  # nobody has read the document
+    assert "zebra migration plan" in first["snippet"] and len(first["snippet"]) <= 400
     read = await client.call("doc.text", {"kb": kb, "doc": "notes/plan.txt"})
     (hit,) = (await find(client, kb, "zebra"))["hits"]
     assert hit["kind"] == "fragment" and hit["path"] == "notes/plan.txt"
     assert hit["fragment_id"] == read["fragments"][0]["fragment_id"] and hit["locator"] == "block=1"
-    assert hit["snippet"] is None and hit["doc_id"] == read["doc_id"]
+    assert hit["doc_id"] == read["doc_id"]
+
+
+@pytest.mark.parametrize(
+    ("written", "asked"),
+    [
+        ("les badgeuses", "badgeuse"),
+        ("une badgeuse", "badgeuses"),
+        ("le journal", "journaux"),
+        ("les congés", "congé"),
+        ("the policies", "policy"),
+        ("die Verträge", "Vertrag"),
+    ],
+)
+async def test_word_endings_do_not_matter(
+    client: InProcessClient, kb: str, written: str, asked: str
+) -> None:
+    put(base_of(client, kb).root, "ending.txt", written)
+    await scan_result(client, kb)
+    assert [h["path"] for h in (await find(client, kb, asked))["hits"]] == ["ending.txt"]
+
+
+async def test_the_exact_word_comes_first_and_a_code_or_a_short_word_stays_exact(
+    client: InProcessClient, kb: str
+) -> None:
+    root = base_of(client, kb).root
+    put(root, "a.txt", "la rubrique des badgeuses REF12345 lots")
+    put(root, "b.txt", "la rubrique des badgeuse REF123 lot")
+    await scan_result(client, kb)
+
+    async def paths(query: str) -> list[str]:
+        return [h["path"] for h in (await find(client, kb, query))["hits"]]
+
+    assert await paths("badgeuse") == ["b.txt", "a.txt"]
+    assert await paths("badgeuses") == ["a.txt", "b.txt"]
+    assert await paths("REF123") == ["b.txt"] and await paths("lot") == ["b.txt"]
+
+
+async def test_a_cancelled_reading_of_the_texts_goes_on_at_the_next_scan(
+    client: InProcessClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from telcontar.core.extraction import fragments
+
+    base = tmp_path / "two"
+    put(base, "a.txt", "zebra one")
+    put(base, "b.txt", "zebra two")
+    kb = await start(client, base)
+    real = fragments.content_fragments
+
+    def cancel(*args: Any, **kwargs: Any) -> Any:
+        (job,) = [j for j in client.engine.jobs.jobs(kb) if j["state"] == "running"]
+        client.engine.jobs.cancel(job["job_id"])
+        return real(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fragments, "content_fragments", cancel)
+        assert (await scan_result(client, kb))["counts"]["new"] == 2  # the scan itself is whole
+    assert len((await find(client, kb, "zebra"))["hits"]) == 1
+    await scan_result(client, kb)
+    assert len((await find(client, kb, "zebra"))["hits"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("settings", "shown"),
+    [
+        ({}, True),
+        ({"egress": {"mode": "local_only"}}, False),
+        ({"sensitivity": {"enabled": True, "pii": {"email": "mask"}}}, False),
+        ({"sensitivity": {"enabled": True, "pii": {"iban": "block"}}}, True),
+    ],
+)
+async def test_a_passage_follows_the_egress_policy_and_is_logged(
+    client: InProcessClient, kb: str, settings: dict[str, Any], shown: bool
+) -> None:
+    from telcontar.core.userconfig import UserConfig
+
+    put(base_of(client, kb).root, "mail.txt", "The pelican contract. Write to ada@example.org.")
+    await scan_result(client, kb)
+    client.engine.config = UserConfig.model_validate(settings)
+    (hit,) = (await find(client, kb, "pelican"))["hits"]
+    assert (hit["snippet"] is not None) is shown
+    rows = [tuple(r) for r in base_of(client, kb).state.query("SELECT chars, reason FROM egress")]
+    assert rows == ([(len(hit["snippet"]), "search")] if shown else [])
+    (local,) = (await find(client, kb, "pelican", actor="cli"))["hits"]
+    assert "pelican" in local["snippet"]
 
 
 async def test_a_field_value_is_found_with_a_snippet_and_follows_its_changes(

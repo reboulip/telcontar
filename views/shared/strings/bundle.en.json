@@ -17,7 +17,6 @@
   "validate": "Validate",
   "reject": "Reject",
   "saved": "Saved.",
-  "by_plan": "Nothing moves now. The moves come later in a plan, for you to approve.",
   "relations": "Why telcontar groups them",
   "DUPLICATE_OF": "is a copy of",
   "VERSION_OF": "is a version of",
@@ -32,5 +31,7 @@
   "settle": "Decide",
   "withheld": "The text of this base is not sent to the assistant. Open the view from a browser link or a terminal to read it.",
   "which": "Which document should be read?",
-  "settled": "your decision"
+  "settled": "your decision",
+  "move": "Move the files",
+  "gone": "is no longer in this place"
 }

@@ -209,3 +209,66 @@ describe.each(Object.keys(adapters))("bundles, %s adapter", (kind) => {
     ]);
   });
 });
+
+describe.each(Object.keys(adapters))("identity sheet, %s adapter", (kind) => {
+  const row = (name, text, more) => ({ name, text, decided: null, comment: "", ...more });
+  const sheet = { kind: "sheet", rows: [row("purpose", "## Purpose\nRun it."), row("careful", "Things.")] };
+  const open = async (after, calls = []) => {
+    render(<BatchReview transport={adapters[kind]("sheet", "current", sheet, calls, after)} />);
+    await waitFor(() => screen.getByTestId("section-purpose"));
+    return calls;
+  };
+
+  it("accepts one section as it is written, and all of them at once", async () => {
+    const after = { ...sheet, rows: [{ ...sheet.rows[0], decided: "confirmed" }, sheet.rows[1]] };
+    const calls = await open(after);
+    screen.getByText("What to be careful with"); // a text with no heading gets one
+    screen.getByText("Accept the 2 parts");
+    fireEvent.click(screen.getByTestId("accept-purpose"));
+    await waitFor(() => screen.getByText("Accepted (1)"));
+    expect(calls.at(-1).action).toBe("decide");
+    expect(calls.at(-1).args).toEqual({ decisions: [{ name: "purpose", text: "## Purpose\nRun it.", comment: "" }] });
+    expect(screen.queryByTestId("accept-all")).toBe(null); // one left: its own button does it
+    expect(screen.getByTestId("result").textContent).toBe("Accepted.");
+  });
+
+  it("sends what is vague, and keeps the words when the text changed since", async () => {
+    const after = { ...sheet, rows: [sheet.rows[0], { ...sheet.rows[1], text: "Other things." }] };
+    const calls = await open(after);
+    fireEvent.click(screen.getByTestId("comment-careful"));
+    expect(screen.getByTestId("send").disabled).toBe(true);
+    expect(screen.queryByTestId("accept-all")).toBe(null);
+    fireEvent.input(screen.getByTestId("comment"), { target: { value: "Which things?" } });
+    fireEvent.click(screen.getByTestId("send"));
+    await waitFor(() => screen.getByText("The text changed since: read it again."));
+    expect(calls.at(-1).args).toEqual({ decisions: [{ name: "careful", text: "Things.", comment: "Which things?" }] });
+    expect(screen.getByTestId("comment").value).toBe("Which things?");
+    expect(screen.getByTestId("accept-purpose").disabled).toBe(true); // it would close the box, and lose the words
+  });
+
+  it("asks to write again rather than say that all is accepted", async () => {
+    heard.length = 0;
+    const rows = [{ ...sheet.rows[0], decided: "confirmed" }, { ...sheet.rows[1], decided: "commented", comment: "Which?" }];
+    await open({ ...sheet, rows });
+    fireEvent.click(screen.getByTestId("accept-purpose"));
+    await waitFor(() => screen.getByText("Accepted (1)"));
+    expect(heard).toEqual([]);
+  });
+});
+
+it("finds the ticks of the bundles again after a comparison", async () => {
+  const row = (id) => ({ doc_id: id, path: `${id}.txt`, title: id, alternatives: [], decided: null, seen: `S-${id}`, proposal: { value: "validated", label: "validated", confidence: 0.9, stage: "sure" } });
+  const list = { kind: "bundles", total: 2, rows: [row("B1"), row("B2")], options: [{ value: "validated", label: "validated" }, { value: "rejected", label: "rejected" }] };
+  const [kept, calls] = [{}, []];
+  const show = () => render(<BatchReview transport={adapters.app("bundles", "current", list, calls)} kept={kept} />);
+  show();
+  await waitFor(() => screen.getByTestId("select-B1"));
+  fireEvent.click(screen.getByTestId("select-B1"));
+  cleanup();
+  show();
+  await waitFor(() => screen.getByTestId("select-B1"));
+  expect([screen.getByTestId("select-B1").checked, screen.getByTestId("select-B2").checked]).toEqual([false, true]);
+  fireEvent.click(screen.getByTestId("accept"));
+  await waitFor(() => expect(calls.at(-1).action).toBe("decide"));
+  expect(calls.at(-1).args.decisions).toEqual([{ doc_id: "B2", action: "accept", value: "validated", seen: "S-B2" }]);
+});

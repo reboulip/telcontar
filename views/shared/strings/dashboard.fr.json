@@ -39,5 +39,22 @@
   "to_rename": "{count} {count:fichier ne suit|fichiers ne suivent} pas la convention de nommage",
   "apply_naming": "Appliquer la convention de nommage",
   "renaming": "Renommage : {done} sur {total}",
-  "renamed": "{count} {count:fichier renommé|fichiers renommés}"
+  "renamed": "{count} {count:fichier renommé|fichiers renommés}",
+  "health": "Nouveau dans cette base :",
+  "health_read_by_hand": "{count} {count:document|documents} à lire vous-même",
+  "health_duplicates": "{count} {count:doublon|doublons}",
+  "health_superseded_in_reference": "{count} {count:ancienne version|anciennes versions} parmi les documents en usage",
+  "health_open_contradictions": "{count} {count:contradiction|contradictions}",
+  "health_outside_plan": "{count} {count:document|documents} hors du classement",
+  "health_long_paths": "{count} {count:chemin trop long|chemins trop longs}",
+  "health_nonconforming_names": "{count} {count:nom|noms} à corriger",
+  "health_low_reliability": "{count} {count:dossier|dossiers} à analyser de nouveau",
+  "health_others": "{count} {count:autre point|autres points}",
+  "trash_old": "{count} {count:fichier est|fichiers sont} à la corbeille depuis plus de {days} jours.",
+  "trash_empty": "Vider…",
+  "trash_sure": "Supprimer {count} {count:fichier|fichiers} pour toujours ? Vous ne pourrez plus {count:le|les} restaurer.",
+  "trash_confirm": "Supprimer {count} {count:fichier|fichiers}",
+  "trash_keep": "Garder",
+  "trash_done": "{count} {count:fichier supprimé|fichiers supprimés}.",
+  "explore": "Explorer le graphe (essai)"
 }

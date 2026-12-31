@@ -1,0 +1,15 @@
+{
+  "on_validate": "Wenn Sie bestätigen, werden die Dateien sofort verschoben.",
+  "nothing": "Keine Datei wird verschoben.",
+  "moving": "Die Dateien werden verschoben.",
+  "done": "Erledigt.",
+  "trash": "{count} {count:Kopie|Kopien} in den Papierkorb.",
+  "archive": "{count} alte {count:Version|Versionen} ins Archiv.",
+  "waits": "Der Plan wartet auf der Seite „Pläne“.",
+  "undone": "Rückgängig gemacht: Die Dateien sind wieder an ihrem Platz.",
+  "kept_elsewhere": "{count} {count:Datei bleibt|Dateien bleiben} an ihrem Platz: Ein anderes Bündel behält sie.",
+  "told": "telcontar verschiebt die Dateien (Plan {plan}): Mach keinen weiteren Plan für diese Bündel.",
+  "done_but": "Fertig, außer {count} {count:Datei, die|Dateien, die} nicht verschoben {count:wurde|wurden}. Vielleicht nutzt {count:sie|sie} ein anderes Programm.",
+  "undone_but": "Rückgängig gemacht, außer {count} {count:Datei, die nicht zurückkam|Dateien, die nicht zurückkamen}.",
+  "lead_gone": "{count} {count:Datei bleibt|Dateien bleiben} an ihrem Ort: Das zu lesende Dokument ist nicht mehr da."
+}

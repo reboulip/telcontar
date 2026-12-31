@@ -1,7 +1,9 @@
 import { useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
+import { Going, Moved, useMoved } from "../shared/Moved.jsx";
 import { Path, Waiting } from "../shared/parts.jsx";
 import { useView } from "../shared/useView.js";
+import { SheetReview } from "./SheetReview.jsx";
 
 // A title made from the file's name says nothing more than the name.
 const bare = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -11,14 +13,19 @@ const PAGE = 200;
 
 // `data` is the result of review.get: the least sure rows first. The page groups them by what is
 // proposed, so that one tick answers for a whole group. A gesture on a row only ticks it: the one
-// button at the bottom saves.
-export function BatchReview({ transport }) {
-  const { envelope, message, busy, act, tell } = useView(transport);
-  const [ticks, setTicks] = useState(null); // null: what the list preselects
-  const [picks, setPicks] = useState({}); // the values chosen instead of the proposals
+// button at the bottom saves. The app gives `open` (shows one bundle) and `moves` (Moved.jsx).
+// It gives `kept` too, where the ticks wait while the user compares one bundle.
+export function BatchReview({ transport, open: openOne, moves, kept = {} }) {
+  const view = useView(transport);
+  const { envelope, message, busy: saving, act, tell, reload } = view;
+  const moved = useMoved(moves, reload);
+  const busy = saving || moved.moving;
+  const [ticks, setTicks] = useState(kept.ticks ?? null); // null: what the list preselects
+  const [picks, setPicks] = useState(kept.picks ?? {}); // the values chosen instead of the proposals
   const [held, setHeld] = useState(null); // the list as it was at the first gesture: no row moves under the hand
 
   if (!envelope) return <Waiting message={message} />;
+  if (envelope.data.kind === "sheet") return <SheetReview view={view} />;
   const say = translator(envelope.lang);
   const data = held ?? envelope.data;
   // the same list shows where to file a document, what a document is still worth, or which
@@ -42,6 +49,7 @@ export function BatchReview({ transport }) {
   const gesture = (nextTicks, nextPicks = picks) => {
     setTicks(nextTicks);
     setPicks(nextPicks);
+    Object.assign(kept, { ticks: nextTicks, picks: nextPicks });
     setHeld(nextTicks.size || Object.keys(nextPicks).length ? data : null);
   };
   const toggle = (rows, on) => {
@@ -59,7 +67,7 @@ export function BatchReview({ transport }) {
   const confirm = async () => {
     const decisions = chosen.map((row) => {
       const value = valueOf(row); // always sent: the server records what was on screen
-      return { doc_id: row.doc_id, action: !row.decided && value === row.proposal?.value ? "accept" : "change", value };
+      return { doc_id: row.doc_id, action: !row.decided && value === row.proposal?.value ? "accept" : "change", value, seen: row.seen ?? undefined };
     });
     // The server leaves out a decision whose proposal changed since: the row comes back as it was.
     const lost = (next) =>
@@ -74,9 +82,11 @@ export function BatchReview({ transport }) {
     if (!next) return;
     setTicks(null);
     setPicks({});
+    Object.assign(kept, { ticks: null, picks: {} });
     setHeld(null);
+    if (bundles) moved.start(next.then);
     const count = decisions.length - lost(next);
-    if (count) tell(t("told", { count }));
+    if (count) tell([t("told", { count }), next.then?.job_id && say("moved.told", { plan: next.then.plan_id })].filter(Boolean).join(" "));
   };
 
   const choose = (rows, value, testid, name, placeholder) => (
@@ -180,11 +190,19 @@ export function BatchReview({ transport }) {
           {changeable(row)
             ? choose([row], valueOf(row), `change-${row.doc_id}`, `${t("move_to")} ${row.path}`, t("move_to"))
             : <span>{bundles ? say(`bundle.${row.decided}`) : label(row.decided)}</span>}
+          {bundles && openOne && (
+            <button type="button" data-testid={`open-${row.doc_id}`} aria-label={`${t("open")} ${row.title || row.path}`} onClick={() => openOne(row.doc_id)}>
+              {t("open")}
+            </button>
+          )}
         </div>
       </li>
     );
   };
 
+  // the other members of the bundles about to be validated, by role; an old version in the archive stays
+  const others = bundles ? chosen.filter((row) => valueOf(row) === "validated").flatMap((row) => row.alternatives) : [];
+  const going = (role) => others.filter((o) => o.value === role && !(role === "superseded" && /^_archive\//i.test(o.label))).length;
   const acting = open.length > 0 || chosen.length > 0;
   return (
     <>
@@ -222,10 +240,13 @@ export function BatchReview({ transport }) {
             {chosen.length ? t("accept", { count: chosen.length }) : t("accept_none")}
           </button>
         )}
-        {(acting || message) && <p class="aside">{t("after")}</p>}
+        {(acting || message) && !(bundles && !chosen.length) && (
+          <p class="aside">{bundles ? <Going say={say} trash={going("duplicate")} archive={going("superseded")} /> : t("after")}</p>
+        )}
         <p role="status" data-testid="result">
           {message}
         </p>
+        <Moved say={say} moved={moved} moves={moves} />
       </div>
     </>
   );

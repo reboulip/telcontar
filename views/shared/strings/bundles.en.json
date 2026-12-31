@@ -15,8 +15,8 @@
   "unsure": "To check",
   "no_proposal": "No proposal",
   "decided": "Decided ({count})",
-  "after": "Nothing moves now. Next comes the plan of the moves.",
   "cut": "The first {shown} of {total} are shown.",
   "move_all": "Decide for all…",
-  "told": "I decided on {count} {count:bundle|bundles} in the view. Go on with the task."
+  "told": "I decided on {count} {count:bundle|bundles} in the view. Go on with the task.",
+  "open": "Compare"
 }

@@ -23,6 +23,7 @@ from pydantic_ai import Agent
 from pydantic_ai.exceptions import (
     ModelAPIError,
     ModelContextWindowExceededError,
+    ModelRateLimitError,
     ModelRequestRejectedError,
     UnexpectedModelBehavior,
     UsageLimitExceeded,
@@ -30,6 +31,7 @@ from pydantic_ai.exceptions import (
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from telcontar.agent.client import EngineClient
+from telcontar.agent.model import ReasoningEffortCompat
 from telcontar.agent.runtime import build_toolset
 from telcontar.core import budget
 from telcontar.core.analysis import worklist
@@ -115,7 +117,8 @@ class Served:
     stopped: str = "done"
     """done; cancelled: the user stopped it (the run keeps its report, for the tokens spent);
     limit: the tokens allowed were spent (the base's cap, or twice the estimate); error: the provider
-    kept refusing (rate limit, outage), so the run stops with what it has spent."""
+    kept refusing (an outage, a key), rate_limit: its rate limit outlasted the waits. Both stop the
+    run with what it has spent."""
     usage: RunUsage = field(default_factory=RunUsage)
     """Every run's usage, the one a limit stopped included."""
 
@@ -158,11 +161,14 @@ async def serve(
     parallel: int = 1,
     between: Callable[[], None] = lambda: None,
     progress: Callable[[int, int], None] = lambda _done, _total: None,
+    on_wait: Callable[[float], None] = lambda _seconds: None,
 ) -> Served:
     """Serve ``worklist_id`` until it is empty or ``limit_tokens`` are spent, at most ``parallel``
     documents at once. ``between`` is called all along the run (the job checks its cancel flag
     there); ``progress`` after each document, with the documents done, the failed ones included, and
-    the size of the worklist."""
+    the size of the worklist; ``on_wait`` with how long a rate limit makes the run wait, then 0."""
+    if isinstance(model, ReasoningEffortCompat):
+        model.on_wait = on_wait
     client = EngineClient(engine, JOB_ACTOR)
     served = Served(worklist_id)
     agent: Agent[None, str] | None = None
@@ -197,7 +203,7 @@ async def serve(
         ):
             failed.add(doc)
         elif isinstance(exc, ModelAPIError):  # the provider, for every document: start no other
-            served.stopped = "error"
+            served.stopped = "rate_limit" if isinstance(exc, ModelRateLimitError) else "error"
             if not isinstance(exc, ModelRequestRejectedError):  # else it may be this document
                 cut.append(doc)
             return

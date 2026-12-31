@@ -64,6 +64,7 @@ from telcontar.core.commands.graph import (
     RelationItem,
 )
 from telcontar.core.commands.discovery import (
+    ReadmeResult,
     HypothesisItem,
     SampleResult,
     SaveResult,
@@ -630,8 +631,8 @@ def build_server(
     ) -> Annotated[CallToolResult, SearchResult]:
         """Find things by words, best first: field values, fragments, notes, and also concepts,
         entities and knowledge units (a unit hit gives its id, validity and fragment). mode all:
-        every word must match; any: at least one. A fragment hit gives its id and locator, not its
-        text: read it with doc_text (fragments=[locator]). A hit with superseded_by set, or a unit
+        every word must match; any: at least one. Word endings do not matter. A hit shows the
+        passage around the words; read more with doc_text (fragments=[locator]). A hit with superseded_by set, or a unit
         whose validity is not in_force, is history: never cite it as current."""
         return await relay.call(
             ctx, "kb.search", {"kb": kb, "query": query, "limit": limit, "mode": mode}
@@ -790,10 +791,17 @@ def build_server(
         model: str | None = None,
         kb: str | None = None,
     ) -> Annotated[CallToolResult, CapitaliseSaved]:
-        """For each document: how much it is still worth (0 to 1) and one sentence why. The server
-        turns the value into reference, useful, contextual or no_value; a document holding a
-        decision in force never becomes no_value. Nothing moves. Once every batch is recorded, call
-        capitalise_review: the user decides there."""
+        """For each document: how much it is still worth (0 to 1) and one sentence why. Ask in this
+        order, stop at the first yes. (1) Would someone open it again in ordinary work, or does it
+        prove a commitment or a decision? Keep: about 0.9 (reference) or 0.6 (useful). (2) Is its
+        phase over and its result recorded elsewhere, while it holds details found nowhere else (a
+        calculation, an old version, an exchange, raw notes)? Archive: about 0.35 (contextual).
+        (3) Does it hold nothing of its own (an extra copy, an empty file, an export that can be
+        made again)? Trash: about 0.05 (no_value); kb_duplicates names the copy to keep. In doubt
+        between 2 and 3, archive; when the result is recorded nowhere, record it first. The
+        sentence names the reason and, for an archive, the document that holds the result.
+        A document holding a decision in force never becomes no_value. Nothing moves. Once every
+        batch is recorded, call capitalise_review: the user decides there."""
         wire = {"kb": kb, "items": [i.model_dump(mode="json") for i in items], "model": model}
         return await relay.call(ctx, "capitalise.set", wire)
 
@@ -1403,7 +1411,7 @@ def build_server(
     ) -> Annotated[CallToolResult, SaveResult]:
         """Save a discovery round: the doc ids you read, those you skipped (with a reason), your
         hypotheses (about a section name or zone:<folder>, with confidence and evidence) and the sheet
-        sections (purpose, audience, scope, ...: see `name`). The sheet is shown in the base's README.md between
+        sections (see `name`). The sheet tells a person or an agent how to use the base; it is shown in the base's README.md between
         the tct markers, which only the user adds and edits (an edit there is their confirmation).
         You propose. Send status confirmed only for an item the user just told you, in this
         conversation, that they confirm, with the words they agreed to: it is stored as their word.
@@ -1420,6 +1428,20 @@ def build_server(
             "reason": reason,
         }
         return await relay.call(ctx, "discovery.save", wire)
+
+    @mcp.tool(
+        title="Let the user validate the identity sheet",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def sheet_review(
+        ctx: Context, kb: str | None = None
+    ) -> Annotated[CallToolResult, ReadmeResult]:
+        """Call it once the sheet is written: it opens where the user accepts each section, or says
+        what is vague in it. A `comment` on a section is the user's request about its words: write
+        the section again with discovery_save."""
+        result = await relay.call(ctx, "kb.readme", {"kb": kb})
+        return await with_view(relay, ctx, result, "sheet", "current", lang, kb)
 
     async def ask_taxonomy(
         ctx: Context,

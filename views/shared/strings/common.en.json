@@ -1,5 +1,6 @@
 {
   "loading": "Reading…",
+  "limited": "The service of the model limits the rate. telcontar tries again in {seconds} seconds at most.",
   "error_kb_not_found": "telcontar does not know this base any more. Pick another one, or add its folder again.",
   "error_plan_not_found": "This plan does not exist any more.",
   "error_job_running": "telcontar is already at work on this base. Try again in a moment.",

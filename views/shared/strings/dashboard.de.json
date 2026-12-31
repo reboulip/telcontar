@@ -39,5 +39,22 @@
   "to_rename": "{count} {count:Datei folgt|Dateien folgen} nicht der Namenskonvention",
   "apply_naming": "Namenskonvention anwenden",
   "renaming": "Umbenennung: {done} von {total}",
-  "renamed": "{count} {count:Datei|Dateien} umbenannt"
+  "renamed": "{count} {count:Datei|Dateien} umbenannt",
+  "health": "Neu in dieser Basis:",
+  "health_read_by_hand": "{count} {count:Dokument|Dokumente} zum Selbstlesen",
+  "health_duplicates": "{count} {count:Duplikat|Duplikate}",
+  "health_superseded_in_reference": "{count} {count:alte Fassung|alte Fassungen} unter den genutzten Dokumenten",
+  "health_open_contradictions": "{count} {count:Widerspruch|Widersprüche}",
+  "health_outside_plan": "{count} {count:Dokument|Dokumente} außerhalb der Ablage",
+  "health_long_paths": "{count} zu {count:langer Pfad|lange Pfade}",
+  "health_nonconforming_names": "{count} {count:Name|Namen} zu korrigieren",
+  "health_low_reliability": "{count} {count:Ordner|Ordner} neu zu analysieren",
+  "health_others": "{count} {count:weiterer Punkt|weitere Punkte}",
+  "trash_old": "{count} {count:Datei liegt|Dateien liegen} seit mehr als {days} Tagen im Papierkorb.",
+  "trash_empty": "Leeren…",
+  "trash_sure": "{count} {count:Datei|Dateien} endgültig löschen? Sie können sie dann nicht wiederherstellen.",
+  "trash_confirm": "{count} {count:Datei|Dateien} löschen",
+  "trash_keep": "Behalten",
+  "trash_done": "{count} {count:Datei|Dateien} gelöscht.",
+  "explore": "Graph erkunden (Versuch)"
 }

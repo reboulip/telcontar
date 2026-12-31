@@ -290,3 +290,23 @@ describe("dialogue", () => {
     expect(routeOfView("profile", "draft")).toEqual({ screen: "settings", obj: "profile" });
   });
 });
+
+describe("a rate limit", () => {
+  it("says that telcontar waits, and the user can stop the turn", async () => {
+    const calls = [];
+    let state = { state: "running", waiting: 40 };
+    const session = daemon([], calls);
+    const { call } = session;
+    session.call = async (method, params) => {
+      if (method === "job.cancel") state = { state: "cancelled" };
+      return method === "job.status" || method === "job.cancel" ? state : call(method, params);
+    };
+    draw(session);
+    fireEvent.input(screen.getByTestId("text"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByTestId("send"));
+    await waitFor(() => expect(screen.getByTestId("working").textContent).toContain("40 seconds"));
+    fireEvent.click(screen.getByTestId("stop"));
+    await waitFor(() => expect(screen.queryByTestId("working")).toBeNull());
+    expect(screen.getByTestId("turns").textContent).toContain("stopped before its end");
+  });
+});

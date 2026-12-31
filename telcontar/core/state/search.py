@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import unicodedata
 from collections.abc import Iterable
 from contextlib import AbstractContextManager
 from pathlib import Path
@@ -41,6 +42,9 @@ NODE_FILES = ("ku/", "graph/concepts.jsonl", "graph/entities.jsonl")
 NODE_KINDS = ("ku", "concept", "entity")
 _MARKER_LINE = re.compile(r"^<!--.*-->[ \t]*$", re.M)
 _WORD = re.compile(r"\w")
+_ENDING = re.compile(r"(?<=\w{4})(?:ees?|aux|al|ies|y|es|er|en|[sxe])$")
+"""Common endings of French, English and German words, on a word without accents.
+shortcut: no real stemmer (sent and send, Häuser and Haus stay apart), take one when searches miss."""
 
 
 def _value_text(value_json: str) -> str:
@@ -280,9 +284,21 @@ def _kept_up(state: Any) -> bool:
     return bool(rows[0]["ok"])
 
 
+def _word_expression(word: str) -> str:
+    """``("badgeuses" OR "badgeus"*)``: the word, or any word with the same start. The word itself
+    counts twice in the BM25 score, so exact matches come first. Numbers and codes stay exact."""
+    plain = "".join(
+        c for c in unicodedata.normalize("NFD", word.casefold()) if not unicodedata.combining(c)
+    )
+    start = _ENDING.sub("", plain)
+    if not plain.isalpha() or len(start) < 4:
+        return f'"{word}"'
+    return f'("{word}" OR "{start}"*)'
+
+
 def match_expression(query: str, mode: str = "all") -> str:
-    """``"a" "b"``: every word of the query, quoted, so FTS5 operators in the text mean nothing.
-    ``mode="any"`` joins the words with OR (BM25 still ranks the rows that match most)."""
+    """Every word of the query with its other endings, quoted, so FTS5 operators in the text mean
+    nothing. ``mode="any"`` joins the words with OR (BM25 still ranks the rows that match most)."""
     terms = [t.replace('"', "") for t in query.split()]
     terms = [t for t in terms if _WORD.search(t)]
     if not terms:
@@ -291,7 +307,7 @@ def match_expression(query: str, mode: str = "all") -> str:
             "the query has no word to search for",
             "Use words or numbers; punctuation alone does not match.",
         )
-    return (" OR " if mode == "any" else " ").join(f'"{t}"' for t in terms)
+    return (" OR " if mode == "any" else " AND ").join(_word_expression(t) for t in terms)
 
 
 def search(state: Any, query: str, limit: int, mode: str = "all") -> list[dict[str, Any]]:
@@ -299,7 +315,7 @@ def search(state: Any, query: str, limit: int, mode: str = "all") -> list[dict[s
     document (notes belong to the base). Each row has ``kind``, ``ref``, ``locator``, ``snippet``
     and ``score`` (lower is better, as in FTS5)."""
     rows = state.query(
-        "SELECT kind, ref, locator, snippet(search_fts, 0, '', '', '…', 24) AS snippet, "
+        "SELECT kind, ref, locator, snippet(search_fts, 0, '', '', '…', 48) AS snippet, "
         "bm25(search_fts) AS score FROM search_fts WHERE search_fts MATCH ? AND (kind IN ('note', 'concept', 'entity') "
         "OR EXISTS (SELECT 1 FROM documents d WHERE d.content_id = search_fts.ref "
         "AND d.missing_since IS NULL AND d.trashed = 0)) "

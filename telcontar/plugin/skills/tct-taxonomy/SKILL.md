@@ -43,3 +43,6 @@ description: Build the classification plan (taxonomy) of a telcontar knowledge b
    `approval_required`, say in one line where it waits: in the app (`tct app`), or with
    `tct plan approve <plan_id>` in a terminal.
 9. Follow `job_status`. Say that `tct undo` puts everything back.
+
+A document without readable text cannot be placed by its content: the user can describe it in the app,
+in Reviews, then Documents to read yourself, before the next run.

@@ -1,13 +1,16 @@
 import { useState } from "preact/hooks";
 import { translator } from "../shared/i18n.js";
+import { Going, Moved, useMoved } from "../shared/Moved.jsx";
 import { Path, Star, Waiting } from "../shared/parts.jsx";
 import { useView } from "../shared/useView.js";
 
 const ROLES = ["canonical", "complementary", "superseded", "duplicate"];
 
 // `data` is the result of bundle.get. The document to read comes first, then what becomes of the others.
-export function BundleCompare({ transport }) {
-  const { envelope, message, busy, act } = useView(transport);
+export function BundleCompare({ transport, moves }) {
+  const { envelope, message, busy: saving, act, reload } = useView(transport);
+  const moved = useMoved(moves, reload);
+  const busy = saving || moved.moving;
   const [picked, setPicked] = useState({}); // doc_id -> role the user chose, not saved yet
 
   if (!envelope) return <Waiting message={message} />;
@@ -38,20 +41,31 @@ export function BundleCompare({ transport }) {
       why: m.why || "",
       content_id: m.content_id || undefined,
     }));
-    if (await act("save", { members: sent, relations, status }, t("saved"))) setPicked({});
+    const next = await act("save", { members: sent, relations, status }, t("saved"));
+    if (!next) return;
+    setPicked({});
+    moved.start(next.then);
   };
   const waits = data.status === "proposed";
   const changed = Object.keys(picked).length > 0;
+  // what validating moves: by the roles on screen; `gone`, the old versions already
+  // archived and what another bundle keeps do not
+  const going = (name) =>
+    data.members.filter(
+      (m) => role(m) === name && m.action !== "gone" && !(m.role === name && m.action === "keep"),
+    ).length;
+  const [trash, archive] = [going("duplicate"), going("superseded")];
+  const left = data.status === "validated" && trash + archive > 0; // validated before, or undone: its files wait
   const button = (name, status, look) => (
     <button
       class={look}
       data-testid={name}
-      hidden={name !== "save" && status === data.status && !changed} // decided already
+      hidden={name !== "save" && status === data.status && !changed && !(left && status === "validated")} // decided already
       // no one vouches for a text they cannot read
       disabled={busy || canonical.length !== 1 || (data.text_withheld && status === "validated")}
       onClick={() => save(status)}
     >
-      {t(name)}
+      {t(name === "validate" && left && !changed ? "move" : name)}
     </button>
   );
 
@@ -152,14 +166,19 @@ export function BundleCompare({ transport }) {
           </ul>
         </details>
       )}
-      <div class={waits || changed ? "decision" : "decision settled"}>
+      <div class={waits || changed || left ? "decision" : "decision settled"}>
         {button("validate", "validated", "yes")}
         {button("reject", "rejected", "no")}
         <span hidden={!changed || !waits}>{button("save", data.status)}</span>
-        <p class="aside">{t("by_plan")}</p>
+        {(data.status !== "validated" || changed || left) && (
+          <p class="aside">
+            <Going say={say} trash={trash} archive={archive} />
+          </p>
+        )}
         <p role="status" data-testid="result">
-          {message}
+          {!moved.state && message}
         </p>
+        <Moved say={say} moved={moved} moves={moves} />
       </div>
     </>
   );

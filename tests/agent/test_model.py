@@ -3,13 +3,16 @@ ported from 1.x (``host/llm.py``) through POC-4, against the fake provider's 400
 
 from __future__ import annotations
 
+import asyncio
+import time
 from typing import Any
 
 import pytest
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import ModelHTTPError, ModelRateLimitError
 
-from telcontar.agent.model import ReasoningEffortCompat, build_model
+from telcontar.agent import model as model_module
+from telcontar.agent.model import ReasoningEffortCompat, build_model, check
 from telcontar.agent.providers import Provider
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.userconfig import ProviderSettings
@@ -101,3 +104,53 @@ def test_the_endpoint_and_the_key_are_never_left_to_the_environment() -> None:
         build_model(Provider("x", ProviderSettings(base_url="https://a", model="m")), "", None)
     with pytest.raises(ValueError):
         build_model(Provider("x", ProviderSettings(model="m")), KEY, None)
+
+
+@pytest.mark.parametrize("stream", [False, True])
+async def test_a_rate_limit_waits_as_asked_then_goes_on(
+    monkeypatch: pytest.MonkeyPatch, stream: bool
+) -> None:
+    monkeypatch.setattr(model_module, "WAITS_S", (0.05, 0.1))
+    with FakeLLM(script(("ping", {}))) as fake:
+        fake.limited = ["1", None, None]
+        model = model_on(fake, None)
+        waits: list[float] = []
+        model.on_wait = waits.append
+        started = time.monotonic()
+        assert (await run(model, stream)).strip() == FINAL_TEXT
+    assert waits == [1, 0, 0.1, 0, 0.1, 0]  # the provider's delay, else a growing one
+    assert time.monotonic() - started >= 1.2
+    assert len(fake.requests) == 5  # the SDK adds no retry of its own
+
+
+async def test_a_rate_limit_that_lasts_is_an_error_and_a_check_does_not_wait() -> None:
+    with FakeLLM(script()) as fake:
+        fake.limited = ["400", "1"]
+        model = model_on(fake, None)
+        with pytest.raises(ModelRateLimitError):  # more than a request may wait
+            await run(model)
+        with pytest.raises(TctError) as caught:
+            await check(model, "fake")
+    assert caught.value.data["reason"] == "rate_limited" and len(fake.requests) == 2
+
+
+async def test_requests_that_share_a_model_wait_together_and_a_wait_can_be_stopped() -> None:
+    with FakeLLM(script()) as fake:
+        fake.limited = ["1"]
+        model = model_on(fake, None)
+        first = asyncio.create_task(run(model))
+        while not fake.requests:
+            await asyncio.sleep(0.01)
+        await asyncio.sleep(0.2)
+        assert await asyncio.gather(first, run(model)) == [FINAL_TEXT, FINAL_TEXT]
+        assert len(fake.requests) == 3  # the second one did not try during the wait
+
+        class Stop(Exception):
+            pass
+
+        def stop() -> None:
+            raise Stop
+
+        fake.limited, model.between = ["60"], stop
+        with pytest.raises(Stop):
+            await run(model)

@@ -49,6 +49,8 @@ class ReviewRow(BaseModel):
     """The run filed it without the user, who may still change it."""
     note: str | None = None
     """One reason, as the model wrote it."""
+    seen: str | None = None
+    """A bundle's members and roles, as shown: goes back with the decision."""
 
 
 class Review(BaseModel):
@@ -65,6 +67,9 @@ class Decision(BaseModel):
     doc_id: str
     action: Literal["accept", "change", "skip"]
     value: str | None = None
+    seen: str | None = Field(
+        default=None, description="The row's `seen`: a bundle that changed since is not validated."
+    )
 
 
 class DecideParams(BaseModel):

@@ -1,10 +1,12 @@
 // The app page: its session, its first run, its screens, and the views it opens as the user.
+import { createHmac } from "node:crypto";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, KEEP_ALIVE_MS, after, parseRoute, routeOf } from "../app/App.jsx";
 import { Bases } from "../app/Bases.jsx";
 import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
+import { Trash, useOldTrash } from "../app/Trash.jsx";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { appTransport } from "../shared/adapter.js";
 import { translator } from "../shared/i18n.js";
@@ -17,6 +19,10 @@ import taxonomy from "./fixtures/taxonomy.json";
 afterEach(cleanup);
 
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+
+// The daemon's answer to /api/prove: it knows the signature "sign" of the tokens "….sign".
+const proves = (init, signature = "sign") =>
+  reply(200, { proof: createHmac("sha256", signature).update(JSON.parse(init.body).nonce).digest("hex") });
 
 function storage() {
   const items = new Map();
@@ -63,11 +69,29 @@ describe("session", () => {
     expect(session.onRefused.mock.calls).toEqual([["/d"], ["/d"]]);
   });
 
+  it("tells the app of an internal error, in a call or in a job, and of no other", async () => {
+    const answers = {
+      "/api/session": reply(200, { token: "x" }),
+      "/api/call/kb.check": reply(409, { code: "internal", message: "no" }),
+      "/api/call/kb.scan": reply(409, { code: "job_running", message: "no" }),
+      "/api/call/job.status": reply(200, { state: "failed", error: { code: "internal" } }),
+    };
+    const location = { search: "?t=boot", pathname: "/app", hash: "" };
+    const session = await openSession({ location, history: null, fetch: async (url) => answers[url], storage: storage() });
+    session.onInternal = vi.fn();
+    await expect(session.call("kb.scan")).rejects.toMatchObject({ code: "job_running" });
+    expect(session.onInternal).not.toHaveBeenCalled();
+    await expect(session.call("kb.check")).rejects.toMatchObject({ code: "internal" });
+    await session.call("job.status");
+    expect(session.onInternal).toHaveBeenCalledTimes(2);
+  });
+
   it("waits for the next address in the app's own window only", async () => {
     const sent = [];
     const fetch = async (url, init) => {
+      if (url === "/api/prove") return proves(init);
       sent.push([url, init.headers["X-Tct-Token"]]);
-      return reply(200, url === "/api/window" ? { url: "/next" } : { token: "x", window: "w-token" });
+      return reply(200, url === "/api/window" ? { url: "/next" } : { token: "x", window: "w.sign" });
     };
     const tab = await openSession({ location: { search: "?t=boot", pathname: "/app", hash: "" }, history: null, fetch, storage: storage() });
     expect(tab.nextAddress).toBe(null);
@@ -75,7 +99,32 @@ describe("session", () => {
     const location = { search: "?t=boot&w=1", pathname: "/app", hash: "" };
     const own = await openSession({ location, history: null, fetch, storage: kept });
     expect(await own.nextAddress()).toBe("/next");
-    expect(sent.at(-1)).toEqual(["/api/window", "w-token"]);
+    expect(sent.at(-1)).toEqual(["/api/window", "w.sign"]);
+  });
+
+  it("renews its session after a restart of the daemon, and only with the daemon that knows it", async () => {
+    let key = 1; // the daemon that answers
+    let signature = "sign";
+    const got = [];
+    const fetch = async (url, init) => {
+      if (url === "/api/prove") return proves(init, signature);
+      const given = init.headers["X-Tct-Token"];
+      got.push(given);
+      if (url === "/api/session") {
+        if (given !== undefined && given !== "w.sign") return reply(403, { code: "bad_token" });
+        return reply(200, { token: `app-${key}`, window: "w.sign" });
+      }
+      return given === `app-${key}` ? reply(200, { bases: [] }) : reply(403, { code: "bad_token" });
+    };
+    const location = { search: "?t=boot", pathname: "/app", hash: "" };
+    const session = await openSession({ location, history: null, fetch, storage: storage() });
+    key = 2;
+    expect(await session.call("kb.list")).toEqual({ bases: [] });
+    key = 3;
+    signature = "another program on its port";
+    got.length = 0;
+    await expect(session.call("kb.list")).rejects.toMatchObject({ code: "bad_token" });
+    expect(got).toEqual(["app-2"]); // void with that daemon; the lasting token was not sent
   });
 
   it("refuses a spent code in a new tab", async () => {
@@ -90,7 +139,7 @@ describe("routes", () => {
     expect(parseRoute("#/K1/plans/P1")).toEqual({ kb: "K1", screen: "plans", obj: "P1" });
     expect(parseRoute("")).toEqual({ kb: "", screen: "", obj: "" });
     expect(routeOf({ kb: "", screen: "settings", obj: "" })).toBe("#/-/settings");
-    expect(SCREENS.map((s) => s.id)).toEqual(["bases", "dashboard", "dialogue", "plans", "taxonomy", "reviews", "journal", "settings"]);
+    expect(SCREENS.map((s) => s.id)).toEqual(["bases", "dashboard", "dialogue", "plans", "taxonomy", "reviews", "journal", "explore", "settings"]);
     expect(SCREENS.every((s) => /^[a-z]+$/.test(s.area))).toBe(true);
   });
 });
@@ -124,6 +173,8 @@ function fakeSession(language, calls) {
     "job.status": () => ({ job_id: "J1", state: "succeeded", result: { steps: [{ name: "check", changes: [], notes: ["egress mode: allowed"] }] } }),
     "kb.list": () => ({ bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true, open: false }] }),
     "kb.open": () => ({ kb_id: "K1" }),
+    "doc.by_hand": () => ({ total: 0, unread: 0, items: [], fields: [], types: [] }),
+    "trash.old": () => ({ days: 60, batches: [], files: 0 }),
     "naming.survey": () => ({ to_rename: 0, left_aside: {} }),
     "plan.list": () => ({ plans: [{ plan_id: plan.plan_id, title: "Tidy", state: "previewed", ops: 3 }], skipped: 0 }),
     "kb.policy": () => ({ versions: [{ version: 1, status: "approved" }, { version: 2, status: "proposed" }] }),
@@ -155,6 +206,45 @@ describe("app", () => {
     expect(calls).toContainEqual({ method: "setup.apply", params: { answers, digest: "d1" } });
     expect(screen.getByTestId("nav-plans").textContent).toBe("Plans");
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages");
+  });
+
+  it("empties the old trash of a base after a question, and says when it cannot", async () => {
+    const calls = [];
+    const fake = fakeSession("en", calls);
+    let locked = true;
+    const answers = {
+      "trash.old": () => ({ days: 60, batches: ["B1"], files: 3 }),
+      "trash.empty_old": () => {
+        if (locked) throw Object.assign(new Error("a file is in use"), { code: "internal" });
+        return { purged: ["B1"], files: 3 };
+      },
+    };
+    const call = async (method, params) => {
+      if (!answers[method]) return fake.call(method, params);
+      calls.push({ method, params });
+      return answers[method]();
+    };
+    const session = { call };
+    const Row = () => {
+      const old = useOldTrash(session, "K1");
+      return old && <Trash session={session} kb="K1" old={old} t={translator("en")} />;
+    };
+    render(<Row />);
+    await waitFor(() => screen.getByText("3 files have been in the trash for more than 60 days."));
+    fireEvent.click(screen.getByTestId("trash-empty"));
+    screen.getByText("Delete 3 files for good? You will not be able to restore them.");
+    fireEvent.click(screen.getByText("Keep"));
+    expect(calls.some((c) => c.method === "trash.empty_old")).toBe(false);
+    const confirm = async () => {
+      fireEvent.click(screen.getByTestId("trash-empty"));
+      fireEvent.click(screen.getByTestId("trash-confirm"));
+    };
+    await confirm();
+    await waitFor(() => expect(screen.getByTestId("trash-old").querySelector(".warn")).toBeTruthy());
+    locked = false;
+    await confirm();
+    await waitFor(() => screen.getByText("3 files deleted."));
+    expect(calls).toContainEqual({ method: "trash.empty_old", params: { kb: "K1", batches: ["B1"] } });
   });
 
   it("keeps a rejected plan apart from the ones that wait", async () => {
@@ -195,13 +285,12 @@ describe("app", () => {
   it("keeps the daemon awake while it is open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const calls = [];
-      render(<App open={async () => fakeSession("en", calls)} env={env("#/-/bases")} />);
+      const session = Object.assign(fakeSession("en", []), { renew: vi.fn(async () => {}) });
+      render(<App open={async () => session} env={env("#/-/bases")} />);
       await waitFor(() => screen.getByTestId("nav-plans"));
-      const asked = () => calls.filter((c) => c.method === "settings.get").length;
-      const before = asked();
+      expect(session.renew).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS);
-      expect(asked()).toBe(before + 1); // a call well inside the daemon's idle timeout
+      expect(session.renew).toHaveBeenCalledTimes(1); // well inside the daemon's idle timeout
     } finally {
       vi.useRealTimers();
     }
@@ -298,24 +387,26 @@ describe("app", () => {
     await waitFor(() => screen.getByTestId("plans"));
   });
 
-  it("opens a bundle from the reviews and the taxonomy, each view on the app transport", async () => {
+  it("opens a bundle from the list of the bundles, comes back to it, and opens the taxonomy", async () => {
     const calls = [];
     const base = fakeSession("en", calls);
-    const shown = { bundle, taxonomy };
+    const shown = { bundle, bundles, taxonomy };
     const call = async (method, params = {}) => {
-      if (method === "kb.log") return { events: [{ kind: "bundle.upsert", data: { bundle_id: "B1" } }] };
       if (method !== "view.load" || !shown[params.view]) return base.call(method, params);
       calls.push({ method, params });
       return { view: params.view, id: params.id, kb: params.kb, lang: "en", data: shown[params.view] };
     };
     const session = { call, view: (view, id, kb) => appTransport({ view, id, kb, call }) };
-    const where = env("#/K1/reviews");
+    const where = env("#/K1/reviews/bundles-current");
     render(<App open={async () => session} env={where} />);
-    await waitFor(() => screen.getByText("Bundle B1"));
-    fireEvent.click(screen.getByText("Bundle B1"));
-    expect(where.location.hash).toBe("#/K1/reviews/bundle-B1");
+    const id = bundles.rows[0].doc_id;
+    await waitFor(() => screen.getByTestId(`open-${id}`));
+    fireEvent.click(screen.getByTestId(`open-${id}`));
+    expect(where.location.hash).toBe(`#/K1/reviews/bundle-${id}`);
     await waitFor(() => screen.getByTestId("role-D2"));
-    expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundle", id: "B1" } });
+    expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "bundle", id } });
+    fireEvent.click(screen.getByTestId("back"));
+    expect(where.location.hash).toBe("#/K1/reviews/bundles-current");
     fireEvent.click(screen.getByTestId("nav-taxonomy"));
     await waitFor(() => screen.getByTestId("count-bills"));
     expect(calls).toContainEqual({ method: "view.load", params: { kb: "K1", view: "taxonomy", id: "current" } });
@@ -342,7 +433,7 @@ describe("app", () => {
     const [newest, other] = [...list.children].slice(-2);
     expect(newest.textContent).toContain("Nothing to decide");
     expect([newest, other].map((row) => Boolean(row.querySelector(".star")))).toEqual([false, true]);
-    expect(list.children.length).toBe(4);
+    expect(list.children.length).toBe(6); // the four lists of the whole base, then the runs
   });
 
   it("opens the batch review of the bundles from the reviews", async () => {

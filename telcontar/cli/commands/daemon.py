@@ -99,3 +99,4 @@ def daemon(
             f"daemon running: pid {result['pid']}, {result['clients']} client(s), "
             f"{result['active_jobs']} job(s), {result['open_kbs']} base(s) open"
         )
+        console().print(f"log: {tct_home.log_file}", markup=False)

@@ -32,6 +32,7 @@
   "end_done": "L'analyse est terminée.",
   "end_limit": "L'analyse s'est arrêtée à sa limite de jetons.",
   "end_error": "Le service du modèle a refusé plusieurs fois : l'analyse s'est arrêtée.",
+  "end_rate_limit": "Le service du modèle limite le débit depuis plusieurs minutes : l'analyse s'est arrêtée. Reprenez plus tard.",
   "end_cancelled": "Vous avez arrêté l'analyse. Ce qui a été lu est gardé.",
   "read": "{count} {count:document lu|documents lus}",
   "unfinished": "{count} {count:document n'a pas pu être terminé|documents n'ont pas pu être terminés}",

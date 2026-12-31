@@ -41,6 +41,8 @@ class JobInfo(BaseModel):
     kb: str | None = None
     state: str
     progress: JobProgress
+    waiting: int = 0
+    """Seconds the work waits for a service that limits its rate; 0 when it goes on."""
     result: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
     created_at: str

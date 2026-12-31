@@ -42,6 +42,10 @@ class ErrorCode(StrEnum):
     write_refused = "write_refused"
 
 
+INTERNAL_HINT = "The log says what happened: `tct app`, Settings, Errors."
+"""Never the path of the log: a hint goes to the model, and the path holds the user's name."""
+
+
 class TctError(Exception):
     """A structured error. ``code`` is an ``ErrorCode``, or a plain string from a newer peer."""
 

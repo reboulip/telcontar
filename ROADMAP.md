@@ -10,18 +10,6 @@ phase in progress, then the backlog.
 
 ---
 
-## Phase 42 — Manual review, value rules and health check (2.4.0)
-
-*(User decisions of 2026-12-27, in this order.)*
-
-- [ ] BL3 · Load the CLI commands on demand (P2) (user decision, 2026-12-22; `docs/developer/v2/performance-backlog.md`): 0.73 s before a command starts, 0.39 s possible. Small.
-- [ ] BL46 · Review by hand the documents telcontar could not read well (user idea, 2026-12-26): a dedicated view lists the documents without text or at a low knowledge level (L0 to L2), one at a time. The user opens the file in its own application, reads it, and types the metadata (`doc_set_metadata`, source `human`, which already counts as L4 and outranks a model's reading). Discovery, taxonomy, filing and the health check lead to this view where it helps.
-- [ ] BL7 · Value of documents: agreement 0.518 on `sirh` M with Claude (Gate G4 second run), contextual and no_value confused both ways. Likely cause (2026-12-27): the skill `tct-capitalise` sends "a draft replaced since" to no_value, while the corpus and the bundles archive an old version. Rule to put in the skill and in the `capitalise_set` description, asked in this order: (1) would someone open it again in ordinary work, or does it prove a commitment or a decision: keep (reference, useful); (2) is its phase over and its result recorded elsewhere in the base, while it still holds details found nowhere else (calculation, old version, exchange): archive (contextual); (3) does it hold nothing of its own (copy, empty file, export that can be made again): trash (no_value). In doubt between 2 and 3, archive; when the result is recorded nowhere, extract it first. The justification names the reason and, for an archive, the document that holds the result. The model proposes, for one document or a group; the user accepts or changes. Measure again on `sirh` M, and check the corpus class of raw meeting notes (no_value today) against the rule.
-- [ ] BL11 · Health check when the app opens a base: `kb.check` in the background, after the scan, never blocking the screen. It reads records only: 0.7 to 1.3 s on 2,069 documents (Linux container, 2026-12-27). The dashboard shows one line, only when a finding is new since the last check. Add one finding: documents to read by hand. No schedule and no notification. (requires: BL46)
-- [ ] AQ1 · Acceptance of Phase 42: the criteria of the items above as tests, on synthetic corpora; the new agreement of BL7 goes to `specs/testing-validation.md`.
-
----
-
 ## Backlog (not scheduled)
 
 *(Every item has a label that never changes, also when it moves into a phase. The user decides on the [roadmap page](https://claude.ai/artifact/SVP9C3KXhKvjWQE1qAaB7f): see `CLAUDE.md`, "Roadmap page".)*
@@ -38,7 +26,6 @@ phase in progress, then the backlog.
 - BL9 · Semantic search, Q-20. Studied on 2026-12-27 (`docs/developer/v2/semantic-search.md`): feasible on this machine, not needed today (user decision). Take it up when a real search by words fails.
 - BL10 · Continuous feeding: watched drop box with automatic ventilation and a digest of proposals (MEC-17).
 - BL14 · Preparation of the final archiving of a base.
-- BL16 · Nested bases composing search, graph and dashboards (MEC-20).
 - BL17 · Merging a bundle into a consolidated document (Q-11).
 - BL19 · Local inference tier 1 (small local LLM for extraction and graph population via llama.cpp / Ollama / LM Studio) — scope cut from 2.0, see ADR-14.
 

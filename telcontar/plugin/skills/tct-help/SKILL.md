@@ -27,6 +27,7 @@ model. Say where to do it. You cannot do it for them, and you never ask for a ke
 | Empty the trash for good: in a terminal only, never in the app | **Journal** > **Trash** | **Journal** > **Corbeille** | **Journal** > **Papierkorb** | `tct purge` |
 | See or change the classification plan | **Classification** | **Classement** | **Ablageplan** | `tct taxonomy show` |
 | Settle the documents telcontar is not sure about | **Reviews** | **Revues** | **Prüfungen** | `tct check` |
+| Describe by hand the documents telcontar could not read well | **Reviews** > **Documents to read yourself** | **Revues** > **Documents à lire vous-même** | **Prüfungen** > **Dokumente zum Selbstlesen** | `tct app` |
 | Change the kinds of documents and the fields (the profile of the base) | **Settings** > **Edit the profile of this base** | **Réglages** > **Modifier le profil de cette base** | **Einstellungen** > **Profil dieser Basis bearbeiten** | none |
 | Have the assistant propose document types that fit; the user saves them | **Conversations** > **Prepare a profile** | **Conversations** > **Préparer un profil** | **Gespräche** > **Ein Profil vorbereiten** | none |
 | Set the model and its key | **Settings** > **Your model** | **Réglages** > **Votre modèle** | **Einstellungen** > **Ihr Modell** | `tct setup` |

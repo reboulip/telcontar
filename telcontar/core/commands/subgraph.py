@@ -1,4 +1,5 @@
-"""``graph.subgraph``: the part of the graph an answer used, for the subgraph view (AL4).
+"""``graph.subgraph``: the part of the graph an answer used, for the subgraph view (AL4), and
+``graph.names``: where a person can start to browse it (BL56, proof of concept).
 
 The seed names the nodes an answer cited; the view shows them and their direct neighbours. The
 seed travels in a view link and a token, so it is short: base64url JSON of at most 50 ids. An id may
@@ -15,7 +16,7 @@ from urllib.request import url2pathname
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from telcontar.core.commands import command
+from telcontar.core.commands import NoParams, command
 from telcontar.core.commands.graph import (
     QUERY_TIMEOUT,
     GraphNode,
@@ -27,7 +28,9 @@ from telcontar.core.commands.doc import find_row
 from telcontar.core.context import CallContext
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.graph.cypher import check, refuse
+from telcontar.core.graph.lifecycle import effective_aliases, merged_into_root
 from telcontar.core.repository.base import KnowledgeBase
+from telcontar.core.safety.delimiter import neutralise_markers, one_line
 from telcontar.core.safety.egress import text_withheld
 
 MAX_IDS, MAX_ID, MAX_SEED, LIMIT = 50, 2000, 8192, 200
@@ -114,3 +117,49 @@ def graph_subgraph(ctx: CallContext, params: SubgraphParams) -> SubgraphResult:
         relations=list(collector.relations.values()),
         truncated=truncated,
     )
+
+
+NAMED = {"person": "Person", "organisation": "Organisation"}
+MAX_NAMES = 5000
+
+
+class GraphName(BaseModel):
+    seed: str
+    """What opens it in ``graph.subgraph``."""
+    label: str
+    name: str
+    aliases: list[str]
+
+
+class GraphNames(BaseModel):
+    names: list[GraphName]
+    truncated: bool
+
+
+@command("graph.names", params=NoParams, result=GraphNames, read_only=True)
+def graph_names(ctx: CallContext, params: NoParams) -> GraphNames:
+    """The concepts, people and organisations of the graph, proposed ones too, in the order of names."""
+    records = _kb(ctx).records
+    found = []
+    for kind in ("concept", "entity"):
+        children = merged_into_root(records, kind)
+        for record_id, data in records.live(kind):
+            label = "Concept" if kind == "concept" else NAMED.get(str(data.get("kind")))
+            name = data.get("pref_label" if kind == "concept" else "name")
+            if data.get("merged_into") or data.get("status") == "rejected" or not (label and name):
+                continue
+            aliases = effective_aliases(records, kind, record_id, children)[:20]
+            found.append(
+                GraphName(
+                    seed=seed_of([record_id]),
+                    label=label,
+                    name=_shown(name),
+                    aliases=[_shown(alias) for alias in aliases],
+                )
+            )
+    found.sort(key=lambda n: (n.name.casefold(), n.seed))
+    return GraphNames(names=found[:MAX_NAMES], truncated=len(found) > MAX_NAMES)
+
+
+def _shown(name: object) -> str:
+    return one_line(neutralise_markers(str(name)), 200)

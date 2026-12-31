@@ -109,6 +109,13 @@ def set_key(provider_id: str, secret: str, store: KeyStore | None = None) -> Non
     (store or make_keystore()).set(check_id(provider_id), secret)
 
 
+def delete_key(provider_id: str, store: KeyStore | None = None) -> None:
+    """Take the key out of the keyring, if there is one. An id written by hand that no key can have
+    (``[providers.Azure]``) has none to take out."""
+    if PROVIDER_ID.match(provider_id):
+        (store or make_keystore()).delete(provider_id)
+
+
 def listing(config: UserConfig, store: KeyStore | None = None) -> list[dict[str, Any]]:
     """Every configured provider, with whether a key is stored (``None``: the keyring cannot
     tell). Never the key itself."""

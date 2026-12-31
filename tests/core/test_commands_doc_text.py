@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import shutil
 import pytest
 
 from telcontar.core import commands
@@ -76,6 +77,7 @@ async def test_a_file_that_changed_since_the_scan_gives_no_text_and_no_log(
     client: InProcessClient, kb: str
 ) -> None:
     root = base_of(client, kb).root
+    shutil.rmtree(base_of(client, kb).local_dir / "cache")  # the scan read the text
     (root / "notes/plan.txt").write_text("edited after the scan", encoding="utf-8")
     with pytest.raises(TctError) as caught:
         await client.engine.call("doc.text", {"kb": kb, "doc": "notes/plan.txt"}, actor="mcp:test")

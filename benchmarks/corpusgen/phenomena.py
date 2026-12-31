@@ -608,6 +608,7 @@ class ExactDuplicates(_Base):
             doc.path = _free_path(plan, folder, f"{prefix}{stem}", extension)
             day = date.fromisoformat(source.fs_mtime[:10]) + timedelta(days=rng.randint(0, 40))
             doc.fs_mtime = f"{day.isoformat()}{source.fs_mtime[10:]}"
+            doc.value_class = "no_value"  # an extra copy holds nothing of its own
             plan.docs.append(doc)
             plan.claimed.add(doc.key)
             plan.relations.append(Relation("duplicate_of", doc.key, source.key))

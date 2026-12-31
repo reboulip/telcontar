@@ -176,6 +176,18 @@ async def test_the_bundle_review_opens_the_review_view_once(
         assert shown.meta["telcontar/view"]["token"]
 
 
+async def test_the_sheet_review_opens_the_review_view_and_the_view_loads(
+    daemon_home: TctHome, tmp_path: Path
+) -> None:
+    base = await _scanned_base(daemon_home, tmp_path)
+    async with Client(in_memory(daemon_home, cwd=base), extensions=[APPS]) as client:
+        shown = await client.call_tool("sheet_review", {})
+        meta = shown.meta["telcontar/view"]
+        assert (meta["view"], meta["id"]) == ("sheet", "current")
+        loaded = await client.call_tool("view_review", {"view": "sheet", "id": "current"})
+        assert loaded.structured_content["data"] == {"kind": "sheet", "rows": []}
+
+
 async def test_graph_show_opens_the_subgraph_of_the_cited_ids(
     daemon_home: TctHome, tmp_path: Path
 ) -> None:

@@ -50,10 +50,10 @@ Every core command is in the table below. The daemon also answers
 `rebuild.py`, `kb.scan` in `scan.py`, `kb.analyze` and `worklist.next` in `analyze.py`, `kb.diff` in `diff.py`, `kb.search` in `search.py`, `kb.profile` in `profile.py`, `kb.stats` in `stats.py`, `kb.status` in
 `status.py`, `kb.migrate` in `migrate.py`, `kb.duplicates` in `duplicates.py`, `kb.memory` and
 `note.save` in `notes.py`, `doc.list` and `doc.get` in `doc.py`, `doc.text` in `doc_text.py`,
-`doc.set_metadata` and `doc.set_state` in `doc_write.py`, `job.status` and `job.cancel` in `job.py`,
+`doc.set_metadata` and `doc.set_state` in `doc_write.py`, `doc.by_hand` and `doc.open` in `by_hand.py`, `job.status` and `job.cancel` in `job.py`,
 `plan.create`, `plan.add_ops` and `plan.preview` in `plan.py`, `plan.apply`, `plan.undo` and
-`plan.approve` in `plan_apply.py`, `plan.amend` and `plan.reject` in `plan_amend.py`, `plan.migrate_quarantine` in `migrate_plan.py`, `taxonomy.save` and `kb.taxonomy` in `taxonomy.py`, `view.token`, `view.load` and `view.act` in `view.py`, `placement.suggest`, `placement.page`, `placement.plan`, `placement.calibrate` and `placement.set` in `placement.py`, `review.get` and `review.decide` in `review.py`, `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy` in `policy.py`, `bundle.candidates` and `bundle.page` in `bundle_candidates.py`, `kb.export` in `export.py`, the five `capitalise.*` commands in `capitalise.py`, `bundle.upsert`, `bundle.get`, `bundle.review` and `bundle.decide` in `bundles.py`, `kb.check` in `check.py`, the five `runtime.*` commands in `runtime.py`, `graph.subgraph` in `subgraph.py`, and `trash.list`,
-`trash.restore` and `trash.purge` in `trash.py`. `open_kb` and `close_kb` wrap `kb.open` and
+`plan.approve` in `plan_apply.py`, `plan.amend` and `plan.reject` in `plan_amend.py`, `plan.migrate_quarantine` in `migrate_plan.py`, `taxonomy.save` and `kb.taxonomy` in `taxonomy.py`, `view.token`, `view.load` and `view.act` in `view.py`, `placement.suggest`, `placement.page`, `placement.plan`, `placement.calibrate` and `placement.set` in `placement.py`, `review.get` and `review.decide` in `review.py`, `policy.propose`, `policy.approve`, `policy.revoke` and `kb.policy` in `policy.py`, `bundle.candidates` and `bundle.page` in `bundle_candidates.py`, `kb.export` in `export.py`, the five `capitalise.*` commands in `capitalise.py`, `bundle.upsert`, `bundle.get`, `bundle.review` and `bundle.decide` in `bundles.py`, `kb.check` and `kb.check_new` in `check.py`, the `runtime.*` commands in `runtime.py`, `graph.subgraph` and `graph.names` in `subgraph.py`, and `trash.list`,
+`sheet.review` and `sheet.decide` in `sheet.py`, `trash.restore`, `trash.purge`, `trash.old`, `trash.empty_old` and `trash.remind` in `trash.py`, `logs.report` in `logs.py`. `open_kb` and `close_kb` wrap `kb.open` and
 `kb.close`:
 
 "Write" means that the engine refuses the command on a base opened read-only (`kb_read_only`). "User
@@ -68,7 +68,7 @@ Modules: `kb.py`, `history.py`, `rebuild.py`, `scan.py`, `diff.py`, `stats.py`, 
 | Command | Params | Result |
 |---|---|---|
 | `kb.init` | `path`, `name` (default: the folder name), `profile` (default `generic`), `portable` | `kb_id`, `root`, `name`, `profile`, `schema_version`, `created` |
-| `kb.open` | `path`: a folder inside a base, or a base id | the same, with `read_only`, `read_only_reason`, `lang` |
+| `kb.open` | `path`: a folder inside a base, or a base id | the same, with `read_only`, `read_only_reason`, `lang`, `trash_days` |
 | `kb.close` | none | `kb_id`, `closed` |
 | `kb.set_lang` | `lang` (`en`, `fr`, `de`; `null` removes the pin) | `kb_id`, `lang` (write, user only) |
 | `kb.log` | `since`, `until`, `kinds`, `limit` (1 to 500, default 50), `cursor`, `order` (`desc` default, or `asc`) | `events` (each `{v, id, at, by, actor, kind, data, summary}`), `next_cursor` |
@@ -77,6 +77,7 @@ Modules: `kb.py`, `history.py`, `rebuild.py`, `scan.py`, `diff.py`, `stats.py`, 
 | `kb.diff` | `since`; `limit` (1 to 5,000, default 200) | `since` (a UTC instant), `new`, `modified`, `moved` (each `{from, to}`), `missing`, `truncated` |
 | `kb.stats` | `depth` (1 to 8, default 1) | `documents`, `by_state`, `duplicates`, `contents`, `size_bytes`, `formats`, `folders`, `years`, `coverage` |
 | `kb.check` | `limit` (1 to 500, default 50) | `v` (1), `last_scan`, `findings`. See [Workflows](workflows.md#health-check-tct-check-prompt-check) |
+| `kb.check_new` | none | `new`: the count, by kind, of the findings the last call did not have; `{}` before a scan (user only). Writes `check.json` in the base's local state |
 | `kb.duplicates` | none | `groups`, `files`, `extra`. See [MCP surface](mcp-surface.md#documents-and-duplicates) |
 | `kb.pick_folder` | none (no base needed) | job `pick_folder`; its result is `{path}`, `null` when the user cancels. Opens the Windows folder dialog; `not_supported` off Windows or when it cannot show (user only) |
 
@@ -107,6 +108,8 @@ Modules: `doc.py`, `doc_text.py`, `doc_write.py`, `notes.py`, `profile.py`.
 | `doc.text` | `doc`, `fragments`, `cursor`, `max_chars` | see [MCP surface](mcp-surface.md#documents-and-duplicates) |
 | `doc.set_metadata` | `doc`; `fields`: name to `{value, source, confidence?, evidence, producer?}`; `reason`; `via` | `doc_id`, `fields` (each `{field, changed}`) (write). See [Document state](document-state.md#provenance-per-field-mec-04) |
 | `doc.set_state` | `doc`; `state` (`exclude`, `quarantine`, `include`, `release`, `validate`); `reason`; `via` | `doc_id`, `state`, `changed` (write). See [trust rule](safety-policy.md#trust-rule) |
+| `doc.by_hand` | `lang` (`en`, `fr`, `de`) | `total`, `unread`, `items` (at most 500, each `{doc_id, path, level, reason}`), `fields` (each `{id, label, required}`), `types` (each `{id, label}`) (user only). See [Reviews](app-runtime.md#the-app-shell) |
+| `doc.open` | `doc`: an id or a base-relative path | `path`. Opens the file with the system's application; a program or a script is refused (user only) |
 | `note.save` | `kind` (`note` or `memory`), `text`, `name` (a note only) | `kind`, `path`, `chars` (write). See [Repository](repository.md#notes-and-memory-tctnotes-tctmemorymd) |
 | `kb.memory` | none | `text`, `chars` of `.tct/memory.md` |
 | `kb.profile` | none | the merged profile: see [Resources](mcp-surface.md#resources-tct) |
@@ -136,7 +139,9 @@ The rules of each command are in [MCP surface](mcp-surface.md).
 | `kb.search` | `query`, `mode`, `limit` | `query`, `hits`. See [Dialogue tools](mcp-surface.md#dialogue-tools) |
 | `discovery.sample` | `session_id` | the next round (write). See [Discovery tools](mcp-surface.md#discovery-tools) |
 | `discovery.save` | `session_id`, `read`, `skipped`, `hypotheses`, `sections`, `close`, `reason` | the outcome (write) |
-| `kb.readme` | none | the identity sheet, with the user's pending edits |
+| `kb.readme` | none | the identity sheet, with the user's pending edits; each section can carry the user's `comment` |
+| `sheet.review` | none | `kind` `sheet`, `rows` (the sections with text: `name`, `text`, `decided` `confirmed`, `commented` or null, `comment`) (read-only) |
+| `sheet.decide` | `decisions` (1 to 12 of `{name, text, comment}`), `via` | `saved`, `dropped` (names whose words changed since), `readme` (write; a person or a view). No comment: the section is confirmed as written. A comment (at most 2,000 characters) is kept and makes it a hypothesis again ([ADR-48](../decisions.md#adr-48-the-identity-sheet-is-for-its-readers)) |
 | `kb.glossary` | none | `concepts` (each `{id, pref_label, alt_labels, definition, concept_type}`, at most 500), `count`, `truncated` |
 | `concept.get` | `concept` | `id` (the root), `requested`, `pref_label`, `alt_labels`, `definition`, `concept_type`, `status`, `merged`, `source`, `confidence` |
 | `ku.upsert` | `units` (at most 50), `contradictions` (at most 20), `reason` | see [Graph tools](mcp-surface.md#ku_upsert) (write) |
@@ -145,9 +150,10 @@ The rules of each command are in [MCP surface](mcp-surface.md).
 | `graph.query` | `cypher`, `params`, `limit`, `view` | see [Graph tools](mcp-surface.md#graph_query) |
 | `graph.upsert` | `nodes`, `relations`, `reason`, `via` | see [Graph tools](mcp-surface.md#graph_upsert) (write) |
 | `graph.subgraph` | `seed` | `seed`, `engine`, `seeds`, `nodes`, `relations`, `truncated` |
+| `graph.names` | none | `names` (each `{seed, label, name, aliases}`: the concepts, people and organisations, proposed ones too, not merged or rejected ones, in the order of names, at most 5,000), `truncated`. For the app's [explore screen](app-runtime.md#browsing-the-graph-bl56-a-trial); not an MCP tool |
 
 - **`kb.search`** ranks by BM25 (a lower `score` is better) over live documents and notes. A `content` or
-  `note` hit has a snippet of at most 200 characters. A query with no word character is
+  `note` hit has a snippet of at most 200 characters, a `fragment` hit a passage of at most 400. A query with no word character is
   `invalid_argument`.
 - **`contradiction.list`**: `matters` is true when the contradiction changes which document to read.
   With `bundle_id`, `contradiction.resolve` takes only a contradiction of that bundle. The losing unit
@@ -160,7 +166,7 @@ Modules: `job.py`, `plan.py`, `plan_apply.py`, `plan_amend.py`, `plan_list.py`, 
 
 | Command | Params | Result |
 |---|---|---|
-| `job.status`, `job.cancel` | `job_id` (no base needed) | the job record: state, progress, result, error |
+| `job.status`, `job.cancel` | `job_id` (no base needed) | the job record: state, progress, `waiting` (seconds the work waits for a provider that limits its rate, 0 when it goes on), result, error |
 | `plan.create` | `title` (1 to 200 characters), `rationale` (at most 500), `taxonomy_version` | `plan_id`, `title`, `state`, `revision`, `op_count` (write) |
 | `plan.add_ops` | `plan_id`, `ops` (1 to 1,000) | the same (write; one bad op rejects the whole call) |
 | `plan.preview` | `plan_id`, `limit` (1 to 5,000, default 200) | below (write: it stores the state and the token) |
@@ -174,6 +180,9 @@ Modules: `job.py`, `plan.py`, `plan_apply.py`, `plan_amend.py`, `plan_list.py`, 
 | `trash.list` | `older_than_days` | `batches` (each `{batch, at, reason, plan_id, entries}`) |
 | `trash.restore` | `batch`, `path` | `batch`, `restored` (each `{original, to}`), `skipped` (write, user only) |
 | `trash.purge` | `batches` (1 to 1,000 names) | `purged`, `files` (write, user only) |
+| `trash.old` | none | `days` (the base's `[trash] remind_days`; 0: off), `batches` (those older), `files` (read-only) |
+| `trash.empty_old` | `batches` (1 to 10,000 names, from `trash.old`) | `purged`, `files`; only the named batches that are still older are deleted (write, user only, [ADR-47](../decisions.md#adr-47-the-app-may-empty-old-trash)) |
+| `trash.remind` | `days` (0 to 36,500; 0: never) | `days`; writes `[trash] remind_days` in `kb.toml` (write, user only). From 1 to 29 counts as 30, in the answer too |
 
 **`plan.preview`** returns `plan_id`, `revision`, `state`, `confirm_token`, `ok`, `counts` (with
 `by_code`, the number of checks per code), `changes`, `checks`, `truncated`, `title`, `rationale`,
@@ -224,9 +233,10 @@ Modules: `bundle_candidates.py`, `bundles.py`, `capitalise.py`, `export.py`. The
 | `bundle.candidates` | `selection` | job, not resumable (write) |
 | `bundle.page` | `run_id` (default: the newest), `offset`, `limit` (1 to 500, default 50) | `run_id`, `counts`, `warnings`, `total`, `groups` |
 | `bundle.upsert` | `bundle_id`, `subject`, `synthesis`, `members`, `relations`, `status`, `source`, `producer`, `confidence`, `reason`, `via` | `bundle_id`, `created`, `changed`, `status`, `relations` (write) |
-| `bundle.get` | `bundle_id` | the bundle, with the `action` of each member |
+| `bundle.get` | `bundle_id` | the bundle, with the `action` of each member (`gone`: the file left its place) |
 | `bundle.review` | `offset`, `limit` (1 to 2,000, default 200) | the shape of `review.get`, `kind` `bundles` |
 | `bundle.decide` | `decisions` (each `{doc_id: a bundle id, action, value}`), `via` | `written`, `unchanged`, `dropped` (write; a person, a form or a view) |
+| `bundle.apply` | `bundle_id` or `decisions` (what `bundle.upsert` or `bundle.decide` got), `via` | `trashed`, `archived`, `kept_elsewhere` (another bundle keeps the file), `lead_gone` (the document to read is not on the disk, so its copies stay), `plan_id` (null: nothing to move), `approval_required`, `state`, `job_id` (write; a person, a form or a view). It moves the files of the named bundles that a person validated, by a plan of at most 10,000 operations that runs when the approval mode allows it ([ADR-46](../decisions.md#adr-46-a-reviewed-bundle-acts-at-once)). The bundle views call it; it has no MCP tool |
 | `capitalise.page` | `selection`, `pending_only`, `offset`, `limit` (1 to 500, default 100) | `total`, `rows` |
 | `capitalise.set` | `items` (1 to 200 of `{doc, value, justification}`), `model` | `written`, `unchanged`, `guarded`, `dropped` (write) |
 | `capitalise.review` | `offset`, `limit` (1 to 2,000, default 200) | the shape of `review.get`, `kind` `capitalisation` |
@@ -242,11 +252,11 @@ Module: `view.py`. No tool exposes `view.token`. See [MCP Apps](mcp-surface.md#m
 |---|---|---|
 | `view.token` | `view`, `id`, `scope` (`link` or `bridge`) | `token`, `kb`, `lang` |
 | `view.load` | `view`, `id` | `view`, `id`, `kb`, `lang`, `data` (not read-only: a preview stores the `confirm_token`) |
-| `view.act` | `view`, `id`, `action`, `args`, `token` | the same, after the act (write), plus `then`: what the second command of an action answered (the policy view's `rename`), else null. An `mcp:*` actor needs the bridge token to act |
+| `view.act` | `view`, `id`, `action`, `args`, `token` | the same, after the act (write), plus `then`: what the second command of an action answered (the policy view's `rename`; `bundle.apply` in the bundle views), else null. An `mcp:*` actor needs the bridge token to act |
 
 ### Status, app, settings and providers
 
-Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `runtime.py`.
+Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `runtime.py`, `logs.py`.
 
 | Command | Params | Result |
 |---|---|---|
@@ -259,16 +269,21 @@ Modules: `status.py`, `migrate.py`, `kb.py`, `plan_list.py`, `settings.py`, `run
 | `settings.save` | `language` (`en`, `fr`, `de`; `null` clears it); `routing` (task name to `local` or `runtime`; an unknown task is `invalid_argument`); `egress` (`mode`, `local_runtimes`); `approval_mode` | the `settings.get` result after the change (write, user only, no base needed). It writes `config.toml` with `update_user_config` and reloads the engine's config. A mode below the floor of the machine policy is `policy_locked`. It never changes the model providers (those are `runtime.*`) |
 | `runtime.providers` | none | `providers` (each `{id, base_url, model, api, api_version, price_input_per_m, price_output_per_m, has_key, active}`; `has_key` is `null` when the OS keyring cannot tell), `active` (the `[runtime]` provider); never a key (read-only, user only, no base needed). See [App & runtime](app-runtime.md#embedded-runtime-adr-05-adr-15) |
 | `runtime.provider_set` | `id` (lower-case letters, digits, `-`, `_`), `base_url`, `model`, `api` (`chat_completions` default, or `responses`), `api_version` (Azure OpenAI only), `price_input_per_m`, `price_output_per_m`, `use` (also make it the active one) | the `runtime.providers` result (write, user only) |
+| `runtime.provider_remove` | `id` | the `runtime.providers` result (write, user only, no base needed). Removes the key, then the `[providers.<id>]` entry |
 | `runtime.key_set` | `provider`, `key` | `provider`, `stored` (write, user only). The key goes to the OS keyring and never comes back |
 | `runtime.check` | `provider` (default: the active one) | `provider`, `model`, `reasoning_effort` (the effort the endpoint accepted) (user only) |
+| `logs.report` | none | `text`, `problems` (different errors in `text`), `log_file`, `url` (the public report form; the text is never in it) (read-only, user only, no base needed). See [the log](#daemon-lifecycle) |
 
 - **`kb.status`** is the one schema of `tct status --json` and of the MCP tool `kb_status`. It holds no
   absolute path.
 - **`runtime.provider_set`** replaces the whole entry: a field left unset leaves `config.toml`.
   `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1`.
+- **`runtime.provider_remove`** removes the key from the keyring first. With no reachable keyring it fails
+  with `keyring_unavailable` and removes nothing, so no key stays behind unseen. When the provider was in
+  use, none is afterwards: another one would send the documents to an endpoint the user did not choose.
 - **`runtime.check`** sends one short request (16 tokens, 30 s). `model_unavailable` gives a
   `data.reason`: `no_provider`, `unknown_provider`, `bad_base_url`, `bad_config`, `no_model`, `no_key`,
-  `bad_key`, `unknown_model`, `unreachable` or `refused`.
+  `bad_key`, `unknown_model`, `unreachable`, `rate_limited` (it does not wait) or `refused`.
 
 ### The embedded runtime
 
@@ -295,7 +310,8 @@ For `runtime.serve` also `kb_read_only`, and `job_running` while an `analyze`, `
 `ServeReport` is `worklist_id`, `batches`, `items` (documents the model is done with, the failed ones
 included; one that a stop cut is not), `remaining`, `failed` (distinct documents the model could not
 finish), `requests`, `input_tokens`, `output_tokens`, `total_tokens`,
-`limit_tokens`, `stopped` (`done`, `limit`, `error` when the provider keeps refusing, or `cancelled`)
+`limit_tokens`, `stopped` (`done`, `limit`, `error` when the provider keeps refusing, `rate_limit` when
+its rate limit outlasts the [waits](app-runtime.md#embedded-runtime-adr-05-adr-15), or `cancelled`)
 and `price_usd` (at the user's price, else null). The language of a run is the base's pin, else the
 user's, else `en`. The job reports its progress (`done`, `total`: documents, each counted once). After
 `job.cancel` the run stops, the documents in flight included, and the job ends `succeeded` with the
@@ -304,7 +320,9 @@ report, so the tokens spent are known. When a run stops early, `remaining` count
 
 **`runtime.chat`** runs as `mcp:tct-embedded-chat` and stops at 30 model requests, or at `cap_tokens`.
 The `ChatReport` is `chat_id`, `text`, `tools`, `requests`, `input_tokens`, `output_tokens`,
-`total_tokens`, `stopped` (`done` or `limit`) and `price_usd`.
+`total_tokens`, `stopped` (`done` or `limit`) and `price_usd`. When a rate limit outlasts the waits, the
+job fails with `model_unavailable` (`data.reason` `rate_limited`) and the kept turn has `stopped`
+`failed`.
 
 **Chat events** go to the subscribers of `events.subscribe`, and to a buffer that `runtime.chat_events`
 reads, because the app polls:
@@ -361,15 +379,32 @@ key reaches the job through the daemon's memory only.
    the user's local state, so a base shared by several users is outside the model (ADR-19).
 6. **Idle stop.** With no client and no running job for `[daemon] idle_timeout` seconds (default 900;
    `--idle-timeout` overrides it), the daemon saves its jobs, closes the bases and stops. An open app
-   calls `settings.get` every minute, which keeps the daemon running.
+   renews its session every minute, which keeps the daemon running. A gap of more than 10 s between two
+   idle checks means that the computer slept: it is not idle time (BL57).
 7. **Interrupted jobs.** `SIGTERM` and `daemon.stop` record each running job as `interrupted` with its
    checkpoint. When its base opens next, a job of a resumable kind restarts from there; a `placement`
    job runs again from the start. The others are marked `failed` ("cannot resume").
 
-**Files in `<home>/daemon/`:** `daemon.lock` (one daemon per home: a second one exits 0 at once),
-`start.lock`, `daemon.pid`, `daemon.log` (3 files of 1 MB: method, duration and error code only, never
-params or results) and `daemon.err`. telcontar deletes none of them (MEC-18): the pid file is emptied,
-and a stale socket is replaced by a rename.
+**Files in `<home>/daemon/`:** `daemon.lock` (one daemon per home: a second one waits up to 15 s for it, for
+the one before may still be stopping, then exits 0),
+`start.lock`, `daemon.pid`, `daemon.log` (1 MB, with 3 older parts) and `daemon.err`. telcontar deletes
+none of them (MEC-18): the pid file is emptied, and a stale socket is replaced by a rename.
+
+**The log** (BL50, `core/logs.py`; UTF-8). Each record carries the version (`v2.4.0`). A request gives its
+method, duration and error code, never params or results. Every `internal` error of a command or a job
+leaves its traceback, also one raised on purpose (an index failure). The user can pass the log on, so
+telcontar's records hold no document name, folder or content:
+
+- a traceback keeps the lines of code and the type of each exception. Its words stay only when they cannot
+  come from a document: for `OSError`, `strerror`, `errno` and `winerror`, not the path; for SQLite and
+  `internal` errors, the message with its quoted parts as `'...'`; for another `TctError`, its code; for
+  import, attribute, type and name errors, the message; for the others, nothing;
+- a warning names a base by its id, never its folder.
+
+`logs.report` gives the user what to read and copy: the warnings and errors of the `telcontar` loggers, from
+`daemon.log.3` to `daemon.log`, each different one once at its last time, the newest 50,000 characters, the
+home folder as `~`, under one header line (version, kind of install, system, Python). Records without a
+version (2.3.1 and older) are never given. It sends nothing.
 
 ## IPC protocol
 
@@ -435,30 +470,38 @@ the user's own programs, never an AI client.
 | Route | Purpose |
 |---|---|
 | `GET /app` | the app page, with the same CSP as the views; it holds no secret |
-| `POST /api/session` | body `{"code": <boot code>}`; answers `{"token": <app token>}`; a used, expired or invalid code is `403 bad_token` |
+| `POST /api/session` | body `{"code": <boot code>}`, or `{}` with the window token in `X-Tct-Token` to renew; answers `{"token": <app token>, "window": <window token>}`; a used, expired or invalid code or window token is `403 bad_token` |
+| `POST /api/prove` | body `{"payload": <first part of the window token>, "nonce"}`, no token; answers `{"proof"}`, the hexadecimal HMAC-SHA256 of the nonce keyed by the signature of that payload (`400 bad_request` on another body) |
 | `POST /api/call/<method>` | body `{"params": {…}}`, header `X-Tct-Token` (an `app` token); runs `<method>` as the actor `app` |
 | `POST /api/window` | header `X-Tct-Token` (the window token); waits up to 20 s and answers `{"url": <next address or null>}` |
 
-- **The window.** `tct app` adds `w=1` to the address of its own window. `POST /api/session` then also gives a
-  window token (a `link` token of view `window`, 12 hours, valid after a daemon restart), and the page waits at
-  `/api/window`. `app.show {url}` (a daemon method, never for `mcp:*`) gives an address of `app.link` to every
-  page that waits and returns `{shown}`. The page changes its screen only, and keeps what is typed; after a
-  restart of the daemon it loads the new address, for a new session.
+- **The window.** `tct app` adds `w=1` to the address of its own window, and that page waits at
+  `/api/window` with its window token. `app.show {url}` (a daemon method, never for `mcp:*`) gives an address of
+  `app.link` to every page that waits and returns `{shown}`. The page changes its screen only, and keeps what
+  is typed; it loads the new address only if it cannot renew its session.
+- **Renewal (BL57).** Every app page keeps the window token (a `link` token of view `window`, valid after a
+  daemon restart) and renews with it every minute, and once when a call answers `bad_token`, then sends that
+  call again. So a page goes on after a restart of the daemon on the same port. The page also holds a Web Lock
+  (`tct.app.open`), so that the browser does not freeze it in the background (not proven on Windows).
+- **Proof first.** Before it sends the window token (renewal or `/api/window`), the page asks `/api/prove`
+  with a new nonce and checks the answer against the signature it holds. So a program that took the port of a
+  stopped daemon does not get the token.
 
 - **Tokens.** Scopes are now `link`, `bridge`, `boot` and `app`. A `boot` token lives 60 s
   (`BOOT_TTL_SECONDS`) and is spent once: the server keeps a locked set of used codes, so a URL seen
-  later (history, a screen share) opens nothing. An `app` token lives 12 hours, is bound to no base,
-  and survives only until a daemon restart.
+  later (history, a screen share) opens nothing. An `app` token is bound to no base and survives only
+  until a daemon restart. It and the window token live 30 days from the last renewal
+  (`SESSION_TTL_SECONDS`): that is how long the computer may sleep.
 - **Allow-list.** `/api/call` accepts only `APP_METHODS`: `kb.list`, `kb.forget`, `kb.open`, `kb.init`,
   `kb.migrate`, `kb.scan`, `kb.status`, `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`,
-  `plan.undo`, `trash.list`, `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`,
+  `plan.undo`, `trash.list`, `trash.restore`, `trash.old`, `trash.empty_old`, `trash.remind`, `job.status`, `view.load`, `view.act`, `settings.get`,
   `settings.save`, `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`,
-  `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
-  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`, `naming.survey` and `naming.apply` (44 methods; the last two are for the naming row of the dashboard; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
+  `runtime.provider_remove`, `runtime.key_set`, `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`,
+  `runtime.chats`, `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`, `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`, `naming.survey`, `naming.apply`, `doc.by_hand`, `doc.open`, `doc.get`, `doc.set_metadata`, `kb.check_new`, `logs.report` and `graph.names` (55 methods; `graph.names` is for the explore screen (BL56); `trash.old`, `trash.empty_old` and `trash.remind` are for the old trash row of the dashboard and its setting; `naming.survey` and `naming.apply` are for the naming row of the dashboard, the four `doc.*` for the documents to read by hand, `kb.check_new` for the health line of the dashboard; Phase 39 added `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the dashboard, and `kb.pick_folder` for the folder button; the Gate G5 second run added `runtime.chats`, `runtime.chat_get` and `setup.check`; `kb.forget` came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three `setup.*`; AL2a added `kb.init`, `kb.scan`, `plan.undo`, `trash.list`
   and `trash.restore` for the bases and journal screens; AL2b added `kb.set_lang`, `profile.*` and
   the four provider commands for the settings screen). Another method is `404 not_found`; a `link` or `bridge` token
-  is `403 bad_token`. Never `trash.purge` (the one deletion stays in the terminal), nor
+  is `403 bad_token`. Never `trash.purge` (it takes any batch; `trash.empty_old` takes old ones only), nor
   `plan.approve` or `policy.approve` directly: an approval goes through `view.act`, from the view
   that showed what is approved.
 - **Checks.** Every request needs the server's own `Host`. A write (`POST`) needs the page's own
@@ -505,6 +548,10 @@ automatically comes after 2.0.
 Typer and Rich. Each command is a module of `telcontar/cli/commands/`, imported automatically: adding a
 command means adding a file. All share the Typer `app` of `telcontar/cli/app.py`. `telcontar` stays an
 alias of `tct` until 3.0 and prints a notice on stderr.
+
+To start fast, `tct` imports only the module of the command in its first argument (the module has the
+command's name, with `_` for `-`; `uninstall` is in `install`). With no argument, an option first or an
+unknown name, it imports them all, so `tct --help` stays complete.
 
 - **`--json`** prints the exact core result on stdout (UTF-8, indented by 2). An error is `{"error":
   {"code", "message", "hint", "data"?}}` on stdout. Without `--json`, the result is rendered with Rich,
@@ -566,7 +613,7 @@ with "no" as the default, and have no `--yes`. Without a terminal, or on a no, t
 | `tct plan quarantine-1x` | draft the plan that moves the 1.x `_quarantine/` files to the trash |
 | `tct undo [plan_id]` | take back a plan, by default the last applied one |
 | `tct restore [batch] [--path P] [--list]` | put a trash batch back; a taken name gets a suffix |
-| `tct purge [batches...] [--older-than-days N] [--list] [--yes]` | delete trash batches for good, after asking. It is the only deletion in the product |
+| `tct purge [batches...] [--older-than-days N] [--list] [--yes]` | delete trash batches for good, after asking. With the app's button for old batches, it is the only deletion of documents in the product |
 | `tct contradictions resolve <id> (--winner KU \| --keep-both) [--justification TEXT]` | settle a contradiction (a person) |
 | `tct taxonomy validate` | validate the latest version (a person). It says first that this also puts a policy in force. A taxonomy written meanwhile is refused |
 | `tct policy approve [--version N]`, `tct policy revoke` | approve the newest proposal (a person); end the policy in force (no terminal needed) |
@@ -582,7 +629,7 @@ with "no" as the default, and have no `--yes`. Without a terminal, or on a no, t
 | `tct update [--check] [--yes]` | a newer release: see [Updates](integration-deployment.md#updates) |
 | `tct models list\|pull\|verify [KEY...]` | the local models. See [Local inference](local-inference.md#models-and-downloads) |
 | `tct app [--browser]` | open the local app (below) |
-| `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | run the daemon in the foreground, or control it. `--status --json` prints `{"running": false}` and exits 0 when none runs |
+| `tct daemon [--status] [--stop] [--detach] [--idle-timeout S]` | run the daemon in the foreground, or control it. `--status --json` prints `{"running": false}` and exits 0 when none runs. Without `--json`, a running daemon's status ends with the path of the log |
 | `tct mcp` | the MCP server, started by the runtimes |
 | `tct explorer <action> <folder>` | hidden: what the right-click verbs run. See [Right-click menu](integration-deployment.md#right-click-menu) |
 

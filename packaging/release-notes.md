@@ -1,10 +1,10 @@
-**2.3 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
+**2.4 is a beta.** It is complete, and a small group of people is trying it on real folders. Keep a copy of the
 documents that matter, and [tell us](https://github.com/reboulip/telcontar/issues/new/choose) what goes wrong.
 
-## Fixed in 2.3.1
+## Before you update from 2.3
 
-- **Local models work again after a new install.** Since 24 December, `uv tool install "telcontar[local]"` got a new version of a library that telcontar 2.3.0 cannot use to find names and types on your PC. If you installed that way, run `uv tool upgrade telcontar`. The Windows files of 2.3.0 are not affected.
-- **Security:** the libraries telcontar uses are up to date, among them two in the app's pages that had serious advisories.
+- **Reviewing a set of duplicates or versions now moves its files at once**: copies go to the trash, old versions to the archive, and Undo brings them back. Sets you reviewed before the update do not move by themselves.
+- **The sheet of a base (its `README.md`) has new parts.** Once 2.4 has written it, telcontar 2.3 can no longer read that base. Update every PC that opens the same folder.
 
 ## Before you update from 2.0
 
@@ -13,12 +13,19 @@ refuses to open the base. To go back to 2.0, stop telcontar (`tct daemon --stop`
 base out of `%LOCALAPPDATA%\telcontar\kbs\<base id>` (Linux: `~/.local/share/telcontar/kbs/<base id>`): 2.0 builds it
 again. Your documents and the records of the base do not change.
 
-## What is new in 2.3
+## What is new in 2.4
 
-- **One window:** on Windows, `tct app` and the right-click menu open one window, and the next launch uses the same one. It needs Microsoft Edge; without it, your browser opens as before.
-- **Names:** the dashboard says how many files do not follow the naming convention you approved. One button renames them, and Undo gives the old names back.
-- **Scans:** telcontar reads the text of scanned PDFs and of PNG, JPEG and TIFF files on your PC, when a document is analysed or opened. It takes about 4 seconds a page.
-- **Images:** an assistant that sees images can look at a page. When your rules protect personal data, telcontar checks the page first, and refuses it if it shows such data or cannot be checked. The check reads printed text only: not faces, signatures or handwriting.
+- **Search:** the first scan now reads the text of every document that has some, without a model. A word also finds its other common endings in English, French and German, and each result shows the passage. The first scan with 2.4 takes longer for this, also in a base you already have; it goes on in the background.
+- **Reviews:** each set opens in its own page. Validating it moves the files at once, with Undo. If you chose to approve everything, the plan still waits for you.
+- **Sheet of the base:** `README.md` now says how to use the folder: what it is for, where to find what, which documents decide. You accept each part, or say what to write again.
+- **Documents to read yourself:** a page lists those telcontar could not read well. You open the file and type its title, date and type.
+- **Trash:** the dashboard tells you when files have been there for more than 60 days, and can delete them after a question. Nothing is deleted without you, and the app never deletes what has been there for less than 30 days.
+- **The app stays open:** its session no longer ends while the window is open.
+- **Rate limits:** when your AI service limits the requests, telcontar waits and goes on instead of failing.
+- **Health check:** the dashboard says what is new in a base when you open it.
+- **Settings:** change or remove an AI service, and read the errors to copy them into a report. Nothing is sent for you.
+- **Browse the graph (trial):** from the dashboard, go from a person or a concept to what is linked to it. Tell us if it is useful.
+- **A new logo,** and commands that start faster.
 
 **To read scans, download the model first** (13 MB, PP-OCRv5, Chinese origin): `tct models pull ppocrv5-latin`, or the setup in the app. Without it, scans have no text, as before. A page on its side, columns side by side and handwriting are read badly.
 

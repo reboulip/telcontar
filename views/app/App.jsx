@@ -3,6 +3,7 @@ import { problem, speak, translator } from "../shared/i18n.js";
 import { Emblem, Waiting } from "../shared/parts.jsx";
 import { AllowFolders } from "./AllowFolders.jsx";
 import { chatOf } from "./Dialogue.jsx";
+import { ERRORS } from "./Errors.jsx";
 import { Setup } from "./Setup.jsx";
 import { SCREENS, screenOf } from "./screens.js";
 
@@ -36,10 +37,13 @@ export function App({ open, env = window }) {
   const [opened, setOpened] = useState({}); // base id -> the result of kb.open, or its error
   const [update, setUpdate] = useState(null); // a newer release, unless the user turned the look off
   const [refused, setRefused] = useState(""); // the folder of a base where the system refused a write
+  const [broken, setBroken] = useState(false); // an internal error came: the log says more
   const { session, settings, bases, error } = state;
 
   useEffect(() => {
-    if (session) session.onRefused = setRefused;
+    if (!session) return;
+    session.onRefused = setRefused;
+    session.onInternal = () => setBroken(true);
   }, [session]);
   useEffect(() => setRefused(""), [route.kb, route.screen]);
 
@@ -73,7 +77,7 @@ export function App({ open, env = window }) {
           if (over) env.location.replace(url);
           else env.location.hash = new URL(url).hash || env.location.hash;
         } catch (failure) {
-          if (failure.code === "bad_token") return; // after 12 hours: the next launch opens a window
+          if (failure.code === "bad_token") return; // the next launch opens a window
           await new Promise((next) => setTimeout(next, RETRY_MS)); // the daemon is starting again
         }
       }
@@ -84,10 +88,12 @@ export function App({ open, env = window }) {
   }, [session]);
 
   // The daemon stops after a quiet while with no client: an open app is a client, even on a
-  // screen that calls nothing for minutes (a long read, a draft).
+  // screen that calls nothing for minutes (a long read, a draft). The lock is never released: a
+  // browser does not freeze a page that holds one.
   useEffect(() => {
     if (!session) return;
-    const timer = setInterval(() => session.call("settings.get").catch(() => {}), KEEP_ALIVE_MS);
+    const timer = setInterval(() => session.renew().catch(() => {}), KEEP_ALIVE_MS);
+    navigator.locks?.request("tct.app.open", { mode: "shared" }, () => new Promise(() => {}));
     return () => clearInterval(timer);
   }, [session]);
 
@@ -248,8 +254,21 @@ export function App({ open, env = window }) {
             ))}
         </select>
         {/* the base's own screens, then what concerns them all */}
-        <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb).map(link)}</nav>
+        <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb && screen.tab !== false).map(link)}</nav>
         <nav aria-label="telcontar">{SCREENS.filter((screen) => !screen.needsKb).map(link)}</nav>
+        {broken && (
+          <button
+            type="button"
+            class="newer"
+            data-testid="to-errors"
+            onClick={() => {
+              setBroken(false);
+              navigate({ screen: "settings", obj: ERRORS });
+            }}
+          >
+            {t("settings.errors_see")}
+          </button>
+        )}
         {update && (
           <button type="button" class="newer" data-testid="to-update" onClick={() => navigate({ screen: "settings" })}>
             {t("app.newer", { version: update.latest })}

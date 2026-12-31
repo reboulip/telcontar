@@ -175,6 +175,9 @@ prises par vous :
 Telcontar compare à nouveau chaque opération à vos décisions quand le plan s'exécute. Si le contenu d'un document a changé
 depuis, le plan vous attend. Ce que dit un modèle dans la conversation ne compte jamais comme une telle décision.
 
+Quand vous validez un groupe dans une page, telcontar fait et applique ce plan lui-même (voir
+[Regroupement](journeys.md#bundles)).
+
 ## Passages sans personne
 
 `tct ventilate` et l'entrée **Classer les nouveaux fichiers** n'approuvent jamais un plan. Avec des règles, les rangements

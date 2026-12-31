@@ -1,9 +1,12 @@
 """``kb.check``: the health check of a base (UC-CHK). It reads the records and the state, proposes
-nothing and writes nothing; each finding says which journey deals with it."""
+nothing and writes nothing; each finding says which journey deals with it. ``kb.check_new``: what
+this check finds that the last one of the app did not (BL11)."""
 
 from __future__ import annotations
 
+import json
 import os
+import sys
 import unicodedata
 from collections.abc import Iterable
 from posixpath import basename, splitext
@@ -13,7 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from pathvalidate import ValidationError, validate_filename
 
 from telcontar.core import bundles, placements, taxonomy
-from telcontar.core.commands import command
+from telcontar.core.commands import NoParams, command
+from telcontar.core.commands.by_hand import unread, weak_documents
 from telcontar.core.commands.placement import documents
 from telcontar.core.commands.plan import _kb
 from telcontar.core.commands.status import StatusParams, kb_status
@@ -25,6 +29,7 @@ from telcontar.core.plans.preview import MAX_ABSOLUTE, MAX_SHAREPOINT
 from telcontar.core.policy import approved_policy
 from telcontar.core.profiles.loader import load_profile, type_labels
 from telcontar.core.repository.base import KnowledgeBase
+from telcontar.core.repository.jsonl import write_atomic
 from telcontar.core.safety.delimiter import neutralise_markers, one_line
 from telcontar.core.safety.egress import text_withheld
 from telcontar.core.state.knowledge import merged_field_rows
@@ -34,6 +39,7 @@ LOW_VALUE, LOW_DOCUMENTS = 0.5, 3
 
 KINDS: dict[str, tuple[str | None, str | None, str | None]] = {
     # kind: (skill, prompt, command line)
+    "read_by_hand": (None, None, "tct app"),
     "duplicates": ("tct-check", "check", "tct duplicates"),
     "superseded_in_reference": ("tct-bundles", "bundles", None),
     "open_contradictions": ("tct-bundles", "bundles", "tct contradictions"),
@@ -137,7 +143,8 @@ def _names(kb: KnowledgeBase, docs: list[Any], lang: str) -> tuple[list[Item], s
 @command("kb.check", params=CheckParams, result=CheckResult, read_only=True)
 def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
     """The health of a base: duplicates, old versions among the references, open contradictions,
-    documents outside the filing plan, long paths, names, folders to read again."""
+    documents outside the filing plan, long paths, names, folders to read again, documents that
+    only the user can read."""
     kb = _kb(ctx)
     limit = params.limit
     last = kb.history.last("scan")
@@ -150,6 +157,10 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
     current = [d for d in docs if not placements.in_archive(d.path)]
     paths = placements.live_paths(kb)
     findings = []
+
+    # not every weak document: a base that was only scanned would report all its files
+    by_hand = [Item(ref=d.doc_id, path=d.path, detail=d.reason) for d in unread(weak_documents(kb))]
+    findings.append(_finding("read_by_hand", by_hand, limit))
 
     copies = [
         Item(ref=row["doc_id"], path=row["path"], expected=group[0]["path"])
@@ -217,3 +228,37 @@ def kb_check(ctx: CallContext, params: CheckParams) -> CheckResult:
     ]
     findings.append(_finding("low_reliability", weak, limit))
     return CheckResult(last_scan=last.data.get("scan_id"), findings=findings)
+
+
+SEEN = "check.json"
+"""What the last check of the app found, per machine: it never travels with the folder."""
+
+
+class CheckNew(BaseModel):
+    new: dict[str, int]
+    """How many findings of each kind the last check did not have. On the first check, all of them."""
+
+
+@command("kb.check_new", params=NoParams, result=CheckNew, read_only=True)
+def kb_check_new(ctx: CallContext, params: NoParams) -> CheckNew:
+    """Run the check and say only what is new since the last call. Before a scan: nothing."""
+    ctx.require_user("the health check of the app")
+    kb = _kb(ctx)
+    result = kb_check(ctx, CheckParams.model_construct(limit=sys.maxsize))
+    if result.last_scan is None:
+        return CheckNew(new={})
+    path = kb.local_dir / SEEN
+    try:
+        seen = json.loads(path.read_text(encoding="utf-8"))
+        before = {kind: set(refs) for kind, refs in seen.items()}
+    except OSError, ValueError, AttributeError, TypeError:
+        before = {}
+    now = {
+        # not checked this time (no filing plan any more): what was known stays known
+        f.kind: before.get(f.kind, set()) if f.status == "not_checked" else {i.ref for i in f.items}
+        for f in result.findings
+    }
+    kb.local_dir.mkdir(parents=True, exist_ok=True)
+    write_atomic(path, json.dumps({k: sorted(refs) for k, refs in now.items()}).encode("utf-8"))
+    new = {kind: len(refs - before.get(kind, set())) for kind, refs in now.items()}
+    return CheckNew(new={kind: count for kind, count in new.items() if count})

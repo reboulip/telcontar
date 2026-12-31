@@ -54,6 +54,7 @@
   "provider_bad_key": "Le service {id} refuse la clé. Enregistrez-la à nouveau.",
   "provider_bad_model": "Le service {id} ne connaît pas ce modèle. Vérifiez son nom.",
   "provider_unreached": "Le service {id} est injoignable. Vérifiez son adresse et votre connexion.",
+  "provider_limited": "Le service du modèle limite le débit. Attendez quelques minutes, puis réessayez.",
   "provider_refused": "Le service {id} a refusé la demande. Vérifiez l'adresse, le modèle et la clé.",
   "provider_none": "Aucun service n'est choisi pour les conversations. Ajoutez-en un dans les réglages.",
   "provider_unknown": "Le service {id} n'est pas configuré. Ajoutez-le dans les réglages.",
@@ -103,5 +104,8 @@
   "too_large": "La réponse est trop grande pour s'afficher.",
   "path_absolute": "{folder} n'est pas un chemin complet. Partez du disque ou de la racine.",
   "key_1x": "Copier la clé de telcontar 1.x pour {id}, dans le trousseau de cet ordinateur",
-  "base_1x": "Migrer la base telcontar 1.x de {folder} vers la version 2, et la scanner"
+  "base_1x": "Migrer la base telcontar 1.x de {folder} vers la version 2, et la scanner",
+  "file_program": "{file} est un programme : telcontar ne l'ouvre pas.",
+  "no_opener": "Cet ordinateur n'a pas pu ouvrir le fichier.",
+  "plan_bundles": "Lots validés : archiver {archived} {archived:document|documents} et en mettre {trashed} à la corbeille"
 }

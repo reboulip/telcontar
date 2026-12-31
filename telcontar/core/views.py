@@ -6,7 +6,8 @@ process, so a restart voids it, except for ``link``: the daemon keeps that key w
 (``use_link_key``), so a link in a conversation still opens after a restart. ``link`` goes in the
 local page URL; ``bridge`` goes to the view of an MCP client in the result ``_meta`` and is what lets a view act for the user of a model's session.
 ``boot`` (60 s, used once) is in the URL ``tct app`` opens; the page trades it for an ``app``
-token, bound to no base, that calls the commands of ``APP_METHODS`` as the user.
+token, bound to no base, that calls the commands of ``APP_METHODS`` as the user, and for a ``link``
+token of view ``window`` that renews the session, also after a restart of the daemon.
 """
 
 from __future__ import annotations
@@ -24,6 +25,9 @@ from typing import Any, Literal
 Scope = Literal["link", "bridge", "boot", "app"]
 TTL_SECONDS = 12 * 3600
 BOOT_TTL_SECONDS = 60
+SESSION_TTL_SECONDS = 30 * 24 * 3600
+"""The app's session, from its last renewal: an open page renews it every minute, so this is how long
+the computer may sleep."""
 _KEY = secrets.token_bytes(32)
 _link_key = secrets.token_bytes(32)
 
@@ -115,14 +119,22 @@ VIEWS: dict[str, View] = {
         load="bundle.review",
         id_param=None,  # the id is "current": the proposed bundles of the base
         load_params={"limit": 2000},
-        actions={"decide": Action("bundle.decide", ("decisions",))},
+        actions={"decide": Action("bundle.decide", ("decisions",), then="bundle.apply")},
+    ),
+    "sheet": View(
+        page="review",
+        load="sheet.review",
+        id_param=None,  # the id is "current"
+        actions={"decide": Action("sheet.decide", ("decisions",))},
     ),
     "bundle": View(
         page="bundle",
         load="bundle.get",
         id_param="bundle_id",
         actions={
-            "save": Action("bundle.upsert", ("members", "relations", "status")),
+            "save": Action(
+                "bundle.upsert", ("members", "relations", "status"), then="bundle.apply"
+            ),
             "resolve": Action(
                 "contradiction.resolve", ("id", "outcome", "winner", "justification")
             ),
@@ -140,16 +152,17 @@ APP_METHODS = frozenset(
     {
         "kb.list", "kb.forget", "kb.open", "kb.init", "kb.migrate", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
         "kb.log", "kb.set_lang", "plan.list", "plan.undo", "trash.list", "trash.restore",
+        "trash.old", "trash.empty_old", "trash.remind", "graph.names",
         "job.status", "view.load", "view.act", "settings.get", "settings.save", "profile.get",
-        "profile.save", "runtime.providers", "runtime.provider_set", "runtime.key_set",
+        "profile.save", "runtime.providers", "runtime.provider_set", "runtime.provider_remove", "runtime.key_set",
         "runtime.check", "runtime.chat", "runtime.answer", "runtime.chat_events", "runtime.chats",
         "runtime.chat_get", "kb.analyze", "runtime.serve", "job.cancel", "setup.facts", "setup.check", "setup.plan", "setup.apply",
         "update.check", "update.apply", "kb.allow_folders", "kb.pick_folder",
-        "naming.survey", "naming.apply",
+        "naming.survey", "naming.apply", "doc.by_hand", "doc.open", "doc.get", "kb.check_new", "logs.report", "doc.set_metadata",
     }
 )  # fmt: skip
-"""What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the
-terminal, with its confirmation), nor ``plan.approve`` or ``policy.approve`` directly: an approval
+"""What the app page may call, as the user. Never ``trash.purge`` (it takes any batch):
+``trash.empty_old`` deletes only what is over the age set for the base (ADR-47). Nor ``plan.approve`` or ``policy.approve`` directly: an approval
 goes through ``view.act``, from the view that showed what is approved."""
 
 
@@ -159,6 +172,13 @@ def mint(
     claims = {"s": scope, "v": view, "kb": kb_id, "id": obj_id, "exp": int(now) + ttl}
     payload = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":")).encode())
     return f"{payload.decode()}.{_sign(payload, scope)}"
+
+
+def prove(payload: str, nonce: str) -> str:
+    """Show the holder of a ``link`` token that this process knows its signature, without it: another
+    program on the daemon's port cannot, so the page does not send it the token."""
+    signature = _sign(payload.encode(), "link")
+    return hmac.new(signature.encode(), nonce.encode(), hashlib.sha256).hexdigest()
 
 
 def claims(token: str, now: float) -> dict[str, Any] | None:

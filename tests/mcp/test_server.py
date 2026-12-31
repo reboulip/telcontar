@@ -204,6 +204,7 @@ TOOLS = {
     "bundle_upsert",
     "bundle_review",
     "contradiction_resolve",
+    "sheet_review",
 }  # fmt: skip
 
 
@@ -232,7 +233,7 @@ async def test_the_whole_read_surface_is_listed_with_its_annotations(daemon_home
             "kb_status", "kb_log", "doc_list", "doc_get", "doc_text", "doc_image", "job_status",
             "kb_duplicates", "search", "graph_query", "capitalise_list", "plan_wait",
             "bundle_review", "graph_show", "kb_dashboard", "kb_read",
-            "profile_draft", "placement_review", "capitalise_review",
+            "profile_draft", "placement_review", "capitalise_review", "sheet_review",
         }  # fmt: skip
         destructive = {n for n, t in tools.items() if t.annotations.destructive_hint}
         # the tools that change files: an approved plan, or the renames of an approved convention

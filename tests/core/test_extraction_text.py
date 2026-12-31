@@ -17,6 +17,7 @@ import pytest
 from telcontar.core.client import InProcessClient
 from telcontar.core.documents import ContentRepository
 from telcontar.core.errors import ErrorCode, TctError
+from telcontar.core.state import scan
 from telcontar.core.extraction import formats, process
 from telcontar.core.extraction import text as text_module
 from telcontar.core.extraction.text import (
@@ -237,6 +238,12 @@ def test_a_broken_install_is_an_error_and_not_a_corrupt_file(
 
 
 # -- cache and markers -----------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _scans_read_no_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests read the texts themselves: the scan must not do it first."""
+    monkeypatch.setattr(scan._Scan, "_index_text", lambda self: None)
 
 
 @pytest.fixture

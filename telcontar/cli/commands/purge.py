@@ -14,7 +14,7 @@ from telcontar.core.client import KbClient
 def purge(
     batches: Annotated[list[str] | None, typer.Argument(help="Trash batches to delete.")] = None,
     older_than_days: Annotated[
-        int | None, typer.Option("--older-than-days", min=0, help="Every batch older than N days.")
+        int | None, typer.Option("--older-than-days", ge=0, help="Every batch older than N days.")
     ] = None,
     list_batches: Annotated[bool, typer.Option("--list", help="List the batches only.")] = False,
     yes: Annotated[bool, typer.Option("--yes", help="Do not ask for confirmation.")] = False,

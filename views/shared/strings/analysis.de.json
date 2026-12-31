@@ -32,6 +32,7 @@
   "end_done": "Die Analyse ist fertig.",
   "end_limit": "Die Analyse hat ihre Token-Grenze erreicht.",
   "end_error": "Der Dienst des Modells hat mehrmals abgelehnt: Die Analyse wurde angehalten.",
+  "end_rate_limit": "Der Dienst des Modells begrenzt die Rate seit mehreren Minuten: Die Analyse wurde angehalten. Machen Sie später weiter.",
   "end_cancelled": "Sie haben die Analyse angehalten. Das Gelesene bleibt erhalten.",
   "read": "{count} {count:Dokument|Dokumente} gelesen",
   "unfinished": "{count} {count:Dokument konnte|Dokumente konnten} nicht beendet werden",

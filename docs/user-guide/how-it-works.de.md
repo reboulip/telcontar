@@ -116,8 +116,11 @@ Der Papierkorb ist `.tct/bin/` in der Basis. Was ein Plan entfernt, kommt nach `
 | `tct restore <stapel>` | legt einen Stapel (oder einen einzelnen `--path`) an seinen Ort zurück |
 | `tct purge <stapel>` oder `tct purge --older-than-days 30` | löscht Stapel endgültig, nach einer Frage |
 
-`tct purge` ist das einzige Löschen in telcontar. Kein KI-Werkzeug kann zurücknehmen, wiederherstellen oder endgültig löschen, und die App hat
-keinen Knopf dafür.
+Liegen Dateien seit mehr als 60 Tagen im Papierkorb, sagt es die **Übersicht** der App. **Leeren…** fragt Sie zuerst und löscht sie dann
+endgültig. Die Frist ändern oder die Erinnerung abschalten können Sie in den **Einstellungen** der App. Von selbst wird nichts gelöscht.
+
+Diese beiden Wege, von Ihnen im Terminal oder in der App ausgelöst, sind das einzige Löschen von Dokumenten in telcontar. Kein KI-Werkzeug kann
+zurücknehmen, wiederherstellen oder endgültig löschen.
 
 ## Wer entscheidet
 
@@ -134,7 +137,8 @@ gestartet, kann das nie.
 Ein einziger lokaler Dienst (*daemon*) bedient Befehlszeile, App und jeden Assistenten. Ihm gehören die Basen: ein Schreiber je Basis, also
 schreiben zwei Clients nie zugleich.
 
-- Er startet, wenn ein Client ihn braucht, und endet nach 15 Minuten ohne Client und Aufgabe (`[daemon] idle_timeout`).
+- Er startet, wenn ein Client ihn braucht, und endet nach 15 Minuten ohne Client und Aufgabe (`[daemon] idle_timeout`). Ein offenes Fenster der App zählt
+  als Client: Die App läuft nicht ab, solange sie offen ist, und die Ruhezeit des Computers zählt nicht.
 - Lange Arbeit (Scan, Analyse, Anwenden eines Plans) ist eine **Aufgabe**. Eine unterbrochene Aufgabe geht weiter, wenn ihre Basis wieder
   offen ist und ihre Art das kann (ein Scan kann es).
 - Er hat keinen Netzwerkanschluss. Clients erreichen ihn über eine benannte Pipe (Windows) oder einen Unix-Socket, die nur Ihr Konto öffnen
@@ -162,3 +166,5 @@ sieht nur die Werkzeuge von telcontar (kein Terminal, kein Dateizugriff) und hat
 - Der Bereich **Gespräche** der App spricht mit ihm, für jeden Ablauf. Er behält Ihre Gespräche auf diesem Computer: Sie können eines wieder aufnehmen.
 - `tct analyze --run` und `tct ventilate --llm` starten ihn ohne Gespräch, ein Dokument nach dem anderen. Sie zeigen die Schätzung und fragen
   zuerst (`--yes` für eine geplante Aufgabe). Ein Lauf endet beim Doppelten der Schätzung, oder beim `cap_tokens` der Basis.
+- Begrenzt Ihr Modelldienst die Rate der Anfragen, wartet telcontar und versucht es noch einmal (bis zu fünf Minuten je Anfrage), und die App sagt es;
+  Sie können auf **Anhalten** drücken. Hält die Grenze an, machen Sie später weiter: Im Gespräch sagen Sie „weiter“, eine Analyse starten Sie erneut.

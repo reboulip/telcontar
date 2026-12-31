@@ -94,6 +94,10 @@ input[type="checkbox"]:not(:checked, :indeterminate, :disabled):hover { border-c
 .rows .what { flex: 1 1 18rem; min-width: 0; }
 .rows .what > .muted { display: block; font-size: 14px; }
 .rows > li:has(> button.open) { padding: 0; }
+.rows.sheet > li { display: block; padding: 20px 0; }
+.rows.sheet .prose, .rows.sheet textarea { max-width: 70ch; width: 100%; }
+.rows.sheet label { display: block; margin-top: 12px; }
+h1:focus { outline: none; } /* only a script puts the focus there */
 button.open { display: flex; flex: 1; gap: 14px; align-items: center; min-width: 0; padding: 12px 10px; border: 0; border-radius: 0; font: inherit; text-align: start; }
 .rows:has(.star) button.open:not(:has(.star)) { padding-left: 36px; } /* titles stay in line */
 button.open strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
@@ -131,7 +135,8 @@ details > summary::marker { color: var(--quiet); }
 .waiting { display: grid; place-items: center; align-content: center; gap: 14px; min-height: 260px; color: var(--quiet); opacity: 0; animation: appear 0.3s 0.25s forwards; }
 .waiting p { margin: 0; }
 .emblem { display: block; flex: none; }
-.emblem .wood { fill: none; stroke: var(--silver); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.emblem .wood { fill: none; stroke: var(--silver); stroke-linecap: round; stroke-linejoin: round; }
+.emblem .leaves { fill: var(--text); }
 .emblem .stars { fill: var(--gold); }
 .waiting .stars > * { opacity: 0.2; animation: star 2.1s infinite; animation-delay: calc(var(--n) * 0.18s); }
 @keyframes appear { to { opacity: 1; } }
@@ -254,6 +259,7 @@ th, td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-ali
 .steps code { margin-left: 6px; }
 [data-testid="suggestions"].rows > li > .what, [data-testid="naming"].rows > li > .what { padding: 0 10px; }
 [data-testid="naming"].rows { margin-top: 28px; }
+[data-testid="trash-old"] > li { box-sizing: border-box; min-height: 60px; } /* the same height once the button is gone */
 .rules { max-width: 46rem; margin: 18px 0 0; border-top: 1px solid var(--line); }
 .rules > div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .rules dt { color: var(--quiet); }

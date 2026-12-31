@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from telcontar.core.client import InProcessClient
+from telcontar.core.extraction import fragments
 from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.state.db import StateDB
 from tests.support.prequal import ooxml_bytes, write
@@ -83,6 +84,7 @@ async def test_reading_a_document_replays_the_one_file_it_wrote(
 
     monkeypatch.setattr(StateDB, "_replay_shard", spy)
     monkeypatch.setattr(StateDB, "_refresh_ignored", lambda *_: pytest.fail("every document read"))
+    monkeypatch.setattr(fragments, "FRAGMENTER", "newer")  # the scan wrote them: write them again
     await client.call("doc.text", {"kb": kb, "doc": "3.txt"})
     assert len(replayed) == 1 and replayed[0].startswith("fragments/")
 
@@ -91,7 +93,7 @@ async def test_reading_a_document_replays_the_one_file_it_wrote(
 async def test_ten_thousand_documents_stay_inside_the_time_budget(
     client: InProcessClient, tmp_path: Path
 ) -> None:
-    # Measured on 2 cores: scan 48 s, rebuild 5 s (166 s and 75 s when each step read the whole
+    # Measured on 2 cores: scan 79 s with the texts indexed, rebuild 9 s (it was far more when each step read the whole
     # base). The budgets leave room for a slower machine, not for a cost that grows with the base.
     root = tmp_path / "base"
 
@@ -123,7 +125,7 @@ async def test_ten_thousand_documents_stay_inside_the_time_budget(
     fill(range(2_000, 10_000))
     spent = []
     for step in (
-        lambda: scan_result(client, kb, prequalify=True),
+        lambda: scan_result(client, kb, 240, prequalify=True),
         lambda: client.call("kb.rebuild", {"kb": kb}),
     ):
         started = time.perf_counter()

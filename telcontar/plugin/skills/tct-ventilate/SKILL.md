@@ -46,3 +46,6 @@ description: File the documents of a telcontar knowledge base into its taxonomy.
 
 In a terminal, `tct ventilate` does steps 2, 5, 6 and 7 with the local models only, and `tct rename`
 applies the naming convention to the whole base.
+
+A document without readable text stays undecided: the user can describe it in the app, in Reviews,
+then Documents to read yourself, then ask again.

@@ -1,21 +1,16 @@
 import { useEffect, useState } from "preact/hooks";
 import { loading } from "./i18n.js";
+import { SMALL_TREE, TREE } from "./logo.js";
 
-const STARS = [[8, 12], [17, 8], [26, 5], [32, 3.5], [38, 5], [47, 8], [56, 12]];
-
-// The White Tree of 1.x (host/web/theme.py, LOGO_SVG): silver wood, seven gold stars.
 export function Emblem({ size = 30 }) {
+  const tree = size < 48 ? SMALL_TREE : TREE;
   return (
     <svg class="emblem" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <g class="wood">
-        <path d="M32,52 L32,30" />
-        <path d="M32,30 L22,20 M22,20 L16,13 M22,20 L26,11" />
-        <path d="M32,30 L42,20 M42,20 L48,13 M42,20 L38,11" />
-        <path d="M32,52 L32,56 M32,56 L24,60 M32,56 L40,60 M32,56 L28,60 M32,56 L36,60" />
-      </g>
+      <path class="wood" stroke-width={tree.width} d={tree.wood} />
+      <path class="leaves" d={tree.leaves} />
       <g class="stars">
-        {STARS.map(([x, y], n) => (
-          <path key={x} style={`--n: ${n}`} d={`M${x},${y - 2.2} l2.2,2.2 l-2.2,2.2 l-2.2,-2.2 z`} />
+        {tree.stars.map((star, n) => (
+          <path key={star} style={`--n: ${n}`} d={star} />
         ))}
       </g>
     </svg>

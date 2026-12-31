@@ -93,6 +93,16 @@ def test_exact_duplicates_are_the_only_identical_files(truth: dict) -> None:
     assert found == declared
 
 
+def test_the_value_classes_follow_the_rule_of_the_product(truth: dict) -> None:
+    """Raw notes hold details found nowhere else: archive. An extra copy holds nothing: trash (BL7)."""
+    docs = documents(truth)
+    copies = {r["from"] for r in kinds(truth, "duplicate_of")}
+    assert copies and {docs[path]["value_class"] for path in copies} == {"no_value"}
+    copies |= {r["from"] for r in kinds(truth, "near_duplicate_of")}
+    notes = [d for d in truth["documents"] if d["type"] == "notes" and d["path"] not in copies]
+    assert notes and {d["value_class"] for d in notes} == {"contextual"}
+
+
 def test_near_duplicates_are_close_but_not_identical(truth: dict, plan) -> None:
     specs = {d.path: d for d in plan.docs}
     docs = documents(truth)

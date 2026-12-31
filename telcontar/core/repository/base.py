@@ -310,7 +310,7 @@ def creating_in(root: Path) -> Generator[None]:
     try:
         yield
     except (FileNotFoundError, PermissionError) as exc:
-        logger.warning("cannot write in %s", root, exc_info=True)
+        logger.warning("cannot write in the folder of a base", exc_info=True)
         raise _refused(root) from exc
 
 
@@ -516,4 +516,4 @@ def _remember(local_dir: Path, kb_id: str, root: Path, opened_at: str) -> None:
             info, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
         )
     except OSError:
-        logger.warning("could not write %s", info, exc_info=True)
+        logger.warning("could not write %s of base %s", info.name, kb_id, exc_info=True)

@@ -12,7 +12,7 @@ from telcontar.core.client import KbClient
 
 @app.command()
 def check(
-    limit: Annotated[int, typer.Option(help="Items listed per finding.", min=1, max=500)] = 10,
+    limit: Annotated[int, typer.Option(help="Items listed per finding.", ge=1, le=500)] = 10,
     kb: KbOpt = None,
     as_json: JsonOpt = False,
 ) -> None:

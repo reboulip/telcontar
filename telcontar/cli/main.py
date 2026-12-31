@@ -35,7 +35,22 @@ def main() -> None:
 
         serve()
         return
-    __getattr__("app")()
+    _app(sys.argv[1:2])()
+
+
+def _app(command: list[str]) -> Any:
+    """The app with the one module this command needs: importing them all takes twice as long."""
+    from importlib import import_module
+
+    from telcontar.cli import commands
+
+    module = commands.module_of(command[0]) if command else None
+    if module is None:  # no command, an option first, a typing error: Typer needs every name
+        return __getattr__("app")
+    import_module(f"{commands.__name__}.{module}")
+    from telcontar.cli.app import app
+
+    return app
 
 
 def legacy_main() -> None:

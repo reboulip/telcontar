@@ -32,7 +32,13 @@ from telcontar.core.discovery import (
     zones_report,
 )
 from telcontar.core.errors import ErrorCode, TctError
-from telcontar.core.identity import SECTION_NAMES, IdentitySheet, SheetSection, render_block
+from telcontar.core.identity import (
+    GUIDE,
+    SECTION_NAMES,
+    IdentitySheet,
+    SheetSection,
+    render_block,
+)
 from telcontar.core.ids import new_ulid
 from telcontar.core.provenance import FieldSource
 from telcontar.core.repository.base import KnowledgeBase
@@ -155,6 +161,11 @@ class HypothesisView(BaseModel):
     confidence: float
 
 
+class SectionComment(BaseModel):
+    name: str
+    comment: str
+
+
 class SampleResult(BaseModel):
     session_id: str
     round: int
@@ -165,6 +176,8 @@ class SampleResult(BaseModel):
     hypotheses: list[HypothesisView]
     stop: Stop
     sheet_version: int | None
+    comments: list[SectionComment] = Field(default_factory=list)
+    """What the user asked to write again in the sheet."""
 
 
 def _hypotheses_view(session: dict[str, Any]) -> list[HypothesisView]:
@@ -200,6 +213,11 @@ def _answer(
             )
         ),
         sheet_version=sheet[0] if sheet else None,
+        comments=[
+            SectionComment(name=s.name, comment=neutralise_markers(s.comment))
+            for s in (sheet[1].sections if sheet else [])
+            if s.comment
+        ],
     )
 
 
@@ -295,11 +313,13 @@ class SectionItem(BaseModel):
 
     name: str = Field(
         max_length=50,
-        description="One of: "
-        + ", ".join(SECTION_NAMES)
-        + ". `organisation` names the companies and bodies involved, not the folder structure.",
+        description="; ".join(f"`{name}`: {what}" for name, what in GUIDE.items())
+        + ". An older sheet can hold other names: move what is useful, then send them with no text (one the user confirmed stays).",
     )
-    text: str = Field(max_length=4000, description="Markdown. No `tct:` marker.")
+    text: str = Field(
+        max_length=4000,
+        description="Markdown, a `## ` heading first. Empty: the section is left out. No `tct:` marker.",
+    )
     status: Literal["hypothesis", "confirmed"] = Field(
         default="hypothesis", description="`confirmed` is for the user."
     )
@@ -338,6 +358,8 @@ class SaveResult(BaseModel):
     sections: list[SavedSection]
     dropped: list[str]
     """Items a model sent over what the user confirmed: left out."""
+    replaced_comments: list[SectionComment] = Field(default_factory=list)
+    """What the user had asked about the sections written now: the new words must answer it."""
     readme: str
     readme_hint: str | None = None
     """Why README.md was left alone, for the user. A model never edits README.md itself."""
@@ -412,7 +434,8 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
         )
         dropped: list[str] = []
         saved_h = _save_hypotheses(session, params, who, now, dropped)
-        sheet_version = _save_sections(kb, ctx, params, who, now, session_id, dropped)
+        answered: list[SectionComment] = []
+        sheet_version = _save_sections(kb, ctx, params, who, now, session_id, dropped, answered)
         for round_ in session["rounds"]:
             for pick in round_["picks"]:
                 if pick["doc_id"] in params.read:
@@ -448,6 +471,7 @@ def discovery_save(ctx: CallContext, params: SaveParams) -> SaveResult:
             SavedSection(name=s.name, changed=s.name not in dropped) for s in params.sections
         ],
         dropped=dropped,
+        replaced_comments=answered,
         readme=readme,
         readme_hint=(
             f"{README_NOTES[readme]} Tell the user. Never edit README.md yourself."
@@ -511,6 +535,7 @@ def _save_sections(
     now: str,
     session_id: str,
     dropped: list[str],
+    answered: list[SectionComment],
 ) -> int | None:
     if not params.sections:
         return None
@@ -532,6 +557,10 @@ def _save_sections(
             producer=who if human else item.producer,
             at=now,
         )
+        if existing is not None and not human and existing.text == written.text:
+            written.comment = existing.comment  # not written again yet
+        elif existing is not None and existing.comment:
+            answered.append(SectionComment(name=item.name, comment=existing.comment))
         if existing is None or existing.model_copy(update={"at": now}) != written:
             by_name[item.name] = written  # the same words again keep their date: no new version
     merged = IdentitySheet(sections=[by_name[n] for n in SECTION_NAMES if n in by_name])
@@ -548,6 +577,8 @@ class SheetSectionView(BaseModel):
     status: str
     source: str
     at: str
+    comment: str = ""
+    """What the user asked to write again."""
 
 
 class ReadmeResult(BaseModel):
@@ -576,7 +607,13 @@ def kb_readme(ctx: CallContext, params: NoParams) -> ReadmeResult:
         text=block if ctx.actor in LOCAL_ACTORS else wrap_untrusted(block),
         version=version,
         sections=[
-            SheetSectionView(name=s.name, status=s.status, source=str(s.source), at=s.at)
+            SheetSectionView(
+                name=s.name,
+                status=s.status,
+                source=str(s.source),
+                at=s.at,
+                comment=neutralise_markers(s.comment),
+            )
             for s in shown.sections
         ],
         readme=state.state,

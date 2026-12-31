@@ -308,7 +308,8 @@ relative to `tree/` (POSIX, NFC). A fragment reference is `<path>#<locator>`.
 - `expected_failure`: `null`, `encrypted`, `corrupt`. Such a file has `language`, `date` and
   `embedded_metadata` null, and no fragments.
 - `value_class`: `reference`, `useful`, `contextual`, `no_value`. A superseded version is `contextual`
-  (unless it was already `no_value`); a near-duplicate copy is `no_value`.
+  (unless it was already `no_value`); a near-duplicate copy and the extra file of an exact duplicate are
+  `no_value`. Raw meeting notes (`sirh`) are `contextual`.
 - `clutter.kind`: `system_file`, `lock_file`. Plan-check violations: `path_too_long`,
   `path_too_long_sharepoint`, `forbidden_character`, `reserved_name`, `trailing_dot_or_space`,
   `name_collision`.
@@ -586,6 +587,17 @@ and a price of the user.
 
 The docstring of the file names the tests of the other issues, beside their code.
 
+### Phase 42: what telcontar could not read
+
+`tests/journeys/test_phase42_acceptance.py` runs in process on a text file and a damaged PDF, by the
+commands the app calls. The health check of the scanned base names one document to read by hand. The user
+types its title, type and summary, and the document leaves the list. A model cannot write over the user's
+words, and the next check has nothing new.
+
+The docstring of the file names the tests of the other items, beside their code. A file that really opens on
+Windows is not proven by a test. The agreement of a real model on the value of a document, and the comparison
+with and without telcontar, are records, not tests.
+
 ## Benchmarks
 
 `uv run python -m benchmarks.run <name>` runs one benchmark, from a source checkout only. The scripted ones
@@ -600,6 +612,7 @@ measure the engine around a model, not the model.
 | `ventilation` | AMI, accuracy and decided share per stage | JSON |
 | `capitalisation` | agreement with the value classes; holders of a decision proposed for the trash | JSON |
 | `bundles` | precision, recall and F1 of the relations; exact duplicates found | JSON |
+| `compare` | answers of a real model with and without telcontar ([Comparison benchmark](#comparison-benchmark)) | JSON |
 
 A report is `benchmarks/reports/<name>-<date>.md` (gitignored). At a gate, a summary is committed under
 `docs/developer/v2/poc/` or attached to the gate's note in the roadmap.
@@ -668,8 +681,36 @@ truth says; `capitalise.plan` drafts the plan. The report holds the agreement, t
 `guarded`, `holders_proposed_for_trash` and `plan_guarded`.
 
 `--base` scores the proposals already recorded in a base made from that corpus, for example after a real
-client ran the journey there. It writes nothing. Result on `sirh` S: agreement 0.94, and no holder of a
-decision in force proposed for the trash.
+client ran the journey there. It writes nothing. Scripted result on `sirh` S with the classes of 2.4
+(2026-12-28): agreement 0.927, and no holder of a decision in force proposed for the trash.
+
+`--claude MODEL [--docs 60]` asks a real model through Claude Code (`benchmarks/headless.py`), with the skill
+and the tool description of this copy of telcontar, in sessions of 15 documents. It takes the same documents
+each time, as many of each class. The sessions count on the plan of the person who runs it.
+
+**Real model, 2026-12-28** (`benchmarks.run capitalisation --claude MODEL --docs 60`): `sirh` M,
+`claude-sonnet-5-6`, Claude Code 2.1.358, the same 60 documents (15 per class) and the same new classes for
+both runs.
+
+| | Before the ordered rule | After |
+|---|---|---|
+| Agreement | 0.383 | 0.65 |
+| Agreement on the action (keep / archive / trash) | 0.533 | 0.70 |
+| Guarded proposals | 3 | 0 |
+| API equivalent cost | 1.77 USD | 2.35 USD |
+
+Confusion after the rule (truth → proposal):
+
+| Truth | Proposals |
+|---|---|
+| `contextual` | contextual 10, reference 2, useful 3 |
+| `no_value` | contextual 8, no_value 5, useful 2 |
+| `reference` | reference 15 |
+| `useful` | contextual 3, reference 3, useful 9 |
+
+The margin is about ±12 points. These figures do not compare with the 0.518 of gate G4 (other classes, model
+and sample). The main miss left: extra exact copies are archived rather than trashed, because the model
+follows the guard about decisions.
 
 ### Bundles benchmark
 
@@ -687,6 +728,72 @@ Relations are compared pair by pair: duplicates (exact and near) and versions (t
 | `sirh` M | 0.92 | 0.88 | 0.90 | 80 of 80 |
 
 On M there are about 6,000 candidate groups, and all 53 planted contradictions are among them.
+
+### Comparison benchmark
+
+`… compare --work DIR --model MODEL [--size S|M] [--questions N] [--budget USD] [--cells …]` (defaults `S`, 5
+questions, $0.10 a question; BL49) asks Claude Code the same questions with and without telcontar, on a messy
+`sirh` folder and on the same folder cleaned with telcontar. "With" adds the MCP server and the skills, and one
+sentence that says the folder is a base; "without" works on a copy that has no `.tct`. Every cell gets the same
+model, prompt and built-in tools (tool search and skills included), and one new session for each question.
+
+- **Cells.** `messy-without`, `clean-without` and `clean-with` by default. `messy-with` is not asked unless
+  `--cells` names it: telcontar on a base it has not read finds little.
+- **Questions.** 28 on `sirh` S: 24 facts, and 4 "which file is the version in force?". 70 on M, of which the
+  first 28 were asked.
+- **Cleaning.** By the skills, never from the ground truth: exact duplicates to the trash, analysis at `L2`,
+  bundles of versions, taxonomy, filing, naming, useless files to the trash (`tidy`: system files, and what a
+  bundle calls replaced or repeated), then analysis at `L3` (`knowledge`), the only depth that fills the graph.
+  The harness plays the user and accepts every proposal unchanged.
+- **Score**, from the ground truth only: right answer, replaced value given, source file cited (by its bytes,
+  whatever its name is now). The report compares the cells on the questions that all of them answered. It also
+  gives the cost of the cleaning, and the questions whose source the cleaned folder lost.
+- **Budget.** `--budget` caps one question, at API prices. A session that reaches it, the turn limit or the time
+  limit is a wrong answer. A Sonnet question costs about $0.20: give a larger budget for that model.
+- **Resume.** Each session goes to `DIR/results.jsonl`, so a run that stops (plan limit) goes on with the same
+  command. `DIR` must be outside the repository. The sessions count on the Claude plan of the person who runs it.
+- **Profile.** `… profile --work DIR [--sessions]` reads the transcripts kept in `DIR/transcripts` and says where
+  the tokens and the time went. No model runs.
+
+**Result, 2026-12-30** (28 questions, one pass; costs are API equivalents):
+
+| Base and model | Cell | Right | Replaced value | Median time | Tokens, cache included | Cost |
+|---|---|---|---|---|---|---|
+| S, Haiku 5.5 | messy, without | 24 | 2 | 30.8 s | 9.5 M | $0.48 |
+| | clean, without | 26 | 1 | 36.5 s | 11.2 M | $0.49 |
+| | clean, with | 26 | 0 | 13.0 s | 4.3 M | $0.22 |
+| S, Sonnet 5.6 | messy, without | 26 | 0 | 28.2 s | 5.1 M | $4.68 |
+| | clean, without | 28 | 0 | 29.4 s | 5.6 M | $4.72 |
+| | clean, with | 28 | 0 | 16.6 s | 5.0 M | $5.32 |
+| M, Haiku 5.5 | messy, without | 15 | 4 | 51.9 s | 17.1 M | $0.69 |
+| | clean, without | 14 | 1 | 66.7 s | 21.5 M | $0.70 |
+| | clean, with | 17 | 1 | 22.6 s | 9.0 M | $0.43 |
+
+`messy-with`: 11 of 28 (S, Haiku), 20 of 28 (S, Sonnet), 3 of 22 (M, Haiku, stopped). The cleaning cost $8.70 and
+34 minutes on S (Sonnet for `L2` to naming, Haiku for `L3`), $44.76 and 7 hours on M (Haiku).
+
+- Telcontar halves the time of an answer, and its cost with Haiku. The gaps in right answers on clean bases are too
+  small for one pass of 28 questions.
+- On M the cleaning lost documents: of the 379 that the bundles called superseded, 251 were still valid (same title,
+  other date), and 5 of the 28 questions lost their source. The harness accepted each proposal and used the trash
+  where the skill archives.
+- Full-text search matched exact words only (`badgeuse` missed `badgeuses`), a hit on a fragment had no text, and a
+  document entered the full-text index only once something read it (84 of 1,920 on the messy M). BL51 changed the three.
+
+**The search of BL51, 2026-12-30** (Haiku 5.5, the same cleaned bases, `clean-with` only, 28 questions a pass):
+
+| Base | Search | Right | Source cited | Median time | Tokens, cache included | Cost | `search` / `doc_text` calls |
+|---|---|---|---|---|---|---|---|
+| M | before, two passes | 17, 16 | 16, 15 | 22.6, 20.4 s | 9.0, 9.3 M | $0.43, $0.42 | 158 / 101, 158 / 97 |
+| | BL51, two passes | 22, 22 | 21, 21 | 15.8, 15.2 s | 7.2, 6.2 M | $0.43, $0.34 | 125 / 55, 120 / 38 |
+| S | before, one pass | 26 | 26 | 13.0 s | 4.3 M | $0.22 | 94 / 36 |
+| | BL51, one pass | 28 | 28 | 12.9 s | 3.2 M | $0.18 | 66 / 18 |
+
+- On M, 5 of the 28 questions have no source left after the cleaning: 22 right answers of the 23 that were possible.
+- The bases were scanned once with the new code first (1,429 of 1,509 live contents indexed on M; the 80 others are
+  corrupt, encrypted or of an unsupported type).
+
+**Limits:** a synthetic corpus of this project, short questions in French, one or two passes, every proposal accepted.
 
 ## Gates
 

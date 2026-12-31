@@ -43,7 +43,7 @@ async def test_a_scripted_discovery_writes_the_sheet_between_the_markers_and_clo
         assert run.last["stop"]["agreed"] and run.last["stop"]["zones_covered"]
     text = (base / "README.md").read_text(encoding="utf-8")
     assert text.startswith("# Mine\n\n") and text.endswith("\n\nTail.\n")
-    assert "_(hypothesis)_\nScripted project files." in text  # unconfirmed: it says so
+    assert "purpose unconfirmed -->\nScripted project files." in text  # unconfirmed: it says so
     assert not list(base.glob("README*.tmp"))
 
 

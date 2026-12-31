@@ -6,7 +6,7 @@ export async function followJob(call, job_id, { pause = 500, onProgress = () => 
   for (;;) {
     const job = await call("job.status", { job_id });
     if (!live()) return null;
-    if (job.progress) onProgress(job.progress);
+    if (job.progress) onProgress({ ...job.progress, waiting: job.waiting });
     if (ENDED.has(job.state)) {
       if (job.state === "succeeded") return job.result;
       const error = new Error(job.error?.message || job.state);

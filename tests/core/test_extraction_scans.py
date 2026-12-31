@@ -274,6 +274,7 @@ async def test_a_tiff_that_an_older_version_refused_is_read_now(
     content_id = base.state.query("SELECT content_id FROM documents")[0]["content_id"]
     contents = ContentRepository(base.records, clock=base.clock)
     contents.set_failed(content_id, "unsupported")
+    _cache_path(base, content_id).unlink()  # the older version had no text to keep
     base.records.sync()
     assert (await text_of(client, kb, "fax.tiff"))["scanned_pages"] == [1]
     assert contents.get(content_id).markers.failed is None  # type: ignore[union-attr]

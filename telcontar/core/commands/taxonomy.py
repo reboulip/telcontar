@@ -181,7 +181,9 @@ def taxonomy_save(ctx: CallContext, params: TaxonomySaveParams) -> TaxonomySaved
                     }
                 )
             except ValidationError as exc:  # pragma: no cover - the body was validated above
-                raise TctError(ErrorCode.internal, str(exc)) from exc
+                raise TctError(
+                    ErrorCode.internal, f"the saved taxonomy has {exc.error_count()} problem(s)"
+                ) from exc
             saved = taxonomy.create(kb.layout, saved)
         kb.history.append(
             "taxonomy.validated" if validating else "taxonomy.saved",

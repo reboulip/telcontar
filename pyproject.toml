@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "telcontar"
-version = "2.3.1"
+version = "2.4.0"
 description = "Local knowledge-management engine: an MCP server, the tct CLI and a local app over documents you keep on disk"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -29,7 +29,7 @@ dependencies = [
     "rich>=15.0",            # pretty CLI output / plan diffs
     "keyring>=24.0",         # OS credential store for the API key
     "extract-msg>=0.55.0",
-    "typer>=0.16",
+    "typer>=0.35",
     "watchfiles>=1.0",                    # 2.x daemon: file watching (win_arm64 wheels, no read-event noise)
     "pywin32>=311 ; sys_platform == 'win32'",  # 2.x daemon: named pipe DACL, WMI launch, job objects
     "lxml!=6.2.0",           # .docx, .pptx and HTML text; 6.2.0 breaks .docx extraction (fixed in 6.2.1)

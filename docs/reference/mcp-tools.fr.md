@@ -332,8 +332,9 @@ le lot suivant de fragments à lire (`doc_text`) et de champs à écrire (`doc_s
 ### `search`
 
 Recherche plein texte, le meilleur d'abord : valeurs de champs, fragments, notes, concepts, entités
-et unités de connaissance. Un fragment trouvé donne son identifiant et son repère, pas son texte :
-lisez-le avec `doc_text`. Un résultat dont `superseded_by` est rempli, ou une unité qui n'est pas
+et unités de connaissance. Les fins de mots ne comptent pas (« contrat » trouve
+« contrats »). Un résultat montre le passage autour des mots, sauf si la règle d'envoi le retient :
+lisez la suite avec `doc_text`. Un résultat dont `superseded_by` est rempli, ou une unité qui n'est pas
 `in_force`, appartient au passé.
 
 - **Entrées :** `query` (1 à 500 caractères), `limit?` (par défaut 20), `mode?` (`all` ou `any`),
@@ -405,15 +406,18 @@ Skill : `tct-discover`.
 - **Entrées :** `session_id?`, `kb?`.
 - **Annotations :** écriture, idempotent.
 - **Résultat :**
-  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version}`.
+  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}` ;
+  `comments` est ce que l'utilisateur demande de réécrire dans la fiche.
 - **Spécification (en anglais) :** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
 ### `discovery_save`
 
 Enregistrer une série de découverte : les documents lus ou passés, les hypothèses et les sections de
-la fiche. La fiche apparaît dans le `README.md` de la base, entre les marqueurs tct. `close` termine
-la session et ne confirme rien.
+la fiche. La fiche apparaît dans le `README.md` de la base, entre les marqueurs tct. Elle dit à une
+personne ou à un agent comment se servir de la base, dans les sections `purpose`, `where_to_find`,
+`reference_documents`, `naming`, `careful`, `key_concepts` et `main_actors` ; une section sans texte
+n'y figure pas. `close` termine la session et ne confirme rien.
 
 - **Entrées :** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
   `kb?`.
@@ -421,7 +425,19 @@ la session et ne confirme rien.
 - **Utilisateur :** n'envoyez `confirmed` que pour un élément que l'utilisateur vient de confirmer
   dans cette conversation. Une hypothèse n'écrase jamais une section confirmée.
 - **Résultat :**
-  `{session_id, round, read, skipped, hypotheses, sections, dropped, readme, readme_hint, sheet_version, stop}`.
+  `{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}`.
+- **Spécification (en anglais) :** [Discovery
+  tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
+### `sheet_review`
+
+Une fois la fiche écrite : ouvrir la fiche d'identité (`ui://tct/review`), où l'utilisateur accepte
+chaque section ou dit ce qu'il faut réécrire.
+
+- **Entrées :** `kb?`.
+- **Annotations :** lecture seule, idempotent. Ouvre une vue.
+- **Résultat :** `{text, version, sections, readme, pending_edits}` ; une section peut porter un
+  `comment`.
 - **Spécification (en anglais) :** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
@@ -615,6 +631,11 @@ durables, décisions en vigueur, copies, successeur, et ce que le modèle a déj
 Dire ce que chaque document vaut encore (de 0 à 1), et pourquoi en une phrase. Le serveur en déduit
 la disposition : `reference`, `useful`, `contextual` ou `no_value`. Un document qui porte une
 décision en vigueur ne devient jamais `no_value`. Rien ne bouge.
+
+Le modèle se pose ces questions dans l'ordre et s'arrête au premier oui. Le document sera-t-il
+rouvert, ou prouve-t-il un engagement ou une décision (garder, environ 0,9 ou 0,6) ? Sa phase est-elle
+finie et son résultat noté ailleurs, avec des détails qui n'existent nulle part ailleurs (archiver,
+environ 0,35) ? Ne contient-il rien qui lui soit propre (corbeille, environ 0,05) ?
 
 - **Entrées :** `items`, `model?`, `kb?`.
 - **Annotations :** écriture, idempotent.

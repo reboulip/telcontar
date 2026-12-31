@@ -54,6 +54,7 @@
   "provider_bad_key": "Der Dienst {id} lehnt den Schlüssel ab. Speichern Sie ihn erneut.",
   "provider_bad_model": "Der Dienst {id} kennt dieses Modell nicht. Prüfen Sie den Namen.",
   "provider_unreached": "Der Dienst {id} ist nicht erreichbar. Prüfen Sie die Adresse und Ihre Verbindung.",
+  "provider_limited": "Der Dienst des Modells begrenzt die Rate. Warten Sie einige Minuten und versuchen Sie es dann noch einmal.",
   "provider_refused": "Der Dienst {id} hat die Anfrage abgelehnt. Prüfen Sie Adresse, Modell und Schlüssel.",
   "provider_none": "Für die Gespräche ist kein Dienst gewählt. Fügen Sie in den Einstellungen einen hinzu.",
   "provider_unknown": "Der Dienst {id} ist nicht eingerichtet. Fügen Sie ihn in den Einstellungen hinzu.",
@@ -103,5 +104,8 @@
   "too_large": "Die Antwort ist zu groß für die Anzeige.",
   "path_absolute": "{folder} ist kein vollständiger Pfad. Beginnen Sie beim Laufwerk oder bei der Wurzel.",
   "key_1x": "Den Schlüssel von telcontar 1.x für {id} in den Schlüsselbund dieses Computers kopieren",
-  "base_1x": "Die telcontar-1.x-Basis in {folder} auf Version 2 migrieren und einlesen"
+  "base_1x": "Die telcontar-1.x-Basis in {folder} auf Version 2 migrieren und einlesen",
+  "file_program": "{file} ist ein Programm: telcontar öffnet es nicht.",
+  "no_opener": "Dieser Computer konnte die Datei nicht öffnen.",
+  "plan_bundles": "Bestätigte Bündel: {archived} {archived:Dokument|Dokumente} archivieren und {trashed} in den Papierkorb legen"
 }

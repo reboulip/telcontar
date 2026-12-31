@@ -29,13 +29,14 @@ code (egress, sensitivity, search, analysis) are known and on purpose:
   which the tier-0 entity stage of `kb.analyze` writes. A `person` rule that masks or blocks with no
   sidecar fails closed (`egress_blocked`, reason `pii_unchecked`). E-mails, phones and IBANs are found
   by pattern. PDF XMP labels are not read (Office labels only).
-- **Search is a membership oracle for fragments.** `kb.search` returns fragment ids and locators,
-  never fragment text, but the number and order of hits tell a runtime which fragments match, even
-  where `doc.text` would refuse it the text.
-- **Search snippets are not masked.** Content and note hits carry a one-line snippet that the
+- **Search is a membership oracle for fragments.** The number and order of the hits of `kb.search`
+  tell a runtime which fragments match, even where `doc.text` would refuse it the text. The passage
+  of a fragment hit (at most 400 characters) follows the policy of `doc.text`: it is left out where
+  the fragment would be refused or masked, and each one shown is an `egress` row (reason `search`).
+- **The other search snippets are not masked.** Content and note hits carry a one-line snippet that the
   sensitivity policy does not mask, and that is not logged in the `egress` table. The snippet is left
   out for a non-local actor only when local-only mode withholds text. `allowlist_dirs` is not applied
-  to search.
+  to them.
 - **Blocked documents are counted, not logged.** `kb.analyze` leaves out a document that the egress
   policy would refuse the runtime and counts it `blocked`; it writes no `egress` row (the later
   `doc.text` call logs its own). The decision is made for the actor that starts the job, or for the
@@ -100,7 +101,7 @@ Recorded in Phase 34 (the knowledge graph, `graph_query` and `graph_upsert`):
   runtime. These strings come from documents (a model proposed them from text it read). They are
   withheld from a non-local actor only under local-only mode (snippets of search are null, free-text
   properties are dropped from node objects, as above). There is no masking of person names by the
-  sensitivity policy, no `egress` row, and `allowlist_dirs` is not applied to search or to the graph.
+  sensitivity policy, no `egress` row, and `allowlist_dirs` is not applied to these hits or to the graph.
 - **A unit can outlive its fragment.** When a document changes, its tombstoned fragments stay
   referenced by the units that came from them. Search hides such a unit (a unit needs a live
   document), but `graph.query` can still return it, so a skill must not cite it. The `tct-dialogue`
@@ -142,6 +143,10 @@ Recorded in Phase 35 (the shared views and the local view server):
   with a `run_id` put such a link in their text result for a client without MCP Apps. There, a
   model with an HTTP tool could approve a policy (then conforming plans apply with no person),
   validate a taxonomy, or record placements as the user's.
+- **Known limit: the sheet view link acts as the user too (BL52).** `sheet_review` puts the same kind of link
+  in its text result. A model with an HTTP tool could accept the sections of the identity sheet as the user
+  (source `human`), which no model write then replaces. `sheet.decide` itself needs a person or a view, and
+  has no MCP tool.
 - **The bridge token relies on the host.** In a client with views, the token that lets `view_plan`,
   `view_taxonomy` or `view_review` act is in the result `_meta`, and the tools are marked
   app-only. telcontar cannot check that the host keeps `_meta` and the tools away from the model.
@@ -205,7 +210,8 @@ Recorded in Phase 36 (bundle candidates and registers):
 - **The bundle view link acts as the user.** `bundle_upsert` opens the `bundle` view (app-only tool
   `view_bundle`, same bridge-token rule as the other views). For a client without MCP Apps its text
   result carries a browser link, so a model with an HTTP tool could validate or reject the bundle
-  and settle its contradictions as the user.
+  and settle its contradictions as the user. Since ADR-46, such a validation also moves the files at once
+  (undoable; it waits in the `always` mode).
 - **The health check follows local-only mode.** `kb.check` (`tct://kb/check`) empties a
   contradiction's `why` and the `expected` name of `nonconforming_names` when `text_withheld` is
   true; paths are still returned. The counts line of the `check` prompt holds no path and no text.
@@ -256,9 +262,10 @@ Recorded in Phase 37 (the embedded runtime core, AL3a, `telcontar.agent`; see
 - **The key stays in the keyring.** It is read only to build the model client, never returned by a
   command, logged or put in an error. With no OS keyring the store fails closed
   (`keyring_unavailable`). `runtime.key_set` takes the key as a secret value; the user types it in
-  a terminal or the app, and no MCP tool carries it.
-- **The endpoint is user-only and checked.** `runtime.provider_set`, `runtime.key_set`,
-  `runtime.check` and `runtime.providers` refuse every `mcp:*` actor (`approval_required`), so a
+  a terminal or the app, and no MCP tool carries it. `runtime.provider_remove` deletes the key before the
+  entry, and removes nothing when the keyring cannot be reached.
+- **The endpoint is user-only and checked.** `runtime.provider_set`, `runtime.provider_remove`,
+  `runtime.key_set`, `runtime.check` and `runtime.providers` refuse every `mcp:*` actor (`approval_required`), so a
   model cannot redirect its own calls or read a key. `base_url` must be https, or http to
   `localhost`, `127.0.0.1` or `::1` (`bad_base_url` otherwise, also when the file was edited by
   hand); that check looks at the URL's host only, so an https endpoint the user names receives the
@@ -276,28 +283,53 @@ Recorded in Phase 37 (the local app, AL1; `tct app`, see
 
 - **Two new token scopes on the local server.** The `boot` token is in the URL that `tct app` opens:
   valid 60 s and spent once (the server keeps a locked set of used codes), so a URL seen later in a
-  history or a screen share opens nothing. The page trades it for an `app` token (12 hours, bound to
-  no base, voided by a daemon restart) kept in `sessionStorage`. `app.link`, which mints the boot
+  history or a screen share opens nothing. The page trades it for an `app` token (30 days from its last
+  renewal, bound to no base, voided by a daemon restart) kept in `sessionStorage`. `app.link`, which mints the boot
   code, refuses every `mcp:*` client (`approval_required`).
 - **The app token acts as the user, from a fixed list.** `POST /api/call/<method>` runs as the actor
   `app` and accepts only `APP_METHODS` (`kb.list`, `kb.forget`, `kb.open`, `kb.init`, `kb.migrate`, `kb.scan`, `kb.status`,
   `kb.policy`, `kb.taxonomy`, `kb.log`, `kb.set_lang`, `plan.list`, `plan.undo`, `trash.list`,
-  `trash.restore`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
-  `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.key_set`,
+  `trash.restore`, `trash.old`, `trash.empty_old`, `trash.remind`, `graph.names`, `job.status`, `view.load`, `view.act`, `settings.get`, `settings.save`,
+  `profile.get`, `profile.save`, `runtime.providers`, `runtime.provider_set`, `runtime.provider_remove`, `runtime.key_set`,
   `runtime.check`, `runtime.chat`, `runtime.answer`, `runtime.chat_events`, `runtime.chats`,
   `runtime.chat_get`, `setup.facts`, `setup.check`, `setup.plan`, `setup.apply`, `update.check`,
   `update.apply`, `kb.allow_folders`, `kb.analyze`, `runtime.serve`, `job.cancel`, `kb.pick_folder`,
-  `naming.survey`, `naming.apply`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
+  `naming.survey`, `naming.apply`, `doc.by_hand`, `doc.open`, `doc.get`, `doc.set_metadata`, `kb.check_new`, `logs.report`; AL12 added the three dialogue commands, AL2a added `kb.init`, `kb.scan`,
   `plan.undo`, `trash.list` and `trash.restore`, AL2b added `kb.set_lang`, `profile.*` and the four
   provider commands, AL5b added the three `setup.*`, Phase 39 `kb.analyze`, `runtime.serve` and `job.cancel` for the analysis on the
   dashboard, and `kb.pick_folder`, which takes no parameter: nothing from the page reaches its PowerShell
   script). `trash.purge` is not on it, and `plan.approve` and `policy.approve` are not
   either: an approval goes through `view.act`, from the view that showed what is approved. A `link`
   or `bridge` token cannot call it. A relative `path` or `kb` is refused, as on the IPC.
-- **The window token is worth an app session.** The page of the app's own window (2.3) holds a `link`
-  token of view `window` (12 hours, in `sessionStorage`, valid after a daemon restart). With it,
+- **The app can open a document (2.4).** `doc.open` hands one document of the base to the system's
+  application: it is for the user only, and the path is confined to the base. A program or a script is
+  refused, by its extension (also the one a link leads to), by `PATHEXT` on Windows, and elsewhere by the
+  execute bit of a file with no extension. This is a deny list, so it cannot name every type that runs
+  something. No shell is used. Not proven on Windows.
+- **The log can be passed on (2.4).** telcontar's records in `daemon.log` hold no document name, folder or
+  content: an exception keeps its type and lines of code, its words only when they cannot come from a
+  document (quoted parts become `'...'`), and a base is named by its id
+  ([Daemon and CLI](v2/specs/daemon-cli.md#daemon-lifecycle)). `logs.report` is for the user only, has no
+  MCP tool, gives only the `telcontar` loggers' warnings and errors, shows the home folder as `~`, and sends
+  nothing. Limits: a document name written without quotes in an internal or SQLite message would stay;
+  records of other libraries and `daemon.err` are not filtered, and the report leaves them out.
+- **The window token renews the app session (BL57).** Every app page holds a `link` token of view
+  `window` (30 days from its last renewal, in `sessionStorage`, valid after a daemon restart). With it and
+  no boot code, `POST /api/session` gives a new `app` token and a new window token; an open page does this
+  every minute, so it does not expire and goes on after a daemon restart on the same port. With it too,
   `POST /api/window` gives the address of the next launch, which holds a boot code. `app.show`, which
-  sends that address, refuses every `mcp:*` client and takes only an address of `app.link`.
+  sends that address, refuses every `mcp:*` client and takes only an address of `app.link`. Why 30 days is
+  accepted: the token stays in the tab's `sessionStorage`, out of reach of other users, and a program of
+  the same user can already run `tct`. The `Host` and `Origin` checks are unchanged.
+- **The window token goes only to a program that proves it knows it (BL57).** An open page renews also
+  while no daemon runs, when another user of the machine can listen on its port. So before a renewal or
+  `/api/window`, the page sends `POST /api/prove {payload, nonce}` and expects an HMAC-SHA256 of the nonce
+  keyed by the token's signature. A program that only took the port gets the payload and a nonce, cannot
+  answer, and never receives the token. `/api/prove` needs no token and does not give the signature away.
+- **Known limits of the window token.** It cannot be revoked: a renewal leaves the older token valid to its
+  end, and a holder can renew it again and again, until the `link` key changes (the port was taken at a
+  daemon start). Not tested: the proof is not tied to the connection, so a program that keeps a page's
+  request open until the daemon is back on that port could pass the proof on.
 - **Host and Origin.** Every request needs the server's own `Host` (DNS rebinding). A write needs the
   page's own `Origin`, so another web page cannot post to it; a read takes no `Origin` or its own.
   The server listens on `127.0.0.1` only.
@@ -327,7 +359,9 @@ Recorded in Phase 37 (approval relaxations for plans, AL8,
   document a bundle still keeps never does, and a decision changed after the preview stops the
   apply. The approval holds for one run. A bundle validated in a form or view is what the user
   saw there, not the final plan. Every operation stays journaled, and `tct undo` reverts it; a
-  `trash` is a move to the trash folder, never a deletion.
+  `trash` is a move to the trash folder, never a deletion. Since 2026-12-31 (user decision,
+  [ADR-46](v2/decisions.md#adr-46-a-reviewed-bundle-acts-at-once)), a validation in a view also makes and
+  applies that plan itself (`bundle.apply`: a person, a form or a view; no MCP tool).
 - **One gesture puts the default policy in force.** Validating a taxonomy also approves a policy for
   it (carried over, else the default: quarantine of failed extractions only, no trash, placement from
   0.9, a 10 % control sample), so sure filings then run with no person. The consent is the
@@ -350,11 +384,9 @@ Recorded in Phase 37 (bundles, AL9,
   view) and no MCP tool calls it: the model gets only `bundle_review`, which is read-only. A
   validated bundle is what drives a decided plan (above), so the click is also the decision for
   the moves and archives it asks for.
-- **Known limit: an accept does not pin the members.** `bundle.decide` checks only that the bundle
-  is still `proposed`, not that its members and roles are those that were on the screen (a marked
-  shortcut in `bundle_decide`). A model that edits a proposed bundle through `bundle_upsert` while
-  the user has the review open could change what the click validates. The model cannot validate by
-  itself, and a plan from such a bundle still needs the decided-plan checks at preview and apply.
+- **An accept pins the members.** Each row of `bundle.review` has a digest of its members and roles
+  (`seen`), which the view sends back: `bundle.decide` does not validate a bundle that a model changed since,
+  so no file moves that was not on the screen. A caller that sends no `seen` is not checked.
 - **Known limit: "sure" is a hint.** A byte copy is judged by the content id, and a confident
   bundle by the model's own confidence. The sure rows come checked, so a user who clicks without
   reading validates them. For a client without MCP Apps, `bundle_review` puts a browser link in its
@@ -423,9 +455,18 @@ AL3c):
 - **The app can create, scan, undo and restore, not purge.** An app session (as the user) can now
   call `kb.init` and `kb.scan` (the "New base" form and "Scan now"), `plan.undo` and `trash.restore`
   (the journal screen). Each is journaled and reversible as from the CLI. `trash.purge` is still not
-  on the list: the one deletion stays in the terminal with its confirmation. This widens what a
+  on the list. This widens what a
   stolen `app` token can do (see the AL1 limit above), not what a model can: no `mcp:*` actor holds
   an `app` token.
+- **The app can delete old trash for good (BL53).** This is a user decision (2026-12-31,
+  [ADR-47](v2/decisions.md#adr-47-the-app-may-empty-old-trash)): a reminder with a button, no automatic
+  deletion. The dashboard asks with the number of files, then `trash.empty_old` deletes the named batches
+  that are older than the base's `[trash] remind_days` (60 by default; 0: none). All of this is for the user
+  only, with no MCP tool.
+- **The app deletes nothing younger than 30 days** (`MIN_TRASH_DAYS`): a smaller `[trash] remind_days`, from
+  `kb.toml` (which travels with the folder) or from `trash.remind`, counts as 30. **Known limit:** a holder
+  of an `app` token can set the limit to 30 days, then delete every dated batch older than that, with no
+  question (the question is in the page).
 - **`kb_dashboard` is read-only.** It calls `kb.status`; the dashboard page has no action, and its
   "Scan now" button exists only in the app, never in a conversation.
 - **A chat turn is a paid turn that only the user starts.** `runtime.chat` calls `require_user`
@@ -459,8 +500,8 @@ Recorded in Phase 37 (the settings screen and the profile editor, AL2b):
   token can set a key or change the provider's `base_url` (`runtime.provider_set`), and so choose where
   the runtime sends document text, as it could already choose the egress mode with `settings.save`.
   Since 2026-12-24 `settings.save` changes the approval mode too.
-- **The user-only commands stay user-only.** `kb.set_lang`, `profile.save`, `runtime.provider_set`
-  and `runtime.key_set` call `require_user` (`approval_required` for any `mcp:*` actor), and no MCP
+- **The user-only commands stay user-only.** `kb.set_lang`, `profile.save`, `runtime.provider_set`,
+  `runtime.provider_remove` and `runtime.key_set` call `require_user` (`approval_required` for any `mcp:*` actor), and no MCP
   tool exposes them: a model never changes a base's language or profile.
 - **The profile is checked before it is written.** `profile.save` runs the same checks as loading
   (header schema, `extends` a built-in with no cycle and a depth of at most 8, the merge, the
@@ -653,11 +694,11 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 | Records: metadata, graph nodes and relations, knowledge units, bundles, placements, notes, `memory.md`, taxonomy, policy versions | `.tct/` in the base (travels with the folder). | Yes, to the AI runtime, through tools and resources (search hits, graph rows, glossary, registers, the README sheet). Many are text a model wrote from documents. | Withheld from a non-local actor only under local-only mode, and not everywhere (section 8). |
 | Operational state: indexes, full-text search, jobs, the `egress` table | `state.db` under `TCT_HOME/kbs/<id>/`. | No. | Local, rebuildable from `.tct/`. |
 | Undo journal and base history | `.tct/journal/`. | No (it travels with the folder). | Append-only; read by `tct undo` and `tct log`. |
-| Trash | `.tct/bin/`. | No. | Removed only by the user's `tct purge`. |
+| Trash | `.tct/bin/`. | No. | Removed only by the user: `tct purge`, or the app's button for old batches. |
 | Provider keys (embedded runtime only) | OS keyring, service `telcontar.provider.<id>`, user `api_key`. | Only to the configured provider endpoint, as its credential. | No plaintext fallback; never returned, logged or put in an error. |
 | User config | `TCT_HOME/config.toml`. | No. | `settings.save` is user-only; machine floors and pins apply at load. |
 | Install manifest and runtime config backups | `TCT_HOME/install/manifest.json`, `TCT_HOME/install/backups/`. | No. | Read by `tct uninstall`. |
-| Logs | `TCT_HOME/daemon/daemon.log` (rotated, 1 MB × 3), `daemon.err`. | No. | Method, duration, error code and sizes only, never parameters or results; the web server logs no request. |
+| Logs | `TCT_HOME/daemon/daemon.log` (rotated, 1 MB × 3), `daemon.err`. | Only if the user copies the error text into a report (`logs.report`). | Method, duration, error code and sizes, never parameters or results; the web server logs no request. Errors keep their lines of code, not the words that can come from a document (see "The log can be passed on" above). |
 | Embedded dialogue history | `TCT_HOME/kbs/<id>/chats/`. | To the provider, as the chat's context (the last 10 turns). | Local, read by the user only; removed with the data folder. |
 | Embedded dialogue events | Daemon memory only (20 chats). | No. | Lost when the daemon stops. |
 | Tier-0 model weights | `TCT_HOME/models/`. | No (downloaded in). | Revision and SHA-256 pinned in a manifest shipped in the package (`telcontar/core/inference/manifest.py`). |
@@ -692,7 +733,7 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 |---|---|---|---|---|
 | 1 | Path confinement | Spec section 2, invariant 4 | `telcontar/core/safety/confinement.py` (`confine`), called again at apply in `telcontar/core/plans/apply.py` | Every path is resolved against the base root. Refused: `..`, an absolute path outside the base, a symlink or junction that escapes, any `.tct` component (except notes and the core's own trash moves), and on Windows drive-relative, UNC, device and alternate-stream paths. Paths that cross IPC must be absolute. |
 | 2 | Never overwrite | Invariant 2 | `telcontar/core/safety/collisions.py`, `telcontar/core/plans/fsops.py` | Names collide after NFC and case folding, on every OS. On a collision: suffix, skip or fail. Moves use `renameat2(RENAME_NOREPLACE)` on Linux and `os.rename` on Windows; new files use `open(..., "xb")`. A move to another volume is refused. |
-| 3 | Never delete | MEC-18, Q-10, ADR-10 | `tests/core/test_no_delete.py`, `telcontar/core/commands/trash.py`, `telcontar/core/repository/purge.py` | Quarantine is a marker; trash moves to `.tct/bin/`. An AST test bans deletion APIs and `shutil.move` outside `purge.py` and `install/uninstall.py`. `trash.purge` is user-only, has no MCP tool and is not on `APP_METHODS`. |
+| 3 | Never delete | MEC-18, Q-10, ADR-10 | `tests/core/test_no_delete.py`, `telcontar/core/commands/trash.py`, `telcontar/core/repository/purge.py` | Quarantine is a marker; trash moves to `.tct/bin/`. An AST test bans deletion APIs and `shutil.move` outside `purge.py` and `install/uninstall.py`. `trash.purge` is user-only, has no MCP tool and is not on `APP_METHODS`; the app has `trash.empty_old` (user-only, batches over the base's age limit only, section 8). |
 | 4 | Plan, approve, execute, undo | MEC-21, ARCH-03, ADR-11 | `telcontar/core/plans/`, `telcontar/core/commands/plan_apply.py` | Every file change is a typed operation in a plan. The preview checks collisions and confinement; each applied operation is journaled; `plan.undo` calls `require_user`. |
 | 5 | Approval modes and the policy | MEC-21, Q-14, ADR-11, ADR-39, ADR-40 | `telcontar/core/approval.py` (`effective_mode`, `needs_approval`), `telcontar/core/policy.py`, `telcontar/core/conformance.py`, `telcontar/core/decided.py` | Modes `always`, `destructive_only`, `policy` (the default since Phase 37) and `never`, read from the user config. `kb.toml` can only tighten; no environment variable or tool argument is read; the machine policy can set a floor. A plan that conforms to a policy a person approved, or that only carries out the user's own decisions, applies with no person in every mode but `always`, journaled and undoable. |
 | 6 | User-only commands and the trust rule | ARCH-03, ADR-36, ADR-40 | `telcontar/core/context.py` (`USER_ACTORS`, `require_user`, `require_user_or_form`, `person_or_chat`) | `cli`, `app` and `in-process` are a person. Undo, restore, purge, settings, profile, provider and key commands, `runtime.serve`, `runtime.chat`, `runtime.answer`, `runtime.chat_events` and `setup.apply` refuse every `mcp:*` actor (`approval_required`). An approval or a trust-raising write by `mcp:*` needs `via` `elicitation` (set by the facade after the user accepted a form) or `view` (set by `view.act` after the bridge token check); neither is in a tool schema. The embedded runtime declines every form; its dialogue's forms are answered only by the user-only `runtime.answer`. The exception is the chat relay of ADR-40, recorded as `chat`. |
@@ -700,7 +741,7 @@ The two main flows (analyse new documents, apply a reorganisation) are drawn ste
 | 8 | Egress and sensitivity | DEP-03, MEC-16, Q-26 | `telcontar/core/safety/egress.py`, `telcontar/core/safety/pii.py` | See 9.3. |
 | 9 | Secrets in the OS keyring only | DEP-05, Q-05, ADR-05 | `telcontar/core/safety/keystore.py`, `telcontar/agent/providers.py`, `telcontar/agent/model.py`, `telcontar/core/commands/setup.py` | One entry per provider; no plaintext fallback (`keyring_unavailable`); only `telcontar.agent`, `telcontar.cli` and the keystore import it (a test checks). The 1.x entry is read only. The key is never returned or logged, and the model client gets it passed explicitly. The setup wizard's key goes to its job as a one-shot reference in daemon memory, never in the job's stored parameters. A provider `base_url` must be https, or http to `localhost`, `127.0.0.1` or `::1` (`bad_base_url`). |
 | 10 | IPC access control | DEP-02, ARCH-05 | `telcontar/daemon/transport.py`, `telcontar/daemon/_win32.py`, `telcontar/core/home.py` | POSIX: socket mode `0600` in a `0700` folder owned by the user; on Linux `SO_PEERCRED` is checked on both ends. Windows: a pipe with an owner-only DACL, `PIPE_REJECT_REMOTE_CLIENTS` and the first-instance flag; the client checks that the server process runs as the same user. No network port. |
-| 11 | Loopback web server and tokens | DEP-02, APP-02 | `telcontar/web/server.py`, `telcontar/core/views.py` | Binds `127.0.0.1` only, on a random port that is kept from one start to the next. Every request needs the server's own `Host`; a write needs the page's own `Origin`. Tokens are HMAC-SHA-256 with a key made per daemon process (the `link` key is kept with the port in `daemon/links.json`, for the user only), each bound to one scope: `link` and `bridge` (one view and object, 12 hours), `boot` (60 seconds, spent once), `app` (12 hours, bound to no base). `/api/call` accepts only the 37 `APP_METHODS` (no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash, and loads its images and fonts from `data:` only; any other response gets `default-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Bodies are JSON, at most 1 MiB. No cookie; no request is logged. |
+| 11 | Loopback web server and tokens | DEP-02, APP-02 | `telcontar/web/server.py`, `telcontar/core/views.py` | Binds `127.0.0.1` only, on a random port that is kept from one start to the next. Every request needs the server's own `Host`; a write needs the page's own `Origin`. Tokens are HMAC-SHA-256 with a key made per daemon process (the `link` key is kept with the port in `daemon/links.json`, for the user only), each bound to one scope: `link` and `bridge` (one view and object, 12 hours), `boot` (60 seconds, spent once), `app` (bound to no base, 30 days from its last renewal). The app's window token (a `link` token of view `window`, 30 days) renews the `app` session. Before the page sends the window token, the server proves that it knows it (`/api/prove`). `/api/call` accepts only the commands of `APP_METHODS` (see [Daemon and CLI](v2/specs/daemon-cli.md#the-app-phase-37-al1); no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash, and loads its images and fonts from `data:` only; any other response gets `default-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Bodies are JSON, at most 1 MiB. No cookie; no request is logged. |
 | 12 | No elevation, no service | DEP-02 | `telcontar/daemon/spawn.py`, `packaging/windows/telcontar.wxs` (`Scope="perUser"`) | The daemon is a user process that a client starts. Nothing in `telcontar/` creates a service or a scheduled task. The MSI installs per user and declares no elevation. The Explorer verbs are under HKCU. |
 | 13 | Supply chain | DEP-01, Q-17, ADR-20 | `uv.lock`, `.github/workflows/ci.yml` (job `audit`), `.github/pip-audit-exceptions.txt`, `.github/workflows/release.yml`, `.github/workflows/windows-build.yml` | Dependencies are locked. A pinned `pip-audit` checks the locked runtime closure on every CI run and fails on an advisory that the exceptions file does not name (each line: id, reason, review date). CycloneDX SBOMs: one for the source (both graph engines) and one per Windows architecture. Every wheel, sdist, zip, MSI, MCPB and SBOM has a `.sha256` and a build provenance attestation (`gh attestation verify <file> --repo reboulip/telcontar`). PyPI upload by Trusted Publishing (OIDC). Build tools are pinned (WiX 7.0.1; `@anthropic-ai/mcpb` 2.1.2 and `cyclonedx-bom` 9.0.2 by lockfile, `packaging/windows/mcpb-tools/package-lock.json` and `uv.lock`; the `relate-db` sdist hash is in `uv.lock`). The same CI job runs `npm audit` on the lockfiles of `views/` and of the packer, with no accepted advisory (`overrides` force fixed versions of the packer's `zod` and `tmp`). `release.yml` runs the same `pip-audit` as CI, and fails on an exception past its review date. |
 | 14 | Machine policy | DEP-04, ADR-41 | `telcontar/core/machinepolicy.py` | Fixed sources: no environment variable, `TCT_HOME` or `platformdirs` path moves them. HKLM is trusted. The file is trusted only when SYSTEM or Administrators own it (Windows), or root owns it and no group or other user may write it (POSIX); another file is ignored and logged. A trusted source that is broken fails closed (`config_invalid`). Floors (approval, egress, sensitivity), pins (local runtimes, routing, model mirror) and allowlists (provider hosts, models, profiles, local inference). A refused value gives `policy_locked` (exit code 3) before any write. A running daemon reloads it live. `settings.get` shows `locked` and the source. |
@@ -715,14 +756,14 @@ service, E elevation of privilege. Controls refer to 9.4.
 |---|---|---|---|---|
 | T1 | Prompt injection through document content (T, E) | The base's files and records, the user's approvals, provider spend | #7. Text reaches a model only through `doc.text`. A model cannot delete, purge, undo, approve, change settings or providers (#3, #6). Every file change is a plan (#4). A model may lower trust, not raise it. Headless runs give each document only the tools of its journey. | Open in principle: a model has no hard trust boundary. Injected text can make the model write wrong metadata, graph content and proposals, relay a false "user's word" (recorded as `chat`, ADR-40), or state a high placement confidence so a filing conforms to the policy (journaled, undoable). A model with an HTTP tool could replay a view link it read (accepted risk, section 8). The marker text and the skills `tct-analyse-document` and `tct-dialogue` say what the delimiter means; the server instructions do not. |
 | T2 | Malicious or compromised runtime or tool call (S, E) | Approvals, user-only actions, keys | #6. No MCP tool purges, undoes, changes settings, providers or keys, or approves. `via` never comes from a tool argument. Bridge tokens sit in the `_meta` of app-only tools. | Telcontar relies on the host to show a form to the user and to keep `_meta` away from the model (section 8). A runtime with a shell tool runs `tct` as `cli`, a person: `tct purge --yes` needs no terminal, while `tct plan approve` and `tct policy approve` do. `tct setup` prints deny rules a runtime can use against this but does not write them. `policy.revoke` has no person check (S10). |
-| T3 | Another local user or process reaches the daemon (S, I) | The bases, the IPC, the web server | #10, #11 | Another OS user can reach the loopback port but holds no token. Same-user code is out of scope (it can connect to the IPC as `cli`). A boot URL seen within its 60 seconds (the browser's command line, a shared screen) opens a session. An `app` token in `sessionStorage` acts as the user for the 30 `APP_METHODS`: egress settings, provider and key, paid chat turns, answering forms (section 8). On macOS the socket mode is the only check (no `SO_PEERCRED`). |
+| T3 | Another local user or process reaches the daemon (S, I) | The bases, the IPC, the web server | #10, #11 | Another OS user can reach the loopback port but holds no token. Same-user code is out of scope (it can connect to the IPC as `cli`). A boot URL seen within its 60 seconds (the browser's command line, a shared screen) opens a session. An `app` token in `sessionStorage` acts as the user for the commands of `APP_METHODS` ([Daemon and CLI](v2/specs/daemon-cli.md#the-app-phase-37-al1)): egress settings, provider and key, paid chat turns, answering forms (section 8). The window token beside it renews it and cannot be revoked; the page sends it only after a proof that a program which merely took the port cannot give (limits in section 8). On macOS the socket mode is the only check (no `SO_PEERCRED`). |
 | T4 | Tampering with the policy file or the config (T) | Approval, egress and sensitivity settings | #14. `kb.toml` can only tighten the approval and egress modes. No environment variable or tool argument changes the approval mode. `settings.save` is user-only and checked against the machine policy. | Only the owner of the policy file is checked, not its DACL: an administrator-owned file that users may write is still trusted. A user-owned file is ignored with a log line, so an administrator should check the `machine_policy` note of `settings.get`. The user's `config.toml` and the policy anchor are same-user files (out of scope). Records synced in with a base can claim any source (section 8). |
 | T5 | Supply-chain compromise (T) | The installed code | #13. Tier-0 weights pinned by revision and SHA-256. | Packages are unsigned (T6). ~~40 `filelock` advisories are accepted until 2027-03-01, with no per-advisory exposure analysis.~~ **[Remediated — 2026-12-27]** the lock now holds `filelock` 4.7. An attestation proves where a file was built, not that its dependencies are safe. |
 | T6 | Unsigned binaries; SmartScreen warning (S) | The user's trust in the download | A `.sha256` and a provenance attestation per file. The release notes and the installation page explain the SmartScreen warning and how to verify a download. The per-user MSI needs no admin. | No Authenticode signature (ADR-20: SignPath Foundation refused for now; signing is in the backlog). Users learn to click past SmartScreen, and a tampered file that nobody verifies looks the same. |
 | T7 | Key leakage in logs or jobs (I) | Provider keys | #9. The daemon log holds no parameters; the web server logs no request; the key is never in a job's parameters, an error or a result; the app page clears its key field once sent. | The key crosses loopback HTTP from the app page to the daemon, and a holder of an `app` token can set a key or change `base_url` (section 8). The `key_env` variable that the wizard reads is visible to same-user code. The `base_url` check looks at the scheme and host only: an https endpoint the user names receives the key. |
 | T8 | Data egress to a model provider (I) | Document text and derived knowledge | 9.3, #8. Local-only mode, sensitivity, machine floors. Tier-0 stages send nothing. No telemetry. | Text served to a runtime goes to that runtime's provider, which telcontar does not choose. Search snippets, graph rows, the glossary, registers and the README sheet are not masked and not logged as egress, and search is a membership oracle (section 8). A `person` rule needs the tier-0 sidecar (`pii_unchecked`). PDF XMP labels are not read. Pattern detection can miss. |
 | T9 | Installer changes beyond what the user docs say (T, R) | Runtime config files, registry, keyring | #12, #15 | The MSI custom actions, the Explorer submenu and Credential Manager from a custom action are not verified on a real Windows 11 (9.6). Empty folders that a runtime install created stay. |
-| T10 | Loss or overwrite of the user's documents (T, D) | The user's documents | #1 to #4 | Where `renameat2` is missing (macOS, musl, some network or FUSE file systems), a move checks then renames, which leaves a short race window. The user's `tct purge` empties the trash for good. A runtime's own file or shell tools act outside telcontar. |
+| T10 | Loss or overwrite of the user's documents (T, D) | The user's documents | #1 to #4 | Where `renameat2` is missing (macOS, musl, some network or FUSE file systems), a move checks then renames, which leaves a short race window. The user's purge (`tct purge`, or the app's button for old batches) empties the trash for good. A runtime's own file or shell tools act outside telcontar. |
 
 ### 9.6 Residual risks and limits
 

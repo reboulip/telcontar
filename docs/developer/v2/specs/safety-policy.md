@@ -9,8 +9,9 @@ Q-14, Q-26, ADR-10, ADR-11, ADR-40, ADR-41. For the threats and the known gaps, 
 
 ## Invariants
 
-1. **Never delete.** The agent cannot delete. The only deletion in the product is the user's `tct purge`
-   of the trash.
+1. **Never delete.** The agent cannot delete. The only deletion of documents in the product is the user's
+   purge of the trash: `tct purge`, or the app's button for old batches
+   ([ADR-47](../decisions.md#adr-47-the-app-may-empty-old-trash)).
 2. **Never overwrite.** On a name collision, the operation adds a suffix (` (2)`), is skipped, or fails.
 3. **Every file change goes through a plan.** Every executed operation is journalled and reversible.
 4. **Path confinement.** Every path is resolved against the base root. A symlink or a junction that leaves
@@ -215,7 +216,7 @@ id they take the last applied plan (`plan_not_found` if none). They revert the `
 
 - `move`, `rename`, `archive`: the file goes back. A taken name gets a suffix. A step whose file is gone is
   `kept`.
-- `trash`: the file returns, and the `trashed` marker is cleared.
+- `trash`: the file returns, and the `trashed` marker is cleared. A file purged since is `kept`.
 - `quarantine`, `set_category`: the marker or the placement returns to its earlier value.
 - `mkdir`, `write_file`: what the plan created goes to a new trash batch of reason `undo`, only if the folder
   is empty and the file unedited.
@@ -231,8 +232,13 @@ under a trashed folder).
 - **`trash.restore`** moves each entry back, numbers a taken name, re-homes the documents, and records
   `trash.restored`. It skips the entries under `.tct/`: repair and sync-conflict batches never go back onto
   record files.
-- **`trash.purge`** deletes whole batches and records `trash.purged`. It lives in
-  `telcontar/core/repository/purge.py`, the one module of the core that may delete.
+- **`trash.purge`** deletes whole batches and records `trash.purged`. The deletion lives in
+  `telcontar/core/repository/purge.py`, the one module of the core that may delete. When it stops half way (a
+  file in use), the event names the batches already deleted and
+  counts the files gone; `manifest.json` goes last, so the rest of the batch keeps its date and its way back. Its count of files leaves `manifest.json` out.
+- **`trash.empty_old`** (the app) deletes, of the batches the user was shown, only those older than the
+  base's `[trash] remind_days` (60 by default, 30 at least; 0: none). `trash.old` lists them; a batch with no
+  date is never one. User only ([ADR-47](../decisions.md#adr-47-the-app-may-empty-old-trash)).
 - No MCP tool exists for undo, restore or purge.
 
 ## Approval
@@ -276,6 +282,9 @@ A bundle counts only when all of this holds:
 A document that another bundle keeps (`canonical` or `complementary`, in a bundle that is not rejected) is never
 decided away. The approval is recorded as `by` `decisions`, `via` `decided`, for one run. The `confirm_token` is
 still required, so a decision changed after the preview stops the apply.
+
+`bundle.apply` makes such a plan and applies it right after the user validates a bundle in a view
+([ADR-46](../decisions.md#adr-46-a-reviewed-bundle-acts-at-once)).
 
 **Renames under an approved convention** ([ADR-44](../decisions.md#adr-44-a-naming-convention-approved-is-a-decision-taken)).
 In `destructive_only`, a plan is also decided when it holds renames only, a convention with a `lang` is in
@@ -540,20 +549,25 @@ never bypassed. DLP agents and SIEM export are out of scope.
 
 | Hit | Holds |
 |---|---|
-| fragment | `fragment_id` and `locator` only, no text: the text comes through `doc.text`, which applies the policy |
+| fragment | `fragment_id`, `locator`, and the passage around the words, on one line of at most 400 characters |
 | field value, note | a one-line snippet of at most 200 characters |
 | concept, entity | `node_id`, and a snippet of its labels, aliases and definition |
 | knowledge unit | `node_id`, the source fragment, `validity`, `superseded_by`, and a snippet of the statement and rationale |
 
 - In local-only mode, a caller that is not local gets no snippet.
+- The passage of a fragment follows the policy of `doc.text` for that caller. It is left out when the fragment would be
+  refused or masked (a piece of a text is never masked). Each passage shown to a runtime is an `egress` row with the
+  reason `search`; it does not count as a reading of the document.
 - Only live documents match (not missing, not trashed). A unit needs the document of its fragment to be live.
   Concepts, entities and notes need no document.
-- The query is the words given, each quoted, so FTS5 operators are plain words. `mode` is `all` (default) or `any`.
+- The query is the words given, each quoted, so FTS5 operators are plain words. A word of letters also finds the words
+  with the same start once its common French, English or German ending is removed (at least four letters stay); the word
+  as typed ranks first. A number, a code or a short word matches exactly. `mode` is `all` (default) or `any`.
   A query with no word character is `invalid_argument`.
 
 *Known limits.* The number and order of the hits tell a runtime which fragments match, even where `doc.text` would
-refuse the text. The sensitivity policy does not mask snippets, `egress` does not log them, and `allowlist_dirs`
-does not apply to search. See the [Security model](../../security-model.md), section 8.
+refuse the text. The sensitivity policy does not mask the snippets of the other hits, `egress` does not log them, and
+`allowlist_dirs` does not apply to them. The endings are a short list, not a stemmer: `sent` does not find `send`. See the [Security model](../../security-model.md), section 8.
 
 ## Enterprise policy (DEP-04)
 
@@ -677,7 +691,7 @@ The embedded runtime is an AI client like any other, with no more right than one
 
 1. Property-based test: for random plans over a synthetic tree, apply then undo restores the tree byte for byte
    (paths and hashes), and the records.
-2. No code path outside `tct purge` calls a file deletion API. `tests/core/test_no_delete.py` checks the syntax tree
+2. No code path outside the user's purge calls a file deletion API. `tests/core/test_no_delete.py` checks the syntax tree
    of `telcontar/`, and bans `shutil.move` too. Its allow-list is `core/repository/purge.py` and
    `install/uninstall.py`, which removes only what `tct install` wrote. `tests/core/test_no_registry_delete.py`
    applies the same rule to registry keys (`install/uninstall.py` and the `winregistry` seam).

@@ -8,10 +8,11 @@ fills the sheet in Phase 34.
 
 Settled choices:
 
-* **Section slugs** are ``SECTION_NAMES`` (one per MEC-06 section). They live in the model:
+* **Section slugs** are ``SECTION_NAMES``: those of ``GUIDE``, then the older ones. They live in the model:
   ``SheetSection`` rejects any other name and the renderer only walks ``sheet.sections``. The
-  anchor of a section is ``<!-- tct:section NAME -->``. The text of a section is Markdown and
-  carries its own heading, if the caller wants one.
+  anchor of a section is ``<!-- tct:section NAME -->``, or ``<!-- tct:section NAME unconfirmed -->``
+  while nobody confirmed it. A section with no text is not written. The text of a section is
+  Markdown and carries its own heading, if the caller wants one.
 * **Reserved strings.** A section text containing ``tct:begin``, ``tct:end`` or ``tct:section``
   cannot be rendered, so the model rejects it (``ValueError``).
 * **Read-back.** Inside the block, lines before the first anchor are ignored. A line that is not an
@@ -49,19 +50,21 @@ from pydantic import Field, field_validator, model_validator
 from telcontar.core.provenance import FieldSource, StoredModel
 from telcontar.core.repository.jsonl import atomic_replace
 
-SECTION_NAMES: tuple[str, ...] = (
-    "theme_domain",
-    "purpose",
-    "audience",
-    "scope",
-    "organisation",
-    "naming",
-    "profile",
-    "key_concepts",
-    "main_actors",
-    "reference_documents",
-)
-"""Stable slugs of the MEC-06 sections, in rendering order."""
+GUIDE: dict[str, str] = {
+    "purpose": "what the base is for and who uses it, in two or three sentences",
+    "where_to_find": "where to look for what: a need, then its folder or document",
+    "reference_documents": "the documents that decide when several disagree, with their paths",
+    "naming": "how files are named and where a new one goes",
+    "careful": "what misleads a newcomer: drafts, old versions, missing or sensitive documents",
+    "key_concepts": "the words and acronyms one must know to read the documents",
+    "main_actors": "the people and organisations, and what to ask each about",
+}
+"""The sections a sheet is written with since 2.4, in rendering order, and what each one tells a person
+or an agent who opens the folder."""
+OLD_SECTIONS = ("theme_domain", "audience", "scope", "organisation", "profile")
+"""Sections of the sheets made before 2.4: still read, shown and read back, no longer asked for."""
+SECTION_NAMES: tuple[str, ...] = (*GUIDE, *OLD_SECTIONS)
+"""Stable slugs of every section, in rendering order."""
 
 BEGIN_MARKER = (
     "<!-- tct:begin generated — edits inside this block are read back as confirmations -->"
@@ -69,11 +72,11 @@ BEGIN_MARKER = (
 END_MARKER = "<!-- tct:end -->"
 _BEGIN_PREFIX = "<!-- tct:begin"
 _END_PREFIX = "<!-- tct:end"
-_ANCHOR = re.compile(r"<!-- tct:section ([a-z_]+) -->")
+_ANCHOR = re.compile(r"<!-- tct:section ([a-z_]+)(?: unconfirmed)? -->")
 _RESERVED = ("tct:begin", "tct:end", "tct:section")
 HYPOTHESIS_LINE = "_(hypothesis)_"
-"""Written under the anchor of a section nobody confirmed yet. ``read_back`` skips this exact line
-when it is the first line of a section, so it is never read as an edit."""
+"""What telcontar wrote before 2.4 under the anchor of a section nobody confirmed. ``read_back`` skips
+this exact line when it is the first line of a section, so it is never read as an edit."""
 _LINE = re.compile(r"[^\n]*\n|[^\n]+")
 
 
@@ -90,6 +93,8 @@ class SheetSection(StoredModel):
     source: FieldSource
     producer: str = Field(min_length=1)
     at: str
+    comment: str = ""
+    """What the user finds vague or wrong in the text, until it is written again. Not in the README."""
 
     @field_validator("name")
     @classmethod
@@ -123,11 +128,11 @@ def render_block(sheet: IdentitySheet, newline: str = "\n") -> str:
     """The marked block, without a final line ending."""
     lines = [BEGIN_MARKER]
     for section in sheet.sections:
-        lines.append(f"<!-- tct:section {section.name} -->")
-        if section.status == "hypothesis":
-            lines.append(HYPOTHESIS_LINE)
-        if section.text:
-            lines.extend(section.text.split("\n"))
+        if not section.text:
+            continue
+        mark = " unconfirmed" if section.status == "hypothesis" else ""
+        lines.append(f"<!-- tct:section {section.name}{mark} -->")
+        lines.extend(section.text.split("\n"))
         lines.append("")
     lines.append(END_MARKER)
     return newline.join(lines)
@@ -217,6 +222,7 @@ def read_back(existing_text: str, sheet: IdentitySheet) -> IdentitySheet | None:
                         "status": "confirmed",
                         "source": FieldSource.human,
                         "producer": "human",
+                        "comment": "",
                     }
                 )
             )

@@ -191,7 +191,7 @@ async def test_the_readme_is_created_once_and_a_file_without_markers_is_never_to
     result = await save(client, kb, sid, sections=[section("purpose", "HR.")])
     assert result["readme"] == "created"  # none existed: the base makes one, with the markers
     made = (root / "README.md").read_text(encoding="utf-8")
-    assert BEGIN_MARKER in made and "<!-- tct:section purpose -->" in made
+    assert BEGIN_MARKER in made and "<!-- tct:section purpose unconfirmed -->" in made
     assert not list(root.glob("*.tmp"))
     plain_text = "# Mine\n\nNo markers here.\n"
     (root / "README.md").write_text(plain_text, encoding="utf-8")
@@ -223,7 +223,7 @@ async def test_the_block_is_written_between_the_markers_and_the_rest_is_kept(
     assert result["readme"] == "updated"
     text = path.read_text(encoding="utf-8")
     assert text.startswith("# My project\n\n") and text.endswith("\n\nMy own notes.\n")
-    assert "<!-- tct:section purpose -->\n_(hypothesis)_\nTrack the HR migration." in text
+    assert "<!-- tct:section purpose unconfirmed -->\nTrack the HR migration." in text
     assert not list((root).glob("*.tmp")) and not list(root.glob("README*.tmp"))  # no litter
     again = await save(client, kb, sid, sections=[section("purpose", "Track the HR migration.")])
     assert again["readme"] == "unchanged" and again["sheet_version"] == 1

@@ -108,3 +108,23 @@ async def test_a_click_opens_a_record_with_the_views_token_only(
         await client.engine.call(
             "view.act", {**act, "args": {"doc": doc, "max_chars": 5}, "token": token}, actor=MODEL
         )
+
+
+async def test_the_names_to_browse_from_open_in_the_graph(client: InProcessClient, kb: str) -> None:
+    item = {"source": "fulltext", "producer": "m", "confidence": 0.9}
+    wire = {
+        "kb": kb,
+        "nodes": [
+            {"type": "concept", "label": "Comité de pilotage", "aliases": ["COPIL"], **item},
+            {"type": "person", "label": "Ann", **item},
+            {"type": "event", "label": "Kick-off", **item},
+        ],
+    }
+    await client.call("graph.upsert", wire)
+    found = await client.call("graph.names", {"kb": kb})
+    assert [(n["label"], n["name"], n["aliases"]) for n in found["names"]] == [
+        ("Person", "Ann", []),
+        ("Concept", "Comité de pilotage", ["COPIL"]),
+    ]
+    shown = await client.call("graph.subgraph", {"kb": kb, "seed": found["names"][1]["seed"]})
+    assert [n["label"] for n in shown["nodes"]] == ["Concept"]

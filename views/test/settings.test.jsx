@@ -1,6 +1,6 @@
 // The settings screen, the base's language pin, the providers and the profile editor.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App.jsx";
 import { talkOf } from "../app/talk.js";
 import { SchemaForm } from "../shared/SchemaForm.jsx";
@@ -71,6 +71,38 @@ function world(calls, more = {}) {
     calls,
   );
 }
+
+describe("the errors", () => {
+  const found = { text: "telcontar 2.4.0\n\nERROR x", problems: 1, log_file: "/h/daemon.log", url: "https://github.com/x/y" };
+
+  it("shows the text, copies exactly that, and leads to the public form", async () => {
+    const copied = [];
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: async (text) => copied.push(text) } });
+    render(<App open={async () => world([], { "logs.report": found })} env={env("#/-/settings")} />);
+    fireEvent.click(await waitFor(() => screen.getByTestId("see-errors")));
+    fireEvent.click(await waitFor(() => screen.getByTestId("copy-errors")));
+    await waitFor(() => screen.getByText("Copied."));
+    expect(copied).toEqual([found.text]);
+    expect(screen.getByTestId("errors").textContent).toBe(found.text);
+    expect(screen.getByText("Open the report form").getAttribute("href")).toBe(found.url);
+    vi.unstubAllGlobals();
+    cleanup();
+    render(<App open={async () => world([], { "logs.report": { ...found, problems: 0 } })} env={env("#/-/settings/errors")} />);
+    await waitFor(() => screen.getByText("No error is recorded."));
+    expect(screen.queryByTestId("copy-errors")).toBe(null);
+  });
+
+  it("an internal error lights the way to them, once", async () => {
+    const session = world([], { "logs.report": found });
+    render(<App open={async () => session} env={env("#/-/settings")} />);
+    await waitFor(() => screen.getByTestId("see-errors"));
+    expect(screen.queryByTestId("to-errors")).toBe(null);
+    session.onInternal();
+    fireEvent.click(await waitFor(() => screen.getByTestId("to-errors")));
+    await waitFor(() => screen.getByTestId("errors"));
+    expect(screen.queryByTestId("to-errors")).toBe(null);
+  });
+});
 
 describe("the version", () => {
   const release = { current: "2.0.0", latest: "2.1.0", url: "https://github.com/x/y", how: "msi", command: null };
@@ -179,6 +211,39 @@ describe("settings", () => {
     expect(screen.getByTestId("approval-always").checked).toBe(true);
     expect(screen.getByTestId("approval-never").disabled).toBe(true);
     expect(screen.getByTestId("remove-note").textContent).toContain("tct uninstall --all");
+  });
+
+  it("edits a service from what it is, and removes it", async () => {
+    const calls = [];
+    const row = { id: "mine", base_url: "https://old.example", model: "m-1", api: "responses", api_version: null, price_input_per_m: 1.5, price_output_per_m: null, has_key: true, active: true };
+    const session = world(calls, {
+      "runtime.providers": { providers: [row], active: "mine" },
+      "runtime.provider_set": (p) => ({ providers: [{ ...row, ...p }], active: "mine" }),
+      "runtime.provider_remove": { providers: [], active: null },
+    });
+    render(<App open={async () => session} env={env("#/-/settings")} />);
+    fireEvent.input(await waitFor(() => screen.getByTestId("provider-id")), { target: { value: "mine" } });
+    fireEvent.input(screen.getByTestId("provider-url"), { target: { value: "https://x" } });
+    fireEvent.submit(screen.getByTestId("provider-form"));
+    expect(screen.getByTestId("result").textContent).toContain("mine is already in the list"); // not replaced unseen
+    fireEvent.click(screen.getByTestId("edit-mine"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("provider-url")));
+    expect(screen.queryByTestId("provider-id")).toBe(null);
+    expect(screen.getByTestId("provider-url").value).toBe("https://old.example");
+    fireEvent.input(screen.getByTestId("provider-url"), { target: { value: "https://new.example" } });
+    fireEvent.submit(screen.getByTestId("provider-form"));
+    await waitFor(() => expect(screen.getByTestId("providers").textContent).toContain("https://new.example"));
+    expect(calls.filter((c) => c.method === "runtime.provider_set").map((c) => c.params)).toEqual([
+      { id: "mine", base_url: "https://new.example", api: "responses", use: false, model: "m-1", price_input_per_m: 1.5 },
+    ]);
+    fireEvent.click(screen.getByTestId("edit-mine"));
+    fireEvent.click(screen.getByTestId("provider-cancel"));
+    await waitFor(() => expect(screen.getByTestId("provider-url").value).toBe(""));
+    fireEvent.click(screen.getByTestId("edit-mine"));
+    fireEvent.click(await waitFor(() => screen.getByTestId("provider-remove")));
+    await waitFor(() => expect(screen.getByTestId("result").textContent).toBe("mine is removed, with its key."));
+    expect(calls).toContainEqual({ method: "runtime.provider_remove", params: { id: "mine" } });
+    expect(screen.getByTestId("providers").hidden).toBe(true);
   });
 
   it("adds a provider, stores its key without keeping it, and checks it", async () => {

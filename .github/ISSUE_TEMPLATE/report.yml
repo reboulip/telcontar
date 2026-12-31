@@ -65,6 +65,7 @@ body:
       label: Version
       description: The answer of `tct --version`, or Settings → Version in the app.
       options:
+        - 2.4.0
         - 2.3.1
         - 2.3.0
         - 2.2.0
@@ -91,4 +92,4 @@ body:
     id: details
     attributes:
       label: Error message and other details
-      description: The full message, the model used, a company PC with restrictions, a screenshot…
+      description: "For an error in the app: Settings, Errors, Copy, then paste here. The full message, the model used, a company PC with restrictions, a screenshot…"

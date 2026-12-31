@@ -1,6 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { problem } from "../shared/i18n.js";
 import { Waiting } from "../shared/parts.jsx";
+import { ERRORS, Errors } from "./Errors.jsx";
 import { Profile } from "./Profile.jsx";
 import { LANGUAGES, Setup } from "./Setup.jsx";
 import { Version } from "./Version.jsx";
@@ -12,6 +13,7 @@ const EMPTY = { id: "", base_url: "", model: "", api: "chat_completions", api_ve
 // opens from here. A machine policy or a base may ask for more approval than the mode chosen here.
 export function Settings(props) {
   if (props.route.obj === "profile" && props.kb) return <Profile {...props} />;
+  if (props.route.obj === ERRORS) return <Errors {...props} />;
   if (props.route.obj === "setup") {
     const done = async (made) => {
       await Promise.all([props.refresh(), props.refreshBases()]);
@@ -26,7 +28,10 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
   const [settings, setSettings] = useState(null);
   const [providers, setProviders] = useState(null);
   const [pin, setPin] = useState(null);
+  const [remind, setRemind] = useState(null); // days in the trash before the dashboard says it; 0: never
   const [form, setForm] = useState(EMPTY);
+  const [editing, setEditing] = useState(null); // the id of the service the form changes; null: it adds one
+  const address = useRef(null);
   const [key, setKey] = useState({ provider: "", key: "" });
   const [runtimes, setRuntimes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,8 +44,15 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
       setRuntimes(found.egress.local_runtimes.join(", "));
     }, said);
     session.call("runtime.providers").then(setProviders, said);
-    if (kb) session.call("kb.open", { path: kb }).then((found) => setPin(found.lang || ""), said);
+    if (kb) session.call("kb.open", { path: kb }).then((found) => {
+      setPin(found.lang || "");
+      setRemind(found.trash_days ?? null);
+    }, said);
   }, [session, kb]);
+
+  useEffect(() => {
+    if (editing) address.current?.focus(); // the form is below the list
+  }, [editing]);
 
   const act = async (work, done) => {
     setBusy(true);
@@ -64,20 +76,39 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
   const lock = (key) => locked.has(key);
   const mark = (key) => lock(key) && <span class="muted"> {t("settings.locked")}</span>;
   const rows = providers?.providers ?? [];
+  const keyOf = key.provider || providers?.active || rows[0]?.id || ""; // the service the key is for
   const field = (name, type = "text") => ({
     type,
     value: form[name],
     onInput: (event) => setForm({ ...form, [name]: event.currentTarget.value }),
   });
+  const edit = (row) => {
+    const known = Object.keys(EMPTY).filter((name) => name in row);
+    setForm({ ...EMPTY, ...Object.fromEntries(known.map((name) => [name, row[name] ?? ""])), use: false }); // in use or not: it stays so
+    setKey({ provider: row.id, key: "" });
+    setNote("");
+    setEditing(row.id);
+  };
+  const close = () => {
+    setForm(EMPTY);
+    setEditing(null);
+  };
+  const remove = () =>
+    act(async () => {
+      setProviders(await session.call("runtime.provider_remove", { id: editing }));
+      setKey({ provider: "", key: "" });
+      close();
+    }, () => t("settings.removed", { id: editing }));
   const provider = () => {
     const wire = { id: form.id.trim(), base_url: form.base_url.trim(), api: form.api, use: form.use };
+    if (!editing && rows.some((row) => row.id === wire.id)) return setNote(t("settings.id_taken", { id: wire.id }));
     for (const name of ["model", "api_version"]) if (form[name].trim()) wire[name] = form[name].trim();
     for (const name of ["price_input_per_m", "price_output_per_m"]) {
       if (String(form[name]).trim()) wire[name] = Number(form[name]);
     }
     return act(async () => {
       setProviders(await session.call("runtime.provider_set", wire));
-      setForm(EMPTY);
+      close();
     }, () => t("settings.saved"));
   };
   const use = (row) => {
@@ -131,6 +162,26 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
                     {name}
                   </option>
                 ))}
+              </select>
+            </label>
+          )}
+          {kb && remind !== null && (
+            <label class="setting">
+              {t("settings.trash_days")}{" "}
+              <select
+                data-testid="trash-days"
+                value={remind}
+                onChange={(event) => {
+                  const days = Number(event.currentTarget.value);
+                  act(async () => setRemind((await session.call("trash.remind", { kb, days })).days), () => t("settings.saved"));
+                }}
+              >
+                {[...new Set([30, 60, 90, 180, 365, remind])].filter(Boolean).sort((a, b) => a - b).map((days) => (
+                  <option key={days} value={days}>
+                    {t("settings.after_days", { count: days })}
+                  </option>
+                ))}
+                <option value={0}>{t("settings.never")}</option>
               </select>
             </label>
           )}
@@ -212,6 +263,9 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
                 >
                   {t("settings.check")}
                 </button>
+                <button type="button" disabled={busy} data-testid={`edit-${row.id}`} onClick={() => edit(row)}>
+                  {t("settings.edit")}
+                </button>
               </li>
             ))}
           </ul>
@@ -222,7 +276,7 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
             style={{ marginTop: "18px" }}
             onSubmit={(event) => {
               event.preventDefault();
-              const wire = { provider: key.provider || providers?.active || "", key: key.key };
+              const wire = { provider: keyOf, key: key.key };
               setKey({ provider: key.provider, key: "" }); // the key leaves the page's state at once
               act(() => session.call("runtime.key_set", wire), (done) => t("settings.stored", { provider: done.provider }));
             }}
@@ -232,7 +286,7 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
               <div class="with-key">
                 <select
                   aria-label={t("settings.key_provider")}
-                  value={key.provider || providers?.active || ""}
+                  value={keyOf}
                   onChange={(event) => setKey({ ...key, provider: event.currentTarget.value })}
                 >
                   {rows.map((row) => (
@@ -255,8 +309,8 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
               <p class="muted">{t("settings.key_hint")}</p>
             </fieldset>
           </form>
-          <details class="fold" open={providers !== null && rows.length === 0}>
-            <summary>{t("settings.new_provider")}</summary>
+          <details key={editing} class="fold" open={Boolean(editing) || (providers !== null && rows.length === 0)}>
+            <summary>{editing ? t("settings.edit_provider", { id: editing }) : t("settings.new_provider")}</summary>
             <form
               data-testid="provider-form"
               onSubmit={(event) => {
@@ -266,15 +320,17 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
             >
               <fieldset disabled={busy}>
                 <div class="pair">
-                  <label class="choice">
-                    {t("settings.id")} <input required data-testid="provider-id" {...field("id")} />
-                  </label>
+                  {!editing && (
+                    <label class="choice">
+                      {t("settings.id")} <input required data-testid="provider-id" {...field("id")} />
+                    </label>
+                  )}
                   <label class="choice">
                     {t("settings.model")} <input data-testid="provider-model" {...field("model")} />
                   </label>
                 </div>
                 <label class="choice">
-                  {t("settings.base_url")} <input required data-testid="provider-url" {...field("base_url", "url")} />
+                  {t("settings.base_url")} <input required ref={address} data-testid="provider-url" {...field("base_url", "url")} />
                 </label>
                 <div class="pair">
                   <label class="choice">
@@ -294,20 +350,36 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
                     {t("settings.price_out")} <input min="0" step="any" {...field("price_output_per_m", "number")} />
                   </label>
                 </div>
-                <label class="choice">
-                  <input
-                    type="checkbox"
-                    checked={form.use}
-                    onChange={(event) => setForm({ ...form, use: event.currentTarget.checked })}
-                  />
-                  {t("settings.use_it")}
-                </label>
-                <button type="submit" class="main">
-                  {t("settings.save_provider")}
-                </button>
-                <p class="muted" style={{ marginTop: "10px" }}>
-                  {t("settings.new_provider_hint")}
-                </p>
+                {!editing && (
+                  <label class="choice">
+                    <input
+                      type="checkbox"
+                      checked={form.use}
+                      onChange={(event) => setForm({ ...form, use: event.currentTarget.checked })}
+                    />
+                    {t("settings.use_it")}
+                  </label>
+                )}
+                <div class="actions">
+                  <button type="submit" class="main">
+                    {t("settings.save_provider")}
+                  </button>
+                  {editing && (
+                    <>
+                      <button type="button" data-testid="provider-cancel" onClick={close}>
+                        {t("settings.cancel")}
+                      </button>
+                      <button type="button" class="no" data-testid="provider-remove" onClick={remove}>
+                        {t("settings.remove_provider")}
+                      </button>
+                    </>
+                  )}
+                </div>
+                {!editing && (
+                  <p class="muted" style={{ marginTop: "10px" }}>
+                    {t("settings.new_provider_hint")}
+                  </p>
+                )}
               </fieldset>
             </form>
           </details>
@@ -390,6 +462,17 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
         save={save}
         t={t}
       />
+
+      <section class="section">
+        <header>
+          <h2>{t("settings.errors")}</h2>
+        </header>
+        <div class="fields">
+          <button type="button" data-testid="see-errors" onClick={() => navigate({ obj: ERRORS })}>
+            {t("settings.errors_see")}
+          </button>
+        </div>
+      </section>
 
       <section class="section">
         <header>

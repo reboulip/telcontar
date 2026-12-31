@@ -5,6 +5,10 @@ The model is **scripted from the ground truth with a 10 % error rate**: the numb
 engine around it (thresholds, guard, plan), not its judgement. ``--base <path>`` scores the
 proposals already recorded in a base made from that corpus, for example after a real client ran
 the journey there; it writes nothing.
+
+``--claude <model>`` asks a real model through Claude Code (BL7): the same documents each time, as
+many of each class, with the skill and the tool description as they are in this copy of telcontar.
+Each batch is one session on the plan of the person who runs it.
 """
 
 from __future__ import annotations
@@ -12,20 +16,30 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import random
+import subprocess
+import sys
 import tempfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 from benchmarks.corpusgen.cache import copy_tree, ensure_corpus, load_ground_truth
+from benchmarks.headless import run
 from telcontar.core.client import InProcessClient
 from telcontar.core.home import TctHome
 
 MODEL = "scripted-model"
 MODEL_ERROR = 0.1
-VALUE_OF = {"reference": 0.85, "useful": 0.6, "contextual": 0.35, "no_value": 0.1}
-"""A value in the middle of each disposition's default band."""
+VALUE_OF = {"reference": 0.9, "useful": 0.6, "contextual": 0.35, "no_value": 0.05}
+"""The values the skill and the tool description name: each inside its default band."""
+BATCH = 15
+TASK = """Use the skill telcontar:tct-capitalise. Say what these documents are worth, and only these:
+{docs}
+Their knowledge units are already recorded: skip step 3. Judge each document on its own text.
+Record every one with capitalise_set, then stop: no capitalise_review and no plan."""
 
 
 def truth_classes(truth: dict[str, Any]) -> dict[str, str]:
@@ -95,7 +109,66 @@ async def scenario(client: InProcessClient, kb: str, truth: dict[str, Any]) -> d
     }
 
 
-async def _run(corpus: str, size: str, base: Path | None) -> dict[str, Any]:
+def sample(classes: dict[str, str], docs: int) -> list[str]:
+    """The same paths each time, as many of each class: the rare classes are the ones confused."""
+    rng = random.Random("BL7")
+    chosen = []
+    for name in VALUE_OF:
+        paths = sorted(p for p, value in classes.items() if value == name)
+        chosen += rng.sample(paths, min(docs // len(VALUE_OF), len(paths)))
+    rng.shuffle(chosen)
+    return chosen
+
+
+async def ask_claude(
+    client: InProcessClient, kb: str, root: Path, home: Path, truth: dict[str, Any], **asked: Any
+) -> dict[str, Any]:
+    """Sessions of Claude Code on a seeded base. Closes ``client``: the daemon takes the base."""
+    ids = {row["path"]: row["doc_id"] for row in await rows_of(client, kb)}
+    classes = {p: value for p, value in truth_classes(truth).items() if p in ids}
+    paths = sample(classes, asked["docs"])
+    await client.aclose()
+    batches = [paths[start : start + BATCH] for start in range(0, len(paths), BATCH)]
+
+    def session(batch: list[str]) -> dict[str, Any]:
+        lines = "\n".join(f"- {ids[path]} {path}" for path in batch)
+        prompt = TASK.format(docs=lines)
+        return run(prompt, root, model=asked["model"], home=home, max_turns=80).as_dict()
+
+    try:
+        with ThreadPoolExecutor(2) as pool:  # nothing is timed here
+            sessions = list(pool.map(session, batches))
+    finally:
+        stop = [sys.executable, "-m", "telcontar", "daemon", "--stop"]
+        await asyncio.to_thread(
+            subprocess.run,
+            stop,
+            stdout=subprocess.DEVNULL,
+            env={**os.environ, "TCT_HOME": str(home)},
+        )
+    async with InProcessClient(TctHome(home)) as after:
+        await after.open_kb(root)
+        rows = [r for r in await rows_of(after, kb) if r["path"] in set(paths)]
+    said = [(classes[r["path"]], r) for r in rows if r["proposal"]]
+    return {
+        **score(rows, classes),
+        "asked": len(paths),
+        "model": sessions[0]["model"],
+        "misses": [
+            {"path": r["path"], "want": want, **{k: r["proposal"][k] for k in SHOWN}}
+            for want, r in said
+            if want != r["proposal"]["disposition"]
+        ],
+        "sessions": [{k: v for k, v in s.items() if k not in ("text", "calls")} for s in sessions],
+    }
+
+
+SHOWN = ("disposition", "value", "justification")
+
+
+async def _run(
+    corpus: str, size: str, base: Path | None, claude: str | None = None, docs: int = 60
+) -> dict[str, Any]:
     name = {"corpus": f"{corpus}-{size}"}
     source = ensure_corpus(corpus, size)
     if base is not None:
@@ -115,6 +188,10 @@ async def _run(corpus: str, size: str, base: Path | None) -> dict[str, Any]:
             started = await client.call("kb.scan", {"kb": kb})
             await client.job_wait(started["job_id"], 1800)
             await populate(client, kb, truth)
+            if claude is not None:
+                home = Path(tmp) / "home"
+                asked = {"model": claude, "docs": docs}
+                return {**name, **await ask_claude(client, kb, root, home, truth, **asked)}
             report = await scenario(client, kb, truth)
     del report["plan_id"]
     return {**name, **report}
@@ -125,6 +202,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--corpus", default="sirh", choices=["sirh", "household", "labo"])
     parser.add_argument("--size", default="S", choices=["S", "M"])
     parser.add_argument("--base", type=Path, help="score the proposals of this base")
+    parser.add_argument("--claude", metavar="MODEL", help="ask this model through Claude Code")
+    parser.add_argument("--docs", type=int, default=60, help="how many documents (with --claude)")
     args = parser.parse_args(argv)
-    print(json.dumps(asyncio.run(_run(args.corpus, args.size, args.base)), indent=2))
+    found = asyncio.run(_run(args.corpus, args.size, args.base, args.claude, args.docs))
+    print(json.dumps(found, indent=2, ensure_ascii=False))
     return 0

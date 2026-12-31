@@ -1,5 +1,6 @@
 {
   "loading": "Wird gelesen…",
+  "limited": "Der Dienst des Modells begrenzt die Rate. telcontar versucht es in höchstens {seconds} Sekunden noch einmal.",
   "error_kb_not_found": "telcontar kennt diese Basis nicht mehr. Wählen Sie eine andere oder fügen Sie den Ordner erneut hinzu.",
   "error_plan_not_found": "Diesen Plan gibt es nicht mehr.",
   "error_job_running": "telcontar arbeitet schon an dieser Basis. Versuchen Sie es gleich noch einmal.",

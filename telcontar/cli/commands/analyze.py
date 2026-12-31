@@ -99,6 +99,11 @@ def served_lines(report: dict[str, Any]) -> list[str]:
             f"stopped: the provider kept refusing; {report['remaining']} documents left: "
             "run the command again later"
         )
+    elif report["stopped"] == "rate_limit":
+        lines.append(
+            f"stopped: the provider limits the rate of requests; {report['remaining']} documents "
+            "left: run the command again later"
+        )
     elif report["stopped"] == "cancelled":
         lines.append(
             f"stopped by you; {report['remaining']} documents left: run the command again to go on"

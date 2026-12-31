@@ -263,7 +263,7 @@ both again on Windows before it does.
 
 ### ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)
 
-**Status:** Accepted.
+**Status:** Accepted. [ADR-47](#adr-47-the-app-may-empty-old-trash) amends it: the app may purge old batches.
 **Decision.** The **trash** is `.tct/bin/`: an approved plan moves discarded files there (each batch
 keeps original paths for exact restore). Only **purge**, a user-only and journaled action, deletes.
 **Quarantine** becomes a marker on a document record (to re-analyse, or awaiting a human decision,
@@ -782,7 +782,8 @@ Both are listed for gate G3.
 
 **Status:** Decided in the Phase 34 sprint (items AI5 and AI6, 2026-12-10), implemented in
 `telcontar.core.sheet`, `telcontar.core.identity` and `telcontar.core.discovery`. A later phase may
-amend it. It refines Q-12 and Q-27.
+amend it. It refines Q-12 and Q-27. [ADR-48](#adr-48-the-identity-sheet-is-for-its-readers) amends it: the
+sections, the mark of a hypothesis in the block, and how the user validates.
 **Context.** The discovery of a base ends in a short description of it that a person can read and
 correct. It must reach the base's `README.md` without ever taking over a file the user wrote.
 **Decision.**
@@ -854,7 +855,8 @@ plan relaxations (AL8) in `telcontar.core.decided`, `telcontar.core.policy`,
 the bundles (AL9) in `telcontar.core.bundles` and `telcontar.core.commands.bundles`. It
 amends ADR-36 and ADR-37, the trust rule of [Safety & policy](specs/safety-policy.md#trust-rule),
 and (AL8) ADR-11 (approval modes), ADR-30 (default policy and its anchor) and ADR-39 (calibration
-floors).
+floors). [ADR-46](#adr-46-a-reviewed-bundle-acts-at-once) amends it (bundles): a bundle validated in a view
+moves its files at once.
 **Context.** Claude Desktop shows no approval form, and a form that follows an answer the user already
 gave in the chat asks the same question twice.
 
@@ -1143,6 +1145,80 @@ pages made in the same way.
 
 **Known limits.** Pages on their side, columns side by side and handwriting are read badly. A page with a poor text
 layer keeps that layer. The check of an image reads text: it sees no face and no signature.
+
+### ADR-46 — A reviewed bundle acts at once
+
+**Status:** Accepted 2026-12-31 (user decision), implemented in `telcontar.core.commands.bundles`
+(`bundle.apply`), `telcontar.core.views` and the pages of `views/`. It amends ADR-40 (bundles).
+**Context.** A validation moved nothing: the moves came later, in a plan that someone still had to make.
+**Decision.**
+
+1. **The validation is the order.** When the user validates a bundle in the `bundle` view or in the batch
+   review, `view.act` saves, then runs `bundle.apply`: the `duplicate` members go to the trash, the
+   `superseded` ones to `_archive/<their folder>`.
+2. **It is still a plan**, journalled and undoable, and a [decided plan](specs/safety-policy.md#decided-plans):
+   it runs at once when the approval mode allows it. Else it waits in the plans (mode `always`, a failed
+   check, or a job such as a scan that holds `plan.apply`).
+3. **What another bundle keeps stays.** A file that is a copy in one bundle and an old version in another
+   goes to the archive. When the document to read is not on the disk, nothing of its bundle moves: a copy
+   could be the last one.
+4. **Only what the user just decided.** A bundle validated before this decision never moves by itself: its
+   view offers *Move the files*.
+5. **Not from the chat.** A bundle validated by a form moves nothing: the model makes the plan, as before
+   (skill `tct-bundles`, step 7). `bundle.apply` needs a person, a form or a view; it has no MCP tool.
+
+**Known limits.** One plan holds at most 10,000 operations: the rest waits for a second validation. Only the
+app has the **Undo** button (`tct undo` elsewhere). A view link acts as the user, so a model with an HTTP
+tool that replays it now moves files too (see the [security model](../security-model.md), section 8).
+
+### ADR-47 — The app may empty old trash
+
+**Status:** Accepted 2026-12-31 (user decision), implemented in `telcontar.core.commands.trash` and
+`views/app/`. It amends ADR-10: a purge no longer needs a terminal.
+**Context.** Only `tct purge` emptied the trash, so a person who uses the app only never emptied it.
+**Decision.**
+
+1. **A reminder with a button, no automatic deletion.** The dashboard shows one row when files have been in
+   the trash for longer than the base's limit: `[trash] remind_days` in `.tct/kb.toml`, 60 by default, 0 for
+   never. It is also in the app's Settings (`trash.remind`).
+2. **The user is asked first,** with the number of files.
+3. **Old batches only.** The app calls `trash.empty_old {batches}`: of the named batches, the server deletes
+   those still over the limit. A batch with no date is never one of them. `trash.purge`, which takes any
+   batch, stays off `APP_METHODS`.
+4. **Unchanged:** all three commands that write (`trash.purge`, `trash.empty_old`, `trash.remind`) are for
+   the user only, there is no MCP tool, and `core/repository/purge.py` stays the only module of the core
+   that deletes.
+
+**Floor.** The app deletes nothing that has been in the trash for less than 30 days (`MIN_TRASH_DAYS`): a
+smaller `remind_days` counts as 30, whatever `kb.toml` or `trash.remind` says.
+
+**Known limits.** A holder of an `app` token can set the limit to 30 days, then delete every dated batch older
+than that with no question: the question is in the page.
+
+### ADR-48 — The identity sheet is for its readers
+
+**Status:** Accepted 2026-12-31 (Phase 43, BL52; user idea of 2026-12-29; the details decided in the
+sprint), implemented in `telcontar.core.identity`, `telcontar.core.commands.sheet` and `views/review/`. It
+amends ADR-37.
+**Context.** The sheet is what a person or an agent reads first in the folder. It has to say how to use the
+base.
+**Decision.**
+
+1. **Seven sections:** `purpose`, `where_to_find`, `reference_documents`, `naming`, `careful`,
+   `key_concepts`, `main_actors`. The older ones (`theme_domain`, `audience`, `scope`, `organisation`,
+   `profile`) are still read, shown and read back, and no longer asked for.
+2. **A quieter block.** A section with no text is left out. A section nobody confirmed is marked in its anchor
+   (`<!-- tct:section NAME unconfirmed -->`), with no visible line; the old `_(hypothesis)_` line is still read
+   back.
+3. **The user validates section by section** (the `sheet` view: the `sheet_review` tool, or Reviews in the
+   app). Accepted as written, a section is confirmed. A comment makes it a hypothesis again; the comment is
+   kept in the records, never in the README. Words that changed since the user read them are not decided.
+4. **The assistant finds the comments** (`discovery.sample`, `kb.readme`) and writes those sections again. New
+   words clear the comment (`discovery.save` gives it back in `replaced_comments`); the same words keep it.
+
+**Known limits.** telcontar 2.3 or older cannot read a base whose sheet has the new sections. The comments
+travel with the folder (`sheet.jsonl`). A view link acts as the user (see the
+[security model](../security-model.md), section 8).
 
 ---
 

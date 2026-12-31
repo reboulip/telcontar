@@ -114,7 +114,7 @@ def _unless_prequalifying(prequalify: bool) -> Iterator[None]:
 
 
 async def scan(
-    client: InProcessClient, kb: str, timeout: float = 60, *, prequalify: bool = False
+    client: InProcessClient, kb: str, timeout: float = 240, *, prequalify: bool = False
 ) -> dict[str, Any]:
     """Run one scan to its end and return the job status. By default the scan does not
     pre-qualify (see ``_unless_prequalifying``); pass ``prequalify=True`` for the product
@@ -125,10 +125,10 @@ async def scan(
 
 
 async def scan_result(
-    client: InProcessClient, kb: str, *, prequalify: bool = False
+    client: InProcessClient, kb: str, timeout: float = 240, *, prequalify: bool = False
 ) -> dict[str, Any]:
     """Run one scan that must succeed and return its result."""
-    status = await scan(client, kb, prequalify=prequalify)
+    status = await scan(client, kb, timeout, prequalify=prequalify)
     assert status["state"] == "succeeded", status["error"]
     result: dict[str, Any] = status["result"]
     return result

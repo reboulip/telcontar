@@ -336,8 +336,8 @@ liefert es den nächsten Stapel von Fragmenten zum Lesen (`doc_text`) und Felder
 ### `search`
 
 Volltextsuche, das Beste zuerst: Feldwerte, Fragmente, Notizen, Konzepte, Entitäten und
-Wissenseinheiten. Ein gefundenes Fragment liefert seine Kennung und seine Fundstelle, nicht seinen
-Text: Lesen Sie es mit `doc_text`. Ein Treffer mit gesetztem `superseded_by` oder eine Einheit, die
+Wissenseinheiten. Wortendungen spielen keine Rolle („Vertrag“ findet „Verträge“). Ein Treffer zeigt
+die Textstelle um die Wörter, außer die Freigaberegel hält sie zurück: Mehr lesen Sie mit `doc_text`. Ein Treffer mit gesetztem `superseded_by` oder eine Einheit, die
 nicht `in_force` ist, gehört zur Vergangenheit.
 
 - **Eingaben:** `query` (1 bis 500 Zeichen), `limit?` (Vorgabe 20), `mode?` (`all` oder `any`),
@@ -410,7 +410,8 @@ Runde wird erneut ausgegeben. Skill: `tct-discover`.
 - **Eingaben:** `session_id?`, `kb?`.
 - **Annotationen:** schreibend, idempotent.
 - **Ergebnis:**
-  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version}`.
+  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}`;
+  `comments` ist das, was der Benutzer im Steckbrief neu geschrieben haben will.
 - **Spezifikation (englisch):** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
@@ -418,7 +419,9 @@ Runde wird erneut ausgegeben. Skill: `tct-discover`.
 
 Eine Erkundungsrunde speichern: die gelesenen oder übersprungenen Dokumente, die Hypothesen und die
 Abschnitte des Steckbriefs. Der Steckbrief erscheint in der `README.md` der Basis, zwischen den
-tct-Markierungen. `close` beendet die Sitzung und bestätigt nichts.
+tct-Markierungen. Er sagt einer Person oder einem Agenten, wie die Basis zu nutzen ist, in den
+Abschnitten `purpose`, `where_to_find`, `reference_documents`, `naming`, `careful`, `key_concepts` und
+`main_actors`; ein Abschnitt ohne Text entfällt. `close` beendet die Sitzung und bestätigt nichts.
 
 - **Eingaben:** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
   `kb?`.
@@ -426,9 +429,20 @@ tct-Markierungen. `close` beendet die Sitzung und bestätigt nichts.
 - **Benutzer:** Senden Sie `confirmed` nur für einen Punkt, den der Benutzer gerade in diesem
   Gespräch bestätigt hat. Eine Hypothese überschreibt nie einen bestätigten Abschnitt.
 - **Ergebnis:**
-  `{session_id, round, read, skipped, hypotheses, sections, dropped, readme, readme_hint, sheet_version, stop}`.
+  `{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}`.
 - **Spezifikation (englisch):** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
+### `sheet_review`
+
+Sobald der Steckbrief geschrieben ist: ihn öffnen (`ui://tct/review`), damit der Benutzer jeden
+Abschnitt annimmt oder sagt, was neu zu schreiben ist.
+
+- **Eingaben:** `kb?`.
+- **Annotationen:** nur lesend, idempotent. Öffnet eine Ansicht.
+- **Ergebnis:** `{text, version, sections, readme, pending_edits}`; ein Abschnitt kann einen `comment`
+  tragen.
+- **Spezifikation (englisch):** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
 ## Ablageplan, Zuordnung und Richtlinie
 
@@ -617,6 +631,11 @@ vorgeschlagen hat.
 Angeben, was jedes Dokument noch wert ist (0 bis 1), und in einem Satz, warum. Der Server leitet
 daraus die Einstufung ab: `reference`, `useful`, `contextual` oder `no_value`. Ein Dokument mit
 einer geltenden Entscheidung wird nie `no_value`. Nichts wird verschoben.
+
+Das Modell stellt diese Fragen der Reihe nach und hört beim ersten Ja auf. Wird das Dokument wieder
+geöffnet, oder belegt es eine Zusage oder eine Entscheidung (behalten, etwa 0,9 oder 0,6)? Ist seine
+Phase vorbei und sein Ergebnis anderswo festgehalten, und es enthält Details, die es sonst nirgends
+gibt (archivieren, etwa 0,35)? Enthält es nichts Eigenes (Papierkorb, etwa 0,05)?
 
 - **Eingaben:** `items`, `model?`, `kb?`.
 - **Annotationen:** schreibend, idempotent.

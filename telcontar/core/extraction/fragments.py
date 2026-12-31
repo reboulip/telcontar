@@ -424,7 +424,7 @@ def fragment_text(text: str, suffix: str, content_id: str = "") -> list[Fragment
 # -- the cached entry point -----------------------------------------------------------------------
 
 
-def _sidecar_path(kb: Any, content_id: str) -> Any:
+def sidecar_path(kb: Any, content_id: str) -> Any:
     return _cache_path(kb, content_id).with_suffix(".fragments.json")
 
 
@@ -528,7 +528,7 @@ def content_fragments(
     of fragments that are no longer produced.
     """
     cache = _cache_path(kb, content_id)
-    sidecar = _sidecar_path(kb, content_id)
+    sidecar = sidecar_path(kb, content_id)
     row = kb.state.query(
         "SELECT path FROM documents WHERE content_id = ? ORDER BY missing_since IS NOT NULL, doc_id "
         "LIMIT 1",

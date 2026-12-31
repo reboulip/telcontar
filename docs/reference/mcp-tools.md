@@ -314,7 +314,8 @@ fragments to read (`doc_text`) and fields to write (`doc_set_metadata`). Skill:
 ### `search`
 
 Full-text search, best first: field values, fragments, notes, concepts, entities and knowledge units.
-A fragment hit gives its id and locator, not its text: read it with `doc_text`. A hit with
+Word endings do not matter ("contract" finds "contracts"). A hit shows the passage around the words,
+unless the egress policy keeps it back: read more with `doc_text`. A hit with
 `superseded_by` set, or a unit not `in_force`, is history.
 
 - **Inputs:** `query` (1 to 500 characters), `limit?` (default 20), `mode?` (`all` or `any`),
@@ -382,22 +383,34 @@ sample with the reason for each pick. A round not saved is given again. Skill: `
 - **Inputs:** `session_id?`, `kb?`.
 - **Annotations:** write, idempotent.
 - **Result:** `{session_id, round, resumed, picks, population, zones, hypotheses, stop,
-  sheet_version}`.
+  sheet_version, comments}`; `comments` is what the user asked to write again in the sheet.
 - **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
 ### `discovery_save`
 
 Save a discovery round: the documents read or skipped, the hypotheses and the sheet sections. The
-sheet shows in the base's `README.md`, between the tct markers. `close` ends the session and confirms
-nothing.
+sheet shows in the base's `README.md`, between the tct markers. It tells a person or an agent how to
+use the base, in the sections `purpose`, `where_to_find`, `reference_documents`, `naming`, `careful`,
+`key_concepts` and `main_actors`; a section with no text is left out. `close` ends the session and
+confirms nothing.
 
 - **Inputs:** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
   `kb?`.
 - **Annotations:** write, idempotent.
 - **User:** send `confirmed` only for an item the user just confirmed in this conversation. A
   confirmed section is never overwritten by a hypothesis.
-- **Result:** `{session_id, round, read, skipped, hypotheses, sections, dropped, readme,
+- **Result:** `{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme,
   readme_hint, sheet_version, stop}`.
+- **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
+### `sheet_review`
+
+Once the sheet is written: open the identity sheet (`ui://tct/review`), where the user accepts each
+section or says what to write again.
+
+- **Inputs:** `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{text, version, sections, readme, pending_edits}`; a section can carry a `comment`.
 - **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
 ## Taxonomy, placement and policy
@@ -571,6 +584,11 @@ force, copies, successor, and what the model already proposed.
 State what each document is still worth (0 to 1) and one sentence why. The server derives the
 disposition: `reference`, `useful`, `contextual` or `no_value`. A document that holds a decision in
 force never becomes `no_value`. Nothing moves.
+
+The model asks in this order and stops at the first yes: will it be opened again, or does it prove a
+commitment or a decision (keep, about 0.9 or 0.6)? Is its phase over, its result recorded elsewhere,
+with details found nowhere else (archive, about 0.35)? Does it hold nothing of its own (trash, about
+0.05)?
 
 - **Inputs:** `items`, `model?`, `kb?`.
 - **Annotations:** write, idempotent.

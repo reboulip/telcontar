@@ -5,7 +5,8 @@ It is a thin JSON-RPC shell around ``Engine``: ``rpc.hello`` starts a session, `
 ``engine.call``. It stops when no client is connected and no job runs for ``idle_timeout``.
 
 Logs (``daemon.log``, rotated) hold the method, the duration, the error code and sizes: never the
-parameters or the results, which carry document content.
+parameters or the results, which carry document content. An error keeps its type and its lines of
+code; ``core/logs.py`` says which of its words may stay.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from telcontar.core.home import TctHome, ensure_private_dir
 from telcontar.core.ids import is_ulid
 from telcontar.core.jobs import JobState
 from telcontar.core.locks import FileLock
+from telcontar.core.logs import LogFormatter
 from telcontar.core.state.jobstore import RoutingJobStore
 from telcontar.daemon import protocol, transport
 from telcontar.daemon.endpoint import Endpoint, resolve
@@ -65,6 +67,13 @@ def _client_name(raw: object) -> str:
     if isinstance(raw, str) and raw.strip():
         return "".join(ch for ch in raw if ch.isprintable())[:64] or "unknown"
     return "unknown"
+
+
+SLEEP_S = 10.0
+"""Two ticks of ``watch_idle`` further apart than this: the computer slept."""
+
+
+LOCK_WAIT_S = 15.0
 
 
 class Daemon:
@@ -316,8 +325,12 @@ class Daemon:
 
     async def watch_idle(self) -> None:
         tick = min(0.2, self.idle_timeout / 4)
+        before = time.monotonic()
         while not self.stopping.is_set():
             await asyncio.sleep(tick)
+            gap, before = time.monotonic() - before, time.monotonic()
+            if gap > SLEEP_S:  # an open page could not say that it is there
+                self.last_activity += gap
             if self.watchers is not None:
                 self.watchers.sync()  # a base opened since the last tick gets its watcher
             if self.active_jobs:
@@ -409,15 +422,14 @@ def run(home: TctHome, *, user_home: Path | None = None, idle_timeout: float | N
     """Run the daemon of ``home`` in this process until it stops. Return the exit code."""
     endpoint = resolve(home)
     ensure_private_dir(endpoint.daemon_dir)
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(process)d %(levelname)s %(name)s %(message)s",
-        handlers=[RotatingFileHandler(endpoint.log_file, maxBytes=1_000_000, backupCount=3)],
-        force=True,
+    handler = RotatingFileHandler(
+        endpoint.log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
     )
+    handler.setFormatter(LogFormatter())
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
     lock = FileLock(endpoint.daemon_lock)
-    # Wait a little: the previous daemon may still be checkpointing.
-    if not lock.acquire(timeout=3):
+    # The previous daemon may still be stopping: it gives its jobs 5 s. Less than a client waits (20 s).
+    if not lock.acquire(timeout=LOCK_WAIT_S):
         log.info("another daemon holds the lock, exiting")
         return 0
     try:

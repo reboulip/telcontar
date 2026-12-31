@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any, Literal
 
@@ -10,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from telcontar.core import bundles, bundling, placements
 from telcontar.core.clock import to_iso
 from telcontar.core.commands import command, review
-from telcontar.core.commands.capitalise import DecideParams, ReviewParams
+from telcontar.core.commands.capitalise import DecideParams, Decision, ReviewParams
 from telcontar.core.commands.graph import (
     EvidenceItem,
     RelationItem,
@@ -19,11 +20,14 @@ from telcontar.core.commands.graph import (
     write_relation,
 )
 from telcontar.core.commands.plan import _kb
+from telcontar.core.commands.plan_apply import start
 from telcontar.core.context import CallContext
-from telcontar.core.decided import PERSON
+from telcontar.core.decided import KEPT, PERSON, archive_dest
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.ids import new_ulid
+from telcontar.core.plans.model import MAX_OPS_PER_PLAN, Archive, Plan, PlanState, Trash
 from telcontar.core.policy import approved_policy
+from telcontar.core.repository.base import KnowledgeBase
 from telcontar.core.safety.delimiter import neutralise_markers, one_line
 from telcontar.core.safety.egress import text_withheld
 from telcontar.core.state.knowledge import merged_field_rows
@@ -100,7 +104,7 @@ class MemberView(BaseModel):
     role: str
     why: str | None = None
     action: str
-    """What the roles ask for: trash, archive or keep."""
+    """What the roles ask for: trash, archive or keep; ``gone``: the file left its place."""
     content_id: str | None = None
     """The text this row shows; send it back with `bundle_upsert` to vouch for exactly it."""
 
@@ -344,6 +348,29 @@ def bundle_upsert(ctx: CallContext, params: UpsertParams) -> UpsertResult:
     )
 
 
+def _kept(kb: KnowledgeBase, but: str = "") -> set[str]:
+    """The documents that a bundle nobody rejected keeps in place."""
+    return {
+        str(member["doc"])
+        for bundle_id, data in kb.records.live("bundle")
+        if bundle_id != but and data.get("status") != "rejected"
+        for member in bundles.members(data)
+        if member["role"] in KEPT
+    }
+
+
+def _seen(data: dict[str, Any]) -> str:
+    """What a person agrees to in the list: which documents, and the role of each."""
+    shown = sorted((str(m["doc"]), str(m["role"])) for m in bundles.members(data))
+    return hashlib.sha256(json.dumps(shown).encode()).hexdigest()[:16]
+
+
+def _leads(kb: KnowledgeBase, data: dict[str, Any], paths: dict[str, str]) -> bool:
+    """The file to read is on the disk now: without it, a copy can be the last one."""
+    lead = next((str(m["doc"]) for m in bundles.members(data) if m["role"] == "canonical"), "")
+    return lead in paths and (kb.root / paths[lead]).is_file()
+
+
 @command("bundle.get", params=GetParams, result=BundleView, read_only=True)
 def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
     """A bundle with its members, relations, contradictions and what the roles ask for."""
@@ -359,10 +386,12 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
     paths = placements.live_paths(kb)
     fields = kb.state.field_rows()
     actions = dict(bundles.actions(data, paths))
+    elsewhere = _kept(kb, but=params.bundle_id)
+    leads = _leads(kb, data, paths)
     members = []
     for member in bundles.members(data):
         doc_id = str(member["doc"])
-        rows = kb.state.query("SELECT content_id FROM documents WHERE doc_id = ?", (doc_id,))
+        rows = kb.state.query("SELECT content_id, path FROM documents WHERE doc_id = ?", (doc_id,))
         merged = merged_field_rows(
             fields.get(("doc", doc_id), {}),
             fields.get(("content", rows[0]["content_id"] if rows else ""), {}),
@@ -371,7 +400,8 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
             name: str(json.loads(merged[name]["value_json"])) if name in merged else ""
             for name in ("title", "date", "type")
         }
-        path = paths.get(doc_id, "")
+        here = doc_id in paths
+        path = paths.get(doc_id) or (rows[0]["path"] if rows else "")  # the last one known
         members.append(
             MemberView(
                 doc_id=doc_id,
@@ -382,7 +412,11 @@ def bundle_get(ctx: CallContext, params: GetParams) -> BundleView:
                 version=bundling.version_hint(path) if path else "",
                 role=member["role"],
                 why=said(member.get("why")),
-                action=actions[doc_id],
+                action="gone"
+                if not here
+                else "keep"
+                if doc_id in elsewhere or not leads
+                else actions[doc_id],
                 content_id=rows[0]["content_id"] if rows else None,
             )
         )
@@ -504,6 +538,7 @@ def bundle_review(ctx: CallContext, params: ReviewParams) -> review.Review:
                     if m is not lead
                 ],
                 decided=decided,
+                seen=_seen(data),
             )
         )
     return review.Review(
@@ -531,9 +566,11 @@ def bundle_decide(ctx: CallContext, params: DecideParams) -> placements.Saved:
         if data is None or status not in ("validated", "rejected"):
             saved.dropped.append(placements.Dropped(doc=decision.doc_id, reason="unknown_value"))
             continue
-        # shortcut: an accept checks only that the bundle is still proposed, not that its members
-        # are those on screen; compare a revision if the model edits bundles while a person reviews.
-        if decision.action == "accept" and data.get("status") != "proposed":
+        # validating moves files: never one that the person did not see in the list
+        other = decision.seen is not None and decision.seen != _seen(data)
+        if (status == "validated" and other) or (
+            decision.action == "accept" and data.get("status") != "proposed"
+        ):
             saved.dropped.append(placements.Dropped(doc=decision.doc_id, reason="changed"))
             continue
         try:
@@ -558,3 +595,85 @@ def bundle_decide(ctx: CallContext, params: DecideParams) -> placements.Saved:
         else:
             saved.unchanged += 1
     return saved
+
+
+class ApplyParams(BaseModel):
+    """The bundles that the user just decided on, as ``bundle.upsert`` or ``bundle.decide`` got
+    them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bundle_id: str | None = None
+    decisions: list[Decision] = Field(default_factory=list, max_length=2000)
+    via: Literal["elicitation", "view"] | None = Field(
+        default=None, description="Set by the MCP facade or a view. It is not a tool argument."
+    )
+
+
+class ApplyResult(BaseModel):
+    trashed: int = 0
+    """Copies the plan sends to the trash."""
+    archived: int = 0
+    """Old versions the plan sends to the archive."""
+    kept_elsewhere: int = 0
+    """Files left where they are: another bundle keeps them."""
+    lead_gone: int = 0
+    """Files left where they are: the one to read is not there."""
+    plan_id: str | None = None
+    """``None``: nothing to move."""
+    approval_required: bool = False
+    """The plan waits for the user."""
+    state: PlanState | None = None
+    job_id: str | None = None
+
+
+@command("bundle.apply", params=ApplyParams, result=ApplyResult, read_only=False)
+def bundle_apply(ctx: CallContext, params: ApplyParams) -> ApplyResult:
+    """Move the files of the bundles the user just validated (ADR-46): the copies to the trash, the
+    old versions to the archive. It runs at once when the approval mode allows it, else the plan
+    waits."""
+    ctx.require_user_or_form("moving the files of a bundle", params.via)
+    kb = _kb(ctx)
+    asked = {d.doc_id for d in params.decisions if d.action != "skip"} | {params.bundle_id}
+    paths = placements.live_paths(kb)
+    acts: dict[str, str] = {}
+    kept = _kept(kb)
+    alone = 0
+    for bundle_id, data in kb.records.live("bundle"):
+        if bundle_id not in asked or data["status"] != "validated":
+            continue
+        if data.get("status_by") not in PERSON:
+            continue
+        if not _leads(kb, data, paths):
+            alone += sum(d in paths and a != "keep" for d, a in bundles.actions(data, paths))
+            continue
+        for doc_id, action in bundles.actions(data, paths):
+            # a copy here, an old version there: the archive, the lesser of the two
+            if doc_id in paths and action != "keep" and acts.get(doc_id) != "archive":
+                acts[doc_id] = action
+    result = ApplyResult(kept_elsewhere=len(kept & acts.keys()), lead_gone=alone)
+    # shortcut: one plan; the files over its size wait for a second validation
+    todo = sorted((paths[d], d, a) for d, a in acts.items() if d not in kept)[:MAX_OPS_PER_PLAN]
+    if not todo:
+        return result
+    result.trashed = sum(action == "trash" for *_, action in todo)
+    result.archived = len(todo) - result.trashed
+    now = to_iso(ctx.now())
+    plan = Plan(
+        plan_id=kb.new_id(),
+        title=f"Bundles: archive {result.archived}, trash {result.trashed}",
+        rationale="The user validated these bundles.",
+        created_at=now,
+        created_by=ctx.actor,
+        updated_at=now,
+        ops=[
+            Trash(doc=doc_id, reason="bundle_duplicate")
+            if action == "trash"
+            else Archive(doc=doc_id, dest=archive_dest(path))
+            for path, doc_id, action in todo
+        ],
+    )
+    result.plan_id = plan.plan_id
+    result.state, result.job_id = start(ctx, plan)
+    result.approval_required = result.job_id is None
+    return result

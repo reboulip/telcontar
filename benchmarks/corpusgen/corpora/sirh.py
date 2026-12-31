@@ -572,7 +572,7 @@ TEMPLATES: dict[str, Template] = {
         ("Recette/Exports", "Recette"), {"csv": 3}),
     "email": _T(email, "echanges", "correspondence", "working/correspondence", "contextual",
         ("Échanges", "Mails"), {"eml": 11}),
-    "meeting_notes": _T(meeting_notes, "notes", "other", "working/notes", "no_value",
+    "meeting_notes": _T(meeting_notes, "notes", "other", "working/notes", "contextual",
         ("Notes", "Divers/Notes"), {"md": 3, "txt": 4}),
     "screenshot": _T(screenshot, "autre", "other", "delivery/testing", "no_value",
         ("Divers", "Recette/Captures"), {"png": 2}),

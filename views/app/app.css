@@ -148,3 +148,15 @@
 .analysis [role="status"]:empty { display: none; }
 
 .actions.pick { margin: -4px 0 16px; }
+
+/* The documents to read by hand: the file, then what the user says of it. */
+.by-hand .rows { margin-bottom: 22px; }
+.by-hand .act { flex: none; color: var(--gold-bright); }
+.by-hand .choice { max-width: 40rem; }
+.by-hand .origin { display: block; min-height: 20px; font-size: 14px; } /* its place is kept: saving or typing moves nothing */
+
+/* What the health check found: its line is kept from the start, so nothing moves when it comes. */
+.health { min-height: 28px; margin: 8px 0 12px; }
+@media (max-width: 720px) { .health { min-height: 56px; } }
+
+.log { max-height: 60vh; overflow: auto; padding: 12px; border: 1px solid var(--line); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }

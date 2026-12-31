@@ -19,7 +19,7 @@ vorzuschlagen. Was telcontar lernt, bleibt in einem Ordner `.tct/` neben Ihren D
 | **Basis** | Ein Ordner, den telcontar verwaltet. Ihr Gedächtnis ist der Ordner `.tct/` darin, und er reist mit. |
 | **Wissensstufe** | Was telcontar über ein Dokument weiß, von `L0` (erfasst) bis `L4` (von Ihnen bestätigt). |
 | **Plan** | Eine Liste von Dateioperationen (verschieben, umbenennen, in den Papierkorb …). Jede Änderung geht durch einen Plan. Sie sehen ihn vorher und können ihn nachher zurücknehmen. |
-| **Papierkorb** | `.tct/bin/` in der Basis. Eine entfernte Datei kommt dorthin. Nur Sie können ihn leeren, mit `tct purge`: Das ist das einzige Löschen in telcontar. |
+| **Papierkorb** | `.tct/bin/` in der Basis. Eine entfernte Datei kommt dorthin. Nur Sie können ihn leeren (`tct purge`, oder die App für alte Dateien): Das ist das einzige Löschen von Dokumenten in telcontar. |
 | **Regeln** (*policy*) | Was Sie für einen Ablageplan erlauben. Ein Plan, der sie einhält, läuft ohne neue Frage. |
 | **Profil** | Eine Markdown-Datei, die telcontar an eine Art von Dokumenten anpasst: Typen, Felder, Rollen. |
 

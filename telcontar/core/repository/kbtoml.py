@@ -24,6 +24,10 @@ SCHEMA_VERSION = 1
 DEFAULT_PROFILE = "generic"
 
 
+MIN_TRASH_DAYS = 30
+"""The app deletes nothing younger, whatever ``kb.toml`` or a stolen app session asks (ADR-47)."""
+
+
 @dataclass(frozen=True)
 class KbSettings:
     """The values of ``kb.toml`` that the core uses."""
@@ -49,6 +53,9 @@ class KbSettings:
     """``[discovery] sample_ratio``: the share of the documents read in one discovery round."""
     discovery_cap: int = 30
     """``[discovery] sample_cap``: the most documents in one round."""
+    trash_days: int = 60
+    """``[trash] remind_days``: the app offers to empty the trash of files there for longer
+    (``MIN_TRASH_DAYS`` at least). 0: never."""
 
 
 def _invalid(path: Path, why: str) -> TctError:
@@ -93,6 +100,9 @@ def read_kb_toml(path: Path) -> KbSettings:
         allowlist_dirs=tuple(str(d) for d in allowed) if isinstance(allowed, list) else (),
         discovery_ratio=min(1.0, max(0.01, _as_float(discovery.get("sample_ratio"), 0.10))),
         discovery_cap=min(200, max(1, _as_int(discovery.get("sample_cap"), 30))),
+        trash_days=max(MIN_TRASH_DAYS, days)
+        if (days := _as_int(_table(data, "trash").get("remind_days"), 60)) > 0
+        else 0,
     )
 
 
