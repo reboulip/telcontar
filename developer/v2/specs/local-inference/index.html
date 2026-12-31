@@ -2227,8 +2227,7 @@ job. For <code>ocr</code> the fallback means that scans are not read, and the re
 <p><code>gliner.py</code> has two factories. They load <code>onnxruntime</code>, <code>numpy</code> and <code>tokenizers</code> only when called, keep
 at most two models in memory, and use the CPU with two threads.</p>
 <ul>
-<li><code>entity_extractor(home, key).extract(text, max_windows=...)</code> returns spans <code>{kind, start, end, score,
-  text}</code>. A long text is read in windows.</li>
+<li><code>entity_extractor(home, key).extract(text, max_windows=...)</code> returns spans <code>{kind, start, end, score, text}</code>. A long text is read in windows.</li>
 <li><code>classifier(home, key).classify(text, task, labels, descriptions?, budget=512)</code> returns one logit per
   label.</li>
 </ul>

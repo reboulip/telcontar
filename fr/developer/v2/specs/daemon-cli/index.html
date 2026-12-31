@@ -2448,10 +2448,10 @@ from every command and job, with <code>data {path, can_allow}</code>.</p>
 <code>rebuild.py</code>, <code>kb.scan</code> in <code>scan.py</code>, <code>kb.analyze</code> and <code>worklist.next</code> in <code>analyze.py</code>, <code>kb.diff</code> in <code>diff.py</code>, <code>kb.search</code> in <code>search.py</code>, <code>kb.profile</code> in <code>profile.py</code>, <code>kb.stats</code> in <code>stats.py</code>, <code>kb.status</code> in
 <code>status.py</code>, <code>kb.migrate</code> in <code>migrate.py</code>, <code>kb.duplicates</code> in <code>duplicates.py</code>, <code>kb.memory</code> and
 <code>note.save</code> in <code>notes.py</code>, <code>doc.list</code> and <code>doc.get</code> in <code>doc.py</code>, <code>doc.text</code> in <code>doc_text.py</code>,
-<code>doc.set_metadata</code> and <code>doc.set_state</code> in <code>doc_write.py</code>, <code>job.status</code> and <code>job.cancel</code> in <code>job.py</code>,
+<code>doc.set_metadata</code> and <code>doc.set_state</code> in <code>doc_write.py</code>, <code>doc.by_hand</code> and <code>doc.open</code> in <code>by_hand.py</code>, <code>job.status</code> and <code>job.cancel</code> in <code>job.py</code>,
 <code>plan.create</code>, <code>plan.add_ops</code> and <code>plan.preview</code> in <code>plan.py</code>, <code>plan.apply</code>, <code>plan.undo</code> and
-<code>plan.approve</code> in <code>plan_apply.py</code>, <code>plan.amend</code> and <code>plan.reject</code> in <code>plan_amend.py</code>, <code>plan.migrate_quarantine</code> in <code>migrate_plan.py</code>, <code>taxonomy.save</code> and <code>kb.taxonomy</code> in <code>taxonomy.py</code>, <code>view.token</code>, <code>view.load</code> and <code>view.act</code> in <code>view.py</code>, <code>placement.suggest</code>, <code>placement.page</code>, <code>placement.plan</code>, <code>placement.calibrate</code> and <code>placement.set</code> in <code>placement.py</code>, <code>review.get</code> and <code>review.decide</code> in <code>review.py</code>, <code>policy.propose</code>, <code>policy.approve</code>, <code>policy.revoke</code> and <code>kb.policy</code> in <code>policy.py</code>, <code>bundle.candidates</code> and <code>bundle.page</code> in <code>bundle_candidates.py</code>, <code>kb.export</code> in <code>export.py</code>, the five <code>capitalise.*</code> commands in <code>capitalise.py</code>, <code>bundle.upsert</code>, <code>bundle.get</code>, <code>bundle.review</code> and <code>bundle.decide</code> in <code>bundles.py</code>, <code>kb.check</code> in <code>check.py</code>, the five <code>runtime.*</code> commands in <code>runtime.py</code>, <code>graph.subgraph</code> in <code>subgraph.py</code>, and <code>trash.list</code>,
-<code>trash.restore</code> and <code>trash.purge</code> in <code>trash.py</code>. <code>open_kb</code> and <code>close_kb</code> wrap <code>kb.open</code> and
+<code>plan.approve</code> in <code>plan_apply.py</code>, <code>plan.amend</code> and <code>plan.reject</code> in <code>plan_amend.py</code>, <code>plan.migrate_quarantine</code> in <code>migrate_plan.py</code>, <code>taxonomy.save</code> and <code>kb.taxonomy</code> in <code>taxonomy.py</code>, <code>view.token</code>, <code>view.load</code> and <code>view.act</code> in <code>view.py</code>, <code>placement.suggest</code>, <code>placement.page</code>, <code>placement.plan</code>, <code>placement.calibrate</code> and <code>placement.set</code> in <code>placement.py</code>, <code>review.get</code> and <code>review.decide</code> in <code>review.py</code>, <code>policy.propose</code>, <code>policy.approve</code>, <code>policy.revoke</code> and <code>kb.policy</code> in <code>policy.py</code>, <code>bundle.candidates</code> and <code>bundle.page</code> in <code>bundle_candidates.py</code>, <code>kb.export</code> in <code>export.py</code>, the five <code>capitalise.*</code> commands in <code>capitalise.py</code>, <code>bundle.upsert</code>, <code>bundle.get</code>, <code>bundle.review</code> and <code>bundle.decide</code> in <code>bundles.py</code>, <code>kb.check</code> and <code>kb.check_new</code> in <code>check.py</code>, the <code>runtime.*</code> commands in <code>runtime.py</code>, <code>graph.subgraph</code> and <code>graph.names</code> in <code>subgraph.py</code>, and <code>trash.list</code>,
+<code>sheet.review</code> and <code>sheet.decide</code> in <code>sheet.py</code>, <code>trash.restore</code>, <code>trash.purge</code>, <code>trash.old</code>, <code>trash.empty_old</code> and <code>trash.remind</code> in <code>trash.py</code>, <code>logs.report</code> in <code>logs.py</code>. <code>open_kb</code> and <code>close_kb</code> wrap <code>kb.open</code> and
 <code>kb.close</code>:</p>
 <p>"Write" means that the engine refuses the command on a base opened read-only (<code>kb_read_only</code>). "User
 only" means that every <code>mcp:*</code> actor gets <code>approval_required</code>, as do the <code>daemon</code> and <code>system</code> actors.
@@ -2476,7 +2476,7 @@ A <strong>job</strong> command returns <code>{job_id}</code> at once; the result
 <tr>
 <td><code>kb.open</code></td>
 <td><code>path</code>: a folder inside a base, or a base id</td>
-<td>the same, with <code>read_only</code>, <code>read_only_reason</code>, <code>lang</code></td>
+<td>the same, with <code>read_only</code>, <code>read_only_reason</code>, <code>lang</code>, <code>trash_days</code></td>
 </tr>
 <tr>
 <td><code>kb.close</code></td>
@@ -2517,6 +2517,11 @@ A <strong>job</strong> command returns <code>{job_id}</code> at once; the result
 <td><code>kb.check</code></td>
 <td><code>limit</code> (1 to 500, default 50)</td>
 <td><code>v</code> (1), <code>last_scan</code>, <code>findings</code>. See <a href="../workflows/#health-check-tct-check-prompt-check">Workflows</a></td>
+</tr>
+<tr>
+<td><code>kb.check_new</code></td>
+<td>none</td>
+<td><code>new</code>: the count, by kind, of the findings the last call did not have; <code>{}</code> before a scan (user only). Writes <code>check.json</code> in the base's local state</td>
 </tr>
 <tr>
 <td><code>kb.duplicates</code></td>
@@ -2581,6 +2586,16 @@ A <strong>job</strong> command returns <code>{job_id}</code> at once; the result
 <td><code>doc.set_state</code></td>
 <td><code>doc</code>; <code>state</code> (<code>exclude</code>, <code>quarantine</code>, <code>include</code>, <code>release</code>, <code>validate</code>); <code>reason</code>; <code>via</code></td>
 <td><code>doc_id</code>, <code>state</code>, <code>changed</code> (write). See <a href="../safety-policy/#trust-rule">trust rule</a></td>
+</tr>
+<tr>
+<td><code>doc.by_hand</code></td>
+<td><code>lang</code> (<code>en</code>, <code>fr</code>, <code>de</code>)</td>
+<td><code>total</code>, <code>unread</code>, <code>items</code> (at most 500, each <code>{doc_id, path, level, reason}</code>), <code>fields</code> (each <code>{id, label, required}</code>), <code>types</code> (each <code>{id, label}</code>) (user only). See <a href="../app-runtime/#the-app-shell">Reviews</a></td>
+</tr>
+<tr>
+<td><code>doc.open</code></td>
+<td><code>doc</code>: an id or a base-relative path</td>
+<td><code>path</code>. Opens the file with the system's application; a program or a script is refused (user only)</td>
 </tr>
 <tr>
 <td><code>note.save</code></td>
@@ -2665,7 +2680,17 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>kb.readme</code></td>
 <td>none</td>
-<td>the identity sheet, with the user's pending edits</td>
+<td>the identity sheet, with the user's pending edits; each section can carry the user's <code>comment</code></td>
+</tr>
+<tr>
+<td><code>sheet.review</code></td>
+<td>none</td>
+<td><code>kind</code> <code>sheet</code>, <code>rows</code> (the sections with text: <code>name</code>, <code>text</code>, <code>decided</code> <code>confirmed</code>, <code>commented</code> or null, <code>comment</code>) (read-only)</td>
+</tr>
+<tr>
+<td><code>sheet.decide</code></td>
+<td><code>decisions</code> (1 to 12 of <code>{name, text, comment}</code>), <code>via</code></td>
+<td><code>saved</code>, <code>dropped</code> (names whose words changed since), <code>readme</code> (write; a person or a view). No comment: the section is confirmed as written. A comment (at most 2,000 characters) is kept and makes it a hypothesis again (<a href="../../decisions/#adr-48-the-identity-sheet-is-for-its-readers">ADR-48</a>)</td>
 </tr>
 <tr>
 <td><code>kb.glossary</code></td>
@@ -2707,11 +2732,16 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <td><code>seed</code></td>
 <td><code>seed</code>, <code>engine</code>, <code>seeds</code>, <code>nodes</code>, <code>relations</code>, <code>truncated</code></td>
 </tr>
+<tr>
+<td><code>graph.names</code></td>
+<td>none</td>
+<td><code>names</code> (each <code>{seed, label, name, aliases}</code>: the concepts, people and organisations, proposed ones too, not merged or rejected ones, in the order of names, at most 5,000), <code>truncated</code>. For the app's <a href="../app-runtime/#browsing-the-graph-bl56-a-trial">explore screen</a>; not an MCP tool</td>
+</tr>
 </tbody>
 </table>
 <ul>
 <li><strong><code>kb.search</code></strong> ranks by BM25 (a lower <code>score</code> is better) over live documents and notes. A <code>content</code> or
-  <code>note</code> hit has a snippet of at most 200 characters. A query with no word character is
+  <code>note</code> hit has a snippet of at most 200 characters, a <code>fragment</code> hit a passage of at most 400. A query with no word character is
   <code>invalid_argument</code>.</li>
 <li><strong><code>contradiction.list</code></strong>: <code>matters</code> is true when the contradiction changes which document to read.
   With <code>bundle_id</code>, <code>contradiction.resolve</code> takes only a contradiction of that bundle. The losing unit
@@ -2732,7 +2762,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>job.status</code>, <code>job.cancel</code></td>
 <td><code>job_id</code> (no base needed)</td>
-<td>the job record: state, progress, result, error</td>
+<td>the job record: state, progress, <code>waiting</code> (seconds the work waits for a provider that limits its rate, 0 when it goes on), result, error</td>
 </tr>
 <tr>
 <td><code>plan.create</code></td>
@@ -2799,6 +2829,21 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <td><code>batches</code> (1 to 1,000 names)</td>
 <td><code>purged</code>, <code>files</code> (write, user only)</td>
 </tr>
+<tr>
+<td><code>trash.old</code></td>
+<td>none</td>
+<td><code>days</code> (the base's <code>[trash] remind_days</code>; 0: off), <code>batches</code> (those older), <code>files</code> (read-only)</td>
+</tr>
+<tr>
+<td><code>trash.empty_old</code></td>
+<td><code>batches</code> (1 to 10,000 names, from <code>trash.old</code>)</td>
+<td><code>purged</code>, <code>files</code>; only the named batches that are still older are deleted (write, user only, <a href="../../decisions/#adr-47-the-app-may-empty-old-trash">ADR-47</a>)</td>
+</tr>
+<tr>
+<td><code>trash.remind</code></td>
+<td><code>days</code> (0 to 36,500; 0: never)</td>
+<td><code>days</code>; writes <code>[trash] remind_days</code> in <code>kb.toml</code> (write, user only). From 1 to 29 counts as 30, in the answer too</td>
+</tr>
 </tbody>
 </table>
 <p><strong><code>plan.preview</code></strong> returns <code>plan_id</code>, <code>revision</code>, <code>state</code>, <code>confirm_token</code>, <code>ok</code>, <code>counts</code> (with
@@ -2807,8 +2852,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <ul>
 <li><code>approval</code> is <code>{mode, required, decided}</code>. <code>decided</code> is true when every operation carries out a
   decision the user took (see <a href="../safety-policy/#decided-plans">Decided plans</a>).</li>
-<li><code>intents</code> describes a plan under a taxonomy: per category <code>{category, name, folder, definition, why,
-  unless, documents}</code>, the largest first.</li>
+<li><code>intents</code> describes a plan under a taxonomy: per category <code>{category, name, folder, definition, why, unless, documents}</code>, the largest first.</li>
 </ul>
 <h3 id="taxonomy-and-policy">Taxonomy and policy<a class="headerlink" href="#taxonomy-and-policy" title="Permanent link">&para;</a></h3>
 <p>Modules: <code>taxonomy.py</code>, <code>policy.py</code>.</p>
@@ -2937,7 +2981,7 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>bundle.get</code></td>
 <td><code>bundle_id</code></td>
-<td>the bundle, with the <code>action</code> of each member</td>
+<td>the bundle, with the <code>action</code> of each member (<code>gone</code>: the file left its place)</td>
 </tr>
 <tr>
 <td><code>bundle.review</code></td>
@@ -2948,6 +2992,11 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <td><code>bundle.decide</code></td>
 <td><code>decisions</code> (each <code>{doc_id: a bundle id, action, value}</code>), <code>via</code></td>
 <td><code>written</code>, <code>unchanged</code>, <code>dropped</code> (write; a person, a form or a view)</td>
+</tr>
+<tr>
+<td><code>bundle.apply</code></td>
+<td><code>bundle_id</code> or <code>decisions</code> (what <code>bundle.upsert</code> or <code>bundle.decide</code> got), <code>via</code></td>
+<td><code>trashed</code>, <code>archived</code>, <code>kept_elsewhere</code> (another bundle keeps the file), <code>lead_gone</code> (the document to read is not on the disk, so its copies stay), <code>plan_id</code> (null: nothing to move), <code>approval_required</code>, <code>state</code>, <code>job_id</code> (write; a person, a form or a view). It moves the files of the named bundles that a person validated, by a plan of at most 10,000 operations that runs when the approval mode allows it (<a href="../../decisions/#adr-46-a-reviewed-bundle-acts-at-once">ADR-46</a>). The bundle views call it; it has no MCP tool</td>
 </tr>
 <tr>
 <td><code>capitalise.page</code></td>
@@ -3005,12 +3054,12 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <tr>
 <td><code>view.act</code></td>
 <td><code>view</code>, <code>id</code>, <code>action</code>, <code>args</code>, <code>token</code></td>
-<td>the same, after the act (write), plus <code>then</code>: what the second command of an action answered (the policy view's <code>rename</code>), else null. An <code>mcp:*</code> actor needs the bridge token to act</td>
+<td>the same, after the act (write), plus <code>then</code>: what the second command of an action answered (the policy view's <code>rename</code>; <code>bundle.apply</code> in the bundle views), else null. An <code>mcp:*</code> actor needs the bridge token to act</td>
 </tr>
 </tbody>
 </table>
 <h3 id="status-app-settings-and-providers">Status, app, settings and providers<a class="headerlink" href="#status-app-settings-and-providers" title="Permanent link">&para;</a></h3>
-<p>Modules: <code>status.py</code>, <code>migrate.py</code>, <code>kb.py</code>, <code>plan_list.py</code>, <code>settings.py</code>, <code>runtime.py</code>.</p>
+<p>Modules: <code>status.py</code>, <code>migrate.py</code>, <code>kb.py</code>, <code>plan_list.py</code>, <code>settings.py</code>, <code>runtime.py</code>, <code>logs.py</code>.</p>
 <table>
 <thead>
 <tr>
@@ -3066,6 +3115,11 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <td>the <code>runtime.providers</code> result (write, user only)</td>
 </tr>
 <tr>
+<td><code>runtime.provider_remove</code></td>
+<td><code>id</code></td>
+<td>the <code>runtime.providers</code> result (write, user only, no base needed). Removes the key, then the <code>[providers.&lt;id&gt;]</code> entry</td>
+</tr>
+<tr>
 <td><code>runtime.key_set</code></td>
 <td><code>provider</code>, <code>key</code></td>
 <td><code>provider</code>, <code>stored</code> (write, user only). The key goes to the OS keyring and never comes back</td>
@@ -3075,6 +3129,11 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <td><code>provider</code> (default: the active one)</td>
 <td><code>provider</code>, <code>model</code>, <code>reasoning_effort</code> (the effort the endpoint accepted) (user only)</td>
 </tr>
+<tr>
+<td><code>logs.report</code></td>
+<td>none</td>
+<td><code>text</code>, <code>problems</code> (different errors in <code>text</code>), <code>log_file</code>, <code>url</code> (the public report form; the text is never in it) (read-only, user only, no base needed). See <a href="#daemon-lifecycle">the log</a></td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -3082,9 +3141,12 @@ The rules of each command are in <a href="../mcp-surface/">MCP surface</a>.</p>
   absolute path.</li>
 <li><strong><code>runtime.provider_set</code></strong> replaces the whole entry: a field left unset leaves <code>config.toml</code>.
   <code>base_url</code> must be https, or http to <code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code>.</li>
+<li><strong><code>runtime.provider_remove</code></strong> removes the key from the keyring first. With no reachable keyring it fails
+  with <code>keyring_unavailable</code> and removes nothing, so no key stays behind unseen. When the provider was in
+  use, none is afterwards: another one would send the documents to an endpoint the user did not choose.</li>
 <li><strong><code>runtime.check</code></strong> sends one short request (16 tokens, 30 s). <code>model_unavailable</code> gives a
   <code>data.reason</code>: <code>no_provider</code>, <code>unknown_provider</code>, <code>bad_base_url</code>, <code>bad_config</code>, <code>no_model</code>, <code>no_key</code>,
-  <code>bad_key</code>, <code>unknown_model</code>, <code>unreachable</code> or <code>refused</code>.</li>
+  <code>bad_key</code>, <code>unknown_model</code>, <code>unreachable</code>, <code>rate_limited</code> (it does not wait) or <code>refused</code>.</li>
 </ul>
 <h3 id="the-embedded-runtime">The embedded runtime<a class="headerlink" href="#the-embedded-runtime" title="Permanent link">&para;</a></h3>
 <p>Modules: <code>runtime.py</code>, <code>chat.py</code>. All these commands are user only, and no MCP tool exposes them: a
@@ -3140,7 +3202,8 @@ For <code>runtime.serve</code> also <code>kb_read_only</code>, and <code>job_run
 <code>ServeReport</code> is <code>worklist_id</code>, <code>batches</code>, <code>items</code> (documents the model is done with, the failed ones
 included; one that a stop cut is not), <code>remaining</code>, <code>failed</code> (distinct documents the model could not
 finish), <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>total_tokens</code>,
-<code>limit_tokens</code>, <code>stopped</code> (<code>done</code>, <code>limit</code>, <code>error</code> when the provider keeps refusing, or <code>cancelled</code>)
+<code>limit_tokens</code>, <code>stopped</code> (<code>done</code>, <code>limit</code>, <code>error</code> when the provider keeps refusing, <code>rate_limit</code> when
+its rate limit outlasts the <a href="../app-runtime/#embedded-runtime-adr-05-adr-15">waits</a>, or <code>cancelled</code>)
 and <code>price_usd</code> (at the user's price, else null). The language of a run is the base's pin, else the
 user's, else <code>en</code>. The job reports its progress (<code>done</code>, <code>total</code>: documents, each counted once). After
 <code>job.cancel</code> the run stops, the documents in flight included, and the job ends <code>succeeded</code> with the
@@ -3148,7 +3211,9 @@ report, so the tokens spent are known. When a run stops early, <code>remaining</
 <code>tct analyze --run</code> prints a line for a cancelled run.</p>
 <p><strong><code>runtime.chat</code></strong> runs as <code>mcp:tct-embedded-chat</code> and stops at 30 model requests, or at <code>cap_tokens</code>.
 The <code>ChatReport</code> is <code>chat_id</code>, <code>text</code>, <code>tools</code>, <code>requests</code>, <code>input_tokens</code>, <code>output_tokens</code>,
-<code>total_tokens</code>, <code>stopped</code> (<code>done</code> or <code>limit</code>) and <code>price_usd</code>.</p>
+<code>total_tokens</code>, <code>stopped</code> (<code>done</code> or <code>limit</code>) and <code>price_usd</code>. When a rate limit outlasts the waits, the
+job fails with <code>model_unavailable</code> (<code>data.reason</code> <code>rate_limited</code>) and the kept turn has <code>stopped</code>
+<code>failed</code>.</p>
 <p><strong>Chat events</strong> go to the subscribers of <code>events.subscribe</code>, and to a buffer that <code>runtime.chat_events</code>
 reads, because the app polls:</p>
 <table>
@@ -3255,15 +3320,31 @@ key reaches the job through the daemon's memory only.</p>
    the user's local state, so a base shared by several users is outside the model (ADR-19).</li>
 <li><strong>Idle stop.</strong> With no client and no running job for <code>[daemon] idle_timeout</code> seconds (default 900;
    <code>--idle-timeout</code> overrides it), the daemon saves its jobs, closes the bases and stops. An open app
-   calls <code>settings.get</code> every minute, which keeps the daemon running.</li>
+   renews its session every minute, which keeps the daemon running. A gap of more than 10 s between two
+   idle checks means that the computer slept: it is not idle time (BL57).</li>
 <li><strong>Interrupted jobs.</strong> <code>SIGTERM</code> and <code>daemon.stop</code> record each running job as <code>interrupted</code> with its
    checkpoint. When its base opens next, a job of a resumable kind restarts from there; a <code>placement</code>
    job runs again from the start. The others are marked <code>failed</code> ("cannot resume").</li>
 </ol>
-<p><strong>Files in <code>&lt;home&gt;/daemon/</code>:</strong> <code>daemon.lock</code> (one daemon per home: a second one exits 0 at once),
-<code>start.lock</code>, <code>daemon.pid</code>, <code>daemon.log</code> (3 files of 1 MB: method, duration and error code only, never
-params or results) and <code>daemon.err</code>. telcontar deletes none of them (MEC-18): the pid file is emptied,
-and a stale socket is replaced by a rename.</p>
+<p><strong>Files in <code>&lt;home&gt;/daemon/</code>:</strong> <code>daemon.lock</code> (one daemon per home: a second one waits up to 15 s for it, for
+the one before may still be stopping, then exits 0),
+<code>start.lock</code>, <code>daemon.pid</code>, <code>daemon.log</code> (1 MB, with 3 older parts) and <code>daemon.err</code>. telcontar deletes
+none of them (MEC-18): the pid file is emptied, and a stale socket is replaced by a rename.</p>
+<p><strong>The log</strong> (BL50, <code>core/logs.py</code>; UTF-8). Each record carries the version (<code>v2.4.0</code>). A request gives its
+method, duration and error code, never params or results. Every <code>internal</code> error of a command or a job
+leaves its traceback, also one raised on purpose (an index failure). The user can pass the log on, so
+telcontar's records hold no document name, folder or content:</p>
+<ul>
+<li>a traceback keeps the lines of code and the type of each exception. Its words stay only when they cannot
+  come from a document: for <code>OSError</code>, <code>strerror</code>, <code>errno</code> and <code>winerror</code>, not the path; for SQLite and
+  <code>internal</code> errors, the message with its quoted parts as <code>'...'</code>; for another <code>TctError</code>, its code; for
+  import, attribute, type and name errors, the message; for the others, nothing;</li>
+<li>a warning names a base by its id, never its folder.</li>
+</ul>
+<p><code>logs.report</code> gives the user what to read and copy: the warnings and errors of the <code>telcontar</code> loggers, from
+<code>daemon.log.3</code> to <code>daemon.log</code>, each different one once at its last time, the newest 50,000 characters, the
+home folder as <code>~</code>, under one header line (version, kind of install, system, Python). Records without a
+version (2.3.1 and older) are never given. It sends nothing.</p>
 <h2 id="ipc-protocol">IPC protocol<a class="headerlink" href="#ipc-protocol" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Format:</strong> JSON-RPC 2.0, one message per line, at most 16 MiB (<code>telcontar.daemon.protocol</code>). Methods
@@ -3350,7 +3431,11 @@ the user's own programs, never an AI client.</p>
 </tr>
 <tr>
 <td><code>POST /api/session</code></td>
-<td>body <code>{"code": &lt;boot code&gt;}</code>; answers <code>{"token": &lt;app token&gt;}</code>; a used, expired or invalid code is <code>403 bad_token</code></td>
+<td>body <code>{"code": &lt;boot code&gt;}</code>, or <code>{}</code> with the window token in <code>X-Tct-Token</code> to renew; answers <code>{"token": &lt;app token&gt;, "window": &lt;window token&gt;}</code>; a used, expired or invalid code or window token is <code>403 bad_token</code></td>
+</tr>
+<tr>
+<td><code>POST /api/prove</code></td>
+<td>body <code>{"payload": &lt;first part of the window token&gt;, "nonce"}</code>, no token; answers <code>{"proof"}</code>, the hexadecimal HMAC-SHA256 of the nonce keyed by the signature of that payload (<code>400 bad_request</code> on another body)</td>
 </tr>
 <tr>
 <td><code>POST /api/call/&lt;method&gt;</code></td>
@@ -3363,29 +3448,36 @@ the user's own programs, never an AI client.</p>
 </tbody>
 </table>
 <ul>
+<li><strong>The window.</strong> <code>tct app</code> adds <code>w=1</code> to the address of its own window, and that page waits at
+  <code>/api/window</code> with its window token. <code>app.show {url}</code> (a daemon method, never for <code>mcp:*</code>) gives an address of
+  <code>app.link</code> to every page that waits and returns <code>{shown}</code>. The page changes its screen only, and keeps what
+  is typed; it loads the new address only if it cannot renew its session.</li>
+<li><strong>Renewal (BL57).</strong> Every app page keeps the window token (a <code>link</code> token of view <code>window</code>, valid after a
+  daemon restart) and renews with it every minute, and once when a call answers <code>bad_token</code>, then sends that
+  call again. So a page goes on after a restart of the daemon on the same port. The page also holds a Web Lock
+  (<code>tct.app.open</code>), so that the browser does not freeze it in the background (not proven on Windows).</li>
 <li>
-<p><strong>The window.</strong> <code>tct app</code> adds <code>w=1</code> to the address of its own window. <code>POST /api/session</code> then also gives a
-  window token (a <code>link</code> token of view <code>window</code>, 12 hours, valid after a daemon restart), and the page waits at
-  <code>/api/window</code>. <code>app.show {url}</code> (a daemon method, never for <code>mcp:*</code>) gives an address of <code>app.link</code> to every
-  page that waits and returns <code>{shown}</code>. The page changes its screen only, and keeps what is typed; after a
-  restart of the daemon it loads the new address, for a new session.</p>
+<p><strong>Proof first.</strong> Before it sends the window token (renewal or <code>/api/window</code>), the page asks <code>/api/prove</code>
+  with a new nonce and checks the answer against the signature it holds. So a program that took the port of a
+  stopped daemon does not get the token.</p>
 </li>
 <li>
 <p><strong>Tokens.</strong> Scopes are now <code>link</code>, <code>bridge</code>, <code>boot</code> and <code>app</code>. A <code>boot</code> token lives 60 s
   (<code>BOOT_TTL_SECONDS</code>) and is spent once: the server keeps a locked set of used codes, so a URL seen
-  later (history, a screen share) opens nothing. An <code>app</code> token lives 12 hours, is bound to no base,
-  and survives only until a daemon restart.</p>
+  later (history, a screen share) opens nothing. An <code>app</code> token is bound to no base and survives only
+  until a daemon restart. It and the window token live 30 days from the last renewal
+  (<code>SESSION_TTL_SECONDS</code>): that is how long the computer may sleep.</p>
 </li>
 <li><strong>Allow-list.</strong> <code>/api/call</code> accepts only <code>APP_METHODS</code>: <code>kb.list</code>, <code>kb.forget</code>, <code>kb.open</code>, <code>kb.init</code>,
   <code>kb.migrate</code>, <code>kb.scan</code>, <code>kb.status</code>, <code>kb.policy</code>, <code>kb.taxonomy</code>, <code>kb.log</code>, <code>kb.set_lang</code>, <code>plan.list</code>,
-  <code>plan.undo</code>, <code>trash.list</code>, <code>trash.restore</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>,
+  <code>plan.undo</code>, <code>trash.list</code>, <code>trash.restore</code>, <code>trash.old</code>, <code>trash.empty_old</code>, <code>trash.remind</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>,
   <code>settings.save</code>, <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>,
-  <code>runtime.key_set</code>, <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>,
-  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code>, <code>kb.pick_folder</code>, <code>naming.survey</code> and <code>naming.apply</code> (44 methods; the last two are for the naming row of the dashboard; Phase 39 added <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the dashboard, and <code>kb.pick_folder</code> for the folder button; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
+  <code>runtime.provider_remove</code>, <code>runtime.key_set</code>, <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>,
+  <code>runtime.chats</code>, <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>, <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code>, <code>kb.pick_folder</code>, <code>naming.survey</code>, <code>naming.apply</code>, <code>doc.by_hand</code>, <code>doc.open</code>, <code>doc.get</code>, <code>doc.set_metadata</code>, <code>kb.check_new</code>, <code>logs.report</code> and <code>graph.names</code> (55 methods; <code>graph.names</code> is for the explore screen (BL56); <code>trash.old</code>, <code>trash.empty_old</code> and <code>trash.remind</code> are for the old trash row of the dashboard and its setting; <code>naming.survey</code> and <code>naming.apply</code> are for the naming row of the dashboard, the four <code>doc.*</code> for the documents to read by hand, <code>kb.check_new</code> for the health line of the dashboard; Phase 39 added <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the dashboard, and <code>kb.pick_folder</code> for the folder button; the Gate G5 second run added <code>runtime.chats</code>, <code>runtime.chat_get</code> and <code>setup.check</code>; <code>kb.forget</code> came with the Gate G5 first run; AL12 added the three dialogue commands;
   AL5b added the three <code>setup.*</code>; AL2a added <code>kb.init</code>, <code>kb.scan</code>, <code>plan.undo</code>, <code>trash.list</code>
   and <code>trash.restore</code> for the bases and journal screens; AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and
   the four provider commands for the settings screen). Another method is <code>404 not_found</code>; a <code>link</code> or <code>bridge</code> token
-  is <code>403 bad_token</code>. Never <code>trash.purge</code> (the one deletion stays in the terminal), nor
+  is <code>403 bad_token</code>. Never <code>trash.purge</code> (it takes any batch; <code>trash.empty_old</code> takes old ones only), nor
   <code>plan.approve</code> or <code>policy.approve</code> directly: an approval goes through <code>view.act</code>, from the view
   that showed what is approved.</li>
 <li><strong>Checks.</strong> Every request needs the server's own <code>Host</code>. A write (<code>POST</code>) needs the page's own
@@ -3426,9 +3518,11 @@ automatically comes after 2.0.</p>
 <p>Typer and Rich. Each command is a module of <code>telcontar/cli/commands/</code>, imported automatically: adding a
 command means adding a file. All share the Typer <code>app</code> of <code>telcontar/cli/app.py</code>. <code>telcontar</code> stays an
 alias of <code>tct</code> until 3.0 and prints a notice on stderr.</p>
+<p>To start fast, <code>tct</code> imports only the module of the command in its first argument (the module has the
+command's name, with <code>_</code> for <code>-</code>; <code>uninstall</code> is in <code>install</code>). With no argument, an option first or an
+unknown name, it imports them all, so <code>tct --help</code> stays complete.</p>
 <ul>
-<li><strong><code>--json</code></strong> prints the exact core result on stdout (UTF-8, indented by 2). An error is <code>{"error":
-  {"code", "message", "hint", "data"?}}</code> on stdout. Without <code>--json</code>, the result is rendered with Rich,
+<li><strong><code>--json</code></strong> prints the exact core result on stdout (UTF-8, indented by 2). An error is <code>{"error": {"code", "message", "hint", "data"?}}</code> on stdout. Without <code>--json</code>, the result is rendered with Rich,
   and an error goes to stderr as <code>error &lt;code&gt;: &lt;message&gt;</code> with a <code>hint:</code> line. <code>tct version --json</code> is
   the one exception: a compact <code>{"name", "version"}</code>.</li>
 <li><strong><code>--kb &lt;folder|id&gt;</code></strong> is on every command that works on a base, except <code>init</code> and <code>migrate</code>. The
@@ -3465,8 +3559,7 @@ alias of <code>tct</code> until 3.0 and prints a notice on stderr.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Commands that need a person</strong> (<code>plan approve</code>, <code>policy approve</code>, <code>taxonomy validate</code>, <code>contradictions
-resolve</code>) work only at a terminal (stdin and stderr are TTYs). They show what is approved on stderr, ask
+<p><strong>Commands that need a person</strong> (<code>plan approve</code>, <code>policy approve</code>, <code>taxonomy validate</code>, <code>contradictions resolve</code>) work only at a terminal (stdin and stderr are TTYs). They show what is approved on stderr, ask
 with "no" as the default, and have no <code>--yes</code>. Without a terminal, or on a no, they exit 3.</p>
 <h3 id="read-a-base">Read a base<a class="headerlink" href="#read-a-base" title="Permanent link">&para;</a></h3>
 <table>
@@ -3605,7 +3698,7 @@ with "no" as the default, and have no <code>--yes</code>. Without a terminal, or
 </tr>
 <tr>
 <td><code>tct purge [batches...] [--older-than-days N] [--list] [--yes]</code></td>
-<td>delete trash batches for good, after asking. It is the only deletion in the product</td>
+<td>delete trash batches for good, after asking. With the app's button for old batches, it is the only deletion of documents in the product</td>
 </tr>
 <tr>
 <td><code>tct contradictions resolve &lt;id&gt; (--winner KU \| --keep-both) [--justification TEXT]</code></td>
@@ -3660,7 +3753,7 @@ with "no" as the default, and have no <code>--yes</code>. Without a terminal, or
 </tr>
 <tr>
 <td><code>tct daemon [--status] [--stop] [--detach] [--idle-timeout S]</code></td>
-<td>run the daemon in the foreground, or control it. <code>--status --json</code> prints <code>{"running": false}</code> and exits 0 when none runs</td>
+<td>run the daemon in the foreground, or control it. <code>--status --json</code> prints <code>{"running": false}</code> and exits 0 when none runs. Without <code>--json</code>, a running daemon's status ends with the path of the log</td>
 </tr>
 <tr>
 <td><code>tct mcp</code></td>
@@ -3719,8 +3812,7 @@ front. When no page takes the address, a new window opens. A launch while the fi
 second one (a marked shortcut). pywebview is not used
 (<a href="../../decisions/#adr-15-local-web-app-plus-a-minimal-embedded-runtime-q-15-q-16">ADR-15</a>).
 On Linux with no display it opens nothing. The URL holds a code that works once, for one minute:
-it is printed on stderr only at a terminal, and never in <code>--json</code> (<code>{"opened": bool, "how": "window",
-"browser" or null}</code>). When nothing opened and there is no terminal, it exits 1.</p>
+it is printed on stderr only at a terminal, and never in <code>--json</code> (<code>{"opened": bool, "how": "window", "browser" or null}</code>). When nothing opened and there is no terminal, it exits 1.</p>
 <h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Two CLI processes and one <code>tct mcp</code> on the same base at once: all succeed; writes are

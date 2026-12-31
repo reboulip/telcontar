@@ -1672,6 +1672,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adr-46-a-reviewed-bundle-acts-at-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-46 — A reviewed bundle acts at once
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-47-the-app-may-empty-old-trash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-47 — The app may empty old trash
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-48-the-identity-sheet-is-for-its-readers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-48 — The identity sheet is for its readers
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2847,7 +2880,7 @@ rebuilt from <code>.tct/records/</code>, so swapping engines costs an adapter. A
 both again on Windows before it does.</p>
 <p><strong>Update (2026-12-27):</strong> Relate 1.7.0 and LadybugDB 0.24.1 are pinned.</p>
 <h3 id="adr-10-trash-and-quarantine-are-distinct-q-10-mec-18">ADR-10 — Trash and quarantine are distinct (Q-10, MEC-18)<a class="headerlink" href="#adr-10-trash-and-quarantine-are-distinct-q-10-mec-18" title="Permanent link">&para;</a></h3>
-<p><strong>Status:</strong> Accepted.
+<p><strong>Status:</strong> Accepted. <a href="#adr-47-the-app-may-empty-old-trash">ADR-47</a> amends it: the app may purge old batches.
 <strong>Decision.</strong> The <strong>trash</strong> is <code>.tct/bin/</code>: an approved plan moves discarded files there (each batch
 keeps original paths for exact restore). Only <strong>purge</strong>, a user-only and journaled action, deletes.
 <strong>Quarantine</strong> becomes a marker on a document record (to re-analyse, or awaiting a human decision,
@@ -3341,8 +3374,7 @@ must stay readable by a model without letting the model write, and must survive 
    600 MB; it gates Relate. LadybugDB is over it and is reported, not gated.</li>
 </ol>
 <p><strong>Consequences.</strong> <code>tct rebuild --graph</code> is always safe. A model's only write path to the graph is
-<code>graph_upsert</code> and <code>ku_upsert</code>, which go through the records (ADR-36). <code>uv run python -m
-benchmarks.run graph</code> repeats the measures.</p>
+<code>graph_upsert</code> and <code>ku_upsert</code>, which go through the records (ADR-36). <code>uv run python -m benchmarks.run graph</code> repeats the measures.</p>
 <h3 id="adr-36-who-may-validate-reject-or-merge-in-the-graph">ADR-36 — Who may validate, reject or merge in the graph<a class="headerlink" href="#adr-36-who-may-validate-reject-or-merge-in-the-graph" title="Permanent link">&para;</a></h3>
 <p><strong>Status:</strong> Decided in the Phase 34 sprint (items AI2 to AI4, 2026-12-10), implemented in
 <code>telcontar.core.commands.graph</code> and <code>telcontar.core.commands.ku</code>. A later phase may amend it.
@@ -3366,7 +3398,8 @@ Both are listed for gate G3.</p>
 <h3 id="adr-37-the-identity-sheet-the-readme-and-the-discovery-session">ADR-37 — The identity sheet, the README and the discovery session<a class="headerlink" href="#adr-37-the-identity-sheet-the-readme-and-the-discovery-session" title="Permanent link">&para;</a></h3>
 <p><strong>Status:</strong> Decided in the Phase 34 sprint (items AI5 and AI6, 2026-12-10), implemented in
 <code>telcontar.core.sheet</code>, <code>telcontar.core.identity</code> and <code>telcontar.core.discovery</code>. A later phase may
-amend it. It refines Q-12 and Q-27.
+amend it. It refines Q-12 and Q-27. <a href="#adr-48-the-identity-sheet-is-for-its-readers">ADR-48</a> amends it: the
+sections, the mark of a hypothesis in the block, and how the user validates.
 <strong>Context.</strong> The discovery of a base ends in a short description of it that a person can read and
 correct. It must reach the base's <code>README.md</code> without ever taking over a file the user wrote.
 <strong>Decision.</strong></p>
@@ -3429,7 +3462,8 @@ plan relaxations (AL8) in <code>telcontar.core.decided</code>, <code>telcontar.c
 the bundles (AL9) in <code>telcontar.core.bundles</code> and <code>telcontar.core.commands.bundles</code>. It
 amends ADR-36 and ADR-37, the trust rule of <a href="../specs/safety-policy/#trust-rule">Safety &amp; policy</a>,
 and (AL8) ADR-11 (approval modes), ADR-30 (default policy and its anchor) and ADR-39 (calibration
-floors).
+floors). <a href="#adr-46-a-reviewed-bundle-acts-at-once">ADR-46</a> amends it (bundles): a bundle validated in a view
+moves its files at once.
 <strong>Context.</strong> Claude Desktop shows no approval form, and a form that follows an answer the user already
 gave in the chat asks the same question twice.</p>
 <p><strong>Decision, part 1: the chat relay (AL10).</strong></p>
@@ -3520,8 +3554,7 @@ profiles, local inference) on every user of a PC, and a user must not be able to
 <strong>Decision.</strong></p>
 <ol>
 <li><strong>Sources.</strong> A TOML file that mirrors the keys of <code>config.toml</code>, plus <code>schema = 1</code> and an
-   <code>[allow]</code> table: <code>/etc/telcontar/policy.toml</code> (Linux), <code>/Library/Application
-   Support/telcontar/policy.toml</code> (macOS), <code>&lt;ProgramData&gt;\telcontar\policy.toml</code> (Windows, with
+   <code>[allow]</code> table: <code>/etc/telcontar/policy.toml</code> (Linux), <code>/Library/Application Support/telcontar/policy.toml</code> (macOS), <code>&lt;ProgramData&gt;\telcontar\policy.toml</code> (Windows, with
    ProgramData from <code>SHGetFolderPathW</code>, never from <code>%ProgramData%</code>). On Windows also the flat values
    of <code>HKLM\Software\Policies\telcontar</code> (GPO, Intune): each value name is the dotted key; per key
    the registry beats the file. No environment variable, <code>TCT_HOME</code> or <code>platformdirs</code> path moves a
@@ -3546,8 +3579,7 @@ profiles, local inference) on every user of a PC, and a user must not be able to
 <li><strong>Live.</strong> The engine reloads the config when the policy file or the registry values change, so a
    running daemon follows.</li>
 </ol>
-<p><strong>Known limits.</strong> The file's DACL is not walked: only its owner is checked. <code>local_inference =
-false</code> with a sensitivity <code>person</code> rule of <code>mask</code> or <code>block</code> blocks every <code>doc_text</code> to a non-local
+<p><strong>Known limits.</strong> The file's DACL is not walked: only its owner is checked. <code>local_inference = false</code> with a sensitivity <code>person</code> rule of <code>mask</code> or <code>block</code> blocks every <code>doc_text</code> to a non-local
 runtime with <code>pii_unchecked</code> (no local entity stage writes the person spans). Details:
 <a href="../specs/safety-policy/#enterprise-policy-dep-04">Safety &amp; policy</a>.</p>
 <hr />
@@ -3766,6 +3798,73 @@ pages made in the same way.
 </ol>
 <p><strong>Known limits.</strong> Pages on their side, columns side by side and handwriting are read badly. A page with a poor text
 layer keeps that layer. The check of an image reads text: it sees no face and no signature.</p>
+<h3 id="adr-46-a-reviewed-bundle-acts-at-once">ADR-46 — A reviewed bundle acts at once<a class="headerlink" href="#adr-46-a-reviewed-bundle-acts-at-once" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-31 (user decision), implemented in <code>telcontar.core.commands.bundles</code>
+(<code>bundle.apply</code>), <code>telcontar.core.views</code> and the pages of <code>views/</code>. It amends ADR-40 (bundles).
+<strong>Context.</strong> A validation moved nothing: the moves came later, in a plan that someone still had to make.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>The validation is the order.</strong> When the user validates a bundle in the <code>bundle</code> view or in the batch
+   review, <code>view.act</code> saves, then runs <code>bundle.apply</code>: the <code>duplicate</code> members go to the trash, the
+   <code>superseded</code> ones to <code>_archive/&lt;their folder&gt;</code>.</li>
+<li><strong>It is still a plan</strong>, journalled and undoable, and a <a href="../specs/safety-policy/#decided-plans">decided plan</a>:
+   it runs at once when the approval mode allows it. Else it waits in the plans (mode <code>always</code>, a failed
+   check, or a job such as a scan that holds <code>plan.apply</code>).</li>
+<li><strong>What another bundle keeps stays.</strong> A file that is a copy in one bundle and an old version in another
+   goes to the archive. When the document to read is not on the disk, nothing of its bundle moves: a copy
+   could be the last one.</li>
+<li><strong>Only what the user just decided.</strong> A bundle validated before this decision never moves by itself: its
+   view offers <em>Move the files</em>.</li>
+<li><strong>Not from the chat.</strong> A bundle validated by a form moves nothing: the model makes the plan, as before
+   (skill <code>tct-bundles</code>, step 7). <code>bundle.apply</code> needs a person, a form or a view; it has no MCP tool.</li>
+</ol>
+<p><strong>Known limits.</strong> One plan holds at most 10,000 operations: the rest waits for a second validation. Only the
+app has the <strong>Undo</strong> button (<code>tct undo</code> elsewhere). A view link acts as the user, so a model with an HTTP
+tool that replays it now moves files too (see the <a href="../../security-model/">security model</a>, section 8).</p>
+<h3 id="adr-47-the-app-may-empty-old-trash">ADR-47 — The app may empty old trash<a class="headerlink" href="#adr-47-the-app-may-empty-old-trash" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-31 (user decision), implemented in <code>telcontar.core.commands.trash</code> and
+<code>views/app/</code>. It amends ADR-10: a purge no longer needs a terminal.
+<strong>Context.</strong> Only <code>tct purge</code> emptied the trash, so a person who uses the app only never emptied it.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>A reminder with a button, no automatic deletion.</strong> The dashboard shows one row when files have been in
+   the trash for longer than the base's limit: <code>[trash] remind_days</code> in <code>.tct/kb.toml</code>, 60 by default, 0 for
+   never. It is also in the app's Settings (<code>trash.remind</code>).</li>
+<li><strong>The user is asked first,</strong> with the number of files.</li>
+<li><strong>Old batches only.</strong> The app calls <code>trash.empty_old {batches}</code>: of the named batches, the server deletes
+   those still over the limit. A batch with no date is never one of them. <code>trash.purge</code>, which takes any
+   batch, stays off <code>APP_METHODS</code>.</li>
+<li><strong>Unchanged:</strong> all three commands that write (<code>trash.purge</code>, <code>trash.empty_old</code>, <code>trash.remind</code>) are for
+   the user only, there is no MCP tool, and <code>core/repository/purge.py</code> stays the only module of the core
+   that deletes.</li>
+</ol>
+<p><strong>Floor.</strong> The app deletes nothing that has been in the trash for less than 30 days (<code>MIN_TRASH_DAYS</code>): a
+smaller <code>remind_days</code> counts as 30, whatever <code>kb.toml</code> or <code>trash.remind</code> says.</p>
+<p><strong>Known limits.</strong> A holder of an <code>app</code> token can set the limit to 30 days, then delete every dated batch older
+than that with no question: the question is in the page.</p>
+<h3 id="adr-48-the-identity-sheet-is-for-its-readers">ADR-48 — The identity sheet is for its readers<a class="headerlink" href="#adr-48-the-identity-sheet-is-for-its-readers" title="Permanent link">&para;</a></h3>
+<p><strong>Status:</strong> Accepted 2026-12-31 (Phase 43, BL52; user idea of 2026-12-29; the details decided in the
+sprint), implemented in <code>telcontar.core.identity</code>, <code>telcontar.core.commands.sheet</code> and <code>views/review/</code>. It
+amends ADR-37.
+<strong>Context.</strong> The sheet is what a person or an agent reads first in the folder. It has to say how to use the
+base.
+<strong>Decision.</strong></p>
+<ol>
+<li><strong>Seven sections:</strong> <code>purpose</code>, <code>where_to_find</code>, <code>reference_documents</code>, <code>naming</code>, <code>careful</code>,
+   <code>key_concepts</code>, <code>main_actors</code>. The older ones (<code>theme_domain</code>, <code>audience</code>, <code>scope</code>, <code>organisation</code>,
+   <code>profile</code>) are still read, shown and read back, and no longer asked for.</li>
+<li><strong>A quieter block.</strong> A section with no text is left out. A section nobody confirmed is marked in its anchor
+   (<code>&lt;!-- tct:section NAME unconfirmed --&gt;</code>), with no visible line; the old <code>_(hypothesis)_</code> line is still read
+   back.</li>
+<li><strong>The user validates section by section</strong> (the <code>sheet</code> view: the <code>sheet_review</code> tool, or Reviews in the
+   app). Accepted as written, a section is confirmed. A comment makes it a hypothesis again; the comment is
+   kept in the records, never in the README. Words that changed since the user read them are not decided.</li>
+<li><strong>The assistant finds the comments</strong> (<code>discovery.sample</code>, <code>kb.readme</code>) and writes those sections again. New
+   words clear the comment (<code>discovery.save</code> gives it back in <code>replaced_comments</code>); the same words keep it.</li>
+</ol>
+<p><strong>Known limits.</strong> telcontar 2.3 or older cannot read a base whose sheet has the new sections. The comments
+travel with the folder (<code>sheet.jsonl</code>). A view link acts as the user (see the
+<a href="../../security-model/">security model</a>, section 8).</p>
 <hr />
 <h2 id="minor-decisions-from-the-register">Minor decisions from the register<a class="headerlink" href="#minor-decisions-from-the-register" title="Permanent link">&para;</a></h2>
 <table>

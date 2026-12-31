@@ -2160,7 +2160,7 @@
 </tr>
 <tr>
 <td><code>daemon/</code></td>
-<td>le verrou, le numéro de processus et les journaux du service local (sans contenu de document)</td>
+<td>le verrou, le numéro de processus et les journaux du service local (telcontar n'y écrit ni nom, ni dossier, ni contenu de document)</td>
 </tr>
 <tr>
 <td><code>updates/</code></td>
@@ -2242,11 +2242,15 @@ d'environnement, aucun outil et aucun modèle d'IA ne le change. Voir
 <li>la langue de l'application, et la langue fixée pour une base ;</li>
 <li>le mode d'accord ;</li>
 <li>où tourne chaque tâche, l'envoi de texte à l'extérieur et la liste des assistants locaux ;</li>
-<li>les services de modèle : en ajouter un, enregistrer sa clé, choisir celui qui sert, vérifier qu'il répond ;</li>
+<li>les services de modèle : en ajouter, modifier ou retirer un, enregistrer sa clé, choisir celui qui sert, vérifier
+  qu'il répond ;</li>
 <li>le profil de la base (un formulaire, voir <a href="../../user-guide/profiles/">Profils</a>).</li>
 </ul>
 <p>Un réglage imposé par les règles machine est montré comme verrouillé. L'écran relance aussi l'assistant de
 configuration.</p>
+<p><strong>Les erreurs.</strong> <strong>Réglages</strong>, <strong>Erreurs</strong> (<strong>Voir les erreurs</strong>) montre les erreurs du journal. <strong>Copier</strong>, puis
+<strong>Ouvrir le formulaire</strong> : le formulaire sur GitHub est public, lisez donc le texte avant de le coller. L'application
+n'envoie rien. La page donne le chemin du journal complet, comme <code>tct daemon --status</code>.</p>
 <h2 id="services-de-modele-et-cles">Services de modèle et clés<a class="headerlink" href="#services-de-modele-et-cles" title="Permanent link">&para;</a></h2>
 <p>L'assistant intégré (les conversations de l'application, <code>tct analyze --run</code>, <code>tct ventilate --llm</code>) demande un service
 compatible OpenAI. Vous n'en avez pas besoin avec Claude Code, VS Code ou un autre assistant : ils ont leur
@@ -2261,6 +2265,9 @@ propre modèle.</p>
   une clé : il n'y a pas de repli en clair.</li>
 <li>Vous seul donnez le service et la clé. Aucun outil MCP ne peut les changer : un modèle ne choisit jamais où
   vont ses propres appels.</li>
+<li>Pour modifier ou retirer un service, ouvrez <strong>Réglages</strong>, <strong>Votre modèle</strong>, puis <strong>Modifier</strong> à côté de lui.
+  <strong>Retirer ce service et sa clé</strong> supprime les deux tout de suite. S'il était celui qui sert, aucun service ne sert
+  tant que vous n'en avez pas choisi un. Sans trousseau accessible, rien n'est retiré.</li>
 <li>Les prix sont les vôtres, pour les estimations. Sans prix, l'estimation donne les jetons seulement.</li>
 </ul>
 <h2 id="egress-and-sensitivity">Texte envoyé et données sensibles<a class="headerlink" href="#egress-and-sensitivity" title="Permanent link">&para;</a></h2>
@@ -2337,6 +2344,10 @@ toutes les bases. Une tâche <code>local</code> dont le modèle n'est pas instal
 <tr>
 <td><code>[discovery]</code></td>
 <td><code>sample_ratio</code> (0.10 par défaut) et <code>sample_cap</code> (30 par défaut) : la taille d'un tour de découverte.</td>
+</tr>
+<tr>
+<td><code>[trash] remind_days</code></td>
+<td>Après combien de jours à la corbeille l'application propose de supprimer les fichiers (60 par défaut, 30 au moins ; 0 : jamais). Aussi dans les réglages de l'application.</td>
 </tr>
 </tbody>
 </table>

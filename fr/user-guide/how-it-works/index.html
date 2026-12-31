@@ -2336,8 +2336,11 @@ sous leur chemin d'origine.</p>
 </tr>
 </tbody>
 </table>
-<p><code>tct purge</code> est la seule suppression de telcontar. Aucun outil d'IA ne peut annuler, restaurer ou purger, et
-l'application n'a pas de bouton pour purger.</p>
+<p>Quand des fichiers sont à la corbeille depuis plus de 60 jours, le <strong>Tableau de bord</strong> de l'application le dit.
+<strong>Vider…</strong> vous demande confirmation, puis les supprime pour de bon. Changez le délai, ou coupez le rappel, dans
+les <strong>Réglages</strong> de l'application. Rien n'est supprimé tout seul.</p>
+<p>Ces deux purges, demandées par vous dans le terminal ou dans l'application, sont la seule suppression de documents
+de telcontar. Aucun outil d'IA ne peut annuler, restaurer ou purger.</p>
 <h2 id="qui-decide">Qui décide<a class="headerlink" href="#qui-decide" title="Permanent link">&para;</a></h2>
 <p>Le modèle propose ; vous décidez. Certains actes demandent <strong>vous</strong>, dans un terminal, dans l'application, ou dans
 un formulaire ou une page que votre assistant vous montre : approuver ou rejeter un plan, annuler, restaurer,
@@ -2350,7 +2353,8 @@ reprise de ce que vous venez de dire. L'assistant intégré, lancé sans personn
 bases : un seul écrivain par base, donc deux clients n'écrivent jamais en même temps.</p>
 <ul>
 <li>Il démarre quand un client en a besoin et s'arrête après 15 minutes sans client ni tâche
-  (<code>[daemon] idle_timeout</code>).</li>
+  (<code>[daemon] idle_timeout</code>). Une fenêtre ouverte de l'application compte comme un client : l'application
+  n'expire pas tant qu'elle est ouverte, et le temps de veille de l'ordinateur ne compte pas.</li>
 <li>Un long travail (scan, analyse, application d'un plan) est une <strong>tâche</strong>. Une tâche interrompue reprend quand sa
   base s'ouvre à nouveau, si elle sait reprendre (un scan le sait).</li>
 <li>Il n'a pas de port réseau. Les clients l'atteignent par un canal nommé (Windows) ou une socket Unix que seul
@@ -2401,6 +2405,9 @@ pas plus de droits qu'un autre.</p>
 <li><code>tct analyze --run</code> et <code>tct ventilate --llm</code> le lancent sans dialogue, un document à la fois. Ils montrent
   l'estimation et demandent d'abord (<code>--yes</code> pour une tâche planifiée). Un passage s'arrête à deux fois
   l'estimation, ou au <code>cap_tokens</code> de la base.</li>
+<li>Quand votre service de modèle limite le débit, telcontar attend et réessaie (jusqu'à cinq minutes pour une
+  requête), et l'application le dit ; vous pouvez appuyer sur <strong>Arrêter</strong>. Si la limite dure, reprenez plus
+  tard : dans une conversation, dites « continue » ; pour une analyse, relancez-la.</li>
 </ul>
 
 

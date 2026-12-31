@@ -2173,13 +2173,14 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   which the tier-0 entity stage of <code>kb.analyze</code> writes. A <code>person</code> rule that masks or blocks with no
   sidecar fails closed (<code>egress_blocked</code>, reason <code>pii_unchecked</code>). E-mails, phones and IBANs are found
   by pattern. PDF XMP labels are not read (Office labels only).</li>
-<li><strong>Search is a membership oracle for fragments.</strong> <code>kb.search</code> returns fragment ids and locators,
-  never fragment text, but the number and order of hits tell a runtime which fragments match, even
-  where <code>doc.text</code> would refuse it the text.</li>
-<li><strong>Search snippets are not masked.</strong> Content and note hits carry a one-line snippet that the
+<li><strong>Search is a membership oracle for fragments.</strong> The number and order of the hits of <code>kb.search</code>
+  tell a runtime which fragments match, even where <code>doc.text</code> would refuse it the text. The passage
+  of a fragment hit (at most 400 characters) follows the policy of <code>doc.text</code>: it is left out where
+  the fragment would be refused or masked, and each one shown is an <code>egress</code> row (reason <code>search</code>).</li>
+<li><strong>The other search snippets are not masked.</strong> Content and note hits carry a one-line snippet that the
   sensitivity policy does not mask, and that is not logged in the <code>egress</code> table. The snippet is left
   out for a non-local actor only when local-only mode withholds text. <code>allowlist_dirs</code> is not applied
-  to search.</li>
+  to them.</li>
 <li><strong>Blocked documents are counted, not logged.</strong> <code>kb.analyze</code> leaves out a document that the egress
   policy would refuse the runtime and counts it <code>blocked</code>; it writes no <code>egress</code> row (the later
   <code>doc.text</code> call logs its own). The decision is made for the actor that starts the job, or for the
@@ -2244,7 +2245,7 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   runtime. These strings come from documents (a model proposed them from text it read). They are
   withheld from a non-local actor only under local-only mode (snippets of search are null, free-text
   properties are dropped from node objects, as above). There is no masking of person names by the
-  sensitivity policy, no <code>egress</code> row, and <code>allowlist_dirs</code> is not applied to search or to the graph.</li>
+  sensitivity policy, no <code>egress</code> row, and <code>allowlist_dirs</code> is not applied to these hits or to the graph.</li>
 <li><strong>A unit can outlive its fragment.</strong> When a document changes, its tombstoned fragments stay
   referenced by the units that came from them. Search hides such a unit (a unit needs a live
   document), but <code>graph.query</code> can still return it, so a skill must not cite it. The <code>tct-dialogue</code>
@@ -2286,6 +2287,10 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   with a <code>run_id</code> put such a link in their text result for a client without MCP Apps. There, a
   model with an HTTP tool could approve a policy (then conforming plans apply with no person),
   validate a taxonomy, or record placements as the user's.</li>
+<li><strong>Known limit: the sheet view link acts as the user too (BL52).</strong> <code>sheet_review</code> puts the same kind of link
+  in its text result. A model with an HTTP tool could accept the sections of the identity sheet as the user
+  (source <code>human</code>), which no model write then replaces. <code>sheet.decide</code> itself needs a person or a view, and
+  has no MCP tool.</li>
 <li><strong>The bridge token relies on the host.</strong> In a client with views, the token that lets <code>view_plan</code>,
   <code>view_taxonomy</code> or <code>view_review</code> act is in the result <code>_meta</code>, and the tools are marked
   app-only. telcontar cannot check that the host keeps <code>_meta</code> and the tools away from the model.</li>
@@ -2349,7 +2354,8 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
 <li><strong>The bundle view link acts as the user.</strong> <code>bundle_upsert</code> opens the <code>bundle</code> view (app-only tool
   <code>view_bundle</code>, same bridge-token rule as the other views). For a client without MCP Apps its text
   result carries a browser link, so a model with an HTTP tool could validate or reject the bundle
-  and settle its contradictions as the user.</li>
+  and settle its contradictions as the user. Since ADR-46, such a validation also moves the files at once
+  (undoable; it waits in the <code>always</code> mode).</li>
 <li><strong>The health check follows local-only mode.</strong> <code>kb.check</code> (<code>tct://kb/check</code>) empties a
   contradiction's <code>why</code> and the <code>expected</code> name of <code>nonconforming_names</code> when <code>text_withheld</code> is
   true; paths are still returned. The counts line of the <code>check</code> prompt holds no path and no text.</li>
@@ -2400,9 +2406,10 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
 <li><strong>The key stays in the keyring.</strong> It is read only to build the model client, never returned by a
   command, logged or put in an error. With no OS keyring the store fails closed
   (<code>keyring_unavailable</code>). <code>runtime.key_set</code> takes the key as a secret value; the user types it in
-  a terminal or the app, and no MCP tool carries it.</li>
-<li><strong>The endpoint is user-only and checked.</strong> <code>runtime.provider_set</code>, <code>runtime.key_set</code>,
-  <code>runtime.check</code> and <code>runtime.providers</code> refuse every <code>mcp:*</code> actor (<code>approval_required</code>), so a
+  a terminal or the app, and no MCP tool carries it. <code>runtime.provider_remove</code> deletes the key before the
+  entry, and removes nothing when the keyring cannot be reached.</li>
+<li><strong>The endpoint is user-only and checked.</strong> <code>runtime.provider_set</code>, <code>runtime.provider_remove</code>,
+  <code>runtime.key_set</code>, <code>runtime.check</code> and <code>runtime.providers</code> refuse every <code>mcp:*</code> actor (<code>approval_required</code>), so a
   model cannot redirect its own calls or read a key. <code>base_url</code> must be https, or http to
   <code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code> (<code>bad_base_url</code> otherwise, also when the file was edited by
   hand); that check looks at the URL's host only, so an https endpoint the user names receives the
@@ -2420,28 +2427,53 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
 <ul>
 <li><strong>Two new token scopes on the local server.</strong> The <code>boot</code> token is in the URL that <code>tct app</code> opens:
   valid 60 s and spent once (the server keeps a locked set of used codes), so a URL seen later in a
-  history or a screen share opens nothing. The page trades it for an <code>app</code> token (12 hours, bound to
-  no base, voided by a daemon restart) kept in <code>sessionStorage</code>. <code>app.link</code>, which mints the boot
+  history or a screen share opens nothing. The page trades it for an <code>app</code> token (30 days from its last
+  renewal, bound to no base, voided by a daemon restart) kept in <code>sessionStorage</code>. <code>app.link</code>, which mints the boot
   code, refuses every <code>mcp:*</code> client (<code>approval_required</code>).</li>
 <li><strong>The app token acts as the user, from a fixed list.</strong> <code>POST /api/call/&lt;method&gt;</code> runs as the actor
   <code>app</code> and accepts only <code>APP_METHODS</code> (<code>kb.list</code>, <code>kb.forget</code>, <code>kb.open</code>, <code>kb.init</code>, <code>kb.migrate</code>, <code>kb.scan</code>, <code>kb.status</code>,
   <code>kb.policy</code>, <code>kb.taxonomy</code>, <code>kb.log</code>, <code>kb.set_lang</code>, <code>plan.list</code>, <code>plan.undo</code>, <code>trash.list</code>,
-  <code>trash.restore</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>, <code>settings.save</code>,
-  <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>, <code>runtime.key_set</code>,
+  <code>trash.restore</code>, <code>trash.old</code>, <code>trash.empty_old</code>, <code>trash.remind</code>, <code>graph.names</code>, <code>job.status</code>, <code>view.load</code>, <code>view.act</code>, <code>settings.get</code>, <code>settings.save</code>,
+  <code>profile.get</code>, <code>profile.save</code>, <code>runtime.providers</code>, <code>runtime.provider_set</code>, <code>runtime.provider_remove</code>, <code>runtime.key_set</code>,
   <code>runtime.check</code>, <code>runtime.chat</code>, <code>runtime.answer</code>, <code>runtime.chat_events</code>, <code>runtime.chats</code>,
   <code>runtime.chat_get</code>, <code>setup.facts</code>, <code>setup.check</code>, <code>setup.plan</code>, <code>setup.apply</code>, <code>update.check</code>,
   <code>update.apply</code>, <code>kb.allow_folders</code>, <code>kb.analyze</code>, <code>runtime.serve</code>, <code>job.cancel</code>, <code>kb.pick_folder</code>,
-  <code>naming.survey</code>, <code>naming.apply</code>; AL12 added the three dialogue commands, AL2a added <code>kb.init</code>, <code>kb.scan</code>,
+  <code>naming.survey</code>, <code>naming.apply</code>, <code>doc.by_hand</code>, <code>doc.open</code>, <code>doc.get</code>, <code>doc.set_metadata</code>, <code>kb.check_new</code>, <code>logs.report</code>; AL12 added the three dialogue commands, AL2a added <code>kb.init</code>, <code>kb.scan</code>,
   <code>plan.undo</code>, <code>trash.list</code> and <code>trash.restore</code>, AL2b added <code>kb.set_lang</code>, <code>profile.*</code> and the four
   provider commands, AL5b added the three <code>setup.*</code>, Phase 39 <code>kb.analyze</code>, <code>runtime.serve</code> and <code>job.cancel</code> for the analysis on the
   dashboard, and <code>kb.pick_folder</code>, which takes no parameter: nothing from the page reaches its PowerShell
   script). <code>trash.purge</code> is not on it, and <code>plan.approve</code> and <code>policy.approve</code> are not
   either: an approval goes through <code>view.act</code>, from the view that showed what is approved. A <code>link</code>
   or <code>bridge</code> token cannot call it. A relative <code>path</code> or <code>kb</code> is refused, as on the IPC.</li>
-<li><strong>The window token is worth an app session.</strong> The page of the app's own window (2.3) holds a <code>link</code>
-  token of view <code>window</code> (12 hours, in <code>sessionStorage</code>, valid after a daemon restart). With it,
+<li><strong>The app can open a document (2.4).</strong> <code>doc.open</code> hands one document of the base to the system's
+  application: it is for the user only, and the path is confined to the base. A program or a script is
+  refused, by its extension (also the one a link leads to), by <code>PATHEXT</code> on Windows, and elsewhere by the
+  execute bit of a file with no extension. This is a deny list, so it cannot name every type that runs
+  something. No shell is used. Not proven on Windows.</li>
+<li><strong>The log can be passed on (2.4).</strong> telcontar's records in <code>daemon.log</code> hold no document name, folder or
+  content: an exception keeps its type and lines of code, its words only when they cannot come from a
+  document (quoted parts become <code>'...'</code>), and a base is named by its id
+  (<a href="../v2/specs/daemon-cli/#daemon-lifecycle">Daemon and CLI</a>). <code>logs.report</code> is for the user only, has no
+  MCP tool, gives only the <code>telcontar</code> loggers' warnings and errors, shows the home folder as <code>~</code>, and sends
+  nothing. Limits: a document name written without quotes in an internal or SQLite message would stay;
+  records of other libraries and <code>daemon.err</code> are not filtered, and the report leaves them out.</li>
+<li><strong>The window token renews the app session (BL57).</strong> Every app page holds a <code>link</code> token of view
+  <code>window</code> (30 days from its last renewal, in <code>sessionStorage</code>, valid after a daemon restart). With it and
+  no boot code, <code>POST /api/session</code> gives a new <code>app</code> token and a new window token; an open page does this
+  every minute, so it does not expire and goes on after a daemon restart on the same port. With it too,
   <code>POST /api/window</code> gives the address of the next launch, which holds a boot code. <code>app.show</code>, which
-  sends that address, refuses every <code>mcp:*</code> client and takes only an address of <code>app.link</code>.</li>
+  sends that address, refuses every <code>mcp:*</code> client and takes only an address of <code>app.link</code>. Why 30 days is
+  accepted: the token stays in the tab's <code>sessionStorage</code>, out of reach of other users, and a program of
+  the same user can already run <code>tct</code>. The <code>Host</code> and <code>Origin</code> checks are unchanged.</li>
+<li><strong>The window token goes only to a program that proves it knows it (BL57).</strong> An open page renews also
+  while no daemon runs, when another user of the machine can listen on its port. So before a renewal or
+  <code>/api/window</code>, the page sends <code>POST /api/prove {payload, nonce}</code> and expects an HMAC-SHA256 of the nonce
+  keyed by the token's signature. A program that only took the port gets the payload and a nonce, cannot
+  answer, and never receives the token. <code>/api/prove</code> needs no token and does not give the signature away.</li>
+<li><strong>Known limits of the window token.</strong> It cannot be revoked: a renewal leaves the older token valid to its
+  end, and a holder can renew it again and again, until the <code>link</code> key changes (the port was taken at a
+  daemon start). Not tested: the proof is not tied to the connection, so a program that keeps a page's
+  request open until the daemon is back on that port could pass the proof on.</li>
 <li><strong>Host and Origin.</strong> Every request needs the server's own <code>Host</code> (DNS rebinding). A write needs the
   page's own <code>Origin</code>, so another web page cannot post to it; a read takes no <code>Origin</code> or its own.
   The server listens on <code>127.0.0.1</code> only.</li>
@@ -2471,7 +2503,9 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   document a bundle still keeps never does, and a decision changed after the preview stops the
   apply. The approval holds for one run. A bundle validated in a form or view is what the user
   saw there, not the final plan. Every operation stays journaled, and <code>tct undo</code> reverts it; a
-  <code>trash</code> is a move to the trash folder, never a deletion.</li>
+  <code>trash</code> is a move to the trash folder, never a deletion. Since 2026-12-31 (user decision,
+  <a href="../v2/decisions/#adr-46-a-reviewed-bundle-acts-at-once">ADR-46</a>), a validation in a view also makes and
+  applies that plan itself (<code>bundle.apply</code>: a person, a form or a view; no MCP tool).</li>
 <li><strong>One gesture puts the default policy in force.</strong> Validating a taxonomy also approves a policy for
   it (carried over, else the default: quarantine of failed extractions only, no trash, placement from
   0.9, a 10 % control sample), so sure filings then run with no person. The consent is the
@@ -2494,11 +2528,9 @@ code (egress, sensitivity, search, analysis) are known and on purpose:</p>
   view) and no MCP tool calls it: the model gets only <code>bundle_review</code>, which is read-only. A
   validated bundle is what drives a decided plan (above), so the click is also the decision for
   the moves and archives it asks for.</li>
-<li><strong>Known limit: an accept does not pin the members.</strong> <code>bundle.decide</code> checks only that the bundle
-  is still <code>proposed</code>, not that its members and roles are those that were on the screen (a marked
-  shortcut in <code>bundle_decide</code>). A model that edits a proposed bundle through <code>bundle_upsert</code> while
-  the user has the review open could change what the click validates. The model cannot validate by
-  itself, and a plan from such a bundle still needs the decided-plan checks at preview and apply.</li>
+<li><strong>An accept pins the members.</strong> Each row of <code>bundle.review</code> has a digest of its members and roles
+  (<code>seen</code>), which the view sends back: <code>bundle.decide</code> does not validate a bundle that a model changed since,
+  so no file moves that was not on the screen. A caller that sends no <code>seen</code> is not checked.</li>
 <li><strong>Known limit: "sure" is a hint.</strong> A byte copy is judged by the content id, and a confident
   bundle by the model's own confidence. The sure rows come checked, so a user who clicks without
   reading validates them. For a client without MCP Apps, <code>bundle_review</code> puts a browser link in its
@@ -2567,9 +2599,18 @@ AL3c):</p>
 <li><strong>The app can create, scan, undo and restore, not purge.</strong> An app session (as the user) can now
   call <code>kb.init</code> and <code>kb.scan</code> (the "New base" form and "Scan now"), <code>plan.undo</code> and <code>trash.restore</code>
   (the journal screen). Each is journaled and reversible as from the CLI. <code>trash.purge</code> is still not
-  on the list: the one deletion stays in the terminal with its confirmation. This widens what a
+  on the list. This widens what a
   stolen <code>app</code> token can do (see the AL1 limit above), not what a model can: no <code>mcp:*</code> actor holds
   an <code>app</code> token.</li>
+<li><strong>The app can delete old trash for good (BL53).</strong> This is a user decision (2026-12-31,
+  <a href="../v2/decisions/#adr-47-the-app-may-empty-old-trash">ADR-47</a>): a reminder with a button, no automatic
+  deletion. The dashboard asks with the number of files, then <code>trash.empty_old</code> deletes the named batches
+  that are older than the base's <code>[trash] remind_days</code> (60 by default; 0: none). All of this is for the user
+  only, with no MCP tool.</li>
+<li><strong>The app deletes nothing younger than 30 days</strong> (<code>MIN_TRASH_DAYS</code>): a smaller <code>[trash] remind_days</code>, from
+  <code>kb.toml</code> (which travels with the folder) or from <code>trash.remind</code>, counts as 30. <strong>Known limit:</strong> a holder
+  of an <code>app</code> token can set the limit to 30 days, then delete every dated batch older than that, with no
+  question (the question is in the page).</li>
 <li><strong><code>kb_dashboard</code> is read-only.</strong> It calls <code>kb.status</code>; the dashboard page has no action, and its
   "Scan now" button exists only in the app, never in a conversation.</li>
 <li><strong>A chat turn is a paid turn that only the user starts.</strong> <code>runtime.chat</code> calls <code>require_user</code>
@@ -2603,8 +2644,8 @@ AL3c):</p>
   token can set a key or change the provider's <code>base_url</code> (<code>runtime.provider_set</code>), and so choose where
   the runtime sends document text, as it could already choose the egress mode with <code>settings.save</code>.
   Since 2026-12-24 <code>settings.save</code> changes the approval mode too.</li>
-<li><strong>The user-only commands stay user-only.</strong> <code>kb.set_lang</code>, <code>profile.save</code>, <code>runtime.provider_set</code>
-  and <code>runtime.key_set</code> call <code>require_user</code> (<code>approval_required</code> for any <code>mcp:*</code> actor), and no MCP
+<li><strong>The user-only commands stay user-only.</strong> <code>kb.set_lang</code>, <code>profile.save</code>, <code>runtime.provider_set</code>,
+  <code>runtime.provider_remove</code> and <code>runtime.key_set</code> call <code>require_user</code> (<code>approval_required</code> for any <code>mcp:*</code> actor), and no MCP
   tool exposes them: a model never changes a base's language or profile.</li>
 <li><strong>The profile is checked before it is written.</strong> <code>profile.save</code> runs the same checks as loading
   (header schema, <code>extends</code> a built-in with no cycle and a depth of at most 8, the merge, the
@@ -2885,7 +2926,7 @@ does with it next.</p>
 <td>Trash</td>
 <td><code>.tct/bin/</code>.</td>
 <td>No.</td>
-<td>Removed only by the user's <code>tct purge</code>.</td>
+<td>Removed only by the user: <code>tct purge</code>, or the app's button for old batches.</td>
 </tr>
 <tr>
 <td>Provider keys (embedded runtime only)</td>
@@ -2908,8 +2949,8 @@ does with it next.</p>
 <tr>
 <td>Logs</td>
 <td><code>TCT_HOME/daemon/daemon.log</code> (rotated, 1 MB × 3), <code>daemon.err</code>.</td>
-<td>No.</td>
-<td>Method, duration, error code and sizes only, never parameters or results; the web server logs no request.</td>
+<td>Only if the user copies the error text into a report (<code>logs.report</code>).</td>
+<td>Method, duration, error code and sizes, never parameters or results; the web server logs no request. Errors keep their lines of code, not the words that can come from a document (see "The log can be passed on" above).</td>
 </tr>
 <tr>
 <td>Embedded dialogue history</td>
@@ -2991,7 +3032,7 @@ does with it next.</p>
 <td>Never delete</td>
 <td>MEC-18, Q-10, ADR-10</td>
 <td><code>tests/core/test_no_delete.py</code>, <code>telcontar/core/commands/trash.py</code>, <code>telcontar/core/repository/purge.py</code></td>
-<td>Quarantine is a marker; trash moves to <code>.tct/bin/</code>. An AST test bans deletion APIs and <code>shutil.move</code> outside <code>purge.py</code> and <code>install/uninstall.py</code>. <code>trash.purge</code> is user-only, has no MCP tool and is not on <code>APP_METHODS</code>.</td>
+<td>Quarantine is a marker; trash moves to <code>.tct/bin/</code>. An AST test bans deletion APIs and <code>shutil.move</code> outside <code>purge.py</code> and <code>install/uninstall.py</code>. <code>trash.purge</code> is user-only, has no MCP tool and is not on <code>APP_METHODS</code>; the app has <code>trash.empty_old</code> (user-only, batches over the base's age limit only, section 8).</td>
 </tr>
 <tr>
 <td>4</td>
@@ -3047,7 +3088,7 @@ does with it next.</p>
 <td>Loopback web server and tokens</td>
 <td>DEP-02, APP-02</td>
 <td><code>telcontar/web/server.py</code>, <code>telcontar/core/views.py</code></td>
-<td>Binds <code>127.0.0.1</code> only, on a random port that is kept from one start to the next. Every request needs the server's own <code>Host</code>; a write needs the page's own <code>Origin</code>. Tokens are HMAC-SHA-256 with a key made per daemon process (the <code>link</code> key is kept with the port in <code>daemon/links.json</code>, for the user only), each bound to one scope: <code>link</code> and <code>bridge</code> (one view and object, 12 hours), <code>boot</code> (60 seconds, spent once), <code>app</code> (12 hours, bound to no base). <code>/api/call</code> accepts only the 37 <code>APP_METHODS</code> (no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash, and loads its images and fonts from <code>data:</code> only; any other response gets <code>default-src 'none'</code>), <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code> and <code>Cache-Control: no-store</code>. Bodies are JSON, at most 1 MiB. No cookie; no request is logged.</td>
+<td>Binds <code>127.0.0.1</code> only, on a random port that is kept from one start to the next. Every request needs the server's own <code>Host</code>; a write needs the page's own <code>Origin</code>. Tokens are HMAC-SHA-256 with a key made per daemon process (the <code>link</code> key is kept with the port in <code>daemon/links.json</code>, for the user only), each bound to one scope: <code>link</code> and <code>bridge</code> (one view and object, 12 hours), <code>boot</code> (60 seconds, spent once), <code>app</code> (bound to no base, 30 days from its last renewal). The app's window token (a <code>link</code> token of view <code>window</code>, 30 days) renews the <code>app</code> session. Before the page sends the window token, the server proves that it knows it (<code>/api/prove</code>). <code>/api/call</code> accepts only the commands of <code>APP_METHODS</code> (see <a href="../v2/specs/daemon-cli/#the-app-phase-37-al1">Daemon and CLI</a>; no purge, no direct approval). Responses carry a CSP (a page runs only its own inline scripts, by hash, and loads its images and fonts from <code>data:</code> only; any other response gets <code>default-src 'none'</code>), <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code> and <code>Cache-Control: no-store</code>. Bodies are JSON, at most 1 MiB. No cookie; no request is logged.</td>
 </tr>
 <tr>
 <td>12</td>
@@ -3112,7 +3153,7 @@ service, E elevation of privilege. Controls refer to 9.4.</p>
 <td>Another local user or process reaches the daemon (S, I)</td>
 <td>The bases, the IPC, the web server</td>
 <td>#10, #11</td>
-<td>Another OS user can reach the loopback port but holds no token. Same-user code is out of scope (it can connect to the IPC as <code>cli</code>). A boot URL seen within its 60 seconds (the browser's command line, a shared screen) opens a session. An <code>app</code> token in <code>sessionStorage</code> acts as the user for the 30 <code>APP_METHODS</code>: egress settings, provider and key, paid chat turns, answering forms (section 8). On macOS the socket mode is the only check (no <code>SO_PEERCRED</code>).</td>
+<td>Another OS user can reach the loopback port but holds no token. Same-user code is out of scope (it can connect to the IPC as <code>cli</code>). A boot URL seen within its 60 seconds (the browser's command line, a shared screen) opens a session. An <code>app</code> token in <code>sessionStorage</code> acts as the user for the commands of <code>APP_METHODS</code> (<a href="../v2/specs/daemon-cli/#the-app-phase-37-al1">Daemon and CLI</a>): egress settings, provider and key, paid chat turns, answering forms (section 8). The window token beside it renews it and cannot be revoked; the page sends it only after a proof that a program which merely took the port cannot give (limits in section 8). On macOS the socket mode is the only check (no <code>SO_PEERCRED</code>).</td>
 </tr>
 <tr>
 <td>T4</td>
@@ -3161,7 +3202,7 @@ service, E elevation of privilege. Controls refer to 9.4.</p>
 <td>Loss or overwrite of the user's documents (T, D)</td>
 <td>The user's documents</td>
 <td>#1 to #4</td>
-<td>Where <code>renameat2</code> is missing (macOS, musl, some network or FUSE file systems), a move checks then renames, which leaves a short race window. The user's <code>tct purge</code> empties the trash for good. A runtime's own file or shell tools act outside telcontar.</td>
+<td>Where <code>renameat2</code> is missing (macOS, musl, some network or FUSE file systems), a move checks then renames, which leaves a short race window. The user's purge (<code>tct purge</code>, or the app's button for old batches) empties the trash for good. A runtime's own file or shell tools act outside telcontar.</td>
 </tr>
 </tbody>
 </table>

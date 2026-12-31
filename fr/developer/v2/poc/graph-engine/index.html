@@ -3068,8 +3068,7 @@ Neo4j Labs project. Can it hold the graph projection instead of LadybugDB, and w
 </tbody>
 </table>
 <p>The in-memory model fits ADR-09: the graph is a projection rebuilt from <code>.tct/records/</code>. Its cost
-is memory, per open base, in the daemon. The extra surfaces do not serve telcontar. <code>relate serve
---mcp</code> is a generic Cypher endpoint without telcontar's guardrails: never expose it beside our
+is memory, per open base, in the daemon. The extra surfaces do not serve telcontar. <code>relate serve --mcp</code> is a generic Cypher endpoint without telcontar's guardrails: never expose it beside our
 MCP server. The Markdown-folder store overlaps <code>.tct/records/</code>, which stays the source of truth.
 A pull and push with Neo4j could be an after-2.0 export.</p>
 <h3 id="protocol">Protocol<a class="headerlink" href="#protocol" title="Permanent link">&para;</a></h3>
@@ -3433,8 +3432,7 @@ each kill.</p>
 <li><strong>Rebuild grows faster than size</strong>: 11 s on M, 61 s on L.</li>
 </ol>
 <h3 id="windows-arm64-2026-12-05">Windows ARM64 (2026-12-05)<a class="headerlink" href="#windows-arm64-2026-12-05" title="Permanent link">&para;</a></h3>
-<p>The maintainer's laptop for gate G0 runs Windows on ARM64, and <code>uv sync --project
-spikes/graph-engine</code> fails there. Run
+<p>The maintainer's laptop for gate G0 runs Windows on ARM64, and <code>uv sync --project spikes/graph-engine</code> fails there. Run
 <a href="https://github.com/reboulip/telcontar/actions/runs/47552289772">47552289772</a>
 (<code>poc-win-arm64.yml</code>, GitHub's <code>windows-11-arm</code> runner) checks both engines natively.</p>
 <table>

@@ -2297,20 +2297,17 @@ The daemon is not needed.</p>
 </tbody>
 </table>
 <ul>
-<li><strong>Claude Desktop</strong> has its file in <code>Claude</code> under the app-data folder (macOS <code>~/Library/Application
-  Support</code>, Windows <code>%APPDATA%</code>, Linux <code>~/.config</code>). The Windows Store build reads
+<li><strong>Claude Desktop</strong> has its file in <code>Claude</code> under the app-data folder (macOS <code>~/Library/Application Support</code>, Windows <code>%APPDATA%</code>, Linux <code>~/.config</code>). The Windows Store build reads
   <code>%LOCALAPPDATA%\Claude-Data\claude_*</code>, or <code>Packages\Claude_*\LocalCache\Roaming\Claude</code>; install writes
   there when it exists.</li>
 <li><strong>opencode:</strong> a file whose <code>mcp</code> holds entries of the old format and no <code>servers</code> keeps
   <code>mcp.telcontar</code>, without <code>protocol</code>.</li>
 <li><strong>Command.</strong> The entry holds the full path of the <code>tct</code> that runs the install, or the value of
   <code>--command</code>: a runtime started outside a terminal does not always find <code>tct</code> on its <code>PATH</code>.</li>
-<li><strong>Backup.</strong> Before a change, the file is copied to <code>TCT_HOME/install/backups/&lt;runtime&gt;-&lt;UTC
-  stamp&gt;.bak</code>.</li>
+<li><strong>Backup.</strong> Before a change, the file is copied to <code>TCT_HOME/install/backups/&lt;runtime&gt;-&lt;UTC stamp&gt;.bak</code>.</li>
 <li><strong>JSON files</strong> are parsed and written again with the other keys kept. A file with comments is left
   alone, and the entry is printed to paste.</li>
-<li><strong>Text files</strong> (Hermes, Vibe): the block sits between <code># &gt;&gt;&gt; telcontar (tct install) &gt;&gt;&gt;</code> and <code># &lt;&lt;&lt;
-  telcontar &lt;&lt;&lt;</code>. A Hermes file that already has a <code>mcp_servers:</code> key is not edited: the entry is
+<li><strong>Text files</strong> (Hermes, Vibe): the block sits between <code># &gt;&gt;&gt; telcontar (tct install) &gt;&gt;&gt;</code> and <code># &lt;&lt;&lt; telcontar &lt;&lt;&lt;</code>. A Hermes file that already has a <code>mcp_servers:</code> key is not edited: the entry is
   printed.</li>
 <li><strong>Skills.</strong> The skills of the package (<code>telcontar/plugin/skills/*/SKILL.md</code>, today <code>tct-check</code>, <code>tct-analyse-document</code>, <code>tct-discover</code>, <code>tct-dialogue</code>, <code>tct-taxonomy</code> and <code>tct-ventilate</code>)
   are copied to <code>~/.claude/skills</code>, <code>~/.config/opencode/skills</code> and <code>~/.hermes/skills</code>. Claude
@@ -2498,7 +2495,8 @@ file and its build provenance attestation. SmartScreen can warn at the first lau
 <li><strong>Bundle.</strong> PyInstaller one-dir (<code>packaging/windows/telcontar.spec</code>), one console program <code>tct.exe</code>. It
   holds the <code>[local]</code> extra, the skills and the web views. LadybugDB is left out.</li>
 <li><strong>Python 3.14</strong> in both, the newest version with ONNX Runtime wheels. The icon is
-  <code>packaging/windows/telcontar.ico</code>, drawn from <code>docs/assets/favicon.svg</code>.</li>
+  <code>packaging/windows/telcontar.ico</code>, drawn from <code>docs/assets/favicon.svg</code> up to 48 px
+  and from <code>docs/assets/logo.svg</code> above.</li>
 <li><strong>ARM64</strong> uses a uv-managed Python, and fails unless Python itself is ARM64. uv builds <code>relate-db</code>
   there from the sdist whose hash <code>uv.lock</code> pins.</li>
 <li><strong>Files:</strong> <code>telcontar-&lt;pep440&gt;-windows-&lt;x64|arm64&gt;.zip</code>, <code>.msi</code> and <code>.mcpb</code>, each with a <code>.sha256</code> and
@@ -2576,8 +2574,7 @@ proprietary component, GitHub-hosted runners, MFA, announced system changes, and
 <li><strong>Take back.</strong> <code>tct uninstall &lt;target&gt;</code> removes exactly what the manifest says that this target added.</li>
 <li><strong>Never touched:</strong> the user's documents, the <code>.tct/</code> folder of every base with its trash, and the root
   <code>README.md</code> sheets. The output says how to remove the memory of a base by hand.</li>
-<li><strong>Packages.</strong> The MSI has an entry in the Windows "Apps", and its uninstall runs <code>tct uninstall --all
-  --keep-data</code>. An MSIX could not run code at uninstall, so the user would have to remove the
+<li><strong>Packages.</strong> The MSI has an entry in the Windows "Apps", and its uninstall runs <code>tct uninstall --all --keep-data</code>. An MSIX could not run code at uninstall, so the user would have to remove the
   integrations first.</li>
 <li><strong>PyPI installs:</strong> <code>tct uninstall --all</code>, then <code>uv tool uninstall telcontar</code>.</li>
 </ul>

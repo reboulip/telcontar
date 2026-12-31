@@ -1405,6 +1405,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sheet_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sheet_review
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2833,8 +2844,7 @@ first.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>kb?</code>, <code>path?</code> (a folder), <code>state?</code> (a list), <code>type?</code>.</li>
 <li><strong>Annotations:</strong> read-only, idempotent.</li>
-<li><strong>Result:</strong> <code>{v, kb, filters, last_scan, jobs, documents, files, knowledge, reliability,
-  suggestions, readme, readme_hint}</code>.</li>
+<li><strong>Result:</strong> <code>{v, kb, filters, last_scan, jobs, documents, files, knowledge, reliability, suggestions, readme, readme_hint}</code>.</li>
 </ul>
 <h3 id="kb_dashboard"><code>kb_dashboard</code><a class="headerlink" href="#kb_dashboard" title="Permanent link">&para;</a></h3>
 <p>Show the base's dashboard to the user, as a page (view <code>ui://tct/dashboard</code>). Only when the user asks
@@ -2967,8 +2977,7 @@ while the state is <code>queued</code> or <code>running</code>.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>job_id</code>.</li>
 <li><strong>Annotations:</strong> read-only, idempotent. No <code>kb</code>.</li>
-<li><strong>Result:</strong> <code>{job_id, kind, kb, state, progress, result, error, created_at, started_at,
-  ended_at}</code>.</li>
+<li><strong>Result:</strong> <code>{job_id, kind, kb, state, progress, result, error, created_at, started_at, ended_at}</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#jobs-and-tasks">Jobs and tasks</a>.</li>
 </ul>
 <h3 id="job_cancel"><code>job_cancel</code><a class="headerlink" href="#job_cancel" title="Permanent link">&para;</a></h3>
@@ -3007,8 +3016,7 @@ client without views, and the model calls <code>plan_wait</code>.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>plan_id</code>, <code>limit?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations:</strong> write, idempotent (it stores the preview and the token). Opens a view.</li>
-<li><strong>Result:</strong> <code>{plan_id, revision, state, confirm_token, ok, counts, changes, checks, truncated,
-  approval, …}</code>.</li>
+<li><strong>Result:</strong> <code>{plan_id, revision, state, confirm_token, ok, counts, changes, checks, truncated, approval, …}</code>.</li>
 </ul>
 <h3 id="plan_wait"><code>plan_wait</code><a class="headerlink" href="#plan_wait" title="Permanent link">&para;</a></h3>
 <p>Right after <code>plan_preview</code>, wait until the user approves or rejects the plan in the view or at the
@@ -3047,7 +3055,8 @@ fragments to read (<code>doc_text</code>) and fields to write (<code>doc_set_met
 </ul>
 <h3 id="search"><code>search</code><a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
 <p>Full-text search, best first: field values, fragments, notes, concepts, entities and knowledge units.
-A fragment hit gives its id and locator, not its text: read it with <code>doc_text</code>. A hit with
+Word endings do not matter ("contract" finds "contracts"). A hit shows the passage around the words,
+unless the egress policy keeps it back: read more with <code>doc_text</code>. A hit with
 <code>superseded_by</code> set, or a unit not <code>in_force</code>, is history.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>query</code> (1 to 500 characters), <code>limit?</code> (default 20), <code>mode?</code> (<code>all</code> or <code>any</code>),
@@ -3107,22 +3116,31 @@ sample with the reason for each pick. A round not saved is given again. Skill: <
 <ul>
 <li><strong>Inputs:</strong> <code>session_id?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations:</strong> write, idempotent.</li>
-<li><strong>Result:</strong> <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop,
-  sheet_version}</code>.</li>
+<li><strong>Result:</strong> <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}</code>; <code>comments</code> is what the user asked to write again in the sheet.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery tools</a>.</li>
 </ul>
 <h3 id="discovery_save"><code>discovery_save</code><a class="headerlink" href="#discovery_save" title="Permanent link">&para;</a></h3>
 <p>Save a discovery round: the documents read or skipped, the hypotheses and the sheet sections. The
-sheet shows in the base's <code>README.md</code>, between the tct markers. <code>close</code> ends the session and confirms
-nothing.</p>
+sheet shows in the base's <code>README.md</code>, between the tct markers. It tells a person or an agent how to
+use the base, in the sections <code>purpose</code>, <code>where_to_find</code>, <code>reference_documents</code>, <code>naming</code>, <code>careful</code>,
+<code>key_concepts</code> and <code>main_actors</code>; a section with no text is left out. <code>close</code> ends the session and
+confirms nothing.</p>
 <ul>
 <li><strong>Inputs:</strong> <code>session_id</code>, <code>read?</code>, <code>skipped?</code>, <code>hypotheses?</code>, <code>sections?</code>, <code>close?</code>, <code>reason?</code>,
   <code>kb?</code>.</li>
 <li><strong>Annotations:</strong> write, idempotent.</li>
 <li><strong>User:</strong> send <code>confirmed</code> only for an item the user just confirmed in this conversation. A
   confirmed section is never overwritten by a hypothesis.</li>
-<li><strong>Result:</strong> <code>{session_id, round, read, skipped, hypotheses, sections, dropped, readme,
-  readme_hint, sheet_version, stop}</code>.</li>
+<li><strong>Result:</strong> <code>{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}</code>.</li>
+<li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery tools</a>.</li>
+</ul>
+<h3 id="sheet_review"><code>sheet_review</code><a class="headerlink" href="#sheet_review" title="Permanent link">&para;</a></h3>
+<p>Once the sheet is written: open the identity sheet (<code>ui://tct/review</code>), where the user accepts each
+section or says what to write again.</p>
+<ul>
+<li><strong>Inputs:</strong> <code>kb?</code>.</li>
+<li><strong>Annotations:</strong> read-only, idempotent. Opens a view.</li>
+<li><strong>Result:</strong> <code>{text, version, sections, readme, pending_edits}</code>; a section can carry a <code>comment</code>.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery tools</a>.</li>
 </ul>
 <h2 id="taxonomy-placement-and-policy">Taxonomy, placement and policy<a class="headerlink" href="#taxonomy-placement-and-policy" title="Permanent link">&para;</a></h2>
@@ -3207,8 +3225,7 @@ documents whose fields are missing or not sure enough keep their name.</p>
 <li><strong>User:</strong> no question: the approval of the convention is the decision. When the approval mode of the
   user or of the base asks for each plan, <code>approval_required</code> is true and the plan waits: <code>plan_preview</code>,
   then <code>plan_apply</code>. With no approved convention, the tool refuses (<code>no_naming_convention</code>).</li>
-<li><strong>Result:</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required,
-  state, job_id}</code>. Follow <code>job_id</code> with <code>job_status</code>. The user can undo the renames.</li>
+<li><strong>Result:</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required, state, job_id}</code>. Follow <code>job_id</code> with <code>job_status</code>. The user can undo the renames.</li>
 <li><strong>Spec:</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
 <h2 id="bundles-and-registers">Bundles and registers<a class="headerlink" href="#bundles-and-registers" title="Permanent link">&para;</a></h2>
@@ -3279,6 +3296,10 @@ force, copies, successor, and what the model already proposed.</p>
 <p>State what each document is still worth (0 to 1) and one sentence why. The server derives the
 disposition: <code>reference</code>, <code>useful</code>, <code>contextual</code> or <code>no_value</code>. A document that holds a decision in
 force never becomes <code>no_value</code>. Nothing moves.</p>
+<p>The model asks in this order and stops at the first yes: will it be opened again, or does it prove a
+commitment or a decision (keep, about 0.9 or 0.6)? Is its phase over, its result recorded elsewhere,
+with details found nowhere else (archive, about 0.35)? Does it hold nothing of its own (trash, about
+0.05)?</p>
 <ul>
 <li><strong>Inputs:</strong> <code>items</code>, <code>model?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations:</strong> write, idempotent.</li>

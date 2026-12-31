@@ -2102,8 +2102,8 @@
 <h1 id="performance-backlog-after-20">Performance backlog (after 2.0)<a class="headerlink" href="#performance-backlog-after-20" title="Permanent link">&para;</a></h1>
 <p>This page holds the performance work that was put off until after 2.0, with what is needed to start it:
 the measurements, the target, the steps, the risks and the tests that say it is done. Steps 1 to 3 of P1
-are built (2.1); the rest of this page is not. The user decided the order on 2026-12-22: the two cheap
-steps before 2.0, the change of architecture after.</p>
+(2.1) and P2 (2.4) are built; the rest of this page is not. The user decided the order on 2026-12-22: the two
+cheap steps before 2.0, the change of architecture after.</p>
 <p><strong>Done before 2.0:</strong> the index follows only what changed, one write per record, one read of the taxonomy
 per plan (<a href="../specs/repository/#local-state">Repository</a>), and fast readers in a process of their own
 (<a href="../decisions/#adr-42-files-are-parsed-in-a-reader-process">ADR-42</a>).</p>
@@ -2233,6 +2233,10 @@ core modules each one needs, before Typer reads the arguments.</p>
    the command name. A test must compare the full command tree with what the short path finds.</li>
 </ol>
 <p><strong>Done when</strong> <code>tct status</code> starts in under 0.45 s on the machine above, and the CLI tests pass unchanged.</p>
+<p><strong>As built (2.4).</strong> <code>cli/main.py</code> imports only the module that <code>commands.module_of()</code> names for the first
+argument (<code>uninstall</code> is in the module <code>install</code>). With no argument, an option first or an unknown name, it
+imports every module, as before. Measured: <code>tct status --help</code>, median 0.603 s against 0.843 s before, on a
+busy Linux container. A real command on a quiet machine was not measured yet.</p>
 <h2 id="p3-the-mcp-server-inside-the-daemon">P3 — The MCP server inside the daemon<a class="headerlink" href="#p3-the-mcp-server-inside-the-daemon" title="Permanent link">&para;</a></h2>
 <p>The large one. It changes <a href="../decisions/#adr-06-a-local-daemon-owns-the-knowledge-bases-q-06-arch-05">ADR-06</a>'s
 picture, so <strong>write its ADR first</strong>.</p>

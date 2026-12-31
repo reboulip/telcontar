@@ -2335,8 +2335,11 @@ their original paths.</p>
 </tr>
 </tbody>
 </table>
-<p><code>tct purge</code> is the only deletion in telcontar. No AI tool can undo, restore or purge, and the app
-has no purge button.</p>
+<p>When files have been in the trash for more than 60 days, the app's <strong>Dashboard</strong> says so. <strong>Empty…</strong> asks
+you first, then deletes them for good. Change the delay, or turn the reminder off, in the app's
+<strong>Settings</strong>. Nothing is deleted by itself.</p>
+<p>These two purges, yours in the terminal or in the app, are the only deletion of documents in telcontar.
+No AI tool can undo, restore or purge.</p>
 <h2 id="who-decides">Who decides<a class="headerlink" href="#who-decides" title="Permanent link">&para;</a></h2>
 <p>The model proposes; you decide. Some acts need <strong>you</strong>, in a terminal, in the app, or in a form or
 view that your AI runtime shows you: approving or rejecting a plan, undoing, restoring, purging,
@@ -2349,7 +2352,8 @@ just said in the chat. A headless run of the built-in runtime can never do it.</
 writer per base, so two clients never write at once.</p>
 <ul>
 <li>It starts when a client needs it and stops after 15 minutes with no client and no job
-  (<code>[daemon] idle_timeout</code>).</li>
+  (<code>[daemon] idle_timeout</code>). An open app window is a client: the app does not expire while it is open,
+  and the time your computer sleeps does not count.</li>
 <li>Long work (a scan, an analysis, applying a plan) runs as a <strong>job</strong>. A job that a crash or a stop
   interrupts resumes when its base opens again, if its kind can resume (a scan can).</li>
 <li>It has no network port. Clients reach it through a named pipe (Windows) or a Unix socket that
@@ -2401,6 +2405,9 @@ access) and has no more rights than any other AI client.</p>
 <li><code>tct analyze --run</code> and <code>tct ventilate --llm</code> run it headless, one document at a time. They show
   the estimate and ask first (<code>--yes</code> for a scheduled task). A run stops at twice the estimate, or
   at the base's <code>cap_tokens</code>.</li>
+<li>When your model provider limits the rate of requests, telcontar waits and tries again (up to five
+  minutes for one request), and the app says so; you can press <strong>Stop</strong>. If the limit lasts, try again
+  later: in a conversation, say "go on"; run an analysis again.</li>
 </ul>
 
 

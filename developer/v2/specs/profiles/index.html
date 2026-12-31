@@ -2190,8 +2190,7 @@ generated from the model, and a test fails when the two differ.</p>
 <code>kb.toml</code>), which can extend a built-in one. <code>kb.init</code> accepts only a built-in id.</p>
 <h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Validation.</strong> A profile is checked at each load. The error <code>profile_validation</code> gives <code>{profile,
-  errors}</code>; each error is <code>{pointer, message}</code>, with an RFC 6901 pointer into the header, and <code>line</code> and
+<li><strong>Validation.</strong> A profile is checked at each load. The error <code>profile_validation</code> gives <code>{profile, errors}</code>; each error is <code>{pointer, message}</code>, with an RFC 6901 pointer into the header, and <code>line</code> and
   <code>column</code> for a YAML error. At most 50 errors are kept.</li>
 <li><strong>Limits.</strong> 1 MiB per file. A BOM and CRLF are accepted. YAML anchors and aliases are refused.</li>
 <li>
@@ -2340,8 +2339,7 @@ No tool saves a profile: the user does, in the app.</p>
   (<a href="../app-runtime/#dialogue">App &amp; runtime</a>). In another client, the user gets the draft and saves it with
   the editor of <code>tct app</code>. Only the user saves.</li>
 <li>Documents already analysed keep their values. To read them again: <code>analyze</code> with
-  <code>{"reproduce_by": "*tct-analyse-document@*"}</code>, or <code>tct analyze --reproduce-by
-  "*tct-analyse-document@*" --run</code>; every field is redone, so the assistant gives the estimate and asks
+  <code>{"reproduce_by": "*tct-analyse-document@*"}</code>, or <code>tct analyze --reproduce-by "*tct-analyse-document@*" --run</code>; every field is redone, so the assistant gives the estimate and asks
   first.</li>
 </ul>
 <h2 id="acceptance-criteria">Acceptance criteria<a class="headerlink" href="#acceptance-criteria" title="Permanent link">&para;</a></h2>

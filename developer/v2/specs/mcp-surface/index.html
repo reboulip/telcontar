@@ -1744,6 +1744,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sheet_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sheet_review
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2789,6 +2800,12 @@ import alone takes 0.95 s. The budget of 1.5 s is therefore missed at the median
 <td><a href="#discovery-tools">Discovery tools</a></td>
 </tr>
 <tr>
+<td><code>sheet_review</code></td>
+<td>Let the user validate the identity sheet</td>
+<td>read, view</td>
+<td><a href="#sheet_review">Discovery tools</a></td>
+</tr>
+<tr>
 <td><code>taxonomy_save</code></td>
 <td>Save or validate a taxonomy</td>
 <td>write, idempotent, view</td>
@@ -2887,8 +2904,7 @@ local), the core also does this:</p>
 </ol>
 <p>A refusal is <code>egress_blocked</code> with <code>data.reason</code>. It is computed on each call and never stored on the
 document. Local reads log nothing and get the raw text.</p>
-<p><strong><code>kb_duplicates</code></strong> returns <code>{groups, files, extra}</code>. A group is <code>{content_id, canonical {doc_id,
-path}, copies [{doc_id, path}], paths}</code>. <code>extra</code> counts the copies beyond the canonical ones, which a
+<p><strong><code>kb_duplicates</code></strong> returns <code>{groups, files, extra}</code>. A group is <code>{content_id, canonical {doc_id, path}, copies [{doc_id, path}], paths}</code>. <code>extra</code> counts the copies beyond the canonical ones, which a
 cleanup would trash. It backs the <a href="../workflows/#health-check-tct-check-prompt-check">health check</a>.</p>
 <p><strong><code>doc_set_state</code></strong> does not offer <code>stale</code>: telcontar derives it. The <code>reason</code> of a write (at most 500
 characters) is kept in the history.</p>
@@ -3002,9 +3018,7 @@ model; the resource is the other one. It returns
 <code>{view, content}</code>, where <code>content</code> is the JSON of <code>tct://kb/&lt;view&gt;</code>. The views are <code>profile</code>,
 <code>taxonomy</code>, <code>readme</code>, <code>glossary</code>, <code>memory</code>, <code>check</code> and <code>policy</code>; the status and the log have
 <code>kb_status</code> and <code>kb_log</code>. The server instructions, the prompts and the skills name it.</p>
-<p><strong><code>tct://kb/profile</code></strong> is the <code>schema_ref</code> of an analysis worklist: <code>{id, version, label,
-document_types [{id, label}], fields [{name, required, importance, evidence_required, version, label,
-description}], concept_types, ku_types, roles, body}</code>. <code>ku_types</code> holds the common types and the
+<p><strong><code>tct://kb/profile</code></strong> is the <code>schema_ref</code> of an analysis worklist: <code>{id, version, label, document_types [{id, label}], fields [{name, required, importance, evidence_required, version, label, description}], concept_types, ku_types, roles, body}</code>. <code>ku_types</code> holds the common types and the
 profile's own. <code>concept_types</code> is empty when the profile defines none. It is the user's profile, not
 document content, so it carries no untrusted-content delimiter.</p>
 <p><strong><code>tct://kb/glossary</code> and <code>tct://concept/{concept}</code></strong> read records only, so they work on a read-only
@@ -3146,7 +3160,7 @@ the resource.</p>
 </tr>
 <tr>
 <td><code>tct-discover</code></td>
-<td><code>discovery_sample</code>; <code>doc_text</code> on each pick; <code>discovery_save</code>; repeat; ask which sections the user confirms; close</td>
+<td><code>discovery_sample</code>; <code>doc_text</code> on each pick; <code>discovery_save</code>; repeat; <code>sheet_review</code>; write again what the user comments on; close</td>
 <td>read only what the sample names; save hypotheses only; never edit <code>README.md</code></td>
 </tr>
 <tr>
@@ -3166,7 +3180,7 @@ the resource.</p>
 </tr>
 <tr>
 <td><code>tct-bundles</code></td>
-<td><code>bundle_candidates</code>; read each real group; <code>bundle_upsert</code>; declare clashes with <code>ku_upsert</code>; the user validates (<code>bundle_review</code>) and settles; act by plan (<code>trash</code> for <code>duplicate</code> members, reason <code>bundle_duplicate</code>; <code>archive</code> for <code>superseded</code> ones)</td>
+<td><code>bundle_candidates</code>; read each real group; <code>bundle_upsert</code>; declare clashes with <code>ku_upsert</code>; the user validates (<code>bundle_review</code>) and settles; a validation in a view moves the files itself (<code>bundle.apply</code>), else act by plan (<code>trash</code> for <code>duplicate</code> members, reason <code>bundle_duplicate</code>; <code>archive</code> for <code>superseded</code> ones)</td>
 <td>a candidate group is a guess: read before saying</td>
 </tr>
 <tr>
@@ -3375,18 +3389,15 @@ optional; without it, every live document that is not current is taken.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Job result:</strong> <code>{worklist_id, depth, estimate, batches, items, counts, local_cpu_minutes, warnings,
-schema_ref}</code>. <code>worklist_id</code> is <code>wl-&lt;job_id&gt;</code>; <code>schema_ref</code> is <code>tct://kb/profile</code> (or <code>kb_read</code>
+<p><strong>Job result:</strong> <code>{worklist_id, depth, estimate, batches, items, counts, local_cpu_minutes, warnings, schema_ref}</code>. <code>worklist_id</code> is <code>wl-&lt;job_id&gt;</code>; <code>schema_ref</code> is <code>tct://kb/profile</code> (or <code>kb_read</code>
 with the view <code>profile</code>). <code>counts</code> is
 <code>{current, blocked, skipped, failed}</code>, plus <code>duplicate</code> for the documents with the same content as an
 item, whose fields they share.</p>
 <p><strong>Batch:</strong> <code>{worklist_id, depth, source, producer, schema_ref, items, tokens, remaining, graph_step}</code>.</p>
 <ul>
-<li>An item is <code>{doc_id, path, content_id, fragments [{fragment_id, locator, tokens}], fields,
-  previous}</code>. Whole items are served, up to <code>batch_tokens</code>, at least one. Empty <code>items</code> means that
+<li>An item is <code>{doc_id, path, content_id, fragments [{fragment_id, locator, tokens}], fields, previous}</code>. Whole items are served, up to <code>batch_tokens</code>, at least one. Empty <code>items</code> means that
   everything was served.</li>
-<li><code>source</code> is <code>excerpt</code> at <code>L2</code> and <code>fulltext</code> at <code>L3</code>. <code>producer</code> is <code>&lt;model&gt; /
-  tct-analyse-document@1</code>.</li>
+<li><code>source</code> is <code>excerpt</code> at <code>L2</code> and <code>fulltext</code> at <code>L3</code>. <code>producer</code> is <code>&lt;model&gt; / tct-analyse-document@1</code>.</li>
 <li><code>graph_step</code> is set on an <code>L3</code> batch. It tells the runtime to record the knowledge of each item: the
   fields alone make a document <code>L3</code>, and an <code>L3</code> document is not served again.</li>
 </ul>
@@ -3491,8 +3502,7 @@ of a <code>Bundle</code>, <code>evidence</code> of a relation. <strong>Known lim
 <p>It opens the subgraph view on the nodes an answer cited (<code>graph.subgraph</code>). The model calls it once per
 answer. <code>ids</code> is 1 to 50 ids of at most 200 characters; the tool turns them into a <code>seed</code> (base64url of
 a JSON list, at most 8 KB), which travels in the view link. Two fixed queries read the cited nodes and
-their direct neighbours, at most 200 rows. The result is <code>{seed, engine, seeds, nodes, relations,
-truncated}</code>. Local-only mode filters it as above.</p>
+their direct neighbours, at most 200 rows. The result is <code>{seed, engine, seeds, nodes, relations, truncated}</code>. Local-only mode filters it as above.</p>
 <h3 id="graph_upsert"><code>graph_upsert</code><a class="headerlink" href="#graph_upsert" title="Permanent link">&para;</a></h3>
 <p>It adds or updates nodes and relations (<code>graph.upsert</code>), at most 500 items in all.</p>
 <table>
@@ -3545,8 +3555,7 @@ otherwise <code>approval_required</code> with <code>person_needed</code>:</p>
 <li>a merge below a confidence of 0.8, or of a node that a person validated;</li>
 <li>undoing a merge that a person made.</li>
 </ul>
-<p>A model does not change a validated node or relation, nor a relation the user rejected (<code>changed:
-false</code>). A chat relay does, but only for an item that itself raises trust.</p>
+<p>A model does not change a validated node or relation, nor a relation the user rejected (<code>changed: false</code>). A chat relay does, but only for an item that itself raises trust.</p>
 <p><strong>Writes.</strong> The items go to the records (<code>graph/*.jsonl</code>), then to the graph if it is open. The call
 never opens or rebuilds the graph: the next read does. One <code>graph.upsert</code> history event lists the ids
 that changed, the <code>reason</code>, and <code>via</code> when trust was raised.</p>
@@ -3554,11 +3563,9 @@ that changed, the <code>reason</code>, and <code>via</code> when trust was raise
 <p>It records knowledge units and declares contradictions (<code>ku.upsert</code>): at most 50 units and 20
 contradictions. The rules are in <a href="../knowledge-model/#knowledge-units-mec-11-q-08">Knowledge model</a>.</p>
 <ul>
-<li>A unit is <code>{id?, type, statement, rationale?, date?, fragment, quote?, source, producer, confidence,
-  about, replaces?, status}</code>. <code>source</code> is <code>excerpt</code>, <code>fulltext</code> or <code>local_llm</code>; <code>status</code> is <code>proposed</code>
+<li>A unit is <code>{id?, type, statement, rationale?, date?, fragment, quote?, source, producer, confidence, about, replaces?, status}</code>. <code>source</code> is <code>excerpt</code>, <code>fulltext</code> or <code>local_llm</code>; <code>status</code> is <code>proposed</code>
   or <code>rejected</code>; <code>type</code> is one of the profile's <code>ku_types</code>.</li>
-<li>A contradiction is <code>{ku_a, ku_b, why, evidence?, proposed_rule?, proposed_winner?, confidence,
-  producer}</code>. The model only declares it. The user resolves it.</li>
+<li>A contradiction is <code>{ku_a, ku_b, why, evidence?, proposed_rule?, proposed_winner?, confidence, producer}</code>. The model only declares it. The user resolves it.</li>
 <li>No form, because nothing here raises trust: a model never validates a unit, and rejecting one only
   hides a proposal. A model does not change a unit that a person set.</li>
 <li>The result carries ids, flags and validity, no text.</li>
@@ -3580,9 +3587,8 @@ the base, or opens one. A round that was not saved is given again, with <code>re
   first), <code>pivot</code> (the file with the most copies), <code>outlier</code> (the rarest extension), then <code>fill</code> (turn
   by turn over the zones, the least read first). Ties go by path, so the draw is deterministic. There
   is no pick by date: no date is known before the analysis.</li>
-<li><strong>Result:</strong> <code>{session_id, round, resumed, picks [{doc_id, path, zone, reason, detail, state}],
-  population, zones [{zone, documents, read}], hypotheses [{id, about, statement, status, confidence}],
-  stop, sheet_version}</code>.</li>
+<li><strong>Result:</strong> <code>{session_id, round, resumed, picks [{doc_id, path, zone, reason, detail, state}], population, zones [{zone, documents, read}], hypotheses [{id, about, statement, status, confidence}], stop, sheet_version, comments [{name, comment}]}</code>. <code>comments</code> is what the user asked to write again in the
+  sheet.</li>
 </ul>
 <p><strong>Stop state,</strong> computed at each call:</p>
 <table>
@@ -3618,8 +3624,12 @@ At most 50 hypotheses, 10 sections, 50 <code>read</code> ids and 50 <code>skippe
 <li><strong>A hypothesis</strong> is <code>{id?, about, statement, status, confidence, evidence, source, producer}</code>. <code>about</code>
   is a section name or <code>zone:&lt;folder&gt;</code>. <code>statement</code> has at most 500 characters. <code>status</code> is
   <code>hypothesis</code>, <code>refuted</code> or <code>confirmed</code>.</li>
-<li><strong>A section</strong> is <code>{name, text, status, source, producer}</code>. <code>name</code> is one of the ten sheet sections.
-  <code>text</code> has at most 4,000 characters and no <code>tct:</code> marker. <code>status</code> is <code>hypothesis</code> or <code>confirmed</code>.</li>
+<li><strong>A section</strong> is <code>{name, text, status, source, producer}</code>. <code>name</code> is <code>purpose</code>, <code>where_to_find</code>,
+  <code>reference_documents</code>, <code>naming</code>, <code>careful</code>, <code>key_concepts</code> or <code>main_actors</code> (the tool description says what
+  goes in each), or one of the older names of an <a href="../repository/#base-identity-sheet-readmemd">earlier sheet</a>.
+  <code>text</code> has at most 4,000 characters and no <code>tct:</code> marker; empty, the section is left out of the README.
+  <code>status</code> is <code>hypothesis</code> or <code>confirmed</code>. A model that sends the same words keeps the user's comment; new
+  words clear it.</li>
 <li><strong>Validation first:</strong> any problem is <code>invalid_argument</code> with <code>data.errors</code>, and nothing is saved. A
   closed session is read-only.</li>
 <li><strong>Trust:</strong> <code>confirmed</code> or the source <code>human</code> needs the user or the
@@ -3627,22 +3637,25 @@ At most 50 hypotheses, 10 sections, 50 <code>read</code> ids and 50 <code>skippe
   or hypothesis: the item goes to <code>dropped</code>.</li>
 <li><strong>Effects:</strong> the sections make a new sheet version, unless the words are the same, and the README
   block is written. <code>close</code> ends the session and confirms nothing.</li>
-<li><strong>Result:</strong> <code>{session_id, round, read, skipped, hypotheses [{id, status}], sections [{name, changed}],
-  dropped, readme, sheet_version, stop}</code>. <code>readme</code> is the outcome of the writing: <code>created</code>, <code>updated</code>,
+<li><strong>Result:</strong> <code>{session_id, round, read, skipped, hypotheses [{id, status}], sections [{name, changed}], dropped, replaced_comments, readme, sheet_version, stop}</code>. <code>replaced_comments</code> holds what the user had
+  asked about the sections written now. <code>readme</code> is the outcome of the writing: <code>created</code>, <code>updated</code>,
   <code>unchanged</code>, <code>no_markers</code>, <code>damaged</code>, <code>missing</code>, <code>unreadable</code>, <code>edited</code>, <code>busy</code> or <code>none</code>.</li>
 </ul>
 <h3 id="kbreadme"><code>kb.readme</code><a class="headerlink" href="#kbreadme" title="Permanent link">&para;</a></h3>
-<p>The resource <code>tct://kb/readme</code> returns <code>{text, version, sections [{name, status, source, at}], readme,
-pending_edits}</code>. <code>text</code> is the Markdown block, with the user's edits of the README that are not yet
+<p>The resource <code>tct://kb/readme</code> returns <code>{text, version, sections [{name, status, source, at, comment}], readme, pending_edits}</code>. <code>text</code> is the Markdown block, with the user's edits of the README that are not yet
 saved, and wrapped as untrusted for an actor that is not local. With no sheet, <code>text</code> is empty and
 <code>version</code> is 0.</p>
+<h3 id="sheet_review"><code>sheet_review</code><a class="headerlink" href="#sheet_review" title="Permanent link">&para;</a></h3>
+<p><code>sheet_review {kb?}</code> returns what <code>kb.readme</code> returns, and opens the <code>sheet</code> view, where the user accepts each
+section or says what is vague or wrong in it (<code>sheet.decide</code>, which has <strong>no MCP tool</strong>). The model calls it
+once the sheet is written. A <code>comment</code> on a section asks for better words, which the model writes with
+<code>discovery_save</code>. See <a href="../../decisions/#adr-48-the-identity-sheet-is-for-its-readers">ADR-48</a>.</p>
 <h2 id="dialogue-tools">Dialogue tools<a class="headerlink" href="#dialogue-tools" title="Permanent link">&para;</a></h2>
 <p>Questions are answered from the graph and the passages, with sources, through <code>search</code>, <code>graph_query</code>
 and <code>doc_text</code>. <em>Code: <code>telcontar.core.commands.search</code>, <code>telcontar.core.graph.current</code>,
 <code>telcontar.core.graph.render</code>, <code>telcontar.core.state.search</code>.</em></p>
 <p><strong><code>search</code></strong> (<code>kb.search</code>) is full-text (FTS5, ranked by BM25). <code>query</code> has 1 to 500 characters. <code>mode</code>
-is <code>all</code> (default: every word must match) or <code>any</code>. <code>limit</code> is 1 to 100 (default 20). A hit is <code>{kind,
-doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}</code>:</p>
+is <code>all</code> (default: every word must match) or <code>any</code>. <code>limit</code> is 1 to 100 (default 20). A hit is <code>{kind, doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id, snippet, score}</code>:</p>
 <table>
 <thead>
 <tr>
@@ -3657,7 +3670,7 @@ doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id
 </tr>
 <tr>
 <td><code>fragment</code></td>
-<td>a passage. The hit gives its id and locator, never its text: read it with <code>doc_text</code></td>
+<td>a passage. The hit gives its id, its locator and the text around the words: read more with <code>doc_text</code></td>
 </tr>
 <tr>
 <td><code>concept</code>, <code>entity</code></td>
@@ -3669,7 +3682,8 @@ doc_id, node_id, validity, superseded_by, path, content_id, locator, fragment_id
 </tr>
 </tbody>
 </table>
-<p>Under local-only mode the snippet is null for an actor that is not local. See
+<p>Word endings do not matter. Under local-only mode the snippet is null for an actor that is not local, and the
+passage of a fragment follows the egress policy. See
 <a href="../repository/#statedb">Repository</a> for the index and <a href="../safety-policy/#search">Safety and policy</a> for
 the policy.</p>
 <p><strong>What is no longer current.</strong> <code>superseded_by</code> names the newest document that replaced the document of a
@@ -3684,8 +3698,7 @@ content id (migrated from 1.x) is ignored.</p>
 <li>a superseded hit is never presented as current: say what replaced it;</li>
 <li>for a <code>contradicted</code> unit, give both statements and say that the user has not decided.</li>
 </ul>
-<p>It has eight Cypher templates that both engines run: fixed patterns of one or two hops, <code>WHERE x IN
-$ids</code>, <code>LIMIT</code>. When the user corrects something:</p>
+<p>It has eight Cypher templates that both engines run: fixed patterns of one or two hops, <code>WHERE x IN $ids</code>, <code>LIMIT</code>. When the user corrects something:</p>
 <ul>
 <li>"This document is obsolete", with the newer one named: <code>graph_upsert</code> with a <code>SUPERSEDES</code> relation from
   the newer to the older, source <code>human</code>.</li>
@@ -3704,10 +3717,7 @@ $ids</code>, <code>LIMIT</code>. When the user corrects something:</p>
   It is not resumable. It is refused with <code>job_running</code> while a <code>bundle_candidates</code>, <code>scan</code> or
   <code>plan_apply</code> job runs, and with <code>kb_read_only</code> on a read-only base.</li>
 <li><strong>Page</strong> (with <code>run_id</code>): <code>bundle.page</code> returns <code>{page: {run_id, counts, warnings, total, groups}}</code>,
-  the surest group first (<code>limit</code> 1 to 500, default 50). A group is <code>{seq, score, signals, docs, pairs,
-  bundles}</code>; <code>bundles</code> are the bundles that already hold a member. A document is <code>{doc_id, path,
-  content_id, title, date, version}</code>; its <code>title</code> is null under local-only mode. A pair is <code>{a, b,
-  exact, jaccard, name, shared_fragments, kus}</code>.</li>
+  the surest group first (<code>limit</code> 1 to 500, default 50). A group is <code>{seq, score, signals, docs, pairs, bundles}</code>; <code>bundles</code> are the bundles that already hold a member. A document is <code>{doc_id, path, content_id, title, date, version}</code>; its <code>title</code> is null under local-only mode. A pair is <code>{a, b, exact, jaccard, name, shared_fragments, kus}</code>.</li>
 </ul>
 <p><strong><code>kb_export</code></strong> writes registers (<code>kb.export</code>): <code>decisions</code>, <code>glossary</code>, <code>actors</code> and <code>chronology</code> by
 default, <code>index</code> and <code>manifest</code> on request. The result is <code>{files [{name, path, outcome, added}], plan_id}</code>; <code>added</code> counts the
@@ -3761,11 +3771,11 @@ reason, but not the quotes. It confirms at most 20 members and 20 relations. Und
 call that does not give both <code>subject</code> and <code>synthesis</code> gets no form but <code>approval_required</code>. So does a
 <code>proposed</code> change to a bundle the user settled.</p>
 <h3 id="tctbundlebundle_id"><code>tct://bundle/{bundle_id}</code><a class="headerlink" href="#tctbundlebundle_id" title="Permanent link">&para;</a></h3>
-<p><code>bundle.get</code> returns <code>{bundle_id, subject, synthesis, status, members, relations, contradictions, others,
-text_withheld}</code>.</p>
+<p><code>bundle.get</code> returns <code>{bundle_id, subject, synthesis, status, members, relations, contradictions, others, text_withheld}</code>.</p>
 <ul>
 <li>A member is <code>{doc_id, path, title, date, type, version, role, why, action}</code>. <code>action</code> is <code>trash</code> for a
-  <code>duplicate</code>, <code>archive</code> for a <code>superseded</code> member not yet under <code>_archive/</code>, else <code>keep</code>.</li>
+  <code>duplicate</code>, <code>archive</code> for a <code>superseded</code> member not yet under <code>_archive/</code>, else <code>keep</code>. It is <code>gone</code> for a
+  file that left its place; <code>path</code> is then the last one known.</li>
 <li><code>contradictions</code> holds only those that change which document to read (see
   <a href="../knowledge-model/#contradictions-q-29">Knowledge model</a>). <code>others</code> counts the rest.</li>
 <li>Under local-only mode (<code>text_withheld</code>) the subject, synthesis, titles, <code>why</code>, quotes and statements
@@ -3773,14 +3783,14 @@ text_withheld}</code>.</p>
 </ul>
 <h3 id="bundle_review"><code>bundle_review</code><a class="headerlink" href="#bundle_review" title="Permanent link">&para;</a></h3>
 <p>It opens the batch review where the user validates the proposed bundles in one gesture. The model calls
-it once, after it proposed them. The result is a <code>Review</code> of kind <code>bundles</code>: <code>{batch_id: "current", kind,
-total, rows, options}</code>, with one row per bundle (<code>limit</code> 1 to 200, default 50).</p>
+it once, after it proposed them. The result is a <code>Review</code> of kind <code>bundles</code>: <code>{batch_id: "current", kind, total, rows, options}</code>, with one row per bundle (<code>limit</code> 1 to 200, default 50).</p>
 <p>A bundle is <strong>sure</strong> when every other member is a byte copy of the canonical one, or when its confidence
 reaches the policy's placement threshold (0.9 with no policy in force). Sure bundles come first and are
 checked in the view, so one click validates them. The bundles a person decided come last.</p>
 <p>The answers go to <code>bundle.decide</code>, which has <strong>no MCP tool</strong>: <code>accept</code> validates, <code>change</code> sets
-<code>validated</code> or <code>rejected</code>, <code>skip</code> does nothing. It returns <code>{written, unchanged, dropped}</code>; a bundle that
-changed since is dropped as <code>changed</code>, an unknown one as <code>unknown_value</code>.</p>
+<code>validated</code> or <code>rejected</code>, <code>skip</code> does nothing. It returns <code>{written, unchanged, dropped}</code>; a bundle whose
+members or roles changed since (the row's <code>seen</code>, sent back by the view) is dropped as <code>changed</code>, an unknown one as <code>unknown_value</code>. In the view, <code>bundle.apply</code> then
+moves the files of the validated bundles (<a href="../../decisions/#adr-46-a-reviewed-bundle-acts-at-once">ADR-46</a>).</p>
 <h3 id="contradiction_resolve"><code>contradiction_resolve</code><a class="headerlink" href="#contradiction_resolve" title="Permanent link">&para;</a></h3>
 <p><code>contradiction.resolve {id, outcome, winner?, justification}</code>, with <code>outcome</code> <code>winner</code> or <code>both_valid</code>.
 Every client with form support gets the form. It shows the two statements (each cut at 300 characters),
@@ -3792,14 +3802,15 @@ the decision and the full justification. Without forms, the user runs <code>tct 
 <p>The model states a value and one reason. The server derives the disposition. Only the user decides.</p>
 <ul>
 <li><strong><code>capitalise_list</code></strong> (<code>capitalise.page</code>, <code>limit</code> 1 to 500, default 100) returns <code>{total, rows}</code>. A row
-  is <code>{doc_id, path, type, date, features {durable_kus, in_force_decisions, copies, superseded_by},
-  proposal, decided}</code>, with no title and no summary. <code>pending_only</code> keeps the documents with no current
+  is <code>{doc_id, path, type, date, features {durable_kus, in_force_decisions, copies, superseded_by}, proposal, decided}</code>, with no title and no summary. <code>pending_only</code> keeps the documents with no current
   record. Excluded, quarantined, missing and ignored documents, and those under <code>_archive/</code>, are left
   out.</li>
 <li><strong><code>capitalise_set</code></strong> takes 1 to 200 <code>{doc, value, justification}</code> (0 to 1; 1 to 300 characters) and
   returns <code>{written, unchanged, guarded, dropped}</code> (<code>unknown_doc</code>; <code>confirmed</code> when the user already
   chose). The disposition (<code>reference</code>, <code>useful</code>, <code>contextual</code>, <code>no_value</code>) comes from the
-  <a href="../profiles/#rules">profile's thresholds</a>. It opens no view.</li>
+  <a href="../profiles/#rules">profile's thresholds</a>. It opens no view. Its description, like the <code>tct-capitalise</code>
+  skill, gives <a href="../workflows/#uc-cap-working-documents-vs-documents-to-capitalise">three ordered questions</a>
+  and the values to use: about 0.9 (<code>reference</code>), 0.6 (<code>useful</code>), 0.35 (<code>contextual</code>), 0.05 (<code>no_value</code>).</li>
 <li><strong><code>capitalise_review</code></strong> (<code>offset</code>, <code>limit</code> 1 to 200, default 50) is read-only and opens the batch review
   where the user decides. The model calls it once, after the last batch. The result is a <code>Review</code>:
   <code>{batch_id: "current", kind, total, rows, options}</code>.</li>
@@ -3841,12 +3852,10 @@ file format is in <a href="../repository/#taxonomy">Repository</a>.</em></p>
   wins. See <a href="../safety-policy/#policy-mec-21">Safety and policy</a>.</li>
 <li><strong>No placements:</strong> a model must not set the stage or the confidence of a placement here.</li>
 <li><strong>Result:</strong> <code>{version, status, created, changed, file, summary, warnings, policy}</code>. <code>summary</code> is
-  <code>{documents, placed, in_place, misplaced, unplaced, outside, by_category [{id, path, placed, in_place,
-  folder_exists}]}</code>. <code>warnings</code> names the category examples that are not a live document.</li>
+  <code>{documents, placed, in_place, misplaced, unplaced, outside, by_category [{id, path, placed, in_place, folder_exists}]}</code>. <code>warnings</code> names the category examples that are not a live document.</li>
 </ul>
 <h3 id="kbtaxonomy"><code>kb.taxonomy</code><a class="headerlink" href="#kbtaxonomy" title="Permanent link">&para;</a></h3>
-<p>It returns <code>{version, status, taxonomy, versions, target_version, templates, summary, gaps, truncated,
-problems}</code> for the latest version, or the <code>version</code> asked. <code>version</code> is 0 when there is none.
+<p>It returns <code>{version, status, taxonomy, versions, target_version, templates, summary, gaps, truncated, problems}</code> for the latest version, or the <code>version</code> asked. <code>version</code> is 0 when there is none.
 <code>target_version</code> is the version that the folders must follow: the highest validated or applied one.
 <code>problems</code> has one line per taxonomy file that cannot be read. At most <code>limit</code> gaps are listed (1 to
 5,000, default 200). A gap is <code>{doc_id, path, category, expected, kind}</code>:</p>
@@ -3885,9 +3894,7 @@ problems}</code> for the latest version, or the <code>version</code> asked. <cod
 <a href="../workflows/#uc-ven-ventilation-of-unanalysed-files">ventilation cascade</a>. <em>Code:
 <code>telcontar.core.placement</code>, <code>telcontar.core.commands.placement</code>.</em></p>
 <h3 id="placement_suggest"><code>placement_suggest</code><a class="headerlink" href="#placement_suggest" title="Permanent link">&para;</a></h3>
-<p>Without <code>run_id</code> it starts the job <code>placement</code> and stores a <strong>run</strong>: <code>{run_id, taxonomy_version,
-counts}</code>. With <code>run_id</code> it returns a page of the run, sorted by path: <code>{run_id, taxonomy_version, counts,
-total, rows [{doc_id, path, category, confidence, stage, decided, candidates}]}</code> (<code>limit</code> 1 to 500,
+<p>Without <code>run_id</code> it starts the job <code>placement</code> and stores a <strong>run</strong>: <code>{run_id, taxonomy_version, counts}</code>. With <code>run_id</code> it returns a page of the run, sorted by path: <code>{run_id, taxonomy_version, counts, total, rows [{doc_id, path, category, confidence, stage, decided, candidates}]}</code> (<code>limit</code> 1 to 500,
 default 100).</p>
 <ul>
 <li><strong>Selection:</strong> <code>{docs?, path_prefix?}</code>, by default every live document. Excluded and quarantined
@@ -3934,8 +3941,7 @@ The result is <code>{written, unchanged, dropped [{doc, reason}]}</code>, with t
 <code>unknown_category</code> and <code>confirmed</code>. The taxonomy version is that of <code>run_id</code>, else the default above.
 It opens no view.</p>
 <ul>
-<li><strong><code>source</code> <code>model</code></strong> (default) records the stage <code>llm</code>, the status <code>proposed</code> and the producer <code>&lt;model&gt;
-  / tct-ventilate@1</code>. It never replaces a confirmed placement. With <code>run_id</code>, the run takes the answers.</li>
+<li><strong><code>source</code> <code>model</code></strong> (default) records the stage <code>llm</code>, the status <code>proposed</code> and the producer <code>&lt;model&gt; / tct-ventilate@1</code>. It never replaces a confirmed placement. With <code>run_id</code>, the run takes the answers.</li>
 <li><strong><code>source</code> <code>human</code></strong> records the user's own choice: stage <code>human</code>, <code>validated</code>, confidence 1.0. It
   needs a person, a view, or the <a href="#the-users-word-in-the-chat">user's word in the chat</a>. It counts as
   ground truth for a calibration. With <code>via</code> <code>elicitation</code> the core takes at most 20; a chat relay has
@@ -3965,8 +3971,7 @@ does not file it; an older one, already filed, gets none (<code>tct rename</code
 <p><strong><code>policy_propose(policy, rationale, kb?)</code></strong> stores a proposal, then asks the user to approve it. The
 rules are in <a href="../safety-policy/#policy-mec-21">Safety and policy</a>.</p>
 <ul>
-<li><code>policy</code> is <code>{structure? {taxonomy_version}, naming?, trash_criteria, quarantine_criteria,
-  archive_criteria, thresholds, control_sample}</code>, with <code>structure</code>, <code>naming</code> or both. <code>rationale</code> has 1 to 500
+<li><code>policy</code> is <code>{structure? {taxonomy_version}, naming?, trash_criteria, quarantine_criteria, archive_criteria, thresholds, control_sample}</code>, with <code>structure</code>, <code>naming</code> or both. <code>rationale</code> has 1 to 500
   characters. <code>naming.lang</code> is not an input. With no <code>structure</code>, only <code>naming</code> and
   <code>thresholds.rename_min_confidence</code> are taken: any other rule sent is left out.</li>
 <li>The result is <code>{version, digest, status, created, approval, examples, to_rename, left_aside, renamed}</code>;
@@ -4027,6 +4032,13 @@ the local app it calls the daemon over HTTP. <em>Code: <code>telcontar/mcp/apps.
 <td><code>decide</code> (<code>decisions</code>)</td>
 </tr>
 <tr>
+<td><code>sheet</code></td>
+<td><code>review</code></td>
+<td><code>current</code></td>
+<td><code>sheet.review</code></td>
+<td><code>decide</code> (<code>decisions</code>: <code>sheet.decide</code>)</td>
+</tr>
+<tr>
 <td><code>capitalisation</code></td>
 <td><code>review</code></td>
 <td><code>current</code></td>
@@ -4038,14 +4050,14 @@ the local app it calls the daemon over HTTP. <em>Code: <code>telcontar/mcp/apps.
 <td><code>review</code></td>
 <td><code>current</code></td>
 <td><code>bundle.review</code>, <code>limit</code> 2,000</td>
-<td><code>decide</code> (<code>decisions</code>)</td>
+<td><code>decide</code> (<code>decisions</code>: <code>bundle.decide</code>, then <code>bundle.apply</code>)</td>
 </tr>
 <tr>
 <td><code>bundle</code></td>
 <td><code>bundle</code></td>
 <td>bundle id</td>
 <td><code>bundle.get</code></td>
-<td><code>save</code> (<code>members</code>, <code>relations</code>, <code>status</code>), <code>resolve</code> (<code>id</code>, <code>outcome</code>, <code>winner</code>, <code>justification</code>)</td>
+<td><code>save</code> (<code>members</code>, <code>relations</code>, <code>status</code>: <code>bundle.upsert</code>, then <code>bundle.apply</code>), <code>resolve</code> (<code>id</code>, <code>outcome</code>, <code>winner</code>, <code>justification</code>)</td>
 </tr>
 <tr>
 <td><code>subgraph</code></td>
@@ -4071,7 +4083,15 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
   renames files, its button is <em>Approve and rename N files</em> (<code>rename</code>). It then lists the least sure names
   and how to undo, and tells the conversation the number and the job. When the approval mode asks for each
   plan, it says that the renames wait in the plans. <code>ViewData.then</code> holds what <code>naming.apply</code> answered.</li>
-<li><strong>Which tool opens which view.</strong> These nine tools carry <code>_meta.ui.resourceUri</code>:</li>
+<li><strong>The bundle views move files</strong> (<a href="../../decisions/#adr-46-a-reviewed-bundle-acts-at-once">ADR-46</a>). Before
+  the click, they say how many copies go to the trash and how many old versions to the archive. After it,
+  <code>ViewData.then</code> holds what <code>bundle.apply</code> answered (<a href="../daemon-cli/#bundles-capitalisation-and-registers">Daemon and
+  CLI</a>). Only the app follows the job and offers
+  <strong>Undo</strong>. A conversation view of the batch review tells the model to make no other plan.</li>
+<li><strong>The identity sheet view</strong> shows each section that has text. <strong>Accept</strong> confirms it as written;
+  <strong>Comment</strong> asks what is vague or wrong; one button accepts all the open ones. The accepted sections are
+  folded. A view in a conversation tells the model the comment, or that the sheet is accepted.</li>
+<li><strong>Which tool opens which view.</strong> These ten tools carry <code>_meta.ui.resourceUri</code>:</li>
 </ul>
 <table>
 <thead>
@@ -4108,6 +4128,10 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
 <tr>
 <td><code>bundle_review</code></td>
 <td><code>bundles</code></td>
+</tr>
+<tr>
+<td><code>sheet_review</code></td>
+<td><code>sheet</code></td>
 </tr>
 <tr>
 <td><code>graph_show</code></td>
@@ -4153,14 +4177,16 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
   the proposal had changed. After a save, a view in a conversation tells it to go on. Bundle: each member with
   its date, version, role and action, the relations with their quotes, the contradictions; change the
   roles, then save, validate or reject, with exactly one <code>canonical</code>. Validating adds the missing
-  <code>SUPERSEDES</code> links from the canonical to each <code>superseded</code> member. Validating and settling are
+  <code>SUPERSEDES</code> links from the canonical to each <code>superseded</code> member. A validated bundle whose files have
+  not moved offers <em>Move the files</em>, which validates it again. Validating and settling are
   disabled when the text is withheld. Subgraph: the graph (Cytoscape) and the same nodes as buttons and
   text, so it works with a keyboard; a click opens the record or the passage. Dashboard: see
   <a href="../app-runtime/#shared-views-app-02">App and runtime</a>.
 - <strong>Tokens:</strong> an HMAC with a key of the daemon process, so a restart voids them, except for <code>link</code>: its key
   is kept with the port (<a href="../daemon-cli/#the-app-phase-37-al1">Daemon and CLI</a>, "Links across restarts"). A token is bound to a
   scope (<code>bridge</code> or <code>link</code>), a view, a base and an object, and lives 12 hours. Two more scopes, <code>boot</code>
-  and <code>app</code>, serve the local app only: see <a href="../daemon-cli/#the-app-phase-37-al1">Daemon and CLI</a>.</p>
+  and <code>app</code>, and the app's window token (a <code>link</code> token of view <code>window</code>, 30 days) serve the local app
+  only: see <a href="../daemon-cli/#the-app-phase-37-al1">Daemon and CLI</a>.</p>
 <h2 id="fallbacks">Fallbacks<a class="headerlink" href="#fallbacks" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4197,8 +4223,7 @@ empty, so the view keeps its graph. The <code>app</code> page, the shell of <cod
 </tbody>
 </table>
 <h2 id="error-codes">Error codes<a class="headerlink" href="#error-codes" title="Permanent link">&para;</a></h2>
-<p>Every failure that crosses a facade is a <code>TctError</code> (<code>telcontar.core.errors</code>), <code>{code, message, hint,
-data?}</code>. <code>hint</code> says what to do next; it may be empty. A code is never renamed or removed. A client that
+<p>Every failure that crosses a facade is a <code>TctError</code> (<code>telcontar.core.errors</code>), <code>{code, message, hint, data?}</code>. <code>hint</code> says what to do next; it may be empty. A code is never renamed or removed. A client that
 receives a code it does not know keeps it as a string; an error with no code becomes <code>internal</code>.</p>
 <table>
 <thead>
@@ -4331,7 +4356,7 @@ receives a code it does not know keeps it as a string; an error with no code bec
 </tr>
 <tr>
 <td><code>internal</code></td>
-<td>An unexpected failure; the traceback goes to the log</td>
+<td>An unexpected failure; the traceback goes to the <a href="../daemon-cli/#daemon-lifecycle">log</a>. For an unexpected exception or an index failure, the <code>hint</code> says "The log says what happened: <code>tct app</code>, Settings, Errors." and never the path of the log, because a hint goes to the model</td>
 <td></td>
 </tr>
 </tbody>

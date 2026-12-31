@@ -2329,8 +2329,10 @@ Archivordner), <code>quarantine</code> (nur eine Marke), <code>write_file</code>
 </tr>
 </tbody>
 </table>
-<p><code>tct purge</code> ist das einzige Löschen in telcontar. Kein KI-Werkzeug kann zurücknehmen, wiederherstellen oder endgültig löschen, und die App hat
-keinen Knopf dafür.</p>
+<p>Liegen Dateien seit mehr als 60 Tagen im Papierkorb, sagt es die <strong>Übersicht</strong> der App. <strong>Leeren…</strong> fragt Sie zuerst und löscht sie dann
+endgültig. Die Frist ändern oder die Erinnerung abschalten können Sie in den <strong>Einstellungen</strong> der App. Von selbst wird nichts gelöscht.</p>
+<p>Diese beiden Wege, von Ihnen im Terminal oder in der App ausgelöst, sind das einzige Löschen von Dokumenten in telcontar. Kein KI-Werkzeug kann
+zurücknehmen, wiederherstellen oder endgültig löschen.</p>
 <h2 id="wer-entscheidet">Wer entscheidet<a class="headerlink" href="#wer-entscheidet" title="Permanent link">&para;</a></h2>
 <p>Das Modell schlägt vor; Sie entscheiden. Manches braucht <strong>Sie</strong>, im Terminal, in der App, oder in einem Formular oder einer Seite, die Ihr
 Assistent zeigt: einem Plan zustimmen oder ihn ablehnen, zurücknehmen, wiederherstellen, endgültig löschen, einen Ablageplan oder Regeln
@@ -2342,7 +2344,8 @@ gestartet, kann das nie.</p>
 <p>Ein einziger lokaler Dienst (<em>daemon</em>) bedient Befehlszeile, App und jeden Assistenten. Ihm gehören die Basen: ein Schreiber je Basis, also
 schreiben zwei Clients nie zugleich.</p>
 <ul>
-<li>Er startet, wenn ein Client ihn braucht, und endet nach 15 Minuten ohne Client und Aufgabe (<code>[daemon] idle_timeout</code>).</li>
+<li>Er startet, wenn ein Client ihn braucht, und endet nach 15 Minuten ohne Client und Aufgabe (<code>[daemon] idle_timeout</code>). Ein offenes Fenster der App zählt
+  als Client: Die App läuft nicht ab, solange sie offen ist, und die Ruhezeit des Computers zählt nicht.</li>
 <li>Lange Arbeit (Scan, Analyse, Anwenden eines Plans) ist eine <strong>Aufgabe</strong>. Eine unterbrochene Aufgabe geht weiter, wenn ihre Basis wieder
   offen ist und ihre Art das kann (ein Scan kann es).</li>
 <li>Er hat keinen Netzwerkanschluss. Clients erreichen ihn über eine benannte Pipe (Windows) oder einen Unix-Socket, die nur Ihr Konto öffnen
@@ -2390,6 +2393,8 @@ sieht nur die Werkzeuge von telcontar (kein Terminal, kein Dateizugriff) und hat
 <li>Der Bereich <strong>Gespräche</strong> der App spricht mit ihm, für jeden Ablauf. Er behält Ihre Gespräche auf diesem Computer: Sie können eines wieder aufnehmen.</li>
 <li><code>tct analyze --run</code> und <code>tct ventilate --llm</code> starten ihn ohne Gespräch, ein Dokument nach dem anderen. Sie zeigen die Schätzung und fragen
   zuerst (<code>--yes</code> für eine geplante Aufgabe). Ein Lauf endet beim Doppelten der Schätzung, oder beim <code>cap_tokens</code> der Basis.</li>
+<li>Begrenzt Ihr Modelldienst die Rate der Anfragen, wartet telcontar und versucht es noch einmal (bis zu fünf Minuten je Anfrage), und die App sagt es;
+  Sie können auf <strong>Anhalten</strong> drücken. Hält die Grenze an, machen Sie später weiter: Im Gespräch sagen Sie „weiter“, eine Analyse starten Sie erneut.</li>
 </ul>
 
 

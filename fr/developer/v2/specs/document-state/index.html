@@ -2261,7 +2261,8 @@ anywhere else it reads <code>moved</code>.</p>
 <h3 id="the-scan">The scan<a class="headerlink" href="#the-scan" title="Permanent link">&para;</a></h3>
 <p><em>Code: <code>telcontar.core.state.scan</code>, <code>classify</code>, <code>status</code>. The semantics and their limits are in
 <a href="../../decisions/#adr-31-file-axis-state-semantics">ADR-31</a>.</em></p>
-<p><code>kb.scan</code> is a job. Its phases are walk, fingerprint, classify, commit, prequalify and finish. Each is durable before
+<p><code>kb.scan</code> is a job. Its phases are walk, fingerprint, classify, commit, prequalify (then the texts are
+indexed for the search) and finish. Each is durable before
 the next starts.</p>
 <ul>
 <li><strong>Fingerprints.</strong> A cached hash is used again only when the path, size and mtime are the same and the file is not
@@ -2591,8 +2592,7 @@ the strongest source, then the newest, then the content record.</p>
 <h3 id="writing-fields-and-states">Writing fields and states<a class="headerlink" href="#writing-fields-and-states" title="Permanent link">&para;</a></h3>
 <p><code>doc.set_metadata</code> and <code>doc.set_state</code> are the only commands that write a field or a trust marker. They need a live
 document. <em>Code: <code>telcontar.core.commands.doc_write</code>.</em></p>
-<p><strong><code>doc.set_metadata</code></strong> takes 1 to 50 fields, each <code>{value, source, confidence?, evidence [{fragment, quote}],
-producer?}</code> with at most 10 pieces of evidence.</p>
+<p><strong><code>doc.set_metadata</code></strong> takes 1 to 50 fields, each <code>{value, source, confidence?, evidence [{fragment, quote}], producer?}</code> with at most 10 pieces of evidence.</p>
 <ul>
 <li>Every name must be a field of the profile. Otherwise the call is <code>invalid_argument</code> with <code>data.errors</code>, and <strong>nothing
   is written</strong>. The same holds for a <code>type</code> value that is not a document type of the profile, from any source, <code>human</code>

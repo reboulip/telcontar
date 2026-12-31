@@ -790,6 +790,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#documents-to-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documents to read yourself
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prepare-a-profile" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2218,6 +2229,12 @@ estimate, and goes on if you leave the page.</p>
 <p>Rounds go on until every zone has a document read, the hypotheses stay stable over a round, and
 you agree. The result is the base's <strong>identity sheet</strong>, in a marked block of the root
 <code>README.md</code>. A session can be resumed later.</p>
+<p>The sheet tells a person or an assistant who opens the folder how to use it: what it is for, where
+to find what, the reference documents, names and filing, what to be careful with, the words to know,
+the people and organisations. You validate it part by part, in the view the assistant opens or in the
+app under <strong>Reviews</strong>, <strong>What this base is</strong>: <strong>Accept</strong> a part, or <strong>Comment</strong> on what is vague or
+wrong. Your comment stays out of <code>README.md</code>; ask the assistant to discover the base again, and it
+writes that part again. A base whose sheet has these parts cannot be read by telcontar 2.3 or older.</p>
 <p>On Windows, <strong>Telcontar → Discover this folder</strong> in the right-click menu makes the folder a base
 if needed, scans it, and opens the app's conversations on this journey.</p>
 <h2 id="dialogue">Conversations<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
@@ -2331,14 +2348,28 @@ matters in view.</p>
    contradiction (<code>tct contradictions</code> lists them; <code>tct contradictions resolve</code> settles one).</li>
 <li>A plan carries out the roles: duplicates go to the trash, superseded documents to <code>_archive/</code>.</li>
 </ol>
-<p>Validating, rejecting and settling are yours. Once you validated a bundle, its plan needs
+<p>Validating, rejecting and settling are yours. When you validate a bundle in its view or in the batch
+review, its files move at once; the page says how many before you click, and in the app an <strong>Undo</strong>
+button follows. A file that another bundle keeps stays. The plan needs
 <a href="../approval-policy/#plans-that-carry-out-your-own-decisions">no other approval</a>, unless your mode is
-<code>always</code> or a member's content changed since.</p>
+<code>always</code> or a member's content changed since: it then waits in the plans.</p>
+<p>A bundle validated by a form in the conversation moves nothing by itself: the assistant then makes the
+plan. A bundle validated before this never moves by itself either: in the app, open <strong>Reviews</strong>, then
+<strong>Documents that go together</strong>, press <strong>Compare</strong> on the bundle, then <strong>Move the files</strong>.</p>
 <h2 id="capitalisation">Capitalisation<a class="headerlink" href="#capitalisation" title="Permanent link">&para;</a></h2>
 <p><strong>Goal:</strong> decide what each document is still worth, keep its knowledge, and set the rest aside.</p>
 <p>The value of a document lies in its knowledge units: a steering deck's decisions can outlive the
-deck. The model extracts them, then states a value and one reason per document. The profile's
-thresholds turn the value into a disposition:</p>
+deck. The model extracts them, then states a value and one reason per document. It asks these
+questions in order and stops at the first yes:</p>
+<ol>
+<li>Would someone open it again in ordinary work, or does it prove a commitment or a decision?
+   Keep it: a value of about 0.9 (reference) or 0.6 (useful).</li>
+<li>Is its phase over and its result recorded elsewhere, while it holds details found nowhere else
+   (a calculation, an old version, an exchange, raw notes)? Archive it: about 0.35.</li>
+<li>Does it hold nothing of its own (an extra copy, an empty file, an export that can be made again)?
+   Trash it: about 0.05.</li>
+</ol>
+<p>In doubt between 2 and 3, it archives. The profile's thresholds turn the value into a disposition:</p>
 <table>
 <thead>
 <tr>
@@ -2383,6 +2414,10 @@ without reading any content again. It changes nothing.</p>
 </thead>
 <tbody>
 <tr>
+<td>documents whose text could not be read</td>
+<td><a href="#documents-to-read">Documents to read yourself</a>, in the app</td>
+</tr>
+<tr>
 <td>duplicates</td>
 <td><code>tct duplicates</code>, the <code>check</code> prompt</td>
 </tr>
@@ -2412,9 +2447,22 @@ without reading any content again. It changes nothing.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>In the app.</strong> When you open a base, the <strong>Dashboard</strong> says in one line what the health check found new
+since the last time, for example "New in this base:" with the number of duplicates. Click a part to go
+where you deal with it. Each thing is new only once; <code>tct check</code> still lists everything. Opening a base
+starts no scan: before the first scan, the line stays empty.</p>
 <p><strong>Names.</strong> The assistant proposes one naming convention, not a list of renames. You see examples, then
 approve or ask for another form; the renames then run at once. See
 <a href="../approval-policy/#rename-by-a-convention">Rename by a convention</a>.</p>
+<h2 id="documents-to-read">Documents to read yourself<a class="headerlink" href="#documents-to-read" title="Permanent link">&para;</a></h2>
+<p>Some documents telcontar cannot read well: a scan, a protected or damaged file, or a document it
+knows only in part. In the app, open <strong>Reviews</strong>, then <strong>Documents to read yourself</strong>.</p>
+<p>The documents come one at a time, those that could not be read first, each with its reason. <strong>Open
+the file</strong> shows it in the application your computer has for it (telcontar never opens a program or
+a script). Say what it is in the fields, then <strong>Save and next</strong>, or <strong>Skip</strong>.</p>
+<p>Every field that shows a value is saved as your answer, also the ones telcontar filled: check them
+first. Your answer outranks what a model reads. When every field marked "needed" has a value, the
+document leaves the list the next time you open it.</p>
 <h2 id="prepare-a-profile">Prepare a profile<a class="headerlink" href="#prepare-a-profile" title="Permanent link">&para;</a></h2>
 <p><strong>Goal:</strong> document types and fields that fit your documents.</p>
 <p>The assistant reads the identity sheet and a small sample, then drafts a <a href="../profiles/">profile</a>. Only you

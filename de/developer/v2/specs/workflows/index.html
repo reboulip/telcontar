@@ -2233,6 +2233,8 @@ are in <a href="../mcp-surface/">MCP surface</a>.</p>
 <li>Read a small sample, chosen by the core with a reason for each document.</li>
 <li>Confirm or refute the hypotheses; note the concepts and the actors found.</li>
 <li>Repeat 4 and 5 until the stop.</li>
+<li>The user validates the sheet section by section, or comments on a section, which the model then writes
+   again (<a href="../../decisions/#adr-48-the-identity-sheet-is-for-its-readers">ADR-48</a>).</li>
 </ol>
 <p><strong>Stop.</strong> Every zone has a document that was read, the hypotheses did not change in the last round, and
 the user agrees.</p>
@@ -2346,7 +2348,9 @@ complexity.</p>
 <li>It declares the contradictions between knowledge units. The user settles them (Q-29).</li>
 <li>Each member gets a role: <code>canonical</code>, <code>complementary</code>, <code>superseded</code> or <code>duplicate</code>.</li>
 <li>The user validates the bundle.</li>
-<li>A plan sends the duplicates to the trash and the superseded documents to the archive.</li>
+<li>A plan sends the duplicates to the trash and the superseded documents to the archive. After a
+   validation in a view, telcontar makes and applies it itself
+   (<a href="../../decisions/#adr-46-a-reviewed-bundle-acts-at-once">ADR-46</a>).</li>
 </ol>
 <p>The model proposes; validating, rejecting and settling are the user's. A bundle records its subject,
 synthesis and members. Relations and contradictions stay in their own records. Merging into one document
@@ -2413,9 +2417,38 @@ judgement; every exact duplicate found; every planted contradiction shown.</p>
 steering deck, then the deck may go to the archive.</p>
 <p><strong>Steps</strong></p>
 <ol>
-<li>The model gives each document a value, with one reason.</li>
 <li>
-<p>The thresholds of the profile turn the value into a disposition (Q-28):</p>
+<p>The model gives each document a value, with one reason. It asks these questions in order and stops at
+   the first yes:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Then</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Would someone open it again in ordinary work, or does it prove a commitment or a decision?</td>
+<td>keep</td>
+<td>about 0.9 (<code>reference</code>) or 0.6 (<code>useful</code>)</td>
+</tr>
+<tr>
+<td>Is its phase over and its result recorded elsewhere, while it holds details found nowhere else (a calculation, an old version, an exchange, raw notes)?</td>
+<td>archive</td>
+<td>about 0.35 (<code>contextual</code>)</td>
+</tr>
+<tr>
+<td>Does it hold nothing of its own (an extra copy, an empty file, an export that can be made again)?</td>
+<td>trash</td>
+<td>about 0.05 (<code>no_value</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>In doubt between the last two, it archives; a result recorded nowhere is recorded first. The reason
+names, for an archive, the document that holds the result.
+2. The thresholds of the profile turn the value into a disposition (Q-28):</p>
 <table>
 <thead>
 <tr>
@@ -2482,6 +2515,11 @@ nothing and writes nothing. <em>Code: <code>telcontar.core.commands.check</code>
 </thead>
 <tbody>
 <tr>
+<td><code>read_by_hand</code></td>
+<td>documents whose text could not be read (the reason is in <code>detail</code>), one for each content</td>
+<td><a href="../app-runtime/#documents-to-read-by-hand-bl46">Documents to read by hand</a> (<code>tct app</code>)</td>
+</tr>
+<tr>
 <td><code>duplicates</code></td>
 <td>the copies beyond the canonical one</td>
 <td><code>check</code> (<code>tct duplicates</code>)</td>
@@ -2528,7 +2566,14 @@ nothing and writes nothing. <em>Code: <code>telcontar.core.commands.check</code>
   language. A name that is the wanted one plus the number that a collision added (<code>name (2).pdf</code>) is not
   reported.</li>
 <li><code>why</code> and <code>expected</code> are empty when the policy withholds the text from the caller.</li>
+<li><code>read_by_hand</code> leaves out the documents that were only read in part: else a base that was only scanned
+  would report all its files.</li>
 </ul>
+<p><strong>New since last time (BL11).</strong> <code>kb.check_new</code>, for the user only, runs the same check and returns only the
+count, by kind, of the findings that its last call did not have. What it saw is kept in the local state of
+the base on this machine (<code>check.json</code>), never in the folder. Before a scan it returns nothing, and the
+first time all findings are new. A kind that is <code>not_checked</code> keeps what was known. The app's
+<a href="../app-runtime/#the-app-shell">dashboard</a> shows it.</p>
 <p><strong>The clean-up of duplicates</strong> is the journey of the prompt <code>check</code>: status, scan if needed,
 <code>kb_duplicates</code>, then a plan with one <code>trash</code> per extra copy (reason <code>exact_duplicate_non_canonical</code>).
 The user approves it. The copies go to the trash, and <code>tct undo</code> brings them back.</p>

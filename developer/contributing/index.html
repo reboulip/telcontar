@@ -2649,7 +2649,7 @@
 <h3 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>benchmarks.run<span class="w"> </span>&lt;name&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
-<p><code>&lt;name&gt;</code> is <code>status</code>, <code>tier0</code>, <code>graph</code>, <code>dialogue</code>, <code>ventilation</code>, <code>capitalisation</code> or <code>bundles</code>. The benchmarks run from a source checkout only. The first four write a report to <code>benchmarks/reports/</code> (gitignored) and exit 1 when a target is missed; the other three print JSON. Do not run them next to the test suite.</p>
+<p><code>&lt;name&gt;</code> is <code>status</code>, <code>tier0</code>, <code>graph</code>, <code>dialogue</code>, <code>ventilation</code>, <code>capitalisation</code>, <code>bundles</code> or <code>compare</code>. The benchmarks run from a source checkout only. The first four write a report to <code>benchmarks/reports/</code> (gitignored) and exit 1 when a target is missed; the other four print JSON. Do not run them next to the test suite.</p>
 <p>What each one measures, its options and its targets: <a href="../v2/specs/testing-validation/#benchmarks">Testing &amp; validation</a>.</p>
 <hr />
 <h2 id="roadmap-conventions">ROADMAP conventions<a class="headerlink" href="#roadmap-conventions" title="Permanent link">&para;</a></h2>
@@ -2684,7 +2684,7 @@ into a phase:</p>
 <h2 id="safety-constraints-for-contributors">Safety constraints for contributors<a class="headerlink" href="#safety-constraints-for-contributors" title="Permanent link">&para;</a></h2>
 <p>These are non-negotiable and enforced in code:</p>
 <ol>
-<li><strong>No deletion.</strong> Only two modules may delete: <code>telcontar/core/repository/purge.py</code> (the user's <code>tct purge</code> of the trash) and <code>telcontar/install/uninstall.py</code> (what <code>tct install</code> wrote, and the data folder on <code>tct uninstall --all</code>). A removed document goes to the trash through a plan's <code>trash</code> operation. Two tests read the source and fail on a deletion elsewhere:<ul>
+<li><strong>No deletion.</strong> Only two modules may delete: <code>telcontar/core/repository/purge.py</code> (the user's purge of the trash: <code>tct purge</code>, or the app's <code>trash.empty_old</code>) and <code>telcontar/install/uninstall.py</code> (what <code>tct install</code> wrote, and the data folder on <code>tct uninstall --all</code>). A removed document goes to the trash through a plan's <code>trash</code> operation. Two tests read the source and fail on a deletion elsewhere:<ul>
 <li><code>tests/core/test_no_delete.py</code>: <code>unlink</code>, <code>rmtree</code>, <code>remove</code>, <code>rmdir</code>, <code>shutil.move</code>;</li>
 <li><code>tests/core/test_no_registry_delete.py</code>: <code>delete_tree</code>, <code>DeleteKey</code>, allowed only in <code>install/uninstall.py</code> and the <code>winregistry</code> module.</li>
 </ul>

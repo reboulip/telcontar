@@ -2120,8 +2120,7 @@ keeps what 1.x knew, and changes no document.</p>
 <h2 id="command">Command<a class="headerlink" href="#command" title="Permanent link">&para;</a></h2>
 <p><code>tct migrate [dir] [--dry-run] [--profile ID] [--yes/-y] [--json]</code> runs <code>kb.migrate</code>, then a first scan,
 then offers to copy the <a href="#model-settings-and-key">model settings</a>.</p>
-<p><code>kb.migrate {path, dry_run=false, profile=null}</code> needs no open base. It returns <code>{status, kb_id, root,
-profile, counts, problems, quarantine_plan, quarantine_moves, renamed_to}</code>.</p>
+<p><code>kb.migrate {path, dry_run=false, profile=null}</code> needs no open base. It returns <code>{status, kb_id, root, profile, counts, problems, quarantine_plan, quarantine_moves, renamed_to}</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2260,8 +2259,7 @@ place. The plan is reviewed, applied and undone like any other.</p>
 <ul>
 <li>A file lands in <code>.tct/bin/migrated-1x/_quarantine/&lt;path&gt;</code>. The destination written in
   <code>quarantine_moves</code> is not used.</li>
-<li>The original path, from the 1.x undo journal, is in the reason of the operation (<code>1.x quarantine; was:
-  &lt;original path&gt;</code>) and in the manifest of the trash.</li>
+<li>The original path, from the 1.x undo journal, is in the reason of the operation (<code>1.x quarantine; was: &lt;original path&gt;</code>) and in the manifest of the trash.</li>
 <li><code>invalid_argument</code> when no file is listed, when all are gone, or above 10,000 files.</li>
 <li>The migration file keeps <code>quarantine_plan: pending</code>, even after the plan is applied.</li>
 </ul>

@@ -1407,6 +1407,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sheet_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sheet_review
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3067,8 +3078,9 @@ le lot suivant de fragments à lire (<code>doc_text</code>) et de champs à écr
 </ul>
 <h3 id="search"><code>search</code><a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
 <p>Recherche plein texte, le meilleur d'abord : valeurs de champs, fragments, notes, concepts, entités
-et unités de connaissance. Un fragment trouvé donne son identifiant et son repère, pas son texte :
-lisez-le avec <code>doc_text</code>. Un résultat dont <code>superseded_by</code> est rempli, ou une unité qui n'est pas
+et unités de connaissance. Les fins de mots ne comptent pas (« contrat » trouve
+« contrats »). Un résultat montre le passage autour des mots, sauf si la règle d'envoi le retient :
+lisez la suite avec <code>doc_text</code>. Un résultat dont <code>superseded_by</code> est rempli, ou une unité qui n'est pas
 <code>in_force</code>, appartient au passé.</p>
 <ul>
 <li><strong>Entrées :</strong> <code>query</code> (1 à 500 caractères), <code>limit?</code> (par défaut 20), <code>mode?</code> (<code>all</code> ou <code>any</code>),
@@ -3133,14 +3145,17 @@ Skill : <code>tct-discover</code>.</p>
 <li><strong>Entrées :</strong> <code>session_id?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations :</strong> écriture, idempotent.</li>
 <li><strong>Résultat :</strong>
-  <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version}</code>.</li>
+  <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}</code> ;
+  <code>comments</code> est ce que l'utilisateur demande de réécrire dans la fiche.</li>
 <li><strong>Spécification (en anglais) :</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery
   tools</a>.</li>
 </ul>
 <h3 id="discovery_save"><code>discovery_save</code><a class="headerlink" href="#discovery_save" title="Permanent link">&para;</a></h3>
 <p>Enregistrer une série de découverte : les documents lus ou passés, les hypothèses et les sections de
-la fiche. La fiche apparaît dans le <code>README.md</code> de la base, entre les marqueurs tct. <code>close</code> termine
-la session et ne confirme rien.</p>
+la fiche. La fiche apparaît dans le <code>README.md</code> de la base, entre les marqueurs tct. Elle dit à une
+personne ou à un agent comment se servir de la base, dans les sections <code>purpose</code>, <code>where_to_find</code>,
+<code>reference_documents</code>, <code>naming</code>, <code>careful</code>, <code>key_concepts</code> et <code>main_actors</code> ; une section sans texte
+n'y figure pas. <code>close</code> termine la session et ne confirme rien.</p>
 <ul>
 <li><strong>Entrées :</strong> <code>session_id</code>, <code>read?</code>, <code>skipped?</code>, <code>hypotheses?</code>, <code>sections?</code>, <code>close?</code>, <code>reason?</code>,
   <code>kb?</code>.</li>
@@ -3148,7 +3163,18 @@ la session et ne confirme rien.</p>
 <li><strong>Utilisateur :</strong> n'envoyez <code>confirmed</code> que pour un élément que l'utilisateur vient de confirmer
   dans cette conversation. Une hypothèse n'écrase jamais une section confirmée.</li>
 <li><strong>Résultat :</strong>
-  <code>{session_id, round, read, skipped, hypotheses, sections, dropped, readme, readme_hint, sheet_version, stop}</code>.</li>
+  <code>{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}</code>.</li>
+<li><strong>Spécification (en anglais) :</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery
+  tools</a>.</li>
+</ul>
+<h3 id="sheet_review"><code>sheet_review</code><a class="headerlink" href="#sheet_review" title="Permanent link">&para;</a></h3>
+<p>Une fois la fiche écrite : ouvrir la fiche d'identité (<code>ui://tct/review</code>), où l'utilisateur accepte
+chaque section ou dit ce qu'il faut réécrire.</p>
+<ul>
+<li><strong>Entrées :</strong> <code>kb?</code>.</li>
+<li><strong>Annotations :</strong> lecture seule, idempotent. Ouvre une vue.</li>
+<li><strong>Résultat :</strong> <code>{text, version, sections, readme, pending_edits}</code> ; une section peut porter un
+  <code>comment</code>.</li>
 <li><strong>Spécification (en anglais) :</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery
   tools</a>.</li>
 </ul>
@@ -3244,8 +3270,7 @@ l'utilisateur. Les documents dont un champ manque ou n'est pas assez sûr garden
   d'approbation de l'utilisateur ou de la base demande un accord pour chaque plan, <code>approval_required</code>
   est vrai et le plan attend : <code>plan_preview</code>, puis <code>plan_apply</code>. Sans convention approuvée, l'outil
   refuse (<code>no_naming_convention</code>).</li>
-<li><strong>Résultat :</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
-  approval_required, state, job_id}</code>. Suivre <code>job_id</code> avec <code>job_status</code>. L'utilisateur peut annuler les
+<li><strong>Résultat :</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required, state, job_id}</code>. Suivre <code>job_id</code> avec <code>job_status</code>. L'utilisateur peut annuler les
   renommages.</li>
 <li><strong>Spécification (en anglais) :</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
@@ -3325,6 +3350,10 @@ durables, décisions en vigueur, copies, successeur, et ce que le modèle a déj
 <p>Dire ce que chaque document vaut encore (de 0 à 1), et pourquoi en une phrase. Le serveur en déduit
 la disposition : <code>reference</code>, <code>useful</code>, <code>contextual</code> ou <code>no_value</code>. Un document qui porte une
 décision en vigueur ne devient jamais <code>no_value</code>. Rien ne bouge.</p>
+<p>Le modèle se pose ces questions dans l'ordre et s'arrête au premier oui. Le document sera-t-il
+rouvert, ou prouve-t-il un engagement ou une décision (garder, environ 0,9 ou 0,6) ? Sa phase est-elle
+finie et son résultat noté ailleurs, avec des détails qui n'existent nulle part ailleurs (archiver,
+environ 0,35) ? Ne contient-il rien qui lui soit propre (corbeille, environ 0,05) ?</p>
 <ul>
 <li><strong>Entrées :</strong> <code>items</code>, <code>model?</code>, <code>kb?</code>.</li>
 <li><strong>Annotations :</strong> écriture, idempotent.</li>

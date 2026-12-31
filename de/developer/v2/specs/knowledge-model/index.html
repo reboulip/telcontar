@@ -2387,9 +2387,7 @@ not local (<a href="../../../security-model/">Security model</a>, section 8).</p
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">                </span><span class="nt">"confidence"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.86</span><span class="p">},</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w"> </span><span class="nt">"about"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"01JD…"</span><span class="p">],</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"proposed"</span><span class="p">}</span>
 </code></pre></div>
-<p><strong><code>ku.upsert</code></strong> records units: <code>{id?, type, statement (1 to 2,000 characters), rationale?, date? (YYYY,
-YYYY-MM or YYYY-MM-DD), fragment, quote? (at most 1,000), source (excerpt, fulltext or local_llm),
-producer, confidence, about (at most 10 concept ids), replaces?, status (proposed or rejected)}</code>.</p>
+<p><strong><code>ku.upsert</code></strong> records units: <code>{id?, type, statement (1 to 2,000 characters), rationale?, date? (YYYY, YYYY-MM or YYYY-MM-DD), fragment, quote? (at most 1,000), source (excerpt, fulltext or local_llm), producer, confidence, about (at most 10 concept ids), replaces?, status (proposed or rejected)}</code>.</p>
 <ul>
 <li>Every item is checked first. Any problem raises <code>invalid_argument</code> with <code>data.errors</code>, and nothing is
   written.</li>
@@ -2409,12 +2407,10 @@ while it is in an open contradiction, else <code>in_force</code>.</p>
 <p>Two units that say incompatible things about the same concept. The runtime declares it; there is no
 automatic detection. <strong>Only the user resolves it.</strong></p>
 <ul>
-<li><strong>Record.</strong> Its id is the two unit ids, sorted and joined by <code>|</code>, so a pair is one record: <code>{kus,
-  about, why, evidence, proposed {rule, winner?}, source, producer, confidence, status}</code>. <code>rule</code> is
+<li><strong>Record.</strong> Its id is the two unit ids, sorted and joined by <code>|</code>, so a pair is one record: <code>{kus, about, why, evidence, proposed {rule, winner?}, source, producer, confidence, status}</code>. <code>rule</code> is
   <code>most_recent</code>, <code>most_official</code> or <code>arbitrate</code> (default). Declaring a pair already resolved changes
   nothing.</li>
-<li><strong>Declare</strong> with <code>ku.upsert</code>: <code>{ku_a, ku_b, why (1 to 1,000), evidence?, proposed_rule?,
-  proposed_winner?, confidence, producer}</code>. Both units become <code>contradicted</code>.</li>
+<li><strong>Declare</strong> with <code>ku.upsert</code>: <code>{ku_a, ku_b, why (1 to 1,000), evidence?, proposed_rule?, proposed_winner?, confidence, producer}</code>. Both units become <code>contradicted</code>.</li>
 <li><strong>Resolve</strong> with <code>contradiction.resolve</code>: <code>outcome</code> <code>winner</code> or <code>both_valid</code>, and a <code>justification</code>.
   The loser becomes <code>replaced</code> by the winner. With <code>both_valid</code>, both are in force again, unless another
   contradiction holds them. The record keeps who, when, how and why.</li>
@@ -2463,8 +2459,7 @@ migration imports the 1.x events as <code>proposed</code>, with the source <code
   graph is built again.</li>
 <li>The graph has no full-text index. Entry points come from <a href="../safety-policy/#search"><code>kb.search</code></a>.</li>
 </ul>
-<p><strong>Interface.</strong> <code>KnowledgeBase.graph</code> is a <code>GraphStore</code>: <code>rebuild()</code>, <code>run(cypher, params, limit=,
-timeout=2.0)</code>, <code>explain(cypher)</code>, <code>counts()</code>, <code>dump()</code>, <code>apply(changes)</code>, <code>invalidate()</code> and <code>close()</code>.
+<p><strong>Interface.</strong> <code>KnowledgeBase.graph</code> is a <code>GraphStore</code>: <code>rebuild()</code>, <code>run(cypher, params, limit=, timeout=2.0)</code>, <code>explain(cypher)</code>, <code>counts()</code>, <code>dump()</code>, <code>apply(changes)</code>, <code>invalidate()</code> and <code>close()</code>.
 Nodes, relationships and paths come back as plain dicts with a <code>_type</code>.</p>
 <ul>
 <li>Only the process that holds the writer lock opens the graph; a read-only base raises <code>kb_read_only</code>.</li>

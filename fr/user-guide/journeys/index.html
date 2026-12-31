@@ -792,6 +792,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#documents-to-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documents à lire vous-même
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prepare-profile" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2218,6 +2229,12 @@ s'arrête d'elle-même au double de l'estimation, et continue si vous quittez la
 <p>Les tours continuent jusqu'à ce que chaque zone ait un document lu, que les hypothèses ne changent plus et que vous
 soyez d'accord. Le résultat est la <strong>fiche d'identité</strong> de la base, dans un bloc marqué du <code>README.md</code> à la racine.
 Une session peut reprendre plus tard.</p>
+<p>La fiche dit à une personne ou à un assistant qui ouvre le dossier comment s'en servir : à quoi il sert, où trouver
+quoi, les documents de référence, les noms et le rangement, les points d'attention, les mots à connaître, les
+personnes et organisations. Vous la validez partie par partie, dans la page que l'assistant ouvre ou dans
+l'application, sous <strong>Revues</strong>, <strong>Ce qu'est cette base</strong> : <strong>Accepter</strong> une partie, ou <strong>Commenter</strong> ce qui est vague
+ou faux. Votre commentaire n'apparaît pas dans <code>README.md</code> ; demandez à l'assistant de découvrir de nouveau la base,
+et il réécrit cette partie. telcontar 2.3 ou plus ancien ne peut pas lire une base dont la fiche a ces parties.</p>
 <p>Sous Windows, <strong>Telcontar → Découvrir ce dossier</strong> (clic droit) fait du dossier une base au besoin, le scanne, et
 ouvre les conversations de l'application sur ce parcours.</p>
 <h2 id="dialogue">Conversations<a class="headerlink" href="#dialogue" title="Permanent link">&para;</a></h2>
@@ -2329,14 +2346,28 @@ sur ce dossier. Quand un plan vous attend, l'application s'ouvre sur l'écran Pl
    liste ; <code>tct contradictions resolve</code> en règle une).</li>
 <li>Un plan suit les rôles : les doublons vont à la corbeille, les documents remplacés dans <code>_archive/</code>.</li>
 </ol>
-<p>Valider, rejeter et régler sont à vous. Une fois le groupe validé, son plan n'a
+<p>Valider, rejeter et régler sont à vous. Quand vous validez un groupe dans sa page ou dans la revue par lots, ses
+fichiers sont rangés aussitôt ; la page dit combien avant le clic, et l'application propose ensuite <strong>Annuler</strong>. Un
+fichier qu'un autre groupe garde reste à sa place. Le plan n'a
 <a href="../approval-policy/#plans-that-carry-out-your-own-decisions">pas besoin d'un autre accord</a>, sauf en mode <code>always</code> ou si
-un membre a changé depuis.</p>
+un membre a changé depuis : il attend alors dans les plans.</p>
+<p>Un groupe validé par un formulaire dans la conversation ne déplace rien tout seul : l'assistant fait ensuite le plan. Un
+groupe validé auparavant ne bouge pas non plus tout seul : dans l'application, ouvrez <strong>Revues</strong>, puis <strong>Les documents
+qui vont ensemble</strong>, appuyez sur <strong>Comparer</strong> sur le groupe, puis sur <strong>Ranger les fichiers</strong>.</p>
 <h2 id="capitalisation">Capitalisation<a class="headerlink" href="#capitalisation" title="Permanent link">&para;</a></h2>
 <p><strong>But :</strong> décider ce que vaut encore chaque document, garder son savoir, et mettre le reste de côté.</p>
 <p>La valeur d'un document est dans ses unités de connaissance : les décisions d'un comité peuvent survivre à sa
-présentation. Le modèle les extrait, puis donne une valeur et une raison par document. Les seuils du profil changent la
-valeur en destination :</p>
+présentation. Le modèle les extrait, puis donne une valeur et une raison par document. Il se pose ces questions dans
+l'ordre et s'arrête au premier oui :</p>
+<ol>
+<li>Le document sera-t-il rouvert dans le travail courant, ou prouve-t-il un engagement ou une décision ? Le garder : une
+   valeur d'environ 0,9 (référence) ou 0,6 (utile).</li>
+<li>Sa phase est-elle finie et son résultat noté ailleurs, alors qu'il contient des détails qui n'existent nulle part
+   ailleurs (un calcul, une ancienne version, un échange, des notes brutes) ? L'archiver : environ 0,35.</li>
+<li>Ne contient-il rien qui lui soit propre (une copie en trop, un fichier vide, un export qu'on peut refaire) ? Le mettre
+   à la corbeille : environ 0,05.</li>
+</ol>
+<p>En cas de doute entre 2 et 3, il archive. Les seuils du profil changent la valeur en destination :</p>
 <table>
 <thead>
 <tr>
@@ -2381,6 +2412,10 @@ contenu. Il ne change rien.</p>
 </thead>
 <tbody>
 <tr>
+<td>documents dont le texte n'a pas pu être lu</td>
+<td><a href="#documents-to-read">Documents à lire vous-même</a>, dans l'application</td>
+</tr>
+<tr>
 <td>doublons</td>
 <td><code>tct duplicates</code>, le prompt <code>check</code></td>
 </tr>
@@ -2410,9 +2445,22 @@ contenu. Il ne change rien.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Dans l'application.</strong> Quand vous ouvrez une base, le <strong>Tableau de bord</strong> dit en une ligne ce que le bilan de santé a
+trouvé de nouveau depuis la dernière fois, par exemple « Nouveau dans cette base : » suivi du nombre de doublons.
+Cliquez sur une partie pour aller là où elle se règle. Chaque chose n'est nouvelle qu'une fois ; <code>tct check</code> liste
+toujours tout. Ouvrir une base ne lance aucun scan : avant le premier scan, la ligne reste vide.</p>
 <p><strong>Les noms.</strong> L'assistant propose une convention de nommage, pas une liste de renommages. Vous voyez des
 exemples, puis vous approuvez ou demandez une autre forme ; les renommages partent alors aussitôt. Voir
 <a href="../approval-policy/#rename-by-a-convention">Renommer selon une convention</a>.</p>
+<h2 id="documents-to-read">Documents à lire vous-même<a class="headerlink" href="#documents-to-read" title="Permanent link">&para;</a></h2>
+<p>Telcontar lit mal certains documents : un scan, un fichier protégé ou abîmé, ou un document qu'il ne connaît qu'en
+partie. Dans l'application, ouvrez <strong>Revues</strong>, puis <strong>Documents à lire vous-même</strong>.</p>
+<p>Les documents viennent un par un, d'abord ceux qui n'ont pas pu être lus, chacun avec sa raison. <strong>Ouvrir le fichier</strong>
+l'affiche dans l'application que votre ordinateur lui associe (telcontar n'ouvre jamais un programme ni un script).
+Dites ce que c'est dans les champs, puis <strong>Enregistrer et continuer</strong>, ou <strong>Passer</strong>.</p>
+<p>Chaque champ qui montre une valeur est enregistré comme votre réponse, même ceux que telcontar a remplis : vérifiez-les
+d'abord. Votre réponse passe avant ce qu'un modèle lit. Quand chaque champ marqué « nécessaire » a une valeur, le
+document n'est plus dans la liste à l'ouverture suivante.</p>
 <h2 id="prepare-profile">Préparer un profil<a class="headerlink" href="#prepare-profile" title="Permanent link">&para;</a></h2>
 <p><strong>But :</strong> des types de documents et des champs adaptés à vos documents.</p>
 <p>L'assistant lit la fiche d'identité et un petit échantillon, puis rédige un brouillon de <a href="../profiles/">profil</a>. Vous seul

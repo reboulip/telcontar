@@ -1409,6 +1409,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#sheet_review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sheet_review
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3073,8 +3084,8 @@ liefert es den nächsten Stapel von Fragmenten zum Lesen (<code>doc_text</code>)
 </ul>
 <h3 id="search"><code>search</code><a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
 <p>Volltextsuche, das Beste zuerst: Feldwerte, Fragmente, Notizen, Konzepte, Entitäten und
-Wissenseinheiten. Ein gefundenes Fragment liefert seine Kennung und seine Fundstelle, nicht seinen
-Text: Lesen Sie es mit <code>doc_text</code>. Ein Treffer mit gesetztem <code>superseded_by</code> oder eine Einheit, die
+Wissenseinheiten. Wortendungen spielen keine Rolle („Vertrag“ findet „Verträge“). Ein Treffer zeigt
+die Textstelle um die Wörter, außer die Freigaberegel hält sie zurück: Mehr lesen Sie mit <code>doc_text</code>. Ein Treffer mit gesetztem <code>superseded_by</code> oder eine Einheit, die
 nicht <code>in_force</code> ist, gehört zur Vergangenheit.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>query</code> (1 bis 500 Zeichen), <code>limit?</code> (Vorgabe 20), <code>mode?</code> (<code>all</code> oder <code>any</code>),
@@ -3140,14 +3151,17 @@ Runde wird erneut ausgegeben. Skill: <code>tct-discover</code>.</p>
 <li><strong>Eingaben:</strong> <code>session_id?</code>, <code>kb?</code>.</li>
 <li><strong>Annotationen:</strong> schreibend, idempotent.</li>
 <li><strong>Ergebnis:</strong>
-  <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version}</code>.</li>
+  <code>{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}</code>;
+  <code>comments</code> ist das, was der Benutzer im Steckbrief neu geschrieben haben will.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery
   tools</a>.</li>
 </ul>
 <h3 id="discovery_save"><code>discovery_save</code><a class="headerlink" href="#discovery_save" title="Permanent link">&para;</a></h3>
 <p>Eine Erkundungsrunde speichern: die gelesenen oder übersprungenen Dokumente, die Hypothesen und die
 Abschnitte des Steckbriefs. Der Steckbrief erscheint in der <code>README.md</code> der Basis, zwischen den
-tct-Markierungen. <code>close</code> beendet die Sitzung und bestätigt nichts.</p>
+tct-Markierungen. Er sagt einer Person oder einem Agenten, wie die Basis zu nutzen ist, in den
+Abschnitten <code>purpose</code>, <code>where_to_find</code>, <code>reference_documents</code>, <code>naming</code>, <code>careful</code>, <code>key_concepts</code> und
+<code>main_actors</code>; ein Abschnitt ohne Text entfällt. <code>close</code> beendet die Sitzung und bestätigt nichts.</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>session_id</code>, <code>read?</code>, <code>skipped?</code>, <code>hypotheses?</code>, <code>sections?</code>, <code>close?</code>, <code>reason?</code>,
   <code>kb?</code>.</li>
@@ -3155,9 +3169,19 @@ tct-Markierungen. <code>close</code> beendet die Sitzung und bestätigt nichts.<
 <li><strong>Benutzer:</strong> Senden Sie <code>confirmed</code> nur für einen Punkt, den der Benutzer gerade in diesem
   Gespräch bestätigt hat. Eine Hypothese überschreibt nie einen bestätigten Abschnitt.</li>
 <li><strong>Ergebnis:</strong>
-  <code>{session_id, round, read, skipped, hypotheses, sections, dropped, readme, readme_hint, sheet_version, stop}</code>.</li>
+  <code>{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}</code>.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery
   tools</a>.</li>
+</ul>
+<h3 id="sheet_review"><code>sheet_review</code><a class="headerlink" href="#sheet_review" title="Permanent link">&para;</a></h3>
+<p>Sobald der Steckbrief geschrieben ist: ihn öffnen (<code>ui://tct/review</code>), damit der Benutzer jeden
+Abschnitt annimmt oder sagt, was neu zu schreiben ist.</p>
+<ul>
+<li><strong>Eingaben:</strong> <code>kb?</code>.</li>
+<li><strong>Annotationen:</strong> nur lesend, idempotent. Öffnet eine Ansicht.</li>
+<li><strong>Ergebnis:</strong> <code>{text, version, sections, readme, pending_edits}</code>; ein Abschnitt kann einen <code>comment</code>
+  tragen.</li>
+<li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#discovery-tools">Discovery tools</a>.</li>
 </ul>
 <h2 id="ablageplan-zuordnung-und-richtlinie">Ablageplan, Zuordnung und Richtlinie<a class="headerlink" href="#ablageplan-zuordnung-und-richtlinie" title="Permanent link">&para;</a></h2>
 <h3 id="taxonomy_save"><code>taxonomy_save</code><a class="headerlink" href="#taxonomy_save" title="Permanent link">&para;</a></h3>
@@ -3250,8 +3274,7 @@ Dokumente, denen ein Feld fehlt oder deren Felder nicht sicher genug sind, behal
   Genehmigungsmodus des Benutzers oder der Basis eine Zustimmung zu jedem Plan, ist <code>approval_required</code>
   wahr und der Plan wartet: <code>plan_preview</code>, dann <code>plan_apply</code>. Ohne genehmigte Konvention lehnt das
   Werkzeug ab (<code>no_naming_convention</code>).</li>
-<li><strong>Ergebnis:</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id,
-  approval_required, state, job_id}</code>. <code>job_id</code> mit <code>job_status</code> verfolgen. Der Benutzer kann die
+<li><strong>Ergebnis:</strong> <code>{pattern, version, renames, left_aside, remaining, least_sure, plan_id, approval_required, state, job_id}</code>. <code>job_id</code> mit <code>job_status</code> verfolgen. Der Benutzer kann die
   Umbenennungen rückgängig machen.</li>
 <li><strong>Spezifikation (englisch):</strong> <a href="../../developer/v2/specs/mcp-surface/#policy-tool">Policy tool</a>.</li>
 </ul>
@@ -3329,6 +3352,10 @@ vorgeschlagen hat.</p>
 <p>Angeben, was jedes Dokument noch wert ist (0 bis 1), und in einem Satz, warum. Der Server leitet
 daraus die Einstufung ab: <code>reference</code>, <code>useful</code>, <code>contextual</code> oder <code>no_value</code>. Ein Dokument mit
 einer geltenden Entscheidung wird nie <code>no_value</code>. Nichts wird verschoben.</p>
+<p>Das Modell stellt diese Fragen der Reihe nach und hört beim ersten Ja auf. Wird das Dokument wieder
+geöffnet, oder belegt es eine Zusage oder eine Entscheidung (behalten, etwa 0,9 oder 0,6)? Ist seine
+Phase vorbei und sein Ergebnis anderswo festgehalten, und es enthält Details, die es sonst nirgends
+gibt (archivieren, etwa 0,35)? Enthält es nichts Eigenes (Papierkorb, etwa 0,05)?</p>
 <ul>
 <li><strong>Eingaben:</strong> <code>items</code>, <code>model?</code>, <code>kb?</code>.</li>
 <li><strong>Annotationen:</strong> schreibend, idempotent.</li>

@@ -2158,7 +2158,7 @@ what matters. This page says where the settings live and what each one does.</p>
 </tr>
 <tr>
 <td><code>daemon/</code></td>
-<td>the daemon's lock, pid and logs (the logs hold no document content)</td>
+<td>the daemon's lock, pid and logs (telcontar writes no document name, folder or content in them)</td>
 </tr>
 <tr>
 <td><code>updates/</code></td>
@@ -2240,11 +2240,14 @@ argument changes it, and no AI model can. See <a href="../../user-guide/approval
 <li>the language of the app, and the language a base is pinned to;</li>
 <li>the approval mode;</li>
 <li>the routing of each task, the egress mode and the list of local runtimes;</li>
-<li>the model providers: add one, store its key, choose the one in use, check that it answers;</li>
+<li>the model providers: add, edit or remove one, store its key, choose the one in use, check that it answers;</li>
 <li>the base's profile (a form, see <a href="../../user-guide/profiles/">Domain profiles</a>).</li>
 </ul>
 <p>A setting that the machine
 policy imposes is shown as locked. The screen also opens the setup wizard again.</p>
+<p><strong>Errors.</strong> <strong>Settings</strong>, <strong>Errors</strong> (<strong>See the errors</strong>) shows the errors of the log. <strong>Copy</strong> them, then
+<strong>Open the report form</strong>: the form on GitHub is public, so read the text before you paste it. Nothing is
+sent from the app. The page gives the path of the full log, as <code>tct daemon --status</code> does.</p>
 <h2 id="model-providers-and-keys">Model providers and keys<a class="headerlink" href="#model-providers-and-keys" title="Permanent link">&para;</a></h2>
 <p>The built-in runtime (the app's conversations, <code>tct analyze --run</code>, <code>tct ventilate --llm</code>) needs one
 OpenAI-compatible endpoint. You do not need one to use telcontar from Claude Code, VS Code or
@@ -2259,6 +2262,9 @@ another runtime: those use their own model.</p>
   is no plain-text fallback.</li>
 <li>Only you set the provider and the key. No MCP tool can change them, so a model never chooses
   where its own calls go.</li>
+<li>To change or remove a provider, open <strong>Settings</strong>, <strong>Your model</strong>, then <strong>Edit</strong> beside it.
+  <strong>Remove this service and its key</strong> deletes both at once. If it was the one in use, no provider is
+  in use until you choose one. Without a reachable keyring, nothing is removed.</li>
 <li>Prices are yours, for estimates only. With no price, estimates give tokens only.</li>
 </ul>
 <h2 id="egress-and-sensitivity">Egress and sensitivity<a class="headerlink" href="#egress-and-sensitivity" title="Permanent link">&para;</a></h2>
@@ -2339,6 +2345,10 @@ keys.</p>
 <tr>
 <td><code>[discovery]</code></td>
 <td><code>sample_ratio</code> (default 0.10) and <code>sample_cap</code> (default 30): the size of a discovery round.</td>
+</tr>
+<tr>
+<td><code>[trash] remind_days</code></td>
+<td>After how many days in the trash the app offers to delete files (default 60, 30 at least; 0: never). Also in the app's Settings.</td>
 </tr>
 </tbody>
 </table>
