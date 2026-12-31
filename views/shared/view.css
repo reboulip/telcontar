@@ -135,7 +135,8 @@ details > summary::marker { color: var(--quiet); }
 .waiting { display: grid; place-items: center; align-content: center; gap: 14px; min-height: 260px; color: var(--quiet); opacity: 0; animation: appear 0.3s 0.25s forwards; }
 .waiting p { margin: 0; }
 .emblem { display: block; flex: none; }
-.emblem .wood { fill: none; stroke: var(--silver); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.emblem .wood { fill: none; stroke: var(--silver); stroke-linecap: round; stroke-linejoin: round; }
+.emblem .leaves { fill: var(--text); }
 .emblem .stars { fill: var(--gold); }
 .waiting .stars > * { opacity: 0.2; animation: star 2.1s infinite; animation-delay: calc(var(--n) * 0.18s); }
 @keyframes appear { to { opacity: 1; } }

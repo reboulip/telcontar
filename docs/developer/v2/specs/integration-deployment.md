@@ -159,7 +159,8 @@ file and its build provenance attestation. SmartScreen can warn at the first lau
 - **Bundle.** PyInstaller one-dir (`packaging/windows/telcontar.spec`), one console program `tct.exe`. It
   holds the `[local]` extra, the skills and the web views. LadybugDB is left out.
 - **Python 3.14** in both, the newest version with ONNX Runtime wheels. The icon is
-  `packaging/windows/telcontar.ico`, drawn from `docs/assets/favicon.svg`.
+  `packaging/windows/telcontar.ico`, drawn from `docs/assets/favicon.svg` up to 48 px
+  and from `docs/assets/logo.svg` above.
 - **ARM64** uses a uv-managed Python, and fails unless Python itself is ARM64. uv builds `relate-db`
   there from the sdist whose hash `uv.lock` pins.
 - **Files:** `telcontar-<pep440>-windows-<x64|arm64>.zip`, `.msi` and `.mcpb`, each with a `.sha256` and
