@@ -23,7 +23,7 @@ from tests.daemon.conftest import daemon_pid, hard_kill, wait_until
 from tests.mcp.conftest import server_params
 from tests.support.scan import build_tree
 
-BIG = 1500  # files: a scan that lasts a few seconds, so a kill lands in the middle of it
+BIG = 400  # files, their text read too: a scan that lasts a few seconds, so a kill lands in the middle
 
 
 async def _base(home: TctHome, tmp_path: Path, files: int) -> tuple[Path, str]:

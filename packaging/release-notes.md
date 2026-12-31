@@ -15,7 +15,7 @@ again. Your documents and the records of the base do not change.
 
 ## What is new in 2.4
 
-- **Search:** the first scan now reads the text of every document that has some, without a model. A word also finds its other common endings in English, French and German, and each result shows the passage.
+- **Search:** the first scan now reads the text of every document that has some, without a model. A word also finds its other common endings in English, French and German, and each result shows the passage. The first scan with 2.4 takes longer for this, also in a base you already have; it goes on in the background.
 - **Reviews:** each set opens in its own page. Validating it moves the files at once, with Undo. If you chose to approve everything, the plan still waits for you.
 - **Sheet of the base:** `README.md` now says how to use the folder: what it is for, where to find what, which documents decide. You accept each part, or say what to write again.
 - **Documents to read yourself:** a page lists those telcontar could not read well. You open the file and type its title, date and type.
