@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from mcp.types import ElicitRequestURLParams
 
+from telcontar.agent import model as model_module
 from telcontar.agent.chat import asker, history
 from telcontar.core.client import InProcessClient
 from telcontar.core.commands.chat import CHAT_ACTOR, QUESTIONS, Journey
@@ -236,6 +237,47 @@ async def test_a_failed_turn_is_shown_again_but_the_model_does_not_see_it(
     shown = await client.call("runtime.chat_get", {"kb": kb, "chat_id": started["chat_id"]})
     assert [(t["user"], t["stopped"]) for t in shown["turns"]] == [("Hello", "failed")]
     assert history(tct_home / "kbs" / kb, started["chat_id"]) == []
+
+
+async def test_a_rate_limit_that_lasts_is_named_and_the_chat_keeps_what_was_done(
+    client: InProcessClient, kb: str, provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(model_module, "MAX_WAIT_S", 0)
+
+    def policy(turn: Turn) -> Step | str:
+        if turn.results:
+            return FINAL_TEXT
+        fake.limited = [None]  # the request after this tool call
+        return "kb_status", {}
+
+    with FakeLLM(policy, key=KEY) as fake:
+        provider(fake)
+        started = await client.call("runtime.chat", {"kb": kb, "text": "Count the documents"})
+        failed = await client.job_wait(started["job_id"])
+        assert failed["state"] == "failed"
+        assert failed["error"]["code"] == ErrorCode.model_unavailable
+        assert failed["error"]["data"]["reason"] == "rate_limited"
+        await send(client, kb, "Go on", chat_id=started["chat_id"])
+        again = fake.requests[-1]["body"]
+    assert "Count the documents" in again and "Go on" in again  # nothing to say or do again
+    assert [name for name, _ in fake.requests[-1]["turn"].results] == ["kb_status"]
+
+
+async def test_a_turn_that_waits_says_it_and_can_be_stopped(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    with FakeLLM(key=KEY) as fake:
+        fake.limited = ["60"]
+        provider(fake)
+        started = await client.call("runtime.chat", {"kb": kb, "text": "Hello"})
+        job = await client.call("job.status", {"job_id": started["job_id"]})
+        while not job["waiting"]:
+            assert job["state"] in ("queued", "running")
+            await asyncio.sleep(0.05)
+            job = await client.call("job.status", {"job_id": started["job_id"]})
+        assert job["waiting"] == 60
+        await client.call("job.cancel", {"job_id": started["job_id"]})
+        assert (await client.job_wait(started["job_id"], 10))["state"] == "cancelled"
 
 
 async def test_the_conversations_are_the_users_and_an_id_names_no_other_file(

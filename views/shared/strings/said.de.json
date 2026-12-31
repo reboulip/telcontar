@@ -54,6 +54,7 @@
   "provider_bad_key": "Der Dienst {id} lehnt den Schlüssel ab. Speichern Sie ihn erneut.",
   "provider_bad_model": "Der Dienst {id} kennt dieses Modell nicht. Prüfen Sie den Namen.",
   "provider_unreached": "Der Dienst {id} ist nicht erreichbar. Prüfen Sie die Adresse und Ihre Verbindung.",
+  "provider_limited": "Der Dienst des Modells begrenzt die Rate. Warten Sie einige Minuten und versuchen Sie es dann noch einmal.",
   "provider_refused": "Der Dienst {id} hat die Anfrage abgelehnt. Prüfen Sie Adresse, Modell und Schlüssel.",
   "provider_none": "Für die Gespräche ist kein Dienst gewählt. Fügen Sie in den Einstellungen einen hinzu.",
   "provider_unknown": "Der Dienst {id} ist nicht eingerichtet. Fügen Sie ihn in den Einstellungen hinzu.",

@@ -186,6 +186,21 @@ async def test_a_provider_that_keeps_refusing_stops_the_run_with_its_report(
     assert len(fake.requests) == 1  # not one call per document
 
 
+async def test_a_rate_limit_that_lasts_stops_the_run_and_a_short_one_does_not(
+    client: InProcessClient, kb: str, provider: Any
+) -> None:
+    with FakeLLM(summarise_each, key=KEY) as fake:
+        provider(fake)
+        work = await prepared(client, kb)
+        fake.limited = ["400"]
+        report = (await serve(client, kb, work["worklist_id"], 1_000_000))["result"]
+        assert (report["stopped"], report["items"], report["remaining"]) == ("rate_limit", 0, 2)
+        assert "limits the rate" in served_lines(report)[-1]
+        fake.limited = ["1"]
+        report = (await serve(client, kb, work["worklist_id"], 1_000_000))["result"]
+    assert (report["stopped"], report["items"], report["failed"]) == ("done", 2, 0)
+
+
 async def test_only_the_user_starts_a_paid_run_and_never_on_a_local_base(
     client: InProcessClient, kb: str, provider: Any
 ) -> None:

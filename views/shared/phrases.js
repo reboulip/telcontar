@@ -64,6 +64,7 @@ const PHRASES = {
   provider_bad_model: /^provider (?<id>\S+) did not answer: ModelNotFoundError$/,
   provider_unreached: /^provider (?<id>\S+) did not answer: ModelConnectionError$/,
   provider_refused: /^provider (?<id>\S+) did not answer: \w+$/,
+  provider_limited: /^the provider limits the rate of requests$/,
   provider_none: /^no provider is set for the embedded runtime$/,
   provider_unknown: /^there is no \[providers\.(?<id>.+)\] entry$/,
   provider_modelless: /^provider (?<id>\S+) names no model$/,

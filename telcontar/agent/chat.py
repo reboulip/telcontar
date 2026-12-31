@@ -16,9 +16,9 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic_ai import Agent
+from pydantic_ai import Agent, capture_run_messages
 from pydantic_ai.capabilities import Capability
-from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.exceptions import ModelRateLimitError, UsageLimitExceeded
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
     ModelMessage,
@@ -32,6 +32,7 @@ from pydantic_ai.run import AgentRunResultEvent
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from telcontar.agent.driver import SKILLS
+from telcontar.agent.model import ReasoningEffortCompat, rate_limited
 from telcontar.agent.runtime import build_toolset
 from telcontar.core import chats
 from telcontar.core.commands.chat import CHAT_ACTOR, EVENTS, Questions
@@ -83,6 +84,13 @@ def skills() -> list[Capability[None]]:
             )
         )
     return found
+
+
+def unanswered(run: list[ModelMessage]) -> list[Any]:
+    """The messages of a turn that ended on a refused request, as a chat keeps them: every tool call
+    has its result, and only the model's next answer misses."""
+    mine = [message for message in run if message.run_id == run[-1].run_id] if run else []
+    return ModelMessagesTypeAdapter.dump_python(mine, mode="json")
 
 
 def tell(engine: Engine, type: str, kb: str, ids: dict[str, str], **data: Any) -> None:
@@ -167,14 +175,18 @@ async def turn(
     shown: str = "",
     questions: Questions,
     between: Callable[[], None] = lambda: None,
+    on_wait: Callable[[float], None] = lambda _seconds: None,
 ) -> Said:
     """One turn of ``chat_id`` on ``kb``: the user's ``text`` (or a journey's prompt with it), the
     model's answer, streamed as events. ``shown`` is kept as the user's words when the journey
-    starts with no text. ``between`` raises when the turn is cancelled."""
+    starts with no text. ``between`` raises when the turn is cancelled. ``on_wait`` is told how long
+    a rate limit makes the turn wait, then 0."""
     ids = {"chat_id": chat_id, "job_id": job_id}
     said = Said()
     folder = engine.home.kb_dir(kb)
     messages: list[Any] = []
+    if isinstance(model, ReasoningEffortCompat):
+        model.between, model.on_wait = between, on_wait
 
     def seen_view(asked: dict[str, Any]) -> None:
         shown: dict[str, Any] = {key: asked[key] for key in ("view", "id", "draft") if key in asked}
@@ -211,48 +223,53 @@ async def turn(
             said.text += piece
             tell(engine, "runtime.chat.text", kb, ids, delta=piece)
 
-    async with toolset:
-        opening = await _opening(toolset, prompt, text)
-        try:
-            async with agent.run_stream_events(
-                opening,
-                message_history=history(folder, chat_id),
-                usage_limits=limits,
-                usage=said.usage,
-            ) as events:
-                async for event in events:
-                    between()
-                    if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
-                        say(event.part.content, start=True)
-                    elif isinstance(event, PartDeltaEvent) and isinstance(
-                        event.delta, TextPartDelta
-                    ):
-                        say(event.delta.content_delta)
-                    elif isinstance(event, FunctionToolCallEvent):
-                        said.tools.append(event.part.tool_name)
-                        tell(engine, "runtime.chat.tool", kb, ids, tool=event.part.tool_name)
-                    elif isinstance(event, AgentRunResultEvent):
-                        messages = ModelMessagesTypeAdapter.dump_python(
-                            list(event.result.new_messages()), mode="json"
-                        )
-        except UsageLimitExceeded:
-            said.stopped = "limit"  # the model does not see it again: a tool call has no answer
-        except BaseException:
-            said.stopped = "failed"
-            raise
-        finally:  # what the user said and saw stays, however the turn ended
-            chats.add_turn(
-                folder,
-                chat_id,
-                {
-                    "job_id": job_id,
-                    "user": shown or text,
-                    "text": said.text,
-                    "tools": said.tools,
-                    "views": said.views,
-                    "stopped": said.stopped,
-                    "total_tokens": said.usage.total_tokens,
-                    "messages": messages,
-                },
-            )
+    with capture_run_messages() as run:
+        async with toolset:
+            opening = await _opening(toolset, prompt, text)
+            try:
+                async with agent.run_stream_events(
+                    opening,
+                    message_history=history(folder, chat_id),
+                    usage_limits=limits,
+                    usage=said.usage,
+                ) as events:
+                    async for event in events:
+                        between()
+                        if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
+                            say(event.part.content, start=True)
+                        elif isinstance(event, PartDeltaEvent) and isinstance(
+                            event.delta, TextPartDelta
+                        ):
+                            say(event.delta.content_delta)
+                        elif isinstance(event, FunctionToolCallEvent):
+                            said.tools.append(event.part.tool_name)
+                            tell(engine, "runtime.chat.tool", kb, ids, tool=event.part.tool_name)
+                        elif isinstance(event, AgentRunResultEvent):
+                            messages = ModelMessagesTypeAdapter.dump_python(
+                                list(event.result.new_messages()), mode="json"
+                            )
+            except ModelRateLimitError as exc:
+                said.stopped = "failed"
+                messages = unanswered(run)  # nothing was wrong with it: the user can say "go on"
+                raise rate_limited() from exc
+            except UsageLimitExceeded:
+                said.stopped = "limit"  # the model does not see it again: a tool call has no answer
+            except BaseException:
+                said.stopped = "failed"
+                raise
+            finally:  # what the user said and saw stays, however the turn ended
+                chats.add_turn(
+                    folder,
+                    chat_id,
+                    {
+                        "job_id": job_id,
+                        "user": shown or text,
+                        "text": said.text,
+                        "tools": said.tools,
+                        "views": said.views,
+                        "stopped": said.stopped,
+                        "total_tokens": said.usage.total_tokens,
+                        "messages": messages,
+                    },
+                )
     return said

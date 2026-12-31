@@ -199,6 +199,7 @@ def chat_handler(engine: Engine) -> JobHandler:
                 shown=job.params["said"],
                 questions=QUESTIONS,
                 between=job.raise_if_cancelled,
+                on_wait=job.waiting,
             )
         )
         usage = said.usage

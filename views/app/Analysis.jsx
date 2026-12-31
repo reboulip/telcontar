@@ -179,13 +179,14 @@ export function Analysis({ session, kb, lang, asked, navigate, reload, t }) {
       </>
     );
   } else if (phase === "preparing" || phase === "running") {
-    const { done = 0, total } = progress || {};
+    const { done = 0, total, waiting } = progress || {};
     body = (
       <>
         <p id="analysis-doing">{t(`analysis.${phase}`)}</p>
         <progress aria-labelledby="analysis-doing" value={total ? done : undefined} max={total || undefined} />
         <p class="muted" data-testid="analysis-progress">
           {total ? t("analysis.progress", { done, total }) : ""}
+          {waiting > 0 && ` ${t("common.limited", { seconds: waiting })}`}
         </p>
         <div class="actions">
           {shown.stopping ? <p class="working">{t("analysis.stopping")}</p> : button("stop", stop)}

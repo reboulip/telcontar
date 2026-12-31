@@ -74,6 +74,7 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
   const [answer, setAnswer] = useState(null);
   const [graph, setGraph] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [job, setJob] = useState(null); // the turn that runs: its id, and the wait of a rate limit
   const [note, setNote] = useState("");
   const box = useRef(null); // where the user writes
   const live = useRef(true);
@@ -119,9 +120,11 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
       const page = await session.call("runtime.chat_events", { chat_id: chat.current, since: cursor.current });
       if (!live.current) return;
       cursor.current = page.next;
+      setJob({ id: jobId, waiting: job.waiting });
       apply(page.events, jobId);
       if (ENDED.has(job.state)) {
         setAsk(null);
+        setJob(null);
         if (job.state === "succeeded") update(() => ({ text: job.result.text, report: job.result }));
         else update(() => ({ failed: job.error ? problem(job.error) : t("dialogue.stopped") }));
         break;
@@ -308,7 +311,12 @@ function Conversation({ session, kb, navigate, t, route, id, started }) {
       </ol>
       {busy && !ask && (
         <p class="working" data-testid="working">
-          {t("dialogue.working")}
+          {job?.waiting ? t("common.limited", { seconds: job.waiting }) : t("dialogue.working")}{" "}
+          {job && (
+            <button type="button" data-testid="stop" onClick={() => session.call("job.cancel", { job_id: job.id }).catch((error) => setNote(problem(error)))}>
+              {t("analysis.stop")}
+            </button>
+          )}
         </p>
       )}
       {ask && (

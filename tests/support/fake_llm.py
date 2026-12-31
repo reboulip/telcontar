@@ -110,6 +110,8 @@ class FakeLLM:
         self.policy = policy or script(("kb_status", {}))
         self.reject = reject
         self.key = key  # when set, any other key gets a 401
+        self.limited: list[str | None] = []
+        """One 429 per entry before the next answers, with this ``Retry-After`` (``None``: without)."""
         self.requests: list[dict[str, Any]] = []
         fake = self
 
@@ -150,6 +152,10 @@ class FakeLLM:
         if self.key and not sent & {f"Bearer {self.key}", self.key}:
             error = {"message": "Incorrect API key provided", "code": "invalid_api_key"}
             return _json(http, 401, {"error": error})
+        if self.limited:
+            wait = self.limited.pop(0)
+            error = {"message": "exceeded token rate limit", "code": "rate_limit_exceeded"}
+            return _json(http, 429, {"error": error}, {"Retry-After": wait} if wait else {})
         if not responses and "/chat/completions" not in path:
             return _json(http, 404, {"error": {"message": "unknown path"}})
         if message := self.refusal(effort, turn.tools):
@@ -192,11 +198,15 @@ class FakeLLM:
 # -- wire formats ---------------------------------------------------------------------------
 
 
-def _json(http: Any, status: int, payload: dict[str, Any]) -> None:
+def _json(
+    http: Any, status: int, payload: dict[str, Any], headers: dict[str, str] | None = None
+) -> None:
     data = json.dumps(payload).encode()
     http.send_response(status)
     http.send_header("Content-Type", "application/json")
     http.send_header("Content-Length", str(len(data)))
+    for name, value in (headers or {}).items():
+        http.send_header(name, value)
     http.end_headers()
     http.wfile.write(data)
 

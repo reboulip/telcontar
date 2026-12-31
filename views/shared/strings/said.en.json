@@ -54,6 +54,7 @@
   "provider_bad_key": "The service {id} refuses the key. Save the key again.",
   "provider_bad_model": "The service {id} does not know this model. Check its name.",
   "provider_unreached": "The service {id} cannot be reached. Check its address and your connection.",
+  "provider_limited": "The service of the model limits the rate. Wait a few minutes, then try again.",
   "provider_refused": "The service {id} refused the request. Check the address, the model and the key.",
   "provider_none": "No service is chosen for the conversations. Add one in the settings.",
   "provider_unknown": "The service {id} is not set up. Add it in the settings.",

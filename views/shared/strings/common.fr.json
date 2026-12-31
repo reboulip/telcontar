@@ -1,5 +1,6 @@
 {
   "loading": "Lecture en cours…",
+  "limited": "Le service du modèle limite le débit. telcontar réessaie dans {seconds} secondes au plus.",
   "error_kb_not_found": "telcontar ne connaît plus cette base. Choisissez-en une autre, ou ajoutez de nouveau son dossier.",
   "error_plan_not_found": "Ce plan n'existe plus.",
   "error_job_running": "telcontar travaille déjà sur cette base. Réessayez dans un instant.",

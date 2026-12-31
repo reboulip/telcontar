@@ -23,6 +23,7 @@ stays ``running``. Tests use this to simulate a process kill.
 from __future__ import annotations
 
 import logging
+import math
 import threading
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
@@ -80,6 +81,8 @@ class Job:
     created_at: str = ""
     started_at: str | None = None
     ended_at: str | None = None
+    waiting: int = 0
+    """Seconds the work waits for a service that limits it; 0 when it goes on. Not kept."""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -88,6 +91,7 @@ class Job:
             "kb": self.kb,
             "state": str(self.state),
             "progress": {"done": self.done, "total": self.total},
+            "waiting": self.waiting,
             "result": self.result,
             "error": self.error,
             "created_at": self.created_at,
@@ -187,6 +191,10 @@ class JobContext:
     def progress(self, done: int, total: int | None = None) -> None:
         """Report progress. Does not persist and does not check cancellation."""
         self._runner._set_progress(self._job, done, total)
+
+    def waiting(self, seconds: float) -> None:
+        """Say that the work waits this long for a service that limits it, then 0."""
+        self._job.waiting = math.ceil(seconds)
 
     def checkpoint(
         self,

@@ -54,6 +54,7 @@
   "provider_bad_key": "Le service {id} refuse la clé. Enregistrez-la à nouveau.",
   "provider_bad_model": "Le service {id} ne connaît pas ce modèle. Vérifiez son nom.",
   "provider_unreached": "Le service {id} est injoignable. Vérifiez son adresse et votre connexion.",
+  "provider_limited": "Le service du modèle limite le débit. Attendez quelques minutes, puis réessayez.",
   "provider_refused": "Le service {id} a refusé la demande. Vérifiez l'adresse, le modèle et la clé.",
   "provider_none": "Aucun service n'est choisi pour les conversations. Ajoutez-en un dans les réglages.",
   "provider_unknown": "Le service {id} n'est pas configuré. Ajoutez-le dans les réglages.",

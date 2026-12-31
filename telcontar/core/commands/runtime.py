@@ -219,7 +219,8 @@ class ServeReport(BaseModel):
     limit_tokens: int
     stopped: str
     """``done``; ``limit``: the tokens allowed (the base's cap, twice the estimate) are spent;
-    ``error``: the provider kept refusing, the run stopped with what it spent; ``cancelled``: the
+    ``error``: the provider kept refusing, the run stopped with what it spent; ``rate_limit``: the
+    same, for its rate limit; ``cancelled``: the
     user stopped it (the job itself ends as ``succeeded``, with this report)."""
     price_usd: float | None
     """At the price the user gave for this provider; ``None`` when none is set."""
@@ -255,6 +256,7 @@ def serve_handler(engine: Engine) -> JobHandler:
                 parallel=engine.config.runtime.parallel,
                 between=job.raise_if_cancelled,
                 progress=job.progress,
+                on_wait=job.waiting,
             )
         )
         usage = served.usage

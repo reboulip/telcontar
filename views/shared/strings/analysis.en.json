@@ -32,6 +32,7 @@
   "end_done": "The analysis is done.",
   "end_limit": "The analysis stopped at its token limit.",
   "end_error": "The service of the model kept refusing: the analysis stopped.",
+  "end_rate_limit": "The service of the model has limited the rate for several minutes: the analysis stopped. Go on later.",
   "end_cancelled": "You stopped the analysis. What was read is kept.",
   "read": "{count} {count:document|documents} read",
   "unfinished": "{count} {count:document|documents} could not be finished",
