@@ -21,7 +21,7 @@ def log(
     kind: Annotated[
         list[str] | None, typer.Option(help="Keep only this kind (repeatable).")
     ] = None,
-    limit: Annotated[int, typer.Option(min=1, max=500)] = 50,
+    limit: Annotated[int, typer.Option(ge=1, le=500)] = 50,
     cursor: Annotated[str | None, typer.Option(help="`next_cursor` of the previous page.")] = None,
     oldest_first: Annotated[bool, typer.Option("--oldest-first")] = False,
     as_json: JsonOpt = False,

@@ -16,7 +16,7 @@ def diff(
         str, typer.Argument(help="A date, a date-time with zone, an event id or a scan id.")
     ],
     kb: KbOpt = None,
-    limit: Annotated[int, typer.Option(min=1, max=5000)] = 200,
+    limit: Annotated[int, typer.Option(ge=1, le=5000)] = 200,
     as_json: JsonOpt = False,
 ) -> None:
     """List the documents new, modified, moved or missing since a point in time."""
