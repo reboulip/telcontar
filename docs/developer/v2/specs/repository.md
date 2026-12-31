@@ -77,6 +77,7 @@ Optional keys that the user may add:
 | `[egress] allowlist_dirs` | base-relative folders with `/` | only these folders may be served to a runtime; empty means no restriction |
 | `[discovery] sample_ratio` | 0.01 to 1 (default 0.10) | the share of the documents in one discovery round |
 | `[discovery] sample_cap` | 1 to 200 (default 30) | the most documents in one round |
+| `[trash] remind_days` | days (default 60; 0: never; a smaller number than 30 counts as 30) | the app offers to delete files that have been in the trash for longer. `trash.remind` writes it. See [Safety and policy](safety-policy.md#undo-and-trash) |
 
 A value of another type is ignored.
 
@@ -351,7 +352,7 @@ trash, restore and purge are in [Safety and policy](safety-policy.md#undo-and-tr
 - The manifest is `{plan_id, at, reason, entries}`. An entry is `{original, stored, content_id, why}`, and for a plan
   also `doc_id` and `doc_paths`.
 - A name already taken gets a numbered suffix: nothing in the trash is overwritten.
-- `tct purge` is the only deletion in the product. A move to another volume raises `not_supported`, because it would
+- The user's purge of the trash is the only deletion of documents in the product. A move to another volume raises `not_supported`, because it would
   need a deletion.
 
 ## Notes and memory (`.tct/notes/`, `.tct/memory.md`)
@@ -566,11 +567,15 @@ The text outside the markers is never touched. An edit inside is read back and m
 
 *Code: `telcontar.core.identity` (model and rendering), `telcontar.core.sheet` (records and README rules).*
 
-- **Sections**, in order: `theme_domain`, `purpose`, `audience`, `scope`, `organisation`, `naming`, `profile`,
-  `key_concepts`, `main_actors`, `reference_documents`. Each is `{name, text, status, source, producer, at}`, with the
-  status `hypothesis` or `confirmed`. A text that contains `tct:begin`, `tct:end` or `tct:section` is refused.
-- **Block.** Each section has an anchor `<!-- tct:section NAME -->`. A hypothesis has the line `_(hypothesis)_` under it,
-  which is never read as an edit.
+- **Sections**, in order: `purpose`, `where_to_find`, `reference_documents`, `naming`, `careful`, `key_concepts`,
+  `main_actors`, then the older `theme_domain`, `audience`, `scope`, `organisation`, `profile`, which are still read
+  and shown but no longer asked for ([ADR-48](../decisions.md#adr-48-the-identity-sheet-is-for-its-readers)). Each is
+  `{name, text, status, source, producer, at, comment}`, with the status `hypothesis` or `confirmed`; `comment` is what
+  the user asked to write again, and is never in the README. A text that contains `tct:begin`, `tct:end` or
+  `tct:section` is refused.
+- **Block.** A section with no text is left out. Each other one has an anchor `<!-- tct:section NAME -->`, or
+  `<!-- tct:section NAME unconfirmed -->` for a hypothesis. The `_(hypothesis)_` line that telcontar 2.3 and older
+  wrote under the anchor is never read as an edit.
 - **Records.** A version of the sheet is the record `v<N>` of `sheet.jsonl`: `{version, sections, session_id, at}`. The
   record `readme` is a pointer `{rendered_version, created, at}`: the version that the file shows, and whether the base
   ever made the file. Saving the same sections makes no new version.

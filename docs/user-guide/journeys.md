@@ -50,6 +50,13 @@ Rounds go on until every zone has a document read, the hypotheses stay stable ov
 you agree. The result is the base's **identity sheet**, in a marked block of the root
 `README.md`. A session can be resumed later.
 
+The sheet tells a person or an assistant who opens the folder how to use it: what it is for, where
+to find what, the reference documents, names and filing, what to be careful with, the words to know,
+the people and organisations. You validate it part by part, in the view the assistant opens or in the
+app under **Reviews**, **What this base is**: **Accept** a part, or **Comment** on what is vague or
+wrong. Your comment stays out of `README.md`; ask the assistant to discover the base again, and it
+writes that part again. A base whose sheet has these parts cannot be read by telcontar 2.3 or older.
+
 On Windows, **Telcontar → Discover this folder** in the right-click menu makes the folder a base
 if needed, scans it, and opens the app's conversations on this journey.
 
@@ -153,9 +160,15 @@ matters in view.
    contradiction (`tct contradictions` lists them; `tct contradictions resolve` settles one).
 5. A plan carries out the roles: duplicates go to the trash, superseded documents to `_archive/`.
 
-Validating, rejecting and settling are yours. Once you validated a bundle, its plan needs
+Validating, rejecting and settling are yours. When you validate a bundle in its view or in the batch
+review, its files move at once; the page says how many before you click, and in the app an **Undo**
+button follows. A file that another bundle keeps stays. The plan needs
 [no other approval](approval-policy.md#plans-that-carry-out-your-own-decisions), unless your mode is
-`always` or a member's content changed since.
+`always` or a member's content changed since: it then waits in the plans.
+
+A bundle validated by a form in the conversation moves nothing by itself: the assistant then makes the
+plan. A bundle validated before this never moves by itself either: in the app, open **Reviews**, then
+**Documents that go together**, press **Compare** on the bundle, then **Move the files**.
 
 ## Capitalisation
 

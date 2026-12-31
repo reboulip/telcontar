@@ -181,6 +181,9 @@ Telcontar checks each operation against your decisions again when the plan runs.
 content changed since you decided, the plan waits for you. A model's word in the chat alone never
 counts as such a decision.
 
+When you validate a bundle in a view, telcontar makes and applies this plan itself (see
+[Bundles](journeys.md#bundles)).
+
 ## Unattended runs
 
 `tct ventilate` and the right-click **Ventilate new files** never approve a plan. Under the policy,

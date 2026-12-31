@@ -48,6 +48,13 @@ Les tours continuent jusqu'à ce que chaque zone ait un document lu, que les hyp
 soyez d'accord. Le résultat est la **fiche d'identité** de la base, dans un bloc marqué du `README.md` à la racine.
 Une session peut reprendre plus tard.
 
+La fiche dit à une personne ou à un assistant qui ouvre le dossier comment s'en servir : à quoi il sert, où trouver
+quoi, les documents de référence, les noms et le rangement, les points d'attention, les mots à connaître, les
+personnes et organisations. Vous la validez partie par partie, dans la page que l'assistant ouvre ou dans
+l'application, sous **Revues**, **Ce qu'est cette base** : **Accepter** une partie, ou **Commenter** ce qui est vague
+ou faux. Votre commentaire n'apparaît pas dans `README.md` ; demandez à l'assistant de découvrir de nouveau la base,
+et il réécrit cette partie. telcontar 2.3 ou plus ancien ne peut pas lire une base dont la fiche a ces parties.
+
 Sous Windows, **Telcontar → Découvrir ce dossier** (clic droit) fait du dossier une base au besoin, le scanne, et
 ouvre les conversations de l'application sur ce parcours.
 
@@ -149,9 +156,15 @@ sur ce dossier. Quand un plan vous attend, l'application s'ouvre sur l'écran Pl
    liste ; `tct contradictions resolve` en règle une).
 5. Un plan suit les rôles : les doublons vont à la corbeille, les documents remplacés dans `_archive/`.
 
-Valider, rejeter et régler sont à vous. Une fois le groupe validé, son plan n'a
+Valider, rejeter et régler sont à vous. Quand vous validez un groupe dans sa page ou dans la revue par lots, ses
+fichiers sont rangés aussitôt ; la page dit combien avant le clic, et l'application propose ensuite **Annuler**. Un
+fichier qu'un autre groupe garde reste à sa place. Le plan n'a
 [pas besoin d'un autre accord](approval-policy.md#plans-that-carry-out-your-own-decisions), sauf en mode `always` ou si
-un membre a changé depuis.
+un membre a changé depuis : il attend alors dans les plans.
+
+Un groupe validé par un formulaire dans la conversation ne déplace rien tout seul : l'assistant fait ensuite le plan. Un
+groupe validé auparavant ne bouge pas non plus tout seul : dans l'application, ouvrez **Revues**, puis **Les documents
+qui vont ensemble**, appuyez sur **Comparer** sur le groupe, puis sur **Ranger les fichiers**.
 
 ## Capitalisation {#capitalisation}
 

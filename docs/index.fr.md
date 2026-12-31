@@ -18,7 +18,7 @@ garde ce qu'il apprend dans un dossier `.tct/`, à côté de vos documents.
 | **Base** | Un dossier que telcontar gère. Sa mémoire est le dossier `.tct/` qu'il contient, et elle voyage avec lui. |
 | **Niveau de connaissance** | Ce que telcontar sait d'un document, de `L0` (inventorié) à `L4` (validé par vous). |
 | **Plan** | Une liste d'opérations sur les fichiers (déplacer, renommer, mettre à la corbeille…). Tout changement passe par un plan. Vous le voyez avant, et vous pouvez l'annuler après. |
-| **Corbeille** | `.tct/bin/`, dans la base. Un fichier retiré va là. Vous seul pouvez la vider, avec `tct purge` : c'est la seule suppression de telcontar. |
+| **Corbeille** | `.tct/bin/`, dans la base. Un fichier retiré va là. Vous seul pouvez la vider (`tct purge`, ou l'application pour les anciens fichiers) : c'est la seule suppression de documents de telcontar. |
 | **Règles** (*policy*) | Ce que vous acceptez pour un plan de classement. Un plan qui les suit s'exécute sans vous redemander. |
 | **Profil** | Un fichier Markdown qui adapte telcontar à un type de documents : types, champs, rôles. |
 

@@ -41,6 +41,8 @@ Common rules:
 4. Read a small sample, chosen by the core with a reason for each document.
 5. Confirm or refute the hypotheses; note the concepts and the actors found.
 6. Repeat 4 and 5 until the stop.
+7. The user validates the sheet section by section, or comments on a section, which the model then writes
+   again ([ADR-48](../decisions.md#adr-48-the-identity-sheet-is-for-its-readers)).
 
 **Stop.** Every zone has a document that was read, the hypotheses did not change in the last round, and
 the user agrees.
@@ -147,7 +149,9 @@ complexity.
 3. It declares the contradictions between knowledge units. The user settles them (Q-29).
 4. Each member gets a role: `canonical`, `complementary`, `superseded` or `duplicate`.
 5. The user validates the bundle.
-6. A plan sends the duplicates to the trash and the superseded documents to the archive.
+6. A plan sends the duplicates to the trash and the superseded documents to the archive. After a
+   validation in a view, telcontar makes and applies it itself
+   ([ADR-46](../decisions.md#adr-46-a-reviewed-bundle-acts-at-once)).
 
 The model proposes; validating, rejecting and settling are the user's. A bundle records its subject,
 synthesis and members. Relations and contradictions stay in their own records. Merging into one document

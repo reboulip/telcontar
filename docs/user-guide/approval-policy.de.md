@@ -164,6 +164,8 @@ In jedem Modus außer `always` braucht ein Plan keine weitere Zustimmung, wenn e
 Telcontar vergleicht jede Operation beim Ausführen noch einmal mit Ihren Entscheidungen. Hat sich der Inhalt eines Dokuments seither geändert, wartet der Plan auf Sie. Was
 ein Modell im Gespräch sagt, zählt nie als solche Entscheidung.
 
+Bestätigen Sie eine Gruppe in einer Ansicht, erstellt und wendet telcontar diesen Plan selbst an (siehe [Gruppen](journeys.md#bundles)).
+
 ## Läufe ohne Person
 
 `tct ventilate` und der Eintrag **Neue Dateien ablegen** stimmen nie einem Plan zu. Mit Regeln laufen die sicheren Ablagen allein, und der Rest wartet in der Prüfung auf

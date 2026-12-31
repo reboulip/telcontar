@@ -126,8 +126,12 @@ their original paths.
 | `tct restore <batch>` | puts a batch (or one `--path`) back where it was |
 | `tct purge <batch>` or `tct purge --older-than-days 30` | deletes batches for good, after asking |
 
-`tct purge` is the only deletion in telcontar. No AI tool can undo, restore or purge, and the app
-has no purge button.
+When files have been in the trash for more than 60 days, the app's **Dashboard** says so. **Empty…** asks
+you first, then deletes them for good. Change the delay, or turn the reminder off, in the app's
+**Settings**. Nothing is deleted by itself.
+
+These two purges, yours in the terminal or in the app, are the only deletion of documents in telcontar.
+No AI tool can undo, restore or purge.
 
 ## Who decides
 
@@ -145,7 +149,8 @@ One local daemon serves the command line, the app and every AI runtime. It owns 
 writer per base, so two clients never write at once.
 
 - It starts when a client needs it and stops after 15 minutes with no client and no job
-  (`[daemon] idle_timeout`).
+  (`[daemon] idle_timeout`). An open app window is a client: the app does not expire while it is open,
+  and the time your computer sleeps does not count.
 - Long work (a scan, an analysis, applying a plan) runs as a **job**. A job that a crash or a stop
   interrupts resumes when its base opens again, if its kind can resume (a scan can).
 - It has no network port. Clients reach it through a named pipe (Windows) or a Unix socket that
@@ -177,3 +182,6 @@ access) and has no more rights than any other AI client.
 - `tct analyze --run` and `tct ventilate --llm` run it headless, one document at a time. They show
   the estimate and ask first (`--yes` for a scheduled task). A run stops at twice the estimate, or
   at the base's `cap_tokens`.
+- When your model provider limits the rate of requests, telcontar waits and tries again (up to five
+  minutes for one request), and the app says so; you can press **Stop**. If the limit lasts, try again
+  later: in a conversation, say "go on"; run an analysis again.

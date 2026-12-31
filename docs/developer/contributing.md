@@ -338,7 +338,7 @@ In a sprint, the `doc-keeper` agent updates `docs/**` and `README.md` for the ch
 
 These are non-negotiable and enforced in code:
 
-1. **No deletion.** Only two modules may delete: `telcontar/core/repository/purge.py` (the user's `tct purge` of the trash) and `telcontar/install/uninstall.py` (what `tct install` wrote, and the data folder on `tct uninstall --all`). A removed document goes to the trash through a plan's `trash` operation. Two tests read the source and fail on a deletion elsewhere:
+1. **No deletion.** Only two modules may delete: `telcontar/core/repository/purge.py` (the user's purge of the trash: `tct purge`, or the app's `trash.empty_old`) and `telcontar/install/uninstall.py` (what `tct install` wrote, and the data folder on `tct uninstall --all`). A removed document goes to the trash through a plan's `trash` operation. Two tests read the source and fail on a deletion elsewhere:
     - `tests/core/test_no_delete.py`: `unlink`, `rmtree`, `remove`, `rmdir`, `shutil.move`;
     - `tests/core/test_no_registry_delete.py`: `delete_tree`, `DeleteKey`, allowed only in `install/uninstall.py` and the `winregistry` module.
 2. **No overwrite.** Use the collision checks of `telcontar.core.safety.collisions` and check again at apply time. Create files with `open(..., "xb")` or `os.link`; never rely on `os.rename`, which overwrites silently on POSIX.

@@ -125,8 +125,12 @@ sous leur chemin d'origine.
 | `tct restore <lot>` | remet un lot (ou un seul `--path`) à sa place |
 | `tct purge <lot>` ou `tct purge --older-than-days 30` | supprime des lots pour de bon, après vous avoir demandé |
 
-`tct purge` est la seule suppression de telcontar. Aucun outil d'IA ne peut annuler, restaurer ou purger, et
-l'application n'a pas de bouton pour purger.
+Quand des fichiers sont à la corbeille depuis plus de 60 jours, le **Tableau de bord** de l'application le dit.
+**Vider…** vous demande confirmation, puis les supprime pour de bon. Changez le délai, ou coupez le rappel, dans
+les **Réglages** de l'application. Rien n'est supprimé tout seul.
+
+Ces deux purges, demandées par vous dans le terminal ou dans l'application, sont la seule suppression de documents
+de telcontar. Aucun outil d'IA ne peut annuler, restaurer ou purger.
 
 ## Qui décide
 
@@ -144,7 +148,8 @@ Un seul service local (*daemon*) sert la ligne de commande, l'application et cha
 bases : un seul écrivain par base, donc deux clients n'écrivent jamais en même temps.
 
 - Il démarre quand un client en a besoin et s'arrête après 15 minutes sans client ni tâche
-  (`[daemon] idle_timeout`).
+  (`[daemon] idle_timeout`). Une fenêtre ouverte de l'application compte comme un client : l'application
+  n'expire pas tant qu'elle est ouverte, et le temps de veille de l'ordinateur ne compte pas.
 - Un long travail (scan, analyse, application d'un plan) est une **tâche**. Une tâche interrompue reprend quand sa
   base s'ouvre à nouveau, si elle sait reprendre (un scan le sait).
 - Il n'a pas de port réseau. Les clients l'atteignent par un canal nommé (Windows) ou une socket Unix que seul
@@ -175,3 +180,6 @@ pas plus de droits qu'un autre.
 - `tct analyze --run` et `tct ventilate --llm` le lancent sans dialogue, un document à la fois. Ils montrent
   l'estimation et demandent d'abord (`--yes` pour une tâche planifiée). Un passage s'arrête à deux fois
   l'estimation, ou au `cap_tokens` de la base.
+- Quand votre service de modèle limite le débit, telcontar attend et réessaie (jusqu'à cinq minutes pour une
+  requête), et l'application le dit ; vous pouvez appuyer sur **Arrêter**. Si la limite dure, reprenez plus
+  tard : dans une conversation, dites « continue » ; pour une analyse, relancez-la.

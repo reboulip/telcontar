@@ -188,6 +188,7 @@ keys.
 | `[budget] cap_tokens` | Most tokens one run of the built-in runtime may spend in this base (0: no cap). |
 | `[egress]` | `mode` and `allowlist_dirs`, above. |
 | `[discovery]` | `sample_ratio` (default 0.10) and `sample_cap` (default 30): the size of a discovery round. |
+| `[trash] remind_days` | After how many days in the trash the app offers to delete files (default 60, 30 at least; 0: never). Also in the app's Settings. |
 
 **`.tctignore`** at the base root excludes files and folders, with the same syntax as
 `.gitignore`. `.tct/` and the trash are always excluded.

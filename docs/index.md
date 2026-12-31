@@ -19,7 +19,7 @@ it learns in a `.tct/` folder beside your documents.
 | **Base** | A folder that telcontar manages. Its memory is the `.tct/` folder inside it, and it travels with the folder. |
 | **Knowledge level** | What telcontar knows about a document, from `L0` (inventoried) to `L4` (validated by you). |
 | **Plan** | A list of file operations (move, rename, trash, ...). Every file change goes through one. You see it before it runs, and you can undo it. |
-| **Trash** | `.tct/bin/` inside the base. A removed file goes there. Only you can empty it, with `tct purge`: that is the only deletion in telcontar. |
+| **Trash** | `.tct/bin/` inside the base. A removed file goes there. Only you can empty it (`tct purge`, or the app for old files): that is the only deletion of documents in telcontar. |
 | **Policy** | The rules you approve for a taxonomy. A plan that follows them runs without asking you again. |
 | **Profile** | A Markdown file that adapts telcontar to a kind of corpus: document types, fields, roles. |
 

@@ -185,6 +185,7 @@ toutes les bases. Une tâche `local` dont le modèle n'est pas installé passe p
 | `[budget] cap_tokens` | Le maximum de jetons d'un passage de l'assistant intégré dans cette base (0 : sans limite). |
 | `[egress]` | `mode` et `allowlist_dirs`, ci-dessus. |
 | `[discovery]` | `sample_ratio` (0.10 par défaut) et `sample_cap` (30 par défaut) : la taille d'un tour de découverte. |
+| `[trash] remind_days` | Après combien de jours à la corbeille l'application propose de supprimer les fichiers (60 par défaut, 30 au moins ; 0 : jamais). Aussi dans les réglages de l'application. |
 
 **`.tctignore`**, à la racine de la base, exclut des fichiers et des dossiers, avec la syntaxe de `.gitignore`.
 `.tct/` et la corbeille sont toujours exclus.

@@ -406,15 +406,18 @@ Skill : `tct-discover`.
 - **Entrées :** `session_id?`, `kb?`.
 - **Annotations :** écriture, idempotent.
 - **Résultat :**
-  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version}`.
+  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}` ;
+  `comments` est ce que l'utilisateur demande de réécrire dans la fiche.
 - **Spécification (en anglais) :** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
 ### `discovery_save`
 
 Enregistrer une série de découverte : les documents lus ou passés, les hypothèses et les sections de
-la fiche. La fiche apparaît dans le `README.md` de la base, entre les marqueurs tct. `close` termine
-la session et ne confirme rien.
+la fiche. La fiche apparaît dans le `README.md` de la base, entre les marqueurs tct. Elle dit à une
+personne ou à un agent comment se servir de la base, dans les sections `purpose`, `where_to_find`,
+`reference_documents`, `naming`, `careful`, `key_concepts` et `main_actors` ; une section sans texte
+n'y figure pas. `close` termine la session et ne confirme rien.
 
 - **Entrées :** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
   `kb?`.
@@ -422,7 +425,7 @@ la session et ne confirme rien.
 - **Utilisateur :** n'envoyez `confirmed` que pour un élément que l'utilisateur vient de confirmer
   dans cette conversation. Une hypothèse n'écrase jamais une section confirmée.
 - **Résultat :**
-  `{session_id, round, read, skipped, hypotheses, sections, dropped, readme, readme_hint, sheet_version, stop}`.
+  `{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}`.
 - **Spécification (en anglais) :** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 

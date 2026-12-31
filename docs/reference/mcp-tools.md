@@ -383,21 +383,23 @@ sample with the reason for each pick. A round not saved is given again. Skill: `
 - **Inputs:** `session_id?`, `kb?`.
 - **Annotations:** write, idempotent.
 - **Result:** `{session_id, round, resumed, picks, population, zones, hypotheses, stop,
-  sheet_version}`.
+  sheet_version, comments}`; `comments` is what the user asked to write again in the sheet.
 - **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
 ### `discovery_save`
 
 Save a discovery round: the documents read or skipped, the hypotheses and the sheet sections. The
-sheet shows in the base's `README.md`, between the tct markers. `close` ends the session and confirms
-nothing.
+sheet shows in the base's `README.md`, between the tct markers. It tells a person or an agent how to
+use the base, in the sections `purpose`, `where_to_find`, `reference_documents`, `naming`, `careful`,
+`key_concepts` and `main_actors`; a section with no text is left out. `close` ends the session and
+confirms nothing.
 
 - **Inputs:** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
   `kb?`.
 - **Annotations:** write, idempotent.
 - **User:** send `confirmed` only for an item the user just confirmed in this conversation. A
   confirmed section is never overwritten by a hypothesis.
-- **Result:** `{session_id, round, read, skipped, hypotheses, sections, dropped, readme,
+- **Result:** `{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme,
   readme_hint, sheet_version, stop}`.
 - **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 

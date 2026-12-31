@@ -175,6 +175,7 @@ und der Bericht sagt es (außer bei `ocr`: Dann werden Scans nicht gelesen).
 | `[budget] cap_tokens` | Höchstzahl der Token eines Laufs des eingebauten Assistenten in dieser Basis (0: keine Grenze). |
 | `[egress]` | `mode` und `allowlist_dirs`, siehe oben. |
 | `[discovery]` | `sample_ratio` (Vorgabe 0.10) und `sample_cap` (Vorgabe 30): die Größe einer Erkundungsrunde. |
+| `[trash] remind_days` | Nach wie vielen Tagen im Papierkorb die App anbietet, Dateien zu löschen (Vorgabe 60, mindestens 30; 0: nie). Auch in den Einstellungen der App. |
 
 **`.tctignore`** an der Wurzel der Basis schließt Dateien und Ordner aus, in der Schreibweise von `.gitignore`. `.tct/` und der Papierkorb
 sind immer ausgeschlossen.

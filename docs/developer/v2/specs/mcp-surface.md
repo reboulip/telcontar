@@ -78,6 +78,7 @@ The server has 46 tools for a model. "Read" is `readOnlyHint` true; the others w
 | `graph_query`, `graph_show` | Read the graph; show it to the user | read | [Graph tools](#graph-tools) |
 | `graph_upsert`, `ku_upsert` | Write nodes, relations, knowledge units | write, idempotent | [Graph tools](#graph-tools) |
 | `discovery_sample`, `discovery_save` | One discovery round | write, idempotent | [Discovery tools](#discovery-tools) |
+| `sheet_review` | Let the user validate the identity sheet | read, view | [Discovery tools](#sheet_review) |
 | `taxonomy_save` | Save or validate a taxonomy | write, idempotent, view | [Taxonomy tools](#taxonomy-tools) |
 | `placement_suggest` | Propose a category per document | write, idempotent, job | [Placement tools](#placement-tools) |
 | `placement_set`, `placement_plan` | Record categories; draft the plan | write | [Placement tools](#placement-tools) |
@@ -265,11 +266,11 @@ Rules in every skill:
 |---|---|---|
 | `tct-check` | `kb_read` `check`; point each finding to its journey; deal with what the user chooses; for exact copies `kb_duplicates`, then a plan of `trash` ops with the reason `exact_duplicate_non_canonical`; for names, `policy_propose` with `naming` only (the renames then run) | one naming convention, not a rename plan |
 | `tct-analyse-document` | `kb_status`; `analyze` at `L2` or `L3`; `job_status`; show the estimate; `kb_read` `profile` (unless it is in the instructions); loop `analyze(worklist_id)`, `doc_text`, `doc_set_metadata` until `items` is empty; report | below |
-| `tct-discover` | `discovery_sample`; `doc_text` on each pick; `discovery_save`; repeat; ask which sections the user confirms; close | read only what the sample names; save hypotheses only; never edit `README.md` |
+| `tct-discover` | `discovery_sample`; `doc_text` on each pick; `discovery_save`; repeat; `sheet_review`; write again what the user comments on; close | read only what the sample names; save hypotheses only; never edit `README.md` |
 | `tct-dialogue` | read the sheet, `kb_read` `glossary` and `memory`; `search` with `mode` `any`; `graph_query` with a template; `doc_text` on the passages to cite; answer; `note_save` on request | see [Dialogue tools](#dialogue-tools) |
 | `tct-taxonomy` | `kb_read` `taxonomy`; read varied documents; ask how the user looks for documents; save a draft; the user validates; `placement_suggest`, `placement_plan`, `plan_preview`, `placement_review` if `unsure` is above 0, `plan_apply` | 5 to 15 categories, at most 3 levels |
 | `tct-ventilate` | `kb_read` `taxonomy` (unless the categories are in the instructions); `placement_suggest`; for the undecided documents `analyze` with `selection {placement_run}`, `doc_text`, `placement_set`; `placement_review` once, after the last batch (skipped when no document is left to confirm); `placement_plan`, `plan_preview`, `plan_apply` | an honest `confidence` |
-| `tct-bundles` | `bundle_candidates`; read each real group; `bundle_upsert`; declare clashes with `ku_upsert`; the user validates (`bundle_review`) and settles; act by plan (`trash` for `duplicate` members, reason `bundle_duplicate`; `archive` for `superseded` ones) | a candidate group is a guess: read before saying |
+| `tct-bundles` | `bundle_candidates`; read each real group; `bundle_upsert`; declare clashes with `ku_upsert`; the user validates (`bundle_review`) and settles; a validation in a view moves the files itself (`bundle.apply`), else act by plan (`trash` for `duplicate` members, reason `bundle_duplicate`; `archive` for `superseded` ones) | a candidate group is a guess: read before saying |
 | `tct-capitalise` | `capitalise_list` with `pending_only`; record the units of a document that has none (`analyze` at `L3`); `capitalise_set`; `capitalise_review` once, after the last batch; the user decides in the view; `capitalise_plan` again while `remaining` is above 0 | judge a document for the future reader, not for its type |
 | `tct-profile` | `kb_read` `readme`; `profile_draft` with no header; `kb_read` `profile`; `doc_list`, `discovery_sample`, `doc_text` on a dozen documents; `profile_draft` with the header and body until `check.valid` | write only the differences from a shipped profile, never document text; only the user saves; see [Profiles](profiles.md#prepare-a-profile-with-the-assistant) |
 | `tct-help` | answer "where is it, how do I do it" from its table of screens, buttons and commands (en, fr, de) | name nothing outside the table; approving, purging, saving the profile and setting the model are the user's. `tests/agent/test_help.py` checks the labels and commands |
@@ -600,7 +601,8 @@ the base, or opens one. A round that was not saved is given again, with `resumed
   is no pick by date: no date is known before the analysis.
 - **Result:** `{session_id, round, resumed, picks [{doc_id, path, zone, reason, detail, state}],
   population, zones [{zone, documents, read}], hypotheses [{id, about, statement, status, confidence}],
-  stop, sheet_version}`.
+  stop, sheet_version, comments [{name, comment}]}`. `comments` is what the user asked to write again in the
+  sheet.
 
 **Stop state,** computed at each call:
 
@@ -619,8 +621,12 @@ At most 50 hypotheses, 10 sections, 50 `read` ids and 50 `skipped` items.
 - **A hypothesis** is `{id?, about, statement, status, confidence, evidence, source, producer}`. `about`
   is a section name or `zone:<folder>`. `statement` has at most 500 characters. `status` is
   `hypothesis`, `refuted` or `confirmed`.
-- **A section** is `{name, text, status, source, producer}`. `name` is one of the ten sheet sections.
-  `text` has at most 4,000 characters and no `tct:` marker. `status` is `hypothesis` or `confirmed`.
+- **A section** is `{name, text, status, source, producer}`. `name` is `purpose`, `where_to_find`,
+  `reference_documents`, `naming`, `careful`, `key_concepts` or `main_actors` (the tool description says what
+  goes in each), or one of the older names of an [earlier sheet](repository.md#base-identity-sheet-readmemd).
+  `text` has at most 4,000 characters and no `tct:` marker; empty, the section is left out of the README.
+  `status` is `hypothesis` or `confirmed`. A model that sends the same words keeps the user's comment; new
+  words clear it.
 - **Validation first:** any problem is `invalid_argument` with `data.errors`, and nothing is saved. A
   closed session is read-only.
 - **Trust:** `confirmed` or the source `human` needs the user or the
@@ -629,15 +635,23 @@ At most 50 hypotheses, 10 sections, 50 `read` ids and 50 `skipped` items.
 - **Effects:** the sections make a new sheet version, unless the words are the same, and the README
   block is written. `close` ends the session and confirms nothing.
 - **Result:** `{session_id, round, read, skipped, hypotheses [{id, status}], sections [{name, changed}],
-  dropped, readme, sheet_version, stop}`. `readme` is the outcome of the writing: `created`, `updated`,
+  dropped, replaced_comments, readme, sheet_version, stop}`. `replaced_comments` holds what the user had
+  asked about the sections written now. `readme` is the outcome of the writing: `created`, `updated`,
   `unchanged`, `no_markers`, `damaged`, `missing`, `unreadable`, `edited`, `busy` or `none`.
 
 ### `kb.readme`
 
-The resource `tct://kb/readme` returns `{text, version, sections [{name, status, source, at}], readme,
+The resource `tct://kb/readme` returns `{text, version, sections [{name, status, source, at, comment}], readme,
 pending_edits}`. `text` is the Markdown block, with the user's edits of the README that are not yet
 saved, and wrapped as untrusted for an actor that is not local. With no sheet, `text` is empty and
 `version` is 0.
+
+### `sheet_review`
+
+`sheet_review {kb?}` returns what `kb.readme` returns, and opens the `sheet` view, where the user accepts each
+section or says what is vague or wrong in it (`sheet.decide`, which has **no MCP tool**). The model calls it
+once the sheet is written. A `comment` on a section asks for better words, which the model writes with
+`discovery_save`. See [ADR-48](../decisions.md#adr-48-the-identity-sheet-is-for-its-readers).
 
 ## Dialogue tools
 
@@ -763,7 +777,8 @@ call that does not give both `subject` and `synthesis` gets no form but `approva
 text_withheld}`.
 
 - A member is `{doc_id, path, title, date, type, version, role, why, action}`. `action` is `trash` for a
-  `duplicate`, `archive` for a `superseded` member not yet under `_archive/`, else `keep`.
+  `duplicate`, `archive` for a `superseded` member not yet under `_archive/`, else `keep`. It is `gone` for a
+  file that left its place; `path` is then the last one known.
 - `contradictions` holds only those that change which document to read (see
   [Knowledge model](knowledge-model.md#contradictions-q-29)). `others` counts the rest.
 - Under local-only mode (`text_withheld`) the subject, synthesis, titles, `why`, quotes and statements
@@ -780,8 +795,9 @@ reaches the policy's placement threshold (0.9 with no policy in force). Sure bun
 checked in the view, so one click validates them. The bundles a person decided come last.
 
 The answers go to `bundle.decide`, which has **no MCP tool**: `accept` validates, `change` sets
-`validated` or `rejected`, `skip` does nothing. It returns `{written, unchanged, dropped}`; a bundle that
-changed since is dropped as `changed`, an unknown one as `unknown_value`.
+`validated` or `rejected`, `skip` does nothing. It returns `{written, unchanged, dropped}`; a bundle whose
+members or roles changed since (the row's `seen`, sent back by the view) is dropped as `changed`, an unknown one as `unknown_value`. In the view, `bundle.apply` then
+moves the files of the validated bundles ([ADR-46](../decisions.md#adr-46-a-reviewed-bundle-acts-at-once)).
 
 ### `contradiction_resolve`
 
@@ -976,9 +992,10 @@ the local app it calls the daemon over HTTP. *Code: `telcontar/mcp/apps.py`, `te
 | `policy` | `plan` | policy version | `kb.policy`, `effect` true | `approve` (`digest`), `rename` (`digest`: `policy.approve`, then `naming.apply`) |
 | `taxonomy` | `taxonomy` | `current` | `kb.taxonomy` | `save` (`taxonomy`, `version`, `status`, `updated_at`) |
 | `review` | `review` | placement run id | `review.get`, `limit` 2,000 | `decide` (`decisions`) |
+| `sheet` | `review` | `current` | `sheet.review` | `decide` (`decisions`: `sheet.decide`) |
 | `capitalisation` | `review` | `current` | `capitalise.review`, `limit` 2,000 | `decide` (`decisions`) |
-| `bundles` | `review` | `current` | `bundle.review`, `limit` 2,000 | `decide` (`decisions`) |
-| `bundle` | `bundle` | bundle id | `bundle.get` | `save` (`members`, `relations`, `status`), `resolve` (`id`, `outcome`, `winner`, `justification`) |
+| `bundles` | `review` | `current` | `bundle.review`, `limit` 2,000 | `decide` (`decisions`: `bundle.decide`, then `bundle.apply`) |
+| `bundle` | `bundle` | bundle id | `bundle.get` | `save` (`members`, `relations`, `status`: `bundle.upsert`, then `bundle.apply`), `resolve` (`id`, `outcome`, `winner`, `justification`) |
 | `subgraph` | `subgraph` | the seed | `graph.subgraph` | read only: `doc`, `text`, `concept` |
 | `dashboard` | `dashboard` | `current` | `kb.status` | none |
 
@@ -990,7 +1007,15 @@ empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is n
   renames files, its button is *Approve and rename N files* (`rename`). It then lists the least sure names
   and how to undo, and tells the conversation the number and the job. When the approval mode asks for each
   plan, it says that the renames wait in the plans. `ViewData.then` holds what `naming.apply` answered.
-- **Which tool opens which view.** These nine tools carry `_meta.ui.resourceUri`:
+- **The bundle views move files** ([ADR-46](../decisions.md#adr-46-a-reviewed-bundle-acts-at-once)). Before
+  the click, they say how many copies go to the trash and how many old versions to the archive. After it,
+  `ViewData.then` holds what `bundle.apply` answered ([Daemon and
+  CLI](daemon-cli.md#bundles-capitalisation-and-registers)). Only the app follows the job and offers
+  **Undo**. A conversation view of the batch review tells the model to make no other plan.
+- **The identity sheet view** shows each section that has text. **Accept** confirms it as written;
+  **Comment** asks what is vague or wrong; one button accepts all the open ones. The accepted sections are
+  folded. A view in a conversation tells the model the comment, or that the sheet is accepted.
+- **Which tool opens which view.** These ten tools carry `_meta.ui.resourceUri`:
 
   | Tool | View |
   |---|---|
@@ -1001,6 +1026,7 @@ empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is n
   | `capitalise_review` | `capitalisation` |
   | `bundle_upsert` | `bundle` |
   | `bundle_review` | `bundles` |
+  | `sheet_review` | `sheet` |
   | `graph_show` | `subgraph` |
   | `kb_dashboard` | `dashboard` |
 
@@ -1038,14 +1064,16 @@ empty, so the view keeps its graph. The `app` page, the shell of `tct app`, is n
   the proposal had changed. After a save, a view in a conversation tells it to go on. Bundle: each member with
   its date, version, role and action, the relations with their quotes, the contradictions; change the
   roles, then save, validate or reject, with exactly one `canonical`. Validating adds the missing
-  `SUPERSEDES` links from the canonical to each `superseded` member. Validating and settling are
+  `SUPERSEDES` links from the canonical to each `superseded` member. A validated bundle whose files have
+  not moved offers *Move the files*, which validates it again. Validating and settling are
   disabled when the text is withheld. Subgraph: the graph (Cytoscape) and the same nodes as buttons and
   text, so it works with a keyboard; a click opens the record or the passage. Dashboard: see
   [App and runtime](app-runtime.md#shared-views-app-02).
 - **Tokens:** an HMAC with a key of the daemon process, so a restart voids them, except for `link`: its key
   is kept with the port ([Daemon and CLI](daemon-cli.md#the-app-phase-37-al1), "Links across restarts"). A token is bound to a
   scope (`bridge` or `link`), a view, a base and an object, and lives 12 hours. Two more scopes, `boot`
-  and `app`, serve the local app only: see [Daemon and CLI](daemon-cli.md#the-app-phase-37-al1).
+  and `app`, and the app's window token (a `link` token of view `window`, 30 days) serve the local app
+  only: see [Daemon and CLI](daemon-cli.md#the-app-phase-37-al1).
 
 ## Fallbacks
 

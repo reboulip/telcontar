@@ -46,6 +46,12 @@ Schätzung von selbst an und läuft weiter, wenn Sie die Seite verlassen.
 Die Runden gehen weiter, bis jeder Bereich ein gelesenes Dokument hat, die Annahmen eine Runde lang halten und Sie zustimmen. Das Ergebnis ist
 der **Steckbrief** der Basis, in einem markierten Block der `README.md` an der Wurzel. Eine Sitzung kann später weitergehen.
 
+Der Steckbrief sagt einer Person oder einem Assistenten, die den Ordner öffnen, wie er zu nutzen ist: wozu er dient, wo was zu finden ist, maßgebliche
+Dokumente, Namen und Ablage, worauf zu achten ist, wichtige Begriffe, Personen und Organisationen. Sie bestätigen ihn Teil für Teil, in der Ansicht, die
+der Assistent öffnet, oder in der App unter **Prüfungen**, **Was diese Basis ist**: einen Teil **Annehmen**, oder **Kommentieren**, was unklar oder falsch
+ist. Ihr Kommentar steht nicht in `README.md`; bitten Sie den Assistenten, die Basis erneut zu entdecken, und er schreibt diesen Teil neu. telcontar 2.3
+oder älter kann eine Basis, deren Steckbrief diese Teile hat, nicht lesen.
+
 Unter Windows macht **Telcontar → Diesen Ordner erkunden** (Rechtsklick) den Ordner bei Bedarf zur Basis, scannt ihn und öffnet die Gespräche der App
 mit diesem Ablauf.
 
@@ -141,9 +147,15 @@ Sie, öffnet sich die App bei den Plänen.
    `tct contradictions resolve` löst einen).
 5. Ein Plan führt die Rollen aus: Kopien kommen in den Papierkorb, ersetzte Dokumente nach `_archive/`.
 
-Bestätigen, Ablehnen und Lösen sind Ihre Sache. Haben Sie eine Gruppe bestätigt, braucht ihr Plan
+Bestätigen, Ablehnen und Lösen sind Ihre Sache. Bestätigen Sie eine Gruppe in ihrer Ansicht oder in der Stapelprüfung, werden ihre Dateien sofort
+verschoben; die Seite sagt vor dem Klick, wie viele, und in der App folgt eine Schaltfläche **Rückgängig**. Eine Datei, die eine andere Gruppe behält,
+bleibt. Der Plan braucht
 [keine weitere Zustimmung](approval-policy.md#plans-that-carry-out-your-own-decisions), außer im Modus `always` oder wenn sich ein Mitglied seither
-geändert hat.
+geändert hat: Dann wartet er bei den Plänen.
+
+Eine durch ein Formular im Gespräch bestätigte Gruppe verschiebt von selbst nichts: Der Assistent macht dann den Plan. Eine früher bestätigte Gruppe bewegt
+sich auch nicht von selbst: Öffnen Sie in der App **Prüfungen**, dann **Zusammengehörige Dokumente**, drücken Sie bei der Gruppe **Vergleichen** und dann
+**Dateien verschieben**.
 
 ## Bewertung (Capitalisation) {#capitalisation}
 

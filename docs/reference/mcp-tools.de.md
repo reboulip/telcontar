@@ -410,7 +410,8 @@ Runde wird erneut ausgegeben. Skill: `tct-discover`.
 - **Eingaben:** `session_id?`, `kb?`.
 - **Annotationen:** schreibend, idempotent.
 - **Ergebnis:**
-  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version}`.
+  `{session_id, round, resumed, picks, population, zones, hypotheses, stop, sheet_version, comments}`;
+  `comments` ist das, was der Benutzer im Steckbrief neu geschrieben haben will.
 - **Spezifikation (englisch):** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
@@ -418,7 +419,9 @@ Runde wird erneut ausgegeben. Skill: `tct-discover`.
 
 Eine Erkundungsrunde speichern: die gelesenen oder übersprungenen Dokumente, die Hypothesen und die
 Abschnitte des Steckbriefs. Der Steckbrief erscheint in der `README.md` der Basis, zwischen den
-tct-Markierungen. `close` beendet die Sitzung und bestätigt nichts.
+tct-Markierungen. Er sagt einer Person oder einem Agenten, wie die Basis zu nutzen ist, in den
+Abschnitten `purpose`, `where_to_find`, `reference_documents`, `naming`, `careful`, `key_concepts` und
+`main_actors`; ein Abschnitt ohne Text entfällt. `close` beendet die Sitzung und bestätigt nichts.
 
 - **Eingaben:** `session_id`, `read?`, `skipped?`, `hypotheses?`, `sections?`, `close?`, `reason?`,
   `kb?`.
@@ -426,7 +429,7 @@ tct-Markierungen. `close` beendet die Sitzung und bestätigt nichts.
 - **Benutzer:** Senden Sie `confirmed` nur für einen Punkt, den der Benutzer gerade in diesem
   Gespräch bestätigt hat. Eine Hypothese überschreibt nie einen bestätigten Abschnitt.
 - **Ergebnis:**
-  `{session_id, round, read, skipped, hypotheses, sections, dropped, readme, readme_hint, sheet_version, stop}`.
+  `{session_id, round, read, skipped, hypotheses, sections, dropped, replaced_comments, readme, readme_hint, sheet_version, stop}`.
 - **Spezifikation (englisch):** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
