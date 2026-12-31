@@ -142,6 +142,27 @@ def test_the_next_launch_reaches_the_page_that_waits(
         assert [json.loads(p.result().payload) for p in pages] == [{"url": url}] * 2
 
 
+def test_an_open_page_renews_its_session_also_after_a_long_sleep_or_a_restart(
+    server: ViewServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def renew(tok: str, **headers: str) -> Any:
+        wire = json_headers(server, **{"X-Tct-Token": tok}) | headers
+        return ask(server, "POST", "/api/session", wire, "{}")
+
+    given = json.loads(session(server, boot()).payload)
+    monkeypatch.setattr(views, "_KEY", b"the key of the next daemon")
+    assert call(server, "kb.list", given["token"]).status == 403
+    now = time.time()
+    monkeypatch.setattr("telcontar.web.server.time.time", lambda: now + 29 * 24 * 3600)
+    again = json.loads(renew(given["window"]).payload)
+    assert call(server, "kb.list", again["token"]).status == 200
+    assert renew(given["window"], Origin="http://evil.example").status == 403
+    for tok in ("", token(), again["token"]):  # a view's link or a session token renews nothing
+        assert renew(tok).status == 403
+    monkeypatch.setattr("telcontar.web.server.time.time", lambda: now + 60 * 24 * 3600)
+    assert renew(again["window"]).status == 403
+
+
 def test_only_the_page_of_a_window_may_wait_for_an_address(server: ViewServer) -> None:
     """The address holds a boot code: whoever reads it gets the user's session."""
     given = json.loads(session(server, boot()).payload)

@@ -77,7 +77,7 @@ export function App({ open, env = window }) {
           if (over) env.location.replace(url);
           else env.location.hash = new URL(url).hash || env.location.hash;
         } catch (failure) {
-          if (failure.code === "bad_token") return; // after 12 hours: the next launch opens a window
+          if (failure.code === "bad_token") return; // the next launch opens a window
           await new Promise((next) => setTimeout(next, RETRY_MS)); // the daemon is starting again
         }
       }
@@ -88,10 +88,12 @@ export function App({ open, env = window }) {
   }, [session]);
 
   // The daemon stops after a quiet while with no client: an open app is a client, even on a
-  // screen that calls nothing for minutes (a long read, a draft).
+  // screen that calls nothing for minutes (a long read, a draft). The lock is never released: a
+  // browser does not freeze a page that holds one.
   useEffect(() => {
     if (!session) return;
-    const timer = setInterval(() => session.call("settings.get").catch(() => {}), KEEP_ALIVE_MS);
+    const timer = setInterval(() => session.renew().catch(() => {}), KEEP_ALIVE_MS);
+    navigator.locks?.request("tct.app.open", { mode: "shared" }, () => new Promise(() => {}));
     return () => clearInterval(timer);
   }, [session]);
 

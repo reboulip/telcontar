@@ -69,6 +69,10 @@ def _client_name(raw: object) -> str:
     return "unknown"
 
 
+SLEEP_S = 10.0
+"""Two ticks of ``watch_idle`` further apart than this: the computer slept."""
+
+
 class Daemon:
     def __init__(self, endpoint: Endpoint, engine: Engine, idle_timeout: float) -> None:
         self.endpoint = endpoint
@@ -318,8 +322,12 @@ class Daemon:
 
     async def watch_idle(self) -> None:
         tick = min(0.2, self.idle_timeout / 4)
+        before = time.monotonic()
         while not self.stopping.is_set():
             await asyncio.sleep(tick)
+            gap, before = time.monotonic() - before, time.monotonic()
+            if gap > SLEEP_S:  # an open page could not say that it is there
+                self.last_activity += gap
             if self.watchers is not None:
                 self.watchers.sync()  # a base opened since the last tick gets its watcher
             if self.active_jobs:

@@ -223,29 +223,36 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session(self) -> None:
         """A boot code for an ``app`` token. The code is in the URL ``tct app`` opened: it works
-        once, for one minute, so a URL seen later (history, a screen share) opens nothing."""
+        once, for one minute, so a URL seen later (history, a screen share) opens nothing. With no
+        code, the window token of an open page renews its session."""
         if not self._same_site(write=True) or (body := self._body()) is None:
             return None
-        code = body.get("code")
-        if not isinstance(code, str) or not self.server.spend(code, time.time()):
+        now = time.time()
+        if "code" not in body:
+            if not self._is_window(now):
+                return self._refuse("bad_token", "The session is over: run `tct app` again.")
+        elif not isinstance(code := body["code"], str) or not self.server.spend(code, now):
             return self._refuse("bad_token", "This link is used or too old: run `tct app` again.")
         self.server.on_activity()
-        now = time.time()
+        ttl = views.SESSION_TTL_SECONDS
         self._reply(
             200,
             {
-                "token": views.mint("app", "app", "", "", now),
-                "window": views.mint("link", "window", "", "", now),
+                "token": views.mint("app", "app", "", "", now, ttl=ttl),
+                "window": views.mint("link", "window", "", "", now, ttl=ttl),
             },
         )
 
+    def _is_window(self, now: float) -> bool:
+        found = views.claims(self.headers.get("X-Tct-Token", ""), now)
+        return found is not None and (found["s"], found["v"]) == ("link", "window")
+
     def _window(self) -> None:
         """The next address for the page of the app's window. Its token outlives a restart of the daemon
-        (scope ``link``), the session does not: the address then opens a new one."""
+        (scope ``link``)."""
         if not self._same_site(write=True):
             return None
-        found = views.claims(self.headers.get("X-Tct-Token", ""), time.time())
-        if not found or (found["s"], found["v"]) != ("link", "window"):
+        if not self._is_window(time.time()):
             return self._refuse("bad_token", "The session is over: run `tct app` again.")
         self.server.on_activity()
         self._reply(200, {"url": self.server.next_address()})

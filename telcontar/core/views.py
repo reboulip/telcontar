@@ -6,7 +6,8 @@ process, so a restart voids it, except for ``link``: the daemon keeps that key w
 (``use_link_key``), so a link in a conversation still opens after a restart. ``link`` goes in the
 local page URL; ``bridge`` goes to the view of an MCP client in the result ``_meta`` and is what lets a view act for the user of a model's session.
 ``boot`` (60 s, used once) is in the URL ``tct app`` opens; the page trades it for an ``app``
-token, bound to no base, that calls the commands of ``APP_METHODS`` as the user.
+token, bound to no base, that calls the commands of ``APP_METHODS`` as the user, and for a ``link``
+token of view ``window`` that renews the session, also after a restart of the daemon.
 """
 
 from __future__ import annotations
@@ -24,6 +25,9 @@ from typing import Any, Literal
 Scope = Literal["link", "bridge", "boot", "app"]
 TTL_SECONDS = 12 * 3600
 BOOT_TTL_SECONDS = 60
+SESSION_TTL_SECONDS = 30 * 24 * 3600
+"""The app's session, from its last renewal: an open page renews it every minute, so this is how long
+the computer may sleep."""
 _KEY = secrets.token_bytes(32)
 _link_key = secrets.token_bytes(32)
 

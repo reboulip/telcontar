@@ -7,15 +7,19 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
 from telcontar.daemon import protocol, transport
+from telcontar.daemon import server as server_module
 from telcontar.daemon.client import DaemonClient
 from telcontar.daemon.endpoint import resolve
+from telcontar.daemon.server import Daemon
 from telcontar.daemon.spawn import pid_alive
 from tests.daemon.conftest import daemon_pid, wait_until
 from tests.support.scan import build_tree
@@ -145,6 +149,23 @@ async def test_the_daemon_stops_when_idle_but_not_while_a_client_stays(
         assert pid_alive(pid)
         assert (await client.call("daemon.status"))["pid"] == pid
     assert wait_until(lambda: not pid_alive(pid), 10)
+
+
+async def test_the_time_the_computer_sleeps_is_not_idle_time(
+    daemon_home: TctHome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(server_module, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    daemon = Daemon(resolve(daemon_home), Engine(daemon_home), 0.8)
+    daemon.watchers = None
+    watcher = asyncio.create_task(daemon.watch_idle())
+    await asyncio.sleep(0.3)
+    clock[0] += 3600  # the computer slept
+    await asyncio.sleep(0.5)
+    assert not daemon.stopping.is_set()
+    clock[0] += 1  # then nobody came
+    await asyncio.wait_for(watcher, 5)
+    assert daemon.stopping.is_set()
 
 
 async def test_a_second_daemon_exits_quietly(daemon_home: TctHome) -> None:

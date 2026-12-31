@@ -95,6 +95,26 @@ describe("session", () => {
     expect(sent.at(-1)).toEqual(["/api/window", "w-token"]);
   });
 
+  it("renews its session after a restart of the daemon, and says when it cannot", async () => {
+    let key = 1; // the daemon that answers
+    let refused = false;
+    const fetch = async (url, init) => {
+      const given = init.headers["X-Tct-Token"];
+      if (url === "/api/session") {
+        if (refused || (given !== undefined && given !== "w-token")) return reply(403, { code: "bad_token" });
+        return reply(200, { token: `app-${key}`, window: "w-token" });
+      }
+      return given === `app-${key}` ? reply(200, { bases: [] }) : reply(403, { code: "bad_token" });
+    };
+    const location = { search: "?t=boot", pathname: "/app", hash: "" };
+    const session = await openSession({ location, history: null, fetch, storage: storage() });
+    key = 2;
+    expect(await session.call("kb.list")).toEqual({ bases: [] });
+    key = 3;
+    refused = true;
+    await expect(session.call("kb.list")).rejects.toMatchObject({ code: "bad_token" });
+  });
+
   it("refuses a spent code in a new tab", async () => {
     const fetch = async () => reply(403, { code: "bad_token", message: "used" });
     const location = { search: "?t=boot", pathname: "/app", hash: "" };
@@ -213,13 +233,12 @@ describe("app", () => {
   it("keeps the daemon awake while it is open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const calls = [];
-      render(<App open={async () => fakeSession("en", calls)} env={env("#/-/bases")} />);
+      const session = Object.assign(fakeSession("en", []), { renew: vi.fn(async () => {}) });
+      render(<App open={async () => session} env={env("#/-/bases")} />);
       await waitFor(() => screen.getByTestId("nav-plans"));
-      const asked = () => calls.filter((c) => c.method === "settings.get").length;
-      const before = asked();
+      expect(session.renew).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS);
-      expect(asked()).toBe(before + 1); // a call well inside the daemon's idle timeout
+      expect(session.renew).toHaveBeenCalledTimes(1); // well inside the daemon's idle timeout
     } finally {
       vi.useRealTimers();
     }
