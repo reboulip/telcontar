@@ -1,6 +1,6 @@
 # Roadmap Archive
 
-Finished phases of Telcontar 2.x (28 to 41: from the first proofs of concept to release 2.3.0), as they were
+Finished phases of Telcontar 2.x (28 to 43: from the first proofs of concept to release 2.4.0), as they were
 written then. Open work is in [ROADMAP.md](../ROADMAP.md). The plan of 1.x (Phases 1 to 27) was removed on
 2026-12-24; it is in the git history.
 
@@ -444,3 +444,18 @@ written then. Open work is in [ROADMAP.md](../ROADMAP.md). The plan of 1.x (Phas
 - [x] BL50 · Read and send the logs from the app (user idea, 2026-12-28): an "internal" error in the app says nothing of where the logs are. The error leads to the logs; the user can read them in the app and pass them to the developers. Every internal error is written in the log, without document names or folders.
 - [x] BL51 · Search that finds more (user decision, 2026-12-30, after the results of BL49): the scan indexes the text of every document, without a model; the search by words (FTS5, BM25) ignores common word endings; a hit shows the passage around the words, under the egress policy. Then the questions of BL49 again on the cleaned bases.
 - [x] AQ1 · Acceptance of Phase 42: the criteria of the items above as tests, on synthetic corpora; the new agreement of BL7 goes to `specs/testing-validation.md`.
+
+---
+
+## Phase 43 — Clearer reviews, an app that stays open, provider limits (2.4.0)
+
+*(Scope and order chosen by the user on the roadmap page, 2026-12-30, and on 2026-12-31. Phase 42 was not published: both phases go out together as 2.4.0.)*
+
+- [x] BL58 · Rate limit of the model provider (429): the embedded runtime waits and tries again instead of failing, in a conversation and in an analysis. It follows the delay the provider gives, else a growing one, up to a total limit; the user sees that it waits and can stop it. When the limit is reached, the message names the cause (`model_unavailable`, not `internal`), and what the turn had done stays in the conversation. [#104]
+- [x] BL54 · Reviews tab that is clear (user idea, 2026-12-30): (1) "what is still worth keeping" says what it does; (2) each bundle of the list opens its own view, with a way back to the list; (3) the bundles already decided are apart from those that wait. (4) Validating a bundle acts at once (user decision, 2026-12-31): copies go to the trash, old versions to the archive, the screen says what moved and offers Undo. The plan stays internal (journal, undo), as for the renames (ADR-44); every check of the decided plans (ADR-40) stays, and `always` mode still asks. An ADR records it.
+- [x] BL55 · Better logo (user idea, 2026-12-30): the White Tree with more leaves, and the seven gold stars placed with more care than in a row at the top. Two or three drafts, the user picks one; then every copy of it (app, documentation site, favicon, Windows icon).
+- [x] BL53 · Reminder to empty the trash (user idea, 2026-12-29; user decision, 2026-12-31: no automatic deletion): the dashboard shows one line when files have been in the trash for more than a number of days, 60 by default, set for each base. The user empties them with a button and a confirmation that gives the number of files. It opens `trash.purge` to the app, for the user only and for old batches only; still no MCP tool. An ADR records it.
+- [x] BL52 · Identity sheet that is useful and easy to validate (user idea, 2026-12-29): (1) `README.md` tells people and agents how to use the base, closer to an `AGENTS.md`, and is no longer a dump of what telcontar believes; (2) a section with nothing useful to say is left out; (3) validation in a list like the one of a plan: accept an item with one click, or comment on what is vague so that it is written again. The sheets made before stay readable.
+- [x] BL57 · The app does not expire while its window is open (user idea, 2026-12-30): today its session ends after 12 hours, and the daemon stops after 15 minutes without a sign of the page, for example after the computer sleeps. An open window keeps its session and its daemon, also after a sleep; once it is closed, the daemon stops as today.
+- [x] BL56 · Browse the knowledge graph in the app, proof of concept only (user idea, 2026-12-30): search a concept, open it, and go from neighbour to neighbour, on the existing subgraph view (`graph.subgraph`). The user tries it live before the full version is planned. (requires: BL54)
+- [x] AR1 · Acceptance of Phase 43: the criteria of the items above as tests, on synthetic corpora, with the fake provider. (requires: BL58, BL54, BL55, BL53, BL52, BL57, BL56)
