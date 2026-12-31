@@ -15,6 +15,7 @@ import pytest
 from telcontar.core.engine import Engine
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.home import TctHome
+from telcontar.core.locks import FileLock
 from telcontar.daemon import protocol, transport
 from telcontar.daemon import server as server_module
 from telcontar.daemon.client import DaemonClient
@@ -166,6 +167,17 @@ async def test_the_time_the_computer_sleeps_is_not_idle_time(
     clock[0] += 1  # then nobody came
     await asyncio.wait_for(watcher, 5)
     assert daemon.stopping.is_set()
+
+
+async def test_a_daemon_waits_for_the_one_that_is_still_stopping(daemon_home: TctHome) -> None:
+    """A stop gives the jobs 5 s: a daemon that gives up before leaves the client with none."""
+    endpoint = resolve(daemon_home)
+    endpoint.daemon_dir.mkdir(parents=True, exist_ok=True)
+    lock = FileLock(endpoint.daemon_lock)
+    assert lock.acquire(timeout=1)
+    asyncio.get_running_loop().call_later(5.5, lock.release)
+    async with DaemonClient(daemon_home) as client:
+        assert await client.connect()
 
 
 async def test_a_second_daemon_exits_quietly(daemon_home: TctHome) -> None:

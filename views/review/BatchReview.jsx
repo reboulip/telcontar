@@ -3,6 +3,7 @@ import { translator } from "../shared/i18n.js";
 import { Going, Moved, useMoved } from "../shared/Moved.jsx";
 import { Path, Waiting } from "../shared/parts.jsx";
 import { useView } from "../shared/useView.js";
+import { SheetReview } from "./SheetReview.jsx";
 
 // A title made from the file's name says nothing more than the name.
 const bare = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -14,7 +15,8 @@ const PAGE = 200;
 // proposed, so that one tick answers for a whole group. A gesture on a row only ticks it: the one
 // button at the bottom saves. The app gives `open` (shows one bundle) and `moves` (Moved.jsx).
 export function BatchReview({ transport, open: openOne, moves }) {
-  const { envelope, message, busy: saving, act, tell, reload } = useView(transport);
+  const view = useView(transport);
+  const { envelope, message, busy: saving, act, tell, reload } = view;
   const moved = useMoved(moves, reload);
   const busy = saving || moved.moving;
   const [ticks, setTicks] = useState(null); // null: what the list preselects
@@ -22,6 +24,7 @@ export function BatchReview({ transport, open: openOne, moves }) {
   const [held, setHeld] = useState(null); // the list as it was at the first gesture: no row moves under the hand
 
   if (!envelope) return <Waiting message={message} />;
+  if (envelope.data.kind === "sheet") return <SheetReview view={view} />;
   const say = translator(envelope.lang);
   const data = held ?? envelope.data;
   // the same list shows where to file a document, what a document is still worth, or which

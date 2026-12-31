@@ -94,6 +94,10 @@ input[type="checkbox"]:not(:checked, :indeterminate, :disabled):hover { border-c
 .rows .what { flex: 1 1 18rem; min-width: 0; }
 .rows .what > .muted { display: block; font-size: 14px; }
 .rows > li:has(> button.open) { padding: 0; }
+.rows.sheet > li { display: block; padding: 20px 0; }
+.rows.sheet .prose, .rows.sheet textarea { max-width: 70ch; width: 100%; }
+.rows.sheet label { display: block; margin-top: 12px; }
+h1:focus { outline: none; } /* only a script puts the focus there */
 button.open { display: flex; flex: 1; gap: 14px; align-items: center; min-width: 0; padding: 12px 10px; border: 0; border-radius: 0; font: inherit; text-align: start; }
 .rows:has(.star) button.open:not(:has(.star)) { padding-left: 36px; } /* titles stay in line */
 button.open strong { display: block; font-weight: 500; overflow-wrap: anywhere; }

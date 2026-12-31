@@ -53,6 +53,7 @@ async def test_only_what_is_over_the_limit_is_offered_and_deleted(
     undone = await client.call("plan.undo", {"kb": kb, "plan_id": old})
     assert undone["counts"] == {"reverted": 0, "kept": 1}
 
+    assert (await client.call("trash.remind", {"kb": kb, "days": 1})) == {"days": 30}  # the floor
     assert (await client.call("trash.remind", {"kb": kb, "days": 0})) == {"days": 0}
     assert (await client.call("trash.old", {"kb": kb}))["batches"] == []
     assert "remind_days = 0" in base_of(client, kb).layout.kb_toml.read_text("utf-8")

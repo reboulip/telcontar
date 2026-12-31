@@ -121,6 +121,12 @@ VIEWS: dict[str, View] = {
         load_params={"limit": 2000},
         actions={"decide": Action("bundle.decide", ("decisions",), then="bundle.apply")},
     ),
+    "sheet": View(
+        page="review",
+        load="sheet.review",
+        id_param=None,  # the id is "current"
+        actions={"decide": Action("sheet.decide", ("decisions",))},
+    ),
     "bundle": View(
         page="bundle",
         load="bundle.get",

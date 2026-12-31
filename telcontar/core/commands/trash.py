@@ -236,7 +236,7 @@ def trash_empty_old(ctx: CallContext, params: TrashEmptyOldParams) -> TrashPurge
 class TrashRemindParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    days: int = Field(ge=0, le=36_500, description="0 turns the reminder off.")
+    days: int = Field(ge=0, le=36_500, description="30 at least; 0 turns the reminder off.")
 
 
 class TrashRemind(BaseModel):

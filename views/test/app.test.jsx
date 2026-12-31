@@ -433,7 +433,7 @@ describe("app", () => {
     const [newest, other] = [...list.children].slice(-2);
     expect(newest.textContent).toContain("Nothing to decide");
     expect([newest, other].map((row) => Boolean(row.querySelector(".star")))).toEqual([false, true]);
-    expect(list.children.length).toBe(5); // the three lists of the whole base, then the runs
+    expect(list.children.length).toBe(6); // the four lists of the whole base, then the runs
   });
 
   it("opens the batch review of the bundles from the reviews", async () => {

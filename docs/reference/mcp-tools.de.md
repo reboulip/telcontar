@@ -430,6 +430,17 @@ tct-Markierungen. `close` beendet die Sitzung und bestätigt nichts.
 - **Spezifikation (englisch):** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
+### `sheet_review`
+
+Sobald der Steckbrief geschrieben ist: ihn öffnen (`ui://tct/review`), damit der Benutzer jeden
+Abschnitt annimmt oder sagt, was neu zu schreiben ist.
+
+- **Eingaben:** `kb?`.
+- **Annotationen:** nur lesend, idempotent. Öffnet eine Ansicht.
+- **Ergebnis:** `{text, version, sections, readme, pending_edits}`; ein Abschnitt kann einen `comment`
+  tragen.
+- **Spezifikation (englisch):** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
 ## Ablageplan, Zuordnung und Richtlinie
 
 ### `taxonomy_save`

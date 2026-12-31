@@ -401,6 +401,16 @@ nothing.
   readme_hint, sheet_version, stop}`.
 - **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
+### `sheet_review`
+
+Once the sheet is written: open the identity sheet (`ui://tct/review`), where the user accepts each
+section or says what to write again.
+
+- **Inputs:** `kb?`.
+- **Annotations:** read-only, idempotent. Opens a view.
+- **Result:** `{text, version, sections, readme, pending_edits}`; a section can carry a `comment`.
+- **Spec:** [Discovery tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
 ## Taxonomy, placement and policy
 
 ### `taxonomy_save`

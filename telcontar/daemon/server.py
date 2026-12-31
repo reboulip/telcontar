@@ -73,6 +73,9 @@ SLEEP_S = 10.0
 """Two ticks of ``watch_idle`` further apart than this: the computer slept."""
 
 
+LOCK_WAIT_S = 15.0
+
+
 class Daemon:
     def __init__(self, endpoint: Endpoint, engine: Engine, idle_timeout: float) -> None:
         self.endpoint = endpoint
@@ -425,8 +428,8 @@ def run(home: TctHome, *, user_home: Path | None = None, idle_timeout: float | N
     handler.setFormatter(LogFormatter())
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
     lock = FileLock(endpoint.daemon_lock)
-    # Wait a little: the previous daemon may still be checkpointing.
-    if not lock.acquire(timeout=3):
+    # The previous daemon may still be stopping: it gives its jobs 5 s. Less than a client waits (20 s).
+    if not lock.acquire(timeout=LOCK_WAIT_S):
         log.info("another daemon holds the lock, exiting")
         return 0
     try:

@@ -426,6 +426,18 @@ la session et ne confirme rien.
 - **Spécification (en anglais) :** [Discovery
   tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
 
+### `sheet_review`
+
+Une fois la fiche écrite : ouvrir la fiche d'identité (`ui://tct/review`), où l'utilisateur accepte
+chaque section ou dit ce qu'il faut réécrire.
+
+- **Entrées :** `kb?`.
+- **Annotations :** lecture seule, idempotent. Ouvre une vue.
+- **Résultat :** `{text, version, sections, readme, pending_edits}` ; une section peut porter un
+  `comment`.
+- **Spécification (en anglais) :** [Discovery
+  tools](../developer/v2/specs/mcp-surface.md#discovery-tools).
+
 ## Plan de classement, placement et politique
 
 ### `taxonomy_save`

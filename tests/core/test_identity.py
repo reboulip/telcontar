@@ -43,9 +43,10 @@ def by_name(sheet: IdentitySheet) -> dict[str, SheetSection]:
     return {s.name: s for s in sheet.sections}
 
 
-def test_section_names_are_the_ten_mec06_sections() -> None:
-    assert len(SECTION_NAMES) == 10
-    assert len(set(SECTION_NAMES)) == 10
+def test_the_sections_of_older_sheets_stay_known() -> None:
+    assert len(set(SECTION_NAMES)) == len(SECTION_NAMES)
+    old = "theme_domain purpose audience scope organisation naming profile key_concepts main_actors"
+    assert {*old.split(), "reference_documents"} <= set(SECTION_NAMES)
 
 
 def test_unknown_section_and_duplicate_section_are_rejected() -> None:
@@ -66,7 +67,7 @@ def test_render_has_markers_and_anchors() -> None:
     lines = block.split("\n")
     assert lines[0] == BEGIN_MARKER
     assert lines[-1] == END_MARKER
-    assert "<!-- tct:section purpose -->" in lines
+    assert "<!-- tct:section purpose unconfirmed -->" in lines
     assert "Second paragraph." in lines
 
 
@@ -120,7 +121,7 @@ def test_lines_before_the_first_anchor_are_ignored() -> None:
 def test_deleted_section_means_no_change() -> None:
     sheet = make_sheet()
     text = render_block(sheet).replace(
-        "<!-- tct:section audience -->\n_(hypothesis)_\nThe project team.\n", ""
+        "<!-- tct:section audience unconfirmed -->\nThe project team.\n", ""
     )
     assert "audience" not in text
     assert read_back(text, sheet) == sheet
@@ -225,18 +226,26 @@ def test_missing_and_non_utf8_readme_give_none(tmp_path: Path) -> None:
     assert read_readme(path) is None
 
 
-def test_a_hypothesis_section_says_so_and_the_line_is_not_an_edit() -> None:
+def test_an_unconfirmed_section_says_so_in_its_anchor_only() -> None:
     sheet = make_sheet()
     block = render_block(sheet)
-    assert "<!-- tct:section audience -->\n_(hypothesis)_\nThe project team." in block
-    assert read_back(block, sheet) == sheet  # nothing changed: the line is skipped
+    assert "<!-- tct:section audience unconfirmed -->\nThe project team." in block
+    assert read_back(block, sheet) == sheet
+    before = block.replace(" unconfirmed -->", " -->\n_(hypothesis)_")  # written before 2.4
+    assert before != block and read_back(before, sheet) == sheet
     confirmed = IdentitySheet(
         sections=[
             s.model_copy(update={"status": "confirmed"}) if s.name == "audience" else s
             for s in sheet.sections
         ]
     )
-    assert "audience -->\nThe project team." in render_block(confirmed)  # no line once confirmed
+    assert "audience -->\nThe project team." in render_block(confirmed)
+
+
+def test_a_section_with_no_text_is_left_out_and_comes_back() -> None:
+    sheet = IdentitySheet(sections=[section("purpose", "Run it."), section("careful", " ")])
+    assert "careful" not in render_block(sheet)
+    assert read_back(render_block(sheet), sheet) == sheet
 
 
 def test_the_same_words_elsewhere_in_a_section_are_a_real_edit() -> None:

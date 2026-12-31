@@ -64,6 +64,7 @@ from telcontar.core.commands.graph import (
     RelationItem,
 )
 from telcontar.core.commands.discovery import (
+    ReadmeResult,
     HypothesisItem,
     SampleResult,
     SaveResult,
@@ -1410,7 +1411,7 @@ def build_server(
     ) -> Annotated[CallToolResult, SaveResult]:
         """Save a discovery round: the doc ids you read, those you skipped (with a reason), your
         hypotheses (about a section name or zone:<folder>, with confidence and evidence) and the sheet
-        sections (purpose, audience, scope, ...: see `name`). The sheet is shown in the base's README.md between
+        sections (see `name`). The sheet tells a person or an agent how to use the base; it is shown in the base's README.md between
         the tct markers, which only the user adds and edits (an edit there is their confirmation).
         You propose. Send status confirmed only for an item the user just told you, in this
         conversation, that they confirm, with the words they agreed to: it is stored as their word.
@@ -1427,6 +1428,20 @@ def build_server(
             "reason": reason,
         }
         return await relay.call(ctx, "discovery.save", wire)
+
+    @mcp.tool(
+        title="Let the user validate the identity sheet",
+        annotations=READ_ONLY,
+        meta={"ui": {"resourceUri": "ui://tct/review"}},
+    )
+    async def sheet_review(
+        ctx: Context, kb: str | None = None
+    ) -> Annotated[CallToolResult, ReadmeResult]:
+        """Call it once the sheet is written: it opens where the user accepts each section, or says
+        what is vague in it. A `comment` on a section is the user's request about its words: write
+        the section again with discovery_save."""
+        result = await relay.call(ctx, "kb.readme", {"kb": kb})
+        return await with_view(relay, ctx, result, "sheet", "current", lang, kb)
 
     async def ask_taxonomy(
         ctx: Context,

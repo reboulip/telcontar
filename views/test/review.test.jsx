@@ -209,3 +209,39 @@ describe.each(Object.keys(adapters))("bundles, %s adapter", (kind) => {
     ]);
   });
 });
+
+describe.each(Object.keys(adapters))("identity sheet, %s adapter", (kind) => {
+  const row = (name, text, more) => ({ name, text, decided: null, comment: "", ...more });
+  const sheet = { kind: "sheet", rows: [row("purpose", "## Purpose\nRun it."), row("careful", "Things.")] };
+  const open = async (after, calls = []) => {
+    render(<BatchReview transport={adapters[kind]("sheet", "current", sheet, calls, after)} />);
+    await waitFor(() => screen.getByTestId("section-purpose"));
+    return calls;
+  };
+
+  it("accepts one section as it is written, and all of them at once", async () => {
+    const after = { ...sheet, rows: [{ ...sheet.rows[0], decided: "confirmed" }, sheet.rows[1]] };
+    const calls = await open(after);
+    screen.getByText("What to be careful with"); // a text with no heading gets one
+    screen.getByText("Accept the 2 parts");
+    fireEvent.click(screen.getByTestId("accept-purpose"));
+    await waitFor(() => screen.getByText("Accepted (1)"));
+    expect(calls.at(-1).action).toBe("decide");
+    expect(calls.at(-1).args).toEqual({ decisions: [{ name: "purpose", text: "## Purpose\nRun it.", comment: "" }] });
+    expect(screen.queryByTestId("accept-all")).toBe(null); // one left: its own button does it
+    expect(screen.getByTestId("result").textContent).toBe("Accepted.");
+  });
+
+  it("sends what is vague, and keeps the words when the text changed since", async () => {
+    const after = { ...sheet, rows: [sheet.rows[0], { ...sheet.rows[1], text: "Other things." }] };
+    const calls = await open(after);
+    fireEvent.click(screen.getByTestId("comment-careful"));
+    expect(screen.getByTestId("send").disabled).toBe(true);
+    expect(screen.queryByTestId("accept-all")).toBe(null);
+    fireEvent.input(screen.getByTestId("comment"), { target: { value: "Which things?" } });
+    fireEvent.click(screen.getByTestId("send"));
+    await waitFor(() => screen.getByText("The text changed since: read it again."));
+    expect(calls.at(-1).args).toEqual({ decisions: [{ name: "careful", text: "Things.", comment: "Which things?" }] });
+    expect(screen.getByTestId("comment").value).toBe("Which things?");
+  });
+});

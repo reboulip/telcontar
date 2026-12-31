@@ -8,8 +8,8 @@ import { followJob } from "./jobs.js";
 import { Opened } from "./Opened.jsx";
 
 // Route object: `hand`, or <view>-<id> for the views this screen opens.
-const OPENERS = { review: BatchReview, capitalisation: BatchReview, bundles: BatchReview, bundle: BundleCompare };
-const WHOLE = ["bundles", "capitalisation"]; // the lists of the whole base
+const OPENERS = { review: BatchReview, capitalisation: BatchReview, bundles: BatchReview, sheet: BatchReview, bundle: BundleCompare };
+const WHOLE = ["sheet", "bundles", "capitalisation"]; // the lists of the whole base
 
 // Screen 5: the placement runs and the bundles to review, the capitalisation choices, and the documents
 // to read by hand.

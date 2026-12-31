@@ -17,7 +17,7 @@ export const TIMING = { poll: 400 }; // tests set it lower
 export function routeOfView(view, id) {
   if (view === "plan") return { screen: "plans", obj: id };
   if (view === "policy") return { screen: "plans", obj: `policy-${id}` };
-  if (["review", "capitalisation", "bundle", "bundles"].includes(view)) return { screen: "reviews", obj: `${view}-${id}` };
+  if (["review", "capitalisation", "bundle", "bundles", "sheet"].includes(view)) return { screen: "reviews", obj: `${view}-${id}` };
   if (view === "profile") return { screen: "settings", obj: "profile" };
   if (view === "taxonomy" || view === "dashboard") return { screen: view, obj: "" };
   return null;

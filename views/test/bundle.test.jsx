@@ -114,7 +114,7 @@ describe("a validated bundle moves its files", () => {
     start({ plan_id: "P", job_id: null, approval_required: true, trashed: 1, archived: 0, kept_elsewhere: 2 });
     await waitFor(() => screen.getByTestId("validate"));
     fireEvent.click(screen.getByTestId("validate"));
-    await waitFor(() => expect(screen.getByTestId("moved").textContent).toMatch(/waits for your approval.*2 files stay/));
+    await waitFor(() => expect(screen.getByTestId("moved").textContent).toMatch(/waits on the Plans page.*2 files stay/));
     expect(screen.queryByTestId("undo")).toBeNull();
   });
 });
