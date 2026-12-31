@@ -1,8 +1,9 @@
-"""``trash.list``, ``trash.restore``, ``trash.purge``: the trash folder ``.tct/bin/`` and its batches.
+"""``trash.list``, ``trash.restore``, ``trash.purge``, ``trash.old``, ``trash.empty_old``: the trash folder ``.tct/bin/`` and its batches.
 
 Telcontar never deletes: a plan puts files into ``.tct/bin/<plan_id>/``. Restoring and purging are
 for a person only (the AI facade has neither tool, and the core refuses any other actor).
-Restore never overwrites: a name that is taken gets a suffix. Purge is the only act that deletes.
+Restore never overwrites: a name that is taken gets a suffix. Purge is the only act that deletes. The
+app purges only through ``trash.empty_old``: batches over the age set for the base (ADR-47).
 """
 
 from __future__ import annotations
@@ -15,14 +16,15 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from telcontar.core.clock import parse_iso, to_iso
-from telcontar.core.commands import command
+from telcontar.core.commands import NoParams, command
 from telcontar.core.context import CallContext
 from telcontar.core.documents import DocumentRepository
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.plans import fsops
 from telcontar.core.plans.apply import Tree, rel_path
 from telcontar.core.repository.base import KnowledgeBase
-from telcontar.core.repository.purge import batch_path, purge_batch
+from telcontar.core.repository.kbtoml import read_kb_toml, update_kb_toml
+from telcontar.core.repository.purge import batch_path, count_files, purge_batch
 from telcontar.core.safety.collisions import free_path, is_taken
 
 
@@ -173,16 +175,82 @@ class TrashPurgeResult(BaseModel):
 def trash_purge(ctx: CallContext, params: TrashPurgeParams) -> TrashPurgeResult:
     """Delete the named trash batches for good. For the user only; the CLI confirms first."""
     ctx.require_user("purge")
+    return _purge(ctx, params.batches)
+
+
+def _purge(ctx: CallContext, names: list[str]) -> TrashPurgeResult:
     kb = _kb(ctx)
     purged: list[str] = []
     files = 0
-    for name in params.batches:
-        files += purge_batch(kb.layout, name)
-        purged.append(name)
-    kb.history.append(
-        "trash.purged",
-        actor=ctx.actor,
-        summary=f"purged {len(purged)} trash batch(es), {files} file(s)",
-        data={"batches": purged, "files": files},
-    )
+    try:
+        for name in names:
+            files += purge_batch(kb.layout, name)
+            purged.append(name)
+    finally:  # a file in use can stop it half way: what is gone is still in the history
+        if purged:
+            kb.history.append(
+                "trash.purged",
+                actor=ctx.actor,
+                summary=f"purged {len(purged)} trash batch(es), {files} file(s)",
+                data={"batches": purged, "files": files},
+            )
     return TrashPurgeResult(purged=purged, files=files)
+
+
+class TrashOld(BaseModel):
+    days: int
+    """The age set for this base; 0: no reminder."""
+    batches: list[str]
+    files: int
+
+
+@command("trash.old", params=NoParams, result=TrashOld, read_only=True)
+def trash_old(ctx: CallContext, params: NoParams) -> TrashOld:
+    """The batches in the trash for longer than the base's limit, and how many files they hold. A
+    batch with no date is never one of them."""
+    kb = _kb(ctx)
+    days = kb.settings.trash_days
+    if not days:
+        return TrashOld(days=0, batches=[], files=0)
+    found = trash_list(ctx, TrashListParams(older_than_days=days)).batches
+    names = [batch.batch for batch in found]
+    return TrashOld(days=days, batches=names, files=sum(count_files(kb.layout, n) for n in names))
+
+
+class TrashEmptyOldParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    batches: list[str] = Field(
+        min_length=1, max_length=10_000, description="The batches `trash.old` showed the user."
+    )
+
+
+@command("trash.empty_old", params=TrashEmptyOldParams, result=TrashPurgeResult, read_only=False)
+def trash_empty_old(ctx: CallContext, params: TrashEmptyOldParams) -> TrashPurgeResult:
+    """Delete for good the batches the user was shown, only those still over the base's limit."""
+    ctx.require_user("purge")
+    old = set(trash_old(ctx, NoParams()).batches)
+    return _purge(ctx, [name for name in params.batches if name in old])
+
+
+class TrashRemindParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: int = Field(ge=0, le=36_500, description="0 turns the reminder off.")
+
+
+class TrashRemind(BaseModel):
+    days: int
+
+
+@command("trash.remind", params=TrashRemindParams, result=TrashRemind, read_only=False)
+def trash_remind(ctx: CallContext, params: TrashRemindParams) -> TrashRemind:
+    """After how many days the app offers to empty the trash of this base (in ``kb.toml``)."""
+    ctx.require_user("changing the reminder of the trash")
+    kb = _kb(ctx)
+    if kb.read_only:
+        raise TctError(ErrorCode.kb_read_only, f"the base at {kb.root} is open read-only")
+    with ctx.write_lock():
+        update_kb_toml(kb.layout.kb_toml, {"trash": {"remind_days": params.days}})
+        kb.settings = read_kb_toml(kb.layout.kb_toml)
+    return TrashRemind(days=kb.settings.trash_days)

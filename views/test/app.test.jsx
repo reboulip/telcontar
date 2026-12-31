@@ -6,6 +6,7 @@ import { App, KEEP_ALIVE_MS, after, parseRoute, routeOf } from "../app/App.jsx";
 import { Bases } from "../app/Bases.jsx";
 import { SCREENS } from "../app/screens.js";
 import { openSession } from "../app/session.js";
+import { Trash, useOldTrash } from "../app/Trash.jsx";
 import { PlanReview } from "../plan/PlanReview.jsx";
 import { appTransport } from "../shared/adapter.js";
 import { translator } from "../shared/i18n.js";
@@ -173,6 +174,7 @@ function fakeSession(language, calls) {
     "kb.list": () => ({ bases: [{ kb_id: "K1", name: "Projects", root: "/p", exists: true, open: false }] }),
     "kb.open": () => ({ kb_id: "K1" }),
     "doc.by_hand": () => ({ total: 0, unread: 0, items: [], fields: [], types: [] }),
+    "trash.old": () => ({ days: 60, batches: [], files: 0 }),
     "naming.survey": () => ({ to_rename: 0, left_aside: {} }),
     "plan.list": () => ({ plans: [{ plan_id: plan.plan_id, title: "Tidy", state: "previewed", ops: 3 }], skipped: 0 }),
     "kb.policy": () => ({ versions: [{ version: 1, status: "approved" }, { version: 2, status: "proposed" }] }),
@@ -204,6 +206,45 @@ describe("app", () => {
     expect(calls).toContainEqual({ method: "setup.apply", params: { answers, digest: "d1" } });
     expect(screen.getByTestId("nav-plans").textContent).toBe("Plans");
     expect(screen.getByTestId("nav-settings").textContent).toBe("Réglages");
+  });
+
+  it("empties the old trash of a base after a question, and says when it cannot", async () => {
+    const calls = [];
+    const fake = fakeSession("en", calls);
+    let locked = true;
+    const answers = {
+      "trash.old": () => ({ days: 60, batches: ["B1"], files: 3 }),
+      "trash.empty_old": () => {
+        if (locked) throw Object.assign(new Error("a file is in use"), { code: "internal" });
+        return { purged: ["B1"], files: 3 };
+      },
+    };
+    const call = async (method, params) => {
+      if (!answers[method]) return fake.call(method, params);
+      calls.push({ method, params });
+      return answers[method]();
+    };
+    const session = { call };
+    const Row = () => {
+      const old = useOldTrash(session, "K1");
+      return old && <Trash session={session} kb="K1" old={old} t={translator("en")} />;
+    };
+    render(<Row />);
+    await waitFor(() => screen.getByText("3 files have been in the trash for more than 60 days."));
+    fireEvent.click(screen.getByTestId("trash-empty"));
+    screen.getByText("Delete 3 files for good? You will not be able to restore them.");
+    fireEvent.click(screen.getByText("Keep"));
+    expect(calls.some((c) => c.method === "trash.empty_old")).toBe(false);
+    const confirm = async () => {
+      fireEvent.click(screen.getByTestId("trash-empty"));
+      fireEvent.click(screen.getByTestId("trash-confirm"));
+    };
+    await confirm();
+    await waitFor(() => expect(screen.getByTestId("trash-old").querySelector(".warn")).toBeTruthy());
+    locked = false;
+    await confirm();
+    await waitFor(() => screen.getByText("3 files deleted."));
+    expect(calls).toContainEqual({ method: "trash.empty_old", params: { kb: "K1", batches: ["B1"] } });
   });
 
   it("keeps a rejected plan apart from the ones that wait", async () => {

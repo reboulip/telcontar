@@ -89,5 +89,8 @@
   "errors_selected": "Le texte est sélectionné : copiez-le avec Ctrl+C.",
   "errors_form": "Ouvrir le formulaire",
   "errors_public": "Le formulaire est public. Lisez le texte, puis collez-le dedans.",
-  "errors_file": "Journal complet sur cet ordinateur :"
+  "errors_file": "Journal complet sur cet ordinateur :",
+  "trash_days": "Proposer de vider la corbeille de cette base",
+  "after_days": "après {count} jours",
+  "never": "jamais"
 }

@@ -89,5 +89,8 @@
   "errors_selected": "The text is selected: copy it with Ctrl+C.",
   "errors_form": "Open the report form",
   "errors_public": "The form is public. Read the text, then paste it there.",
-  "errors_file": "Full log on this computer:"
+  "errors_file": "Full log on this computer:",
+  "trash_days": "Offer to empty the trash of this base",
+  "after_days": "after {count} days",
+  "never": "never"
 }

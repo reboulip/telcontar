@@ -254,6 +254,7 @@ th, td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-ali
 .steps code { margin-left: 6px; }
 [data-testid="suggestions"].rows > li > .what, [data-testid="naming"].rows > li > .what { padding: 0 10px; }
 [data-testid="naming"].rows { margin-top: 28px; }
+[data-testid="trash-old"] > li { box-sizing: border-box; min-height: 60px; } /* the same height once the button is gone */
 .rules { max-width: 46rem; margin: 18px 0 0; border-top: 1px solid var(--line); }
 .rules > div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2px 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .rules dt { color: var(--quiet); }

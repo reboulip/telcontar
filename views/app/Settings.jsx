@@ -28,6 +28,7 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
   const [settings, setSettings] = useState(null);
   const [providers, setProviders] = useState(null);
   const [pin, setPin] = useState(null);
+  const [remind, setRemind] = useState(null); // days in the trash before the dashboard says it; 0: never
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState(null); // the id of the service the form changes; null: it adds one
   const address = useRef(null);
@@ -43,7 +44,10 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
       setRuntimes(found.egress.local_runtimes.join(", "));
     }, said);
     session.call("runtime.providers").then(setProviders, said);
-    if (kb) session.call("kb.open", { path: kb }).then((found) => setPin(found.lang || ""), said);
+    if (kb) session.call("kb.open", { path: kb }).then((found) => {
+      setPin(found.lang || "");
+      setRemind(found.trash_days ?? null);
+    }, said);
   }, [session, kb]);
 
   useEffect(() => {
@@ -158,6 +162,26 @@ function SettingsForm({ session, kb, navigate, refresh, update, t }) {
                     {name}
                   </option>
                 ))}
+              </select>
+            </label>
+          )}
+          {kb && remind !== null && (
+            <label class="setting">
+              {t("settings.trash_days")}{" "}
+              <select
+                data-testid="trash-days"
+                value={remind}
+                onChange={(event) => {
+                  const days = Number(event.currentTarget.value);
+                  act(async () => setRemind((await session.call("trash.remind", { kb, days })).days), () => t("settings.saved"));
+                }}
+              >
+                {[...new Set([30, 60, 90, 180, 365, remind])].filter(Boolean).sort((a, b) => a - b).map((days) => (
+                  <option key={days} value={days}>
+                    {t("settings.after_days", { count: days })}
+                  </option>
+                ))}
+                <option value={0}>{t("settings.never")}</option>
               </select>
             </label>
           )}

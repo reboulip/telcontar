@@ -49,5 +49,11 @@
   "health_long_paths": "{count} {count:path|paths} too long",
   "health_nonconforming_names": "{count} {count:name|names} to correct",
   "health_low_reliability": "{count} {count:folder|folders} to analyse again",
-  "health_others": "{count} more {count:point|points}"
+  "health_others": "{count} more {count:point|points}",
+  "trash_old": "{count} {count:file has|files have} been in the trash for more than {days} days.",
+  "trash_empty": "Empty…",
+  "trash_sure": "Delete {count} {count:file|files} for good? You will not be able to restore {count:it|them}.",
+  "trash_confirm": "Delete {count} {count:file|files}",
+  "trash_keep": "Keep",
+  "trash_done": "{count} {count:file|files} deleted."
 }

@@ -49,5 +49,11 @@
   "health_long_paths": "{count} {count:chemin trop long|chemins trop longs}",
   "health_nonconforming_names": "{count} {count:nom|noms} à corriger",
   "health_low_reliability": "{count} {count:dossier|dossiers} à analyser de nouveau",
-  "health_others": "{count} {count:autre point|autres points}"
+  "health_others": "{count} {count:autre point|autres points}",
+  "trash_old": "{count} {count:fichier est|fichiers sont} à la corbeille depuis plus de {days} jours.",
+  "trash_empty": "Vider…",
+  "trash_sure": "Supprimer {count} {count:fichier|fichiers} pour toujours ? Vous ne pourrez plus {count:le|les} restaurer.",
+  "trash_confirm": "Supprimer {count} {count:fichier|fichiers}",
+  "trash_keep": "Garder",
+  "trash_done": "{count} {count:fichier supprimé|fichiers supprimés}."
 }

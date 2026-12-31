@@ -68,6 +68,8 @@ class KbOpenResult(BaseModel):
     read_only_reason: str | None = None
     lang: str | None = None
     """The base's language pin: its screens and texts use it instead of the user's language."""
+    trash_days: int = 60
+    """After how many days in the trash the app offers to delete the files; 0: never."""
 
 
 class KbCloseResult(BaseModel):
@@ -121,6 +123,7 @@ def _open_result(handle: KnowledgeBase) -> KbOpenResult:
         read_only=handle.read_only,
         read_only_reason=handle.read_only_reason,
         lang=handle.settings.lang,
+        trash_days=handle.settings.trash_days,
     )
 
 

@@ -146,6 +146,7 @@ APP_METHODS = frozenset(
     {
         "kb.list", "kb.forget", "kb.open", "kb.init", "kb.migrate", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
         "kb.log", "kb.set_lang", "plan.list", "plan.undo", "trash.list", "trash.restore",
+        "trash.old", "trash.empty_old", "trash.remind",
         "job.status", "view.load", "view.act", "settings.get", "settings.save", "profile.get",
         "profile.save", "runtime.providers", "runtime.provider_set", "runtime.provider_remove", "runtime.key_set",
         "runtime.check", "runtime.chat", "runtime.answer", "runtime.chat_events", "runtime.chats",
@@ -154,8 +155,8 @@ APP_METHODS = frozenset(
         "naming.survey", "naming.apply", "doc.by_hand", "doc.open", "doc.get", "kb.check_new", "logs.report", "doc.set_metadata",
     }
 )  # fmt: skip
-"""What the app page may call, as the user. Never ``trash.purge`` (the one deletion stays in the
-terminal, with its confirmation), nor ``plan.approve`` or ``policy.approve`` directly: an approval
+"""What the app page may call, as the user. Never ``trash.purge`` (it takes any batch):
+``trash.empty_old`` deletes only what is over the age set for the base (ADR-47). Nor ``plan.approve`` or ``policy.approve`` directly: an approval
 goes through ``view.act``, from the view that showed what is approved."""
 
 

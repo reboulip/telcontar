@@ -89,5 +89,8 @@
   "errors_selected": "Der Text ist markiert: Kopieren Sie ihn mit Strg+C.",
   "errors_form": "Formular öffnen",
   "errors_public": "Das Formular ist öffentlich. Lesen Sie den Text und fügen Sie ihn dort ein.",
-  "errors_file": "Vollständiges Protokoll auf diesem Computer:"
+  "errors_file": "Vollständiges Protokoll auf diesem Computer:",
+  "trash_days": "Vorschlagen, den Papierkorb dieser Basis zu leeren",
+  "after_days": "nach {count} Tagen",
+  "never": "nie"
 }

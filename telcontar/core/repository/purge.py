@@ -25,6 +25,13 @@ def batch_path(layout: Layout, name: str) -> Path:
     return layout.bin / name
 
 
+def count_files(layout: Layout, name: str) -> int:
+    """How many files of the user a batch holds (its own list of them, ``manifest.json``, left out)."""
+    path = batch_path(layout, name)
+    listed = (path / "manifest.json").is_file()
+    return sum(len(files) for _, _, files in os.walk(path)) - listed
+
+
 def purge_batch(layout: Layout, name: str) -> int:
     """Remove one batch for good and return how many files it held."""
     path = batch_path(layout, name)
@@ -34,7 +41,7 @@ def purge_batch(layout: Layout, name: str) -> int:
             f"there is no trash batch {name!r}",
             "List the batches with `tct purge --list`.",
         )
-    count = sum(len(files) for _, _, files in os.walk(path))
+    count = count_files(layout, name)
     shutil.rmtree(path, onexc=_clear_read_only)
     return count
 
