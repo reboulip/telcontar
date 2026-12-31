@@ -152,7 +152,7 @@ APP_METHODS = frozenset(
     {
         "kb.list", "kb.forget", "kb.open", "kb.init", "kb.migrate", "kb.scan", "kb.status", "kb.policy", "kb.taxonomy",
         "kb.log", "kb.set_lang", "plan.list", "plan.undo", "trash.list", "trash.restore",
-        "trash.old", "trash.empty_old", "trash.remind",
+        "trash.old", "trash.empty_old", "trash.remind", "graph.names",
         "job.status", "view.load", "view.act", "settings.get", "settings.save", "profile.get",
         "profile.save", "runtime.providers", "runtime.provider_set", "runtime.provider_remove", "runtime.key_set",
         "runtime.check", "runtime.chat", "runtime.answer", "runtime.chat_events", "runtime.chats",

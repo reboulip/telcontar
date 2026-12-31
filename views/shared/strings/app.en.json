@@ -36,5 +36,6 @@
   "newer": "Version {version} is out",
   "about_hand": "{count} {count:document|documents} telcontar knows too little about.",
   "review_sheet": "What this base is",
-  "about_sheet": "The sheet people and assistants read first."
+  "about_sheet": "The sheet people and assistants read first.",
+  "explore": "Browse the graph"
 }

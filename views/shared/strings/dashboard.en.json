@@ -55,5 +55,6 @@
   "trash_sure": "Delete {count} {count:file|files} for good? You will not be able to restore {count:it|them}.",
   "trash_confirm": "Delete {count} {count:file|files}",
   "trash_keep": "Keep",
-  "trash_done": "{count} {count:file|files} deleted."
+  "trash_done": "{count} {count:file|files} deleted.",
+  "explore": "Browse the graph (trial)"
 }

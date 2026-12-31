@@ -1,0 +1,8 @@
+{
+  "title": "Explorer le graphe",
+  "way": "Chemin suivi",
+  "search": "Chercher un nom",
+  "count": "{count} {count:nom|noms}",
+  "cut": "{count} noms. Les {shown} premiers sont affichés.",
+  "empty": "Rien à explorer. Le graphe se remplit quand un modèle analyse les documents."
+}

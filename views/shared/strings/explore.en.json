@@ -1,0 +1,8 @@
+{
+  "title": "Browse the graph",
+  "way": "Your way here",
+  "search": "Search a name",
+  "count": "{count} {count:name|names}",
+  "cut": "{count} names. The first {shown} are shown.",
+  "empty": "Nothing to browse. The graph fills when a model analyses the documents."
+}

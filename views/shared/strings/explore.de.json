@@ -1,0 +1,8 @@
+{
+  "title": "Graph erkunden",
+  "way": "Ihr Weg",
+  "search": "Namen suchen",
+  "count": "{count} {count:Name|Namen}",
+  "cut": "{count} Namen. Die ersten {shown} werden gezeigt.",
+  "empty": "Nichts zu erkunden. Der Graph füllt sich, wenn ein Modell die Dokumente analysiert."
+}

@@ -36,5 +36,6 @@
   "newer": "Version {version} disponible",
   "about_hand": "{count} {count:document|documents} que telcontar connaît trop peu.",
   "review_sheet": "Ce qu'est cette base",
-  "about_sheet": "La fiche que les personnes et les assistants lisent en premier."
+  "about_sheet": "La fiche que les personnes et les assistants lisent en premier.",
+  "explore": "Explorer le graphe"
 }

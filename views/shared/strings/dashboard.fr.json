@@ -55,5 +55,6 @@
   "trash_sure": "Supprimer {count} {count:fichier|fichiers} pour toujours ? Vous ne pourrez plus {count:le|les} restaurer.",
   "trash_confirm": "Supprimer {count} {count:fichier|fichiers}",
   "trash_keep": "Garder",
-  "trash_done": "{count} {count:fichier supprimé|fichiers supprimés}."
+  "trash_done": "{count} {count:fichier supprimé|fichiers supprimés}.",
+  "explore": "Explorer le graphe (essai)"
 }

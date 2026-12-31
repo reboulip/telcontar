@@ -55,5 +55,6 @@
   "trash_sure": "{count} {count:Datei|Dateien} endgültig löschen? Sie können sie dann nicht wiederherstellen.",
   "trash_confirm": "{count} {count:Datei|Dateien} löschen",
   "trash_keep": "Behalten",
-  "trash_done": "{count} {count:Datei|Dateien} gelöscht."
+  "trash_done": "{count} {count:Datei|Dateien} gelöscht.",
+  "explore": "Graph erkunden (Versuch)"
 }

@@ -254,7 +254,7 @@ export function App({ open, env = window }) {
             ))}
         </select>
         {/* the base's own screens, then what concerns them all */}
-        <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb).map(link)}</nav>
+        <nav aria-label={t("app.base")}>{SCREENS.filter((screen) => screen.needsKb && screen.tab !== false).map(link)}</nav>
         <nav aria-label="telcontar">{SCREENS.filter((screen) => !screen.needsKb).map(link)}</nav>
         {broken && (
           <button

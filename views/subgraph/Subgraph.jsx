@@ -67,8 +67,9 @@ function Panel({ shown, t }) {
 }
 
 // `data` is the result of graph.subgraph. `draw` puts the graph on a canvas; without it (tests,
-// no canvas) the list alone is the view, and it is always the keyboard path.
-export function Subgraph({ transport, draw }) {
+// no canvas) the list alone is the view, and it is always the keyboard path. With `go` (browsing the
+// graph) a click on another node goes there, and the node in the middle says what it is.
+export function Subgraph({ transport, draw, go }) {
   const { envelope, message } = useView(transport);
   const [shown, setShown] = useState(null);
   const [problem, setProblem] = useState("");
@@ -82,6 +83,7 @@ export function Subgraph({ transport, draw }) {
     const { nodes, relations } = latest.current;
     const node = nodes.find((n) => n.id === id);
     if (!node) return;
+    if (go && !latest.current.seeds.includes(id)) return go({ id, name: name(node) });
     const asked = opening(node, relations);
     setProblem("");
     if (!asked) return setShown({ node, opened: null });
@@ -113,6 +115,11 @@ export function Subgraph({ transport, draw }) {
     return draw(canvas.current, nodes, named, new Set(data.seeds), open);
   }, [shape, draw]);
 
+  const middle = go && data?.nodes.length > 0 && data.seeds[0];
+  useEffect(() => {
+    if (middle) open(middle);
+  }, [middle]);
+
   if (!envelope) return <Waiting message={message} />;
   const say = translator(envelope.lang);
   const t = (key, values) => say(`subgraph.${key}`, values);
@@ -120,7 +127,7 @@ export function Subgraph({ transport, draw }) {
 
   return (
     <>
-      <h1 data-testid="title">{t("title")}</h1>
+      {!go && <h1 data-testid="title">{t("title")}</h1>}
       {data.truncated && <p class="warn">{t("truncated")}</p>}
       {!data.nodes.length && <p data-testid="empty">{t("empty")}</p>}
       {draw && <div ref={canvas} class="graph" aria-hidden="true" />}

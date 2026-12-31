@@ -35,6 +35,9 @@ export function Status({ session, kb, lang, route, navigate, t }) {
         <section>
           <h2>{t("dialogue.start")}</h2>
           <JourneyRows t={t} onPick={(id) => navigate({ screen: "dialogue", obj: id })} />
+          <button type="button" class="plain" data-testid="explore" onClick={() => navigate({ screen: "explore" })}>
+            {t("dashboard.explore")}
+          </button>
         </section>
       }
     >
