@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 
@@ -18,7 +19,12 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
         "finally: print('SETUP', 'telcontar.cli.commands.setup' in sys.modules)"
     )
     return subprocess.run(
-        [sys.executable, "-c", code, *args], capture_output=True, text=True, encoding="utf-8"
+        [sys.executable, "-c", code, *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        # typer forces colours on GitHub, and they cut `--kb` in two
+        env={**os.environ, "_TYPER_FORCE_DISABLE_TERMINAL": "1"},
     )
 
 
