@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from telcontar.core.client import InProcessClient
-from telcontar.core.commands import naming
+from telcontar.core.commands import naming, plan_apply
 from telcontar.core.errors import ErrorCode, TctError
 from telcontar.core.naming import field_values
 from telcontar.core.userconfig import UserConfig
@@ -156,7 +156,7 @@ async def test_a_busy_base_keeps_the_plan_and_says_where_it_waits(
     def busy(*_: Any) -> None:
         raise TctError(ErrorCode.job_running, "a scan job is running")
 
-    monkeypatch.setattr(naming, "plan_apply", busy)
+    monkeypatch.setattr(plan_apply, "plan_apply", busy)
     result = await client.call("naming.apply", {"kb": kb})
     assert result["approval_required"] and result["plan_id"] and result["job_id"] is None
 
